@@ -248,5 +248,7 @@
   "objects.paint.black": "Noir",
   "objects.paint.red": "Rouge",
   "objects.paint.blue": "Bleu",
-  "objects.paint.yellow": "Jaune"
+  "objects.paint.yellow": "Jaune",
+  "objects.backToWorld": "Retour au monde",
+  "objects.backToLibrary": "Retour à la bibliothèque"
 }

@@ -29,7 +29,7 @@ describe("InventoryPopover", () => {
     fireEvent.click(screen.getByRole("button", { name: "Objects" }));
     expect(handle.objectInventory).toHaveBeenCalled();
     const sedan = screen.getByRole("link", { name: /car sedan/ });
-    expect(sedan.getAttribute("href")).toBe("/objects?model=car_sedan&only=car%2Ccar_sedan%2Cshark");
+    expect(sedan.getAttribute("href")).toBe("/objects?model=car_sedan&only=car%2Ccar_sedan%2Cshark&from=%2F"); // back to this page
     expect(sedan.getAttribute("target")).toBe("_blank");
     expect(screen.getByText("Vehicles")).toBeTruthy();
   });
