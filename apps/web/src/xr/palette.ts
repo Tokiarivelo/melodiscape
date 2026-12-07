@@ -120,3 +120,21 @@ export function underwaterColors(palette: Palette): UnderwaterColors {
     duneFar: deep.clone().lerp(terrain, 0.3),
   };
 }
+
+/** Hemisphere light colours of a palette (15-render-quality task 2.3): hue only, the intensity carries the brightness. */
+export interface HemisphereColors {
+  sky: Color;
+  ground: Color;
+}
+
+/** Share of the palette hue in the hemisphere light: a tint, never a dark colour (night palettes have a near-black background). */
+export const HEMISPHERE_SKY_TINT = 0.22;
+export const HEMISPHERE_GROUND_TINT = 0.45;
+
+/** Sky light tinted toward the palette's `secondary`, bounce light from the ground tinted by `terrain`. Pure. */
+export function hemisphereColors(palette: Palette): HemisphereColors {
+  return {
+    sky: new Color(1, 1, 1).lerp(new Color(palette.secondary), HEMISPHERE_SKY_TINT),
+    ground: new Color(1, 1, 1).lerp(new Color(palette.terrain), HEMISPHERE_GROUND_TINT),
+  };
+}

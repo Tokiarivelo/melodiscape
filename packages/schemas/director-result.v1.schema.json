@@ -225,6 +225,14 @@
           ],
           "title": "Environment",
           "type": "string"
+        },
+        "exposure": {
+          "default": 1,
+          "description": "Multiplier of the global tone-mapping exposure: below 1 darker, above 1 brighter.",
+          "maximum": 2,
+          "minimum": 0.5,
+          "title": "Exposure",
+          "type": "number"
         }
       },
       "title": "Fx",
@@ -2203,7 +2211,8 @@
             "beatPulse": true,
             "chordLinks": "light_arc",
             "material": "polished",
-            "environment": "land"
+            "environment": "land",
+            "exposure": 1.0
           }
         },
         "recipes": {

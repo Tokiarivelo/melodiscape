@@ -23,6 +23,7 @@ import {
   DESKTOP_REFERENCE_ASPECT,
   DIORAMA_POSITION,
   NAV_WHEEL_ZOOM,
+  TONE_EXPOSURE,
 } from "./constants";
 import { applyPaletteOverride, type PaletteOverride } from "./palette-override";
 import { cinematicDistance, setNavTargetRadius } from "./navigation/orbit-camera";
@@ -31,7 +32,7 @@ import { cityOf, templateHasCity, walkStartZ, worldSize, worldSpan, type City } 
 /** Metres south of the plate centre where the walk starts by default (`walk-camera.ts`). */
 const WALK_DEFAULT_START_DZ = 30;
 import { chaseClearance, rideRoutes, type RideRoute } from "@/engine/ride";
-import type { Object3D } from "three";
+import { AgXToneMapping, type Object3D } from "three";
 import { RideMarker } from "./views/ride-marker";
 import { zoneToPlateRect, type ZoneHighlight } from "./zone-highlight";
 import { RideCockpit } from "./views/ride-cockpit";
@@ -268,7 +269,7 @@ type WorldLike = Pick<IWSDK.World, "launchXR" | "exitXR" | "destroy"> & {
   >;
   renderer: Pick<
     IWSDK.World["renderer"],
-    "dispose" | "forceContextLoss" | "domElement" | "setPixelRatio" | "setSize" | "getContext"
+    "dispose" | "forceContextLoss" | "domElement" | "setPixelRatio" | "setSize" | "getContext" | "toneMapping" | "toneMappingExposure"
   >;
   session: XRSession | undefined;
   visibilityState: {
@@ -598,6 +599,11 @@ async function buildWorld(
     }
     throw err;
   }
+  // Filmic tone mapping (15-render-quality task 2.1, A/B in design.md): AgX keeps the night background near `#07051a`,
+  // rolls neon highlights to white like the reference image and keeps daylight worlds bright. Renderer-level, so it
+  // also holds in XR; `toneMapped = false` materials (glow, staff, glyphs) are unchanged.
+  world.renderer.toneMapping = AgXToneMapping;
+  world.renderer.toneMappingExposure = TONE_EXPOSURE;
   const onContextLost = (e: Event): void => {
     e.preventDefault();
     console.warn("[world-host] WebGL context lost");

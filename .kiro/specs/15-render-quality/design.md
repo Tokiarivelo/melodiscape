@@ -57,4 +57,64 @@ GPU: Intel Iris Pro P5200 through ANGLE Vulkan.
   downgraded to `low` by the probe (1.25, 487×1055); `?quality=high` gives 2 (780×1688).
 - Phone Explore toolbar: under `sm` only Explore, Walk, Ride (and Get off) stay; presets, routes, reset, View and the note
   editor open behind **More** (`aria-expanded`). After-shots: `docs/screenshots/render/after-1-*.webp`.
-- No UI to choose the tier yet (only `?quality=`): added to the settings panel with phase 2.
+- No UI to choose the tier yet (only `?quality=`): added in phase 2 (account menu, task 2.5).
+
+## Tone mapping (task 2.1, 2026-12-07)
+
+A/B with `render-diagnosis.mjs --tone=none|aces|agx|neutral` on the desktop profile, seeked to 0:34; grids
+`docs/screenshots/render/tone-ab-{demo,living}.webp`, compared with `assets/reference-image-original.png`.
+
+| Tone mapping | Default world (luminance) | Living City (luminance) | Verdict |
+|---|---|---|---|
+| none (before) | 22, violet haze background | 94 | flat, highlights clip |
+| ACES | 12, background crushed to black, neon dulled | 92, darker water | too dark for a night world |
+| **AgX** | **17**, background dark navy near `#07051a`, city spikes roll to white like the reference | **96** | **chosen** |
+| Neutral | 12, darker overall, saturation kept | 87 | second choice |
+
+Decision: `renderer.toneMapping = AgXToneMapping` in `world-host.ts` right after `World.create` (renderer-level, so XR
+too), exposure `TONE_EXPOSURE = 1` (`constants.ts`). The 11 (default) and 19 (Living City) materials with
+`toneMapped = false` keep their exact colour. After-shots: `after-2.1-*.webp`. The carousel miniatures
+(`miniature-stage.ts`) keep their own renderer without tone mapping.
+
+## Environment (task 2.2)
+
+- `xr/lighting/environment.ts`: `withFallback(load)` never rejects; a failed or empty HDR load gives a procedural
+  64×32 equirectangular night gradient (`fallbackEnvironment`, page singleton). `loadSkyEnvironment()` (polished
+  materials) now uses it, so reflections never vanish on a network error.
+- `world-systems.ts`: the same texture becomes `scene.environment` for every PBR material without its own `envMap`,
+  at `BASE_ENVIRONMENT = 0.6`, scaled by `setLightLevel` like the ambient and sun lights.
+- Measured (desktop, 0:34): default world luminance 17.2 (17.1 before), Living City 97.2 (96); draw calls unchanged
+  (31, 109). Shots `after-2.2-*.webp`.
+- Known limit: the environment is the night-sky HDR for every template, daylight worlds included. A per-template sky
+  environment (day / sunset / night) is a follow-up, not needed for phase 2.
+
+## Lights (task 2.3)
+
+`HemisphereLight` replaces the flat white `AmbientLight` 0.6: sky = white tinted 22 % toward `palette.secondary`, ground
+= white tinted 45 % toward `palette.terrain` (`hemisphereColors`, `palette.ts`; never a dark light on night palettes),
+`BASE_HEMISPHERE = 0.8` for the same average fill. `lightIntensities(level)` (pure, property-tested) drives the
+hemisphere, the sun and `scene.environmentIntensity` together within `MIN..MAX_LIGHT_LEVEL`. Measured: default world 17.1,
+Living City 97.3, draw calls unchanged. Shots `after-2.3-*.webp`.
+
+## Sun shadows (task 2.4)
+
+- `xr/lighting/sun-shadow.ts` (`SunShadow`, driven by a `SunShadowSystem` in `world-systems.ts`): on only when
+  `shadowsWanted(quality, inXr)` (`high` and no XR session), so the headset and `low` keep the blob shadows. One
+  2048² PCF soft map; `shadowMap.autoUpdate = false` and a refresh at most every `SHADOW_UPDATE_SEC = 0.25` s of render
+  time (property-tested), so growing structures never force a shadow pass per frame. Opaque lit meshes cast and receive;
+  glow, staff and notes (unlit or transparent) are untouched. The sun keeps its direction and now sits one terrain size
+  away; the shadow box (`shadowBox`) covers 0.6 × terrain size each side, scaled to world units (table-top or immersive).
+- Fog already follows the world span (`fogRange`, `scale.ts`); nothing to change.
+- Measured (desktop, headless Playwright on the iGPU, absolute fps not meaningful there): default world 29.5 → 29 fps,
+  Living City 3 → 2.7 fps, draw calls 109 → 132 on refresh frames. Shot `after-2.4-living-city-low-vs-high.webp`.
+- Known limit: the ground of the current worlds is unlit (Basic/Shader materials), so shadows fall on buildings and
+  props but not on the terrain; a lit ground (or a shadow-receiving shader chunk) is a follow-up for phase 3.
+
+## Exposure and quality switch (task 2.5)
+
+- `fx.exposure` (pydantic `Fx`, 0.5–2, default 1; schemas regenerated): `templateExposure()` (`world-systems.ts`,
+  property-tested) sets `renderer.toneMappingExposure = TONE_EXPOSURE × fx.exposure` in `setScene`. The default
+  template keeps the default (1), so it needs no change.
+- Account menu: **High quality 3D** switch (`features/theme/components/HighQualitySwitch.tsx`, en/fr/mg) reads
+  `qualityStore` with `useSyncExternalStore` and stores the choice (`qualityStore.choose`), which the fps probe never
+  overrides. This closes the "no UI to choose the tier" note of phase 1.

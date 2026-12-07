@@ -3,5 +3,7 @@
   "neon": "Néon",
   "kiro": "Kiro",
   "studio": "Studio",
-  "reduceEffects": "Réduire les effets"
+  "reduceEffects": "Réduire les effets",
+  "highQuality": "3D haute qualité",
+  "highQualityHint": "Image plus nette, ombres douces et reflets. Désactivez si le monde saccade."
 }

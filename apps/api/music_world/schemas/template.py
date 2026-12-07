@@ -230,6 +230,12 @@ class Fx(ContractModel):
         description="land: sky, hills, weather; underwater: water column with light rays, seabed, dunes, fog and "
         "rising bubbles (no sky, clouds, sun or rain).",
     )
+    exposure: float = Field(
+        default=1,
+        ge=0.5,
+        le=2,
+        description="Multiplier of the global tone-mapping exposure: below 1 darker, above 1 brighter.",
+    )
 
 
 class BridgeParams(ContractModel):

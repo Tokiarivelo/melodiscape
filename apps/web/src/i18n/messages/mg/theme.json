@@ -3,5 +3,7 @@
   "neon": "Neon",
   "kiro": "Kiro",
   "studio": "Studio",
-  "reduceEffects": "Ahenao ny hetsika"
+  "reduceEffects": "Ahenao ny hetsika",
+  "highQuality": "3D avo kalitao",
+  "highQualityHint": "Sary mazava kokoa, aloka malefaka sy taratra. Vonoy raha mikitoantoana ny tontolo."
 }

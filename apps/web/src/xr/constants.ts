@@ -214,3 +214,9 @@ export const NAV_EASE_PER_SEC = 6;
 export const NAV_EASE_MAX_SEC = 1.5;
 /** Explore opened by the toggle turns round the world at this speed until the viewer takes the control. */
 export const NAV_AUTO_ORBIT_DEG_PER_SEC = 6;
+
+/**
+ * Exposure of the renderer tone mapping (AgX, 15-render-quality requirement 4, A/B in design.md § Tone mapping).
+ * A template may scale it later (`fx.exposure`, task 2.5).
+ */
+export const TONE_EXPOSURE = 1;

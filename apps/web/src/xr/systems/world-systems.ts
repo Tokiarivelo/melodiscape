@@ -12,11 +12,16 @@
  */
 import { cachedComponent } from '../component-cache';
 import { createComponent, createSystem, Types, type Entity, type World } from '@iwsdk/core';
-import { AmbientLight, Color, DirectionalLight, Group } from 'three';
+import { Color, DirectionalLight, Group, HemisphereLight } from 'three';
 import type { SpawnPlan } from '@/engine/spawn-plan';
 import { worldStateAt, type WorldState } from '@/engine/world-state';
 import { worldSpan } from '@/engine/city';
+import { TONE_EXPOSURE } from '../constants';
 import { anchorPlacement, cameraFar, cameraNear, rootScale, scaleStore, setWorldSpan, type ScaleMode } from '../scale';
+import { hemisphereColors } from '../palette';
+import { SunShadow } from '../lighting/sun-shadow';
+import { qualityStore } from '../quality-tier';
+import { loadSkyEnvironment } from '../shapes/polished-materials';
 import { EnvironmentView } from '../views/environment-view';
 import { HorizonView } from '../views/horizon-view';
 import { FxView } from '../views/fx-view';
@@ -55,11 +60,33 @@ export const ClockComponent = cachedComponent('mw-clock', () =>
 
 const CLOCK_PRIORITY = -100;
 const PERF_LOG_INTERVAL_SEC = 1;
-const BASE_AMBIENT = 0.6;
-const BASE_SUN = 1.2;
+/** Hemisphere light (sky above, ground bounce below) at level 1: replaces the flat ambient 0.6 with the same average fill. */
+export const BASE_HEMISPHERE = 0.8;
+export const BASE_SUN = 1.2;
+/**
+ * Strength of the shared sky environment on PBR materials without their own `envMap` (15-render-quality task 2.2):
+ * moderate, so lit buildings gain sky reflections and ambient fill without washing out the night worlds.
+ */
+export const BASE_ENVIRONMENT = 0.6;
 /** Light level bounds: brighter scenes cost fill rate on a Quest, so the top stays modest. */
 export const MIN_LIGHT_LEVEL = 0.5;
 export const MAX_LIGHT_LEVEL = 1.5;
+
+/** Bounds of a template's `fx.exposure` (also enforced by the schema). */
+export const MIN_TEMPLATE_EXPOSURE = 0.5;
+export const MAX_TEMPLATE_EXPOSURE = 2;
+
+/** Renderer exposure for a template's `fx.exposure` (15-render-quality task 2.5): clamped, 1 when missing. Pure. */
+export function templateExposure(exposure: number | undefined): number {
+  const e = exposure !== undefined && Number.isFinite(exposure) ? exposure : 1;
+  return TONE_EXPOSURE * Math.min(MAX_TEMPLATE_EXPOSURE, Math.max(MIN_TEMPLATE_EXPOSURE, e));
+}
+
+/** Intensities of the three light sources for a light level (clamped to `MIN..MAX_LIGHT_LEVEL`, 1 when not finite). Pure. */
+export function lightIntensities(level: number): { hemisphere: number; sun: number; environment: number } {
+  const k = Number.isFinite(level) ? Math.min(MAX_LIGHT_LEVEL, Math.max(MIN_LIGHT_LEVEL, level)) : 1;
+  return { hemisphere: BASE_HEMISPHERE * k, sun: BASE_SUN * k, environment: BASE_ENVIRONMENT * k };
+}
 
 function read<T>(entity: Entity, key: 'clock' | 'plan' | 'state' | 'root'): T | null {
   return (entity.getValue(ClockComponent, key) as T | null) ?? null;
@@ -216,12 +243,29 @@ export function installMusicSystems(world: World, options: { perfLog?: boolean }
   const applyScale = () => root.scale.setScalar(rootScale(scaleStore.mode, terrainSize));
   const root = new Group();
   root.name = 'music-world';
-  const ambient = new AmbientLight(0xffffff, BASE_AMBIENT);
-  root.add(ambient);
+  // Sky / ground hemisphere light (15-render-quality task 2.3); colours follow the palette in `setScene`.
+  const hemisphere = new HemisphereLight(0xffffff, 0x808080, BASE_HEMISPHERE);
+  root.add(hemisphere);
   const sun = new DirectionalLight(0xc9b8ff, BASE_SUN);
-  sun.position.set(-4, 10, 6);
   root.add(sun);
+  // Sun shadows in `high` outside XR, refreshed at a bounded cadence (15-render-quality task 2.4).
+  const sunShadow = new SunShadow(world.renderer, sun, root);
+  world.registerSystem(
+    class SunShadowSystem extends createSystem({}) {
+      init(): void {
+        this.cleanupFuncs.push(() => sunShadow.dispose());
+      }
+      update(delta: number): void {
+        sunShadow.frame(delta, qualityStore.quality, this.world.renderer.xr.isPresenting);
+      }
+    },
+  );
   anchor.add(root);
+  // One environment for the whole scene: the same texture as the polished materials' reflections, or its fallback.
+  world.scene.environmentIntensity = BASE_ENVIRONMENT;
+  void loadSkyEnvironment().then((sky) => {
+    if (sky) world.scene.environment = sky;
+  });
   scaleStore.subscribe((mode) => {
     applyFar(mode);
     applyScale();
@@ -240,15 +284,21 @@ export function installMusicSystems(world: World, options: { perfLog?: boolean }
       scaleStore.set(mode); // the subscription below does the work, so a mode set from VR input does the same
     },
     setLightLevel(level) {
-      const k = Number.isFinite(level) ? Math.min(MAX_LIGHT_LEVEL, Math.max(MIN_LIGHT_LEVEL, level)) : 1;
-      ambient.intensity = BASE_AMBIENT * k;
-      sun.intensity = BASE_SUN * k;
+      const i = lightIntensities(level);
+      hemisphere.intensity = i.hemisphere;
+      sun.intensity = i.sun;
+      world.scene.environmentIntensity = i.environment;
     },
     setScene(plan, clock) {
       terrainSize = plan.template.terrain.size;
+      sunShadow.setTerrainSize(terrainSize);
       setWorldSpan(worldSpan(plan.template));
       applyScale();
       world.scene.background = new Color(plan.template.palette.background);
+      world.renderer.toneMappingExposure = templateExposure(plan.template.fx.exposure);
+      const hemi = hemisphereColors(plan.template.palette);
+      hemisphere.color.copy(hemi.sky);
+      hemisphere.groundColor.copy(hemi.ground);
       entity.setValue(ClockComponent, 'clock', clock);
       entity.setValue(ClockComponent, 'plan', plan);
       entity.setValue(ClockComponent, 'state', worldStateAt(plan, clock.now()));
