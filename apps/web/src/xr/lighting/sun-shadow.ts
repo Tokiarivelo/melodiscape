@@ -5,7 +5,7 @@
  * most every `SHADOW_UPDATE_SEC` of render time, so structures that grow with the notes cost one shadow pass a few times
  * per second, not one per frame. Render cadence only: no world state depends on it (`worldStateAt` stays pure).
  */
-import { PCFSoftShadowMap, Vector3, type DirectionalLight, type Material, type Object3D, type WebGLRenderer } from 'three';
+import { PCFShadowMap, Vector3, type DirectionalLight, type Material, type Object3D, type WebGLRenderer } from 'three';
 import type { RenderQuality } from '../quality-tier';
 
 /** Shadow map resolution (one map, one extra depth pass at the cadence below). */
@@ -60,7 +60,7 @@ export class SunShadow {
     private readonly sun: DirectionalLight,
     private readonly root: Object3D,
   ) {
-    renderer.shadowMap.type = PCFSoftShadowMap;
+    renderer.shadowMap.type = PCFShadowMap; // PCFSoftShadowMap is deprecated in three 0.185 (falls back to this)
     renderer.shadowMap.autoUpdate = false;
     sun.shadow.mapSize.set(SHADOW_MAP_SIZE, SHADOW_MAP_SIZE);
     sun.shadow.bias = -0.0005;

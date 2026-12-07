@@ -2,9 +2,9 @@
  * FxSystem view (task 4.4, requirements 1.3, 4.1): chord light arcs (one InstancedMesh of a unit arc), decorative
  * curved arcs around the staff, floating particles (one Points), and the glow level.
  *
- * Deviation (recorded in design.md): no post-processing bloom pass. An EffectComposer does not run inside a WebXR
- * session without a custom XR render path and costs a full-screen pass per eye on Quest. "Bloom" is the template's
- * `fx.bloom` glow factor applied to additive, unlit materials and modulated by the song energy.
+ * Glow: the template's `fx.bloom` factor applied to additive, unlit materials and modulated by the song energy. This is
+ * the only glow in XR and in the `low` tier (a composer costs a full-screen pass per eye on Quest). Outside XR in `high`,
+ * a real bloom pass adds a halo on top (`xr/post/`, 15-render-quality task 3.2).
  */
 import {
   AdditiveBlending,

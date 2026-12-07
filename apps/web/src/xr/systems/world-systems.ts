@@ -20,6 +20,8 @@ import { TONE_EXPOSURE } from '../constants';
 import { anchorPlacement, cameraFar, cameraNear, rootScale, scaleStore, setWorldSpan, type ScaleMode } from '../scale';
 import { hemisphereColors } from '../palette';
 import { SunShadow } from '../lighting/sun-shadow';
+import { createComposer } from '../post/composer';
+import { postBloom, renderPath, wrapRender } from '../post/render-path';
 import { qualityStore } from '../quality-tier';
 import { loadSkyEnvironment } from '../shapes/polished-materials';
 import { EnvironmentView } from '../views/environment-view';
@@ -248,12 +250,25 @@ export function installMusicSystems(world: World, options: { perfLog?: boolean }
   root.add(hemisphere);
   const sun = new DirectionalLight(0xc9b8ff, BASE_SUN);
   root.add(sun);
+  // Post-process (AO, bloom, SMAA, vignette) in `high` outside XR, effects not reduced (15-render-quality task 3.2).
+  const post = wrapRender(
+    world.renderer,
+    world.scene,
+    world.camera,
+    () =>
+      renderPath({
+        quality: qualityStore.quality,
+        inXr: world.renderer.xr.isPresenting,
+        reducedEffects: typeof document !== 'undefined' && document.documentElement.dataset.reduceEffects === 'true',
+      }),
+    () => createComposer(world.renderer, world.scene, world.camera),
+  );
   // Sun shadows in `high` outside XR, refreshed at a bounded cadence (15-render-quality task 2.4).
   const sunShadow = new SunShadow(world.renderer, sun, root);
   world.registerSystem(
     class SunShadowSystem extends createSystem({}) {
       init(): void {
-        this.cleanupFuncs.push(() => sunShadow.dispose());
+        this.cleanupFuncs.push(() => sunShadow.dispose(), () => post.dispose());
       }
       update(delta: number): void {
         sunShadow.frame(delta, qualityStore.quality, this.world.renderer.xr.isPresenting);
@@ -296,6 +311,7 @@ export function installMusicSystems(world: World, options: { perfLog?: boolean }
       applyScale();
       world.scene.background = new Color(plan.template.palette.background);
       world.renderer.toneMappingExposure = templateExposure(plan.template.fx.exposure);
+      post.setBloom(postBloom(plan.template.fx));
       const hemi = hemisphereColors(plan.template.palette);
       hemisphere.color.copy(hemi.sky);
       hemisphere.groundColor.copy(hemi.ground);

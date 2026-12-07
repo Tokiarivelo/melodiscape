@@ -31,13 +31,13 @@ Owner: `world-builder`. Each phase ends with before/after shots from `apps/web/s
 - [x] 2.5 Optional `fx.exposure` (schema, `make schemas`, default template), docs, handoff, PR merged
   - _Requirements: 4_
 
-## Phase 3 — Post-process (`phase-R03-post`)
+## Phase 3 — Post-process (`phase-R10-render-postprocess`)
 
-- [ ] 3.1 Spike: can the IWSDK render call be replaced by a composer outside XR? Record the answer in design.md
+- [x] 3.1 Spike: can the IWSDK render call be replaced by a composer outside XR? Record the answer in design.md
   - _Requirements: 7_
-- [ ] 3.2 `xr/post/composer.ts` (`postprocessing`, licence-checked AO, bloom, SMAA, vignette) and a pure render-path selector; tests (never in XR, dispose)
+- [x] 3.2 `xr/post/composer.ts` (`postprocessing`, licence-checked AO, bloom, SMAA, vignette) and a pure render-path selector; tests (never in XR, dispose)
   - _Requirements: 7, 8_
-- [ ] 3.3 IWER enter/exit VR check (skill `xr-verify`), fx-view and spec 04 deviation notes, docs, PR merged
+- [x] 3.3 IWER enter/exit VR check (skill `xr-verify`), fx-view and spec 04 deviation notes, docs, PR merged
   - _Requirements: 7, 9_
 
 ## Phase 4 — Materials and verification (later)

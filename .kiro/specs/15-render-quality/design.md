@@ -118,3 +118,60 @@ Living City 97.3, draw calls unchanged. Shots `after-2.3-*.webp`.
 - Account menu: **High quality 3D** switch (`features/theme/components/HighQualitySwitch.tsx`, en/fr/mg) reads
   `qualityStore` with `useSyncExternalStore` and stores the choice (`qualityStore.choose`), which the fps probe never
   overrides. This closes the "no UI to choose the tier" note of phase 1.
+
+## Post-process spike (task 3.1)
+
+Question: can the IWSDK render call be replaced by a composer outside XR, without patching `@iwsdk/core`?
+
+Probe (runtime, Playwright on `/play/demo`, wrapping `renderer.render` for one second): 20 frames → 20 calls, all
+`render(world.scene, world.camera)` to the screen (no render target), called from three's `onAnimationFrame`
+(`renderer.setAnimationLoop`) inside IWSDK's `render`. No other pass, `autoClear = true`.
+
+Answer: **yes**. `xr/post/` wraps the instance method `renderer.render`: when the render path is `post` (pure selector:
+`high` tier, no XR session presenting, post enabled) and the call is the world scene and camera to the screen, it runs the
+composer instead; the composer's own `RenderPass` calls the original method (re-entrancy guard). Any other call (XR,
+miniatures, a render target) goes straight through, so entering VR restores the direct path on the next frame.
+
+Library: three's own `examples/jsm/postprocessing` (`EffectComposer`, `RenderPass`, `GTAOPass`, `UnrealBloomPass`,
+`SMAAPass`, `ShaderPass` + `VignetteShader`, `OutputPass`), MIT, shipped with three: no new dependency and no
+super-three version mismatch, unlike the `postprocessing` package. `OutputPass` applies the renderer tone mapping (AgX)
+and sRGB, so the composer path looks like the direct one before the effects.
+
+## Post-process as built (task 3.2)
+
+- `xr/post/render-path.ts` (pure, tested without WebGL): `renderPath({ quality, inXr, reducedEffects })` is `post` only in
+  `high`, outside XR, effects not reduced (the account menu's "Reduce effects" also turns it off); `wrapRender`
+  intercepts `renderer.render(world.scene, world.camera)` to the screen and runs the composer, everything else passes
+  through; `postBloom(fx)` keeps `fx.bloom` on `flat` worlds and none on `polished` ones.
+- `xr/post/composer.ts`: scene → clamp (NaN/Inf, max 12) → `UnrealBloomPass` (threshold 1, strength `fx.bloom × 0.25`)
+  → `SMAAPass` → vignette. Installed in `world-systems.ts` next to the sun shadows, disposed with them.
+- **Tone mapping kept per material.** An `OutputPass` tone-maps every pixel, including `toneMapped = false` materials
+  (sky, glow, staff): Living City turned grey. three applies per-material tone mapping and the sRGB output only to the
+  screen or an XR target, so the composer's two targets are flagged `isXRRenderTarget` with `SRGBColorSpace` (without
+  the colour space three throws `fromXYZ` of undefined). The scene pass then matches the direct render pixel for pixel,
+  and only the opted-out HDR glow exceeds 1: the bloom picks the neon, never lit surfaces. **Risk**: this relies on
+  three internals; recheck with `render-diagnosis.mjs` (low vs high) on every three upgrade.
+- **Deviations from requirement 7.** No ambient occlusion: `GTAOPass` blackened the additive staff and notes and
+  rendered Living City black, and needs a second geometry pass (Living City draws 7.7 M triangles); baked AO in the
+  authored models is left to phase 4. No bloom on `polished` worlds: their photographic sky covers large areas above
+  any threshold and washed the frame in grey haze even at 4 % strength.
+- Measured (desktop, headless iGPU, relative only): default world 26 → 20 fps, Living City 3.1 → 3.0 fps. Shot
+  `after-3.2-low-vs-high.webp`. The fake bloom of `fx-view.ts` (additive halos) stays: it is what XR and `low` show.
+
+## XR verification (task 3.3, 2026-12-07, IWER in headless Chromium on the Intel iGPU)
+
+Enter VR (IWER, Quest 3 profile) and exit through `session.end()`, five times, on `/play/demo?quality=high`, counting
+`renderer.render` calls for 2 s in each state:
+
+| State | World renders | Composer pass renders | Shadow map |
+|---|---|---|---|
+| Desktop before VR | 168 | 1512 | on |
+| In VR (×5) | 62–71 | **0** | **off** |
+| After VR (×5) | 158–166 | 1422–1494 | on |
+
+- The post path and the shadows switch off on the first XR frame and come back on the first frame after exit, every time.
+- Memory: geometries 24 → 44 and textures 23 → 34 on the first entry (IWSDK controllers and the VR panel), then stable
+  over the five round trips: no leak.
+- One console warning, `WebGLRenderer: Can't change size while VR device is presenting`, also appears in `low` without
+  any post-process: pre-existing, not from this phase.
+- Not done here: Quest Browser fps (no headset on this machine; requirement 9 asks for it before any Quest release).
