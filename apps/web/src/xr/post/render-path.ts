@@ -24,11 +24,11 @@ export function renderPath({ quality, inXr, reducedEffects }: RenderPathInput): 
 }
 
 /**
- * Share of the template bloom kept by the post-process on `polished` worlds: none. Their photographic sky sits far above
- * the threshold over large areas, and its blur washed Living City in grey haze even at 4 % strength. `flat` (neon, night)
- * worlds keep it all; their glow is what the bloom is for.
+ * Share of the template bloom kept by the post-process on `polished` worlds: half. Their photographic sky is clamped
+ * to 1 (`weather-view.ts`), so it never crosses the bloom threshold; only the staff, lamps and neon glow (`toneMapped =
+ * false`, above 1) get a halo, kept softer than on `flat` (neon, night) worlds where the glow is the point.
  */
-export const POLISHED_BLOOM_SHARE = 0;
+export const POLISHED_BLOOM_SHARE = 0.5;
 
 /** Post-process bloom of a template (`fx.bloom` 0–2, `fx.material`). Pure. */
 export function postBloom(fx: { readonly bloom: number; readonly material?: string }): number {

@@ -150,11 +150,16 @@ and sRGB, so the composer path looks like the direct one before the effects.
   screen or an XR target, so the composer's two targets are flagged `isXRRenderTarget` with `SRGBColorSpace` (without
   the colour space three throws `fromXYZ` of undefined). The scene pass then matches the direct render pixel for pixel,
   and only the opted-out HDR glow exceeds 1: the bloom picks the neon, never lit surfaces. **Risk**: this relies on
-  three internals; recheck with `render-diagnosis.mjs` (low vs high) on every three upgrade.
+  three internals; recheck with `render-diagnosis.mjs` (low vs high) on every three upgrade. Guarded by a test:
+  `COMPOSER_CHECKED_THREE_REVISION` (`xr/post/composer-revision.ts`, r185) must equal three's `REVISION`, so an upgrade
+  fails `render-path.test.ts` until the render is rechecked and the number bumped.
 - **Deviations from requirement 7.** No ambient occlusion: `GTAOPass` blackened the additive staff and notes and
   rendered Living City black, and needs a second geometry pass (Living City draws 7.7 M triangles); baked AO in the
-  authored models is left to phase 4. No bloom on `polished` worlds: their photographic sky covers large areas above
-  any threshold and washed the frame in grey haze even at 4 % strength.
+  authored models is left to phase 4. Bloom on `polished` worlds is half the template's (`POLISHED_BLOOM_SHARE` 0.5).
+  It was first off (grey haze blamed on the photographic sky); measured on 2026-12-07 after the tone-mapping fix, the
+  Living City scene pass has no sky pixel above 1 (3 % of the frame above 1: staff ring, lamps), and a full-strength
+  bloom left the sky clean. The photo sky shader now clamps its output to 1 (lightning flash included), so it can never
+  cross the threshold.
 - Measured (desktop, headless iGPU, relative only): default world 26 → 20 fps, Living City 3.1 → 3.0 fps. Shot
   `after-3.2-low-vs-high.webp`. The fake bloom of `fx-view.ts` (additive halos) stays: it is what XR and `low` show.
 
@@ -172,6 +177,8 @@ Enter VR (IWER, Quest 3 profile) and exit through `session.end()`, five times, o
 - The post path and the shadows switch off on the first XR frame and come back on the first frame after exit, every time.
 - Memory: geometries 24 → 44 and textures 23 → 34 on the first entry (IWSDK controllers and the VR panel), then stable
   over the five round trips: no leak.
-- One console warning, `WebGLRenderer: Can't change size while VR device is presenting`, also appears in `low` without
-  any post-process: pre-existing, not from this phase.
+- The console warning `WebGLRenderer: Can't change size while VR device is presenting` came from IWER: on session end
+  it fires a window `resize` before three stops presenting, and IWSDK's resize handler calls `setSize`. three refused it
+  anyway; `dropResizeWhilePresenting` (`world-host.ts`) now drops it silently, and `fit()` refits on the way back.
+  Checked: two enter/exit rounds in `low` and `high`, no warning.
 - Not done here: Quest Browser fps (no headset on this machine; requirement 9 asks for it before any Quest release).
