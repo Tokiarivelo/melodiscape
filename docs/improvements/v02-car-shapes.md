@@ -44,3 +44,20 @@ eased to where the car was). It is removed (`focusObject`, `setNavMinDistance`, 
   The list is what is built now: play the song to see all of it.
 - Seen in the browser: sedan (all sides, red paint), city bank, tree, shark; the world list and its links.
   Not seen: phones (375 px), the three themes, every model.
+
+## Pass 4: bumpers and flat noses
+
+- **Aircraft nose fixed**: the body loft narrowed to a point at both ends, so the bonnet and the bumper met in a vertical
+  crease in the middle of the nose. The plan now keeps a share of the width at each end (`end_front` 0.8, `end_rear`
+  0.84; SUV 0.84 / 0.88) and closes it with a flat face in concentric rings: a real bumper face with rounded corners.
+- **Buried details fixed**: `Car.end_y` (the nose and tail surface at a height) stopped at the wheel-arch cut-out and
+  returned points 1.3 m inside the car, so the lower grilles, fog lamps and plates were hidden. It now scans from the
+  end, bounded by the sill line.
+- **Bumpers** (`bumper()`): shut line across the face and along the wing to the arch, black lip along the bottom, round
+  fog lamps in chrome rings at the front, red reflectors at the rear corners. SUV: slim upper grille, big trapezoid
+  lower grille, silver skid plates (the bat-shaped grille is gone). Fiat 500: headlamps lowered off the bonnet edge.
+- **Arches**: the jagged black arch colouring is replaced by a clean arc laid on the wing (`arch_trims`: 3 cm lip,
+  8.5 cm cladding on the SUV); the SUV sill band follows the sill line, not the arch cut-out.
+- Glass slabs finer and lifted (no paint showing through at the top corners). Rear plates show the EU band on the left.
+- About 24 000 triangles a car, never decimated; caps raised knowingly. Preview views `front`, `rear`, `low3q` added to
+  `preview_models.py`. Seen in the object page: all four from the front, three-quarter and rear.

@@ -34,7 +34,7 @@ from mathutils import Vector  # noqa: E402
 PI = math.pi
 CORNER = 11  # index in `Car.profile` of the point where the glass (or the roof) turns down into the side
 CAR_SCALE = 0.45  # the same as `build_models.CAR_SCALE`: the app fits the model to the car footprint anyway
-BUDGET = {"car": 22000, "car_sedan": 22000, "car_suv": 22000, "car_city": 22000}  # never decimated: the asset test caps a model
+BUDGET = {"car": 40000, "car_sedan": 40000, "car_suv": 40000, "car_city": 40000}  # never decimated: the asset test caps a model
 
 PAINT = lin("#ff00ff")
 GLASS = lin("#0e141c")
@@ -85,7 +85,11 @@ class Car:
         p = self.s.get("plan", 5.0)
         front = self.u(y) < self.L / 2
         p = self.s.get("plan_front", p) if front else self.s.get("plan_rear", p)
-        return self.W / 2 * max(0.0, 1 - t ** p) ** (1 / p)
+        # The ends keep a share `end` of the width: the nose and the tail are flat faces with rounded corners (a bumper
+        # face), not a point where both sides meet like the nose of an aircraft.
+        f = self.s.get("end_front", 0.8) if front else self.s.get("end_rear", 0.84)
+        k = (1 - f ** p) ** (1 / p)
+        return self.W / 2 * max(0.0, 1 - (t * k) ** p) ** (1 / p)
 
     def bottom(self, y: float) -> float:
         u = self.u(y)
@@ -181,18 +185,29 @@ class Car:
         return self.profile(y)[CORNER][0]
 
     def end_y(self, x: float, z: float, rear: bool = False) -> float:
-        """Distance along y of the nose (or tail) surface at (x, z): the first section that contains the point."""
+        """Distance along y of the nose (or tail) surface at (x, z): the first section from the end that contains the
+        point. The sill line (not the wheel-arch cut-out) bounds a section from below, so the search never walks past the
+        nose into the arch."""
         xmax = self.side_x(self.y0 + self.L * (0.62 if rear else 0.38), z) * 0.985
         x = min(abs(x), xmax)
-        lo, hi = (0.0, -self.y0) if rear else (self.y0, 0.0)
-        for _ in range(30):
+        sign = -1 if rear else 1
+        start = -self.y0 if rear else self.y0
+
+        def inside(y: float) -> bool:
+            return self.side_x(y, z) >= x and interp(self.s["bottom"], self.u(y)) <= z <= self.top(y)
+
+        step = 0.01
+        prev = start
+        y = start
+        while abs(y - start) < self.L * 0.45:
+            if inside(y):
+                break
+            prev, y = y, y + sign * step
+        lo, hi = prev, y  # outside at lo (or the end itself), inside at hi
+        for _ in range(12):
             m = (lo + hi) / 2
-            inside = self.side_x(m, z) >= x and self.bottom(m) <= z <= self.top(m)
-            if rear:
-                lo, hi = (m, hi) if inside else (lo, m)
-            else:
-                lo, hi = (lo, m) if inside else (m, hi)
-        return (lo + hi) / 2
+            lo, hi = (lo, m) if inside(m) else (m, hi)
+        return hi
 
     def P_side(self, y: float, z: float, side: int = 1) -> Vector:
         return Vector((side * self.side_x(y, z), y, z))
@@ -227,10 +242,19 @@ def body_faces(car: Car, classify):
             quad = [r0[i], r0[j], r1[j], r1[i]]
             faces.append(quad)
     for ring, flip in ((rings[0], True), (rings[-1], False)):
+        # Flat end face in concentric rings (an even mesh shades evenly; a fan of long slivers does not).
         c = (0.0, ring[0][1], sum(p[2] for p in ring) / n)
+        steps = 5
+        loops = [[(c[0] + (p[0] - c[0]) * (1 - m / steps), p[1], c[2] + (p[2] - c[2]) * (1 - m / steps)) for p in ring] for m in range(steps)]
+        for outer, inner in zip(loops, loops[1:]):
+            for i in range(n):
+                j = (i + 1) % n
+                quad = [outer[i], outer[j], inner[j], inner[i]]
+                faces.append(list(reversed(quad)) if flip else quad)
+        last = loops[-1]
         for i in range(n):
             j = (i + 1) % n
-            faces.append([ring[j], ring[i], c] if flip else [ring[i], ring[j], c])
+            faces.append([last[j], last[i], c] if flip else [last[i], last[j], c])
     out = []
     for f in faces:
         c = Vector([sum(p[k] for p in f) / len(f) for k in range(3)])
@@ -249,11 +273,7 @@ def body_classify(car: Car):
 
     def classify(c, n):
         y = c.y
-        z0 = car.bottom(y)
-        for wy in car.wheels_y:  # the folded edge of the wing round each arch
-            d = math.hypot(y - wy, c.z - car.s["r"])
-            if car.s["arch"] - 0.012 < d < car.s["arch"] + 0.03 + cladding * 0.4 and c.z > car.s["r"] - 0.02 and abs(n.x) > 0.3:
-                return TRIM
+        z0 = interp(car.s["bottom"], car.u(y))  # the sill line, not the arch cut-out above a wheel
         if c.z < z0 + 0.1 + cladding and abs(n.x) > 0.35:
             return TRIM  # sill (and the plastic cladding of an SUV)
         if c.z < z0 + 0.03:
@@ -331,8 +351,8 @@ def windows(b: Builder, car: Car) -> None:
             rear = (lambda z: car.c_line(z) - 0.06) if e1[0] == "C" else (lambda z, e=e1: e[1][0] + rake * (z - zb0))
             if rear(1.0) - front(1.0) < 0.12:
                 continue
-            patch(b, opening(front, rear, -0.014), 8, 3, TRIM, (side, 0, 0.2), lift=0.003)  # rubber seal
-            patch(b, opening(front, rear, 0.004), 8, 3, GLASS, (side, 0, 0.2), lift=0.0055)
+            patch(b, opening(front, rear, -0.014), 14, 5, TRIM, (side, 0, 0.2), lift=0.004)  # rubber seal
+            patch(b, opening(front, rear, 0.004), 14, 5, GLASS, (side, 0, 0.2), lift=0.008)
         for kind, e in edges:
             if kind == "p" and e[2] is TRIM:  # black B pillar
                 p0 = lambda z, e=e: e[0] + rake * (z - car.belt(e[0]))
@@ -349,8 +369,8 @@ def windows(b: Builder, car: Car) -> None:
     ws0, ws1 = car.y0 + s["ws"][0], car.y0 + s["ws"][1]
     rg0, rg1 = car.y0 + s["rear"][0], car.y0 + s["rear"][1]
     for (y0, y1), out in (((ws0 + 0.02, ws1 - 0.01), (0, -0.6, 1)), ((rg0 + 0.01, rg1 - 0.02), (0, 0.6, 1))):
-        patch(b, screen(y0, y1, -0.0), 12, 5, TRIM, out, lift=0.003)
-        patch(b, screen(y0, y1, 0.03), 12, 5, GLASS, out, lift=0.0055)
+        patch(b, screen(y0, y1, -0.0), 14, 6, TRIM, out, lift=0.004)
+        patch(b, screen(y0, y1, 0.03), 14, 6, GLASS, out, lift=0.008)
 
 
 def lamp(b: Builder, car: Car, cx: float, cz: float, rx: float, rz: float, color_fn, rear: bool = False, power: float = 4.0,
@@ -492,6 +512,45 @@ def arch_liners(b: Builder, car: Car) -> None:
             b.cylinder((side * (hw - 0.32), wy, r), (side * (hw - 0.03), wy, r), ra - 0.005, ra - 0.005, TRIM, seg=20)
 
 
+def arch_trims(b: Builder, car: Car, width: float = 0.03) -> None:
+    """The edge round each wheel arch, laid on the wing as a clean arc: a thin dark lip (`width` 3 cm), or the wide black
+    plastic cladding of an SUV."""
+    r, ra = car.s["r"], car.s["arch"]
+    for wy in car.wheels_y:
+        for side in (-1, 1):
+            def f(u, v, wy=wy, side=side):
+                a = -0.2 + (PI + 0.4) * u
+                rr = ra - 0.005 + width * v
+                y = wy - rr * math.cos(a)
+                z = max(car.bottom(y) + 0.01, r + rr * math.sin(a))
+                return car.P_side(y, z, side)
+            patch(b, f, 26, 2, TRIM, (side, 0, 0), lift=0.006)
+
+
+def bumper(b: Builder, car: Car, top: float, rear: bool = False, lip: float = 0.06, fog=None, reflectors: bool = False) -> None:
+    """A bumper that reads as its own part: the shut line where it meets the wing and the bonnet (across the face at
+    height `top`, round the corner and along the wing to the wheel arch), a black lip along its bottom, and fog lamps
+    (`fog` = (x, z, radius)) or red reflectors at the rear corners."""
+    zb = car.bottom(car.y0 if not rear else -car.y0) + 0.015
+    end = -car.y0 if rear else car.y0
+    xr = car.side_x(end + (-0.02 if rear else 0.02), top) * 0.97
+    out = (0, 1 if rear else -1, 0)
+    line(b, lambda a, t: car.P_end(-xr + 2 * xr * t, top + a, rear), 24, out=out)
+    arch = car.wheels_y[1 if rear else 0] + (1 if rear else -1) * (car.s["arch"] + 0.04)
+    for side in (-1, 1):
+        y0 = car.end_y(side * xr, top, rear)
+        line(b, lambda a, t, s_=side, y0=y0: car.P_side(y0 + (arch - y0) * t, top + a, s_), 10, out=(side, 0, 0))
+    # black lip (splitter or diffuser) along the bottom, wrapping a little round the corners
+    xl = car.side_x(end + (-0.03 if rear else 0.03), zb + lip / 2) * 0.96
+    patch(b, lambda u, v: car.P_end(-xl + 2 * xl * u, zb + lip * v, rear), 20, 2, TRIM, out, lift=0.007)
+    if fog:
+        fx, fz, fr = fog
+        lamp(b, car, fx, fz, fr, fr, lambda lx, lz: HEAD if math.hypot(lx, lz) < 0.62 else CHROME, power=2.0, frame=0.02, nu=16, nv=3)
+    if reflectors:
+        for side in (-1, 1):
+            patch(b, lambda u, v, s_=side: car.P_end(s_ * (xr * 0.8 + xr * 0.16 * u), zb + lip + 0.04 + 0.03 * v, True), 3, 1, TAIL, (0, 1, 0), lift=0.008)
+
+
 def plate(b: Builder, car: Car, z: float, rear: bool, eu: bool = True) -> None:
     """Number plate flush on the bumper: white plate, blue EU band, dark characters."""
     facing = 1 if rear else -1
@@ -499,7 +558,7 @@ def plate(b: Builder, car: Car, z: float, rear: bool, eu: bool = True) -> None:
     y = car.end_y(0.0, z, rear) + facing * 0.012
     b.box((0, y, z), (w, 0.012, 0.11 if eu else 0.155), PLATE)
     if eu:
-        b.box((-w / 2 + 0.025, y + facing * 0.007, z), (0.04, 0.004, 0.1), lin("#1f4fa8"))
+        b.box((facing * (w / 2 - 0.025), y + facing * 0.007, z), (0.04, 0.004, 0.1), lin("#1f4fa8"))  # the band on the left as seen
     for k in range(6):
         b.box((-w * 0.32 + k * w * 0.12, y + facing * 0.008, z), (w * 0.07, 0.004, 0.06), INK)
 
@@ -522,6 +581,7 @@ def finish(b: Builder, name: str) -> bpy.types.Object:
 def common(b: Builder, car: Car, wheel_style: str, inset: float = 0.13) -> None:
     add_faces(b, body_faces(car, body_classify(car)))
     arch_liners(b, car)
+    arch_trims(b, car, car.s.get("arch_trim", 0.03))
     windows(b, car)
     for wy in car.wheels_y:
         for side in (-1, 1):
@@ -561,7 +621,9 @@ def hatchback() -> bpy.types.Object:
     lamp(b, car, 0.6, 0.76, 0.2, 0.05, led_head, sweep=0.03)
     lamp(b, car, 0.66, 0.97, 0.15, 0.055, led_tail, rear=True, power=3.0, sweep=-0.02)
     grille(b, car, 0.76, 0.4, 0.04, slats=2, bar=CHROME, gap=TRIM)  # thin chrome bar between the lamps
-    grille(b, car, 0.43, 0.55, 0.09, slats=3)  # lower intake
+    grille(b, car, 0.45, 0.5, 0.08, power=5.0, slats=3)  # lower intake in the bumper
+    bumper(b, car, 0.64, fog=(0.62, 0.42, 0.05))
+    bumper(b, car, 0.5, rear=True, reflectors=True)
     b.cylinder((0, car.end_y(0, 0.76) - 0.005, 0.76), (0, car.end_y(0, 0.76) - 0.02, 0.76), 0.055, 0.055, CHROME, seg=14)  # badge
     plate(b, car, 0.53, False)
     plate(b, car, 0.84, True)
@@ -573,7 +635,7 @@ def hatchback() -> bpy.types.Object:
         line(b, lambda a, t, s_=side: car.P_side(car.y0 + 0.9 + 3.1 * t, car.belt(car.y0 + 0.9 + 3.1 * t) - 0.12 + a, s_),
              20, width=0.012, color=PAINT, out=(side, 0, 0), lift=0.006)
     b.box((0, car.y0 + 3.86, 1.43), (1.2, 0.22, 0.04), PAINT, bevel=0.012)  # roof spoiler
-    grille(b, car, 0.33, 0.62, 0.06, slats=1, rear=True)  # rear diffuser
+
     b.cylinder((0.45, car.y0 + 4.2, 0.27), (0.45, car.y0 + 4.27, 0.27), 0.04, 0.04, CHROME, seg=10)  # exhaust
     b.box((0, car.y0 + 1.2, 1.02), (1.0, 0.04, 0.015), TRIM)  # wipers
     b.box((0, car.y0 + 3.2, 1.47), (0.06, 0.16, 0.06), TRIM, bevel=0.02)  # shark-fin antenna
@@ -594,7 +656,9 @@ def sedan() -> bpy.types.Object:
     common(b, car, "ten", 0.12)
     lamp(b, car, 0.6, 0.71, 0.22, 0.042, led_head, sweep=0.04)
     lamp(b, car, 0.6, 0.92, 0.2, 0.045, led_tail, rear=True, power=3.0, sweep=-0.02)
-    grille(b, car, 0.47, 0.5, 0.13, power=4.0, slats=4, sweep=0.04)  # wide trapezoid grille
+    grille(b, car, 0.47, 0.5, 0.12, power=4.0, slats=4, sweep=0.04)  # wide trapezoid grille
+    bumper(b, car, 0.62, fog=(0.64, 0.38, 0.045))
+    bumper(b, car, 0.5, rear=True, reflectors=True)
     grille(b, car, 0.69, 0.32, 0.022, slats=1, bar=CHROME, gap=CHROME)  # chrome strip under the bonnet line
     b.cylinder((0, car.end_y(0, 0.66), 0.66), (0, car.end_y(0, 0.66) - 0.015, 0.66), 0.06, 0.06, CHROME, seg=14)
     plate(b, car, 0.46, False)
@@ -607,7 +671,6 @@ def sedan() -> bpy.types.Object:
         line(b, lambda a, t, s_=side: car.P_side(car.y0 + 1.5 + 2.35 * t, car.belt(car.y0 + 1.5 + 2.35 * t) + 0.006 + a, s_),
              20, width=0.014, color=CHROME, out=(side, 0, 0), lift=0.005)
     b.box((0, car.y0 + 4.5, 1.0), (1.3, 0.06, 0.02), PAINT)  # boot lip
-    grille(b, car, 0.34, 0.6, 0.05, slats=1, rear=True)
     b.cylinder((-0.5, car.y0 + 4.56, 0.28), (-0.5, car.y0 + 4.63, 0.28), 0.04, 0.04, CHROME, seg=10)
     b.box((0, car.y0 + 1.38, 0.97), (1.0, 0.04, 0.015), TRIM)
     return finish(b, "car_sedan")
@@ -617,20 +680,24 @@ def suv() -> bpy.types.Object:
     """Toyota RAV4 XA50: tall square bonnet, upright windscreen, long roof with rails, square D pillar, black plastic
     cladding round the arches and along the sills, chunky lamps, big hexagon grille, high ground clearance."""
     car = Car(dict(
-        L=4.60, W=1.86, fo=0.93, wb=2.69, r=0.36, arch=0.43, tumble=0.12, cladding=0.12, tyre=0.24,
+        L=4.60, W=1.86, fo=0.93, wb=2.69, r=0.36, arch=0.43, tumble=0.12, cladding=0.06, tyre=0.24,
         top=[(0.0, 0.62), (0.08, 0.9), (0.3, 1.02), (1.2, 1.12), (1.35, 1.16), (2.05, 1.66), (3.9, 1.69), (4.35, 1.62), (4.5, 1.3), (4.6, 0.75)],
         belt=[(0.0, 0.62), (0.3, 1.0), (1.35, 1.14), (4.35, 1.2), (4.6, 1.05)],
         bottom=[(0.0, 0.36), (0.4, 0.22), (4.2, 0.22), (4.6, 0.38)],
         ws=(1.35, 2.07), rear=(4.32, 4.52), pillars=[(2.78, 0.1, TRIM), (3.7, 0.12, PAINT)], plan_front=6.0, plan_rear=7.0, bulge=1.008,
+        arch_trim=0.085, end_front=0.84, end_rear=0.88,
     ))
     b = Builder()
     common(b, car, "five")
     lamp(b, car, 0.6, 0.88, 0.22, 0.06, led_head, power=3.0, sweep=0.03)
     lamp(b, car, 0.72, 1.12, 0.14, 0.07, led_tail, rear=True, power=3.0)
-    grille(b, car, 0.7, 0.42, 0.2, power=2.6, slats=5)  # big hexagon grille
-    grille(b, car, 0.42, 0.72, 0.07, slats=1, bar=lin("#8b8f96"), gap=TRIM)  # skid plate
+    grille(b, car, 0.86, 0.36, 0.05, power=6.0, slats=2)  # slim upper grille between the lamps
+    grille(b, car, 0.6, 0.5, 0.13, power=3.0, slats=5, sweep=-0.03)  # big trapezoid lower grille
+    grille(b, car, 0.38, 0.5, 0.035, slats=1, bar=lin("#8b8f96"), gap=lin("#8b8f96"))  # silver skid plate
+    bumper(b, car, 0.76, lip=0.09, fog=(0.7, 0.5, 0.05))
+    bumper(b, car, 0.62, rear=True, lip=0.1, reflectors=True)
     b.cylinder((0, car.end_y(0, 0.8) - 0.01, 0.8), (0, car.end_y(0, 0.8) - 0.03, 0.8), 0.065, 0.065, CHROME, seg=14)
-    plate(b, car, 0.58, False)
+    plate(b, car, 0.47, False)
     plate(b, car, 0.95, True)
     mirrors(b, car, car.y0 + 1.45)
     front_shutlines(b, car, cowl=1.3, front=0.22)
@@ -643,7 +710,7 @@ def suv() -> bpy.types.Object:
         for yc in (2.2, 4.2):
             b.box((side * x, car.y0 + yc, 1.71), (0.05, 0.08, 0.05), TRIM)
     b.box((0, car.y0 + 4.52, 1.62), (1.3, 0.16, 0.04), PAINT, bevel=0.012)
-    grille(b, car, 0.45, 0.78, 0.08, slats=1, bar=lin("#8b8f96"), gap=TRIM, rear=True)
+    grille(b, car, 0.36, 0.5, 0.03, slats=1, bar=lin("#8b8f96"), gap=lin("#8b8f96"), rear=True)  # rear skid plate
     b.box((0, car.y0 + 1.4, 1.13), (1.1, 0.04, 0.015), TRIM)
     return finish(b, "car_suv")
 
@@ -665,7 +732,7 @@ def city() -> bpy.types.Object:
         r = math.hypot(lx, lz)
         return HEAD if r < 0.45 else CHROME
 
-    lamp(b, car, 0.52, 0.84, 0.11, 0.1, round_head, power=2.0, frame=0.018)  # round headlamps in chrome rings
+    lamp(b, car, 0.5, 0.78, 0.1, 0.09, round_head, power=2.0, frame=0.016)  # round headlamps in chrome rings
     lamp(b, car, 0.55, 0.56, 0.075, 0.07, lambda lx, lz: HEAD, power=2.0, frame=0.012)  # round lamps in the bumper
 
     def tall_tail(lx, lz):
@@ -678,7 +745,9 @@ def city() -> bpy.types.Object:
     lamp(b, car, 0.6, 0.98, 0.07, 0.13, tall_tail, rear=True, power=3.0, frame=0.014)
     grille(b, car, 0.79, 0.2, 0.018, slats=1, bar=CHROME, gap=CHROME)  # moustache
     b.cylinder((0, car.end_y(0, 0.79) - 0.005, 0.79), (0, car.end_y(0, 0.79) - 0.02, 0.79), 0.05, 0.05, CHROME, seg=14)
-    grille(b, car, 0.42, 0.36, 0.07, power=4.0, slats=3)
+    grille(b, car, 0.42, 0.34, 0.07, power=4.0, slats=3)
+    bumper(b, car, 0.64, lip=0.05)
+    bumper(b, car, 0.52, rear=True, lip=0.05, reflectors=True)
     plate(b, car, 0.42, False)
     plate(b, car, 0.66, True)
     mirrors(b, car, car.y0 + 1.08)
@@ -686,7 +755,6 @@ def city() -> bpy.types.Object:
     tailgate_shutlines(b, car, roof=3.08, cut_z=0.6)
     door_shutlines(b, car, cuts=[1.06, 2.42], handles=[2.2], chrome=True, fuel=(2.75, 0.84))
     grille(b, car, 0.78, 0.5, 0.02, slats=1, bar=CHROME, gap=CHROME, rear=True)  # chrome strip on the hatch
-    grille(b, car, 0.32, 0.55, 0.05, slats=1, rear=True)
     b.box((0, car.y0 + 1.04, 1.03), (0.9, 0.04, 0.015), TRIM)
     return finish(b, "car_city")
 
