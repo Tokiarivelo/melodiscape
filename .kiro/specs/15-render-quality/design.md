@@ -118,3 +118,21 @@ Living City 97.3, draw calls unchanged. Shots `after-2.3-*.webp`.
 - Account menu: **High quality 3D** switch (`features/theme/components/HighQualitySwitch.tsx`, en/fr/mg) reads
   `qualityStore` with `useSyncExternalStore` and stores the choice (`qualityStore.choose`), which the fps probe never
   overrides. This closes the "no UI to choose the tier" note of phase 1.
+
+## Post-process spike (task 3.1)
+
+Question: can the IWSDK render call be replaced by a composer outside XR, without patching `@iwsdk/core`?
+
+Probe (runtime, Playwright on `/play/demo`, wrapping `renderer.render` for one second): 20 frames → 20 calls, all
+`render(world.scene, world.camera)` to the screen (no render target), called from three's `onAnimationFrame`
+(`renderer.setAnimationLoop`) inside IWSDK's `render`. No other pass, `autoClear = true`.
+
+Answer: **yes**. `xr/post/` wraps the instance method `renderer.render`: when the render path is `post` (pure selector:
+`high` tier, no XR session presenting, post enabled) and the call is the world scene and camera to the screen, it runs the
+composer instead; the composer's own `RenderPass` calls the original method (re-entrancy guard). Any other call (XR,
+miniatures, a render target) goes straight through, so entering VR restores the direct path on the next frame.
+
+Library: three's own `examples/jsm/postprocessing` (`EffectComposer`, `RenderPass`, `GTAOPass`, `UnrealBloomPass`,
+`SMAAPass`, `ShaderPass` + `VignetteShader`, `OutputPass`), MIT, shipped with three: no new dependency and no
+super-three version mismatch, unlike the `postprocessing` package. `OutputPass` applies the renderer tone mapping (AgX)
+and sRGB, so the composer path looks like the direct one before the effects.
