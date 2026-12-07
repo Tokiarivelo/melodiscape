@@ -6,7 +6,7 @@ vi.mock("./ModelStage", () => ({
 }));
 
 import { ObjectViewerPage } from "./ObjectViewerPage";
-import { objectsHref } from "../consts/object-viewer.consts";
+import { objectsHref, safeBackHref } from "../consts/object-viewer.consts";
 
 afterEach(cleanup);
 
@@ -29,8 +29,24 @@ describe("ObjectViewerPage", () => {
     expect(screen.getByRole("group", { name: "Body paint" })).toBeTruthy();
   });
 
+  it("links back to the world it was opened from, or to the library", () => {
+    render(<ObjectViewerPage backHref="/play/demo?template=x" initialModel="car" only={null} />);
+    expect(screen.getByRole("link", { name: /Back to the world/ }).getAttribute("href")).toBe("/play/demo?template=x");
+    cleanup();
+    render(<ObjectViewerPage initialModel="car" only={null} />);
+    expect(screen.getByRole("link", { name: /Back to the library/ }).getAttribute("href")).toBe("/");
+  });
+
+  it("only goes back to a page of this site", () => {
+    expect(safeBackHref("/play/abc?template=1")).toBe("/play/abc?template=1");
+    for (const bad of ["//evil.example", "https://evil.example", "javascript:alert(1)", "/\\evil", "play", "", null, "/a\nb"]) {
+      expect(safeBackHref(bad)).toBeNull();
+    }
+  });
+
   it("builds the page link", () => {
     expect(objectsHref("car", ["tree", "car"])).toBe("/objects?model=car&only=car%2Ctree");
     expect(objectsHref(null)).toBe("/objects");
+    expect(objectsHref("car", undefined, "/play/demo?t=1")).toBe("/objects?model=car&from=%2Fplay%2Fdemo%3Ft%3D1");
   });
 });

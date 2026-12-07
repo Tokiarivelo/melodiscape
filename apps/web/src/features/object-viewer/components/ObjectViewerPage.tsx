@@ -4,7 +4,8 @@ import { useMemo, useState } from "react";
 import { useT } from "@/i18n";
 import { categoryOf, fileLabel, kindOfFile, modelsByCategory } from "@/xr/object-catalog";
 import type { ViewerSide } from "@/xr/object-viewer";
-import { VIEWER_PAINTS, VIEWER_SIDES } from "../consts/object-viewer.consts";
+import Link from "next/link";
+import { LIBRARY_ROUTE, VIEWER_PAINTS, VIEWER_SIDES } from "../consts/object-viewer.consts";
 import { ModelStage } from "./ModelStage";
 
 interface ObjectViewerPageProps {
@@ -12,6 +13,8 @@ interface ObjectViewerPageProps {
   initialModel: string | null;
   /** Files present in a world: only those are listed; null → every model. */
   only: readonly string[] | null;
+  /** The world page it was opened from (a path of this site, already checked with `safeBackHref`); null → the library. */
+  backHref?: string | null;
 }
 
 const PILL =
@@ -23,7 +26,7 @@ const ACTIVE = "bg-[var(--mw-primary)] text-[var(--mw-on-primary)] border-transp
  * Object viewer page: the models of the worlds sorted by category in a side list, one shown at a time in a light 3D stage
  * (orbit with the mouse, fixed views of each side, car paints). Away from the world, so turning round a model stays smooth.
  */
-export function ObjectViewerPage({ initialModel, only }: ObjectViewerPageProps) {
+export function ObjectViewerPage({ initialModel, only, backHref = null }: ObjectViewerPageProps) {
   const t = useT("world");
   const groups = useMemo(() => modelsByCategory(only ? new Set(only) : undefined), [only]);
   const files = useMemo(() => groups.flatMap((g) => g.files), [groups]);
@@ -46,6 +49,13 @@ export function ObjectViewerPage({ initialModel, only }: ObjectViewerPageProps) 
   return (
     <div className="flex h-dvh w-full flex-col bg-[var(--mw-bg)] text-[var(--mw-text)] md:flex-row">
       <nav aria-label={t("objects.list")} className="max-h-[40dvh] shrink-0 overflow-y-auto border-b border-[var(--mw-border)] bg-[var(--mw-surface)] p-3 md:max-h-none md:w-72 md:border-b-0 md:border-r">
+        <Link
+          className="mb-3 inline-flex items-center gap-1 rounded-full border border-[var(--mw-border-strong)] px-3 py-1.5 text-sm hover:bg-[var(--mw-surface-2)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--mw-focus)]"
+          href={backHref ?? LIBRARY_ROUTE}
+        >
+          <span aria-hidden="true">←</span>
+          {backHref ? t("objects.backToWorld") : t("objects.backToLibrary")}
+        </Link>
         <h1 className="px-1 pb-1 text-lg font-semibold">{t("objects.title")}</h1>
         <p className="px-1 pb-3 text-xs text-[var(--mw-text-muted)]">{only ? t("objects.inWorld", { count: files.length }) : t("objects.all", { count: files.length })}</p>
         {groups.length === 0 && <p className="px-1 text-sm">{t("objects.empty")}</p>}

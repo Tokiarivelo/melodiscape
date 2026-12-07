@@ -248,5 +248,7 @@
   "objects.paint.black": "Mainty",
   "objects.paint.red": "Mena",
   "objects.paint.blue": "Manga",
-  "objects.paint.yellow": "Mavo"
+  "objects.paint.yellow": "Mavo",
+  "objects.backToWorld": "Hiverina amin'ny tontolo",
+  "objects.backToLibrary": "Hiverina amin'ny tranomboky"
 }

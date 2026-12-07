@@ -53,6 +53,8 @@ export function InventoryPopover({ handle }: InventoryPopoverProps) {
   const refresh = (): void => setEntries(handle?.objectInventory() ?? []);
   const { groups, procedural } = groupInventory(entries);
   const files = groups.flatMap((g) => g.items.map((i) => i.file));
+  // The object page links back to this world (path and query: the same song, template and plan).
+  const from = typeof window === "undefined" ? undefined : window.location.pathname + window.location.search;
 
   return (
     <div className="relative">
@@ -66,7 +68,7 @@ export function InventoryPopover({ handle }: InventoryPopoverProps) {
         >
           <p className="px-1 text-xs text-white/80">{t("inventory.hint")}</p>
           {files.length > 0 && (
-            <a className={`${BUTTON} block text-center`} href={objectsHref(files[0]!, files)} rel="noopener" target="_blank">
+            <a className={`${BUTTON} block text-center`} href={objectsHref(files[0]!, files, from)} rel="noopener" target="_blank">
               {t("inventory.openAll")}
             </a>
           )}
@@ -79,7 +81,7 @@ export function InventoryPopover({ handle }: InventoryPopoverProps) {
                   <li key={item.file}>
                     <a
                       className={`${BUTTON} flex w-full justify-between gap-3 text-left`}
-                      href={objectsHref(item.file, files)}
+                      href={objectsHref(item.file, files, from)}
                       rel="noopener"
                       target="_blank"
                     >

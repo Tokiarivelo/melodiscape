@@ -74,3 +74,10 @@ The owner saw wrinkled lines and wavy reflections. Causes and fixes (`build_cars
 - The black B pillar no longer sticks above the window seal (the "T" at the roof).
 - About 34 000 triangles a car (1.2 MB), the roadster 17 000; never decimated; caps raised knowingly.
 Seen in the object page: the sedan, SUV, hatchback, city car and roadster from three-quarter and side.
+
+## Pass 6: back link on the object page
+
+The object page had no way back. It now starts with "Back to the world" (the world's path and query, passed as `from`
+by the world's inventory links) or "Back to the library" when it was opened directly. `safeBackHref` keeps only a path
+of this site (no `//host`, no other scheme), so the parameter cannot send a visitor elsewhere. Seen in the browser:
+world → object page → back to the same world.
