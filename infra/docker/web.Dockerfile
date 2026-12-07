@@ -9,7 +9,7 @@ WORKDIR /repo
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
 COPY apps/web/package.json apps/web/
 COPY packages/schemas/package.json packages/schemas/
-RUN --mount=type=cache,id=music-world-pnpm,target=/pnpm/store pnpm install --frozen-lockfile --filter @music-world/web...
+RUN --mount=type=cache,id=music-world-pnpm,target=/pnpm/store pnpm install --frozen-lockfile --filter @melodiscape/web...
 COPY apps/web/ apps/web/
 ENV NEXT_TELEMETRY_DISABLED=1
 # .next/cache (Turbopack / webpack incremental cache) survives between builds: only changed modules are rebuilt.

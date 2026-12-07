@@ -58,7 +58,7 @@ def card(name: str, dur: float, bed_at: float) -> Path:
     else:
         credits = [
             ("MUSIC WORLD", 84, BOLD, "white"), ("Hear a song. Walk inside it.", 46, FONT, "0xC9B8FF"), ("", 30, FONT, "white"),
-            ("melodiscape.cloud", 44, FONT, "0x7FE7FF"), ("github.com/Tokiarivelo/-music-world", 36, FONT, "white"),
+            ("melodiscape.cloud", 44, FONT, "0x7FE7FF"), ("github.com/Tokiarivelo/melodiscape", 36, FONT, "white"),
             ("Author  Tokiarivelo", 36, FONT, "white"), ("", 24, FONT, "white"),
             ("Music: Neon Nocturne (self-made) · Library of Congress National Jukebox (public domain)", 28, FONT, "0xB8BCD8"),
             ("Voice: Kokoro TTS · Built with Kiro · Three.js · Immersive Web SDK · Demucs · Basic Pitch", 28, FONT, "0xB8BCD8"),

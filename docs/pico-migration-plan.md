@@ -164,7 +164,15 @@ migration loses users' choices, drafts or stored templates.
 | Python package `apps/api/music_world` | 882 imports, Alembic migrations, job names in Redis | Not worth it before the deadline |
 | S3 bucket `music-world`, key name `music-world-dev`, server path `/music-world` on OVH, cron file `infra/cron/music-world.cron` | Live data and the running server | New bucket + copy, or keep: invisible to users |
 | Postgres database and role names | Live data | Keep |
+| Docker Compose project name `music-world` (`infra/docker-compose.yml`) and cache ids `music-world-pnpm`, `music-world-next` | The project name prefixes the volumes (Postgres data, storage): renaming it starts on empty volumes | Keep |
 | Local folder `~/Documents/Projects/music_world_project` | Agent memory and paths are keyed on it | Keep (or move and accept a fresh agent memory) |
+
+### Progress (2026-12-07)
+
+- Done: UI text en/fr/mg, page title, API title, featured author, director prompts, XR panel, steering, skills, agents,
+  docs (PR #5); packages `melodiscape` (root), `@melodiscape/web`, `@melodiscape/schemas`, Python project `melodiscape`
+  (import package still `music_world`), web Dockerfile filter, repository URLs in docs and the video credits (PR #6).
+- Left: GitHub environment and secrets are done; Docker service names with a planned redeploy; domain question.
 
 ### Order
 

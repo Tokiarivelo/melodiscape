@@ -194,7 +194,7 @@ format: ## Format the API (ruff). The web app has no repo formatter: format touc
 
 schemas: ## pydantic -> packages/schemas/*.schema.json -> apps/web/src/templates/generated (TS + zod)
 	cd $(API) && uv run python scripts/export_schemas.py ../../packages/schemas
-	pnpm --filter @music-world/schemas generate
+	pnpm --filter @melodiscape/schemas generate
 
 GENERATED_HASH = cat packages/schemas/*.schema.json $(WEB)/src/templates/generated/*.ts 2>/dev/null | sha256sum
 
