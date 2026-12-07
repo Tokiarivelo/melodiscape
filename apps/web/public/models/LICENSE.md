@@ -157,4 +157,4 @@ MIT, modelled from primitives; reference photographs were only read for proporti
 | `city_crown_tower.glb` | Living City building variant 8 (limestone tower, floodlit gold crown) | 3800 |
 | `city_prism_tower.glb` | Living City building variant 4 (faceted glass tower, cyan crown) | 3600 |
 | `fair_gate.glb`, `fair_ferris_frame.glb`, `fair_ferris_wheel.glb`, `fair_ferris_gondola.glb`, `fair_carousel.glb`, `fair_coaster.glb`, `fair_drop_tower.glb`, `fair_big_top.glb` | Funfair block of New York Skyline (`build_funfair.py`) | 1800-3800 each |
-| `ride_roadster.glb` | car of the ride view (open roadster with its full cockpit, `build_ride_car.py`) | 7950 |
+| `ride_roadster.glb` | car of the ride view (open roadster with its full cockpit, `build_ride_car.py`) | 17200 |
