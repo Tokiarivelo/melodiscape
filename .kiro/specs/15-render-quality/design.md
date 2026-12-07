@@ -136,3 +136,24 @@ Library: three's own `examples/jsm/postprocessing` (`EffectComposer`, `RenderPas
 `SMAAPass`, `ShaderPass` + `VignetteShader`, `OutputPass`), MIT, shipped with three: no new dependency and no
 super-three version mismatch, unlike the `postprocessing` package. `OutputPass` applies the renderer tone mapping (AgX)
 and sRGB, so the composer path looks like the direct one before the effects.
+
+## Post-process as built (task 3.2)
+
+- `xr/post/render-path.ts` (pure, tested without WebGL): `renderPath({ quality, inXr, reducedEffects })` is `post` only in
+  `high`, outside XR, effects not reduced (the account menu's "Reduce effects" also turns it off); `wrapRender`
+  intercepts `renderer.render(world.scene, world.camera)` to the screen and runs the composer, everything else passes
+  through; `postBloom(fx)` keeps `fx.bloom` on `flat` worlds and none on `polished` ones.
+- `xr/post/composer.ts`: scene → clamp (NaN/Inf, max 12) → `UnrealBloomPass` (threshold 1, strength `fx.bloom × 0.25`)
+  → `SMAAPass` → vignette. Installed in `world-systems.ts` next to the sun shadows, disposed with them.
+- **Tone mapping kept per material.** An `OutputPass` tone-maps every pixel, including `toneMapped = false` materials
+  (sky, glow, staff): Living City turned grey. three applies per-material tone mapping and the sRGB output only to the
+  screen or an XR target, so the composer's two targets are flagged `isXRRenderTarget` with `SRGBColorSpace` (without
+  the colour space three throws `fromXYZ` of undefined). The scene pass then matches the direct render pixel for pixel,
+  and only the opted-out HDR glow exceeds 1: the bloom picks the neon, never lit surfaces. **Risk**: this relies on
+  three internals; recheck with `render-diagnosis.mjs` (low vs high) on every three upgrade.
+- **Deviations from requirement 7.** No ambient occlusion: `GTAOPass` blackened the additive staff and notes and
+  rendered Living City black, and needs a second geometry pass (Living City draws 7.7 M triangles); baked AO in the
+  authored models is left to phase 4. No bloom on `polished` worlds: their photographic sky covers large areas above
+  any threshold and washed the frame in grey haze even at 4 % strength.
+- Measured (desktop, headless iGPU, relative only): default world 26 → 20 fps, Living City 3.1 → 3.0 fps. Shot
+  `after-3.2-low-vs-high.webp`. The fake bloom of `fx-view.ts` (additive halos) stays: it is what XR and `low` show.
