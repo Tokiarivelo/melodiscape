@@ -57,7 +57,7 @@ GPU: Intel Iris Pro P5200 through ANGLE Vulkan.
   downgraded to `low` by the probe (1.25, 487×1055); `?quality=high` gives 2 (780×1688).
 - Phone Explore toolbar: under `sm` only Explore, Walk, Ride (and Get off) stay; presets, routes, reset, View and the note
   editor open behind **More** (`aria-expanded`). After-shots: `docs/screenshots/render/after-1-*.webp`.
-- No UI to choose the tier yet (only `?quality=`): added to the settings panel with phase 2.
+- No UI to choose the tier yet (only `?quality=`): added in phase 2 (account menu, task 2.5).
 
 ## Tone mapping (task 2.1, 2026-12-07)
 
@@ -109,3 +109,12 @@ Living City 97.3, draw calls unchanged. Shots `after-2.3-*.webp`.
   Living City 3 → 2.7 fps, draw calls 109 → 132 on refresh frames. Shot `after-2.4-living-city-low-vs-high.webp`.
 - Known limit: the ground of the current worlds is unlit (Basic/Shader materials), so shadows fall on buildings and
   props but not on the terrain; a lit ground (or a shadow-receiving shader chunk) is a follow-up for phase 3.
+
+## Exposure and quality switch (task 2.5)
+
+- `fx.exposure` (pydantic `Fx`, 0.5–2, default 1; schemas regenerated): `templateExposure()` (`world-systems.ts`,
+  property-tested) sets `renderer.toneMappingExposure = TONE_EXPOSURE × fx.exposure` in `setScene`. The default
+  template keeps the default (1), so it needs no change.
+- Account menu: **High quality 3D** switch (`features/theme/components/HighQualitySwitch.tsx`, en/fr/mg) reads
+  `qualityStore` with `useSyncExternalStore` and stores the choice (`qualityStore.choose`), which the fps probe never
+  overrides. This closes the "no UI to choose the tier" note of phase 1.

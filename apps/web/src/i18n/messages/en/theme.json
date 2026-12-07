@@ -3,5 +3,7 @@
   "neon": "Neon",
   "kiro": "Kiro",
   "studio": "Studio",
-  "reduceEffects": "Reduce effects"
+  "reduceEffects": "Reduce effects",
+  "highQuality": "High quality 3D",
+  "highQualityHint": "Sharper image, soft shadows and reflections. Turn off if the world stutters."
 }

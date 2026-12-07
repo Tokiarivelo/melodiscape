@@ -28,7 +28,7 @@ Owner: `world-builder`. Each phase ends with before/after shots from `apps/web/s
   - _Requirements: 6_
 - [x] 2.4 `xr/lighting/sun-shadow.ts`: `high` only, terrain and static decor, bounded update cadence; fog range from `worldSpan` (existing `fogRange`); tests
   - _Requirements: 6, 8, 9_
-- [ ] 2.5 Optional `fx.exposure` (schema, `make schemas`, default template), docs, handoff, PR merged
+- [x] 2.5 Optional `fx.exposure` (schema, `make schemas`, default template), docs, handoff, PR merged
   - _Requirements: 4_
 
 ## Phase 3 — Post-process (`phase-R03-post`)

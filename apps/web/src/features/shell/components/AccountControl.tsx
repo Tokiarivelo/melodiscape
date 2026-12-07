@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { Button, Drawer, Icon, Popover } from '@/components/ui';
 import { SignInForm, useSession } from '@/features/auth';
-import { ReduceEffectsSwitch, ThemeSwitcher } from '@/features/theme';
+import { HighQualitySwitch, ReduceEffectsSwitch, ThemeSwitcher } from '@/features/theme';
 import { useT } from '@/i18n';
 
 /**
@@ -38,6 +38,7 @@ export function AccountControl() {
                 <ThemeSwitcher />
               </div>
               <ReduceEffectsSwitch />
+              <HighQualitySwitch />
             </div>
             <div className="border-t border-[var(--mw-border)] pt-2">
               {user ? (

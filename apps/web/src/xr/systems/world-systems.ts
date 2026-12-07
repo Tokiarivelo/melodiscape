@@ -16,6 +16,7 @@ import { Color, DirectionalLight, Group, HemisphereLight } from 'three';
 import type { SpawnPlan } from '@/engine/spawn-plan';
 import { worldStateAt, type WorldState } from '@/engine/world-state';
 import { worldSpan } from '@/engine/city';
+import { TONE_EXPOSURE } from '../constants';
 import { anchorPlacement, cameraFar, cameraNear, rootScale, scaleStore, setWorldSpan, type ScaleMode } from '../scale';
 import { hemisphereColors } from '../palette';
 import { SunShadow } from '../lighting/sun-shadow';
@@ -70,6 +71,16 @@ export const BASE_ENVIRONMENT = 0.6;
 /** Light level bounds: brighter scenes cost fill rate on a Quest, so the top stays modest. */
 export const MIN_LIGHT_LEVEL = 0.5;
 export const MAX_LIGHT_LEVEL = 1.5;
+
+/** Bounds of a template's `fx.exposure` (also enforced by the schema). */
+export const MIN_TEMPLATE_EXPOSURE = 0.5;
+export const MAX_TEMPLATE_EXPOSURE = 2;
+
+/** Renderer exposure for a template's `fx.exposure` (15-render-quality task 2.5): clamped, 1 when missing. Pure. */
+export function templateExposure(exposure: number | undefined): number {
+  const e = exposure !== undefined && Number.isFinite(exposure) ? exposure : 1;
+  return TONE_EXPOSURE * Math.min(MAX_TEMPLATE_EXPOSURE, Math.max(MIN_TEMPLATE_EXPOSURE, e));
+}
 
 /** Intensities of the three light sources for a light level (clamped to `MIN..MAX_LIGHT_LEVEL`, 1 when not finite). Pure. */
 export function lightIntensities(level: number): { hemisphere: number; sun: number; environment: number } {
@@ -284,6 +295,7 @@ export function installMusicSystems(world: World, options: { perfLog?: boolean }
       setWorldSpan(worldSpan(plan.template));
       applyScale();
       world.scene.background = new Color(plan.template.palette.background);
+      world.renderer.toneMappingExposure = templateExposure(plan.template.fx.exposure);
       const hemi = hemisphereColors(plan.template.palette);
       hemisphere.color.copy(hemi.sky);
       hemisphere.groundColor.copy(hemi.ground);
