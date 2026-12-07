@@ -209,7 +209,7 @@ schemas-check: ## Fail if the generated schemas do not match the pydantic source
 deploy: ## Deploy to OVHcloud over ssh: DEPLOY_HOST=user@host [DEPLOY_REF=sha] [DEPLOY_DOMAIN=domain] (skill deploy-ovh)
 	bash infra/deploy.sh
 
-github-env: ## Push infra/.env.prod to the GitHub environment (secrets + variables), skipping what is unchanged: ENV_FILE=path GH_ENV=production DRY_RUN=1 FORCE=1
+github-env: ## Push infra/.env.prod to the GitHub environment of GH_REPO (default: the origin remote) (secrets + variables), skipping what is unchanged: ENV_FILE=path GH_ENV=production DRY_RUN=1 FORCE=1
 	bash infra/scripts/push-github-env.sh
 
 check-env: ## Validate a production env file (default infra/.env; ENV_FILE=path), names only

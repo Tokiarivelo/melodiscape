@@ -105,7 +105,7 @@ distribution package is too old, install gh from the official apt repository (cl
 ```bash
 gh auth login
 E=production
-gh api -X PUT repos/Tokiarivelo/-music-world/environments/$E >/dev/null   # create the environment
+gh api -X PUT repos/Tokiarivelo/melodiscape/environments/$E >/dev/null   # create the environment
 
 # access
 gh secret set DEPLOY_SSH_KEY --env $E < ~/.ssh/ci_deploy

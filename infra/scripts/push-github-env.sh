@@ -19,6 +19,12 @@ FORCE="${FORCE:-0}"
 EXAMPLE="$ROOT/infra/.env.example"
 STATE_DIR="$ROOT/.data"
 STATE_FILE="$STATE_DIR/github-env-hashes-$GH_ENV"
+# Target repository: GH_REPO, else the `origin` remote (gh refuses to guess when several remotes exist).
+if [[ -z "${GH_REPO:-}" ]]; then
+  GH_REPO="$(git -C "$ROOT" remote get-url origin 2>/dev/null | sed -E 's#^(git@|https://)github\.com[:/]##; s#\.git$##')"
+fi
+[[ -n "$GH_REPO" ]] || { echo "✗ no GH_REPO and no origin remote"; exit 1; }
+export GH_REPO
 # Names stored as secrets: keys, passwords, tokens, the Google client id, and every DEPLOY_* access value.
 SECRET_RE='(SECRET|PASSWORD|TOKEN|ACCESS_KEY|API_KEY)|^AUTH_GOOGLE_ID$|^DEPLOY_'
 
@@ -102,4 +108,4 @@ if [[ "$DRY_RUN" != "1" ]]; then
   mkdir -p "$STATE_DIR"; umask 077
   for n in "${!new_hashes[@]}"; do echo "$n ${new_hashes[$n]}"; done | sort >"$STATE_FILE"
 fi
-echo "github-env ($GH_ENV)$([[ "$DRY_RUN" == 1 ]] && echo ' DRY RUN'): $created created, $updated updated, $unchanged unchanged, $skipped skipped"
+echo "github-env ($GH_REPO, $GH_ENV)$([[ "$DRY_RUN" == 1 ]] && echo ' DRY RUN'): $created created, $updated updated, $unchanged unchanged, $skipped skipped"
