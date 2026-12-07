@@ -21,7 +21,7 @@ describe('model catalog (I21)', () => {
     const bytes = readdirSync(MODELS_DIR)
       .filter((f) => f.endsWith('.glb'))
       .reduce((n, f) => n + statSync(join(MODELS_DIR, f)).size, 0);
-    expect(bytes).toBeLessThan(14_000_000); // raised knowingly: the four real cars (`build_cars.py`, about 680 KB each since the detail pass), the metro, cable and tour interiors (R7) and the ride roadster (310 KB)
+    expect(bytes).toBeLessThan(15_000_000); // raised knowingly: the four real cars (`build_cars.py`, about 830 KB each since the bumper pass), the metro, cable and tour interiors (R7) and the ride roadster (310 KB)
   });
 
   it('fits a model on the plate: base at 0, centred, length along +x, proportions kept', () => {
@@ -66,7 +66,7 @@ describe('model files (Blender build)', () => {
         expect('color' in g.attributes, `${kind} has vertex colors`).toBe(true);
         tris += (g.index ? g.index.count : g.getAttribute('position').count) / 3;
       }
-      expect(tris, kind).toBeLessThanOrEqual(18000); // raised knowingly: the street cars (`build_cars.py`) lay glass, lamps and shut lines on the body (~17 000)
+      expect(tris, kind).toBeLessThanOrEqual(25000); // raised knowingly: the street cars (`build_cars.py`) lay glass, lamps, bumpers and shut lines on the body (~24 000)
     }
   });
 });
