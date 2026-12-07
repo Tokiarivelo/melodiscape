@@ -124,6 +124,7 @@ for (const p of PROFILES.filter((x) => !only.length || only.includes(x.id))) {
       toneMappingExposure: r.toneMappingExposure,
       outputColorSpace: r.outputColorSpace,
       shadowMap: r.shadowMap.enabled,
+      fps: await new Promise((done) => { let n = 0; const t0 = performance.now(); const tick = () => { n++; if (performance.now() - t0 < 3000) requestAnimationFrame(tick); else done(+(n / ((performance.now() - t0) / 1000)).toFixed(1)); }; requestAnimationFrame(tick); }),
       environment: !!w.scene.environment,
       background: bg ? (bg.isColor ? `#${bg.getHexString()}` : bg.type ?? 'texture') : null,
       fog: fog ? { type: fog.type, color: `#${fog.color.getHexString()}`, near: fog.near, far: fog.far, density: fog.density } : null,

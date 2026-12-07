@@ -18,6 +18,8 @@ import { worldStateAt, type WorldState } from '@/engine/world-state';
 import { worldSpan } from '@/engine/city';
 import { anchorPlacement, cameraFar, cameraNear, rootScale, scaleStore, setWorldSpan, type ScaleMode } from '../scale';
 import { hemisphereColors } from '../palette';
+import { SunShadow } from '../lighting/sun-shadow';
+import { qualityStore } from '../quality-tier';
 import { loadSkyEnvironment } from '../shapes/polished-materials';
 import { EnvironmentView } from '../views/environment-view';
 import { HorizonView } from '../views/horizon-view';
@@ -234,8 +236,19 @@ export function installMusicSystems(world: World, options: { perfLog?: boolean }
   const hemisphere = new HemisphereLight(0xffffff, 0x808080, BASE_HEMISPHERE);
   root.add(hemisphere);
   const sun = new DirectionalLight(0xc9b8ff, BASE_SUN);
-  sun.position.set(-4, 10, 6);
   root.add(sun);
+  // Sun shadows in `high` outside XR, refreshed at a bounded cadence (15-render-quality task 2.4).
+  const sunShadow = new SunShadow(world.renderer, sun, root);
+  world.registerSystem(
+    class SunShadowSystem extends createSystem({}) {
+      init(): void {
+        this.cleanupFuncs.push(() => sunShadow.dispose());
+      }
+      update(delta: number): void {
+        sunShadow.frame(delta, qualityStore.quality, this.world.renderer.xr.isPresenting);
+      }
+    },
+  );
   anchor.add(root);
   // One environment for the whole scene: the same texture as the polished materials' reflections, or its fallback.
   world.scene.environmentIntensity = BASE_ENVIRONMENT;
@@ -267,6 +280,7 @@ export function installMusicSystems(world: World, options: { perfLog?: boolean }
     },
     setScene(plan, clock) {
       terrainSize = plan.template.terrain.size;
+      sunShadow.setTerrainSize(terrainSize);
       setWorldSpan(worldSpan(plan.template));
       applyScale();
       world.scene.background = new Color(plan.template.palette.background);

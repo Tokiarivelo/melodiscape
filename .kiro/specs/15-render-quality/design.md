@@ -95,3 +95,17 @@ too), exposure `TONE_EXPOSURE = 1` (`constants.ts`). The 11 (default) and 19 (Li
 `BASE_HEMISPHERE = 0.8` for the same average fill. `lightIntensities(level)` (pure, property-tested) drives the
 hemisphere, the sun and `scene.environmentIntensity` together within `MIN..MAX_LIGHT_LEVEL`. Measured: default world 17.1,
 Living City 97.3, draw calls unchanged. Shots `after-2.3-*.webp`.
+
+## Sun shadows (task 2.4)
+
+- `xr/lighting/sun-shadow.ts` (`SunShadow`, driven by a `SunShadowSystem` in `world-systems.ts`): on only when
+  `shadowsWanted(quality, inXr)` (`high` and no XR session), so the headset and `low` keep the blob shadows. One
+  2048² PCF soft map; `shadowMap.autoUpdate = false` and a refresh at most every `SHADOW_UPDATE_SEC = 0.25` s of render
+  time (property-tested), so growing structures never force a shadow pass per frame. Opaque lit meshes cast and receive;
+  glow, staff and notes (unlit or transparent) are untouched. The sun keeps its direction and now sits one terrain size
+  away; the shadow box (`shadowBox`) covers 0.6 × terrain size each side, scaled to world units (table-top or immersive).
+- Fog already follows the world span (`fogRange`, `scale.ts`); nothing to change.
+- Measured (desktop, headless Playwright on the iGPU, absolute fps not meaningful there): default world 29.5 → 29 fps,
+  Living City 3 → 2.7 fps, draw calls 109 → 132 on refresh frames. Shot `after-2.4-living-city-low-vs-high.webp`.
+- Known limit: the ground of the current worlds is unlit (Basic/Shader materials), so shadows fall on buildings and
+  props but not on the terrain; a lit ground (or a shadow-receiving shader chunk) is a follow-up for phase 3.
