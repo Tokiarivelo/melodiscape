@@ -207,5 +207,14 @@
   "plan.organic": "Tanàna niforona",
   "plan.organic.hint": "Lalan-kely miolakolaka avy any an-jorony, mifanaraka amin’izany ny trano.",
   "plan.spiral": "Tanàna miolakolaka",
-  "plan.spiral.hint": "Lalana iray miolakolaka avy any afovoany, mivelona eo amboniny ny trano."
+  "plan.spiral.hint": "Lalana iray miolakolaka avy any afovoany, mivelona eo amboniny ny trano.",
+  "inventory.title": "Zavatra",
+  "inventory.hint": "Ireo zavatra rehetra ao amin'izao tontolo izao. Misafidiana iray handehanana any, dia sintony mba hijerena azy amin'ny lafiny rehetra.",
+  "inventory.step": "Jereo tsirairay ity karazana ity",
+  "inventory.previous": "Zavatra teo aloha",
+  "inventory.next": "Zavatra manaraka",
+  "inventory.position": "{label}: {n} amin'ny {count}",
+  "inventory.gone": "Tsy ao intsony io zavatra io. Havaozy ny lisitra.",
+  "inventory.empty": "Mbola tsy misy zavatra. Alefaso ny hira hananganana azy.",
+  "inventory.refresh": "Havaozy ny lisitra"
 }

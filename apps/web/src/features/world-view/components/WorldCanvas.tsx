@@ -20,6 +20,7 @@ import { usePaletteOverride, usePaletteStore } from "../hooks/use-palette-overri
 import { useHiddenLayers } from "../hooks/use-hidden-layers";
 import { useViewPrefs } from "../hooks/use-view-prefs";
 import { ViewPopover } from "./ViewPopover";
+import { InventoryPopover } from "./InventoryPopover";
 import { useNoteEdits } from "../hooks/use-note-edits";
 import { PlayNotesButton, PlayNotesHint } from "./PlayNotes";
 import type { EditsRemote } from "../lib/edits-storage";
@@ -270,6 +271,7 @@ export default function WorldCanvas({
         >
           {scene && controls && <PlayNotesButton api={noteEdits} />}
           {scene && <ViewPopover onChange={setViewPrefs} prefs={viewPrefs} />}
+          {scene && <InventoryPopover handle={handle} />}
         </NavigationControls>
       )}
       {scene && !immersive && (slot ? createPortal(tools, slot) : docked ? null : tools)}

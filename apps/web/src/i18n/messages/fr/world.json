@@ -207,5 +207,14 @@
   "plan.organic": "Ville organique",
   "plan.organic.hint": "Des ruelles tortueuses venues du bord, les maisons s’alignent dessus.",
   "plan.spiral": "Ville-spirale",
-  "plan.spiral.hint": "Une route s’enroule du centre vers le bord, les maisons la bordent."
+  "plan.spiral.hint": "Une route s’enroule du centre vers le bord, les maisons la bordent.",
+  "inventory.title": "Objets",
+  "inventory.hint": "Tous les objets présents dans le monde. Choisissez-en un pour y aller, puis faites glisser pour le regarder de chaque côté.",
+  "inventory.step": "Parcourir ce type",
+  "inventory.previous": "Objet précédent",
+  "inventory.next": "Objet suivant",
+  "inventory.position": "{label} : {n} sur {count}",
+  "inventory.gone": "Cet objet n'est plus dans le monde. Actualisez la liste.",
+  "inventory.empty": "Aucun objet dans le monde pour l'instant. Lancez la chanson pour le construire.",
+  "inventory.refresh": "Actualiser la liste"
 }

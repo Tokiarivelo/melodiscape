@@ -10,7 +10,7 @@
  * The world is a pure function of `(plan, t)`: the whole song is simulated once per plan in fixed steps (a table of
  * poses) and every query reads it, so a seek lands exactly where playing would have been.
  */
-import { bridgeDeckY, CITY_FOOTPRINT, cityFront, cityOf, inLake, signalColor, signalPhase, streetGrid, type City } from './city';
+import { bridgeDeckY, CITY_FOOTPRINT, cityFront, cityOf, inLake, signalColor, signalPhase, STREET_TOP_Y, streetGrid, type City } from './city';
 import { hashSeed, mulberry32, uniform } from './prng';
 import { pathCrossings, type PathCrossing } from './road-paths';
 import type { Pose } from './motion';
@@ -482,7 +482,7 @@ export function streetTrafficOf(plan: Pick<SpawnPlan, 'seed' | 'template' | 'dur
       let d = sim.traffic.yaw[c]![j]! - a;
       d = Math.atan2(Math.sin(d), Math.cos(d));
       const bridge = city.bridges.find((b) => !b.closed && (b.axis === 'x' ? Math.abs(z - b.at) < 0.25 && x > b.from && x < b.to : Math.abs(x - b.at) < 0.25 && z > b.from && z < b.to));
-      let y = 0;
+      let y = STREET_TOP_Y; // the tyres stand on the asphalt, which is drawn a little above the plate
       let pitch = 0;
       if (bridge) {
         // the car climbs and descends the arch: its height follows the deck, its nose follows the slope

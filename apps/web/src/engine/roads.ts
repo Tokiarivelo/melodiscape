@@ -13,6 +13,8 @@ import { templateHasTown } from './town';
 import type { WorldTemplate } from './types';
 
 export const ROAD_HALF_WIDTH = 0.46;
+/** Top of the drawn road (`road-geometry.ts` `LIFT` 0.012 plus its painted lines 0.003) above the road level: tyres stand on it. */
+export const ROAD_TOP_Y = 0.015;
 export const LANE_OFFSET = 0.2;
 export const BRIDGE_HEIGHT = 0.5;
 /** Length of each ramp of a bridge or tunnel (rise of `BRIDGE_HEIGHT`: a gentle 15 to 20 degrees). */
