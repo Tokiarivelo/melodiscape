@@ -13,7 +13,7 @@ and one entrant's README, **the official rules must be read by a human** before 
 | G2 | Read the official rules (eligibility, IP, pre-existing work, other hackathons, AI use, WebView/web apps) and paste the relevant parts into `docs/open-questions.md` | Secondary sources only so far | Human |
 | G3 | PICO developer account, PICO Developer Discord, December AI credits | Required to submit | Human |
 | G4 | Disk space: the laptop is ~97 % full (`docs/optimization.md`). Android Studio, SDK 35, the PICO emulator image need roughly 15–25 GB | The emulator cannot be installed otherwise | Human |
-| G5 | `npm i -g @picoxr/pico-cli` (latest stable), `pico-cli doctor`, `pico-cli emulator start` | Toolchain proof | Agent |
+| G5 | `npm i -g @picoxr/pico-cli` (1.0.0 installed 2026-12-07), `pico-cli setup --agent-tool claude-code --region row` done. **Blocked on Linux**: `primer-cli env setup` (PICO_HOME, PICO SDK, Android SDK) answers "Env setup is only supported on macOS and Windows", and `pico-cli emulator doctor` reports "Platform: unsupported". Needs a Windows or macOS machine (the emulator needs hardware virtualization: no VM) | Toolchain proof | Human (machine) + Agent |
 | G6 | Spike (§ 4): WebGL2 performance and WebXR support of the PICO OS 6 WebView / browser in the emulator | Decides the architecture | Agent |
 
 ## 2. What the competition asks (as reported)
@@ -127,6 +127,7 @@ PICO 4 Ultra class hardware (XR2 Gen 2, as Quest 3) runs the WebView at headset 
 | Risk | Mitigation |
 |---|---|
 | G1 fails (country) | Stop; keep the web roadmap |
+| The PICO toolchain and emulator do not run on Linux (confirmed G5) | Build and test on a Windows or macOS machine; keep the web, engine and docs work on Linux; an APK can still be built on Linux with Gradle once the SDK artefacts are known, but not tested without the emulator or a headset |
 | WebView too slow or no WebGL2 | Option 2 (baked world, native renderer); start it as soon as the spike fails |
 | Rules exclude WebView-based apps | Option 2 again; ask on the PICO Discord early |
 | Unreleased PICO features used by mistake | Only SDK versions published on the PICO developer site; pin them |
