@@ -585,6 +585,8 @@ export function bridgeSpecOf(streetHalf: number, override: Partial<BridgeSpec> =
 
 /** Height of the ends of a bridge above the street, and how much its deck rises at the middle: a bridge is an arch (plate metres). */
 export const BRIDGE_END_Y = 0.012;
+/** Top of the drawn street surface and its painted marks (`city-geometry.ts` `Y_STREET` 0.009, `Y_MARK` 0.0115): a car's tyres stand on it, not in it. */
+export const STREET_TOP_Y = 0.0115;
 export const BRIDGE_RISE = 0.075;
 
 /**

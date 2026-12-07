@@ -9,3 +9,21 @@
 
 **Not done:** no third-party model is downloaded (project rule: models are built from primitives, photos only read for proportions).
 **Not seen:** the lit result in the app (Walk and ride view), day/night/rain. Stray single-face paint quads remain at the pillar corners in the preview.
+
+## Pass 2: panel separations, lamps, tyres on the road, object inventory
+
+- **Bodies** (`build_cars.py`): the body loft is plain paint; glass, seals, lamps, grilles and shut lines are thin slabs laid
+  on the body surface (`patch`, `line`, helpers `Car.side_x / top_z / end_y`), so their edges are crisp. Side windows sit
+  in black seals between the pillars (black B pillar), the windscreen and rear glass are inset from the body edges.
+  Bonnet, boot (saloon) or tailgate (hatch, SUV, city car) and door shut lines, recessed handles, fuel flap.
+  Lamps are flush clusters with a black frame: LED bar and two projectors at the front, light bar, dark band and reversing
+  lamp at the back; the Fiat 500 keeps round lamps and its body-coloured tail lamp centre. About 17 000 triangles a car
+  (not decimated); asset caps raised knowingly (`asset-budget.test.ts`, `model-catalog.test.ts`).
+- **Tyres sunk in the road**: cars stood at y = 0 while the asphalt is drawn 9 to 15 mm higher. Traffic now stands on
+  `STREET_TOP_Y` (`engine/city.ts`) and road cars on `ROAD_TOP_Y` (`engine/roads.ts`). Seen in the app: tyres on the asphalt.
+- **Object inventory** (`features/world-view/components/InventoryPopover.tsx`, `xr/object-inventory.ts`, handle
+  `objectInventory()` / `focusObject(id, index)`): the "Objects" button lists every kind and body variant with its count;
+  picking one flies the explore camera close to it (`flyTo(..., back)`, `setNavMinDistance` lets it come closer than the
+  usual minimum until the next mode, preset or reset), previous / next step through its instances; drag to orbit round it.
+- Seen in the app (Living City, Explore): sedan, SUV and city car framed one by one. Not seen: night and rain, close-ups
+  of every side at full size, the hatchback.

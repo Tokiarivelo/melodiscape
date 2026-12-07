@@ -20,7 +20,7 @@ import { MOVING_KINDS, objectPoseAt, type Pose } from './motion';
 import { FLYERS, isSwimmer, SWIMMERS } from './swim';
 import { templateHasCity, worldSize } from './city';
 import { STREET_VEHICLES, streetTrafficOf } from './traffic';
-import { buildRoads, LANE_OFFSET, roadPoint, type Road } from './roads';
+import { buildRoads, LANE_OFFSET, ROAD_TOP_Y, roadPoint, type Road } from './roads';
 import type { SpawnPlan } from './spawn-plan';
 
 /** Rate of the musical clock: calm floor, extra rate at full energy, and the surge of a beat. */
@@ -164,7 +164,7 @@ function trafficPose(traffic: Traffic, slot: number, tau: number): Pose {
   const z = p.z + p.tx * off;
   const hx = p.tx * lane.dir;
   const hz = p.tz * lane.dir;
-  return { x, y: Math.max(p.y, -1.2), z, yaw: Math.atan2(hz, hx), pitch: Math.atan(p.slope * lane.dir), roll: 0 };
+  return { x, y: Math.max(p.y, -1.2) + ROAD_TOP_Y, z, yaw: Math.atan2(hz, hx), pitch: Math.atan(p.slope * lane.dir), roll: 0 };
 }
 /** Index of the first element > t (landTimes is sorted). */
 function landedCount(times: readonly number[], t: number): number {

@@ -207,5 +207,14 @@
   "plan.organic": "Grown town",
   "plan.organic.hint": "Crooked lanes wander in from the edge; houses line up with them.",
   "plan.spiral": "Spiral town",
-  "plan.spiral.hint": "One road winds from the middle out, houses stand along it."
+  "plan.spiral.hint": "One road winds from the middle out, houses stand along it.",
+  "inventory.title": "Objects",
+  "inventory.hint": "Every object in the world now. Pick one to fly to it, then drag to look at it from every side.",
+  "inventory.step": "Step through this kind",
+  "inventory.previous": "Previous object",
+  "inventory.next": "Next object",
+  "inventory.position": "{label}: {n} of {count}",
+  "inventory.gone": "This object is not in the world any more. Refresh the list.",
+  "inventory.empty": "No object in the world yet. Play the song to build it.",
+  "inventory.refresh": "Refresh the list"
 }
