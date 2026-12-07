@@ -376,18 +376,6 @@ describe("NavigationController ride mode (V01)", () => {
     expect(c.pose.target.z).toBeCloseTo(-1.25, 2);
   });
 
-  it("comes close to one inspected object, and the usual minimum distance is back after a mode change", () => {
-    const c = new NavigationController();
-    c.reducedMotion = true;
-    c.flyTo({ x: 0.1, y: 0.95, z: -1.25 }, 0.01, 0, 1.6);
-    expect(c.pose.distance).toBeCloseTo(0.016, 3);
-    expect(c.pose.distance).toBeLessThan(NAV_DISTANCE_MIN_M);
-    c.setMode("walk");
-    c.setMode("explore");
-    c.flyTo({ x: 0.1, y: 0.95, z: -1.25 }, 0.001);
-    expect(c.pose.distance).toBeGreaterThanOrEqual(NAV_DISTANCE_MIN_M);
-  });
-
   it("flies above the walls of a walled plan, not inside them", () => {
     const c = new NavigationController();
     c.reducedMotion = true;

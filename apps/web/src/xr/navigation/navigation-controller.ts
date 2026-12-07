@@ -52,7 +52,6 @@ import {
   zoom,
   type OrbitPose,
   type ViewPresetId,
-  setNavMinDistance,
 } from "./orbit-camera";
 import { NAV_TARGET_RADIUS_M } from "../constants";
 import { viewToWorld, worldToView } from "../scale";
@@ -84,8 +83,6 @@ const CHASE_UP = 1.6;
 /** "See my vehicle": the explore camera ends this many vehicle lengths away, looking down at this angle. */
 const FLY_BACK = 6;
 const FLY_PITCH_DEG = 32;
-/** Pitch of a close look at one object (object inventory): low, to see its sides. */
-const INSPECT_PITCH_DEG = 22;
 /** Steeper angle and safety factor used when the camera must clear a wall (`flyTo`'s `clearAbove`). */
 const FLY_CLEAR_PITCH_DEG = 62;
 const FLY_CLEAR_MARGIN = 1.15;
@@ -372,14 +369,12 @@ export class NavigationController {
   }
 
   /** "See my vehicle": the explore camera flies to the vehicle (the view-space `target`, `size` in view metres) and looks down at it. */
-  flyTo(target: { x: number; y: number; z: number }, size: number, clearAbove = 0, back = FLY_BACK): void {
+  flyTo(target: { x: number; y: number; z: number }, size: number, clearAbove = 0): void {
     if (this.modeValue !== "explore") this.setMode("explore");
     this.autoOrbit = false;
     this.presetValue = null;
-    const inspect = back < FLY_BACK;
-    setNavMinDistance(inspect ? size * back : null); // inspecting one object: the camera may come close to it
-    let distance = Math.max(inspect ? 0 : NAV_DISTANCE_MIN_M, size * back);
-    let pitch = (inspect ? INSPECT_PITCH_DEG : FLY_PITCH_DEG) * DEG;
+    let distance = Math.max(NAV_DISTANCE_MIN_M * 2, size * FLY_BACK);
+    let pitch = FLY_PITCH_DEG * DEG;
     // Inside a walled plan the camera behind the vehicle would sit in a wall: climb above its top (steeper, then farther).
     const need = clearAbove * FLY_CLEAR_MARGIN;
     if (distance * Math.sin(pitch) < need) {
@@ -497,7 +492,6 @@ export class NavigationController {
 
   setMode(mode: CameraMode): void {
     if (mode === this.modeValue) return;
-    setNavMinDistance(null); // an inspection ends with the mode
     if (mode === "ride") {
       if (!this.rideSeatOf()) return; // nothing to board in this world
       if (this.modeValue === "walk" && this.walkPoseValue) this.lastWalkPose = this.walkPoseValue;
@@ -573,7 +567,6 @@ export class NavigationController {
       this.modeValue = "explore";
       this.input.clear();
     }
-    setNavMinDistance(null);
     this.presetValue = id;
     this.autoOrbit = false; // a preset is a chosen view: it stays put
     this.moveTo(
@@ -584,7 +577,6 @@ export class NavigationController {
 
   /** Back to the overview pose (requirement 4.3), in the current mode; in the walk mode, back to the start. */
   reset(): void {
-    setNavMinDistance(null);
     if (this.modeValue === "ride") {
       this.rideLookYaw = 0;
       this.rideLookPitch = 0;

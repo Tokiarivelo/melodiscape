@@ -71,7 +71,8 @@ import {
 } from "./scale";
 import { setWaterTime, setWaterWalker } from "./water-store";
 import { mapFeaturesOf, type WalkMapFeatures } from "./navigation/walk-map";
-import { focusOf, inventoryOf, type InventoryEntry } from "./object-inventory";
+import { inventoryOf, type InventoryEntry } from "./object-inventory";
+import { buildingModelsOf } from "./shapes/model-catalog";
 import { bindNavigationInput } from "./navigation/navigation-input";
 import type {
   CameraMode,
@@ -146,9 +147,6 @@ export type EditCommand =
   | { type: "play" }
   | { type: "cancel" };
 
-/** How far back the camera stands from an inspected object, in object sizes (diameters). */
-const INSPECT_BACK = 1.1;
-
 export type { InventoryEntry } from "./object-inventory";
 
 export interface WorldHandle {
@@ -218,11 +216,7 @@ export interface WorldHandle {
   seeVehicle(): void;
   /** Objects present in the world now, one entry per kind and body variant (view-only). */
   objectInventory(): InventoryEntry[];
-  /**
-   * Flies the explore camera to the `index`-th shown instance of an inventory entry (wraps round), close enough to
-   * look at it from every side by orbiting. False when it has no instance now.
-   */
-  focusObject(id: string, index: number): boolean;
+
   /** Ambient sound of the ride (wheels, wind, water, a chime at a stop); on unless the system asks for reduced motion. */
   setRideSound(on: boolean): void;
   /** Gets off at the stop the ridden vehicle waits at: the walk starts on the ground below it. */
@@ -1133,15 +1127,9 @@ async function buildWorld(
       nav.flyTo(view, (route.size * k) / viewDistanceScale("immersive"), clearAbove);
     },
     objectInventory() {
-      return disposed ? [] : inventoryOf((world as IWSDK.World).scene);
-    },
-    focusObject(id, index) {
-      if (disposed || world.session) return false;
-      const f = focusOf((world as IWSDK.World).scene, id, index);
-      if (!f) return false;
-      const view = worldToView({ x: f.x, y: f.y, z: f.z }, "immersive");
-      nav.flyTo(view, (f.radius * 2) / viewDistanceScale("immersive"), 0, INSPECT_BACK);
-      return true;
+      if (disposed || !basePlan) return [];
+      const buildings = buildingModelsOf(basePlan.template.id, !!basePlan.template.generators?.plan);
+      return inventoryOf((world as IWSDK.World).scene, buildings);
     },
     setRideCalm(on) {
       if (!disposed) nav.calmTurns = on;

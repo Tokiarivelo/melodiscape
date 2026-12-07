@@ -1,0 +1,79 @@
+/**
+ * Every authored model file (`public/models/*.glb`) sorted into categories, for the object viewer page: look at the
+ * objects of the worlds one by one, away from the world itself (which is heavy to manipulate). Pure data and functions.
+ * `object-catalog.test.ts` checks that the list matches the folder, so a new model is never left out.
+ */
+import { MODEL_VARIANTS, MODELS } from './shapes/model-catalog';
+
+export const OBJECT_CATEGORIES = [
+  'vehicles',
+  'buildings',
+  'plants',
+  'animals',
+  'sea',
+  'street',
+  'props',
+  'funfair',
+  'sky',
+] as const;
+export type ObjectCategory = (typeof OBJECT_CATEGORIES)[number];
+
+/** All model files, without the `.glb` extension. */
+export const MODEL_FILES: readonly string[] = [
+  'ad_billboard', 'ad_billboard_car', 'ad_billboard_travel', 'ad_column', 'ad_hologram', 'ad_led_screen', 'airplane',
+  'bicycle', 'boxwood_hedge', 'brain_coral', 'bush', 'cable_cabin', 'candle_cluster', 'car', 'car_city', 'car_sedan',
+  'car_suv', 'castle', 'city_artdeco', 'city_balcony_block', 'city_bank', 'city_brick_apartment', 'city_brownstone',
+  'city_chrysler', 'city_church', 'city_crown_tower', 'city_curved_tower', 'city_garage', 'city_glass_slab',
+  'city_glass_tower', 'city_hotel', 'city_lit_apartment', 'city_loft', 'city_mall', 'city_oval_block', 'city_prism_tower',
+  'city_retail_row', 'city_round_tower', 'city_shop', 'city_skyscraper', 'city_stepped_tower', 'city_tenement',
+  'city_townhouse_row', 'cloud', 'clownfish', 'conifer', 'conifer_pine', 'coral_fan', 'crab', 'crystal_cluster', 'dolphin',
+  'dragon', 'elephant', 'fair_big_top', 'fair_carousel', 'fair_coaster', 'fair_drop_seats', 'fair_drop_tower',
+  'fair_ferris_frame', 'fair_ferris_gondola', 'fair_ferris_wheel', 'fair_gate', 'fish_school', 'flower_planter',
+  'giant_mushroom', 'giraffe', 'glow_flower', 'gothic_tombstone', 'halloween_ghost', 'halloween_monster', 'haunted_manor',
+  'iron_gate', 'jack_o_lantern', 'jellyfish', 'kelp', 'lion', 'magic_tree', 'manta_ray', 'market_stall', 'metro_car',
+  'metro_head', 'mushroom_house', 'octopus', 'park_bench', 'picket_fence', 'pufferfish', 'rail_fence', 'ride_roadster',
+  'road_sign', 'road_sign_no_entry', 'road_sign_parking', 'sea_anemone', 'seagrass', 'seahorse', 'seashell', 'sea_turtle',
+  'sea_urchin', 'shark', 'shipwreck', 'spooky_tree', 'staghorn_coral', 'starfish', 'statue_of_liberty', 'stone_fountain',
+  'stone_wall', 'street_sign', 'street_sign_bus', 'street_sign_crossing', 'tour_bathy', 'tour_saucer', 'tour_sub',
+  'tour_zeppelin', 'tree', 'tree_birch', 'tree_linden', 'tree_oak', 'tree_poplar', 'tree_willow', 'tube_sponge',
+  'village_chapel', 'village_cottage', 'village_gate', 'village_tavern', 'village_well', 'village_windmill', 'whale',
+  'witch_cauldron', 'wizard_tower', 'zebra', 'zoo_gate',
+];
+
+/** First matching rule wins. */
+const RULES: readonly (readonly [RegExp, ObjectCategory])[] = [
+  [/^(car(_.*)?|bicycle|airplane|metro_.*|cable_cabin|ride_.*|tour_.*)$/, 'vehicles'],
+  [/^fair_/, 'funfair'],
+  [/^(ad_.*|road_sign.*|street_sign.*)$/, 'street'],
+  [/^(city_.*|castle|haunted_manor|mushroom_house|wizard_tower|village_(chapel|cottage|gate|tavern|windmill)|statue_of_liberty|zoo_gate)$/, 'buildings'],
+  [/^(tree.*|conifer.*|bush|boxwood_hedge|spooky_tree|magic_tree|giant_mushroom|glow_flower|flower_planter)$/, 'plants'],
+  [/^(brain_coral|coral_fan|staghorn_coral|tube_sponge|sea_anemone|seashell|shipwreck|kelp|seagrass)$/, 'sea'],
+  [/^(elephant|giraffe|lion|zebra|dragon|dolphin|whale|shark|clownfish|crab|fish_school|jellyfish|manta_ray|octopus|pufferfish|seahorse|sea_turtle|starfish|sea_urchin|halloween_ghost|halloween_monster)$/, 'animals'],
+  [/^cloud$/, 'sky'],
+];
+
+export function categoryOf(file: string): ObjectCategory {
+  for (const [re, category] of RULES) if (re.test(file)) return category;
+  return 'props';
+}
+
+/** The world kind a file is drawn as (its material and its colours come from the kind): `car` for every car body. */
+export function kindOfFile(file: string): string {
+  for (const [kind, variants] of Object.entries(MODEL_VARIANTS)) if (variants.includes(file)) return kind;
+  for (const [kind, spec] of Object.entries(MODELS)) if (spec.file === file) return kind;
+  if (file.startsWith('city_')) return 'building';
+  return `recipe:${file}`;
+}
+
+/** Files of each category, in catalogue order; `only` (files) keeps those present in a world. Pure. */
+export function modelsByCategory(only?: ReadonlySet<string>): { category: ObjectCategory; files: string[] }[] {
+  return OBJECT_CATEGORIES.map((category) => ({
+    category,
+    files: MODEL_FILES.filter((f) => categoryOf(f) === category && (!only || only.has(f))),
+  })).filter((g) => g.files.length > 0);
+}
+
+/** A file name as shown: underscores as spaces (`car_sedan` → `car sedan`). */
+export function fileLabel(file: string): string {
+  return file.replace(/_/g, ' ');
+}

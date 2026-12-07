@@ -1,47 +1,58 @@
 "use client";
 
 import { useState } from "react";
+import { objectsHref } from "@/features/object-viewer";
 import { useT } from "@/i18n";
 import { GLASS_PANEL, GLASS_PILL } from "@/lib/glass";
+import { categoryOf, fileLabel, OBJECT_CATEGORIES, type ObjectCategory } from "@/xr/object-catalog";
 import type { InventoryEntry, WorldHandle } from "@/xr/world-host";
 
 interface InventoryPopoverProps {
-  handle: Pick<WorldHandle, "objectInventory" | "focusObject"> | null;
+  handle: Pick<WorldHandle, "objectInventory"> | null;
 }
 
 const BUTTON =
   `${GLASS_PILL} px-4 py-2 text-sm text-white ` +
   "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--mw-accent)] " +
   "disabled:opacity-40";
-const ACTIVE = "bg-[var(--mw-accent)] text-black";
 
-/** Name of an entry as shown: the kind without its `recipe:` prefix, then the body variant. */
-export function entryLabel(entry: InventoryEntry): string {
-  const kind = entry.kind.replace(/^recipe:/, "").replace(/_/g, " ");
-  return entry.variant ? `${kind} · ${entry.variant.replace(/_/g, " ")}` : kind;
+export interface InventoryGroup {
+  readonly category: ObjectCategory;
+  readonly items: readonly { readonly file: string; readonly count: number }[];
 }
 
 /**
- * "Objects" popover: the objects present in the world now (one row per kind and body variant, with its count). Picking
- * one flies the camera to it; previous / next step through its instances, and the viewer orbits round each one.
+ * The world's objects by category: one row per model file (the counts of its meshes added up), in category order, then
+ * by name; procedural shapes (no file) are counted apart. Pure.
+ */
+export function groupInventory(entries: readonly InventoryEntry[]): { groups: InventoryGroup[]; procedural: number } {
+  const counts = new Map<string, number>();
+  let procedural = 0;
+  for (const e of entries) {
+    if (e.file) counts.set(e.file, (counts.get(e.file) ?? 0) + e.count);
+    else procedural += e.count;
+  }
+  const groups = OBJECT_CATEGORIES.map((category) => ({
+    category,
+    items: [...counts.entries()]
+      .filter(([file]) => categoryOf(file) === category)
+      .map(([file, count]) => ({ file, count }))
+      .sort((a, b) => a.file.localeCompare(b.file)),
+  })).filter((g) => g.items.length > 0);
+  return { groups, procedural };
+}
+
+/**
+ * "Objects" popover: the objects present in the world now, by category. Each one opens in the object viewer page (a new
+ * tab), where it is shown alone and can be turned round smoothly, away from the heavy world.
  */
 export function InventoryPopover({ handle }: InventoryPopoverProps) {
   const t = useT("world");
   const [open, setOpen] = useState(false);
   const [entries, setEntries] = useState<InventoryEntry[]>([]);
-  const [selected, setSelected] = useState<string | null>(null);
-  const [index, setIndex] = useState(0);
-  const [missing, setMissing] = useState(false);
-
   const refresh = (): void => setEntries(handle?.objectInventory() ?? []);
-  const focus = (id: string, k: number): void => {
-    setSelected(id);
-    setIndex(k);
-    setMissing(!(handle?.focusObject(id, k) ?? false));
-  };
-  const current = entries.find((e) => e.id === selected) ?? null;
-  const count = current?.count ?? 0;
-  const shown = count > 0 ? (((index % count) + count) % count) + 1 : 0;
+  const { groups, procedural } = groupInventory(entries);
+  const files = groups.flatMap((g) => g.items.map((i) => i.file));
 
   return (
     <div className="relative">
@@ -54,43 +65,33 @@ export function InventoryPopover({ handle }: InventoryPopoverProps) {
           }}
         >
           <p className="px-1 text-xs text-white/80">{t("inventory.hint")}</p>
-          {current && (
-            <div aria-label={t("inventory.step")} className="flex items-center gap-2" role="group">
-              <button aria-label={t("inventory.previous")} className={BUTTON} onClick={() => focus(current.id, index - 1)} type="button">
-                ‹
-              </button>
-              <span aria-live="polite" className="flex-1 truncate text-center text-white" title={entryLabel(current)}>
-                {t("inventory.position", { label: entryLabel(current), n: shown, count })}
-              </span>
-              <button aria-label={t("inventory.next")} className={BUTTON} onClick={() => focus(current.id, index + 1)} type="button">
-                ›
-              </button>
+          {files.length > 0 && (
+            <a className={`${BUTTON} block text-center`} href={objectsHref(files[0]!, files)} rel="noopener" target="_blank">
+              {t("inventory.openAll")}
+            </a>
+          )}
+          {groups.length === 0 && <p className="px-1 text-white">{t("inventory.empty")}</p>}
+          {groups.map((g) => (
+            <div key={g.category}>
+              <h3 className="px-1 pb-1 text-xs font-semibold uppercase tracking-wide text-white/80">{t(`objects.category.${g.category}`)}</h3>
+              <ul className="space-y-1">
+                {g.items.map((item) => (
+                  <li key={item.file}>
+                    <a
+                      className={`${BUTTON} flex w-full justify-between gap-3 text-left`}
+                      href={objectsHref(item.file, files)}
+                      rel="noopener"
+                      target="_blank"
+                    >
+                      <span className="truncate capitalize">{fileLabel(item.file)}</span>
+                      <span className="font-mono tabular-nums">{item.count}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
             </div>
-          )}
-          {missing && (
-            <p className="px-1 text-xs text-white" role="status">
-              {t("inventory.gone")}
-            </p>
-          )}
-          {entries.length === 0 ? (
-            <p className="px-1 text-white">{t("inventory.empty")}</p>
-          ) : (
-            <ul aria-label={t("inventory.title")} className="space-y-1">
-              {entries.map((e) => (
-                <li key={e.id}>
-                  <button
-                    aria-pressed={e.id === selected}
-                    className={`${BUTTON} flex w-full justify-between gap-3 text-left ${e.id === selected ? ACTIVE : ""}`}
-                    onClick={() => focus(e.id, 0)}
-                    type="button"
-                  >
-                    <span className="truncate capitalize">{entryLabel(e)}</span>
-                    <span className="font-mono tabular-nums">{e.count}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
+          ))}
+          {procedural > 0 && <p className="px-1 text-xs text-white/80">{t("inventory.procedural", { count: procedural })}</p>}
           <button className={`${BUTTON} w-full`} onClick={refresh} type="button">
             {t("inventory.refresh")}
           </button>
