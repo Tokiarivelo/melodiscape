@@ -6,7 +6,7 @@
  * Needs a running `next dev` (the `window.__mwWorld` hook exists only in development):
  *   make dev-web
  *   node apps/web/scripts/render-diagnosis.mjs [baseUrl] [--shots=docs/screenshots/render] [--path=/play/demo]
- *     [--tag=demo] [--at=0.6]
+ *     [--tag=demo] [--at=0.6] [--tone=none|aces|agx|neutral] [--exposure=1] [--profiles=desktop,phone-mid]
  *
  * `MW_ANGLE=vulkan` renders on the GPU; SwiftShader (default) works everywhere but is slow.
  * Phone profiles override `navigator.hardwareConcurrency` and `navigator.deviceMemory` the way a real phone reports them
@@ -24,6 +24,11 @@ const shots = opt('shots', 'docs/screenshots/render');
 const path = opt('path', '/play/demo');
 const tag = opt('tag', 'demo');
 const at = Number(opt('at', '0.6')); // share of the song to seek to before the shot
+// A/B of the renderer tone mapping (15-render-quality task 2.1): three.js ids, applied before the shot.
+const TONE = { none: 0, linear: 1, reinhard: 2, cineon: 3, aces: 4, agx: 6, neutral: 7 };
+const tone = opt('tone', '');
+const exposure = Number(opt('exposure', '1'));
+const only = opt('profiles', '').split(',').filter(Boolean);
 const executablePath =
   process.env.MW_CHROMIUM ?? join(homedir(), '.cache/ms-playwright/chromium-1248/chrome-linux64/chrome');
 const angle = process.env.MW_ANGLE ?? 'swiftshader';
@@ -41,7 +46,7 @@ const browser = await chromium.launch({
 await mkdir(shots, { recursive: true });
 const report = {};
 
-for (const p of PROFILES) {
+for (const p of PROFILES.filter((x) => !only.length || only.includes(x.id))) {
   const ctx = await browser.newContext({
     locale: 'en-US',
     viewport: p.viewport,
@@ -65,6 +70,14 @@ for (const p of PROFILES) {
   const seek = await page.getByRole('slider', { name: 'Song position' }).first().boundingBox({ timeout: 3000 }).catch(() => null);
   if (seek) await page.mouse.click(seek.x + seek.width * at, seek.y + seek.height / 2);
   else errors.push('no seek slider');
+  if (tone) {
+    if (!(tone in TONE)) throw new Error(`unknown --tone=${tone}`);
+    await page.evaluate(([id, exp]) => {
+      const r = globalThis.__mwWorld.renderer;
+      r.toneMapping = id;
+      r.toneMappingExposure = exp;
+    }, [TONE[tone], exposure]);
+  }
   await page.waitForTimeout(8000);
   const png = await page.screenshot();
   await writeFile(join(shots, `before-${tag}-${p.id}.png`), png);

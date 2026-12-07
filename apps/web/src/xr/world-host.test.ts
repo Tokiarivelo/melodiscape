@@ -47,6 +47,8 @@ function fakeDeps(withSession = false) {
         setPixelRatio: vi.fn(),
         setSize: vi.fn(),
         getContext: () => ({ RENDERER: 0, getExtension: () => null, getParameter: () => 'fake GPU' }) as unknown as WebGL2RenderingContext,
+        toneMapping: 0 as import('three').ToneMapping,
+        toneMappingExposure: 1,
       },
     };
   }
@@ -274,6 +276,18 @@ describe('cappedPixelRatio follows the render quality', () => {
         expect(r).toBeLessThanOrEqual(tier === 'low' ? LOW_PIXEL_RATIO : MAX_PIXEL_RATIO);
       }),
     );
+  });
+});
+
+describe('tone mapping', () => {
+  it('renders with AgX at the global exposure (15-render-quality task 2.1)', async () => {
+    const { AgXToneMapping } = await import('three');
+    const { TONE_EXPOSURE } = await import('./constants');
+    const { deps, worlds } = fakeDeps();
+    const handle = await createMusicWorld(document.createElement('div'), deps);
+    expect(worlds[0]?.renderer.toneMapping).toBe(AgXToneMapping);
+    expect(worlds[0]?.renderer.toneMappingExposure).toBe(TONE_EXPOSURE);
+    handle.dispose();
   });
 });
 

@@ -58,3 +58,20 @@ GPU: Intel Iris Pro P5200 through ANGLE Vulkan.
 - Phone Explore toolbar: under `sm` only Explore, Walk, Ride (and Get off) stay; presets, routes, reset, View and the note
   editor open behind **More** (`aria-expanded`). After-shots: `docs/screenshots/render/after-1-*.webp`.
 - No UI to choose the tier yet (only `?quality=`): added to the settings panel with phase 2.
+
+## Tone mapping (task 2.1, 2026-12-07)
+
+A/B with `render-diagnosis.mjs --tone=none|aces|agx|neutral` on the desktop profile, seeked to 0:34; grids
+`docs/screenshots/render/tone-ab-{demo,living}.webp`, compared with `assets/reference-image-original.png`.
+
+| Tone mapping | Default world (luminance) | Living City (luminance) | Verdict |
+|---|---|---|---|
+| none (before) | 22, violet haze background | 94 | flat, highlights clip |
+| ACES | 12, background crushed to black, neon dulled | 92, darker water | too dark for a night world |
+| **AgX** | **17**, background dark navy near `#07051a`, city spikes roll to white like the reference | **96** | **chosen** |
+| Neutral | 12, darker overall, saturation kept | 87 | second choice |
+
+Decision: `renderer.toneMapping = AgXToneMapping` in `world-host.ts` right after `World.create` (renderer-level, so XR
+too), exposure `TONE_EXPOSURE = 1` (`constants.ts`). The 11 (default) and 19 (Living City) materials with
+`toneMapped = false` keep their exact colour. After-shots: `after-2.1-*.webp`. The carousel miniatures
+(`miniature-stage.ts`) keep their own renderer without tone mapping.
