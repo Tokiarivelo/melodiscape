@@ -33,7 +33,7 @@ from build_ocean import ell, lin  # noqa: E402
 from mathutils import Matrix, Vector  # noqa: E402
 
 NAME = "ride_roadster"
-BUDGET = 11000
+BUDGET = 20000  # never reached: the smooth body (`build_cars.Car.profile`) must not be decimated
 DRIVER_EYE = (0.36, 0.35, 1.1)  # x (left), y (behind the middle), z (up); keep in step with ride-cockpit.ts
 
 RED = lin("#a3141c")
