@@ -171,7 +171,7 @@ migration loses users' choices, drafts or stored templates.
 
 - Done: UI text en/fr/mg, page title, API title, featured author, director prompts, XR panel, steering, skills, agents,
   docs (PR #5); packages `melodiscape` (root), `@melodiscape/web`, `@melodiscape/schemas`, Python project `melodiscape`
-  (import package still `music_world`), web Dockerfile filter, repository URLs in docs and the video credits (PR #6).
+  (import package still `music_world`), web Dockerfile filter, repository URLs in docs and the video credits (PR #13).
 - Left: GitHub environment and secrets are done; Docker service names with a planned redeploy; domain question.
 
 ### Order
