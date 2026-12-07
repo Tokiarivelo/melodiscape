@@ -1,4 +1,4 @@
-# UI redesign: Music World as a music player with a 3D world
+# UI redesign: Melodiscape as a music player with a 3D world
 
 > **Status:** U1–U11 shipped (see each checkbox); P1 items left are marked · **Written:** 2026-12-03 · **Owner:** unassigned (see `docs/handoff.md`)
 > Design rules for the result: `.kiro/skills/design-system/SKILL.md` (v2 target). Decision: `docs/decisions/004-player-first-ui.md`.

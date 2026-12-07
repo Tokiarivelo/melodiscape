@@ -3,7 +3,7 @@
   "pause": "Pause",
   "seek": "Song position",
   "loading": "The ghost is tuning the demo world…",
-  "demoNote": "Demo song “{title}”, composed for Music World",
+  "demoNote": "Demo song “{title}”, composed for Melodiscape",
   "genericTail": "Only the first {minutes} minutes are analysed; the rest of the song plays with generic notes.",
   "demoStats": "{key} · {bpm} BPM · {count, plural, one {# note} other {# notes}}",
   "loadingProject": "The ghost is counting your notes and building the world…",

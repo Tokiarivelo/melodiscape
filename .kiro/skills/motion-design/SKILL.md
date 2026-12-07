@@ -1,6 +1,6 @@
 ---
 name: motion-design
-description: Motion design for Music World in three places — the demo video (cuts, dissolves, titles, captions, credits, audio mix, export), the web UI (transitions, micro-interactions, reduced motion) and the 3D world (note spawn, camera moves, fx timing). Gives timing, easing, choreography and frame-accurate ffmpeg/canvas recipes. Use when editing or rendering the demo video, designing any animation or transition, tuning an easing or duration, or reviewing "does it feel right". Invoke automatically when this applies, without being asked, whatever the agent.
+description: Motion design for Melodiscape in three places — the demo video (cuts, dissolves, titles, captions, credits, audio mix, export), the web UI (transitions, micro-interactions, reduced motion) and the 3D world (note spawn, camera moves, fx timing). Gives timing, easing, choreography and frame-accurate ffmpeg/canvas recipes. Use when editing or rendering the demo video, designing any animation or transition, tuning an easing or duration, or reviewing "does it feel right". Invoke automatically when this applies, without being asked, whatever the agent.
 ---
 
 # Motion design

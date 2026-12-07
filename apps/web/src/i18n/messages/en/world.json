@@ -6,7 +6,7 @@
   "webglErrorTitle": "3D Rendering Unavailable",
   "webglErrorHelp": "Your browser ran out of WebGL contexts or hardware acceleration is disabled. Close other 3D tabs and reload the page.",
   "reloadPage": "Reload page",
-  "canvasLabel": "Music World 3D view",
+  "canvasLabel": "Melodiscape 3D view",
   "nav.group": "Camera",
   "nav.more": "More",
   "nav.less": "Less",

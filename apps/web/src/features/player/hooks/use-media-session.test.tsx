@@ -42,7 +42,7 @@ const player = (over: Partial<SongPlayer> = {}, isPlaying = false): SongPlayer =
   ...over,
 });
 
-const INFO = { title: 'Song', artist: 'Music World' };
+const INFO = { title: 'Song', artist: 'Melodiscape' };
 
 describe('useMediaSession', () => {
   it('publishes the metadata and the position, and clears them on unmount', () => {

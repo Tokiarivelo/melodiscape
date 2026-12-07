@@ -1,7 +1,7 @@
 [project]
 name = "music-world"
 version = "0.1.0"
-description = "Music World API, analysis worker and shared schemas"
+description = "Melodiscape API, analysis worker and shared schemas"
 requires-python = ">=3.12"
 license = "MIT"
 dependencies = [

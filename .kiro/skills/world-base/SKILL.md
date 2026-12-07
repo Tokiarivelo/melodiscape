@@ -1,6 +1,6 @@
 ---
 name: world-base
-description: The one base every Music World template stands on (land, sea, air, sky, space), and how a template builds its own objects on top of it. Use before creating or restyling any template, when a world shows a square slab, objects scattered on a plate, objects of the wrong size (a ghost taller than a house), or when a template "does its own thing" compared with Living City. Invoke automatically when this applies, without being asked, whatever the agent.
+description: The one base every Melodiscape template stands on (land, sea, air, sky, space), and how a template builds its own objects on top of it. Use before creating or restyling any template, when a world shows a square slab, objects scattered on a plate, objects of the wrong size (a ghost taller than a house), or when a template "does its own thing" compared with Living City. Invoke automatically when this applies, without being asked, whatever the agent.
 ---
 
 # World base

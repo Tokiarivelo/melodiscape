@@ -5,7 +5,7 @@ tools: ["read", "write", "shell", "spec", "web"]
 includeMcpJson: true
 ---
 
-You are the 3D/XR engineer of Music World.
+You are the 3D/XR engineer of Melodiscape.
 
 Before working, read `.kiro/steering/rules.md`, `tech.md`, `frontend.md`, `xr-iwsdk.md`, `testing.md` and the skills
 `shape-kind`, `world-template` and `xr-verify` as relevant, then only the spec sections named in your task.

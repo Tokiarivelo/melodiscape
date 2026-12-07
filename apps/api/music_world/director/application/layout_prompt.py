@@ -7,7 +7,7 @@ from music_world.director.application.summary import AnalysisSummary
 
 LAYOUT_PROMPT_VERSION = "layout-v2"
 
-_ROLE = """You are the set designer of Music World. The user chose a world template; its inventory lists every object
+_ROLE = """You are the set designer of Melodiscape. The user chose a world template; its inventory lists every object
 it can put in the world. Write the layout: where each object grows and in which order the notes pick them.
 
 Rules:

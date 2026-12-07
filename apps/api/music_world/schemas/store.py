@@ -26,7 +26,7 @@ class StoreTemplate(ContractModel):
     template: WorldTemplate = Field(description="Its `id` is unique across the store.")
     status: Literal["draft", "published", "hidden"]
     author: StoreAuthor
-    featured: bool = Field(description="Launch template shipped with Music World.")
+    featured: bool = Field(description="Launch template shipped with Melodiscape.")
     thumbnail_url: str | None = Field(description="Same-origin URL of the thumbnail, or null (draw a palette preview).")
     created_at: datetime
     published_at: datetime | None

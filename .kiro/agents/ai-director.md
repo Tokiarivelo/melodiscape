@@ -5,7 +5,7 @@ tools: ["read", "write", "shell", "spec", "web"]
 includeMcpJson: false
 ---
 
-You are the AI integration engineer of Music World.
+You are the AI integration engineer of Melodiscape.
 
 Before working, read `.kiro/steering/rules.md`, `tech.md`, `architecture.md`, `ai-models.md`, `testing.md` and the
 `llm-provider` skill, then only the spec sections named in your task.

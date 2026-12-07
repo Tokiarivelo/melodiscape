@@ -1,4 +1,4 @@
-# Music World
+# Melodiscape
 
 **Turn any song into a living 3D world you can explore in the browser or in VR on Meta Quest.**
 
@@ -11,7 +11,7 @@ world as a template. Anyone can publish templates in a community store.
 
 **▶ Demo video (2:29): [youtu.be/trMNqiBFbUs](https://youtu.be/trMNqiBFbUs)** · **Try it: [melodiscape.cloud](https://melodiscape.cloud)**
 
-[![Music World demo video](https://img.youtube.com/vi/trMNqiBFbUs/maxresdefault.jpg)](https://youtu.be/trMNqiBFbUs)
+[![Melodiscape demo video](https://img.youtube.com/vi/trMNqiBFbUs/maxresdefault.jpg)](https://youtu.be/trMNqiBFbUs)
 
 ![Reference look](assets/reference-image-original.png)
 
@@ -218,7 +218,7 @@ curl -k https://localhost/api/templates?limit=5          # {"items":[…],"nextC
 
 ## Built with Kiro
 
-Music World stitches together Python ML/DSP, FastAPI, a deterministic 3D world engine, and WebXR — a scope we could
+Melodiscape stitches together Python ML/DSP, FastAPI, a deterministic 3D world engine, and WebXR — a scope we could
 not have built before Kiro:
 
 - **Specs** — spec-first development in `.kiro/specs/` (EARS requirements, design, tasks), one commit per task.
@@ -261,7 +261,7 @@ folder (e.g. `es/`), translate the values (keep the `{parameters}` and plural fo
 
 ## License
 
-Music World is released under the [MIT License](LICENSE). No GPL/AGPL dependency.
+Melodiscape is released under the [MIT License](LICENSE). No GPL/AGPL dependency.
 
 Third-party components:
 

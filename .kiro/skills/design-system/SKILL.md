@@ -1,6 +1,6 @@
 ---
 name: design-system
-description: The Music World UI design system v2 (player-first, DaVinci Resolve and YouTube Music inspired) — app shell, transport dock, docked panels, three themes (neon, kiro with animated ghost, studio), tokens, primitives, states, motion, a11y and i18n rules — so every agent builds screens that look like one product. Use before creating or restyling any page or component in apps/web (library, player, store, editor, moderation, upload, auth), and when reviewing UI. Invoke automatically when this applies, without being asked, whatever the agent.
+description: The Melodiscape UI design system v2 (player-first, DaVinci Resolve and YouTube Music inspired) — app shell, transport dock, docked panels, three themes (neon, kiro with animated ghost, studio), tokens, primitives, states, motion, a11y and i18n rules — so every agent builds screens that look like one product. Use before creating or restyling any page or component in apps/web (library, player, store, editor, moderation, upload, auth), and when reviewing UI. Invoke automatically when this applies, without being asked, whatever the agent.
 ---
 
 # Design system v2
@@ -17,7 +17,7 @@ description: The Music World UI design system v2 (player-first, DaVinci Resolve 
 
 ## Product idea
 
-Music World is a **music player whose artwork is a living 3D world**. So: the library is calm (YouTube Music), the tools are
+Melodiscape is a **music player whose artwork is a living 3D world**. So: the library is calm (YouTube Music), the tools are
 dense and docked (DaVinci Resolve), the player is always there (persistent transport), and the world is the star.
 
 ## Principles

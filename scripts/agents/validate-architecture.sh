@@ -2,7 +2,7 @@
 # ==============================================================================
 # scripts/agents/validate-architecture.sh
 #
-# Enforces Music World architecture rules (see .kiro/steering/architecture.md,
+# Enforces Melodiscape architecture rules (see .kiro/steering/architecture.md,
 # frontend.md, tech.md). Safe to run when apps/ does not exist yet.
 #
 # Backend (apps/api/music_world/<context>/):
@@ -46,7 +46,7 @@ search() { # $1 regex, rest: paths (missing paths are ignored)
     | grep -vE '/(__tests__|tests)/|\.test\.tsx?:' || true
 }
 
-echo "[agents] Validating Music World architecture…"
+echo "[agents] Validating Melodiscape architecture…"
 
 # ── Backend ───────────────────────────────────────────────────────────────────
 if [[ -d "$API" ]]; then

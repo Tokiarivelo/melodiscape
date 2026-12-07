@@ -103,7 +103,7 @@ async def test_thumbnail_is_stored_under_a_random_key() -> None:
 
 async def test_gallery_pages_newest_first_with_featured_on_the_first_page_only() -> None:
     featured = StoreTemplate(
-        "f-1", "system", "kiroween", "Music World", TemplateStatus.PUBLISHED, {}, T0, T0, featured=True
+        "f-1", "system", "kiroween", "Melodiscape", TemplateStatus.PUBLISHED, {}, T0, T0, featured=True
     )
     services, _, _, clock = _services(NoFeatured([featured]))
     ids = []
@@ -123,7 +123,7 @@ async def test_gallery_pages_newest_first_with_featured_on_the_first_page_only()
 
 
 async def test_reports_hide_a_template_at_the_threshold_once_per_user() -> None:
-    featured = StoreTemplate("f-1", "system", "k", "Music World", TemplateStatus.PUBLISHED, {}, T0, T0, featured=True)
+    featured = StoreTemplate("f-1", "system", "k", "Melodiscape", TemplateStatus.PUBLISHED, {}, T0, T0, featured=True)
     services, repo, *_ = _services(NoFeatured([featured]))
     t = await services.create.execute(_cmd(publish=True))
     for call in (services.report.execute(t.id, ADA, "spam"), services.report.execute("f-1", BOB, "spam")):

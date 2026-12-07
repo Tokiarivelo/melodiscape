@@ -1,4 +1,4 @@
-"""Build the fantasy models of Music World headlessly with Blender (I40, "Enchanted Realm").
+"""Build the fantasy models of Melodiscape headlessly with Blender (I40, "Enchanted Realm").
 
     python -I scripts/blender/build_fantasy.py [--out apps/web/public/models] [--only castle,dragon]
 

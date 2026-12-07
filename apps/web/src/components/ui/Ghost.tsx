@@ -26,7 +26,7 @@ const reducedMotion = (): boolean =>
   (typeof document !== 'undefined' && document.documentElement.dataset.reduceEffects === 'true');
 
 /**
- * Mascot drawn for Music World in the spirit of the Kiro ghost (own drawing, not the official logo file).
+ * Mascot drawn for Melodiscape in the spirit of the Kiro ghost (own drawing, not the official logo file).
  * Decorative: the caller gives the meaning in text. Colour comes from `--mw-ghost`; animation is CSS only and
  * stops with reduced motion or "reduce effects" (see `globals.css`), and so do the pointer look and the pulse.
  */

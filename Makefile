@@ -1,4 +1,4 @@
-# Music World — root commands. See .kiro/steering/infrastructure.md and testing.md. `make help` lists the targets.
+# Melodiscape — root commands. See .kiro/steering/infrastructure.md and testing.md. `make help` lists the targets.
 .PHONY: cars ads town-props ocean-models help install garage-init garage-up \
 	dev dev-all dev-db-password dev-web-stack kill-web kill-all dev-local dev-redis dev-infra dev-api dev-worker dev-web up down restart ps logs shell \
 	build build-api build-web rebuild \

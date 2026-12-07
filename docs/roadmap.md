@@ -1,4 +1,4 @@
-# Roadmap — Music World (Kiroween 2026)
+# Roadmap — Melodiscape (Kiroween 2026)
 
 > Deadline: **2026-12-04 14:00 PT** (submission). Today: 2026-11-23. Last updated: 2026-11-23.
 > This file is the master plan. Detailed acceptance criteria live in `.kiro/specs/<spec>/`. Current position and

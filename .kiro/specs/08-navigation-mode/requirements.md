@@ -7,7 +7,7 @@ Besides the immersive VR mode (`07-xr-mode`), let a listener on a desktop or a p
 image (`04-default-template` requirement 1). This spec adds a navigation mode: orbit, pan and zoom with the mouse or
 touch, keyboard fly, reset view and view presets. The idea comes from the author's own `mitsinjo-grid` project
 (`/simulation` viewport: orbit/pan/dolly, camera presets, reset, hand tool, orbit disabled in XR), reimplemented in
-Music World's architecture (pure camera math in `src/xr`, one IWSDK system, React only for 2D buttons).
+Melodiscape's architecture (pure camera math in `src/xr`, one IWSDK system, React only for 2D buttons).
 
 The camera is never part of the world state: navigation changes what the viewer sees, never `worldStateAt(plan, t)`
 or the audio clock. Priority: **P1** (roadmap Phase 7, line 7d).

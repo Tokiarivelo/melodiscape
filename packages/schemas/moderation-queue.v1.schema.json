@@ -2023,7 +2023,7 @@
           "$ref": "#/$defs/StoreAuthor"
         },
         "featured": {
-          "description": "Launch template shipped with Music World.",
+          "description": "Launch template shipped with Melodiscape.",
           "title": "Featured",
           "type": "boolean"
         },

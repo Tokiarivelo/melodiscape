@@ -2,7 +2,7 @@
 
 ## Introduction
 
-Make the Music World playable in a Meta Quest 3 through WebXR (`PROJECT.md` §7, `xr-iwsdk.md`, skill `xr-verify`).
+Make the Melodiscape playable in a Meta Quest 3 through WebXR (`PROJECT.md` §7, `xr-iwsdk.md`, skill `xr-verify`).
 The world engine and the default look already render the diorama on the desktop (`03-world-engine-core`,
 `04-default-template`). This spec adds the immersive session, the tabletop placement of the plate, playback control
 from controllers and hands, a spatial panel and the Quest performance check. The audio clock stays the only time

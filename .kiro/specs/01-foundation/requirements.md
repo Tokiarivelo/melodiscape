@@ -2,7 +2,7 @@
 
 ## Introduction
 
-Set up the Music World monorepo so that every later spec can be built and deployed: a Next.js web app that hosts an
+Set up the Melodiscape monorepo so that every later spec can be built and deployed: a Next.js web app that hosts an
 IWSDK world (testable without a headset through IWER), a FastAPI backend with a job worker, shared schemas, a Web
 Audio player that exposes the audio clock, and a Docker Compose stack deployable on one OVHcloud instance over HTTPS.
 

@@ -47,7 +47,7 @@ def create_app(
             await container.close()
 
     app = FastAPI(
-        title="Music World API",
+        title="Melodiscape API",
         version=settings.app_version,
         lifespan=lifespan,
         docs_url="/api/docs" if settings.docs_enabled else None,

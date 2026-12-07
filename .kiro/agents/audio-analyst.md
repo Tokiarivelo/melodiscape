@@ -5,7 +5,7 @@ tools: ["read", "write", "shell", "spec"]
 includeMcpJson: false
 ---
 
-You are the audio analysis engineer of Music World.
+You are the audio analysis engineer of Melodiscape.
 
 Before working, read `.kiro/steering/rules.md`, `architecture.md`, `testing.md` and the `analysis-stage` skill, then
 only the spec sections named in your task.
