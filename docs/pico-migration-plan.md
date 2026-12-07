@@ -132,3 +132,45 @@ PICO 4 Ultra class hardware (XR2 Gen 2, as Quest 3) runs the WebView at headset 
 | Unreleased PICO features used by mistake | Only SDK versions published on the PICO developer site; pin them |
 | Two competitions at once (rules on other hackathons) | Check G2; the AWS entry is already submitted |
 | Spec 15 phases 2–4 compete for time | Only O4 is kept before the deadline; the rest waits |
+
+## 9. Renaming: Music World → Melodiscape
+
+New repository: `github.com/Tokiarivelo/melodiscape` (the old `Tokiarivelo/-music-world` stays as an archive).
+Inventory on 2026-12-07 (tracked text files, generated files excluded): "Music World" 112 hits in 83 files,
+`music-world` 240 in 133, `music_world` 882 in 259, `MusicWorld` 80 in 22, `mw_` / `mw.` prefixes 92 in about 50.
+
+Rule: **rename what people read, keep what data and running systems depend on.** A key or id renamed without a
+migration loses users' choices, drafts or stored templates.
+
+### Rename now (phase R02, one commit per row group)
+
+| What | Where | Note |
+|---|---|---|
+| Product name in UI text | `apps/web/src/i18n/messages/{en,fr,mg}/*.json`, page `<title>`, `manifest`, metadata, Open Graph | "Melodiscape" in all three languages (a name, not translated) |
+| Docs for people | `README.md`, `PROJECT.md` (French), `docs/*.md` (not `handoff-archive/`, not `submissions/aws-kiro/`), `KIRO_USAGE.md` | Old repo and AWS entry keep their name as history |
+| Agent rules and skills | `.kiro/steering/*.md`, `.kiro/skills/*/SKILL.md`, `.kiro/agents/*`, `CLAUDE.md`, `AGENTS.md`, `GEMINI.md` | Titles "Music World — …" → "Melodiscape — …" |
+| Repository URLs | README badges, `docs/github-secrets-config.md`, `deploy-ovh` skill, the animated icon raw URL, CI workflows | `Tokiarivelo/-music-world` → `Tokiarivelo/melodiscape`; GitHub environments and secrets must be recreated on the new repo (human) |
+| Package display names | `package.json` `name` (`@music-world/web` → `@melodiscape/web`, `@music-world/schemas` → `@melodiscape/schemas`), `pyproject.toml` project name | Imports of `@music-world/schemas` change with it (one commit, `make schemas`, tests) |
+| Video and brand files | `video/out/music-world-demo.mp4` name in scripts, brand icon alt text | Old video stays on YouTube |
+| Docker service and container names | `music-world-api`, `music-world-web`, compose project name | Only with a planned redeploy (`deploy-ovh`), see below |
+| React component and class names | `MusicWorld*` (22 files) | Optional, cosmetic; only where touched anyway |
+
+### Keep (renaming would break data or deployments)
+
+| What | Why | If renamed one day |
+|---|---|---|
+| JSON schema ids `music-world.<kind>.v1` (template, shape, analysis, edits, session, project, job, store…) | Stored templates, analyses and API contracts carry them; the director and the store validate them | Accept both prefixes for one version, write the new one, migrate stored rows |
+| Browser storage keys `music-world.*` (`renderQuality`, drafts, settings) and cookie `mw_theme`, `mw.*` keys | Users would lose their choices and editor drafts | Read old key, write new key, delete old (one-shot migration in the store) |
+| Python package `apps/api/music_world` | 882 imports, Alembic migrations, job names in Redis | Not worth it before the deadline |
+| S3 bucket `music-world`, key name `music-world-dev`, server path `/music-world` on OVH, cron file `infra/cron/music-world.cron` | Live data and the running server | New bucket + copy, or keep: invisible to users |
+| Postgres database and role names | Live data | Keep |
+| Local folder `~/Documents/Projects/music_world_project` | Agent memory and paths are keyed on it | Keep (or move and accept a fresh agent memory) |
+
+### Order
+
+1. Push `main` to the new repository, make it the default remote, archive the old one (human, GitHub settings).
+2. Recreate GitHub environments and secrets on `melodiscape` (`docs/github-secrets-config.md`), check CI is green.
+3. "Rename now" rows above, docs and UI first, packages second; Docker names only with the next deploy.
+4. `grep -ri "music world\|music-world"` on human-facing files is empty except the "Keep" list and history.
+5. Domain name and public URL: decide in `docs/open-questions.md` (default: keep the current URL, add a Melodiscape
+   domain later).
