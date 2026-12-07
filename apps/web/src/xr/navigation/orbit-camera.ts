@@ -15,7 +15,6 @@ import {
   DIORAMA_POSITION,
   NAV_DISTANCE_MAX_M,
   NAV_DISTANCE_MIN_M,
-  NAV_INSPECT_DISTANCE_MIN_M,
   NAV_EASE_PER_SEC,
   NAV_FAST_FACTOR,
   NAV_FLY_SPEED,
@@ -115,16 +114,6 @@ export function setNavTargetRadius(radius: number): void {
   navTargetRadius = radius > 0 ? radius : NAV_TARGET_RADIUS_M;
 }
 
-let navMinDistance = NAV_DISTANCE_MIN_M;
-
-/**
- * Lets the camera come closer than `NAV_DISTANCE_MIN_M` while one object is inspected (object inventory); `null`
- * restores the usual minimum. Never below `NAV_INSPECT_DISTANCE_MIN_M`.
- */
-export function setNavMinDistance(distance: number | null): void {
-  navMinDistance = distance === null ? NAV_DISTANCE_MIN_M : clamp(distance, NAV_INSPECT_DISTANCE_MIN_M, NAV_DISTANCE_MIN_M);
-}
-
 export function getNavTargetRadius(): number {
   return navTargetRadius;
 }
@@ -145,7 +134,7 @@ export function clampPose(
     pose.distance,
   ];
   if (!values.every(Number.isFinite)) return cinematicPose();
-  const distance = clamp(pose.distance, navMinDistance, NAV_DISTANCE_MAX_M);
+  const distance = clamp(pose.distance, NAV_DISTANCE_MIN_M, NAV_DISTANCE_MAX_M);
   const r = targetRadius > 0 ? targetRadius : NAV_TARGET_RADIUS_M;
   return {
     target: {

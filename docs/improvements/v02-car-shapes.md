@@ -27,3 +27,20 @@
   usual minimum until the next mode, preset or reset), previous / next step through its instances; drag to orbit round it.
 - Seen in the app (Living City, Explore): sedan, SUV and city car framed one by one. Not seen: night and rain, close-ups
   of every side at full size, the hatchback.
+
+## Pass 3: object viewer page (replaces the in-world focus)
+
+The in-world focus of pass 2 was slow (the whole world is redrawn while orbiting) and missed moving cars (the camera
+eased to where the car was). It is removed (`focusObject`, `setNavMinDistance`, the `flyTo` back factor).
+
+- **Object page** `/objects` (`app/(bare)/objects/page.tsx`, feature `features/object-viewer`): every model of
+  `public/models` by category (vehicles, buildings, plants, animals, sea life, street and signs, props, funfair, sky;
+  `xr/object-catalog.ts`, `object-catalog.test.ts` checks the list matches the folder). One model at a time in a light
+  stage (`xr/object-viewer.ts`): no world, no music, a frame drawn only when the view changes; the materials of the world
+  (car paint shader, building window shader, polished PBR with the sky), orbit, fixed views (three-quarter, front, back,
+  left, right, top), car paints, triangle count, previous / next. `?model=<file>` preselects, `?only=a,b` keeps a world's files.
+- **World inventory** ("Objects" in the world): the objects present now, by category, one row per model file; each row
+  opens the object page in a new tab, limited to that world's objects. Procedural shapes (no model) are counted apart.
+  The list is what is built now: play the song to see all of it.
+- Seen in the browser: sedan (all sides, red paint), city bank, tree, shark; the world list and its links.
+  Not seen: phones (375 px), the three themes, every model.

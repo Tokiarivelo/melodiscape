@@ -187,8 +187,6 @@ export const PINCH_RELEASE = 0.6;
 export const NAV_PITCH_MIN_DEG = 5;
 export const NAV_PITCH_MAX_DEG = 85;
 export const NAV_DISTANCE_MIN_M = 0.08;
-/** Closest the camera comes to one object inspected from the object inventory (view metres; ~0.6 m of the big world). */
-export const NAV_INSPECT_DISTANCE_MIN_M = 0.006;
 /** Zooming in further than this in explore lands the walker at the view target (walk mode); zooming out in walk takes off again. */
 export const NAV_AUTO_WALK_DISTANCE_M = 0.14;
 export const NAV_DISTANCE_MAX_M = 9;
