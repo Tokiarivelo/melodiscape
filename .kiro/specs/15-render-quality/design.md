@@ -157,3 +157,21 @@ and sRGB, so the composer path looks like the direct one before the effects.
   any threshold and washed the frame in grey haze even at 4 % strength.
 - Measured (desktop, headless iGPU, relative only): default world 26 → 20 fps, Living City 3.1 → 3.0 fps. Shot
   `after-3.2-low-vs-high.webp`. The fake bloom of `fx-view.ts` (additive halos) stays: it is what XR and `low` show.
+
+## XR verification (task 3.3, 2026-12-07, IWER in headless Chromium on the Intel iGPU)
+
+Enter VR (IWER, Quest 3 profile) and exit through `session.end()`, five times, on `/play/demo?quality=high`, counting
+`renderer.render` calls for 2 s in each state:
+
+| State | World renders | Composer pass renders | Shadow map |
+|---|---|---|---|
+| Desktop before VR | 168 | 1512 | on |
+| In VR (×5) | 62–71 | **0** | **off** |
+| After VR (×5) | 158–166 | 1422–1494 | on |
+
+- The post path and the shadows switch off on the first XR frame and come back on the first frame after exit, every time.
+- Memory: geometries 24 → 44 and textures 23 → 34 on the first entry (IWSDK controllers and the VR panel), then stable
+  over the five round trips: no leak.
+- One console warning, `WebGLRenderer: Can't change size while VR device is presenting`, also appears in `low` without
+  any post-process: pre-existing, not from this phase.
+- Not done here: Quest Browser fps (no headset on this machine; requirement 9 asks for it before any Quest release).

@@ -37,7 +37,7 @@ Owner: `world-builder`. Each phase ends with before/after shots from `apps/web/s
   - _Requirements: 7_
 - [x] 3.2 `xr/post/composer.ts` (`postprocessing`, licence-checked AO, bloom, SMAA, vignette) and a pure render-path selector; tests (never in XR, dispose)
   - _Requirements: 7, 8_
-- [ ] 3.3 IWER enter/exit VR check (skill `xr-verify`), fx-view and spec 04 deviation notes, docs, PR merged
+- [x] 3.3 IWER enter/exit VR check (skill `xr-verify`), fx-view and spec 04 deviation notes, docs, PR merged
   - _Requirements: 7, 9_
 
 ## Phase 4 — Materials and verification (later)

@@ -64,7 +64,8 @@ narrow field of view (≈ 30°) and a distance chosen so the plate fills the fra
 - Decor arcs: `DECOR_ARC_COUNT` ellipse segments centred on the staff middle, major axis along the staff direction,
   slightly tilted, alternating `accent` / `secondary`; opacity follows beats and energy.
 - Particles: fewer, smaller, round (alpha `DataTexture`), mostly within `PARTICLE_HEIGHT` of the plate.
-- Glow: unlit additive materials scaled by `fx.bloom` × energy (as built in `03-world-engine-core`). No composer.
+- Glow: unlit additive materials scaled by `fx.bloom` × energy (as built in `03-world-engine-core`). Since
+  `15-render-quality` 3.2 a bloom composer adds a halo outside XR in the `high` tier only; XR and `low` keep this glow alone.
 
 ## Verification (requirement 7)
 
@@ -110,7 +111,8 @@ takes screenshots; compared side by side with the reference crop. Three tuning p
 
 Remaining mismatches with the reference:
 
-1. No bloom haze: glow is crisp (unlit additive materials; post-processing is not used in WebXR).
+1. No bloom haze in XR: glow is crisp (unlit additive materials; post-processing never runs in WebXR). Outside XR in
+   `high`, a thresholded bloom (values above 1 only) adds a soft halo (`15-render-quality` design § Post-process as built).
 2. The cyan equalizer cluster in the middle of the reference city is weaker: the gradient follows pitch and the demo
    song's spike notes are mostly in the violet / magenta part of the range.
 3. Beamed groups (the reference's beamed sixteenths) are drawn as separate flagged notes.
