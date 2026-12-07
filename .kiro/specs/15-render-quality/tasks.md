@@ -24,7 +24,7 @@ Owner: `world-builder`. Each phase ends with before/after shots from `apps/web/s
   - _Requirements: 4_
 - [x] 2.2 `xr/lighting/environment.ts`: one prefiltered environment for `scene.environment` and the polished materials, procedural fallback, dispose; tests
   - _Requirements: 5, 8_
-- [ ] 2.3 Hemisphere light from the palette; `setLightLevel` on every light; property test
+- [x] 2.3 Hemisphere light from the palette; `setLightLevel` on every light; property test
   - _Requirements: 6_
 - [ ] 2.4 `xr/lighting/sun-shadow.ts`: `high` only, terrain and static decor, bounded update cadence; fog range from `worldSpan` (existing `fogRange`); tests
   - _Requirements: 6, 8, 9_

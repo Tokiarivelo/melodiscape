@@ -87,3 +87,11 @@ too), exposure `TONE_EXPOSURE = 1` (`constants.ts`). The 11 (default) and 19 (Li
   (31, 109). Shots `after-2.2-*.webp`.
 - Known limit: the environment is the night-sky HDR for every template, daylight worlds included. A per-template sky
   environment (day / sunset / night) is a follow-up, not needed for phase 2.
+
+## Lights (task 2.3)
+
+`HemisphereLight` replaces the flat white `AmbientLight` 0.6: sky = white tinted 22 % toward `palette.secondary`, ground
+= white tinted 45 % toward `palette.terrain` (`hemisphereColors`, `palette.ts`; never a dark light on night palettes),
+`BASE_HEMISPHERE = 0.8` for the same average fill. `lightIntensities(level)` (pure, property-tested) drives the
+hemisphere, the sun and `scene.environmentIntensity` together within `MIN..MAX_LIGHT_LEVEL`. Measured: default world 17.1,
+Living City 97.3, draw calls unchanged. Shots `after-2.3-*.webp`.
