@@ -1,5 +1,5 @@
 [project]
-name = "music-world"
+name = "melodiscape"
 version = "0.1.0"
 description = "Melodiscape API, analysis worker and shared schemas"
 requires-python = ">=3.12"

@@ -137,7 +137,7 @@ apt-get install -y fail2ban unattended-upgrades
 Follow `infra/README.md` § Deploy steps 2, 4–8:
 
 1. DNS: `A` record `DOMAIN → VPS IP` (and `AAAA` if IPv6). Wait for `dig +short <domain>`.
-2. `git clone https://github.com/Tokiarivelo/-music-world.git ~/music-world`
+2. `git clone https://github.com/Tokiarivelo/melodiscape.git ~/music-world`
 3. `cp infra/.env.example infra/.env`, fill `DOMAIN`, `APP_ENV=production`,
    `POSTGRES_PASSWORD=$(openssl rand -hex 24)`, SMTP values, `META_API_KEY` and/or AWS values; `chmod 600 infra/.env`;
    `infra/scripts/check-env.sh` → `0 error(s)`.
