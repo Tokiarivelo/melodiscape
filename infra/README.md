@@ -35,7 +35,7 @@ Nothing below has run yet: it needs the OVHcloud instance, a domain and the keys
    uploads stay in the `storage` volume (back it up with `--storage`).
 4. On the server: install Docker Engine + Compose plugin (`curl -fsSL https://get.docker.com | sh`), add the user to
    the `docker` group, `sudo systemctl enable docker`, then
-   `git clone https://github.com/Tokiarivelo/-music-world.git ~/music-world`.
+   `git clone https://github.com/Tokiarivelo/melodiscape.git ~/music-world` (the folder name stays `music-world`; `infra/deploy.sh` repoints an older clone to the `origin` URL at each deploy).
 5. `cp infra/.env.example infra/.env` on the server and fill it: `DOMAIN`, `APP_ENV=production`,
    `POSTGRES_PASSWORD=$(openssl rand -hex 24)`, `AUTH_EMAIL_SENDER=smtp` + `SMTP_*`, `META_API_KEY` and/or the AWS
    values, `S3_*` if any. `chmod 600 infra/.env`. Then `infra/scripts/check-env.sh` must print `0 error(s)`.
