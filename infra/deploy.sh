@@ -16,6 +16,9 @@ DRY_RUN="${DRY_RUN:-0}"
 # Optional: a rendered env file (infra/scripts/render-env.sh) uploaded to the server as infra/.env before the deploy.
 DEPLOY_ENV_FILE="${DEPLOY_ENV_FILE:-}"
 HEALTH_TIMEOUT_SEC="${HEALTH_TIMEOUT_SEC:-600}"
+# Repository the server clone fetches from: the public HTTPS URL of the local `origin` (no deploy key needed while the
+# repository is public). A moved repository (Music World → Melodiscape) is picked up at the next deploy.
+DEPLOY_REPO_URL="${DEPLOY_REPO_URL:-$(git remote get-url origin | sed -E 's#^git@github\.com:#https://github.com/#; s#^https://[^@/]+@github\.com/#https://github.com/#; s#(\.git)?$#.git#')}"
 
 [[ "$DRY_RUN" == "1" ]] || git fetch --quiet origin
 sha="$(git rev-parse --verify "$DEPLOY_REF^{commit}")"
@@ -28,8 +31,12 @@ echo "deploy: $sha ($(git log -1 --format=%s "$sha")) → $DEPLOY_HOST:~/$DEPLOY
 # Runs on the server. Arguments: dir, sha, health timeout. Kept in one quoted heredoc: no local expansion.
 read -r -d '' REMOTE <<'REMOTE_SCRIPT' || true
 set -euo pipefail
-dir="$1" sha="$2" timeout="$3"
+dir="$1" sha="$2" timeout="$3" repo="${4:-}"
 cd "$HOME/$dir"
+if [[ -n "$repo" && "$(git remote get-url origin)" != "$repo" ]]; then
+  echo "server: origin $(git remote get-url origin) → $repo"
+  git remote set-url origin "$repo"
+fi
 compose=(docker compose -f infra/docker-compose.yml)
 previous="$(git rev-parse HEAD)"
 echo "server: previous commit $previous"
@@ -56,7 +63,7 @@ echo "server: all services healthy at $sha (previous $previous)"
 REMOTE_SCRIPT
 
 if [[ "$DRY_RUN" == "1" ]]; then
-  echo "--- DRY_RUN: would run on $DEPLOY_HOST with args ($DEPLOY_DIR $sha $HEALTH_TIMEOUT_SEC):"
+  echo "--- DRY_RUN: would run on $DEPLOY_HOST with args ($DEPLOY_DIR $sha $HEALTH_TIMEOUT_SEC $DEPLOY_REPO_URL):"
   echo "$REMOTE"
   exit 0
 fi
@@ -67,7 +74,7 @@ if [[ -n "$DEPLOY_ENV_FILE" ]]; then
   echo "deploy: infra/.env updated on $DEPLOY_HOST from $DEPLOY_ENV_FILE"
 fi
 
-ssh -o BatchMode=yes "$DEPLOY_HOST" bash -s -- "$DEPLOY_DIR" "$sha" "$HEALTH_TIMEOUT_SEC" <<<"$REMOTE"
+ssh -o BatchMode=yes "$DEPLOY_HOST" bash -s -- "$DEPLOY_DIR" "$sha" "$HEALTH_TIMEOUT_SEC" "$DEPLOY_REPO_URL" <<<"$REMOTE"
 
 if [[ -n "${DEPLOY_DOMAIN:-}" ]]; then
   curl -fsS --retry 5 --retry-delay 5 --retry-all-errors "https://$DEPLOY_DOMAIN/api/ready" >/dev/null
