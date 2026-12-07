@@ -17,6 +17,7 @@ import type { SpawnPlan } from '@/engine/spawn-plan';
 import { worldStateAt, type WorldState } from '@/engine/world-state';
 import { worldSpan } from '@/engine/city';
 import { anchorPlacement, cameraFar, cameraNear, rootScale, scaleStore, setWorldSpan, type ScaleMode } from '../scale';
+import { loadSkyEnvironment } from '../shapes/polished-materials';
 import { EnvironmentView } from '../views/environment-view';
 import { HorizonView } from '../views/horizon-view';
 import { FxView } from '../views/fx-view';
@@ -57,6 +58,11 @@ const CLOCK_PRIORITY = -100;
 const PERF_LOG_INTERVAL_SEC = 1;
 const BASE_AMBIENT = 0.6;
 const BASE_SUN = 1.2;
+/**
+ * Strength of the shared sky environment on PBR materials without their own `envMap` (15-render-quality task 2.2):
+ * moderate, so lit buildings gain sky reflections and ambient fill without washing out the night worlds.
+ */
+export const BASE_ENVIRONMENT = 0.6;
 /** Light level bounds: brighter scenes cost fill rate on a Quest, so the top stays modest. */
 export const MIN_LIGHT_LEVEL = 0.5;
 export const MAX_LIGHT_LEVEL = 1.5;
@@ -222,6 +228,11 @@ export function installMusicSystems(world: World, options: { perfLog?: boolean }
   sun.position.set(-4, 10, 6);
   root.add(sun);
   anchor.add(root);
+  // One environment for the whole scene: the same texture as the polished materials' reflections, or its fallback.
+  world.scene.environmentIntensity = BASE_ENVIRONMENT;
+  void loadSkyEnvironment().then((sky) => {
+    if (sky) world.scene.environment = sky;
+  });
   scaleStore.subscribe((mode) => {
     applyFar(mode);
     applyScale();
@@ -243,6 +254,7 @@ export function installMusicSystems(world: World, options: { perfLog?: boolean }
       const k = Number.isFinite(level) ? Math.min(MAX_LIGHT_LEVEL, Math.max(MIN_LIGHT_LEVEL, level)) : 1;
       ambient.intensity = BASE_AMBIENT * k;
       sun.intensity = BASE_SUN * k;
+      world.scene.environmentIntensity = BASE_ENVIRONMENT * k;
     },
     setScene(plan, clock) {
       terrainSize = plan.template.terrain.size;

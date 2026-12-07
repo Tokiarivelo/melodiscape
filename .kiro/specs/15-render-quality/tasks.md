@@ -22,7 +22,7 @@ Owner: `world-builder`. Each phase ends with before/after shots from `apps/web/s
 
 - [x] 2.1 Tone mapping A/B (ACES, AgX, Neutral) on both worlds against the reference image (skill `world-template`); renderer tone mapping and exposure; `toneMapped = false` fixes; after-shots
   - _Requirements: 4_
-- [ ] 2.2 `xr/lighting/environment.ts`: one prefiltered environment for `scene.environment` and the polished materials, procedural fallback, dispose; tests
+- [x] 2.2 `xr/lighting/environment.ts`: one prefiltered environment for `scene.environment` and the polished materials, procedural fallback, dispose; tests
   - _Requirements: 5, 8_
 - [ ] 2.3 Hemisphere light from the palette; `setLightLevel` on every light; property test
   - _Requirements: 6_

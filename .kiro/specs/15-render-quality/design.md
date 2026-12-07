@@ -75,3 +75,15 @@ Decision: `renderer.toneMapping = AgXToneMapping` in `world-host.ts` right after
 too), exposure `TONE_EXPOSURE = 1` (`constants.ts`). The 11 (default) and 19 (Living City) materials with
 `toneMapped = false` keep their exact colour. After-shots: `after-2.1-*.webp`. The carousel miniatures
 (`miniature-stage.ts`) keep their own renderer without tone mapping.
+
+## Environment (task 2.2)
+
+- `xr/lighting/environment.ts`: `withFallback(load)` never rejects; a failed or empty HDR load gives a procedural
+  64×32 equirectangular night gradient (`fallbackEnvironment`, page singleton). `loadSkyEnvironment()` (polished
+  materials) now uses it, so reflections never vanish on a network error.
+- `world-systems.ts`: the same texture becomes `scene.environment` for every PBR material without its own `envMap`,
+  at `BASE_ENVIRONMENT = 0.6`, scaled by `setLightLevel` like the ambient and sun lights.
+- Measured (desktop, 0:34): default world luminance 17.2 (17.1 before), Living City 97.2 (96); draw calls unchanged
+  (31, 109). Shots `after-2.2-*.webp`.
+- Known limit: the environment is the night-sky HDR for every template, daylight worlds included. A per-template sky
+  environment (day / sunset / night) is a follow-up, not needed for phase 2.
