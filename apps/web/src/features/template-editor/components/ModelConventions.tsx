@@ -16,7 +16,7 @@ export interface ModelConventionsProps {
 
 const MARK = { ok: '✓', info: 'ℹ', warn: '⚠' } as const;
 
-/** What an authored or imported model lacks of the Music World conventions, with the fixes that are one click (spec 13, 3.6). */
+/** What an authored or imported model lacks of the Melodiscape conventions, with the fixes that are one click (spec 13, 3.6). */
 export function ModelConventions({ block, parts, onChange }: ModelConventionsProps) {
   const t = useT('editor');
   const findings = useMemo(() => checkConventions(parts, block), [parts, block]);

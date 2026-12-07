@@ -15,7 +15,7 @@ def test_kiroween_template_is_featured_valid_and_halloween_coloured() -> None:
     [kiroween] = [t for t in FileFeaturedCatalog().all() if t.id == KIROWEEN_STORE_ID]
     doc = kiroween.document
     template = WorldTemplate.model_validate(doc)
-    assert kiroween.featured and kiroween.author_name == "Music World" and template.id == "kiroween-pumpkin-night"
+    assert kiroween.featured and kiroween.author_name == "Melodiscape" and template.id == "kiroween-pumpkin-night"
     assert store_errors(doc) == [] and template.license == "CC-BY-4.0"
     assert {rule.spawn for rule in template.mappings} <= BUILTIN_KINDS and template.mappings[-1].when.model_dump(
         exclude_none=True

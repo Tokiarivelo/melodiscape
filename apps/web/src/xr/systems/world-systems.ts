@@ -50,7 +50,7 @@ export const ClockComponent = cachedComponent('mw-clock', () =>
     state: { type: Types.Object, default: null },
     root: { type: Types.Object, default: null },
   },
-  'Music World audio clock, spawn plan, current world state and diorama root',
+  'Melodiscape audio clock, spawn plan, current world state and diorama root',
 ));
 
 const CLOCK_PRIORITY = -100;

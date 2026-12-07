@@ -1,6 +1,6 @@
 ---
 name: world-template
-description: Create, edit or review a Music World template (palette, terrain, staff, shapes, mappings, fx) and check that the default neon-nocturne template stays faithful to assets/reference-image-original.png. Use when authoring store templates, the default or Halloween template, or when a rendered world does not look like its template. Invoke automatically when this applies, without being asked, whatever the agent.
+description: Create, edit or review a Melodiscape template (palette, terrain, staff, shapes, mappings, fx) and check that the default neon-nocturne template stays faithful to assets/reference-image-original.png. Use when authoring store templates, the default or Halloween template, or when a rendered world does not look like its template. Invoke automatically when this applies, without being asked, whatever the agent.
 ---
 
 # World template

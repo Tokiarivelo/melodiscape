@@ -1,6 +1,6 @@
 # Create and publish your own template
 
-Music World templates are plain JSON data (`music-world.template.v1`) that describe a world's palette, terrain,
+Melodiscape templates are plain JSON data (`music-world.template.v1`) that describe a world's palette, terrain,
 musical staff, lighting/effects, note-to-object rules, zones, and 3D shape recipes. Anyone can craft a new world
 and share it in the community store.
 

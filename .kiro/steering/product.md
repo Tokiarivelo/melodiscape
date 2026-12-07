@@ -2,9 +2,9 @@
 inclusion: always
 ---
 
-# Product: Music World
+# Product: Melodiscape
 
-Music World turns a song into a living 3D world. It runs in the browser and in Meta Quest (WebXR). The world is built
+Melodiscape turns a song into a living 3D world. It runs in the browser and in Meta Quest (WebXR). The world is built
 from the music's notes, chords, rhythm, lyrics and mood, following a **template** that anyone can publish in a
 community store.
 

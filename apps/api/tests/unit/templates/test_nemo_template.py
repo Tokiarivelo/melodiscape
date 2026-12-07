@@ -30,7 +30,7 @@ def test_nemo_has_every_ocean_object_standing_before_the_first_note() -> None:
 def test_nemo_template_is_featured_valid_and_ocean_coloured() -> None:
     [nemo] = [t for t in FileFeaturedCatalog().all() if t.id == NEMO_STORE_ID]
     template = WorldTemplate.model_validate(nemo.document)
-    assert nemo.featured and nemo.author_name == "Music World" and template.id == "nemo-reef"
+    assert nemo.featured and nemo.author_name == "Melodiscape" and template.id == "nemo-reef"
     assert store_errors(nemo.document) == [] and template.license == "CC-BY-4.0"
     recipe_kinds = {f"recipe:{r.name}" for r in template.recipes}
     assert {rule.spawn for rule in template.mappings} <= BUILTIN_KINDS | recipe_kinds

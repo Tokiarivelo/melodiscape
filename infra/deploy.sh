@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Deploy Music World to the server over ssh (skill deploy-ovh, runbook infra/README.md § Deploy).
+# Deploy Melodiscape to the server over ssh (skill deploy-ovh, runbook infra/README.md § Deploy).
 # Usage (from the repository root, via `make deploy`):
 #   DEPLOY_HOST=ubuntu@<ip-or-name> [DEPLOY_DIR=music-world] [DEPLOY_REF=<sha|branch>] [DEPLOY_DOMAIN=<domain>] \
 #   [DRY_RUN=1] bash infra/deploy.sh

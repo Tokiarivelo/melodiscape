@@ -125,7 +125,7 @@ export const XRRigComponent = cachedComponent('mw-xr-rig', () =>
   createComponent(
   'mw-xr-rig',
   { rig: { type: Types.Object, default: null } },
-  'Music World XR rig: diorama anchor and placement state',
+  'Melodiscape XR rig: diorama anchor and placement state',
 ));
 
 export function readRig(entity: Entity): XRRig | null {

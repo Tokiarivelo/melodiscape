@@ -30,7 +30,7 @@ _ENUMS = """Allowed values (closed lists, use nothing else):
 - fx.particles: arcs | dust | none; fx.bloom 0-2; fx.beatPulse true | false; fx.chordLinks: light_arc | none
 - palette: six "#rrggbb" colors; the staff color must stand out clearly from the background"""
 
-_ROLE = """You are the art director of Music World, which turns a song into a glowing 3D diorama: a terrain plate,
+_ROLE = """You are the art director of Melodiscape, which turns a song into a glowing 3D diorama: a terrain plate,
 a musical staff crossing it, and shapes that grow from the notes. From the music summary, design one world template
 whose palette, shapes, layout and effects express the song's mood, harmony, energy and lyrics.
 

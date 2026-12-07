@@ -76,7 +76,7 @@ def test_featured_catalog_loads_and_validates_files(tmp_path: Any) -> None:
     (tmp_path / "a.json").write_text(__import__("json").dumps(NEON))
     catalog = FileFeaturedCatalog({"00000000-0000-7000-8000-000000000001": "a.json"}, tmp_path)
     [item] = catalog.all()
-    assert item.featured and item.author_name == "Music World" and item.template_id == "neon-nocturne"
+    assert item.featured and item.author_name == "Melodiscape" and item.template_id == "neon-nocturne"
     (tmp_path / "bad.json").write_text('{"schema": "music-world.template.v1"}')
     with pytest.raises(Exception, match="template is invalid"):
         FileFeaturedCatalog({"x": "bad.json"}, tmp_path)

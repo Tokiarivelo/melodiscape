@@ -1,3 +1,3 @@
-"""Music World backend (modular monolith)."""
+"""Melodiscape backend (modular monolith)."""
 
 __version__ = "0.1.0"

@@ -88,7 +88,7 @@ a password.
 
 ### Requirement 5 — Launch templates
 
-1. THE gallery SHALL always list a Halloween template for the Kiroween theme, authored by Music World, valid against
+1. THE gallery SHALL always list a Halloween template for the Kiroween theme, authored by Melodiscape, valid against
    the schema and the store specification, and renderable by the engine within the instance budget.
 2. THE default `neon-nocturne` template SHALL stay built into the player (it never depends on the store).
 

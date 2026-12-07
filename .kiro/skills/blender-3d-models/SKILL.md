@@ -1,6 +1,6 @@
 ---
 name: blender-3d-models
-description: Model, preview, budget, export and wire authored 3D models (animals, plants, props, vehicles, village and city buildings) for Music World with headless Blender (bpy 5), always with the same philosophy (real photos, detail in an anti-aliased shader, judged and fixed from Walk view shots in the app) — setup, the Builder/loft helpers, the real-world quality checklist, vertex-color pitfalls, GLB export, the model catalog, natural colours, swimming and body-motion hooks, tests and docs. Use whenever a world object or village looks crude and must become a proper authored model, or a new creature, plant, building or object has to be made. Invoke automatically when this applies, without being asked, whatever the agent.
+description: Model, preview, budget, export and wire authored 3D models (animals, plants, props, vehicles, village and city buildings) for Melodiscape with headless Blender (bpy 5), always with the same philosophy (real photos, detail in an anti-aliased shader, judged and fixed from Walk view shots in the app) — setup, the Builder/loft helpers, the real-world quality checklist, vertex-color pitfalls, GLB export, the model catalog, natural colours, swimming and body-motion hooks, tests and docs. Use whenever a world object or village looks crude and must become a proper authored model, or a new creature, plant, building or object has to be made. Invoke automatically when this applies, without being asked, whatever the agent.
 ---
 
 # Authored 3D models with Blender

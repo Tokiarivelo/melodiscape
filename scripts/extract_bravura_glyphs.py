@@ -1,4 +1,4 @@
-"""Extract the SMuFL glyph outlines Music World draws from the Bravura font.
+"""Extract the SMuFL glyph outlines Melodiscape draws from the Bravura font.
 
 Writes `apps/web/src/xr/glyphs/bravura-outlines.ts` (04-default-template requirement 4.3): one SVG-like path per glyph
 (M / L / Q / C / Z commands), in staff spaces (SMuFL: 1 em = 4 staff spaces), y up, origin as in the font

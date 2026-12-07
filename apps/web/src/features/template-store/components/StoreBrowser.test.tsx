@@ -22,7 +22,7 @@ const AI = stored({
   template: { ...NEON_NOCTURNE, id: 'ai-mock-1-abcdef12', name: 'Glass <b>Night</b>', meta: { generatedBy: { provider: 'mock', model: 'm', promptVersion: 'v' } } },
   thumbnailUrl: '/api/templates/ai-1/thumbnail?v=abc',
 });
-const FEATURED = stored({ id: 'f-1', featured: true, author: { displayName: 'Music World' }, template: { ...NEON_NOCTURNE, id: 'nn-f', name: 'Neon Nocturne' } });
+const FEATURED = stored({ id: 'f-1', featured: true, author: { displayName: 'Melodiscape' }, template: { ...NEON_NOCTURNE, id: 'nn-f', name: 'Neon Nocturne' } });
 
 const grid = () => within(screen.getByRole('list', { name: 'All the worlds shown' }));
 

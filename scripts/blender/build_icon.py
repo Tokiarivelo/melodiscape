@@ -1,4 +1,4 @@
-"""Render the Music World project icon headlessly with Blender (bpy 5): a turning 3D world wearing headphones, with a
+"""Render the Melodiscape project icon headlessly with Blender (bpy 5): a turning 3D world wearing headphones, with a
 music note orbiting it. Everything moves: the globe spins, the ear cups pulse on the beat, the note circles (and goes
 behind the globe). The loop is seamless.
 

@@ -36,7 +36,7 @@
 </style>
 <div class="panel" id="mw-panel">
   <div class="row">
-    <span class="title" id="mw-title">Music World</span>
+    <span class="title" id="mw-title">Melodiscape</span>
     <span class="time" id="mw-time">0:00 / 0:00</span>
   </div>
   <div class="track"><div class="fill" id="mw-progress" /></div>

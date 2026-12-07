@@ -1,6 +1,6 @@
 ---
 name: video-scriptwriter
-description: Write, restructure and audit the Music World demo video (hackathon pitch, product demo, trailer) as a scriptwriter would — one message, hook in 10 s, problem, proof, judging-criteria coverage, voice-over budget in words, two-column script, shot list, captions, credits, disclosure, YouTube description. Use when writing or reviewing docs/video-scenario.md, a voice-over, a storyboard, a Devpost video, a README GIF or any narrated demo. Invoke automatically when this applies, without being asked, whatever the agent.
+description: Write, restructure and audit the Melodiscape demo video (hackathon pitch, product demo, trailer) as a scriptwriter would — one message, hook in 10 s, problem, proof, judging-criteria coverage, voice-over budget in words, two-column script, shot list, captions, credits, disclosure, YouTube description. Use when writing or reviewing docs/video-scenario.md, a voice-over, a storyboard, a Devpost video, a README GIF or any narrated demo. Invoke automatically when this applies, without being asked, whatever the agent.
 ---
 
 # Video scriptwriter
@@ -11,7 +11,7 @@ who is it for, does it work. Pair with `motion-design` (how it moves) and `hacka
 
 ## 1. Before writing: fix five things in one line each
 
-| Item | Music World answer (update if the product changes) |
+| Item | Melodiscape answer (update if the product changes) |
 |---|---|
 | Viewer | A judge with 60 s of patience and no install; secondary: a music lover |
 | One message | "Hear a song. Walk inside it." Any song becomes a living 3D world, in the browser and in VR. |

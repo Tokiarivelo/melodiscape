@@ -1,4 +1,4 @@
-# Music World server cron (install: crontab infra/cron/music-world.cron, from the repository root on the server).
+# Melodiscape server cron (install: crontab infra/cron/music-world.cron, from the repository root on the server).
 # Adjust MW to the checkout path; cron mails any output (set MAILTO) and every script is silent on success.
 MAILTO=""
 MW=/home/ubuntu/music-world

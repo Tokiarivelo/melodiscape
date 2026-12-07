@@ -2,7 +2,7 @@
 inclusion: always
 ---
 
-# Music World — Agent rules (single source of truth)
+# Melodiscape — Agent rules (single source of truth)
 
 Every agent (Kiro, Claude Code, Codex, Cursor, Gemini…) follows this file. `CLAUDE.md` and `AGENTS.md` only point
 here. Never copy these rules elsewhere: edit `.kiro/` instead.

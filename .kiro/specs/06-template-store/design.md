@@ -94,7 +94,7 @@ built (one sign-in method is enough for the MVP; it can be added later as a seco
 
 ## Featured / launch templates (requirement 5)
 
-- `templates/infrastructure/featured/*.json` holds store templates shipped with the app (author "Music World",
+- `templates/infrastructure/featured/*.json` holds store templates shipped with the app (author "Melodiscape",
   status `published`, fixed UUIDv7-shaped ids `00000000-0000-7000-8000-0000000000xx`), loaded and validated by the
   store specification at start-up through the `FeaturedCatalog` port. They are always in the gallery, need no database
   row, cannot be modified or reported, and a broken file fails the test suite.

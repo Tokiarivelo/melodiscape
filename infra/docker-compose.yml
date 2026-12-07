@@ -1,4 +1,4 @@
-# Music World stack. Only Caddy publishes ports. Local: `make dev` (DOMAIN=localhost, APP_ENV=development).
+# Melodiscape stack. Only Caddy publishes ports. Local: `make dev` (DOMAIN=localhost, APP_ENV=development).
 name: music-world
 
 # Docker log rotation for every service: at most 5 × 10 MB per container (the disk must last until 2027-01-29).

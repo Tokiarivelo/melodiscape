@@ -1,4 +1,4 @@
-"""Build the ocean models of Music World headlessly with Blender (I37).
+"""Build the ocean models of Melodiscape headlessly with Blender (I37).
 
     blender --background --python scripts/blender/build_ocean.py -- [--out apps/web/public/models] [--only shark,whale]
     python -I scripts/blender/build_ocean.py [--out ...]            (with the `bpy` module installed)

@@ -6,7 +6,7 @@
   "webglErrorTitle": "Rendu 3D indisponible",
   "webglErrorHelp": "Votre navigateur a épuisé les contextes WebGL ou l'accélération graphique est désactivée. Fermez les autres onglets 3D puis rechargez la page.",
   "reloadPage": "Recharger la page",
-  "canvasLabel": "Vue 3D de Music World",
+  "canvasLabel": "Vue 3D de Melodiscape",
   "nav.group": "Caméra",
   "nav.more": "Plus",
   "nav.less": "Moins",

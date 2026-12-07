@@ -1,4 +1,4 @@
-# Music World — Claude Code
+# Melodiscape — Claude Code
 
 All rules live in Kiro steering. Follow this file, which lists every other rule file, skill and the workflow:
 

@@ -1,4 +1,4 @@
-"""Build the authored 3D models of Music World headlessly with Blender (the `bpy` module).
+"""Build the authored 3D models of Melodiscape headlessly with Blender (the `bpy` module).
 
     python -I scripts/blender/build_models.py [--out apps/web/public/models] [--only tree,car]
 
