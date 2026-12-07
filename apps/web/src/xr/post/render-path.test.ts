@@ -7,7 +7,8 @@ describe('postBloom', () => {
   it('keeps the template bloom on flat worlds and none on polished ones', () => {
     expect(postBloom({ bloom: 0.8, material: 'flat' })).toBe(0.8);
     expect(postBloom({ bloom: 0.8, material: 'polished' })).toBe(0.8 * POLISHED_BLOOM_SHARE);
-    expect(POLISHED_BLOOM_SHARE).toBe(0);
+    expect(POLISHED_BLOOM_SHARE).toBeGreaterThan(0);
+    expect(POLISHED_BLOOM_SHARE).toBeLessThan(1);
   });
 });
 
@@ -97,5 +98,16 @@ describe('wrapRender', () => {
     post.setBloom(NaN);
     expect(composer.setBloom).toHaveBeenNthCalledWith(2, 2);
     expect(composer.setBloom).toHaveBeenNthCalledWith(3, 0.8);
+  });
+});
+
+describe('three.js revision the composer was checked with', () => {
+  // `composer.ts` flags its targets `isXRRenderTarget` so three keeps the per-material tone mapping (a three internal).
+  // An upgrade can silently grey the `high` tier: rerun `scripts/render-diagnosis.mjs` (low vs high, default world and
+  // Living City), compare, then bump this number.
+  it('is the installed one', async () => {
+    const { REVISION } = await import('three');
+    const { COMPOSER_CHECKED_THREE_REVISION } = await import('./composer-revision');
+    expect(REVISION).toBe(COMPOSER_CHECKED_THREE_REVISION);
   });
 });

@@ -307,3 +307,23 @@ describe('park and attach (world keep-alive)', () => {
     expect(world.destroy).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('dropResizeWhilePresenting', () => {
+  it('drops a resize while an XR session presents and passes it through otherwise', async () => {
+    const { dropResizeWhilePresenting } = await import('./world-host');
+    const calls: unknown[][] = [];
+    const renderer = {
+      xr: { isPresenting: false },
+      setSize(...args: unknown[]) {
+        calls.push(args);
+      },
+    };
+    dropResizeWhilePresenting(renderer as never);
+    renderer.setSize(800, 600);
+    renderer.xr.isPresenting = true;
+    renderer.setSize(1280, 720); // IWER's resize on session end, before three stops presenting
+    renderer.xr.isPresenting = false;
+    renderer.setSize(1024, 768, false);
+    expect(calls).toEqual([[800, 600], [1024, 768, false]]);
+  });
+});

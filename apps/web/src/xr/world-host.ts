@@ -270,7 +270,7 @@ type WorldLike = Pick<IWSDK.World, "launchXR" | "exitXR" | "destroy"> & {
   renderer: Pick<
     IWSDK.World["renderer"],
     "dispose" | "forceContextLoss" | "domElement" | "setPixelRatio" | "setSize" | "getContext" | "toneMapping" | "toneMappingExposure"
-  >;
+  > & { readonly xr?: { readonly isPresenting: boolean } };
   session: XRSession | undefined;
   visibilityState: {
     readonly value: string;
@@ -284,6 +284,24 @@ export interface WorldHostDeps {
   /** Registers the music systems on the world (`installMusicSystems`). */
   installScene(world: WorldLike): Promise<InstalledScene>;
   xr(): Pick<XRSystem, "isSessionSupported"> | undefined;
+}
+
+/**
+ * Drops a canvas resize asked while an XR session still presents. IWER fires a window `resize` when its session ends,
+ * before three's own `end` listener stops presenting; IWSDK's resize handler then calls `setSize`, which three refuses
+ * with "Can't change size while VR device is presenting". The result is the same (no resize); three restores the size
+ * itself and `fit()` refits the canvas on the way back (`visibilityState` → non-immersive), so only the warning goes.
+ */
+export function dropResizeWhilePresenting(renderer: Pick<IWSDK.World["renderer"], "setSize"> & {
+  readonly xr?: { readonly isPresenting: boolean };
+}): void {
+  const xr = renderer.xr;
+  if (!xr) return; // no XR on this renderer: nothing can present
+  const setSize = renderer.setSize;
+  renderer.setSize = function guardedSetSize(this: unknown, ...args: Parameters<typeof setSize>) {
+    if (xr.isPresenting) return;
+    setSize.apply(renderer, args);
+  } as typeof setSize;
 }
 
 let emulatorInstalled = false;
@@ -625,6 +643,7 @@ async function buildWorld(
   let disposed = false;
   const nav = scene.navigation;
   if (process.env.NODE_ENV === "development") devHooks().__mwNav = nav;
+  dropResizeWhilePresenting(world.renderer);
   // The canvas follows its container (I2 requirement 1); in XR the headset owns the drawing buffer size.
   const fit = (): void => {
     const width = host.clientWidth;
