@@ -9,7 +9,7 @@ and one entrant's README, **the official rules must be read by a human** before 
 
 | # | Gate | Why | Owner |
 |---|---|---|---|
-| G1 | **Eligibility**: entrants must be 18+ and legal residents of the US, Canada (not Quebec), an EU/EEA state, the UK, Switzerland or Türkiye (as reported). Check that at least one team member qualifies | A non-eligible entrant cannot win; everything below is wasted | Human |
+| G1 | **Eligibility** (registration form, 2026-12-07): a resident of a non-eligible country (Madagascar) registers with country "Other" and can join a team **if at least one team member resides in an eligible country** (US, Canada except Quebec, EU/EEA, UK, Switzerland, Türkiye; Devpost lists a few more European countries). Find that teammate and read in the rules who submits for the team and who receives prizes (reported: the representative must be eligible, prizes go to eligible members only) | Without an eligible teammate the entry is not valid | Human |
 | G2 | Read the official rules (eligibility, IP, pre-existing work, other hackathons, AI use, WebView/web apps) and paste the relevant parts into `docs/open-questions.md` | Secondary sources only so far | Human |
 | G3 | PICO developer account, PICO Developer Discord, December AI credits | Required to submit | Human |
 | G4 | Disk space: the laptop is ~97 % full (`docs/optimization.md`). Android Studio, SDK 35, the PICO emulator image need roughly 15–25 GB | The emulator cannot be installed otherwise | Human |
