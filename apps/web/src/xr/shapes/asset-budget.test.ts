@@ -7,10 +7,10 @@ import { describe, expect, it } from 'vitest';
  * measurement on a headset still decides; this stops an oversized model or texture from being committed unnoticed.
  */
 const PUBLIC = join(__dirname, '../../../public');
-// Per instance (shapes are drawn many times through one InstancedMesh). The cars are the heaviest (about 24000 triangles: glass, lamps, bumpers and shut lines are thin slabs laid on the body, never decimated):
+// Per instance (shapes are drawn many times through one InstancedMesh). The cars are the heaviest (about 34000 triangles (smooth body, 100 sections): glass, lamps, bumpers and shut lines are thin slabs laid on the body, never decimated):
 // above this, decimate the model or draw far instances with the procedural shape.
-const MODEL_TRIANGLES = 25000;
-const MODEL_BYTES = 900 * 1024;
+const MODEL_TRIANGLES = 36000;
+const MODEL_BYTES = 1300 * 1024;
 // Real tree species (`build_trees.py`): ragged crowns of many small clumps, drawn a few dozen times. The Quest budget is suspended
 // for realism (`tech.md`); restore a decimated set before a Quest release.
 const SPECIES = /^(tree|conifer)(_[a-z]+)?\.glb$/;
@@ -18,8 +18,8 @@ const SPECIES_TRIANGLES = 11000;
 const SPECIES_BYTES = 600 * 1024;
 // The car of the ride view (`build_ride_car.py`): one instance only, a full cockpit.
 const RIDE = /^ride_[a-z]+\.glb$/;
-const RIDE_TRIANGLES = 11000;
-const RIDE_BYTES = 420 * 1024;
+const RIDE_TRIANGLES = 20000;
+const RIDE_BYTES = 760 * 1024;
 const TEXTURE_SIDE = 1024;
 const TEXTURE_MEMORY = 64 * 1024 * 1024; // decoded RGBA with mipmaps, all textures together (budget is 256 MB)
 

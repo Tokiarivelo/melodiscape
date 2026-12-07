@@ -34,7 +34,7 @@ from mathutils import Vector  # noqa: E402
 PI = math.pi
 CORNER = 11  # index in `Car.profile` of the point where the glass (or the roof) turns down into the side
 CAR_SCALE = 0.45  # the same as `build_models.CAR_SCALE`: the app fits the model to the car footprint anyway
-BUDGET = {"car": 40000, "car_sedan": 40000, "car_suv": 40000, "car_city": 40000}  # never decimated: the asset test caps a model
+BUDGET = {"car": 45000, "car_sedan": 45000, "car_suv": 45000, "car_city": 45000}  # never decimated: the asset test caps a model
 
 PAINT = lin("#ff00ff")
 GLASS = lin("#0e141c")
@@ -50,16 +50,61 @@ INK = lin("#26282c")
 DISC = lin("#3a3b3e")
 
 
+_SLOPES: dict = {}
+
+
+def _slopes(points) -> list:
+    """Tangents of a monotone cubic (Fritsch-Carlson) through the key points: no overshoot, no flat spot at a key point."""
+    key = id(points)
+    hit = _SLOPES.get(key)
+    if hit is not None and hit[0] is points:
+        return hit[1]
+    xs = [p[0] for p in points]
+    ys = [p[1] for p in points]
+    n = len(points)
+    d = [(ys[i + 1] - ys[i]) / max(1e-9, xs[i + 1] - xs[i]) for i in range(n - 1)]
+    m = [d[0]] + [0.0 if d[i - 1] * d[i] <= 0 else (d[i - 1] + d[i]) / 2 for i in range(1, n - 1)] + [d[-1]] if n > 1 else [0.0]
+    for i in range(n - 1):
+        if d[i] == 0:
+            m[i] = m[i + 1] = 0.0
+            continue
+        a, b = m[i] / d[i], m[i + 1] / d[i]
+        h = a * a + b * b
+        if h > 9:
+            t = 3 / math.sqrt(h)
+            m[i], m[i + 1] = t * a * d[i], t * b * d[i]
+    _SLOPES[key] = (points, m)
+    return m
+
+
 def interp(points, y: float) -> float:
-    """Smooth (cosine) interpolation of a list of (y, value) key points, sorted by y."""
+    """Smooth interpolation of a list of (y, value) key points, sorted by y: a monotone cubic spline, so the roof, bonnet
+    and belt lines flow through their key points (the cosine ease used before stopped flat at every key point, and the
+    reflections showed ripples there)."""
     if y <= points[0][0]:
         return points[0][1]
-    for (y0, v0), (y1, v1) in zip(points, points[1:]):
+    if y >= points[-1][0]:
+        return points[-1][1]
+    m = _slopes(points)
+    for i, ((y0, v0), (y1, v1)) in enumerate(zip(points, points[1:])):
         if y <= y1:
-            t = (y - y0) / max(1e-6, y1 - y0)
-            t = 0.5 - 0.5 * math.cos(PI * t)
-            return v0 + (v1 - v0) * t
+            h = max(1e-9, y1 - y0)
+            t = (y - y0) / h
+            t2, t3 = t * t, t * t * t
+            return (2 * t3 - 3 * t2 + 1) * v0 + (t3 - 2 * t2 + t) * h * m[i] + (-2 * t3 + 3 * t2) * v1 + (t3 - t2) * h * m[i + 1]
     return points[-1][1]
+
+
+def chaikin(points, rounds: int = 1):
+    """Corner cutting of an open polyline, ends kept: the section of the body turns smoothly instead of in facets."""
+    for _ in range(rounds):
+        out = [points[0]]
+        for (x0, z0), (x1, z1) in zip(points, points[1:]):
+            out.append((0.75 * x0 + 0.25 * x1, 0.75 * z0 + 0.25 * z1))
+            out.append((0.25 * x0 + 0.75 * x1, 0.25 * z0 + 0.75 * z1))
+        out.append(points[-1])
+        points = out
+    return points
 
 
 class Car:
@@ -107,7 +152,12 @@ class Car:
         return [(x, y, z) for x, z in right + left]
 
     def profile(self, y: float):
-        """Right half of the section at `y`, from the bottom centre to the roof centre, as (x, z) points."""
+        """Right half of the section at `y`, from the bottom centre to the roof centre, as (x, z) points: the control
+        polygon (`control`) with its corners cut, so the sides, the shoulder and the roof edge are smooth."""
+        return chaikin(self.control(y), 1)
+
+    def control(self, y: float):
+        """Control polygon of the section at `y` (13 points, `CORNER` is the roof or glass edge)."""
         hw = max(self.hw(y), 0.02)
         z0, zb, zt = self.bottom(y), self.belt(y), self.top(y)
         tumble = self.s.get("tumble", 0.16)
@@ -134,7 +184,7 @@ class Car:
         ]
         return right
 
-    def stations(self, n: int = 76):
+    def stations(self, n: int = 100):
         # Denser at the nose and the tail, where the shape turns fastest.
         ys = []
         for i in range(n):
@@ -182,7 +232,7 @@ class Car:
 
     def corner_x(self, y: float) -> float:
         """Half-width where the roof or the glass turns down into the side (the edge of the windscreen)."""
-        return self.profile(y)[CORNER][0]
+        return self.control(y)[CORNER][0]
 
     def end_y(self, x: float, z: float, rear: bool = False) -> float:
         """Distance along y of the nose (or tail) surface at (x, z): the first section from the end that contains the
@@ -317,10 +367,10 @@ def patch(b: Builder, f, nu: int, nv: int, color, out, lift: float = 0.004, dept
     add_faces(b, faces)
 
 
-def line(b: Builder, g, n: int = 12, width: float = 0.008, color=INK, out=(1, 0, 0), lift: float = 0.0022) -> None:
+def line(b: Builder, g, n: int = 12, width: float = 0.008, color=INK, out=(1, 0, 0), lift: float = 0.003) -> None:
     """A shut line (panel gap) on the body: `g(a, t)` is the surface point at offset `a` (metres) across the line, `t` 0..1
-    along it."""
-    patch(b, lambda u, v: g((u - 0.5) * width, v), 1, n, color, out, lift=lift, depth=0.006)
+    along it. Sampled finely (at least 24 points), so it follows the curved panel without kinks."""
+    patch(b, lambda u, v: g((u - 0.5) * width, v), 1, max(n * 2, 24), color, out, lift=lift, depth=0.006)
 
 
 def windows(b: Builder, car: Car) -> None:
@@ -333,11 +383,13 @@ def windows(b: Builder, car: Car) -> None:
     edges.append(("C", None))
     rake = s.get("b_rake", 0.08)  # the B pillar leans back a little toward the roof
     for side in (-1, 1):
-        def opening(front, rear, inset):
+        def opening(front, rear, inset, vinset=None):
+            vi = inset if vinset is None else vinset  # the inset of the top and bottom edges
+
             def f(u, v):
                 y = (front(0.0) + rear(0.0)) / 2
                 for _ in range(2):
-                    lo, hi = car.belt(y) + 0.016 + inset, car.top(y) - 0.055 - inset
+                    lo, hi = car.belt(y) + 0.016 + vi, car.top(y) - 0.055 - vi
                     z = lo + (hi - lo) * v
                     ya, yb = front(z) + inset, rear(z) - inset
                     y = ya + (yb - ya) * u
@@ -357,7 +409,7 @@ def windows(b: Builder, car: Car) -> None:
             if kind == "p" and e[2] is TRIM:  # black B pillar
                 p0 = lambda z, e=e: e[0] + rake * (z - car.belt(e[0]))
                 p1 = lambda z, e=e: e[1] + rake * (z - car.belt(e[0]))
-                patch(b, opening(p0, p1, -0.02), 2, 3, TRIM, (side, 0, 0.2), lift=0.0045)
+                patch(b, opening(p0, p1, -0.02, -0.014), 2, 5, TRIM, (side, 0, 0.2), lift=0.0045)  # no higher than the seal
 
     def screen(y0, y1, inset, rear=False):
         def f(u, v):

@@ -61,3 +61,16 @@ eased to where the car was). It is removed (`focusObject`, `setNavMinDistance`, 
 - Glass slabs finer and lifted (no paint showing through at the top corners). Rear plates show the EU band on the left.
 - About 24 000 triangles a car, never decimated; caps raised knowingly. Preview views `front`, `rear`, `low3q` added to
   `preview_models.py`. Seen in the object page: all four from the front, three-quarter and rear.
+
+## Pass 5: smooth surfaces and lines
+
+The owner saw wrinkled lines and wavy reflections. Causes and fixes (`build_cars.py`, also used by `build_ride_car.py`):
+- `interp` eased each segment with a cosine, which stops flat at every key point: the roof, bonnet and belt lines had
+  small steps that the reflections showed as ripples. It is now a monotone cubic spline (Fritsch-Carlson): it flows
+  through the key points with no overshoot.
+- The section was a 13-point polygon: the sides turned in facets and the shut lines kinked at each corner. `Car.profile`
+  now cuts its corners once (`chaikin`); `Car.control` keeps the polygon for the glass edge (`corner_x`).
+- 100 body sections (76 before); shut lines sampled with at least 24 points and lifted 3 mm.
+- The black B pillar no longer sticks above the window seal (the "T" at the roof).
+- About 34 000 triangles a car (1.2 MB), the roadster 17 000; never decimated; caps raised knowingly.
+Seen in the object page: the sedan, SUV, hatchback, city car and roadster from three-quarter and side.
