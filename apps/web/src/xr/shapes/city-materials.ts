@@ -15,6 +15,7 @@ import {
   BUILDING_WINDOW_SIZE,
   BUILDING_WINDOW_WHITE,
 } from '../constants';
+import { MW_INSTANCE_GLSL } from './instance-glsl';
 
 const f = (v: number) => v.toFixed(4);
 
@@ -66,10 +67,10 @@ varying vec3 vMwWorldNormal;
 
 export const WINDOW_VERTEX_BODY = /* glsl */ `
 #include <begin_vertex>
-#ifdef USE_INSTANCING
-  vec3 mwScale = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz));
+#ifdef MW_INSTANCED
+  vec3 mwScale = vec3(length(MW_INSTANCE_MATRIX[0].xyz), length(MW_INSTANCE_MATRIX[1].xyz), length(MW_INSTANCE_MATRIX[2].xyz));
   // A small per-instance seed, never interpolated: large positions fed to a hash flicker pixel by pixel (grain).
-  vMwSeed = floor(mod(instanceMatrix[3].xyz * 7.0 + 1000.0, 97.0));
+  vMwSeed = floor(mod(MW_INSTANCE_MATRIX[3].xyz * 7.0 + 1000.0, 97.0));
 #else
   vec3 mwScale = vec3(1.0);
   vMwSeed = vec3(0.0);
@@ -78,8 +79,8 @@ vMwLocal = position * mwScale;
 vMwNormal = normal;
 vMwHeight = mwScale.y;
 vMwFoot = max(mwScale.x, mwScale.z);
-#ifdef USE_INSTANCING
-  mat4 mwWorld = modelMatrix * instanceMatrix;
+#ifdef MW_INSTANCED
+  mat4 mwWorld = modelMatrix * MW_INSTANCE_MATRIX;
   vMwWorldNormal = normalize(mat3(mwWorld) * (normal / mwScale));
 #else
   mat4 mwWorld = modelMatrix;
@@ -162,6 +163,7 @@ export function buildingMaterial(): MeshBasicMaterial {
     uniforms.uMwPulse = GLASS_LIGHT.pulse;
     uniforms.uMwShine = GLASS_LIGHT.shine;
     shader.vertexShader =
+      MW_INSTANCE_GLSL +
       WINDOW_VERTEX_HEAD + shader.vertexShader.replace('#include <begin_vertex>', WINDOW_VERTEX_BODY);
     shader.fragmentShader =
       WINDOW_FRAGMENT_HEAD + shader.fragmentShader.replace('#include <color_fragment>', windowFragmentBody());
@@ -184,7 +186,7 @@ export function authoredBuildingMaterial(curved = false): MeshBasicMaterial {
     uniforms.uMwPulse = GLASS_LIGHT.pulse;
     uniforms.uMwShine = GLASS_LIGHT.shine;
     Object.assign(uniforms, GLASS_SKY_UNIFORMS);
-    shader.vertexShader = WINDOW_VERTEX_HEAD + shader.vertexShader.replace('#include <begin_vertex>', WINDOW_VERTEX_BODY);
+    shader.vertexShader = MW_INSTANCE_GLSL + WINDOW_VERTEX_HEAD + shader.vertexShader.replace('#include <begin_vertex>', WINDOW_VERTEX_BODY);
     shader.fragmentShader =
       WINDOW_FRAGMENT_HEAD +
       shader.fragmentShader.replace(
@@ -329,12 +331,13 @@ export function foliageMaterial(): MeshBasicMaterial {
   material.onBeforeCompile = (shader) => {
     shader.uniforms.mwTime = time;
     shader.vertexShader =
+      MW_INSTANCE_GLSL +
       'uniform float mwTime;\n' +
       shader.vertexShader.replace(
         '#include <begin_vertex>',
         `#include <begin_vertex>
-#ifdef USE_INSTANCING
-  float mwPhase = instanceMatrix[3].x * 3.1 + instanceMatrix[3].z * 2.3;
+#ifdef MW_INSTANCED
+  float mwPhase = MW_INSTANCE_MATRIX[3].x * 3.1 + MW_INSTANCE_MATRIX[3].z * 2.3;
 #else
   float mwPhase = 0.0;
 #endif

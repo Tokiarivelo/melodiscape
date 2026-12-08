@@ -5,6 +5,7 @@
  * pattern id of the part. Patterns multiply the colour (1 = unchanged), they never replace it.
  */
 import type { Material } from 'three';
+import { MW_INSTANCE_GLSL } from './instance-glsl';
 
 export const PART_TEXTURES = ['none', 'brick', 'wood', 'stone', 'tile', 'glass'] as const;
 export type PartTexture = (typeof PART_TEXTURES)[number];
@@ -57,13 +58,14 @@ export function addPartTextures(material: Material): void {
   material.onBeforeCompile = (shader, renderer) => {
     previous.call(material, shader, renderer);
     shader.vertexShader =
+      MW_INSTANCE_GLSL +
       'attribute float aTex;\nvarying float vMwTex;\nvarying vec3 vMwObj;\n' +
       shader.vertexShader.replace(
         '#include <begin_vertex>',
         `#include <begin_vertex>
   vMwTex = aTex;
-#ifdef USE_INSTANCING
-  vMwObj = position * vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz));
+#ifdef MW_INSTANCED
+  vMwObj = position * vec3(length(MW_INSTANCE_MATRIX[0].xyz), length(MW_INSTANCE_MATRIX[1].xyz), length(MW_INSTANCE_MATRIX[2].xyz));
 #else
   vMwObj = position;
 #endif`,

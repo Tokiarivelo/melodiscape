@@ -114,6 +114,8 @@ from `@iwsdk/vite-plugin-dev` and are **not available** in Next.js. Therefore:
 > < 500 k triangles in Living City's Overview (`make pico-budget`): authored models simplified to 300 triangles
 > (`xr/shapes/lod.ts`), lighter horizon, mountains and street furniture. `high` keeps full detail. A view that loads a
 > model passes `modelDetailOf(qualityStore.quality)`; the editors always load `full`.
+> Without multiview, `low` draws all models of a kind with one `BatchedMesh` per material (`xr/views/instance-batch.ts`);
+> a shader patch reaches the instance through `MW_INSTANCE_*` (`xr/shapes/instance-glsl.ts`), never `instanceMatrix` directly.
 
 - ≥ 72 fps; request 90 Hz with `updateTargetFrameRate(90)` only if the budget holds.
 - < 100 draw calls: one `InstancedMesh` per shape kind, shared materials, no per-note meshes.
