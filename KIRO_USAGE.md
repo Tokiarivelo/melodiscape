@@ -537,3 +537,9 @@ repository:
 
 - `render-diagnosis.mjs --view` preset; New York seen from above, black blobs traced to horizon trees, birds and bridge
   pylons (hide-and-count). No code change to the world. Skills used: `start`, `handoff`.
+
+## 2026-12-08 — quality pass (Claude Code, Q01)
+
+- B1 audits re-run (clean); web lint to 0 errors; `validate-architecture.sh` green (pure engine colour helpers with a
+  parity test against three, comment-aware DOM rule, explicit opt-out marker for non-sync timers; steering `tech.md`
+  § 4 updated). Skills used: `start`, `handoff`.

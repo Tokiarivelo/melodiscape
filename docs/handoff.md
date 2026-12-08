@@ -1,6 +1,6 @@
 # Handoff
 
-> **Date:** 2026-12-08 · **Last updated by:** Claude Code (New York overview, L18)
+> **Date:** 2026-12-08 · **Last updated by:** Claude Code (quality pass, Q01)
 > **Format:** 6 fixed sections, **150 lines max**, rewritten at each handoff (see `.kiro/steering/handoff.md`).
 > Previous sessions: `docs/handoff-archive/<YYYY-MM>.md` (not read by default).
 
@@ -12,19 +12,20 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 1. Repository state
 
-- Branch `phase-L18-ny-overview` (from `main` at `d9e9436`), PR to `main` merged at the end of this session; commit `1c616c3`. Clean tree.
-- Tests: script option and docs only. `validate-architecture.sh`: the 3 pre-existing failures only.
+- Branch `phase-Q01-quality` (from `main` at `b6113c9`), PR to `main` merged at the end of this session; last commit `b4cde61`. Clean tree.
+- Tests: `vitest run src/engine src/xr` 115 files / 969 pass, `src/features/player src/features/world-view` 128 pass; `tsc` clean; `eslint .` 0 errors; `validate-architecture.sh` ✓ (no violation).
 - Running: web dev on `localhost:3001`, API on `localhost:8000` (SQLite `apps/api/.data/dev.db`). `MW_ANGLE=vulkan` for the GPU.
 - Older repo-state notes (J3 bridges, transit, rivers, L-phases): `docs/handoff-archive/2026-12.md`. Push: `git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin <branch>`.
 
-## 2. Last session (2026-12-08, Claude Code, New York overview, L18)
+## 2. Last session (2026-12-08, Claude Code, quality pass, Q01)
 
-- `render-diagnosis.mjs --view=<Overview|Staff|City|Top|Horizon>` clicks an Explore preset before the shot.
-- New York Skyline from above (0.7 of the song, GTX 960M): island in the ring river, bridges, avenues with traffic,
-  parks, mountains, dense deco skyline; no `URBAN_NORM` change. Funfair was already seen in i50.
-- "Black blobs near trees": hiding nodes and counting dark pixels points at the horizon trees (`horizon-view.ts`, same
-  0.55 neutral tint as the city's trees, spruces darkest from above), plus birds and bridge pylons. Not a fault; no change.
-- Recorded in `docs/improvements/i50-vehicles-funfair-models.md` § Seen in the app.
+- Agent backlog was empty: B1 audits re-run (overdue since 12-04): `pip-audit` (317 pkgs) and `pnpm audit --prod` clean.
+- Web lint now 0 errors: refs stored in effects (`WorldCanvas`, `useReplayWhenReady`); `public/basis/**` (vendored
+  transcoder from R16, it brought 2 errors) ignored by ESLint.
+- `validate-architecture.sh` passes for the first time in a while: `engine/color.ts` (`hslHex`, `mixHex`, checked
+  equal to three's `Color` on 1000 inputs; note three's `setHSL` reads HSL in linear space) replaces three in
+  `engine/sky.ts`; the DOM rule skips comments; non-sync timers opt out with `// arch-allow: timer — <reason>`
+  (rule in `.kiro/steering/tech.md` § 4, two lines marked).
 
 ## 3. Next actions
 
@@ -47,7 +48,7 @@ Plan, priorities and dates: `docs/roadmap.md` (read only the current phase).
    its top). Run `uvx pip-audit` / `pnpm audit --prod` once before submitting.
 5. **Human** — answer `docs/open-questions.md` (14 rows; I8 assets, R2 bucket, Whisper size, lyrics notice, note filters).
 6. Agent-only tasks (no human, no credentials): `docs/backlog-agent.md` — B4 done (Caddy cache headers); see the file for the next free one.
-   Optional: `02-music-analysis` 6.1 (Muse Voice); `01-foundation` 6.2/6.3/7.
+   Backlog emptied 2026-12-08 (Q01). Optional: `02-music-analysis` 6.1 (Muse Voice); `01-foundation` 6.2/6.3/7.
 
 ## 4. Task ownership
 
