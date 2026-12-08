@@ -1,6 +1,6 @@
 # Handoff
 
-> **Date:** 2026-12-08 · **Last updated by:** Claude Code (shared player xr-verify, R17)
+> **Date:** 2026-12-08 · **Last updated by:** Claude Code (Living City towers look, R18)
 > **Format:** 6 fixed sections, **150 lines max**, rewritten at each handoff (see `.kiro/steering/handoff.md`).
 > Previous sessions: `docs/handoff-archive/<YYYY-MM>.md` (not read by default).
 
@@ -12,27 +12,26 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 1. Repository state
 
-- Branch `phase-R17-shared-player-xr` (from `main` at `e4cbd04`), PR to `main` merged at the end of this session; commit `df11027`. Clean tree.
-- Tests: `vitest run src/features/player` 70 pass; `tsc --noEmit` clean; `xr-shared-player-check.mjs` 23/23. `validate-architecture.sh`: the 3 pre-existing failures only.
-- Dev web on `localhost:3001` running (no API: `/api/*` answers 500). `MW_ANGLE=vulkan` for the GPU in scripts.
+- Branch `phase-R18-city-towers-look` (from `main` at `aed96a2`), PR to `main` merged at the end of this session; commit `04158be`. Clean tree.
+- Tests: no logic change (dev hook + script option); `tsc --noEmit` clean. `validate-architecture.sh`: the 3 pre-existing failures only.
+- Running: web dev on `localhost:3001`, API on `localhost:8000` (SQLite `apps/api/.data/dev.db`). `MW_ANGLE=vulkan` for the GPU.
 - Older repo-state notes (J3 bridges, transit, rivers, L-phases): `docs/handoff-archive/2026-12.md`. Push: `git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin <branch>`.
 
-## 2. Last session (2026-12-08, Claude Code, xr-verify of the shared player, R17)
+## 2. Last session (2026-12-08, Claude Code, Living City towers look check, R18)
 
-- New `apps/web/scripts/xr-shared-player-check.mjs` (skill `xr-verify` step 6): 5 library round trips while playing,
-  sync after a return, VR buttons on the returned world. 23/23 PASS on the demo (GTX 960M, `MW_ANGLE=vulkan`).
-- Bug found and fixed: `usePlaySeed` drew its salt per mount, so coming back from the library mid-run rebuilt the
-  world with another seed (city rearranged). Now `pageLoadSalt` (once per page load); test added.
-- Playwright `fill()` on the timeline is sometimes dropped once after playback (mouse/keyboard seeks fine): retried.
-- Pre-existing, not touched: eslint `react-hooks/refs` error in `use-replay-when-ready.ts`; API (port 8000) was down, so
-  `xr-check.mjs` ends with its known `/api` 500 console failure (all XR steps pass).
+- Branch `phase-L16-city-night-towers` was already merged into `main`: the "not pushed" note was stale.
+- Its open look check is done: Walk view at day, sunset and rain on the GTX 960M (night seen before). Glass, brick,
+  rain streaks and close-ups read well, no grain; no change to `authoredBuildingMaterial` (i44 doc § Known gaps).
+- `walk-shots.mjs` takes `MW_SKY` (time + weather JSON) through a dev-only `__mwWeather` hook (`world-host.ts`).
+- Template pages need the API: without it `/api/templates/<id>` fails and the page shows Neon Nocturne. Started with
+  `DATABASE_URL='sqlite+aiosqlite:///.data/dev.db' make dev-api` (port 8000) next to the web dev server on 3001.
+- `MW_FOCUS='structures:building'` matches every building variant (43 shots): narrow the regex for quick runs.
 
 ## 3. Next actions
 
 00000000. **Human/Agent** — PICO Space Program (deadline 2027-02-01): read `docs/pico-migration-plan.md` § 1 gates (eligibility country, official rules, PICO developer account, disk space), then the agent installs `pico-cli` and runs the emulator spike (§ 4). **Deferred to the end (2026-12-07)**: no Windows/macOS machine with enough disk (plan G5: Linux build + rented Mac mini for the emulator). Meanwhile spec `15-render-quality` continues: phases 1–3 merged (tiers, phone toolbar, AgX, sky environment, hemisphere light, sun shadows and post-process in `high` outside XR, `fx.exposure`, quality switch); R11 fixes merged (PR #18: soft bloom on polished worlds, photo sky clamped to 1, three r185 pinned by a test, no IWER resize warning); phase 4: 4.1a, 4.1c, 4.1d merged (R12); 4.3 lawn/river stripes fixed (R13, orbit near plane); 4.4 building shadows in the Walk view (R14); 4.1b KTX2 textures (R16); left 4.2 (human: mid phone + Quest 3, now with KTX2 on device). `xr-check.mjs` passes again (R15). PICO machine: Windows on an external USB SSD (`docs/pico-machine-options.md`).
 0000000. **Agent/Human** — editor workspace (PR phase-M02): check by eye in a real browser: dropping an object on the 3D world, zone outline on the 3D ground, /editor at 390 px, the 2D plan at 1280 px, three themes (`design-system` checklist). Enable `BLENDER_ALLOW_SCRIPTS` only after answering `docs/open-questions.md` row 25.
 000000. **Human** — phase RQ of `docs/improvements/v01-ride-view-next.md` (ride in VR) needs a Quest 3; listen to the R10 sound.
-0000. **Agent/Human** — branch `phase-L16-city-night-towers` (not pushed): Living City now uses 6 new lit glass towers and sky-driven glass reflections (`docs/improvements/i44-living-city-night-towers.md`). Look at it on a real GPU (`/play/demo?template=00000000-0000-7000-8000-000000000004`, Explore + Walk, day / sunset / night, rain), tune `authoredBuildingMaterial`, then push and open the PR.
 000. **Agent** — spec 14 phase 8 is done but 8.9 (Quest, human) (`docs/plans-next-steps.md`); L15 added cars on spokes with signals, lanes on hamlet/island, authored houses on plans; the spiral and organic plans were not looked at closely in the walk view. Then New York Skyline (0a) or `docs/backlog-agent.md`.
 0a. **Agent** — New York Skyline (`/play/demo?template=00000000-0000-7000-8000-000000000009`): check by eye the 17 buildings, funfair, avenues, mountains, river and the drop tower ride; tune `URBAN_NORM` numbers from what is seen. Also: look at cars close up in a real browser (`/play/demo`, Walk) and the small black blobs near trees in the city view; Quest 3 check of the traffic cost.
 Plan, priorities and dates: `docs/roadmap.md` (read only the current phase).

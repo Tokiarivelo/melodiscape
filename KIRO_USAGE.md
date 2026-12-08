@@ -522,3 +522,8 @@ repository:
   returned world). It caught a real bug: the run's world seed was salted per play-page mount, so the city rearranged
   after a return mid-song; fixed with a per-page-load salt and a unit test. Skill `xr-verify` step 6 now names the script.
 - Skills used: `start`, `xr-verify`, `handoff`.
+
+## 2026-12-08 — Living City towers look check (Claude Code, R18)
+
+- I44 towers seen in the Walk view at day, sunset and rain (GTX 960M); no material change needed. `walk-shots.mjs`
+  gained `MW_SKY` (dev hook `__mwWeather`). Skills used: `start`, `handoff`.
