@@ -59,7 +59,7 @@ Order = priority. Each task: one commit, tests of the touched area, docs in the 
   feature-detected in `apps/web/src/features/`, nothing in `engine/`. Tests (vitest) and a 1280×800 screenshot.
   - _Done when_: the probe (2.5) shows the embed layout; web tests, lint, `tsc`, `validate-architecture.sh` pass.
   - _Requirements: 2, 7_
-- [ ] 2.7 Docs, handoff, PR merged (phase end).
+- [x] 2.7 Docs, handoff, PR merged (phase end).
 
 ## Phase P3 — On PICO OS (needs task 1.3's machine or a headset)
 
