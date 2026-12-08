@@ -24,7 +24,7 @@ export function modelFiles(models: typeof MODELS): string[] {
 function whenIdle(task: () => void): void {
   const w = globalThis as { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number };
   if (w.requestIdleCallback) w.requestIdleCallback(task, { timeout: 4000 });
-  else setTimeout(task, 1500);
+  else setTimeout(task, 1500); // arch-allow: timer — idle fallback for fetching ahead, no world or clock involved
 }
 
 let runtimeStarted = false;

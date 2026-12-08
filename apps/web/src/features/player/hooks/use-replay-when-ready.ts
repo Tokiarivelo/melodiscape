@@ -17,7 +17,10 @@ export function useReplayWhenReady(player: Pick<SongPlayer, 'playing' | 'toggle'
   const waiting = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const live = useRef(player);
-  live.current = player;
+  // The callbacks run on events after a commit: the latest player is stored once rendered, not during render.
+  useEffect(() => {
+    live.current = player;
+  });
 
   const start = useCallback(() => {
     if (!waiting.current) return;

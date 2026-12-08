@@ -19,7 +19,7 @@ Last reviewed: 2026-11-24 (after the Makefile / Docker / env / token session).
 
 | # | Task | Load first | Done when |
 |---|---|---|---|
-| B1 | ~~Dependency audits~~ | done 2026-11-24 (phase 12) | — | `pip-audit` and `pnpm audit --prod`: no known vulnerabilities (torch/torchaudio CPU wheels not auditable); recorded in `docs/security-review.md`; repeat before 2026-12-04 |
+| B1 | ~~Dependency audits~~ | done 2026-11-24 (phase 12) | — | `pip-audit` and `pnpm audit --prod`: no known vulnerabilities (torch/torchaudio CPU wheels not auditable); recorded in `docs/security-review.md`; re-run 2026-12-08: still none; repeat after any dependency change |
 | B2 | ~~pytest-xdist~~ | done 2026-11-24 (phase 12) | — | `make test-api` uses `-n 4` (`PYTEST_WORKERS`, 0 = serial): 34 s → 25 s alone, 5 runs without a flaky test. Inside `make -j3 check` the web tests compete for the CPU: no gain there (≈ 60 s). The floor is collection (3.3 s per worker) plus two 9 s property tests |
 | B3 | ~~Lazy-load heavy API imports~~ | done 2026-11-24 (phase 11) | — | boto3 is now imported only when S3 is configured (−0.3 s cumulative); the rest of the 1.1 s is FastAPI 0.8 s and SQLAlchemy 0.36 s, not avoidable, so the < 0.6 s goal is dropped |
 | B4 | ~~Caddy cache headers~~ | done 2026-11-24 | — | `/demo/*` one day, `/_next/static/*` one year `immutable` (Caddyfile); `caddy validate` OK; headers checked through Caddy with a stub upstream (port 80 was busy, so `auto_https disable_redirects` in the test copy) |
