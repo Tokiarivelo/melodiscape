@@ -1,5 +1,6 @@
 'use client';
 
+import { useMediaQuery } from '@/lib/use-media-query';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useMemo, useState } from 'react';
@@ -79,6 +80,7 @@ function Editor({ source, start, projectId: initialProject, restored, onDiscard 
   const [snap, setSnap] = useState(1);
   const [appear, setAppear] = useState<PlacedAppear>('start');
   const [zoneFocus, setZoneFocus] = useState<number | null>(null);
+  const wide = useMediaQuery('(min-width: 1024px)', true);
   const state = useTemplateDraft(store);
   const session = useSession();
   const saver = useSaveTemplate(store);
@@ -150,12 +152,12 @@ function Editor({ source, start, projectId: initialProject, restored, onDiscard 
         <section className="absolute inset-0 [contain:layout_paint]" aria-label={t('previewLabel')}>
           {stage === '3d' && selected === null && (
             // On desktop the open panel would cover the world's Explore / Walk dock: the stage starts right of it.
-            <div className={`absolute inset-y-0 right-0 ${open ? 'left-0 lg:left-[29.5rem]' : 'left-0'}`}>
+            <div className={`absolute inset-y-0 right-0 ${open ? 'left-0 max-lg:bottom-[calc(58%+0.5rem)] lg:left-[29.5rem]' : 'left-0'}`}>
               <WorldPreview state={state} projectId={project} navModes={WALK_NAV_MODES} onObjectDrop={(d) => place(d.kind, d.x, d.z)} highlightZone={highlight} />
             </div>
           )}
           {stage === '2d' && (
-            <div className={`flex h-full items-center justify-center bg-[var(--mw-bg)] p-3 ${open ? 'lg:pl-[29rem]' : ''}`}>
+            <div className={`flex h-full items-center justify-center bg-[var(--mw-bg)] p-3 ${open ? 'max-lg:pb-[calc(58%+0.5rem)] lg:pl-[29rem]' : ''}`}>
               <MapCanvas
                 template={preview ?? current}
                 selection={sel}
@@ -181,7 +183,7 @@ function Editor({ source, start, projectId: initialProject, restored, onDiscard 
           aria-label={t('panel.label')}
           aria-hidden={!open}
           inert={!open}
-          className={`${SURFACE_PANEL} absolute bottom-3 left-3 top-3 z-20 flex w-[min(28rem,calc(100%-1.5rem))] flex-col overflow-hidden text-xs transition-transform duration-300 motion-reduce:transition-none ${open ? 'translate-x-0' : '-translate-x-[calc(100%+1rem)]'}`}
+          className={`${SURFACE_PANEL} absolute bottom-3 left-3 top-3 z-20 flex w-[min(28rem,calc(100%-1.5rem))] flex-col max-lg:inset-x-2 max-lg:bottom-2 max-lg:top-auto max-lg:h-[58%] max-lg:w-auto overflow-hidden text-xs transition-transform duration-300 motion-reduce:transition-none ${open ? 'translate-x-0 translate-y-0' : '-translate-x-[calc(100%+1rem)] max-lg:translate-x-0 max-lg:translate-y-[calc(100%+1rem)]'}`}
         >
           <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[var(--mw-border)] px-3 py-2">
             <Link href="/play/demo" className="text-sm underline">
@@ -251,9 +253,15 @@ function Editor({ source, start, projectId: initialProject, restored, onDiscard 
                 <EditorForm group={page} draft={state.draft} errors={state.errors} update={store.update} onZoneFocus={setZoneFocus} />
               )}
             </div>
+            {/* Phones: the actions scroll with the form so the sheet keeps room for it (the world stays visible above). */}
+            {!wide && (
+              <div className="-mx-3 border-t border-[var(--mw-border)]">
+                <EditorActions state={state} signedIn={session.user !== null} saver={saver} onReset={store.reset} />
+              </div>
+            )}
           </div>
           <div className="shrink-0 border-t border-[var(--mw-border)] bg-[var(--mw-surface)]">
-            <EditorActions state={state} signedIn={session.user !== null} saver={saver} onReset={store.reset} />
+            {wide && <EditorActions state={state} signedIn={session.user !== null} saver={saver} onReset={store.reset} />}
             <Tabs variant="pages" tabs={pages} value={page} onChange={onPage} label={t('pages.label')} idBase={PAGES_ID} />
           </div>
         </aside>

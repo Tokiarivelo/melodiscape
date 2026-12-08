@@ -23,6 +23,7 @@ import { useAiTemplateChoice } from "../hooks/use-ai-template-choice";
 import { useWorldControls } from "../hooks/use-world-controls";
 import { synthesizeSong } from "../lib/synth-song";
 import { MEDIA_ARTWORK } from "../consts/player.consts";
+import { DockFrame } from "./DockFrame";
 import { PlayerBar } from "./PlayerBar";
 import { BackToLibrary } from "./BackToLibrary";
 import { useCinemaIdle } from "../hooks/use-cinema-idle";
@@ -95,7 +96,7 @@ export function DemoPlayback({
       <GuidedTour />
       {/* IWSDK sizes its canvas to the window, so the controls float above it. */}
       {picking && <TemplatePickerDialog choice={choice} onReplay={replayer.replay} onClose={() => setPicking(false)} />}
-      <div data-cinema-fade className="absolute inset-x-0 bottom-0 z-10 border-t border-[var(--mw-border)] bg-[var(--mw-surface)]/95 max-md:bg-[var(--mw-surface)]/70 max-md:backdrop-blur-xl max-md:backdrop-saturate-150">
+      <DockFrame>
         <PlayerBar
           player={player}
           queue={queue}
@@ -110,8 +111,8 @@ export function DemoPlayback({
           analysis={analysis}
           info={{ title: DEMO_SONG.title, subtitle: t("songMeta", { key: analysis.key, bpm: Math.round(analysis.tempoBpm) }), cover: MEDIA_ARTWORK.src }}
         />
-        <p className="pb-2 text-center text-xs text-[var(--mw-text-muted)]">{t("demoNote", { title: DEMO_SONG.title })}</p>
-      </div>
+        <p className="truncate px-3 pb-2 text-center text-xs text-[var(--mw-text-muted)]" title={t("demoNote", { title: DEMO_SONG.title })}>{t("demoNote", { title: DEMO_SONG.title })}</p>
+      </DockFrame>
     </div>
   );
 }
