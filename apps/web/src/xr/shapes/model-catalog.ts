@@ -8,6 +8,7 @@
  */
 import { BufferGeometry, Matrix4 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { LOD_MAX_TRIANGLES, simplifyGeometry, type ModelDetail } from './lod';
 import { loadModelParts } from './model-parts';
 
 export interface ModelSpec {
@@ -343,32 +344,41 @@ const cache = new Map<string, Promise<BufferGeometry | null>>();
 const settled = new Map<string, BufferGeometry | null>();
 
 /** The geometry of a file already loaded by `loadModelFile` (`null`: it could not load); `undefined` while it is not known yet. */
-export function peekModelFile(file: string): BufferGeometry | null | undefined {
-  return settled.get(file);
+export function peekModelFile(file: string, detail: ModelDetail = 'full'): BufferGeometry | null | undefined {
+  return settled.get(detailKey(file, detail));
 }
 
 /** The raw merged geometry of a kind's model, loaded once; `null` when there is none or it cannot load. */
-export function loadModelGeometry(kind: string, base = '/models'): Promise<BufferGeometry | null> {
+export function loadModelGeometry(kind: string, base = '/models', detail: ModelDetail = 'full'): Promise<BufferGeometry | null> {
   const spec = MODELS[kind];
   if (!spec) return Promise.resolve(null);
-  return loadModelFile(spec.file, base);
+  return loadModelFile(spec.file, base, detail);
 }
 
-/** The raw merged geometry of a GLB file in `/models`, loaded once; `null` when it cannot load. */
-export function loadModelFile(file: string, base = '/models'): Promise<BufferGeometry | null> {
-  let promise = cache.get(file);
+const detailKey = (file: string, detail: ModelDetail) => (detail === 'full' ? file : `${file}@${detail}`);
+
+/**
+ * The raw merged geometry of a GLB file in `/models`, loaded once; `null` when it cannot load. `detail` other than
+ * `full` gives a lighter copy (`lod.ts`), made once per file and detail; the editor always asks for `full`.
+ */
+export function loadModelFile(file: string, base = '/models', detail: ModelDetail = 'full'): Promise<BufferGeometry | null> {
+  const key = detailKey(file, detail);
+  let promise = cache.get(key);
   if (!promise) {
-    promise = loadModelParts(file, base)
-      .then((model) => {
-        if (!model) return null;
-        return mergeGeometries(model.parts.map((p) => p.geometry));
-      })
-      .catch(() => null)
-      .then((geometry) => {
-        settled.set(file, geometry);
-        return geometry;
-      });
-    cache.set(file, promise);
+    const source =
+      detail === 'full'
+        ? loadModelParts(file, base)
+            .then((model) => {
+              if (!model) return null;
+              return mergeGeometries(model.parts.map((p) => p.geometry));
+            })
+            .catch(() => null)
+        : loadModelFile(file, base).then((full) => (full ? simplifyGeometry(full, LOD_MAX_TRIANGLES[detail]) : null));
+    promise = source.then((geometry) => {
+      settled.set(key, geometry);
+      return geometry;
+    });
+    cache.set(key, promise);
   }
   return promise;
 }

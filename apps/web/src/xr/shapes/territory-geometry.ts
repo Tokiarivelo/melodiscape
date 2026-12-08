@@ -197,7 +197,7 @@ interface Rocks {
   readonly fade: number;
 }
 
-function mountain(soup: Soup, cx: number, cz: number, r: number, h: number, c: Rocks, seed: number, smooth: boolean, rng: () => number): (x: number, z: number) => number {
+function mountain(soup: Soup, cx: number, cz: number, r: number, h: number, c: Rocks, seed: number, smooth: boolean, rng: () => number, N: number = MOUNTAIN_GRID.full): (x: number, z: number) => number {
   const summits: Summit[] = [{ x: 0, z: 0, h, r: r * 0.95 }];
   const extra = smooth ? 1 : 2 + Math.floor(rng() * 2);
   for (let i = 0; i < extra; i += 1) {
@@ -206,7 +206,6 @@ function mountain(soup: Soup, cx: number, cz: number, r: number, h: number, c: R
     summits.push({ x: Math.cos(a) * d, z: Math.sin(a) * d, h: h * (0.5 + rng() * 0.3), r: r * (0.45 + rng() * 0.25) });
   }
   const field = heightField(summits, seed, smooth);
-  const N = 18;
   const step = (2 * r) / N;
   const grid: number[][] = [];
   for (let i = 0; i <= N; i += 1) {
@@ -250,7 +249,10 @@ function pine(soup: Soup, x: number, y: number, z: number, s: number): void {
   }
 }
 
-export function buildTerritory(city: City, seed: number, look: TerritoryLook): Territory {
+/** Grid cells across one mountain: `low` (headset tier) is a fifth of the triangles, same heights (the field is sampled, not changed). */
+export const MOUNTAIN_GRID = { full: 18, low: 8 } as const;
+
+export function buildTerritory(city: City, seed: number, look: TerritoryLook, low = false): Territory {
   const half = city.half;
   const STREET_HALF = Math.max(city.streetHalf, city.avenueHalf); // keeps the mountains off the widest exit
   const rng = mulberry32(hashSeed(seed, 'territory'));
@@ -289,7 +291,7 @@ export function buildTerritory(city: City, seed: number, look: TerritoryLook): T
       if (exits.some((e) => roadDistance(e, x, z) < r * 0.75 + STREET_HALF * 5)) continue;
       const h = half * 0.13 * row.tall * (0.7 + rng() * 0.6) * (desert ? 0.4 : 1) * city.land.mountainH;
       serial += 1;
-      const field = mountain(soup, x, z, r * (desert ? 1.4 : 1), h, { ...rocks, fade: row.fade }, serial + seed, desert, rng);
+      const field = mountain(soup, x, z, r * (desert ? 1.4 : 1), h, { ...rocks, fade: row.fade }, serial + seed, desert, rng, low ? MOUNTAIN_GRID.low : MOUNTAIN_GRID.full);
       outer = Math.max(outer, dist + r);
       if (desert) continue;
       for (let k = 0; k < 16; k += 1) {

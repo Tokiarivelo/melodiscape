@@ -7,6 +7,8 @@
 import { AdditiveBlending, BufferGeometry, CapsuleGeometry, Color, DoubleSide, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, Quaternion, RingGeometry, SphereGeometry, TorusGeometry, Vector3 } from 'three';
 import { podArc, tourFrame, TOUR_VEHICLES, type Tour } from '@/engine/tour';
 import { fitModel, loadModelGeometry, MODELS } from '../shapes/model-catalog';
+import { qualityStore } from '../quality-tier';
+import { modelDetailOf } from '../shapes/lod';
 
 const BASE_RAIL: Readonly<Record<Tour['domain'], string>> = { sea: '#35e0c8', sky: '#b88cff' };
 
@@ -36,7 +38,7 @@ export class TourView {
     this.pods.name = 'tour:pods';
     this.pods.frustumCulled = false;
     this.object.add(this.pods);
-    void loadModelGeometry(`recipe:${tour.vehicle}`).then((raw) => {
+    void loadModelGeometry(`recipe:${tour.vehicle}`, undefined, modelDetailOf(qualityStore.quality)).then((raw) => {
       if (!raw || this.disposed) return;
       const spec = TOUR_VEHICLES[tour.vehicle];
       const fitted = fitModel(raw, MODELS[`recipe:${tour.vehicle}`]!, 1, 1);

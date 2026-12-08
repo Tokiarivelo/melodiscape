@@ -8,7 +8,7 @@
  * a store template):
  *   make pico-budget [BUDGET_URL=http://localhost:3001]
  *   MW_ANGLE=vulkan node apps/web/scripts/budget-baseline.mjs [baseUrl] [--out=docs/screenshots/budget]
- *     [--worlds=default,living-city] [--at=0.6] [--quality=low]
+ *     [--worlds=default,living-city] [--at=0.6] [--quality=low] [--top=15]
  *
  * Viewport 1280x720 at DPR 1 (a planar PICO window of that size). Writes `budget-<world>-<view>.png` and
  * `budget-baseline.json` under `--out`, and a Markdown table on stdout (paste it into the spec's design.md).
@@ -24,6 +24,7 @@ const opt = (k, d) => args.find((a) => a.startsWith(`--${k}=`))?.slice(k.length 
 const out = opt('out', 'docs/screenshots/budget');
 const at = Number(opt('at', '0.6'));
 const quality = opt('quality', 'low');
+const topN = Number(opt('top', '15'));
 const WORLDS = {
   default: '/play/demo',
   'living-city': '/play/demo?template=00000000-0000-7000-8000-000000000004',
@@ -98,7 +99,7 @@ for (const world of worlds) {
   const views = {};
   views.overview = await measure(page);
   // Where the triangles come from: visible meshes by triangles × instances (instanced meshes are not frustum-culled).
-  const top = await page.evaluate(() => {
+  const top = await page.evaluate((topN) => {
     const by = new Map();
     globalThis.__mwWorld.scene.traverseVisible((o) => {
       if (!o.isMesh || !o.geometry) return;
@@ -106,14 +107,16 @@ for (const world of worlds) {
       const tris = (g.index ? g.index.count : (g.attributes.position?.count ?? 0)) / 3;
       const n = o.isInstancedMesh ? o.count : 1;
       const key = (o.name || o.parent?.name || '(unnamed)').replace(/:\d+$/, '');
-      const e = by.get(key) ?? { name: key, triangles: 0, meshes: 0, instances: 0 };
+      const e = by.get(key) ?? { name: key, triangles: 0, meshes: 0, instances: 0, twoPass: 0 };
+      // A transparent double-sided material is drawn twice (back faces, then front faces).
+      for (const m of Array.isArray(o.material) ? o.material : [o.material]) if (m.transparent && m.side === 2 && !m.forceSinglePass) e.twoPass += 1;
       e.triangles += tris * n;
       e.meshes += 1;
       e.instances += n;
       by.set(key, e);
     });
-    return [...by.values()].sort((a, b) => b.triangles - a.triangles).slice(0, 15);
-  });
+    return [...by.values()].sort((a, b) => b.triangles - a.triangles).slice(0, topN);
+  }, topN);
   await page.screenshot({ path: join(out, `budget-${world}-overview.png`) });
   // Walk view at the walker's start pose (the anchor side of the plate), looking along the world.
   await page.evaluate(() => globalThis.__mwNav.setMode('walk'));

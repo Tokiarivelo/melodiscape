@@ -120,7 +120,9 @@ if (storeJson && storeId) {
 }
 
 try {
-  await page.goto(`${base}/play/demo?perf=1${storeId ? `&template=${storeId}` : ''}`, { waitUntil: 'domcontentloaded' });
+  // `MW_QUALITY=low|high`: force the render tier (`?quality=`), e.g. the headset tier on the GPU (16-pico-port 2.2).
+  const quality = process.env.MW_QUALITY ? `&quality=${process.env.MW_QUALITY}` : '';
+  await page.goto(`${base}/play/demo?perf=1${storeId ? `&template=${storeId}` : ''}${quality}`, { waitUntil: 'domcontentloaded' });
   const enter = page.getByRole('button', { name: 'Enter VR' });
   await enter.waitFor({ timeout: 120000 });
   await page.waitForFunction(() => globalThis.__mwWorld && globalThis.__mwXRDevice, null, { timeout: 60000 });

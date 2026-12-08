@@ -29,7 +29,7 @@ Order = priority. Each task: one commit, tests of the touched area, docs in the 
   the targets (plan § 6, O1: < 100 draw calls, < 500 k triangles, ≥ 72 fps on device). No rendering change yet.
   - _Done when_: the table exists and the script reruns it in one command (`make` target or documented line).
   - _Requirements: 5_
-- [ ] 2.2 **Cut Living City triangles (O2).** Instance caps per town model at `low` (`townInstanceCap`), distance LOD
+- [x] 2.2 **Cut Living City triangles (O2).** Instance caps per town model at `low` (`townInstanceCap`), distance LOD
   or simpler stand-ins for far town models, merge static decor that shares a material. Determinism kept
   (`worldStateAt` pure, same seed → same world); skill `world-base` and `xr-verify` apply. Before/after numbers (2.1)
   and screenshots (`walk-shots.mjs`, `render-diagnosis.mjs`) must show the look kept up close.

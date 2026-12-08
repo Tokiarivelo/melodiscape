@@ -57,6 +57,7 @@ import { addPartTextures, TEXTURE_ATTRIBUTE } from '../shapes/part-textures';
 import { bakeModel, modelSpecOf, morphPresets, type ModelBlock } from '../shapes/model-bake';
 import { loadModelParts } from '../shapes/model-parts';
 import { AUTHORED_BUILDING_SIZE, buildingModelsOf, CURVED_BUILDING_MODELS, fitBuildingModel, fitModel, hasModel, isNaturalModel, loadModelFile, loadModelGeometry, MODEL_VARIANTS, MODELS, peekModelFile, variantOf } from '../shapes/model-catalog';
+import { modelDetailOf } from '../shapes/lod';
 import { withLitAttributes } from '../shapes/lit-geometry';
 import {
   applyDetailMaps,
@@ -69,6 +70,7 @@ import {
   TEXTURE_SET,
 } from '../shapes/polished-materials';
 import { authoredBuildingMaterial, blobShadowMaterial, blobShadowTexture, buildingMaterial, foliageMaterial, spikeMaterial } from '../shapes/city-materials';
+import { qualityStore } from '../quality-tier';
 import type { WorldView } from './world-view';
 
 const MIN_SCALE = 1e-4;
@@ -478,14 +480,14 @@ export class StructureView implements WorldView {
       };
       // Built again (a colour change): the file is already here, so the authored tower is in place at once and the
       // procedural one never shows. Otherwise it stays hidden until the file has loaded (or failed).
-      const ready = peekModelFile(file);
+      const ready = peekModelFile(file, modelDetailOf(qualityStore.quality));
       if (ready) {
         apply(ready);
         continue;
       }
       const wasVisible = mesh.visible;
       if (ready === undefined) mesh.visible = false;
-      void loadModelFile(file).then((raw) => {
+      void loadModelFile(file, undefined, modelDetailOf(qualityStore.quality)).then((raw) => {
         if (this.disposed) return;
         if (raw) apply(raw);
         else mesh.visible = wasVisible;
@@ -520,7 +522,7 @@ export class StructureView implements WorldView {
     const palette = (this.plan.template as { palette?: Record<string, string> }).palette;
     const load = block
       ? loadModelParts(spec.file).then((model) => (model ? bakeModel(model, looks[0] ?? block, palette) : null))
-      : loadModelGeometry(kind);
+      : loadModelGeometry(kind, undefined, modelDetailOf(qualityStore.quality));
     void load.then((raw) => {
       const mesh = this.meshes.get(kind);
       if (mesh) mesh.visible = true; // loaded, or the file could not load and the procedural shape stays
@@ -595,7 +597,7 @@ export class StructureView implements WorldView {
       mesh.visible = false; // shares the procedural geometry until its own model has loaded
       list.push(mesh);
       this.object.add(mesh);
-      void loadModelGeometry(file).then((raw) => {
+      void loadModelGeometry(file, undefined, modelDetailOf(qualityStore.quality)).then((raw) => {
         mesh.visible = true;
         if (!raw || this.disposed) return;
         const fitted = fitModel(raw, MODELS[file]!, this.footprintIn(kind), nominalHeightOf(kind, this.plan.template));

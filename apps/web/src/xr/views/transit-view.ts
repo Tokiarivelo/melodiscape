@@ -9,6 +9,8 @@ import { Color, Euler, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, Objec
 import type { City } from '@/engine/city';
 import { cabinAt, cableCar, CAR_LENGTH, TRACK_OFFSET, loopFrame, loopTrainAt, LOOP_TRAINS, metroLines, metroLoop, trainAt, type CableCar, type LoopLine, type RailLine } from '@/engine/transit';
 import { fitModel, loadModelGeometry, MODELS } from '../shapes/model-catalog';
+import { qualityStore } from '../quality-tier';
+import { modelDetailOf } from '../shapes/lod';
 import type { PartPalette } from '../shapes/node-builder';
 import type { ShapeRecipe } from '../shapes/recipe-builder';
 import { cabinFromRecipe, tieFromRecipe, trainFromRecipe } from '../shapes/transit-recipes';
@@ -61,11 +63,12 @@ export class TransitView {
     this.car = cableCar(city);
     if (this.lines.length === 0 && this.loops.length === 0 && !this.car) return;
     const tie = this.lines.length > 0 || this.loops.length > 0 ? tieFromRecipe(options.recipes ?? [], options.palette) : null;
-    const fixed = new Mesh(buildTransitGeometry(this.lines, this.car, this.k, city.rail, !tie, this.loops), this.material);
+    // Headset tier: no sleepers on the viaducts (thousands of tiny boxes, a tenth of the city's triangles).
+    const fixed = new Mesh(buildTransitGeometry(this.lines, this.car, this.k, city.rail, !tie && qualityStore.quality !== 'low', this.loops), this.material);
     fixed.name = 'transit:fixed';
     fixed.frustumCulled = false;
     this.add(fixed);
-    if (tie) this.addTies(tie, city);
+    if (tie && qualityStore.quality !== 'low') this.addTies(tie, city);
     for (const line of this.lines) for (const index of [0, 1]) this.trains.push({ id: line.id, line, index });
     for (const l of this.loops) for (let index = 0; index < LOOP_TRAINS; index += 1) this.trains.push({ id: l.id, loop: l, index });
     if (this.trains.length > 0) {
@@ -75,7 +78,7 @@ export class TransitView {
       this.placeholderTrains.frustumCulled = false;
       this.trains.forEach(({ id }, i) => this.placeholderTrains!.setColorAt(i, LINE_COLOR[id]));
       this.add(this.placeholderTrains);
-      if (!edited) void Promise.all([loadModelGeometry('recipe:metro_head'), loadModelGeometry('recipe:metro_car')]).then(([head, car]) => {
+      if (!edited) void Promise.all([loadModelGeometry('recipe:metro_head', undefined, modelDetailOf(qualityStore.quality)), loadModelGeometry('recipe:metro_car', undefined, modelDetailOf(qualityStore.quality))]).then(([head, car]) => {
         if (!head || !car || this.disposed) return;
         const count = this.trains.length;
         this.heads = this.stock('transit:heads', fit(head, 'recipe:metro_head'), count * 2);
@@ -99,7 +102,7 @@ export class TransitView {
       this.placeholderCabins.frustumCulled = false;
       CABIN_COLORS.forEach((c, i) => this.placeholderCabins!.setColorAt(i, c));
       this.add(this.placeholderCabins);
-      if (!editedCabin) void loadModelGeometry('recipe:cable_cabin').then((raw) => {
+      if (!editedCabin) void loadModelGeometry('recipe:cable_cabin', undefined, modelDetailOf(qualityStore.quality)).then((raw) => {
         if (!raw || this.disposed) return;
         const geometry = fit(raw, 'recipe:cable_cabin');
         geometry.computeBoundingBox();
