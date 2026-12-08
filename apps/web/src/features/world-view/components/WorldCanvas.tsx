@@ -103,7 +103,10 @@ export default function WorldCanvas({
 
   // The world is rebuilt from the scene only when it changes (the plan is computed once per song).
   const loadedRef = useRef(onLoaded);
-  loadedRef.current = onLoaded;
+  // Stored after render (declared before the load effect, so it runs first in each commit).
+  useEffect(() => {
+    loadedRef.current = onLoaded;
+  });
   useEffect(() => {
     if (!handle || !scene) return;
     let stale = false;
