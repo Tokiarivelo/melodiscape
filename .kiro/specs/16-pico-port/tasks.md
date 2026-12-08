@@ -54,7 +54,7 @@ Order = priority. Each task: one commit, tests of the touched area, docs in the 
   background shows through. Results in `design.md` § Stock Android probe (fps here says nothing about the headset).
   - _Done when_: the checklist is filled with evidence (screenshots under `docs/screenshots/pico/`, logcat lines).
   - _Requirements: 2, 3, 4_
-- [ ] 2.6 **Embed mode in the web app.** `?embed=pico` (and the PICO app adds it to `WEB_URL`): no app shell chrome
+- [x] 2.6 **Embed mode in the web app.** `?embed=pico` (and the PICO app adds it to `WEB_URL`): no app shell chrome
   that duplicates the PICO window (caption, outer frame), page background transparent where the world is not drawn,
   feature-detected in `apps/web/src/features/`, nothing in `engine/`. Tests (vitest) and a 1280×800 screenshot.
   - _Done when_: the probe (2.5) shows the embed layout; web tests, lint, `tsc`, `validate-architecture.sh` pass.
