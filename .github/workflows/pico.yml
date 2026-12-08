@@ -41,6 +41,8 @@ jobs:
         run: make pico-test
       - name: Debug APK
         run: make pico-apk
+      - name: Stock-Android WebView probe (compiles with the same WebView setup)
+        run: make pico-webprobe
       - name: Release APK (only with the signing secrets)
         if: env.PICO_KEYSTORE_BASE64 != ''
         working-directory: apps/pico

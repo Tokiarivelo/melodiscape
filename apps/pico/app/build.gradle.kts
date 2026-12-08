@@ -63,6 +63,8 @@ android {
         compose = true
         buildConfig = true
     }
+    // WebView setup and navigation policy, shared with the stock-Android probe (`webprobe`).
+    sourceSets["main"].java.srcDir("../web-shared/src/main/java")
 }
 
 dependencies {
