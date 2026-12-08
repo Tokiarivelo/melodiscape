@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Melodiscape</string>
+    <string name="web_failed">Melodiscape could not load. Check the network connection, then reopen the app.</string>
+</resources>
