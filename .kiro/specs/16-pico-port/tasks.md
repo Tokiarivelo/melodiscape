@@ -38,7 +38,7 @@ Order = priority. Each task: one commit, tests of the touched area, docs in the 
 - [x] 2.3 **Horizon impostors (only if 2.2 is not enough).** Far horizon content (`horizon-view.ts`) as cards or one
   merged mesh at `low`. Same done-when as 2.2 for the default world too.
   - _Requirements: 5_
-- [ ] 2.4 **CI for the PICO app.** `.github/workflows/pico.yml`: on PRs and pushes touching `apps/pico/**`, set up
+- [x] 2.4 **CI for the PICO app.** `.github/workflows/pico.yml`: on PRs and pushes touching `apps/pico/**`, set up
   JDK 17 + Android SDK 35, cache Gradle, run `make pico-test` and `make pico-apk`, upload the debug APK as an artefact.
   Release signing config in `app/build.gradle.kts` read from env vars (keystore base64, passwords, alias) and used only
   when they are set; secrets listed in `docs/github-secrets-config.md`; no key in git. The release upload to a GitHub

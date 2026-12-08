@@ -137,3 +137,20 @@ gh secret list --env $E; gh variable list --env $E   # names only
   runs `check-env.sh` on the server (`0 error(s)` expected).
 - First deploy: the server still needs Docker and the clone in `~/music-world` (`infra/README.md` § Deploy steps 4).
   The `.env` is no longer written by hand.
+
+## PICO app (workflow `pico.yml`, spec 16-pico-port task 2.4)
+
+Repository secrets (not the `production` environment). Without them the workflow still runs the tests and builds the
+debug APK; with all four it also builds a signed release APK (artefact `melodiscape-pico-release-apk`). The keystore
+never enters git (`apps/pico/.gitignore` ignores `*.jks` and `*.keystore`); keep the original offline, a lost key
+means a new app on the store.
+
+| Secret | Value |
+|---|---|
+| `PICO_KEYSTORE_BASE64` | `keytool -genkeypair -keystore melodiscape-release.jks -alias melodiscape -keyalg RSA -keysize 4096 -validity 10000`, then `base64 -w0 melodiscape-release.jks` |
+| `PICO_KEYSTORE_PASSWORD` | the keystore password |
+| `PICO_KEY_ALIAS` | `melodiscape` (the `-alias` above) |
+| `PICO_KEY_PASSWORD` | the key password (same as the keystore's unless set apart) |
+
+Locally the same four environment variables sign `./gradlew assembleRelease` in `apps/pico`
+(`app/build.gradle.kts` decodes the keystore into `app/build/signing/`, which `build/` keeps out of git).
