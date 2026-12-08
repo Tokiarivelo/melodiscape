@@ -59,6 +59,7 @@ import {
 import { NoteSynth } from "./audio/note-synth";
 import { keyboardPad } from "./keyboard-pad";
 import { ScorePlayer, type ScoreNote } from "./audio/score-player";
+import { enableKtx2 } from "./textures/surface-texture";
 import {
   anchorPlacement,
   plateWidthM,
@@ -269,7 +270,7 @@ type WorldLike = Pick<IWSDK.World, "launchXR" | "exitXR" | "destroy"> & {
   >;
   renderer: Pick<
     IWSDK.World["renderer"],
-    "dispose" | "forceContextLoss" | "domElement" | "setPixelRatio" | "setSize" | "getContext" | "toneMapping" | "toneMappingExposure"
+    "dispose" | "forceContextLoss" | "domElement" | "setPixelRatio" | "setSize" | "getContext" | "toneMapping" | "toneMappingExposure" | "extensions"
   > & { readonly xr?: { readonly isPresenting: boolean } };
   session: XRSession | undefined;
   visibilityState: {
@@ -622,6 +623,7 @@ async function buildWorld(
   // also holds in XR; `toneMapped = false` materials (glow, staff, glyphs) are unchanged.
   world.renderer.toneMapping = AgXToneMapping;
   world.renderer.toneMappingExposure = TONE_EXPOSURE;
+  enableKtx2(world.renderer); // surface textures as KTX2 from here on (15-render-quality task 4.1b)
   const onContextLost = (e: Event): void => {
     e.preventDefault();
     console.warn("[world-host] WebGL context lost");

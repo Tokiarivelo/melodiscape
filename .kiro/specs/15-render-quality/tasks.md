@@ -42,10 +42,10 @@ Owner: `world-builder`. Each phase ends with before/after shots from `apps/web/s
 
 ## Phase 4 — Materials and verification (later)
 
-- [ ] 4.1 Remaining surfaces to PBR with KTX2 textures and anisotropy per tier (skill `blender-3d-models` for baked maps)
+- [x] 4.1 Remaining surfaces to PBR with KTX2 textures and anisotropy per tier (skill `blender-3d-models` for baked maps)
   - _Requirements: 5, 9_
   - [x] 4.1a Anisotropy per tier (`xr/textures/texture-quality.ts`: 4 on `high`, 1 on `low`, follows tier changes) for detail maps and ground tiles; tests
-  - [ ] 4.1b KTX2 (Basis) versions of `public/textures` and `public/ground` with JPG fallback (deferred: needs an encoder, `toktx` or `basisu`, not installed; open question 26)
+  - [x] 4.1b KTX2 (Basis) versions of `public/textures` and `public/ground` with JPG fallback (`basisu` v1.60, `scripts/encode-ktx2.mjs`, `xr/textures/surface-texture.ts`, transcoder in `public/basis/`); tests; `ktx2-check.mjs` (design § KTX2 surface textures)
   - [x] 4.1c Shadows on the unlit ground in polished and city worlds on `high` (shadow catchers on the plate top, city ground and territory); tests
   - [x] 4.1d Baked AO for authored models: already in the vertex colours (`Builder.finish`); no normal maps by the model contract (design § Materials decisions)
 - [x] 4.3 Lawn and river stripes in far orbit views (ground layers z-fighting): near plane scaled with the orbit distance (`orbitNear`, `ORBIT_NEAR_SHARE`); tests; before/after Explore shots (design § Depth precision in orbit views)

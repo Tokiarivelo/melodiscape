@@ -189,7 +189,7 @@ Enter VR (IWER, Quest 3 profile) and exit through `session.end()`, five times, o
 maps (`loadDetailMaps`) and the ground tiles (`environment-view.ts`, before at a fixed 8). Anisotropy is 4 on `high`
 and 1 on `low` (`ANISOTROPY`); three clamps it to the GPU maximum at upload. A tier change sets the new value on every
 tracked texture and uploads the loaded ones again once (filtering is fixed at upload). XR keeps the tier it has: the
-light path comes from the tier, not from the session. KTX2 (4.1b) waits for an encoder on this machine.
+light path comes from the tier, not from the session. KTX2 (4.1b): § KTX2 surface textures.
 
 ## Shadows on the ground (task 4.1c, 2026-12-08)
 
@@ -213,10 +213,7 @@ distance. A close Walk view check during playback is still to do.
   (skill `blender-3d-models` § 0) is one mesh, vertex colours, no material and no texture, with fine detail drawn in
   the shader (`authoredBuildingMaterial`, the polished detail maps). A per-model texture would add a texture bind per
   kind and break the one-draw-call merge of `bakeModel`. The plan's step 3 is answered by the existing bake.
-- **KTX2 (4.1b), deferred**: the textures today are twenty 512² JPGs (452 KB on disk, about 28 MB of GPU memory with
-  mipmaps, far under the 256 MB cap). KTX2 lowers GPU memory and upload time, and matters once textures grow
-  (1–2K maps) or on Quest. It needs an encoder on the build machine (`toktx` from KTX-Software or `basisu`, both
-  Apache-2.0) and the Basis transcoder served from `public/` for `KTX2Loader`. Open question 26.
+- **KTX2 (4.1b)**: done 2026-12-08, see § KTX2 surface textures below (open question 26 answered by the owner).
 
 ## Depth precision in orbit views (task 4.3, 2026-12-08)
 
@@ -244,3 +241,29 @@ Ways of checking: `walk-shots.mjs` opened the page in the system language and it
 notes", so earlier Walk shots were taken at 0:00; it now opens in English, matches accessible names exactly, and
 `MW_HIDE=<regex>` takes the same frame again with those meshes hidden. Do not A/B the catchers with it:
 `markCasters` shows them again within 0.25 s; hide the casters instead (`MW_HIDE='^structures:building'`).
+
+## KTX2 surface textures (task 4.1b, 2026-12-08)
+
+- **Files**: each `public/textures/*.jpg` (15 maps, 256²) and `public/ground/*.jpg` (5 tiles, 512²) has a `.ktx2` twin
+  made by `scripts/encode-ktx2.mjs` with `basisu` v1.60 (basis_universal, Apache-2.0, built from source into
+  `~/.local/bin`). Colour maps and ground tiles: ETC1S `-q 255` sRGB; roughness: ETC1S `-linear`; normal maps: UASTC
+  level 2 with RDO 1 and `-normal_map` (ETC1S blocks break normals). All with mipmaps and `-y_flip`: `TextureLoader`
+  flips JPGs (`flipY`), `KTX2Loader` cannot flip, so the stored data is flipped once at encode time and both files map
+  the same way. Checked by unpacking with `basisu -unpack`: against its JPG each map is 35–40 dB PSNR once flipped back
+  (about 20 dB unflipped, so the flip is right).
+- **Runtime**: `xr/textures/surface-texture.ts` — `enableKtx2(renderer)` (world host, once per page, after the world
+  is created; a renderer that cannot report formats keeps the JPG path) builds a `KTX2Loader` with the transcoder from
+  `public/basis/` (prebuilt basis_universal v1.60 transcoder, `LICENSE.md` there). `loadSurfaceTexture(stem)` tries
+  `<stem>.ktx2`, falls back to `<stem>.jpg` on any error, then sets repeat, colour space and the tier anisotropy
+  (`textureQuality.track`). Detail maps (`loadDetailMaps`) and ground tiles (`groundTexture`, now a cached promise; a
+  tile that loads after the landscape changed is dropped) use it.
+- **Cost**: GPU memory of these maps from about 12 MB (RGBA8 + mips) to about 1.75 MB (BC1/ETC2 for ETC1S, BC7/ASTC
+  for UASTC), no JPG decode on the main thread. Download grows: 704 KB of KTX2 instead of 411 KB of JPG, plus the
+  transcoder (770 KB, cached). Worth it for the Quest/PICO path and for larger maps later.
+- **Checks**: `ktx2-assets.test.ts` (every JPG has its KTX2, transcoder present), `surface-texture.test.ts` (order and
+  fallback); `scripts/ktx2-check.mjs` (Living City: 13 of 17 scene maps compressed, the 4 others are generated canvas
+  textures; `--jpg` blocks KTX2 and requires the fallback); `xr-check.mjs` 30/30 with KTX2. Scene A/B shots
+  (`walk-shots.mjs` with `MW_NO_KTX2=1`) are not comparable pixel by pixel: notes and instances land at slightly different
+  times between runs, so the texture comparison is done on the unpacked files instead.
+- **Adding a texture**: put the JPG in `public/textures` or `public/ground`, run `node apps/web/scripts/encode-ktx2.mjs`
+  (`BASIS_SRC=<checkout>` only to refresh the transcoder); the asset test fails until the KTX2 exists.

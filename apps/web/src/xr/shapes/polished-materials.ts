@@ -8,15 +8,11 @@
 import {
   EquirectangularReflectionMapping,
   MeshStandardMaterial,
-  NoColorSpace,
-  RepeatWrapping,
-  SRGBColorSpace,
-  TextureLoader,
   Vector2,
   type Texture,
 } from 'three';
 import { withFallback } from '../lighting/environment';
-import { textureQuality } from '../textures/texture-quality';
+import { loadSurfaceTexture } from '../textures/surface-texture';
 import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
 import { FOLIAGE_SWAY, FOLIAGE_SWAY_SPEED } from './city-materials';
 
@@ -51,7 +47,7 @@ export function surfaceOf(kind: string): Surface {
   return SURFACES[kind] ?? DEFAULT_SURFACE;
 }
 
-/** Detail texture set of a kind (`public/textures/<set>-{detail,normal,rough}.jpg`, CC0 ambientCG), when it has one. */
+/** Detail texture set of a kind (`public/textures/<set>-{detail,normal,rough}.{ktx2,jpg}`, CC0 ambientCG), when it has one. */
 export const TEXTURE_SET: Readonly<Record<string, string>> = {
   tree: 'bark',
   conifer: 'bark',
@@ -71,23 +67,14 @@ export interface DetailMaps {
 
 const detailCache = new Map<string, Promise<DetailMaps | null>>();
 
-function loadTexture(loader: TextureLoader, url: string, srgb: boolean): Promise<Texture> {
-  return loader.loadAsync(url).then((texture) => {
-    texture.wrapS = texture.wrapT = RepeatWrapping;
-    texture.colorSpace = srgb ? SRGBColorSpace : NoColorSpace;
-    return textureQuality.track(texture);
-  });
-}
-
-/** The three maps of a set, loaded once and shared; `null` when they cannot be loaded (the material stays untextured). */
+/** The three maps of a set, loaded once and shared (KTX2 first, JPG fallback); `null` when they cannot be loaded (the material stays untextured). */
 export function loadDetailMaps(set: string, base = '/textures'): Promise<DetailMaps | null> {
   let promise = detailCache.get(set);
   if (!promise) {
-    const loader = new TextureLoader();
     promise = Promise.all([
-      loadTexture(loader, `${base}/${set}-detail.jpg`, true),
-      loadTexture(loader, `${base}/${set}-normal.jpg`, false),
-      loadTexture(loader, `${base}/${set}-rough.jpg`, false),
+      loadSurfaceTexture(`${base}/${set}-detail`, { srgb: true }),
+      loadSurfaceTexture(`${base}/${set}-normal`, { srgb: false }),
+      loadSurfaceTexture(`${base}/${set}-rough`, { srgb: false }),
     ])
       .then(([detail, normal, rough]) => ({ detail, normal, rough }))
       .catch(() => null);

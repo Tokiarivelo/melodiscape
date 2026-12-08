@@ -7,9 +7,6 @@
 import {
   BackSide,
   BufferGeometry,
-  RepeatWrapping,
-  SRGBColorSpace,
-  TextureLoader,
   Texture,
   CircleGeometry,
   Color,
@@ -40,7 +37,7 @@ import { environmentColors, plateNightColors, underwaterColors, type Environment
 import type { WorldState } from '@/engine/world-state';
 import { LANDSCAPES, type LandscapeId } from '@/engine/landscapes';
 import { domeStore } from '../dome-store';
-import { textureQuality } from '../textures/texture-quality';
+import { loadSurfaceTexture } from '../textures/surface-texture';
 import { templateHasCity } from '@/engine/city';
 import { templateKeepsPlate } from '@/engine/town';
 import { DIORAMA_POSITION } from '../constants';
@@ -194,16 +191,15 @@ void main() {
   #include <colorspace_fragment>
 }`;
 
-const groundTextures = new Map<string, Texture>();
-/** Ground tiles are shared by every environment of the page and repeat over the ground disc. */
-function groundTexture(name: string, base = '/ground'): Texture {
+const groundTextures = new Map<string, Promise<Texture | null>>();
+/**
+ * Ground tiles are shared by every environment of the page and repeat over the ground disc. KTX2 first, JPG fallback
+ * (`loadSurfaceTexture`); `null` when neither loads (the ground keeps its vertex colours).
+ */
+function groundTexture(name: string, base = '/ground'): Promise<Texture | null> {
   let texture = groundTextures.get(name);
   if (!texture) {
-    texture = new TextureLoader().load(`${base}/${name}.jpg`);
-    texture.wrapS = RepeatWrapping;
-    texture.wrapT = RepeatWrapping;
-    texture.colorSpace = SRGBColorSpace;
-    textureQuality.track(texture);
+    texture = loadSurfaceTexture(`${base}/${name}`, { srgb: true }).catch(() => null);
     groundTextures.set(name, texture);
   }
   return texture;
@@ -320,6 +316,8 @@ export class EnvironmentView implements WorldView {
   readonly colors: EnvironmentColors;
   private readonly sky: Mesh<SphereGeometry, ShaderMaterial>;
   private readonly ground: Mesh<CircleGeometry, MeshBasicMaterial | ShaderMaterial>;
+  /** Ground tile the current landscape asked for (a tile that finishes loading late is dropped if it changed). */
+  private groundTile: string | null = null;
   private readonly seabedMaterial: ShaderMaterial | null = null;
   private hills: Mesh<BufferGeometry, MeshBasicMaterial>;
   private readonly mist: Mesh<BufferGeometry, MeshBasicMaterial>;
@@ -546,11 +544,18 @@ export class EnvironmentView implements WorldView {
     geometry.setAttribute('color', new Float32BufferAttribute(colors, 3));
     if (this.ground.material instanceof MeshBasicMaterial) {
       const ground = this.ground.material;
+      ground.map = null;
+      this.groundTile = l.texture ?? null;
       if (l.texture) {
-        const texture = groundTexture(l.texture);
-        ground.map = texture;
-        this.fitGroundTexture(environmentScale(scaleStore.mode));
-      } else ground.map = null;
+        const tile = l.texture;
+        void groundTexture(tile).then((texture) => {
+          // The landscape may have changed (or the view been disposed) while the tile loaded.
+          if (!texture || this.groundTile !== tile || ground !== this.ground.material) return;
+          ground.map = texture;
+          this.fitGroundTexture(environmentScale(scaleStore.mode));
+          ground.needsUpdate = true;
+        });
+      }
       ground.needsUpdate = true;
     }
     const near = id === 'template' ? this.colors.hillsNear : new Color(l.hillsNear);
@@ -573,6 +578,7 @@ export class EnvironmentView implements WorldView {
   }
 
   dispose(): void {
+    this.groundTile = null;
     this.unsubscribe();
     this.offLandscape();
     this.meadowDecor.dispose();

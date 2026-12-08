@@ -13,3 +13,6 @@ re-encoded) from **ambientCG** materials, all **CC0 1.0** (public domain, https:
 
 `-detail` multiplies the vertex and instance colors (so templates keep control of the hue), `-normal` adds relief and
 `-rough` modulates the surface roughness (see `src/xr/shapes/polished-materials.ts`).
+
+Each `.jpg` has a `.ktx2` twin (Basis Universal, same CC0 content), made by `scripts/encode-ktx2.mjs` and loaded first
+when the GPU path supports it (`src/xr/textures/surface-texture.ts`); the JPG is the fallback.
