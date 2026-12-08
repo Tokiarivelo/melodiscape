@@ -205,3 +205,15 @@ Meadow rocks (instanced decor) are left out. Checked with `render-diagnosis.mjs`
 GTX 960M): three `ShadowMaterial`s in the scene, no new artefact; the stripes on lawns and river are in both tiers
 (pre-existing z-fighting of the environment ground with the city ground), and building shadows are faint at overview
 distance. A close Walk view check during playback is still to do.
+
+## Materials decisions (tasks 4.1b and 4.1d, 2026-12-08)
+
+- **Authored models (4.1d)**: AO is already baked into the vertex colours of every GLB by `Builder.finish`
+  (`scripts/blender/build_models.py`, `ao_strength`, default 0.45). Baked normal maps are not added: the model contract
+  (skill `blender-3d-models` § 0) is one mesh, vertex colours, no material and no texture, with fine detail drawn in
+  the shader (`authoredBuildingMaterial`, the polished detail maps). A per-model texture would add a texture bind per
+  kind and break the one-draw-call merge of `bakeModel`. The plan's step 3 is answered by the existing bake.
+- **KTX2 (4.1b), deferred**: the textures today are twenty 512² JPGs (452 KB on disk, about 28 MB of GPU memory with
+  mipmaps, far under the 256 MB cap). KTX2 lowers GPU memory and upload time, and matters once textures grow
+  (1–2K maps) or on Quest. It needs an encoder on the build machine (`toktx` from KTX-Software or `basisu`, both
+  Apache-2.0) and the Basis transcoder served from `public/` for `KTX2Loader`. Open question 26.
