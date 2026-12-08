@@ -7,6 +7,7 @@
  *   make dev-web
  *   node apps/web/scripts/render-diagnosis.mjs [baseUrl] [--shots=docs/screenshots/render] [--path=/play/demo]
  *     [--tag=demo] [--at=0.6] [--tone=none|aces|agx|neutral] [--exposure=1] [--profiles=desktop,phone-mid]
+ *     [--view=Overview|Staff|City|Top|Horizon]
  *
  * `MW_ANGLE=vulkan` renders on the GPU; SwiftShader (default) works everywhere but is slow.
  * Phone profiles override `navigator.hardwareConcurrency` and `navigator.deviceMemory` the way a real phone reports them
@@ -28,6 +29,8 @@ const at = Number(opt('at', '0.6')); // share of the song to seek to before the 
 const TONE = { none: 0, linear: 1, reinhard: 2, cineon: 3, aces: 4, agx: 6, neutral: 7 };
 const tone = opt('tone', '');
 const exposure = Number(opt('exposure', '1'));
+// A preset of the Explore view to click before the shot (Overview, Staff, City, Top, Horizon); none = the default pose.
+const view = opt('view', '');
 const only = opt('profiles', '').split(',').filter(Boolean);
 const executablePath =
   process.env.MW_CHROMIUM ?? join(homedir(), '.cache/ms-playwright/chromium-1248/chrome-linux64/chrome');
@@ -70,6 +73,10 @@ for (const p of PROFILES.filter((x) => !only.length || only.includes(x.id))) {
   const seek = await page.getByRole('slider', { name: 'Song position' }).first().boundingBox({ timeout: 3000 }).catch(() => null);
   if (seek) await page.mouse.click(seek.x + seek.width * at, seek.y + seek.height / 2);
   else errors.push('no seek slider');
+  if (view) {
+    await page.getByRole('button', { name: view, exact: true }).dispatchEvent('click', {}, { timeout: 3000 }).catch(() => errors.push(`no ${view} view`));
+    await page.waitForTimeout(3000); // the camera glides to the preset
+  }
   if (tone) {
     if (!(tone in TONE)) throw new Error(`unknown --tone=${tone}`);
     await page.evaluate(([id, exp]) => {
