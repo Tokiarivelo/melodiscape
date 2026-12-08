@@ -45,7 +45,7 @@ Order = priority. Each task: one commit, tests of the touched area, docs in the 
   Release stays for phase P5.
   - _Done when_: the workflow is green on the PR, the APK artefact downloads, a build without the secrets still works.
   - _Requirements: 6, 7_
-- [ ] 2.5 **WebView probe on a stock Android emulator (partial G6, functional only).** The Spatial APK does not start on
+- [x] 2.5 **WebView probe on a stock Android emulator (partial G6, functional only).** The Spatial APK does not start on
   stock Android (PICO runtime, `arm64-v8a` only), so: move the WebView settings of `WebAppWindow.kt` into one plain
   function (`web/WebViewSetup.kt`) and add a small module `apps/pico/webprobe/` (plain Android activity, x86_64 + arm64,
   same function, same `NavigationPolicy`). Run it on the installed `android-36` image (`emulator`, KVM) against the dev

@@ -122,5 +122,28 @@ and `body` transparent and hides the top bar's app name and frame line (the PICO
 unchanged (opaque sky); the pages around it show the window's material. Nothing in `engine/` or `xr/`.
 
 Evidence (desktop Chromium, 1280×800, `omitBackground`): `docs/screenshots/pico/embed-library-1280x800.png`,
-`embed-library-after-nav-1280x800.png` (`/store`, reached without the query: still embedded), `embed-player-1280x800.png`;
+`embed-library-after-nav-1280x800.png` (the store `/templates`, reached without the query: still embedded), `embed-player-1280x800.png`;
 body background `rgba(0, 0, 0, 0)`, no horizontal scroll. On a device: § Stock Android probe (task 2.5).
+
+## Stock Android probe (task 2.5, 2026-12-08)
+
+Run on a **real Android phone over adb** instead of the `android-36` emulator image (owner's choice in session):
+TCL T702W, Android 14, arm64-v8a, Mali-G57 MC2, Android System WebView 158.0.8127.92. `make pico-webprobe`, then
+`adb install -r apps/pico/webprobe/build/outputs/apk/debug/webprobe-debug.apk`, `adb reverse tcp:3001 tcp:3001` (the dev
+server is `http://localhost:3001` on the phone), `adb shell am start -n cloud.melodiscape.pico.webprobe/.ProbeActivity --es
+url <url>`. The checks drive the WebView over its DevTools socket (`adb forward tcp:9333
+localabstract:webview_devtools_remote_<pid>`, Playwright `connectOverCDP`). The probe opens `embedUrl(url)` as the PICO
+app does. fps on a phone says nothing about the headset and is not recorded.
+
+| Check | Result | Evidence |
+|---|---|---|
+| WebGL2 context | ✓ `WebGL2RenderingContext`, renderer `Mali-G57 MC2` | CDP |
+| Demo song plays after Play | ✓ song time 8.10 → 11.13 s over 3 s of wall time | CDP, `probe-player-playing.webp` |
+| Sync after pause / seek | ✓ paused 12.19 s stays 12.19 s after 2 s; seek −5 s → 7.19 s; 3 s more play → 10.29 s | CDP |
+| localStorage keeps the render quality | ✓ `music-world.renderQuality=low` set, app force-stopped and restarted: pixel ratio 1.25 (`low`) instead of 2 | CDP |
+| External links leave the app | ✓ `https://example.com` opens in Chrome; logcat `I MelodiscapeWeb: external link opened in the system browser` | `probe-external-link.webp` |
+| Other schemes blocked | ✓ `intent://…` stays in the page; logcat `W MelodiscapeWeb: blocked navigation to a non-http(s) URL` | logcat |
+| Transparent page background | ✓ the probe's magenta window shows around the library cards; `body` background `rgba(0, 0, 0, 0)`; top bar without the app name | `probe-library-transparent.webp` |
+| Public URL | ✓ `https://melodiscape.cloud/play/demo?embed=pico`: WebGL2, 5 s of play → 5.02 s (the deployed v1.2.0 has no embed mode yet) | `probe-public-url.webp` |
+
+All shots in `docs/screenshots/pico/` (540 px wide WebP).
