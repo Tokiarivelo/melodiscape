@@ -111,6 +111,7 @@ Plan, priorities and dates: `docs/roadmap.md` (read only the current phase). Sub
 | I9 task 9, I16, I5–I7 Quest checks | — | blocked | human: Quest 3 |
 | 10-template-moderation 7 | — | blocked | human: review a real hidden template on the public URL |
 | Roadmap 9.3–9.5 | — | blocked | human: video, Devpost, posts; drafts in `docs/submission.md` |
+| 15-render-quality 4.1 (4.1a done; 4.1b–d next) | Claude Code (world-builder) | in progress | branch `phase-R12-render-materials`; 4.1b needs a KTX2 encoder |
 
 ## 5. Active pitfalls
 

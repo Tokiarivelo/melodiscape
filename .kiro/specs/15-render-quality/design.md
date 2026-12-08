@@ -182,3 +182,11 @@ Enter VR (IWER, Quest 3 profile) and exit through `session.end()`, five times, o
   anyway; `dropResizeWhilePresenting` (`world-host.ts`) now drops it silently, and `fit()` refits on the way back.
   Checked: two enter/exit rounds in `low` and `high`, no warning.
 - Not done here: Quest Browser fps (no headset on this machine; requirement 9 asks for it before any Quest release).
+
+## Texture filtering per tier (task 4.1a, 2026-12-08)
+
+`xr/textures/texture-quality.ts` holds the page's shared textures (`textureQuality.track(texture)`): the polished detail
+maps (`loadDetailMaps`) and the ground tiles (`environment-view.ts`, before at a fixed 8). Anisotropy is 4 on `high`
+and 1 on `low` (`ANISOTROPY`); three clamps it to the GPU maximum at upload. A tier change sets the new value on every
+tracked texture and uploads the loaded ones again once (filtering is fixed at upload). XR keeps the tier it has: the
+light path comes from the tier, not from the session. KTX2 (4.1b) waits for an encoder on this machine.
