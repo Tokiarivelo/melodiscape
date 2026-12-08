@@ -43,6 +43,10 @@ Checked with headless Chromium on the GPU (`MW_ANGLE=vulkan`, walk view, script 
 
 ## Known gaps
 
-- Seen in the walk view at night only (headless GPU). Day, sunset and rain not looked at yet. Not seen on a Quest 3.
+- Seen in the walk view at night (first pass) and, on 2026-12-08 (R18, GTX 960M, `MW_ANGLE=vulkan`), at day, sunset and
+  in rain: `MW_SKY='{"time":"day","mode":"rain"}' MW_FOCUS='structures:building' node apps/web/scripts/walk-shots.mjs …`
+  (43 poses each, API running). Day: blue sky in the glass, a few warm lit offices, clean mullions up close, no grain.
+  Sunset: warm facades and brick read well. Rain: grey overcast glass, streaks visible. No change to
+  `authoredBuildingMaterial` needed. Not seen on a Quest 3.
 - The random scene colours of the demo can tint the towers magenta or green; masonry detection then sees red-tinted walls as brick.
 - Roads and light trails are unchanged (the car traffic already draws head and tail lights).
