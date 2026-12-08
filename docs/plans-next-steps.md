@@ -27,13 +27,20 @@ views were the fog: `viewDistanceScale` in `scale.ts`).
 |---|---|---|
 | 8.9 | Quest check (human) | Plans, loop, walk ground, loop tunnels, fog in Explore/City, perf. |
 
+Spiral and organic in the Walk view (2026-12-08, Living City template, 0:40, GTX 960M, `walk-shots.mjs`, 4 poses each):
+spiral road with cars, lamps, buildings and billboards along it; organic lanes lined with lamps, few buildings at 0:40
+(the demo song lands few notes on the large plan). No defect found. A pose set at the centre of organic stands under the
+central structure: walk poses placed by script skip the walk collision; a real walk starts south of it.
+
 ## How to look at a plan in a browser (headless, no GPU)
 
 - A Next dev server is usually already running on port 3001 (`ss -ltnp | grep 3001`); else `pnpm -C apps/web exec next dev -p 3125`.
 - Playwright Chromium: `~/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome`, args `--use-angle=swiftshader
   --enable-unsafe-swiftshader --ignore-gpu-blocklist`; `playwright-core` is in `apps/web/node_modules`
   (see `apps/web/scripts/play-layout.mjs` for the launch code).
-- URL: `/play/demo?plan=<citadel|wheel|organic|spiral|bastion|island|hamlet|districts>`. Click `Skip` (tour), then
+- URL: `/play/demo?template=00000000-0000-7000-8000-000000000004&plan=<citadel|wheel|organic|spiral|bastion|island|hamlet|districts>`
+  (a town template is needed: the default Neon Nocturne keeps its plate and ignores `?plan=`; the API must run, else the
+  page falls back to Neon Nocturne). Quick shots: `walk-shots.mjs` with walk poses. Click `Skip` (tour), then
   `Play`. **Walk is already on at load; the Walk button toggles it off, do not click it.**
 - Dev hooks (development only): `globalThis.__mwWorld` (IWSDK world, `.scene`) and `globalThis.__mwNav` (navigation
   controller: `landAt(x, z)` in world metres, the anchor centre is (0, -35), `walkPose`, `mode`).
