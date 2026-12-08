@@ -494,3 +494,11 @@ repository:
   orbit view; the orbit near plane now scales with the camera distance (`orbitNear`, fast-check property test).
 - Skills used: `start`, `handoff`. A scratch Playwright probe hid ground meshes one at a time to find the fighting pair.
 - `validate-architecture.sh`: the same 3 pre-existing violations on `main`, none added.
+
+## 2026-12-08 — 15-render-quality task 4.4 (Claude Code, R14)
+
+- New task 4.4 added and done: city buildings (unlit shader) now cast sun shadows on the ground in worlds whose ground
+  catches shadows; `walk-shots.mjs` fixed (system language, wrong Play button) and given `MW_HIDE` A/B shots.
+- Skills used: `start`, `handoff`. A first A/B method (hiding the catchers) gave false negatives because `SunShadow`
+  re-shows them; recorded in design.md and `docs/pitfalls.md`.
+- `validate-architecture.sh`: the same 3 pre-existing violations on `main`, none added.

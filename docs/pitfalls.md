@@ -51,6 +51,9 @@ Read the group of the area you touch. The few that bite every session stay in th
   depth resolution, which the orbit near plane gives (`orbitNear` in the navigation system). Do not set `camera.near`
   elsewhere for orbit views, and keep the fixed near plane in walk, ride and XR.
 
+- `SunShadow` lets only lit opaque materials cast: an unlit mesh that should cast (city buildings) needs
+  `markShadowCaster`. A/B shots of shadow catchers must hide the casters, not the catchers (`markCasters` re-shows them).
+
 ## Tooling, infra and process
 
 - pnpm is v12 here: offline installs need `--offline --trust-lockfile`; `pnpm run` may auto-install first (verify-deps).
