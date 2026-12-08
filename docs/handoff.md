@@ -22,9 +22,7 @@ Read docs/handoff.md and continue with the next actions.
   triangles, geometries, textures, JS heap of the default world and Living City at `?quality=low`, Overview + Walk,
   plus the 15 heaviest meshes. Table in `.kiro/specs/16-pico-port/design.md` § Budget baseline; shots in `docs/screenshots/budget/`.
 - Default world is within budget (31 calls, 77 k triangles). Living City: 109 calls, **8.54 M** triangles.
-- The **horizon** (`horizon-view.ts`: far hills, forest, mountains) is 69 % of Living City's triangles (5.86 M);
-  car GLBs 11 % (~33 k triangles each), buildings 6 %. So task 2.3 (horizon impostors) is needed, not optional.
-- Instanced meshes are not frustum-culled: Walk draws the same triangle total as the Overview.
+- The **horizon** (`horizon-view.ts`: far hills, forest, mountains) is 69 % of Living City's triangles (5.86 M); car GLBs 11 % (~33 k triangles each), buildings 6 %. So task 2.3 (horizon impostors) is needed, not optional.
 
 ## 3. Next actions
 
