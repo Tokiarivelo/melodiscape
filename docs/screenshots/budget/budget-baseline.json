@@ -6,12 +6,12 @@
     {
       "world": "default",
       "view": "overview",
-      "drawCalls": 31,
-      "triangles": 76782,
+      "drawCalls": 25,
+      "triangles": 72802,
       "geometries": 24,
       "textures": 4,
-      "programs": 28,
-      "heapMB": 137.6,
+      "programs": 23,
+      "heapMB": 138.1,
       "fps": 60,
       "pixelRatio": 1,
       "gpu": "ANGLE (NVIDIA, Vulkan 1.4.312 (NVIDIA NVIDIA GeForce GTX 960M (0x0000139B)), NVIDIA)",
@@ -21,61 +21,69 @@
           "name": "terrain",
           "triangles": 18444,
           "meshes": 2,
-          "instances": 2
+          "instances": 2,
+          "twoPass": 0
         },
         {
           "name": "staff",
           "triangles": 16220,
           "meshes": 10,
-          "instances": 185
+          "instances": 185,
+          "twoPass": 0
         },
         {
           "name": "structures:terrain_ridge",
           "triangles": 16200,
           "meshes": 1,
-          "instances": 81
+          "instances": 81,
+          "twoPass": 0
         },
         {
           "name": "environment",
           "triangles": 6896,
           "meshes": 4,
-          "instances": 4
+          "instances": 4,
+          "twoPass": 0
         },
         {
           "name": "fx",
           "triangles": 5760,
           "meshes": 2,
-          "instances": 15
+          "instances": 15,
+          "twoPass": 0
         },
         {
           "name": "structures:building",
           "triangles": 4488,
           "meshes": 1,
-          "instances": 187
+          "instances": 187,
+          "twoPass": 0
         },
         {
           "name": "structures:spike",
           "triangles": 3068,
           "meshes": 1,
-          "instances": 59
+          "instances": 59,
+          "twoPass": 0
         },
         {
           "name": "weather",
           "triangles": 1726,
           "meshes": 3,
-          "instances": 19
+          "instances": 19,
+          "twoPass": 0
         }
       ]
     },
     {
       "world": "default",
       "view": "walk",
-      "drawCalls": 31,
-      "triangles": 76782,
+      "drawCalls": 25,
+      "triangles": 72802,
       "geometries": 24,
       "textures": 4,
-      "programs": 28,
-      "heapMB": 132.6,
+      "programs": 23,
+      "heapMB": 129.2,
       "fps": 60,
       "pixelRatio": 1,
       "gpu": "ANGLE (NVIDIA, Vulkan 1.4.312 (NVIDIA NVIDIA GeForce GTX 960M (0x0000139B)), NVIDIA)",
@@ -84,119 +92,134 @@
     {
       "world": "living-city",
       "view": "overview",
-      "drawCalls": 109,
-      "triangles": 8542424,
+      "drawCalls": 96,
+      "triangles": 472799,
       "geometries": 102,
       "textures": 28,
-      "programs": 59,
-      "heapMB": 268.9,
-      "fps": 22.3,
+      "programs": 53,
+      "heapMB": 259.1,
+      "fps": 60,
       "pixelRatio": 1,
       "gpu": "ANGLE (NVIDIA, Vulkan 1.4.312 (NVIDIA NVIDIA GeForce GTX 960M (0x0000139B)), NVIDIA)",
       "errors": [],
       "top": [
         {
-          "name": "horizon",
-          "triangles": 5859802,
-          "meshes": 3,
-          "instances": 1599
-        },
-        {
           "name": "structures:building",
-          "triangles": 545174,
+          "triangles": 88800,
           "meshes": 21,
-          "instances": 296
+          "instances": 296,
+          "twoPass": 0
         },
         {
-          "name": "structures:car:car_suv",
-          "triangles": 241822,
+          "name": "city:ground",
+          "triangles": 51246,
           "meshes": 1,
-          "instances": 7
-        },
-        {
-          "name": "structures:car:car_sedan",
-          "triangles": 241059,
-          "meshes": 1,
-          "instances": 7
-        },
-        {
-          "name": "structures:car",
-          "triangles": 228620,
-          "meshes": 1,
-          "instances": 7
-        },
-        {
-          "name": "structures:car:car_city",
-          "triangles": 227549,
-          "meshes": 1,
-          "instances": 7
+          "instances": 1,
+          "twoPass": 0
         },
         {
           "name": "street-lamps",
-          "triangles": 114392,
+          "triangles": 47400,
           "meshes": 3,
-          "instances": 948
-        },
-        {
-          "name": "structures:tree:tree_oak",
-          "triangles": 106520,
-          "meshes": 1,
-          "instances": 10
-        },
-        {
-          "name": "transit:fixed",
-          "triangles": 103748,
-          "meshes": 1,
-          "instances": 1
-        },
-        {
-          "name": "structures:tree:tree_birch",
-          "triangles": 99990,
-          "meshes": 1,
-          "instances": 11
+          "instances": 948,
+          "twoPass": 0
         },
         {
           "name": "city",
-          "triangles": 99856,
+          "triangles": 46768,
           "meshes": 4,
-          "instances": 1264
+          "instances": 1264,
+          "twoPass": 0
+        },
+        {
+          "name": "horizon",
+          "triangles": 44064,
+          "meshes": 3,
+          "instances": 162,
+          "twoPass": 0
         },
         {
           "name": "city:territory",
-          "triangles": 87841,
+          "triangles": 37601,
           "meshes": 10,
-          "instances": 10
+          "instances": 10,
+          "twoPass": 0
         },
         {
-          "name": "structures:tree",
-          "triangles": 73238,
+          "name": "transit:fixed",
+          "triangles": 29668,
           "meshes": 1,
-          "instances": 11
+          "instances": 1,
+          "twoPass": 0
         },
         {
-          "name": "structures:tree:tree_linden",
-          "triangles": 68012,
+          "name": "city:bridges",
+          "triangles": 23976,
           "meshes": 1,
-          "instances": 7
+          "instances": 1,
+          "twoPass": 0
         },
         {
-          "name": "structures:conifer",
-          "triangles": 56576,
+          "name": "structures:bush",
+          "triangles": 13500,
           "meshes": 1,
-          "instances": 16
+          "instances": 45,
+          "twoPass": 0
+        },
+        {
+          "name": "city:water",
+          "triangles": 9192,
+          "meshes": 1,
+          "instances": 1,
+          "twoPass": 0
+        },
+        {
+          "name": "staff",
+          "triangles": 8224,
+          "meshes": 8,
+          "instances": 237,
+          "twoPass": 0
+        },
+        {
+          "name": "structures:scaffold",
+          "triangles": 7920,
+          "meshes": 1,
+          "instances": 22,
+          "twoPass": 0
+        },
+        {
+          "name": "transit:heads",
+          "triangles": 7200,
+          "meshes": 1,
+          "instances": 24,
+          "twoPass": 0
+        },
+        {
+          "name": "environment",
+          "triangles": 6896,
+          "meshes": 4,
+          "instances": 4,
+          "twoPass": 0
+        },
+        {
+          "name": "(unnamed)",
+          "triangles": 6400,
+          "meshes": 2,
+          "instances": 2,
+          "twoPass": 0
         }
       ]
     },
     {
       "world": "living-city",
       "view": "walk",
-      "drawCalls": 103,
-      "triangles": 8542412,
+      "drawCalls": 90,
+      "triangles": 472787,
       "geometries": 102,
       "textures": 28,
-      "programs": 59,
-      "heapMB": 236.4,
-      "fps": 26,
+      "programs": 53,
+      "heapMB": 201.6,
+      "fps": 60,
       "pixelRatio": 1,
       "gpu": "ANGLE (NVIDIA, Vulkan 1.4.312 (NVIDIA NVIDIA GeForce GTX 960M (0x0000139B)), NVIDIA)",
       "errors": []

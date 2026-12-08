@@ -35,7 +35,7 @@ Order = priority. Each task: one commit, tests of the touched area, docs in the 
   and screenshots (`walk-shots.mjs`, `render-diagnosis.mjs`) must show the look kept up close.
   - _Done when_: Living City at `low` is under 500 k triangles and 100 draw calls in the Overview, tests pass.
   - _Requirements: 5, 7_
-- [ ] 2.3 **Horizon impostors (only if 2.2 is not enough).** Far horizon content (`horizon-view.ts`) as cards or one
+- [x] 2.3 **Horizon impostors (only if 2.2 is not enough).** Far horizon content (`horizon-view.ts`) as cards or one
   merged mesh at `low`. Same done-when as 2.2 for the default world too.
   - _Requirements: 5_
 - [ ] 2.4 **CI for the PICO app.** `.github/workflows/pico.yml`: on PRs and pushes touching `apps/pico/**`, set up

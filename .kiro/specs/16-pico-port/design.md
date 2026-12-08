@@ -69,6 +69,46 @@ the same total):
 | trees and conifers (5 models) | 404 k | 55 | 5 % |
 | rest (transit, city ground, territory, notes…) | ~680 k | — | 8 % |
 
-Consequences for 2.2 and 2.3: the horizon alone is 12× the triangle target, so **2.3 is needed whatever 2.2 does**
-(impostor cards or one low-poly merged ring at `low`). Then the car GLBs (a low LOD at `low`), then building and tree
-caps. Draw calls are only 9 over the target: merging same-material decor (lamps, territory) closes it.
+Consequences for 2.2 and 2.3: the horizon alone is 12× the triangle target, so **2.3 is needed whatever 2.2 does**.
+
+## Headset tier cuts (tasks 2.2 and 2.3, 2026-12-08)
+
+Everything below applies only at `?quality=low` (or a stored `low` choice, or the fps probe's downgrade) and only when a
+world is built: a tier change mid-song shows at the next world build. `high` is unchanged. Placement is unchanged too:
+every rng draw still happens (same seed, same world), only what is drawn gets lighter.
+
+| Cut | Where | Effect on Living City |
+|---|---|---|
+| Model LOD: every authored model a world view loads (`loadModelFile(file, base, detail)`) is simplified to at most `LOD_MAX_TRIANGLES.low` = 300 triangles | `xr/shapes/lod.ts`, `xr/shapes/qem.ts`; views pass `modelDetailOf(qualityStore.quality)` | buildings 545 k → 89 k, cars 939 k → ≤ 8 k (28 × 300), trees and bushes 440 k → < 30 k |
+| Horizon: procedural shapes instead of authored models, `HORIZON_LOW_SHARE` = 10 % of the placements (2.3) | `views/horizon-view.ts` | 5.86 M → 44 k |
+| Mountains: `MOUNTAIN_GRID.low` = 8 cells instead of 18 (same height field, pines, passes, signs) | `shapes/territory-geometry.ts` | 88 k → 38 k |
+| Street lanterns (5 sides, no corner frames), traffic signals (5 sides, 5-sided lenses, no visors) | `views/street-lamps.ts`, `views/city-view.ts` | 214 k → 94 k |
+| No rail sleepers on the viaducts | `views/transit-view.ts` | 104 k → 30 k |
+| Transparent double-sided materials (staff, staff ring, environment, ride marker) drawn in one pass | `xr/low-tier.ts`, `systems/world-systems.ts`, `world-host.ts` | 109 → 96 draw calls |
+
+**Simplifier.** Quadric error edge collapse (Garland–Heckbert), half-edge variant: positions are welded first (the
+authored models are flat-shaded), a position collapses onto a neighbour so no vertex is invented and colours, uv and
+normals survive; open borders get a perpendicular plane, flipping collapses are refused. Models over 8 k triangles are
+first thinned by vertex clustering on a fine grid (`QEM_INPUT_MAX`); clustering alone is the last resort. The six extreme
+vertices stay in the buffer (drawn by no triangle) so the bounding box, which every model fitter scales by, stays the
+authored one. Rejected on the way, from Walk shots: coarse clustering alone (holes in walls), a per-axis grid (walls
+smeared into fans), and the box not kept (a lost spire scaled the whole building up into the street). meshoptimizer would
+have done the collapse, but adding a dependency was not allowed in this session: the in-house version is 200 lines,
+deterministic and tested (`lod.test.ts`).
+
+**Results** (`make pico-budget`, GTX 960M, 1280×720 DPR 1, `?quality=low`):
+
+| World | View | Draw calls | Triangles | Heap MB | Before (2.1) |
+|---|---|---|---|---|---|
+| default | overview / walk | 25 ✓ | 73 k ✓ | 138 | 31 / 77 k |
+| living-city | overview | 96 ✓ | 473 k ✓ | 259 | 109 / 8.54 M |
+| living-city | walk | 90 ✓ | 473 k ✓ | 202 | 103 / 8.54 M |
+
+Look: the Walk shot at the start pose matches the 2.1 baseline (`docs/screenshots/budget/budget-living-city-walk.png`
+against its 2.1 version in git); the Overview keeps the mountain ring and its pines, the far forest is sparser.
+
+**IWER** (`MW_ANGLE=vulkan MW_QUALITY=low node apps/web/scripts/xr-check.mjs`; `MW_QUALITY` added for this): the default
+world passes session, locomotion, placement, multiview, panel, hands and the VR budget (70 calls). Living City in VR at
+`low`: 124 calls, 530 k triangles (at `high`: 150 calls, 12.7 M): the VR panel, controllers and the immersive-scale world
+add ~28 calls; closing that gap is P3 work on the device (task 3.1). The memory check (+1 geometry after 3 seeks) fails at
+`high` and `low` alike: it predates this phase.
