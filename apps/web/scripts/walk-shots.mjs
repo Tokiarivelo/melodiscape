@@ -11,7 +11,8 @@
  * Poses are walk poses in world metres (the anchor centre is (0, -35)); yaw 0 looks toward -z, pitch is radians above
  * the horizon. `MW_ANGLE=vulkan` (or `gl`) uses the real GPU: about 30 s per run instead of minutes with swiftshader, and
  * the image matches what the user sees. Env: `W`, `H` (viewport, default 960x540), `SETTLE` (ms after each pose),
- * `MW_HIDE` (mesh name regex: one more shot per pose with those meshes hidden, e.g. `shadow-catcher`).
+ * `MW_HIDE` (mesh name regex: one more shot per pose with those meshes hidden, e.g. `shadow-catcher`),
+ * `MW_NO_KTX2=1` (JPG textures only, for a KTX2 A/B).
  * The song lasts ~57 s and the world resets after it: keep `playSeconds` + poses under ~50 s.
  */
 import { homedir } from "node:os";
@@ -37,6 +38,8 @@ const page = await browser.newPage({ locale: "en-US", viewport: { width: Number(
 page.on("console", (m) => {
   if (/error|shader|WebGL/i.test(m.text())) console.log("console:", m.text().slice(0, 600));
 });
+// MW_NO_KTX2=1: block the KTX2 textures, so the JPG fallback is shot (A/B of 15-render-quality task 4.1b).
+if (process.env.MW_NO_KTX2) await page.route("**/*.ktx2", (route) => route.fulfill({ status: 404, body: "" }));
 await page.goto(url, { waitUntil: "load" });
 await page.waitForTimeout(12000);
 // Buttons by visible text or accessible name (icon buttons of the player bar), in English or French; a DOM click works
