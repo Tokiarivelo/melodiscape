@@ -1,6 +1,6 @@
 # Handoff
 
-> **Date:** 2026-12-08 · **Last updated by:** Claude Code (PICO shell, P1)
+> **Date:** 2026-12-08 · **Last updated by:** Claude Code (PICO P2, task 2.1)
 > **Format:** 6 fixed sections, **150 lines max**, rewritten at each handoff (see `.kiro/steering/handoff.md`).
 > Previous sessions: `docs/handoff-archive/<YYYY-MM>.md` (not read by default).
 
@@ -11,24 +11,24 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 1. Repository state
 
-- Branch `phase-P1-pico-shell` (from `main` at `5cdf2f6`, tag `v1.2.0`), PR to `main` merged at the end of this session. Clean tree.
-- Tests: `make pico-test` 5 pass, `make pico-apk` builds; web: 969 + 128 vitest, `tsc`, `eslint` 0 errors, arch ✓.
+- Branch `phase-P2-pico-linux` (from `main` at `622bad0`), last commit = task 2.1 + this handoff; not pushed yet (push and PR at 2.7). Clean tree.
+- Tests: `make pico-budget` reruns the baseline; arch ✓; `make pico-test` 5 pass, `make pico-apk` builds; web: 969 + 128 vitest, `tsc`, `eslint` 0 errors, arch ✓.
 - Dev: web `next dev -p 3001`, API `DATABASE_URL='sqlite+aiosqlite:///.data/dev.db' make dev-api` (port 8000). `MW_ANGLE=vulkan` for the GPU.
 - Push: `git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin <branch>`. Older notes: `docs/handoff-archive/2026-12.md`.
 
-## 2. Last session (2026-12-08, Claude Code, tag v1.2.0 + PICO shell, P1)
+## 2. Last session (2026-12-08, Claude Code, PICO P2 task 2.1)
 
-- Tag `v1.2.0` on `main` (`5cdf2f6`): deploy workflow green, melodiscape.cloud, `/api/health`, `/basis/*.wasm` 200.
-- PICO toolchain on **Linux**: `pico-cli project create` (planar template 6.3, Spatial SDK 6.3.4 from PICO's public
-  Maven) and Gradle build work here; only emulator / install / screenshots still need the Windows SSD (gate G5 half done).
-- New `apps/pico/` (spec `16-pico-port` 1.1–1.2): one planar window hosting the web app in a WebView (`AndroidView`
-  exists in PICO's Compose build), `NavigationPolicy` (5 JVM tests), layered icon (pico-project-icon checks PASS),
-  `make pico-apk` (debug APK ~34 MB) / `make pico-test`. ADR 007, steering `pico-android.md`, `THIRD_PARTY.md`. Not
-  seen running yet (no PICO emulator or headset on Linux: task 1.3).
+- New `apps/web/scripts/budget-baseline.mjs` + `make pico-budget BUDGET_URL=http://localhost:3001`: draw calls,
+  triangles, geometries, textures, JS heap of the default world and Living City at `?quality=low`, Overview + Walk,
+  plus the 15 heaviest meshes. Table in `.kiro/specs/16-pico-port/design.md` § Budget baseline; shots in `docs/screenshots/budget/`.
+- Default world is within budget (31 calls, 77 k triangles). Living City: 109 calls, **8.54 M** triangles.
+- The **horizon** (`horizon-view.ts`: far hills, forest, mountains) is 69 % of Living City's triangles (5.86 M);
+  car GLBs 11 % (~33 k triangles each), buildings 6 %. So task 2.3 (horizon impostors) is needed, not optional.
+- Instanced meshes are not frustum-culled: Walk draws the same triangle total as the Overview.
 
 ## 3. Next actions
 
-00000000. **Agent** — PICO Linux track, spec `16-pico-port` phase P2 (`.kiro/specs/16-pico-port/tasks.md`), branch `phase-P2-pico-linux` from `main`: tasks 2.1 → 2.7 in order (budget baseline, Living City triangles, CI APK, stock-Android WebView probe, embed mode). No Windows/Mac needed.
+00000000. **Agent** — spec `16-pico-port` P2 on branch `phase-P2-pico-linux`: task **2.2** (Living City cuts: car low LOD at `low`, building/tree caps via `townInstanceCap`, merge lamps/territory) then **2.3** (horizon impostors, `horizon-view.ts`, needed: 5.86 M triangles), then 2.4 → 2.7. Read tasks.md § Phase P2 and design.md § Budget baseline; skills `world-base`, `xr-verify`; rerun `make pico-budget` for before/after.
 0000000a. **Human** — PICO task 1.3 when a Windows SSD / Mac / headset is available (emulator spike G6); gates G1–G3 (open questions 27–28, developer account).
 0000000. **Agent/Human** — editor workspace (PR phase-M02): check by eye in a real browser: dropping an object on the 3D world, zone outline on the 3D ground, /editor at 390 px, the 2D plan at 1280 px, three themes (`design-system` checklist). Enable `BLENDER_ALLOW_SCRIPTS` only after answering `docs/open-questions.md` row 25.
 000000. **Human** — phase RQ of `docs/improvements/v01-ride-view-next.md` (ride in VR) needs a Quest 3; listen to the R10 sound.
@@ -109,7 +109,8 @@ Read docs/handoff.md and continue with the next actions.
 | 15-render-quality 4.1 (a–d), 4.3, 4.4 | Claude Code (world-builder) | done | branches `phase-R12-render-materials`, `phase-R13-ground-zfight`, `phase-R14-walk-shadows`, `phase-R16-ktx2` |
 | 15-render-quality 4.2 | — | blocked | mid phone + Quest 3 (human) |
 | 16-pico-port 1.1–1.2 | Claude Code (world-builder) | done | branch `phase-P1-pico-shell` |
-| 16-pico-port 2.1–2.7 | Claude Code (world-builder) | in progress | branch `phase-P2-pico-linux` |
+| 16-pico-port 2.1 | Claude Code (world-builder) | done | branch `phase-P2-pico-linux` |
+| 16-pico-port 2.2–2.7 | — | todo | same branch; 2.3 required (horizon = 69 % of triangles) |
 
 ## 5. Active pitfalls
 
@@ -147,5 +148,5 @@ The daily ones. The rest (API, web/XR, tooling): `docs/pitfalls.md`, read the gr
 | 14-base-plans | phases 1–7 done; phase 8: 8.1, 8.2, 8.5, 8.6, 8.8 done | 8.3, 8.4, 8.7 (open questions 18–20), 8.9 (Quest, human) | `docs/plans-next-steps.md` |
 | ui-redesign (`docs/ui-redesign.md`, no spec yet) | U0–U11 done | — (open questions 21, 23, 24) |  `docs/ui-redesign.md` § 5–6 |
 | 15-render-quality | phases 0–3 done; 4.1, 4.3, 4.4 done | 4.2 (human) | design.md § KTX2 surface textures |
-| 16-pico-port | P1: 1.1, 1.2 done | P2 2.1 (Linux track); 1.3 human machine | tasks.md § Phase P2, design.md § Shell |
+| 16-pico-port | P1 1.1, 1.2; P2 2.1 done | 2.2, 2.3 (Linux track); 1.3 human machine | tasks.md § Phase P2, design.md § Budget baseline |
 | 11-editable-notes | 1–8, 10 done | 9 (Quest, human); VR panel line list | design.md § As built |

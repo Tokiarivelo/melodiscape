@@ -549,3 +549,8 @@ repository:
 - Tag `v1.2.0` deployed. Spec `16-pico-port` created; `apps/pico/` (Kotlin, PICO Spatial SDK 6.3.4) hosts the web app
   in a spatial WebView window and builds on Linux. Skills used: `start`, `handoff`, PICO `pico-cli` and
   `pico-project-icon` (layered launcher icon with its quality checker).
+
+## 2026-12-08 — PICO headset budget baseline (Claude Code, P2 task 2.1)
+
+- `16-pico-port` 2.1: `make pico-budget` measures both worlds at `?quality=low`; Living City is 8.54 M triangles, 69 %
+  of it the horizon, which makes task 2.3 mandatory. Skills used: `start`, `handoff`.
