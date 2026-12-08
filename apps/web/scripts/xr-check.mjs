@@ -11,7 +11,8 @@
  */
 import { readFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 
 const args = process.argv.slice(2);
@@ -22,7 +23,15 @@ const executablePath =
 
 // `MW_ANGLE=vulkan` renders on the GPU (frame time close to real); SwiftShader (default) works everywhere.
 const angle = process.env.MW_ANGLE ?? 'swiftshader';
-const VR_DIORAMA_DISTANCE_M = 1.3; // xr/constants.ts
+// Read from xr/constants.ts so the expected poses follow the app (a hard-coded copy went stale after I35/I36).
+const constantsTs = await readFile(join(dirname(fileURLToPath(import.meta.url)), '../src/xr/constants.ts'), 'utf8');
+const constant = (name) => {
+  const m = constantsTs.match(new RegExp(`export const ${name} = ([0-9.]+);`));
+  if (!m) throw new Error(`xr/constants.ts: ${name} not found or not a literal`);
+  return Number(m[1]);
+};
+const VR_DIORAMA_DISTANCE_M = constant('VR_DIORAMA_DISTANCE_M');
+const IMMERSIVE_START_Z_M = constant('IMMERSIVE_START_Z_M');
 const VR_TABLE_HEIGHT_M = 0.85;
 const HEAD = { x: 0.6, y: 1.6, z: 0.4, yaw: 0.5 }; // emulated head before entering VR
 
@@ -81,7 +90,7 @@ const anchorPose = () =>
 
 const playLabel = () =>
   page.locator('button[aria-label="Play"], button[aria-label="Pause"]').getAttribute('aria-label');
-const songTime = async () => Number(await page.locator('input[type=range]').inputValue());
+const songTime = async () => Number(await page.getByRole('slider', { name: 'Song position' }).inputValue());
 
 /** Presses then releases an emulated controller button (IWER ids: a-button, x-button, squeeze, …). */
 async function press(hand, id, hold = 4) {
@@ -132,11 +141,11 @@ try {
   check('session: immersive-vr started, 2D button reads Exit VR', true);
   await frames(20);
 
-  // I7: a session starts in the immersive scale (80 m plate, plate top = floor, viewer inside its near edge).
+  // I7: a session starts in the immersive scale (plate top = floor, viewer inside its near edge).
   const immersive = await anchorPose();
   check(
     'immersive: the plate top is the floor and the viewer stands inside its near edge',
-    near(immersive.x, 0) && near(immersive.y, 0) && near(immersive.z, -30) && near(immersive.yaw, 0),
+    near(immersive.x, 0) && near(immersive.y, 0) && near(immersive.z, -IMMERSIVE_START_Z_M) && near(immersive.yaw, 0),
     JSON.stringify(immersive),
   );
   const scaleNow = await page.evaluate(() => globalThis.__mwWorld.scene.getObjectByName('music-world').scale.x);
