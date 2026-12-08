@@ -12,7 +12,7 @@
  * the horizon. `MW_ANGLE=vulkan` (or `gl`) uses the real GPU: about 30 s per run instead of minutes with swiftshader, and
  * the image matches what the user sees. Env: `W`, `H` (viewport, default 960x540), `SETTLE` (ms after each pose),
  * `MW_HIDE` (mesh name regex: one more shot per pose with those meshes hidden, e.g. `shadow-catcher`),
- * `MW_NO_KTX2=1` (JPG textures only, for a KTX2 A/B).
+ * `MW_NO_KTX2=1` (JPG textures only, for a KTX2 A/B), `MW_SKY` (time of day and weather, JSON, see below).
  * The song lasts ~57 s and the world resets after it: keep `playSeconds` + poses under ~50 s.
  */
 import { homedir } from "node:os";
@@ -53,6 +53,12 @@ const click = (names) =>
     b?.click();
   }, names);
 await click(["Skip", "Passer"]);
+// MW_SKY='{"time":"day","mode":"rain"}': time of day (auto, day, sunset, night) and weather (auto, clear, cloudy, rain,
+// storm) through the dev hook `__mwWeather` (the View menu's choices).
+if (process.env.MW_SKY) {
+  await page.waitForFunction(() => globalThis.__mwWeather, null, { timeout: 60000 });
+  await page.evaluate((sky) => globalThis.__mwWeather.patch(sky), JSON.parse(process.env.MW_SKY));
+}
 await page.waitForTimeout(1000);
 await click(["Play", "Lecture"]);
 await page.waitForTimeout(playSeconds * 1000);

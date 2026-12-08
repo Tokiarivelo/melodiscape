@@ -541,8 +541,8 @@ const defaultDeps: WorldHostDeps = {
 };
 
 /** Development-only globals read by the IWER check script (`scripts/xr-check.mjs`). */
-function devHooks(): { __mwWorld?: unknown; __mwXRDevice?: unknown; __mwNav?: unknown } {
-  return globalThis as { __mwWorld?: unknown; __mwXRDevice?: unknown; __mwNav?: unknown };
+function devHooks(): { __mwWorld?: unknown; __mwXRDevice?: unknown; __mwNav?: unknown; __mwWeather?: unknown } {
+  return globalThis as { __mwWorld?: unknown; __mwXRDevice?: unknown; __mwNav?: unknown; __mwWeather?: unknown };
 }
 
 /** `VisibilityState.NonImmersive` of IWSDK (kept as a literal so this module does not load IWSDK eagerly). */
@@ -644,7 +644,10 @@ async function buildWorld(
   world.camera.lookAt(target.x, target.y, target.z);
   let disposed = false;
   const nav = scene.navigation;
-  if (process.env.NODE_ENV === "development") devHooks().__mwNav = nav;
+  if (process.env.NODE_ENV === "development") {
+    devHooks().__mwNav = nav;
+    devHooks().__mwWeather = weatherStore; // time of day and weather for scripts/walk-shots.mjs (`MW_SKY`)
+  }
   dropResizeWhilePresenting(world.renderer);
   // The canvas follows its container (I2 requirement 1); in XR the headset owns the drawing buffer size.
   const fit = (): void => {
