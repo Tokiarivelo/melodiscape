@@ -109,6 +109,7 @@ Read docs/handoff.md and continue with the next actions.
 | 15-render-quality 4.1 (a–d), 4.3, 4.4 | Claude Code (world-builder) | done | branches `phase-R12-render-materials`, `phase-R13-ground-zfight`, `phase-R14-walk-shadows`, `phase-R16-ktx2` |
 | 15-render-quality 4.2 | — | blocked | mid phone + Quest 3 (human) |
 | 16-pico-port 1.1–1.2 | Claude Code (world-builder) | done | branch `phase-P1-pico-shell` |
+| 16-pico-port 2.1–2.7 | Claude Code (world-builder) | in progress | branch `phase-P2-pico-linux` |
 
 ## 5. Active pitfalls
 

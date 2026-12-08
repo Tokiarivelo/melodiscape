@@ -1,5 +1,5 @@
 # Melodiscape — root commands. See .kiro/steering/infrastructure.md and testing.md. `make help` lists the targets.
-.PHONY: cars ads town-props ocean-models help install garage-init garage-up pico-apk pico-test \
+.PHONY: cars ads town-props ocean-models help install garage-init garage-up pico-apk pico-test pico-budget \
 	dev dev-all dev-db-password dev-web-stack kill-web kill-all dev-local dev-redis dev-infra dev-api dev-worker dev-web up down restart ps logs shell \
 	build build-api build-web rebuild \
 	test test-api test-web check check-api check-web bundle-check arch lint format schemas schemas-check \
@@ -187,6 +187,9 @@ pico-test: ## PICO app (apps/pico): JVM unit tests (needs JDK 17 and the Android
 
 pico-apk: ## PICO app debug APK -> apps/pico/app/build/outputs/apk/debug/ (WEB_URL=http://10.0.2.2:3001 for a host dev server)
 	cd apps/pico && ./gradlew --console=plain -q assembleDebug $(if $(WEB_URL),-Pmelodiscape.webUrl=$(WEB_URL))
+
+pico-budget: ## Headset budget baseline (16-pico-port 2.1): draw calls, triangles, heap of the default world and Living City at ?quality=low (needs dev web + API; BUDGET_URL=http://localhost:3001)
+	node $(WEB)/scripts/budget-baseline.mjs $(or $(BUDGET_URL),http://localhost:$(or $(WEB_PORT),3000))
 
 arch: ## Architecture rules (layers, no timers in the engine, no secrets in the web app)
 	bash scripts/agents/validate-architecture.sh

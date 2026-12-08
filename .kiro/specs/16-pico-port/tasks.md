@@ -23,7 +23,7 @@ Why now: the PICO emulator needs Windows or macOS (task 1.3), but the work below
 and it all runs on this Linux laptop (JDK 17, Android SDK, KVM present, ~16 GB free disk: check `df -h` before 2.5).
 Order = priority. Each task: one commit, tests of the touched area, docs in the same commit.
 
-- [ ] 2.1 **Headset budget baseline.** Extend `apps/web/scripts/render-diagnosis.mjs` (or a sibling script) to print, for
+- [x] 2.1 **Headset budget baseline.** Extend `apps/web/scripts/render-diagnosis.mjs` (or a sibling script) to print, for
   the default world and Living City at `?quality=low`, draw calls, triangles drawn, geometries, textures and JS heap
   after the world is built, in the Explore Overview and one Walk pose. Numbers in `design.md` § Budget baseline next to
   the targets (plan § 6, O1: < 100 draw calls, < 500 k triangles, ≥ 72 fps on device). No rendering change yet.
