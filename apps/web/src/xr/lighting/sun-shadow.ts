@@ -1,6 +1,6 @@
 /**
  * Soft sun shadows (15-render-quality requirement 6): only in the `high` tier and never in XR (the headset keeps the light
- * path, plan O4). Lit, opaque meshes of the diorama cast and receive; the unlit glow, staff and notes are untouched, and
+ * path, plan O4). Lit, opaque meshes of the diorama cast and receive, flagged unlit ones (city buildings) only cast; the unlit glow, staff and notes are untouched, and
  * `low` keeps the blob shadows of `structure-view.ts`. The shadow map is not redrawn every frame: it is refreshed at
  * most every `SHADOW_UPDATE_SEC` of render time, so structures that grow with the notes cost one shadow pass a few times
  * per second, not one per frame. Render cadence only: no world state depends on it (`worldStateAt` stays pure).
@@ -33,6 +33,18 @@ export function shadowBox(terrainSize: number): { half: number; distance: number
   const half = size * SHADOW_COVER;
   const distance = size; // the sun sits one terrain size away from the centre, along its direction
   return { half, distance, near: distance * 0.05, far: distance * 2.2 };
+}
+
+/**
+ * `userData` flag of an opaque unlit mesh that still casts (city buildings: their window shader is unlit, so they never
+ * pass `isShadowMaterial`, and without it a city shows no building shadow on its ground). Casts only: an unlit
+ * material cannot show a shadow on itself.
+ */
+export const SHADOW_CASTER_FLAG = 'mwCastsShadow';
+
+/** Flags `object` as a shadow caster for `SunShadow` (see `SHADOW_CASTER_FLAG`). */
+export function markShadowCaster(object: Object3D): void {
+  object.userData[SHADOW_CASTER_FLAG] = true;
 }
 
 /** True for an opaque lit material (it shades by the light, so a shadow on it is visible). */
@@ -143,9 +155,10 @@ export class SunShadow {
         mesh.visible = true; // receives only; hidden again when shadows go off
         return;
       }
-      const on = isShadowMaterial(mesh.material);
-      if (mesh.castShadow !== on) mesh.castShadow = on;
-      if (mesh.receiveShadow !== on) mesh.receiveShadow = on;
+      const lit = isShadowMaterial(mesh.material);
+      const cast = lit || mesh.userData[SHADOW_CASTER_FLAG] === true;
+      if (mesh.castShadow !== cast) mesh.castShadow = cast;
+      if (mesh.receiveShadow !== lit) mesh.receiveShadow = lit;
     });
   }
 }

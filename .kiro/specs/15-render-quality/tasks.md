@@ -50,5 +50,7 @@ Owner: `world-builder`. Each phase ends with before/after shots from `apps/web/s
   - [x] 4.1d Baked AO for authored models: already in the vertex colours (`Builder.finish`); no normal maps by the model contract (design § Materials decisions)
 - [x] 4.3 Lawn and river stripes in far orbit views (ground layers z-fighting): near plane scaled with the orbit distance (`orbitNear`, `ORBIT_NEAR_SHARE`); tests; before/after Explore shots (design § Depth precision in orbit views)
   - _Requirements: 9_
+- [x] 4.4 Building shadows on the ground in the Walk view: city buildings (unlit) flagged as casters (`markShadowCaster`, worlds whose ground catches shadows); `walk-shots.mjs` plays in English and takes `MW_HIDE` A/B shots; tests (design § Building shadows in the Walk view)
+  - _Requirements: 6_
 - [ ] 4.2 Measure both tiers on a mid phone and a Quest 3, restore the Quest budget before any Quest release (human)
   - _Requirements: 9_

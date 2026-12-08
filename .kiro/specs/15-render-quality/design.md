@@ -229,3 +229,18 @@ for orbit poses (Explore, cinematic), with the camera's real distance (`viewDist
 only when the value changes. Walk, ride and XR get the fixed near plane back (WebXR takes `depthNear` from this camera).
 At 450 m the near plane is 4.4 m and the resolution ~3 mm: no stripes in `low` or `high`, nothing clipped in the frame.
 No polygon offset or height change on the ground layers: the river and the shadow catchers keep their order.
+
+## Building shadows in the Walk view (task 4.4, 2026-12-08)
+
+The close Walk view check left open by 4.1c showed no building shadow on the ground. `markCasters` lets only lit opaque
+materials cast (`isShadowMaterial`), and the city buildings use the unlit window shader (`MeshBasicMaterial`): 21
+building meshes never entered the shadow map, only trees, cars and props did. Fix: an opaque unlit mesh can carry
+`userData.mwCastsShadow` (`markShadowCaster`); `SunShadow` lets it cast, never receive (an unlit surface shows no
+shadow). `structure-view.ts` flags the building meshes (base and variants) only when `groundCatchesShadows(template)`,
+so Neon Nocturne is unchanged. Cost: the instanced buildings in the shadow pass, refreshed at most 4 times a second, `high` only.
+Checked in Living City at 0:22 (GTX 960M, `high`): the street beside the towers lies in their shadow, the Explore
+overview shows short shadows at the building bases and no artefact.
+Ways of checking: `walk-shots.mjs` opened the page in the system language and its "Play" click hit "Play with the
+notes", so earlier Walk shots were taken at 0:00; it now opens in English, matches accessible names exactly, and
+`MW_HIDE=<regex>` takes the same frame again with those meshes hidden. Do not A/B the catchers with it:
+`markCasters` shows them again within 0.25 s; hide the casters instead (`MW_HIDE='^structures:building'`).

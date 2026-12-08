@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { BoxGeometry, DirectionalLight, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial } from 'three';
 import { describe, expect, it } from 'vitest';
-import { isShadowMaterial, SHADOW_UPDATE_SEC, shadowBox, shadowsWanted, SunShadow } from './sun-shadow';
+import { isShadowMaterial, markShadowCaster, SHADOW_UPDATE_SEC, shadowBox, shadowsWanted, SunShadow } from './sun-shadow';
 
 function setup() {
   const renderer = { shadowMap: { enabled: false, autoUpdate: true, needsUpdate: false, type: 0 } };
@@ -73,6 +73,15 @@ describe('SunShadow', () => {
     }
     expect(refreshes).toBeLessThanOrEqual(Math.ceil(1 / SHADOW_UPDATE_SEC));
     expect(refreshes).toBeGreaterThan(0);
+  });
+
+  it('lets a flagged unlit mesh (a city building) cast but never receive', () => {
+    const { root, glow, shadow } = setup();
+    const building = new Mesh(new BoxGeometry(), new MeshBasicMaterial());
+    markShadowCaster(building);
+    root.add(building);
+    shadow.frame(1 / 60, 'high', false);
+    expect([building.castShadow, building.receiveShadow, glow.castShadow]).toEqual([true, false, false]);
   });
 
   it('switches off when the tier drops or XR starts, and cleans up', () => {
