@@ -10,7 +10,8 @@
  *
  * Poses are walk poses in world metres (the anchor centre is (0, -35)); yaw 0 looks toward -z, pitch is radians above
  * the horizon. `MW_ANGLE=vulkan` (or `gl`) uses the real GPU: about 30 s per run instead of minutes with swiftshader, and
- * the image matches what the user sees. Env: `W`, `H` (viewport, default 960x540), `SETTLE` (ms after each pose).
+ * the image matches what the user sees. Env: `W`, `H` (viewport, default 960x540), `SETTLE` (ms after each pose),
+ * `MW_HIDE` (mesh name regex: one more shot per pose with those meshes hidden, e.g. `shadow-catcher`).
  * The song lasts ~57 s and the world resets after it: keep `playSeconds` + poses under ~50 s.
  */
 import { homedir } from "node:os";
@@ -30,18 +31,22 @@ const executablePath =
 
 const browser = await chromium.launch({
   executablePath,
-  args: [`--use-angle=${angle}`, "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--enable-gpu", "--no-sandbox"],
+  args: [`--use-angle=${angle}`, "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--enable-gpu", "--no-sandbox", "--autoplay-policy=no-user-gesture-required"],
 });
-const page = await browser.newPage({ viewport: { width: Number(process.env.W ?? 960), height: Number(process.env.H ?? 540) } });
+const page = await browser.newPage({ locale: "en-US", viewport: { width: Number(process.env.W ?? 960), height: Number(process.env.H ?? 540) } });
 page.on("console", (m) => {
   if (/error|shader|WebGL/i.test(m.text())) console.log("console:", m.text().slice(0, 600));
 });
 await page.goto(url, { waitUntil: "load" });
 await page.waitForTimeout(12000);
-// Buttons by visible text, in English or French (the tour and the player bar); a DOM click works under overlays.
+// Buttons by visible text or accessible name (icon buttons of the player bar), in English or French; a DOM click works
+// under overlays. The page opens in English (headless Chromium otherwise takes the system language).
 const click = (names) =>
   page.evaluate((names) => {
-    const b = [...document.querySelectorAll("button")].find((x) => names.some((n) => x.textContent.trim().includes(n)));
+    const label = (x) => `${x.textContent.trim()} ${x.getAttribute("aria-label") ?? ""}`;
+    const all = [...document.querySelectorAll("button")];
+    // An exact accessible name first: "Play" must not hit "Play with the notes".
+    const b = all.find((x) => names.includes(x.getAttribute("aria-label")?.trim() ?? "") || names.includes(x.textContent.trim())) ?? all.find((x) => names.some((n) => label(x).includes(n)));
     b?.click();
   }, names);
 await click(["Skip", "Passer"]);
@@ -129,8 +134,27 @@ for (const p of poses) {
     nav.walkDirty = true;
   }, p);
   await page.waitForTimeout(Number(process.env.SETTLE ?? 4000));
-  const file = `${prefix}-${i++}.png`;
+  const file = `${prefix}-${i}.png`;
   await page.screenshot({ path: file, timeout: 120000 });
   console.log("shot", file);
+  if (process.env.MW_HIDE) {
+    // MW_HIDE=<mesh name regex>: the same frame again with those meshes hidden (A/B, e.g. `shadow-catcher`).
+    // The song is paused, so only the hidden meshes differ between the two shots.
+    const hidden = await page.evaluate((re) => {
+      const found = [];
+      globalThis.__mwWorld.scene.traverse((o) => {
+        if (o.visible && new RegExp(re).test(o.name)) found.push(o);
+      });
+      for (const o of found) o.visible = false;
+      globalThis.__mwHidden = found;
+      return found.length;
+    }, process.env.MW_HIDE);
+    await page.waitForTimeout(600);
+    const alt = `${prefix}-${i}-hidden.png`;
+    await page.screenshot({ path: alt, timeout: 120000 });
+    await page.evaluate(() => { for (const o of globalThis.__mwHidden ?? []) o.visible = true; });
+    console.log("shot", alt, `(${hidden} hidden)`);
+  }
+  i++;
 }
 await browser.close();

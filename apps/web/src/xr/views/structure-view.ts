@@ -39,6 +39,8 @@ import { resolveCraneGeometry, resolveScaffoldGeometry } from '../shapes/site-re
 import { craneGeometry, scaffoldGeometry } from '../shapes/house-shapes';
 import { revealMaterial, setReveal } from '../shapes/reveal-material';
 import { CityView } from './city-view';
+import { groundCatchesShadows } from '../lighting/shadow-catcher';
+import { markShadowCaster } from '../lighting/sun-shadow';
 import { foliageTint } from './horizon-view';
 import type { SpawnPlan } from '@/engine/spawn-plan';
 import { recipeScale } from '@/engine/recipe-scale';
@@ -432,6 +434,8 @@ export class StructureView implements WorldView {
         list.push(mesh);
       }
       this.variantMeshes.set('building', list);
+      // Buildings cast the sun's shadow on ground that catches it (unlit, so `SunShadow` needs the flag); Neon Nocturne unchanged.
+      if (groundCatchesShadows(this.plan.template)) for (const mesh of [base, ...list]) markShadowCaster(mesh);
       if (this.plan.template.fx?.material === 'polished' || templateIsCity(this.plan.template)) this.useBuildingModels(list, base); // authored towers in polished worlds and in Living City; Neon Nocturne keeps its own look
       const make = (geometry: ReturnType<typeof scaffoldGeometry>, color: number, name: string): InstancedMesh => {
         const mesh = new InstancedMesh(geometry, new MeshBasicMaterial({ color, vertexColors: geometry.hasAttribute('color') }), SITE_CAPACITY);
