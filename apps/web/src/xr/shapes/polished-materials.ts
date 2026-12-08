@@ -15,6 +15,7 @@ import { withFallback } from '../lighting/environment';
 import { loadSurfaceTexture } from '../textures/surface-texture';
 import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
 import { FOLIAGE_SWAY, FOLIAGE_SWAY_SPEED } from './city-materials';
+import { MW_INSTANCE_GLSL } from './instance-glsl';
 
 export interface Surface {
   readonly roughness: number;
@@ -113,12 +114,13 @@ function addSway(material: MeshStandardMaterial): void {
   material.onBeforeCompile = (shader) => {
     shader.uniforms.mwTime = time;
     shader.vertexShader =
+      MW_INSTANCE_GLSL +
       'uniform float mwTime;\n' +
       shader.vertexShader.replace(
         '#include <begin_vertex>',
         `#include <begin_vertex>
-#ifdef USE_INSTANCING
-  float mwPhase = instanceMatrix[3].x * 3.1 + instanceMatrix[3].z * 2.3;
+#ifdef MW_INSTANCED
+  float mwPhase = MW_INSTANCE_MATRIX[3].x * 3.1 + MW_INSTANCE_MATRIX[3].z * 2.3;
 #else
   float mwPhase = 0.0;
 #endif
@@ -196,14 +198,15 @@ function addSwim(material: MeshStandardMaterial, mode: SwimMode, speed: number, 
     shader.uniforms.mwHeight = height;
     shader.uniforms.mwAspect = aspect;
     shader.vertexShader =
+      MW_INSTANCE_GLSL +
       'uniform float mwTime;\nuniform float mwHeight;\nuniform float mwAspect;\n' +
       shader.vertexShader.replace(
         '#include <begin_vertex>',
         `#include <begin_vertex>
   float mwSpeed = ${speed.toFixed(2)};
   float mwAmount = ${amount.toFixed(3)};
-#ifdef USE_INSTANCING
-  float mwPhase = float(gl_InstanceID) * 1.7; // a phase per instance: it must not depend on the position, animals move
+#ifdef MW_INSTANCED
+  float mwPhase = MW_INSTANCE_ID * 1.7; // a phase per instance: it must not depend on the position, animals move
 #else
   float mwPhase = 0.0;
 #endif
@@ -237,6 +240,7 @@ function addAdLights(material: MeshStandardMaterial): void {
     shader.uniforms.mwHeight = height;
     const varyings = 'varying float vMwScreen;\nvarying float vMwHolo;\nvarying vec3 vMwLocal;\nflat varying float vMwSeed;\n';
     shader.vertexShader =
+      MW_INSTANCE_GLSL +
       'uniform float mwTime;\nuniform float mwHeight;\n' +
       varyings +
       shader.vertexShader.replace(
@@ -248,8 +252,8 @@ function addAdLights(material: MeshStandardMaterial): void {
   vMwScreen = step(0.15, color.g) * step(color.r, 0.2 * color.g) * step(color.b, 0.2 * color.g);
   vMwHolo = step(0.15, color.b) * step(color.r, 0.2 * color.b) * step(color.g, 0.2 * color.b);
 #endif
-#ifdef USE_INSTANCING
-  vMwSeed = mod(float(gl_InstanceID) * 7.0, 97.0);
+#ifdef MW_INSTANCED
+  vMwSeed = mod(MW_INSTANCE_ID * 7.0, 97.0);
 #else
   vMwSeed = 0.0;
 #endif
@@ -316,6 +320,7 @@ function addCarShading(material: MeshStandardMaterial): void {
   material.onBeforeCompile = (shader) => {
     const varyings = 'varying vec4 vMwPart;\nvarying float vMwLamp;\n';
     shader.vertexShader =
+      MW_INSTANCE_GLSL +
       varyings +
       shader.vertexShader.replace(
         '#include <color_vertex>',
@@ -337,8 +342,8 @@ function addCarShading(material: MeshStandardMaterial): void {
     float tail = step(0.25, c.r) * step(c.g, 0.12 * c.r) * step(c.b, 0.12 * c.r);
     vMwPart = vec4(paint, glass, rubber, metal);
     vMwLamp = head + 2.0 * tail;
-  #ifdef USE_INSTANCING_COLOR
-    vColor.rgb = mix(c, instanceColor.rgb * mx, paint); // paint takes the car's colour, the rest keeps its own
+  #ifdef MW_INSTANCE_COLOR
+    vColor.rgb = mix(c, MW_INSTANCE_COLOR * mx, paint); // paint takes the car's colour, the rest keeps its own
   #endif
   }
 #endif`,

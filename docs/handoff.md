@@ -25,7 +25,7 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 3. Next actions
 
-00000000. **Agent** — PR `phase-P3-pico-prep` (VR draw calls at `low`): merged at the end of the session that opened it. Next agent step for PICO needs task 3.1's headset; open question 29 (multiview or `BatchedMesh`).
+00000000. **Agent** — PICO VR budget at `low`: models batched (PR `phase-P3-pico-batch`), Living City in VR while playing 120 calls (was 170); next step needs task 3.1's headset (multiview?) or a scenery cut, open question 29.
 0000000a. **Human** — PICO task 1.3 when a Windows SSD / Mac / headset is available (emulator spike G6); gates G1–G3 (open questions 27–28, developer account).
 0000000. **Agent/Human** — editor workspace (PR phase-M02): check by eye in a real browser: dropping an object on the 3D world, zone outline on the 3D ground, /editor at 390 px, the 2D plan at 1280 px, three themes (`design-system` checklist). Enable `BLENDER_ALLOW_SCRIPTS` only after answering `docs/open-questions.md` row 25.
 000000. **Human** — phase RQ of `docs/improvements/v01-ride-view-next.md` (ride in VR) needs a Quest 3; listen to the R10 sound.

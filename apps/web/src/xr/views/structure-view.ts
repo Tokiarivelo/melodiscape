@@ -71,6 +71,7 @@ import {
 } from '../shapes/polished-materials';
 import { authoredBuildingMaterial, blobShadowMaterial, blobShadowTexture, buildingMaterial, foliageMaterial, spikeMaterial } from '../shapes/city-materials';
 import { qualityStore } from '../quality-tier';
+import { InstanceBatch, batchingWanted } from './instance-batch';
 import type { WorldView } from './world-view';
 
 const MIN_SCALE = 1e-4;
@@ -169,6 +170,9 @@ export class StructureView implements WorldView {
   private readonly meshes = new Map<ShapeKind, InstancedMesh>();
   /** Extra InstancedMeshes of the body variants of a kind (models loaded for polished worlds only), same slots. */
   private readonly variantMeshes = new Map<ShapeKind, InstancedMesh[]>();
+  /** Headset tier: one BatchedMesh per kind with several meshes (building models, tree species, car bodies). */
+  private readonly batches = new Map<string, InstanceBatch>();
+  private readonly batched = batchingWanted(qualityStore.quality);
   /** Number of shape key looks of a model recipe (`morphPresets`): instance slot `s` wears look `s % n`. */
   private readonly looks = new Map<ShapeKind, number>();
   /** Building variants drawn from an authored model: they keep their own colours (no facade tint, no coarse window shader). */
@@ -777,7 +781,7 @@ export class StructureView implements WorldView {
   /** Number of InstancedMeshes (one draw call each). */
   drawCalls(): number {
     let variants = 0;
-    for (const list of this.variantMeshes.values()) variants += list.length;
+    for (const list of this.variantMeshes.values()) variants += this.batched ? 0 : list.length; // batched: the kind is one call
     return this.meshes.size + variants + (this.shadows ? 1 : 0) + (this.roadMesh ? 1 : 0) + (this.cityView ? this.cityView.drawCalls() : 0) + (this.lotFences ? this.lotFences.drawCalls() : 0) + (this.zooView ? this.zooView.drawCalls() : 0) + (this.funfairView ? this.funfairView.drawCalls() : 0) + (this.transit ? this.transit.drawCalls() : 0) + (this.tour ? this.tour.drawCalls() : 0) + (this.site ? 2 : 0);
   }
 
@@ -938,11 +942,47 @@ export class StructureView implements WorldView {
         mesh.instanceColor.needsUpdate = true;
       }
     }
+    if (this.batched) this.syncBatches();
+  }
+
+  /**
+   * Headset tier: the meshes of a kind with several models draw through one BatchedMesh per material (one call, not one
+   * per model). Buildings have up to three materials (procedural windows, authored, authored curved); a mesh moves to the
+   * batch of its new material when its model loads.
+   */
+  private syncBatches(): void {
+    const live = new Set<string>();
+    for (const kind of this.meshes.keys()) {
+      const list = this.meshesOf(kind);
+      if (list.length < 2) continue;
+      const groups = new Map<Material, InstancedMesh[]>();
+      for (const mesh of list) {
+        const material = mesh.material as Material;
+        groups.set(material, [...(groups.get(material) ?? []), mesh]);
+      }
+      for (const [material, group] of groups) {
+        const key = `${kind}#${material.uuid}`;
+        live.add(key);
+        let batch = this.batches.get(key);
+        if (!batch) {
+          batch = new InstanceBatch(this.object, `structures:${kind}:batch`, material, list[0]!.instanceMatrix.count, () => this.syncBatches());
+          this.batches.set(key, batch);
+        }
+        batch.setSources(group);
+        batch.sync();
+      }
+    }
+    for (const [key, batch] of this.batches) {
+      if (live.has(key)) continue;
+      batch.dispose();
+      this.batches.delete(key);
+    }
   }
 
   dispose(): void {
     this.disposed = true;
     this.unsubscribe();
+    for (const batch of this.batches.values()) batch.dispose();
     for (const mesh of [...this.meshes.values(), ...[...this.variantMeshes.values()].flat()]) mesh.geometry.dispose();
     for (const material of this.materials.values()) material.dispose();
     if (this.shadows) {

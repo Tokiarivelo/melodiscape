@@ -198,9 +198,15 @@ try {
   const multiview = await page.evaluate(() => {
     const gl = document.createElement('canvas').getContext('webgl2');
     if (!gl || !gl.getExtension('OVR_multiview2')) return { skipped: 'OVR_multiview2 unavailable' };
+    gl.getExtension('WEBGL_multi_draw'); // the batched models (headset tier) draw with it, as the renderer's context does
     const world = globalThis.__mwWorld;
     const src = world.renderer.getContext();
-    const head = (s) => s.indexOf('\n') + 1; // after "#version 300 es"
+    // After "#version 300 es" and the shader's own #extension lines (GLSL wants every #extension before any other token).
+    const head = (s) => {
+      let at = s.indexOf('\n') + 1;
+      for (const m of s.matchAll(/^#extension[^\n]*\n/gm)) at = Math.max(at, m.index + m[0].length);
+      return at;
+    };
     const vertexBlock = [
       'uniform mat4 modelViewMatrix;',
       'uniform mat4 projectionMatrix;',

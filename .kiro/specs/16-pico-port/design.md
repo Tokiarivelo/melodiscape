@@ -179,3 +179,29 @@ model and per eye: 18 building models, 6 tree species, 4 cars, 2 conifers, scaff
 If PICO's browser has `OCULUS_multiview`, both eyes cost one call and Living City is ≈ 85 calls. If not, the next cut is
 one `BatchedMesh` per class of model at `low` (buildings, trees, cars; `WEBGL_multi_draw`), whose shaders (windows,
 sway, car shading) need the batching chunks. Open question 29.
+
+## Batched models at the low tier (2026-12-08)
+
+`xr/views/instance-batch.ts`. At `low`, and only where the browser has no `OCULUS_multiview`, every kind with several
+model meshes (building models, tree species, car bodies, conifers, billboards) draws through one `BatchedMesh` per
+material (`WEBGL_multi_draw`): buildings have up to three (procedural windows, authored, authored curved). The structure
+view still writes its InstancedMeshes; `InstanceBatch` takes them out of the scene and copies their live instances
+(matrix, colour) after each update; a model that loads while paused is caught before the next frame (`onBeforeRender`,
+then a microtask). Geometries are made compatible (`batchableGeometries`: same attributes, missing colour white, all
+indexed). Shaders name the instance through `MW_INSTANCE_MATRIX`, `MW_INSTANCE_ID`, `MW_INSTANCE_COLOR`
+(`shapes/instance-glsl.ts`), so the window, sway, swim, advert, car and part-texture patches work for both meshes.
+
+| Living City, `low` | Before | After |
+|---|---|---|
+| Desktop Overview at 60 % (`make pico-budget`) | 81 calls | **53** (453 k triangles) |
+| VR while playing, panel and controllers (both eyes) | 170 | **120** ✗ |
+| VR on entry | 98 | 98 |
+
+Same picture in the Walk and Overview shots; seeks leak nothing (one-time +2 textures when a batch first draws); the
+default world passes 32/32 IWER checks at both tiers; every VR program, the batched ones included, compiles under the
+multiview rewrite (`xr-check.mjs` now puts it after the shader's own `#extension` lines).
+
+**Not batched where multiview exists:** there both eyes cost one call already, and super-three's multiview path with
+multi-draw is unchecked on a headset. **Left (≈ 10 calls per eye over):** fixed scenery and VR chrome, about one call
+each: staff notes and glows (7), ring staff (5), environment (4), weather (3), the IWSDK panel (3) and controllers (2),
+city, lamps, territory, horizon, fx, realm glow (2 each). Open question 29.
