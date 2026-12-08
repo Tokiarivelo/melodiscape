@@ -515,3 +515,10 @@ repository:
   JPG fallback (`xr/textures/surface-texture.ts`), Basis transcoder in `public/basis/`; task 4.1 ticked.
 - New asset test (every JPG has its KTX2) and `scripts/ktx2-check.mjs`; `xr-check.mjs` 30/30. Skills used: `start`,
   `handoff`. `validate-architecture.sh`: same 3 pre-existing violations.
+
+## 2026-12-08 — xr-verify of the shared player (Claude Code, R17)
+
+- New IWER script `xr-shared-player-check.mjs` (5 library round trips while playing, sync after return, VR on the
+  returned world). It caught a real bug: the run's world seed was salted per play-page mount, so the city rearranged
+  after a return mid-song; fixed with a per-page-load salt and a unit test. Skill `xr-verify` step 6 now names the script.
+- Skills used: `start`, `xr-verify`, `handoff`.

@@ -30,6 +30,10 @@ Read the group of the area you touch. The few that bite every session stay in th
 - `xr-check.mjs` ends with a console check that fails on `500` from `/api/*` when no backend runs (not an XR failure).
 - `xr-check.mjs` reads `IMMERSIVE_START_Z_M` and `VR_DIORAMA_DISTANCE_M` from `xr/constants.ts`; never copy a tuned constant
   into a script (the −30 m copy failed after I35/I36). Target sliders by name (`Song position`), not `input[type=range]`.
+- Seeds: anything that must stay the same during a run (seed, salt) lives outside the play page (module or
+  `PlayerProvider`): the page unmounts on every visit to the library while the shared player keeps playing.
+- Playwright `fill()` on the timeline is sometimes dropped once after playback (mouse and keyboard seeks work); verify
+  the slider value and retry (`seekTo` in `xr-shared-player-check.mjs`). Cinema mode hides controls: move the mouse first.
 - Surface textures: a new or replaced JPG in `public/textures` / `public/ground` needs its `.ktx2` (`scripts/encode-ktx2.mjs`,
   `basisu` in `~/.local/bin`), else the KTX2 one shown is stale. Keep `-y_flip`: `KTX2Loader` never flips, `TextureLoader` does.
 - Navigation UI must not sit at the bottom of the canvas: the player bar covers it (controls are top-right).
