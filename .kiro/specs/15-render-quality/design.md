@@ -217,3 +217,15 @@ distance. A close Walk view check during playback is still to do.
   mipmaps, far under the 256 MB cap). KTX2 lowers GPU memory and upload time, and matters once textures grow
   (1–2K maps) or on Quest. It needs an encoder on the build machine (`toktx` from KTX-Software or `basisu`, both
   Apache-2.0) and the Basis transcoder served from `public/` for `KTX2Loader`. Open question 26.
+
+## Depth precision in orbit views (task 4.3, 2026-12-08)
+
+The stripes on lawns and the river of Living City (both tiers) were depth fighting, not shadows: Explore orbits ~450 m
+from the plate with the immersive near plane of 0.15 m and a far plane of 3600 m, so the depth buffer resolves only
+~8 cm there (z^2 / (near x 2^24)). The plate top, the territory and the city ground share the same height and the river
+sits 7 cm above them. Hiding the plate top removed most stripes (probe in Explore, GTX 960M).
+Fix: the navigation system sets `near = max(cameraNear(mode), distance x ORBIT_NEAR_SHARE)` (`orbitNear`, share 1 %)
+for orbit poses (Explore, cinematic), with the camera's real distance (`viewDistanceScale`). It writes the projection
+only when the value changes. Walk, ride and XR get the fixed near plane back (WebXR takes `depthNear` from this camera).
+At 450 m the near plane is 4.4 m and the resolution ~3 mm: no stripes in `low` or `high`, nothing clipped in the frame.
+No polygon offset or height change on the ground layers: the river and the shadow catchers keep their order.

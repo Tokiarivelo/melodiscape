@@ -47,6 +47,10 @@ Read the group of the area you touch. The few that bite every session stay in th
 - Headless Chromium picks the system language (often `fr`): Playwright scripts that click by label must open the page
   with `locale: 'en-US'` (`xr-check.mjs`, `blank-ratio.mjs` do).
 
+- Stripes on flat ground seen from far (lawns, river) are depth fighting, not shadows: stacked ground layers need
+  depth resolution, which the orbit near plane gives (`orbitNear` in the navigation system). Do not set `camera.near`
+  elsewhere for orbit views, and keep the fixed near plane in walk, ride and XR.
+
 ## Tooling, infra and process
 
 - pnpm is v12 here: offline installs need `--offline --trust-lockfile`; `pnpm run` may auto-install first (verify-deps).

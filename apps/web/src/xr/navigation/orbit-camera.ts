@@ -26,6 +26,7 @@ import {
   NAV_TARGET_MAX_LIFT_M,
   NAV_TARGET_RADIUS_M,
   NAV_TURN_SPEED_RAD,
+  ORBIT_NEAR_SHARE,
 } from "../constants";
 
 export interface Vec3 {
@@ -149,6 +150,11 @@ export function clampPose(
 }
 
 /** Camera position of a pose (writes into `out` so the system does not allocate per frame). */
+/** Near plane of an orbit view: the fixed one up close, then a share of the camera's real distance (pure). */
+export function orbitNear(baseNear: number, distanceM: number, share = ORBIT_NEAR_SHARE): number {
+  return Number.isFinite(distanceM) && distanceM > 0 ? Math.max(baseNear, distanceM * share) : baseNear;
+}
+
 export function poseToCamera(
   pose: OrbitPose,
   out: Vec3 = { x: 0, y: 0, z: 0 },

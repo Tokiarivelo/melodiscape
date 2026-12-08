@@ -48,5 +48,7 @@ Owner: `world-builder`. Each phase ends with before/after shots from `apps/web/s
   - [ ] 4.1b KTX2 (Basis) versions of `public/textures` and `public/ground` with JPG fallback (deferred: needs an encoder, `toktx` or `basisu`, not installed; open question 26)
   - [x] 4.1c Shadows on the unlit ground in polished and city worlds on `high` (shadow catchers on the plate top, city ground and territory); tests
   - [x] 4.1d Baked AO for authored models: already in the vertex colours (`Builder.finish`); no normal maps by the model contract (design § Materials decisions)
+- [x] 4.3 Lawn and river stripes in far orbit views (ground layers z-fighting): near plane scaled with the orbit distance (`orbitNear`, `ORBIT_NEAR_SHARE`); tests; before/after Explore shots (design § Depth precision in orbit views)
+  - _Requirements: 9_
 - [ ] 4.2 Measure both tiers on a mid phone and a Quest 3, restore the Quest budget before any Quest release (human)
   - _Requirements: 9_
