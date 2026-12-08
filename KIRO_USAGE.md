@@ -502,3 +502,9 @@ repository:
 - Skills used: `start`, `handoff`. A first A/B method (hiding the catchers) gave false negatives because `SunShadow`
   re-shows them; recorded in design.md and `docs/pitfalls.md`.
 - `validate-architecture.sh`: the same 3 pre-existing violations on `main`, none added.
+
+## 2026-12-08 — xr-check fix (Claude Code, R15)
+
+- `xr-check.mjs` failed on the immersive start pose: a stale copy of `IMMERSIVE_START_Z_M` (−30 m, now 35); the
+  script now reads `xr/constants.ts`. A second stale locator (two range inputs since the Volume slider) fixed by name.
+- 30/30 IWER checks pass. Skills used: `start`, `handoff`. `validate-architecture.sh`: same 3 pre-existing violations.

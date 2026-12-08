@@ -1,6 +1,6 @@
 # Handoff
 
-> **Date:** 2026-12-08 · **Last updated by:** Claude Code (15-render-quality task 4.4, R14)
+> **Date:** 2026-12-08 · **Last updated by:** Claude Code (xr-check fix, R15)
 > **Format:** 6 fixed sections, **150 lines max**, rewritten at each handoff (see `.kiro/steering/handoff.md`).
 > Previous sessions: `docs/handoff-archive/<YYYY-MM>.md` (not read by default).
 
@@ -12,31 +12,30 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 1. Repository state
 
-- Branch `phase-R14-walk-shadows` (from `main` at `d25ea0e`), PR to `main` merged at the end of this session; task commit `3fec45b`. Clean tree.
-- Tests: `pnpm -C apps/web exec vitest run src/xr` 72 files / 643 tests pass; `tsc --noEmit` clean. `validate-architecture.sh`: 3 rules fail, all pre-existing on `main` (`engine/sky.ts` imports three; `setTimeout` in `xr/world-keepalive.ts`, `xr/preload.ts`).
-- Dev web on `localhost:3001` was running (used for `render-diagnosis.mjs` / `walk-shots.mjs`, GTX 960M via `MW_ANGLE=vulkan`).
+- Branch `phase-R15-xr-floor` (from `main` at `937dc0e`), PR to `main` merged at the end of this session; fix commit `d79a119`. Clean tree.
+- Tests: `node apps/web/scripts/xr-check.mjs http://localhost:3001` 30/30 PASS. `validate-architecture.sh`: 3 rules fail, all pre-existing on `main` (`engine/sky.ts` imports three; `setTimeout` in `xr/world-keepalive.ts`, `xr/preload.ts`).
+- Dev web on `localhost:3001` running (used by `xr-check.mjs`, `walk-shots.mjs`; `MW_ANGLE=vulkan` for the GPU).
 - Older repo-state notes (J3 bridges, transit, rivers, L-phases): `docs/handoff-archive/2026-12.md`. Push: `git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin <branch>`.
 
-## 2. Last session (2026-12-08, Claude Code, 15-render-quality task 4.4)
+## 2. Last session (2026-12-08, Claude Code, xr-check fix R15)
 
-- Close Walk view check of ground shadows in Living City (left open by 4.1c): no building shadow at all. The city
-  buildings use the unlit window shader, so `markCasters` (lit opaque only) never let them cast; trees and cars did.
-- Fix: `markShadowCaster` (`lighting/sun-shadow.ts`, flag `mwCastsShadow`, cast only); `structure-view.ts` flags the
-  building meshes when `groundCatchesShadows(template)` (Neon Nocturne unchanged). Seen at 0:22, `high`: street in tower shadow; Explore clean.
-- `walk-shots.mjs`: opens in English, clicks Play by exact accessible name (it used to hit "Play with the notes", so
-  shots were at 0:00), `MW_HIDE=<regex>` A/B shots. Catchers cannot be A/B'd by hiding (re-shown in 0.25 s): hide casters. Task 4.4 ticked; design.md, `docs/pitfalls.md` updated.
+- `xr-check.mjs` failed on "immersive: the plate top is the floor": the app was right (`anchorPlacement` z = −35 m,
+  unit test passes); the script hard-coded −30 m from I7, before I35/I36 moved `IMMERSIVE_START_Z_M` to 35.
+- Fix: the script now reads `IMMERSIVE_START_Z_M` and `VR_DIORAMA_DISTANCE_M` from `src/xr/constants.ts`.
+- Second stale step: `input[type=range]` also matched the new Volume slider; now `getByRole('slider', { name: 'Song position' })`.
+- Result: all 30 IWER checks pass on `localhost:3001` (72 draw calls in VR, 78 with panel, no leak, no console error). No app code changed;
+  pitfall in `docs/pitfalls.md`.
 
 ## 3. Next actions
 
-00000000. **Human/Agent** — PICO Space Program (deadline 2027-02-01): read `docs/pico-migration-plan.md` § 1 gates (eligibility country, official rules, PICO developer account, disk space), then the agent installs `pico-cli` and runs the emulator spike (§ 4). **Deferred to the end (2026-12-07)**: no Windows/macOS machine with enough disk (plan G5: Linux build + rented Mac mini for the emulator). Meanwhile spec `15-render-quality` continues: phases 1–3 merged (tiers, phone toolbar, AgX, sky environment, hemisphere light, sun shadows and post-process in `high` outside XR, `fx.exposure`, quality switch); R11 fixes merged (PR #18: soft bloom on polished worlds, photo sky clamped to 1, three r185 pinned by a test, no IWER resize warning); phase 4: 4.1a, 4.1c, 4.1d merged (R12); 4.3 lawn/river stripes fixed (R13, orbit near plane); 4.4 building shadows in the Walk view (R14); left 4.1b KTX2 (open question 26), 4.2 (human: mid phone + Quest 3). Next agent item: `xr-check.mjs` failure below. `xr-check.mjs` fails on "immersive: the plate top is the floor" on main (pre-existing, to investigate). PICO machine: Windows on an external USB SSD (`docs/pico-machine-options.md`).
+00000000. **Human/Agent** — PICO Space Program (deadline 2027-02-01): read `docs/pico-migration-plan.md` § 1 gates (eligibility country, official rules, PICO developer account, disk space), then the agent installs `pico-cli` and runs the emulator spike (§ 4). **Deferred to the end (2026-12-07)**: no Windows/macOS machine with enough disk (plan G5: Linux build + rented Mac mini for the emulator). Meanwhile spec `15-render-quality` continues: phases 1–3 merged (tiers, phone toolbar, AgX, sky environment, hemisphere light, sun shadows and post-process in `high` outside XR, `fx.exposure`, quality switch); R11 fixes merged (PR #18: soft bloom on polished worlds, photo sky clamped to 1, three r185 pinned by a test, no IWER resize warning); phase 4: 4.1a, 4.1c, 4.1d merged (R12); 4.3 lawn/river stripes fixed (R13, orbit near plane); 4.4 building shadows in the Walk view (R14); left 4.1b KTX2 (open question 26), 4.2 (human: mid phone + Quest 3). `xr-check.mjs` passes again (R15). PICO machine: Windows on an external USB SSD (`docs/pico-machine-options.md`).
 0000000. **Agent/Human** — editor workspace (PR phase-M02): check by eye in a real browser: dropping an object on the 3D world, zone outline on the 3D ground, /editor at 390 px, the 2D plan at 1280 px, three themes (`design-system` checklist). Enable `BLENDER_ALLOW_SCRIPTS` only after answering `docs/open-questions.md` row 25.
 000000. **Human** — phase RQ of `docs/improvements/v01-ride-view-next.md` (ride in VR) needs a Quest 3; listen to the R10 sound.
-00000. **Agent** — `xr-verify` in IWER (shared player, default world).
+00000. **Agent** — `xr-verify` in IWER (shared player, default world); `xr-check.mjs` passes on the default world (R15), the shared player is not checked yet.
 0000. **Agent/Human** — branch `phase-L16-city-night-towers` (not pushed): Living City now uses 6 new lit glass towers and sky-driven glass reflections (`docs/improvements/i44-living-city-night-towers.md`). Look at it on a real GPU (`/play/demo?template=00000000-0000-7000-8000-000000000004`, Explore + Walk, day / sunset / night, rain), tune `authoredBuildingMaterial`, then push and open the PR.
 000. **Agent** — spec 14 phase 8 is done but 8.9 (Quest, human) (`docs/plans-next-steps.md`); L15 added cars on spokes with signals, lanes on hamlet/island, authored houses on plans; the spiral and organic plans were not looked at closely in the walk view. Then New York Skyline (0a) or `docs/backlog-agent.md`.
 0a. **Agent** — New York Skyline (`/play/demo?template=00000000-0000-7000-8000-000000000009`): check by eye the 17 buildings, funfair, avenues, mountains, river and the drop tower ride; tune `URBAN_NORM` numbers from what is seen. Also: look at cars close up in a real browser (`/play/demo`, Walk) and the small black blobs near trees in the city view; Quest 3 check of the traffic cost.
 Plan, priorities and dates: `docs/roadmap.md` (read only the current phase).
-
 1. **Human** — roadmap Phase 0: OVHcloud instance + bucket, `META_API_KEY`, AWS Bedrock access. New demo song (optional):
    `scripts/analyze_file.py`, then replace the analysis JSON, `demo-song.ts` **and `DEMO_AUDIO_HASH`** (`director/domain/demo.py`).
 2. **Human** — roadmap 8.1–8.3 deploy: `infra/README.md` § Deploy (`DRY_RUN=1` first), verify with skill `deploy-ovh`,
@@ -110,6 +109,7 @@ Plan, priorities and dates: `docs/roadmap.md` (read only the current phase).
 | 10-template-moderation 7 | — | blocked | human: review a real hidden template on the public URL |
 | Roadmap 9.3–9.5 | — | blocked | human: video, Devpost, posts; drafts in `docs/submission.md` |
 | 15-render-quality 4.1a, 4.1c, 4.1d, 4.3, 4.4 | Claude Code (world-builder) | done | branches `phase-R12-render-materials`, `phase-R13-ground-zfight`, `phase-R14-walk-shadows` |
+| xr-check "plate top is the floor" failure | Claude Code (world-builder) | done | branch `phase-R15-xr-floor`, stale script constants |
 | 15-render-quality 4.1b, 4.2 | — | blocked | 4.1b: KTX2 encoder (open question 26); 4.2: mid phone + Quest 3 (human) |
 
 ## 5. Active pitfalls
