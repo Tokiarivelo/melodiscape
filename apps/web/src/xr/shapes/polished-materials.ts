@@ -16,6 +16,7 @@ import {
   type Texture,
 } from 'three';
 import { withFallback } from '../lighting/environment';
+import { textureQuality } from '../textures/texture-quality';
 import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
 import { FOLIAGE_SWAY, FOLIAGE_SWAY_SPEED } from './city-materials';
 
@@ -74,8 +75,7 @@ function loadTexture(loader: TextureLoader, url: string, srgb: boolean): Promise
   return loader.loadAsync(url).then((texture) => {
     texture.wrapS = texture.wrapT = RepeatWrapping;
     texture.colorSpace = srgb ? SRGBColorSpace : NoColorSpace;
-    texture.anisotropy = 4;
-    return texture;
+    return textureQuality.track(texture);
   });
 }
 

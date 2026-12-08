@@ -40,6 +40,7 @@ import { environmentColors, plateNightColors, underwaterColors, type Environment
 import type { WorldState } from '@/engine/world-state';
 import { LANDSCAPES, type LandscapeId } from '@/engine/landscapes';
 import { domeStore } from '../dome-store';
+import { textureQuality } from '../textures/texture-quality';
 import { templateHasCity } from '@/engine/city';
 import { templateKeepsPlate } from '@/engine/town';
 import { DIORAMA_POSITION } from '../constants';
@@ -202,7 +203,7 @@ function groundTexture(name: string, base = '/ground'): Texture {
     texture.wrapS = RepeatWrapping;
     texture.wrapT = RepeatWrapping;
     texture.colorSpace = SRGBColorSpace;
-    texture.anisotropy = 8;
+    textureQuality.track(texture);
     groundTextures.set(name, texture);
   }
   return texture;

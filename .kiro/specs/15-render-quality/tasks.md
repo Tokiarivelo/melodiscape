@@ -44,5 +44,9 @@ Owner: `world-builder`. Each phase ends with before/after shots from `apps/web/s
 
 - [ ] 4.1 Remaining surfaces to PBR with KTX2 textures and anisotropy per tier (skill `blender-3d-models` for baked maps)
   - _Requirements: 5, 9_
+  - [x] 4.1a Anisotropy per tier (`xr/textures/texture-quality.ts`: 4 on `high`, 1 on `low`, follows tier changes) for detail maps and ground tiles; tests
+  - [ ] 4.1b KTX2 (Basis) versions of `public/textures` and `public/ground` with JPG fallback (deferred: needs an encoder, `toktx` or `basisu`, not installed; open question 26)
+  - [x] 4.1c Shadows on the unlit ground in polished and city worlds on `high` (shadow catchers on the plate top, city ground and territory); tests
+  - [x] 4.1d Baked AO for authored models: already in the vertex colours (`Builder.finish`); no normal maps by the model contract (design § Materials decisions)
 - [ ] 4.2 Measure both tiers on a mid phone and a Quest 3, restore the Quest budget before any Quest release (human)
   - _Requirements: 9_

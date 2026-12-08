@@ -182,3 +182,38 @@ Enter VR (IWER, Quest 3 profile) and exit through `session.end()`, five times, o
   anyway; `dropResizeWhilePresenting` (`world-host.ts`) now drops it silently, and `fit()` refits on the way back.
   Checked: two enter/exit rounds in `low` and `high`, no warning.
 - Not done here: Quest Browser fps (no headset on this machine; requirement 9 asks for it before any Quest release).
+
+## Texture filtering per tier (task 4.1a, 2026-12-08)
+
+`xr/textures/texture-quality.ts` holds the page's shared textures (`textureQuality.track(texture)`): the polished detail
+maps (`loadDetailMaps`) and the ground tiles (`environment-view.ts`, before at a fixed 8). Anisotropy is 4 on `high`
+and 1 on `low` (`ANISOTROPY`); three clamps it to the GPU maximum at upload. A tier change sets the new value on every
+tracked texture and uploads the loaded ones again once (filtering is fixed at upload). XR keeps the tier it has: the
+light path comes from the tier, not from the session. KTX2 (4.1b) waits for an encoder on this machine.
+
+## Shadows on the ground (task 4.1c, 2026-12-08)
+
+The ground stays unlit on purpose: its vertex colours carry the look (and the mountain haze), and a lit material would
+shift every colour of the default world. Instead `xr/lighting/shadow-catcher.ts` adds a *shadow catcher*: a mesh that
+shares the ground geometry with a `ShadowMaterial` (opacity `SHADOW_CATCHER_OPACITY = 0.35`, no depth write, polygon
+offset towards the camera), so only the sun's shadow is drawn over the unchanged colours. Catchers sit on the plate top
+(`terrain-view.ts`), the city ground (`city-view.ts`, same `uReveal` radius as the streets: no shadow on ground not yet
+revealed) and the territory (mountains, roads out). `SunShadow` shows them on each shadow refresh and hides them when
+shadows go off (`low`, XR, dispose), so `low` and the headset pay no draw call. Worlds: `groundCatchesShadows(template)`
+= polished, or a town or city off the plate (same rule as the photographic sky); Neon Nocturne keeps its look.
+Meadow rocks (instanced decor) are left out. Checked with `render-diagnosis.mjs` (Living City, 0:34, `high` vs `low`,
+GTX 960M): three `ShadowMaterial`s in the scene, no new artefact; the stripes on lawns and river are in both tiers
+(pre-existing z-fighting of the environment ground with the city ground), and building shadows are faint at overview
+distance. A close Walk view check during playback is still to do.
+
+## Materials decisions (tasks 4.1b and 4.1d, 2026-12-08)
+
+- **Authored models (4.1d)**: AO is already baked into the vertex colours of every GLB by `Builder.finish`
+  (`scripts/blender/build_models.py`, `ao_strength`, default 0.45). Baked normal maps are not added: the model contract
+  (skill `blender-3d-models` § 0) is one mesh, vertex colours, no material and no texture, with fine detail drawn in
+  the shader (`authoredBuildingMaterial`, the polished detail maps). A per-model texture would add a texture bind per
+  kind and break the one-draw-call merge of `bakeModel`. The plan's step 3 is answered by the existing bake.
+- **KTX2 (4.1b), deferred**: the textures today are twenty 512² JPGs (452 KB on disk, about 28 MB of GPU memory with
+  mipmaps, far under the 256 MB cap). KTX2 lowers GPU memory and upload time, and matters once textures grow
+  (1–2K maps) or on Quest. It needs an encoder on the build machine (`toktx` from KTX-Software or `basisu`, both
+  Apache-2.0) and the Basis transcoder served from `public/` for `KTX2Loader`. Open question 26.

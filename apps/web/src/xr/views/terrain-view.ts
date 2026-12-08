@@ -37,6 +37,7 @@ import {
 import { lightness } from '../palette';
 import { worldSize } from '@/engine/city';
 import { templateKeepsPlate } from '@/engine/town';
+import { groundCatchesShadows, shadowCatcher } from '../lighting/shadow-catcher';
 import { buildTerrainField, crackNetwork, fieldHeight, type TerrainField } from '../terrain-field';
 import { domeStore } from '../dome-store';
 import type { WorldView } from './world-view';
@@ -133,6 +134,11 @@ export class TerrainView implements WorldView {
     const top = buildPlateTop(plan, this.field);
     const topMaterial = new MeshBasicMaterial({ vertexColors: true });
     this.object.add(new Mesh(top, topMaterial));
+    if (groundCatchesShadows(plan.template)) {
+      const catcher = shadowCatcher(top);
+      this.object.add(catcher);
+      this.disposables.push(catcher.material);
+    }
     // Sides: the top of the box stays just below the height field to avoid z-fighting.
     const sides = new BoxGeometry(size, PLATE_THICKNESS, size).translate(0, -PLATE_THICKNESS / 2 - 0.002, 0);
     const sideMaterial = new MeshBasicMaterial({

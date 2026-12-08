@@ -478,3 +478,12 @@ repository:
   YouTube loudness, Disney's 12 principles applied to UI). Listed in the `rules.md` skills table.
 - `video-scriptwriter` carries a 12-point audit used on `docs/video-scenario.md`; `motion-design` carries timing, easing,
   music-sync rules and ffmpeg recipes for the demo video, the web UI and the 3D world.
+
+## 2026-12-08 — 15-render-quality phase 4 (Claude Code, R12)
+
+- Spec task 4.1 split into 4.1a–d in `tasks.md`; 4.1a (anisotropy per tier), 4.1c (shadow catchers on the unlit ground)
+  and 4.1d (AO already baked, recorded as a decision) done; 4.1b KTX2 deferred to open question 26.
+- Skills used: `start`, `blender-3d-models` (its model contract settled 4.1d: no textures on authored models), `handoff`.
+- Screenshot scripts (`render-diagnosis.mjs`, `walk-shots.mjs`) compared `high` and `low`: they showed lawn and river
+  stripes in both tiers, so the stripes were already there and are not from the catchers.
+- `validate-architecture.sh` reports 3 rule violations that were already on `main` (`engine/sky.ts`, two `setTimeout`s in `xr/`).
