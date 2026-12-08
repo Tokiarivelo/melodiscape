@@ -8,9 +8,11 @@ import {
   NAV_DISTANCE_MIN_M,
   NAV_TARGET_MAX_LIFT_M,
   NAV_TARGET_RADIUS_M,
+  ORBIT_NEAR_SHARE,
 } from "../constants";
 import { desktopCameraPose } from "../world-host";
 import {
+  orbitNear,
   PITCH_MAX,
   PITCH_MIN,
   VIEW_PRESETS,
@@ -285,6 +287,26 @@ describe("approachPose", () => {
     fc.assert(
       fc.property(anyPose, anyPose, finite(0, 1), (a, b, dt) => {
         expectInBounds(approachPose(clampPose(a), clampPose(b), dt));
+      }),
+    );
+  });
+});
+
+describe("orbitNear (15-render-quality: ground z-fighting from far orbit views)", () => {
+  it("keeps the fixed near plane up close and moves out with the distance", () => {
+    expect(orbitNear(0.15, 2)).toBe(0.15);
+    expect(orbitNear(0.15, 450)).toBeCloseTo(450 * ORBIT_NEAR_SHARE);
+    expect(orbitNear(0.15, Number.NaN)).toBe(0.15);
+    expect(orbitNear(0.15, -3)).toBe(0.15);
+  });
+
+  it("never goes under the fixed plane nor past the share of the distance, and grows with it (property)", () => {
+    fc.assert(
+      fc.property(fc.double({ min: 0.001, max: 1, noNaN: true }), fc.double({ min: 0, max: 1e4, noNaN: true }), fc.double({ min: 0, max: 1e4, noNaN: true }), (base, a, b) => {
+        const near = orbitNear(base, a);
+        expect(near).toBeGreaterThanOrEqual(base);
+        expect(near).toBeLessThanOrEqual(Math.max(base, a * ORBIT_NEAR_SHARE));
+        if (a <= b) expect(orbitNear(base, b)).toBeGreaterThanOrEqual(near);
       }),
     );
   });

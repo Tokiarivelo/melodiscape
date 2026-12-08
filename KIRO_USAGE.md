@@ -487,3 +487,10 @@ repository:
 - Screenshot scripts (`render-diagnosis.mjs`, `walk-shots.mjs`) compared `high` and `low`: they showed lawn and river
   stripes in both tiers, so the stripes were already there and are not from the catchers.
 - `validate-architecture.sh` reports 3 rule violations that were already on `main` (`engine/sky.ts`, two `setTimeout`s in `xr/`).
+
+## 2026-12-08 — 15-render-quality task 4.3 (Claude Code, R13)
+
+- New task 4.3 added and done: the lawn and river stripes were depth fighting of stacked ground layers seen from a far
+  orbit view; the orbit near plane now scales with the camera distance (`orbitNear`, fast-check property test).
+- Skills used: `start`, `handoff`. A scratch Playwright probe hid ground meshes one at a time to find the fighting pair.
+- `validate-architecture.sh`: the same 3 pre-existing violations on `main`, none added.

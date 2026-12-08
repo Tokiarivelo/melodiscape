@@ -46,6 +46,13 @@ export const IMMERSIVE_CAMERA_FAR_M = 3600;
 /** Near plane: with a far plane of 1600 m a 2 cm near plane leaves ~30 cm of depth resolution at 300 m, so coplanar ground layers z-fight into grey bands. */
 export const CAMERA_NEAR_M = 0.02;
 export const IMMERSIVE_CAMERA_NEAR_M = 0.15;
+/**
+ * Orbit views (Explore, cinematic) move the near plane out with the camera: near = distance x this share. From 450 m a
+ * 0.15 m near plane leaves ~8 cm of depth resolution, so the stacked ground layers (plate top, territory, city ground,
+ * river 7 cm above) z-fight into stripes; 1 % of the distance gives ~3 mm there and clips nothing between the camera and
+ * the target. Walk, ride and XR keep the fixed near plane.
+ */
+export const ORBIT_NEAR_SHARE = 0.01;
 export const WALK_MARGIN_M = 60;
 /** Walk speed (m/s), Shift multiplier, mouse look (rad per px), glide and snap turn in VR. */
 export const WALK_SPEED_MPS = 3;

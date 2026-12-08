@@ -5,9 +5,9 @@
  */
 import { createSystem, type World } from '@iwsdk/core';
 import { ENV_FOG_FAR_M, IMMERSIVE_ENV_SCALE, NAV_MAX_STEP_SEC } from '../constants';
-import { scaleStore, viewDistanceScale, viewToWorld } from '../scale';
+import { cameraNear, scaleStore, viewDistanceScale, viewToWorld } from '../scale';
 import { NavigationController } from '../navigation/navigation-controller';
-import { poseToCamera, type OrbitPose } from '../navigation/orbit-camera';
+import { orbitNear, poseToCamera, type OrbitPose } from '../navigation/orbit-camera';
 import { isImmersive } from './xr-systems';
 
 /** Camera surface used here (a subset of `PerspectiveCamera`). */
@@ -15,6 +15,16 @@ export interface NavigationCamera {
   position: { set(x: number, y: number, z: number): unknown };
   lookAt(x: number, y: number, z: number): unknown;
   fov: number;
+  /** Near plane, moved out in orbit views (`orbitNear`); optional so test doubles can leave it out. */
+  near?: number;
+  updateProjectionMatrix?(): void;
+}
+
+/** Sets the near plane and rebuilds the projection only when it changes. */
+function setNear(camera: NavigationCamera, near: number): void {
+  if (camera.near === undefined || camera.near === near) return;
+  camera.near = near;
+  camera.updateProjectionMatrix?.();
 }
 
 export interface NavigationBinding {
@@ -38,6 +48,8 @@ export class NavigationSystem extends createSystem({}) {
     const pose = b.controller.step(dt, isImmersive(this.world), b.viewport(), b.camera.fov);
     if (!pose) {
       this.written = null; // rewrite the pose when the session ends (requirement 5.3)
+      // Walk, ride and XR (WebXR takes `depthNear` from this camera) keep the fixed near plane.
+      setNear(b.camera, cameraNear(scaleStore.mode));
       const walking = b.controller.consumeWalkCamera() ?? b.controller.consumeRideCamera();
       if (walking) {
         b.camera.position.set(walking.eye.x, walking.eye.y, walking.eye.z);
@@ -54,8 +66,10 @@ export class NavigationSystem extends createSystem({}) {
     viewToWorld(pose.target, mode, this.at);
     b.camera.position.set(this.eye.x, this.eye.y, this.eye.z);
     b.camera.lookAt(this.at.x, this.at.y, this.at.z);
+    const distance = pose.distance * viewDistanceScale(mode); // the camera's real distance, as `viewToWorld` maps it
+    setNear(b.camera, orbitNear(cameraNear(mode), distance));
     // From high above the plate the fog must still let the whole world through.
-    const reach = pose.distance * viewDistanceScale(mode) * 2.4; // the camera's real distance, as `viewToWorld` maps it (a wide town included)
+    const reach = distance * 2.4; // a wide town included
     scaleStore.setFogBoost(reach / (ENV_FOG_FAR_M * (mode === 'immersive' ? IMMERSIVE_ENV_SCALE : 1)));
   }
 }
