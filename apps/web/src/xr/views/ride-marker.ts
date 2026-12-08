@@ -3,7 +3,8 @@
  * Explore, Walk or cinematic view one sees which vehicle is "mine". It lives in the plate space (a child of the scene
  * root), is sized from the vehicle length, and pulses from the song time, so a seek shows the same picture.
  */
-import { AdditiveBlending, ConeGeometry, Color, DoubleSide, Group, Mesh, MeshBasicMaterial, RingGeometry } from 'three';
+import { AdditiveBlending, ConeGeometry, Color, DoubleSide, Group, Mesh, MeshBasicMaterial, RingGeometry, type BufferGeometry } from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 const HALO_COLOUR = '#7cf3ff';
 const RING_INNER = 0.85;
@@ -15,10 +16,19 @@ const ARROW_SIZE = 0.45;
 const PULSE_HZ = 0.8;
 const RENDER_ORDER = 40;
 
+/** Ring and arrow in one geometry (one draw call), in vehicle lengths: the ring on the ground, the arrow above it. */
+export function markerGeometry(): BufferGeometry {
+  const ring = new RingGeometry(RING_INNER * RING_RADIUS, RING_OUTER * RING_RADIUS, 48, 1).rotateX(-Math.PI / 2).toNonIndexed();
+  const arrow = new ConeGeometry(0.5 * ARROW_SIZE, ARROW_SIZE, 16).rotateX(Math.PI).translate(0, ARROW_LIFT, 0).toNonIndexed(); // the tip points down at the vehicle
+  const merged = mergeGeometries([ring, arrow])!;
+  ring.dispose();
+  arrow.dispose();
+  return merged;
+}
+
 export class RideMarker {
   readonly object = new Group();
-  private readonly ring: Mesh;
-  private readonly arrow: Mesh;
+  private readonly mesh: Mesh;
   private readonly material = new MeshBasicMaterial({
     color: new Color(HALO_COLOUR),
     transparent: true,
@@ -32,17 +42,10 @@ export class RideMarker {
   constructor() {
     this.object.name = 'ride-marker';
     this.object.visible = false;
-    const ringGeometry = new RingGeometry(RING_INNER, RING_OUTER, 48, 1);
-    ringGeometry.rotateX(-Math.PI / 2);
-    this.ring = new Mesh(ringGeometry, this.material);
-    const arrowGeometry = new ConeGeometry(0.5, 1, 16);
-    arrowGeometry.rotateX(Math.PI); // the tip points down at the vehicle
-    this.arrow = new Mesh(arrowGeometry, this.material);
-    for (const mesh of [this.ring, this.arrow]) {
-      mesh.frustumCulled = false;
-      mesh.renderOrder = RENDER_ORDER;
-      this.object.add(mesh);
-    }
+    this.mesh = new Mesh(markerGeometry(), this.material);
+    this.mesh.frustumCulled = false;
+    this.mesh.renderOrder = RENDER_ORDER;
+    this.object.add(this.mesh);
   }
 
   /** Shows the halo at `at` (plate units) round a vehicle of `size`, or hides it (`at` null). */
@@ -50,18 +53,14 @@ export class RideMarker {
     this.object.visible = at !== null;
     if (!at) return;
     const pulse = 0.5 + 0.5 * Math.sin(2 * Math.PI * PULSE_HZ * t);
-    const radius = size * RING_RADIUS * (1 + 0.12 * pulse);
-    this.ring.position.set(at.x, at.y, at.z);
-    this.ring.scale.setScalar(radius);
-    const arrow = size * ARROW_SIZE;
-    this.arrow.scale.set(arrow, arrow, arrow);
-    this.arrow.position.set(at.x, at.y + size * (ARROW_LIFT + 0.2 * pulse), at.z);
+    // The whole halo breathes: the ring widens and the arrow rises with it.
+    this.mesh.position.set(at.x, at.y, at.z);
+    this.mesh.scale.setScalar(size * (1 + 0.12 * pulse));
     this.material.opacity = 0.55 + 0.35 * pulse;
   }
 
   dispose(): void {
-    this.ring.geometry.dispose();
-    this.arrow.geometry.dispose();
+    this.mesh.geometry.dispose();
     this.material.dispose();
     this.object.removeFromParent();
   }

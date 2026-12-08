@@ -65,9 +65,9 @@ function poleGeometry(plan: SpawnPlan, low = false): BufferGeometry {
   return resolvePoleGeometry(plan.template.recipes as Parameters<typeof resolvePoleGeometry>[0], builtin, plan.template.palette);
 }
 
-/** One round lens facing along +z, in the head. */
-function lensGeometry(index: number, low = false): BufferGeometry {
-  return new CylinderGeometry(0.014, 0.014, 0.006, low ? 5 : 14).rotateX(Math.PI / 2).translate(0, LENS_Y[index]!, 0.1);
+/** One round lens facing along +z, in the head, at the red lens's height; the instance matrix moves the amber and green ones down. */
+function lensGeometry(low = false): BufferGeometry {
+  return new CylinderGeometry(0.014, 0.014, 0.006, low ? 5 : 14).rotateX(Math.PI / 2).translate(0, LENS_Y[0], 0.1);
 }
 
 /** Night palettes get a darker ground that leans toward the template's terrain color. */
@@ -79,24 +79,48 @@ function toneOf(plan: SpawnPlan): CityTone {
 }
 
 /** A sign board with its text, drawn once; null where there is no canvas (tests, workers). */
-function signTexture(text: string): CanvasTexture | null {
-  if (typeof document === 'undefined') return null;
+const SIGN_W = 512;
+const SIGN_H = 192;
+
+/** One canvas with every sign text on its own row (row `i` of `texts`), so all boards share one material and one draw call. */
+function signAtlas(texts: readonly string[]): CanvasTexture | null {
+  if (typeof document === 'undefined' || texts.length === 0) return null;
   const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 192;
+  canvas.width = SIGN_W;
+  canvas.height = SIGN_H * texts.length;
   const g = canvas.getContext('2d');
   if (!g) return null;
-  g.fillStyle = '#1f7a4d';
-  g.fillRect(0, 0, 512, 192);
-  g.strokeStyle = '#e8f2e8';
-  g.lineWidth = 10;
-  g.strokeRect(8, 8, 496, 176);
-  g.fillStyle = '#ffffff';
-  g.font = 'bold 76px sans-serif';
-  g.textAlign = 'center';
-  g.textBaseline = 'middle';
-  g.fillText(text, 256, 100);
+  texts.forEach((text, i) => {
+    const y = i * SIGN_H;
+    g.fillStyle = '#1f7a4d';
+    g.fillRect(0, y, SIGN_W, SIGN_H);
+    g.strokeStyle = '#e8f2e8';
+    g.lineWidth = 10;
+    g.strokeRect(8, y + 8, SIGN_W - 16, SIGN_H - 16);
+    g.fillStyle = '#ffffff';
+    g.font = 'bold 76px sans-serif';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText(text, SIGN_W / 2, y + 100);
+  });
   return new CanvasTexture(canvas);
+}
+
+/** Every sign board in one geometry: a 1.5 × 0.56 board per sign, its UVs on the sign's row of the atlas. */
+export function signBoardsGeometry(signs: readonly TerritorySign[], texts: readonly string[]): BufferGeometry | null {
+  if (signs.length === 0) return null;
+  const m = new Matrix4();
+  const parts = signs.map((sign) => {
+    const plane = new PlaneGeometry(1.5, 0.56);
+    const row = texts.indexOf(sign.text);
+    const uv = plane.getAttribute('uv');
+    for (let k = 0; k < uv.count; k++) uv.setY(k, 1 - (row + 1) / texts.length + uv.getY(k) / texts.length);
+    m.makeRotationY(Math.atan2(sign.nx, sign.nz)).setPosition(sign.x + sign.nx * 0.04, sign.y, sign.z + sign.nz * 0.04);
+    return plane.applyMatrix4(m);
+  });
+  const merged = mergeGeometries(parts);
+  for (const p of parts) p.dispose();
+  return merged;
 }
 
 const loopsOf = (city: City, metro: boolean): LoopLine[] => {
@@ -116,7 +140,8 @@ export class CityView implements WorldView {
   /** Deck, towers and lamps the template draws from its own recipes: one instanced mesh each. */
   private readonly bridgePieces: BridgeRecipePieces;
   private readonly poles: InstancedMesh;
-  private readonly lamps: InstancedMesh[];
+  /** Every lens of every signal in one mesh (one draw call): instance `k * lights + i` is lens `k` of signal `i`. */
+  private readonly lamps: InstancedMesh;
   private readonly materials: Material[];
   private readonly tint = new Color();
   private lastT = Number.NaN;
@@ -155,19 +180,20 @@ export class CityView implements WorldView {
     this.water.onBeforeRender = () => syncWater(waterMat);
     const n = this.city.lights.length;
     this.poles = new InstancedMesh(poleGeometry(plan, qualityStore.quality === 'low'), poleMaterial, n);
-    this.lamps = [0, 1, 2].map((k) => new InstancedMesh(lensGeometry(k, qualityStore.quality === 'low'), lampMaterial, n));
+    this.lamps = new InstancedMesh(lensGeometry(qualityStore.quality === 'low'), lampMaterial, 3 * n);
     const m = new Matrix4();
     const q = new Quaternion();
+    const drop = new Matrix4();
     this.city.lights.forEach((light, i) => {
       q.setFromAxisAngle(Y_AXIS, light.facing);
       m.compose(new Vector3(light.x, 0.01, light.z), q, new Vector3(1, 1, 1));
       this.poles.setMatrixAt(i, m);
-      for (const lamp of this.lamps) {
-        lamp.setMatrixAt(i, m);
-        lamp.setColorAt(i, DARK);
+      for (let k = 0; k < 3; k += 1) {
+        this.lamps.setMatrixAt(k * n + i, drop.makeTranslation(0, LENS_Y[k]! - LENS_Y[0], 0).premultiply(m));
+        this.lamps.setColorAt(k * n + i, DARK);
       }
     });
-    for (const mesh of [this.ground, this.water, this.bridges, this.poles, ...this.lamps]) {
+    for (const mesh of [this.ground, this.water, this.bridges, this.poles, this.lamps]) {
       mesh.frustumCulled = false;
       this.object.add(mesh);
     }
@@ -196,26 +222,22 @@ export class CityView implements WorldView {
       if (material === wet) mesh.onBeforeRender = () => syncWater(wet);
       this.territory.add(mesh);
     }
-    const textures = new Map<string, CanvasTexture | null>();
-    const plane = new PlaneGeometry(1.5, 0.56);
-    this.territoryDisposables.push(plane);
-    const hang = (sign: TerritorySign): void => {
-      if (!textures.has(sign.text)) textures.set(sign.text, signTexture(sign.text));
-      const map = textures.get(sign.text);
-      if (!map) return;
-      const board = new Mesh(plane, new MeshBasicMaterial({ map }));
-      this.territoryDisposables.push(board.material as MeshBasicMaterial);
-      board.position.set(sign.x + sign.nx * 0.04, sign.y, sign.z + sign.nz * 0.04);
-      board.rotation.y = Math.atan2(sign.nx, sign.nz);
-      this.territory.add(board);
-    };
-    t.signs.forEach(hang);
-    for (const map of textures.values()) if (map) this.territoryDisposables.push(map);
+    // All the signs in one mesh (one draw call), their texts on one atlas.
+    const texts = [...new Set(t.signs.map((sign) => sign.text))];
+    const atlas = signAtlas(texts);
+    const boards = atlas ? signBoardsGeometry(t.signs, texts) : null;
+    if (atlas && boards) {
+      const material = new MeshBasicMaterial({ map: atlas });
+      this.territoryDisposables.push(atlas, boards, material);
+      const mesh = new Mesh(boards, material);
+      mesh.name = 'city:signs';
+      this.territory.add(mesh);
+    }
     this.object.add(this.territory);
   }
 
   drawCalls(): number {
-    return 10 + this.territory.children.length;
+    return 8 + this.territory.children.length; // ground, water, bridges, poles, lenses, three street-lamp meshes
   }
 
   update(state: WorldState): void {
@@ -231,16 +253,17 @@ export class CityView implements WorldView {
     this.bridges.geometry.setDrawRange(0, Math.floor((this.bridgeIndices * bridgeBuilt(this.noteTimes, state.t)) / 3) * 3);
     this.bridgePieces.update(bridgeBuilt(this.noteTimes, state.t));
     this.lanterns.update(state.t);
+    const n = this.city.lights.length;
     this.city.lights.forEach((light, i) => {
       // Only the lens of the current colour shines: red on top, amber in the middle, green at the foot.
       const active: number = light.key < front ? signalColor(light.axis, state.t, light.phase) : -1;
-      this.lamps.forEach((lamp, k) => lamp.setColorAt(i, k === active ? this.tint.copy(COLORS[k]!).multiplyScalar(1.9) : this.tint.copy(COLORS[k]!).multiplyScalar(light.key < front ? 0.1 : 0)));
+      for (let k = 0; k < 3; k += 1) this.lamps.setColorAt(k * n + i, k === active ? this.tint.copy(COLORS[k]!).multiplyScalar(1.9) : this.tint.copy(COLORS[k]!).multiplyScalar(light.key < front ? 0.1 : 0));
     });
-    for (const lamp of this.lamps) if (lamp.instanceColor) lamp.instanceColor.needsUpdate = true;
+    if (this.lamps.instanceColor) this.lamps.instanceColor.needsUpdate = true;
   }
 
   dispose(): void {
-    for (const mesh of [this.ground, this.water, this.bridges, this.poles, ...this.lamps]) mesh.geometry.dispose();
+    for (const mesh of [this.ground, this.water, this.bridges, this.poles, this.lamps]) mesh.geometry.dispose();
     for (const material of this.materials) material.dispose();
     for (const d of this.territoryDisposables) d.dispose();
     this.lanterns.dispose();

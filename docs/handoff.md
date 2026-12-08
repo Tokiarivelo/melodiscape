@@ -25,7 +25,7 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 3. Next actions
 
-00000000. **Agent** — spec `16-pico-port` P3 prep that needs no headset: Living City in VR at `low` is 124 calls (panel, controllers, immersive scale; design.md § Headset tier cuts, IWER); the pre-existing IWER memory check (+1 geometry after 3 seeks).
+00000000. **Agent** — PR `phase-P3-pico-prep` (VR draw calls at `low`): merged at the end of the session that opened it. Next agent step for PICO needs task 3.1's headset; open question 29 (multiview or `BatchedMesh`).
 0000000a. **Human** — PICO task 1.3 when a Windows SSD / Mac / headset is available (emulator spike G6); gates G1–G3 (open questions 27–28, developer account).
 0000000. **Agent/Human** — editor workspace (PR phase-M02): check by eye in a real browser: dropping an object on the 3D world, zone outline on the 3D ground, /editor at 390 px, the 2D plan at 1280 px, three themes (`design-system` checklist). Enable `BLENDER_ALLOW_SCRIPTS` only after answering `docs/open-questions.md` row 25.
 000000. **Human** — phase RQ of `docs/improvements/v01-ride-view-next.md` (ride in VR) needs a Quest 3; listen to the R10 sound.
