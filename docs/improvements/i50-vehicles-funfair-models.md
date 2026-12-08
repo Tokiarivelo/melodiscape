@@ -47,6 +47,12 @@ Family size: 966,660 bytes before, 952,420 after (limit +80 KB). Every GLB is un
 Template New York Skyline (`...0009`), Walk view at 0:44, night: the funfair gate, carousel, ferris wheel with red gondolas, big top and
 coaster read correctly and nothing floats. One fix-and-look round only.
 
+Overview on 2026-12-08 (L18, GTX 960M, `render-diagnosis.mjs --view=City|Top|Horizon --at=0.7`, API running): island
+city inside the ring river, four bridges, grid avenues with traffic, parks, mountains all round, a dense deco skyline
+with brick walk-ups; heights read as Manhattan, no `URBAN_NORM` change. The "small black blobs near trees" are the
+horizon trees outside the river (same neutral 0.55 tint as the city's trees, spruces darkest from above), birds and
+bridge pylons, found by hiding nodes and counting dark pixels; not a rendering fault.
+
 ## Not seen / open
 
 - Airplane and bicycle: not located in the Walk view (the airplane flies out of the frame, the bicycle mesh is absent in Living City at that time). Judged in Blender previews only.

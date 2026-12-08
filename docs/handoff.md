@@ -1,6 +1,6 @@
 # Handoff
 
-> **Date:** 2026-12-08 · **Last updated by:** Claude Code (plan and New York look checks, L17)
+> **Date:** 2026-12-08 · **Last updated by:** Claude Code (New York overview, L18)
 > **Format:** 6 fixed sections, **150 lines max**, rewritten at each handoff (see `.kiro/steering/handoff.md`).
 > Previous sessions: `docs/handoff-archive/<YYYY-MM>.md` (not read by default).
 
@@ -12,19 +12,19 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 1. Repository state
 
-- Branch `phase-L17-plan-walk-look` (from `main` at `7bd270b`), PR to `main` merged at the end of this session; docs only. Clean tree.
-- Tests: no code change. `validate-architecture.sh`: the 3 pre-existing failures only.
+- Branch `phase-L18-ny-overview` (from `main` at `d9e9436`), PR to `main` merged at the end of this session; commit `1c616c3`. Clean tree.
+- Tests: script option and docs only. `validate-architecture.sh`: the 3 pre-existing failures only.
 - Running: web dev on `localhost:3001`, API on `localhost:8000` (SQLite `apps/api/.data/dev.db`). `MW_ANGLE=vulkan` for the GPU.
 - Older repo-state notes (J3 bridges, transit, rivers, L-phases): `docs/handoff-archive/2026-12.md`. Push: `git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin <branch>`.
 
-## 2. Last session (2026-12-08, Claude Code, plan and New York look checks, L17)
+## 2. Last session (2026-12-08, Claude Code, New York overview, L18)
 
-- Spiral and organic plans seen in the Walk view (Living City + `?plan=`, 0:40, GTX 960M): roads, lamps, cars and
-  buildings in place, no defect (`docs/plans-next-steps.md`). `?plan=` needs a town template and the running API.
-- New York Skyline, Walk view from 8 poses: avenues with lanes and cars, spire, brick and glass blocks read well;
-  poses placed by script can stand inside buildings (no walk collision). The landmark count, funfair, mountains,
-  river and drop tower need an overview (Explore) shot: `walk-shots.mjs` only does Walk, so not judged yet.
-- No code change this session; docs only.
+- `render-diagnosis.mjs --view=<Overview|Staff|City|Top|Horizon>` clicks an Explore preset before the shot.
+- New York Skyline from above (0.7 of the song, GTX 960M): island in the ring river, bridges, avenues with traffic,
+  parks, mountains, dense deco skyline; no `URBAN_NORM` change. Funfair was already seen in i50.
+- "Black blobs near trees": hiding nodes and counting dark pixels points at the horizon trees (`horizon-view.ts`, same
+  0.55 neutral tint as the city's trees, spruces darkest from above), plus birds and bridge pylons. Not a fault; no change.
+- Recorded in `docs/improvements/i50-vehicles-funfair-models.md` § Seen in the app.
 
 ## 3. Next actions
 
@@ -32,7 +32,7 @@ Read docs/handoff.md and continue with the next actions.
 0000000. **Agent/Human** — editor workspace (PR phase-M02): check by eye in a real browser: dropping an object on the 3D world, zone outline on the 3D ground, /editor at 390 px, the 2D plan at 1280 px, three themes (`design-system` checklist). Enable `BLENDER_ALLOW_SCRIPTS` only after answering `docs/open-questions.md` row 25.
 000000. **Human** — phase RQ of `docs/improvements/v01-ride-view-next.md` (ride in VR) needs a Quest 3; listen to the R10 sound.
 000. **Agent** — `docs/backlog-agent.md` next free item (spec 14 phase 8 left: 8.9, Quest, human; spiral/organic seen in L17).
-0a. **Agent/Human** — New York Skyline (`/play/demo?template=00000000-0000-7000-8000-000000000009`, API running): add an Explore/overview mode to `walk-shots.mjs` (or use `render-diagnosis.mjs`), then check the 17 landmarks, funfair, mountains, river, drop tower ride and tune `URBAN_NORM`; Walk view avenues already seen (L17). Cars close up and black blobs near trees in the city view: not seen in L17 shots. Quest 3 traffic cost (human).
+0a. **Human** — New York Skyline on a Quest 3 (traffic cost); the agent checks are done (L17 street level, L18 overview).
 Plan, priorities and dates: `docs/roadmap.md` (read only the current phase).
 1. **Human** — roadmap Phase 0: OVHcloud instance + bucket, `META_API_KEY`, AWS Bedrock access. New demo song (optional):
    `scripts/analyze_file.py`, then replace the analysis JSON, `demo-song.ts` **and `DEMO_AUDIO_HASH`** (`director/domain/demo.py`).

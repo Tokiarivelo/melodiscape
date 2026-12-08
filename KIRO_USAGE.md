@@ -532,3 +532,8 @@ repository:
 
 - Spiral and organic plans seen in the Walk view (no defect); plan URL note fixed (needs a town template). New York
   Skyline seen at street level; its overview checks need an Explore shot mode. Skills used: `start`, `handoff`.
+
+## 2026-12-08 — New York overview (Claude Code, L18)
+
+- `render-diagnosis.mjs --view` preset; New York seen from above, black blobs traced to horizon trees, birds and bridge
+  pylons (hide-and-count). No code change to the world. Skills used: `start`, `handoff`.
