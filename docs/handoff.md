@@ -5,7 +5,6 @@
 > Previous sessions: `docs/handoff-archive/<YYYY-MM>.md` (not read by default).
 
 Resume line for a new session or agent:
-
 ```text
 Read docs/handoff.md and continue with the next actions.
 ```
@@ -13,9 +12,9 @@ Read docs/handoff.md and continue with the next actions.
 ## 1. Repository state
 
 - Branch `phase-P1-pico-shell` (from `main` at `5cdf2f6`, tag `v1.2.0`), PR to `main` merged at the end of this session. Clean tree.
-- Tests: `make pico-test` 5 pass; `make pico-apk` builds; web unchanged since Q01 (969 + 128 vitest pass, `tsc`, `eslint` 0 errors, `validate-architecture.sh` ✓).
-- Running: web dev on `localhost:3001`, API on `localhost:8000` (SQLite `apps/api/.data/dev.db`). `MW_ANGLE=vulkan` for the GPU.
-- Older repo-state notes (J3 bridges, transit, rivers, L-phases): `docs/handoff-archive/2026-12.md`. Push: `git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin <branch>`.
+- Tests: `make pico-test` 5 pass, `make pico-apk` builds; web: 969 + 128 vitest, `tsc`, `eslint` 0 errors, arch ✓.
+- Dev: web `next dev -p 3001`, API `DATABASE_URL='sqlite+aiosqlite:///.data/dev.db' make dev-api` (port 8000). `MW_ANGLE=vulkan` for the GPU.
+- Push: `git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin <branch>`. Older notes: `docs/handoff-archive/2026-12.md`.
 
 ## 2. Last session (2026-12-08, Claude Code, tag v1.2.0 + PICO shell, P1)
 
@@ -29,12 +28,12 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 3. Next actions
 
-00000000. **Human (machine) + Agent** — PICO (deadline 2027-02-01), spec `16-pico-port` task 1.3: boot the Windows SSD (or rent the Mac, `docs/pico-machine-options.md`), `pico-cli setup`, `pico-cli emulator start`, install `make pico-apk` output, play the demo song, spike G6 numbers into `design.md` § Spike → option 1 or 2. Human gates first or in parallel: G1 eligible teammate, G2 rules (open questions 27–28), G3 PICO developer account. Agent meanwhile (Linux): phase P2 prep that needs no device (CI APK build, release signing config) only after the spike if option 1 holds.
+00000000. **Agent** — PICO Linux track, spec `16-pico-port` phase P2 (`.kiro/specs/16-pico-port/tasks.md`), branch `phase-P2-pico-linux` from `main`: tasks 2.1 → 2.7 in order (budget baseline, Living City triangles, CI APK, stock-Android WebView probe, embed mode). No Windows/Mac needed.
+0000000a. **Human** — PICO task 1.3 when a Windows SSD / Mac / headset is available (emulator spike G6); gates G1–G3 (open questions 27–28, developer account).
 0000000. **Agent/Human** — editor workspace (PR phase-M02): check by eye in a real browser: dropping an object on the 3D world, zone outline on the 3D ground, /editor at 390 px, the 2D plan at 1280 px, three themes (`design-system` checklist). Enable `BLENDER_ALLOW_SCRIPTS` only after answering `docs/open-questions.md` row 25.
 000000. **Human** — phase RQ of `docs/improvements/v01-ride-view-next.md` (ride in VR) needs a Quest 3; listen to the R10 sound.
 000. **Agent** — `docs/backlog-agent.md` next free item (spec 14 phase 8 left: 8.9, Quest, human; spiral/organic seen in L17).
 0a. **Human** — New York Skyline on a Quest 3 (traffic cost); the agent checks are done (L17 street level, L18 overview).
-Plan, priorities and dates: `docs/roadmap.md` (read only the current phase).
 1. **Human** — roadmap Phase 0: OVHcloud instance + bucket, `META_API_KEY`, AWS Bedrock access. New demo song (optional):
    `scripts/analyze_file.py`, then replace the analysis JSON, `demo-song.ts` **and `DEMO_AUDIO_HASH`** (`director/domain/demo.py`).
 2. **Human** — roadmap 8.1–8.3 deploy: `infra/README.md` § Deploy (`DRY_RUN=1` first), verify with skill `deploy-ovh`,
@@ -147,5 +146,5 @@ The daily ones. The rest (API, web/XR, tooling): `docs/pitfalls.md`, read the gr
 | 14-base-plans | phases 1–7 done; phase 8: 8.1, 8.2, 8.5, 8.6, 8.8 done | 8.3, 8.4, 8.7 (open questions 18–20), 8.9 (Quest, human) | `docs/plans-next-steps.md` |
 | ui-redesign (`docs/ui-redesign.md`, no spec yet) | U0–U11 done | — (open questions 21, 23, 24) |  `docs/ui-redesign.md` § 5–6 |
 | 15-render-quality | phases 0–3 done; 4.1, 4.3, 4.4 done | 4.2 (human) | design.md § KTX2 surface textures |
-| 16-pico-port | P1: 1.1, 1.2 done | 1.3 (emulator spike, Windows/Mac) | design.md § Shell, § Open after P1 |
+| 16-pico-port | P1: 1.1, 1.2 done | P2 2.1 (Linux track); 1.3 human machine | tasks.md § Phase P2, design.md § Shell |
 | 11-editable-notes | 1–8, 10 done | 9 (Quest, human); VR panel line list | design.md § As built |
