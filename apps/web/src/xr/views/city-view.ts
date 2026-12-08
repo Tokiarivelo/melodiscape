@@ -33,6 +33,7 @@ import { bridgeMaterial } from '../shapes/bridge-material';
 import { buildCityGeometry, buildWaterGeometry, type CityTone } from '../shapes/city-geometry';
 import { waterMaterial, syncWater } from '../shapes/water-material';
 import { revealMaterial, setReveal } from '../shapes/reveal-material';
+import { groundCatchesShadows, shadowCatcher } from '../lighting/shadow-catcher';
 import { buildTerritory, type TerritorySign } from '../shapes/territory-geometry';
 import { resolvePoleGeometry } from '../shapes/site-recipes';
 import { StreetLamps } from './street-lamps';
@@ -134,6 +135,12 @@ export class CityView implements WorldView {
     this.materials = [groundMaterial, waterMat, poleMaterial, lampMaterial, bridgeMat];
     this.ground = new Mesh(buildCityGeometry(this.city, toneOf(plan), templateIsCity(plan.template) ? metroLines(this.city) : [], loopsOf(this.city, templateIsCity(plan.template))), groundMaterial);
     this.ground.name = 'city:ground';
+    if (groundCatchesShadows(plan.template)) {
+      // Same reveal radius as the streets: no shadow on ground the music has not revealed yet.
+      const catcher = shadowCatcher(this.ground.geometry, { reveal: groundMaterial.userData.reveal });
+      this.materials.push(catcher.material);
+      this.ground.add(catcher);
+    }
     this.bridges = new Mesh(buildBridgeGeometry(this.city, toneOf(plan), bridgeSkipOf(plan.template.recipes as never)), bridgeMat);
     this.bridges.name = 'city:bridges';
     const pieceMaterial = revealMaterial({ vertexColors: true });
@@ -176,6 +183,11 @@ export class CityView implements WorldView {
     const wet = waterMaterial({ vertexColors: true, side: DoubleSide });
     this.territoryDisposables.push(t.geometry, t.water, solid, wet);
     this.territory.name = 'city:territory';
+    if (groundCatchesShadows(this.plan.template)) {
+      const catcher = shadowCatcher(t.geometry);
+      this.territoryDisposables.push(catcher.material);
+      this.territory.add(catcher);
+    }
     for (const [geometry, material] of [[t.geometry, solid], [t.water, wet]] as const) {
       const mesh = new Mesh(geometry, material);
       mesh.frustumCulled = false;

@@ -7,6 +7,7 @@
  */
 import { PCFShadowMap, Vector3, type DirectionalLight, type Material, type Object3D, type WebGLRenderer } from 'three';
 import type { RenderQuality } from '../quality-tier';
+import { isShadowCatcher } from './shadow-catcher';
 
 /** Shadow map resolution (one map, one extra depth pass at the cadence below). */
 export const SHADOW_MAP_SIZE = 2048;
@@ -87,6 +88,7 @@ export class SunShadow {
       this.renderer.shadowMap.enabled = want;
       this.sun.castShadow = want;
       this.sinceUpdate = Infinity;
+      if (!want) this.showCatchers(false);
     }
     if (!want) return;
     this.sinceUpdate += Number.isFinite(deltaSec) && deltaSec > 0 ? deltaSec : 0;
@@ -98,6 +100,7 @@ export class SunShadow {
   }
 
   dispose(): void {
+    this.showCatchers(false);
     this.renderer.shadowMap.enabled = false;
     this.sun.castShadow = false;
     this.sun.shadow.dispose();
@@ -124,11 +127,22 @@ export class SunShadow {
     cam.updateProjectionMatrix();
   }
 
+  /** Shadow catchers draw nothing useful without a shadow map: hidden whenever shadows are off. */
+  private showCatchers(on: boolean): void {
+    this.root.traverse((o) => {
+      if (isShadowCatcher(o)) o.visible = on;
+    });
+  }
+
   /** Objects appear and grow with the notes: flag every lit opaque mesh, cheap flag writes only. */
   private markCasters(): void {
     this.root.traverse((o) => {
       const mesh = o as Object3D & { isMesh?: boolean; material?: Material | Material[] };
       if (!mesh.isMesh) return;
+      if (isShadowCatcher(mesh)) {
+        mesh.visible = true; // receives only; hidden again when shadows go off
+        return;
+      }
       const on = isShadowMaterial(mesh.material);
       if (mesh.castShadow !== on) mesh.castShadow = on;
       if (mesh.receiveShadow !== on) mesh.receiveShadow = on;

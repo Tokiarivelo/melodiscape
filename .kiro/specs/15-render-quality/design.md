@@ -190,3 +190,18 @@ maps (`loadDetailMaps`) and the ground tiles (`environment-view.ts`, before at a
 and 1 on `low` (`ANISOTROPY`); three clamps it to the GPU maximum at upload. A tier change sets the new value on every
 tracked texture and uploads the loaded ones again once (filtering is fixed at upload). XR keeps the tier it has: the
 light path comes from the tier, not from the session. KTX2 (4.1b) waits for an encoder on this machine.
+
+## Shadows on the ground (task 4.1c, 2026-12-08)
+
+The ground stays unlit on purpose: its vertex colours carry the look (and the mountain haze), and a lit material would
+shift every colour of the default world. Instead `xr/lighting/shadow-catcher.ts` adds a *shadow catcher*: a mesh that
+shares the ground geometry with a `ShadowMaterial` (opacity `SHADOW_CATCHER_OPACITY = 0.35`, no depth write, polygon
+offset towards the camera), so only the sun's shadow is drawn over the unchanged colours. Catchers sit on the plate top
+(`terrain-view.ts`), the city ground (`city-view.ts`, same `uReveal` radius as the streets: no shadow on ground not yet
+revealed) and the territory (mountains, roads out). `SunShadow` shows them on each shadow refresh and hides them when
+shadows go off (`low`, XR, dispose), so `low` and the headset pay no draw call. Worlds: `groundCatchesShadows(template)`
+= polished, or a town or city off the plate (same rule as the photographic sky); Neon Nocturne keeps its look.
+Meadow rocks (instanced decor) are left out. Checked with `render-diagnosis.mjs` (Living City, 0:34, `high` vs `low`,
+GTX 960M): three `ShadowMaterial`s in the scene, no new artefact; the stripes on lawns and river are in both tiers
+(pre-existing z-fighting of the environment ground with the city ground), and building shadows are faint at overview
+distance. A close Walk view check during playback is still to do.
