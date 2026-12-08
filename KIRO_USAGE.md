@@ -527,3 +527,8 @@ repository:
 
 - I44 towers seen in the Walk view at day, sunset and rain (GTX 960M); no material change needed. `walk-shots.mjs`
   gained `MW_SKY` (dev hook `__mwWeather`). Skills used: `start`, `handoff`.
+
+## 2026-12-08 — plan and New York look checks (Claude Code, L17)
+
+- Spiral and organic plans seen in the Walk view (no defect); plan URL note fixed (needs a town template). New York
+  Skyline seen at street level; its overview checks need an Explore shot mode. Skills used: `start`, `handoff`.
