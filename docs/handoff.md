@@ -1,6 +1,6 @@
 # Handoff
 
-> **Date:** 2026-12-04 · **Last updated by:** Kiro (ride view R7.8–R10)
+> **Date:** 2026-12-08 · **Last updated by:** Claude Code (15-render-quality phase 4, R12)
 > **Format:** 6 fixed sections, **150 lines max**, rewritten at each handoff (see `.kiro/steering/handoff.md`).
 > Previous sessions: `docs/handoff-archive/<YYYY-MM>.md` (not read by default).
 
@@ -12,37 +12,35 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 1. Repository state
 
-- Branch `phase-L03-template-and-plan` (from `main`; PR merged at the end of the phase). Before: `phase-L02-plan-carousel`, `phase-L01-base-plans`, `phase-K04-model-convert`, `phase-K03-model-import`, `phase-K07-vertex-edit`, `phase-K05-all-editable`, `phase-K02-model-params`, `phase-K01-model-parts`. Older: `phase-J3-landmarks` (J2 merged as PR #72). J3: landmark bridges (`BridgeStyle` in `engine/city.ts`, `shapes/landmark-geometry.ts`: Golden Gate suspension, Tower Bridge; the two longest city bridges), elevated metro lines A/B with 2 trains each and stations, a cable car on pylons (`engine/transit.ts`, `shapes/transit-geometry.ts`, `views/transit-view.ts`; metro only in a literal city, cable car in any town or city). Rolling stock are authored Blender models (`scripts/blender/build_transit.py`: `metro_head`, `metro_car`, `cable_cabin`, read from reference photos in `docs/reference/transit`, git-ignored); viaduct has sleepers, rails, third rail, platforms. Seen in the browser (walk view): the blue-silver train and the track on the viaduct, cable car pylon in the distance; bridges, stations up close and the cabin not yet seen. River and bridges (J3): the river is a ring round the town (`River` in `engine/city.ts`, analytic, `BEACH_WIDTH` 1.5 beaches with rocks, pebbles, foam, dune grass, parasols in `shapes/city-geometry.ts`); `City.limit` keeps lots, lights and traffic inside it; only the four central streets cross it (one bridge each, `BridgeTheme` by template: city = Golden Gate / Tower Bridge, village = stone and timber, haunted hollow = fortified Valentre style, enchanted realm = covered timber), every other street is cut at the beach (`Bridge.closed`). Bridges: `shapes/bridge-geometry.ts` (drawn `BRIDGE_VSCALE` 2.2 taller, `BRIDGE_WSCALE` 2.1 wider; towers re-proportioned to the real bridges with `enlarge()` in `bridge-geometry.ts`: bridge proportions are a `BridgeSpec` (`bridgeSpecOf(streetHalf, UrbanNorm.bridge)` in `engine/city.ts`, `City.bridgeSpec`): 1 = plain town model, growing with the street scale up to Manhattan (Tower Bridge towers x5 along, x3 across, x3 up; pylons x2.6 with a deep truss), overridable per template; the city reveal front goes on to `City.reach` so the river and bridges beyond the plate are not cut; colours from the photos (Portland stone, turquoise, International Orange); offline check: vertex-colour PLY of one bridge rendered with Blender Workbench; photos `docs/reference/bridges/tower-bridge.jpg`, `golden-gate-deck.jpg`; NY river x5.5, mountains pushed back x1.35), procedural surfaces in `shapes/bridge-material.ts` (stone blocks, boards, cobbles, asphalt, steel, shingles), built by the notes piece by piece (`engine/bridges.ts`, a growing draw range). Reference photos in `docs/reference/bridges` (git-ignored). The Quest triangle/draw-call budget is suspended in `tech.md` by the owner until restored. Not seen in the app up close (only in an offline render): bridges in place, beaches, foam. Older: J2 (`phase-J2-town-variety-zoo`). To check by eye (nothing seen on screen or on a Quest yet): plot fences, the zoo, bridge arch, landing position, auto explore/walk switch.
-- Previous phases (J1, J3 fixes, old checks): `docs/handoff-archive/2026-12.md`. Push: `git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin <branch>`.
+- Branch `phase-R12-render-materials` (from `main` at `707bc68`), PR to `main` merged at the end of this session; last task commit `3fc9ed5`. Clean tree.
+- Tests: `pnpm -C apps/web exec vitest run src/xr` 72 files / 640 tests pass; `tsc --noEmit` clean. `validate-architecture.sh`: 3 rules fail, all pre-existing on `main` (`engine/sky.ts` imports three; `setTimeout` in `xr/world-keepalive.ts`, `xr/preload.ts`).
+- Dev web on `localhost:3001` was running (used for `render-diagnosis.mjs` / `walk-shots.mjs`, GTX 960M via `MW_ANGLE=vulkan`).
+- Older repo-state notes (J3 bridges, transit, rivers, L-phases): `docs/handoff-archive/2026-12.md`. Push: `git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin <branch>`.
 
-## 2. Last session (2026-12-04, Kiro, ride view R7.8, R8, R9, R10, tags v1.0.17 → v1.0.19)
+## 2. Last session (2026-12-08, Claude Code, 15-render-quality phase 4)
 
-- R7.8: bathysphere, airship and saucer cabs seen in the app (cab + look 90/180/270 with `ride-shots.mjs`, `MW_TEMPLATE_ID=nemo-reef:nemo-reef-6`, `aurora-night:aurora-night-8` / `-1`). Interiors are plain boxy shapes.
-- R8: every metro train (`metro-A`, `metro-A-1`), ring train, cable cabin and up to 4 street cars is a route; buttons grouped by kind (`routeGroups`).
-- R9: `RideRoute.stopAt(t)`; the tour line stops 3 times a lap (`tourRun`, 6 s dwell); "Get off here" lands the walk below the vehicle. Fixed a nested-emit stale state in `NavigationController.emit`.
-- R10: generated ride sound (`xr/ride-sound.ts`), toggle "Ride sound"; the audio itself was never heard (headless).
-- Left: phase RQ (ride in VR) needs a Quest. `walk-camera.test.ts` "blocks every building spot" fails on main (not from this work).
+- Task 4.1 split into 4.1a–d (`tasks.md`); design notes in `15-render-quality/design.md` § Texture filtering per tier, § Shadows on the ground, § Materials decisions.
+- 4.1a: `xr/textures/texture-quality.ts`: anisotropy 4 on `high`, 1 on `low`, follows tier changes; detail maps and ground tiles (ground was a fixed 8).
+- 4.1c: `xr/lighting/shadow-catcher.ts`: `ShadowMaterial` copies of the unlit ground (plate top, city ground with the reveal radius, territory), shown by `SunShadow` only while shadows are on; polished worlds and towns/cities off the plate only (Neon Nocturne unchanged). Chosen over a lit ground so the vertex colours and the default look do not drift.
+- 4.1d: no change: AO is already baked into model vertex colours (`Builder.finish`); normal maps rejected by the model contract (no textures).
+- 4.1b KTX2 deferred: no encoder installed; textures are only ~28 MB GPU memory. Open question 26.
+- Seen: Living City overview at 0:34, `high` vs `low`: no new artefact. Not seen: building shadows on the ground up close during playback in the Walk view (they are faint from above). Pre-existing: stripes on lawns and river in both tiers (environment ground z-fighting the city ground).
 
 ## 3. Next actions
 
-00000000. **Human/Agent** — PICO Space Program (deadline 2027-02-01): read `docs/pico-migration-plan.md` § 1 gates (eligibility country, official rules, PICO developer account, disk space), then the agent installs `pico-cli` and runs the emulator spike (§ 4). **Deferred to the end (2026-12-07)**: no Windows/macOS machine with enough disk (plan G5: Linux build + rented Mac mini for the emulator). Meanwhile spec `15-render-quality` continues: phases 1–3 merged (tiers, phone toolbar, AgX, sky environment, hemisphere light, sun shadows and post-process in `high` outside XR, `fx.exposure`, quality switch); R11 fixes merged (PR #18: soft bloom on polished worlds, photo sky clamped to 1, three r185 pinned by a test, no IWER resize warning); next phase 4. `xr-check.mjs` fails on "immersive: the plate top is the floor" on main (pre-existing, to investigate). PICO machine: Windows on an external USB SSD (`docs/pico-machine-options.md`).
+00000000. **Human/Agent** — PICO Space Program (deadline 2027-02-01): read `docs/pico-migration-plan.md` § 1 gates (eligibility country, official rules, PICO developer account, disk space), then the agent installs `pico-cli` and runs the emulator spike (§ 4). **Deferred to the end (2026-12-07)**: no Windows/macOS machine with enough disk (plan G5: Linux build + rented Mac mini for the emulator). Meanwhile spec `15-render-quality` continues: phases 1–3 merged (tiers, phone toolbar, AgX, sky environment, hemisphere light, sun shadows and post-process in `high` outside XR, `fx.exposure`, quality switch); R11 fixes merged (PR #18: soft bloom on polished worlds, photo sky clamped to 1, three r185 pinned by a test, no IWER resize warning); phase 4: 4.1a, 4.1c, 4.1d merged (R12); left 4.1b KTX2 (open question 26), 4.2 (human: mid phone + Quest 3), and a close Walk view look at ground shadows in Living City during playback, plus the pre-existing lawn/river z-fighting stripes. `xr-check.mjs` fails on "immersive: the plate top is the floor" on main (pre-existing, to investigate). PICO machine: Windows on an external USB SSD (`docs/pico-machine-options.md`).
 0000000. **Agent/Human** — editor workspace (PR phase-M02): check by eye in a real browser: dropping an object on the 3D world, zone outline on the 3D ground, /editor at 390 px, the 2D plan at 1280 px, three themes (`design-system` checklist). Enable `BLENDER_ALLOW_SCRIPTS` only after answering `docs/open-questions.md` row 25.
 000000. **Human** — phase RQ of `docs/improvements/v01-ride-view-next.md` (ride in VR) needs a Quest 3; listen to the R10 sound.
 00000. **Agent** — `xr-verify` in IWER (shared player, default world).
 0000. **Agent/Human** — branch `phase-L16-city-night-towers` (not pushed): Living City now uses 6 new lit glass towers and sky-driven glass reflections (`docs/improvements/i44-living-city-night-towers.md`). Look at it on a real GPU (`/play/demo?template=00000000-0000-7000-8000-000000000004`, Explore + Walk, day / sunset / night, rain), tune `authoredBuildingMaterial`, then push and open the PR.
 000. **Agent** — spec 14 phase 8 is done but 8.9 (Quest, human) (`docs/plans-next-steps.md`); L15 added cars on spokes with signals, lanes on hamlet/island, authored houses on plans; the spiral and organic plans were not looked at closely in the walk view. Then New York Skyline (0a) or `docs/backlog-agent.md`.
 0a. **Agent** — New York Skyline (`/play/demo?template=00000000-0000-7000-8000-000000000009`): check by eye the 17 buildings, funfair, avenues, mountains, river and the drop tower ride; tune `URBAN_NORM` numbers from what is seen. Also: look at cars close up in a real browser (`/play/demo`, Walk) and the small black blobs near trees in the city view; Quest 3 check of the traffic cost.
-Plan, priorities and dates: `docs/roadmap.md` (read only the current phase). Submission deadline **2026-12-04 14:00 PT**.
+Plan, priorities and dates: `docs/roadmap.md` (read only the current phase).
 
-1. **Human** — roadmap Phase 0: Kiro credits request (before **2026-12-01 12:00 PT**), OVHcloud instance + bucket,
-   `META_API_KEY`, AWS Bedrock access. A new demo song is optional: put the MP3 in `apps/web/public/demo/`, run
-   `cd apps/api && uv run python scripts/analyze_file.py <mp3> <json>`, replace
-   `features/player/demo/neon-nocturne.analysis.json` (+ title/url in `demo-song.ts`) **and `DEMO_AUDIO_HASH` in
-   `apps/api/music_world/director/domain/demo.py`**; tests check both hashes.
-2. **Human** — roadmap 8.1–8.3 deploy, exact steps in `infra/README.md` § Deploy (`DRY_RUN=1` first, then
-   `DEPLOY_HOST=ubuntu@<ip> DEPLOY_DOMAIN=<domain> make deploy`), verify per skill `deploy-ovh` § Verify incl. Quest
-   Browser Enter VR, install the cron file, run one backup. Then replace `TODO(deploy)` in `README.md` and
-   `docs/submission.md` with the public URL. Add `MODERATOR_EMAILS=` (your address) to `infra/.env` first.
+1. **Human** — roadmap Phase 0: OVHcloud instance + bucket, `META_API_KEY`, AWS Bedrock access. New demo song (optional):
+   `scripts/analyze_file.py`, then replace the analysis JSON, `demo-song.ts` **and `DEMO_AUDIO_HASH`** (`director/domain/demo.py`).
+2. **Human** — roadmap 8.1–8.3 deploy: `infra/README.md` § Deploy (`DRY_RUN=1` first), verify with skill `deploy-ovh`,
+   cron + one backup, then replace `TODO(deploy)` in `README.md` / `docs/submission.md`; set `MODERATOR_EMAILS=` first.
 3. **Human** — checks on the public URL: `06-template-store` task 7 (real e-mail, cross-user), `05-ai-world-director`
    task 7 (real Muse / Bedrock; if Muse rejects `response_format` json_schema, drop it in `providers/muse.py`),
    `07-xr-mode` task 7 on a Quest 3 (`07-xr-mode/design.md` § Human checks) then tick `03-world-engine-core` task 7,
@@ -111,7 +109,8 @@ Plan, priorities and dates: `docs/roadmap.md` (read only the current phase). Sub
 | I9 task 9, I16, I5–I7 Quest checks | — | blocked | human: Quest 3 |
 | 10-template-moderation 7 | — | blocked | human: review a real hidden template on the public URL |
 | Roadmap 9.3–9.5 | — | blocked | human: video, Devpost, posts; drafts in `docs/submission.md` |
-| 15-render-quality 4.1 (4.1a done; 4.1b–d next) | Claude Code (world-builder) | in progress | branch `phase-R12-render-materials`; 4.1b needs a KTX2 encoder |
+| 15-render-quality 4.1a, 4.1c, 4.1d | Claude Code (world-builder) | done | branch `phase-R12-render-materials` |
+| 15-render-quality 4.1b, 4.2 | — | blocked | 4.1b: KTX2 encoder (open question 26); 4.2: mid phone + Quest 3 (human) |
 
 ## 5. Active pitfalls
 
@@ -127,7 +126,7 @@ The daily ones. The rest (API, web/XR, tooling): `docs/pitfalls.md`, read the gr
   `director/infrastructure/default_template.json` must equal the web `neon-nocturne.json` (test).
 - Never `docker volume prune` on the server (pgdata, storage, Let's Encrypt certificates).
 - Never commit real e-mail addresses or secrets in `.env.example` or docs (the repo is public).
-- Deadline: Kiroween submission **2026-12-04 14:00 PT**; demo audio must be royalty-free.
+- Demo audio must be royalty-free.
 
 ## 6. Open specs
 
@@ -147,5 +146,5 @@ The daily ones. The rest (API, web/XR, tooling): `docs/pitfalls.md`, read the gr
 | 13-authored-models | phases 1–8 done | 4.3 and 8.7 (Quest, human) | design.md § As built (phases 1–8) |
 | 14-base-plans | phases 1–7 done; phase 8: 8.1, 8.2, 8.5, 8.6, 8.8 done | 8.3, 8.4, 8.7 (open questions 18–20), 8.9 (Quest, human) | `docs/plans-next-steps.md` |
 | ui-redesign (`docs/ui-redesign.md`, no spec yet) | U0–U11 done | — (open questions 21, 23, 24) |  `docs/ui-redesign.md` § 5–6 |
-| 15-render-quality | phases 0–3 done | phase 4 (materials, baked AO, lit ground for shadows, Quest budget) | design.md § Diagnosis … § XR verification |
+| 15-render-quality | phases 0–3 done; 4.1a, 4.1c, 4.1d done | 4.1b (open question 26), 4.2 (human) | design.md § Shadows on the ground, § Materials decisions |
 | 11-editable-notes | 1–8, 10 done | 9 (Quest, human); VR panel line list | design.md § As built |
