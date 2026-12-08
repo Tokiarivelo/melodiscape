@@ -23,5 +23,7 @@ Rules: `xr-iwsdk.md`, `tech.md` (performance budget).
 5. **Quest**: open the HTTPS dev or deployed URL in Quest Browser (same network, accept the certificate), Enter VR,
    check ≥ 72 fps (Quest Browser performance HUD or `metavr` tooling if installed), pinch threshold, readability of
    note glyphs at 1 m.
-6. **Dispose**: navigate away and back 5 times; no WebGL context warnings in the console.
+6. **Dispose**: navigate away and back 5 times; no WebGL context warnings in the console. Automated with the shared
+   player (song playing across routes, world identical after a return, VR on the returned world):
+   `MW_ANGLE=vulkan node apps/web/scripts/xr-shared-player-check.mjs http://localhost:3001`.
 7. Record results (date, device, fps, draw calls) in the spec `design.md` performance section and in the handoff.

@@ -217,7 +217,7 @@ Everything else is P1/P2 and follows the submission. Record the choice in `docs/
 - **Disk is ~96 % full:** reference images stay local in `docs/reference/ui/` (git-ignored, about 3.5 MB).
 - **Trademark:** the Kiro ghost is Amazon's mark. Our theme uses our own drawing and the public colour values; swapping to the official file is the owner's call.
 - **Design system rule changes:** v2 allows skeletons and toasts and per-theme tokens (v1 forbade spinners and new colours). The skill is updated in the same change.
-- **Audio owner facts (found 2026-12-03):** `useSongPlayer` reads its deps once at mount (no song swap); `playing` does not flip at the end (use `clock.isPlaying()`); `onScoreMode` mutes the player, so a provider must reset it on navigation; `WorldCanvas` creates and disposes its WebGL context per mount.
+- **Audio owner facts (found 2026-12-03):** `useSongPlayer` reads its deps once at mount (no song swap); `playing` does not flip at the end (use `clock.isPlaying()`); `onScoreMode` mutes the player, so a provider must reset it on navigation; `WorldCanvas` creates and disposes its WebGL context per mount. The world seed of a run is salted once per page load (`pageLoadSalt`, R17), not per mount: a salt per mount rearranged the city when coming back from the library mid-song. `scripts/xr-shared-player-check.mjs` checks the round trip in IWER.
 - **Play page layout (2026-12-04, owner report: buttons drawn over each other):** the full-screen play page has no
   floating language / theme control any more; the transport bar holds Library (left), keyboard shortcuts with the
   first-visit hint above it (lg and up), settings (theme, language, reduce effects) and the side panel (right). The view
