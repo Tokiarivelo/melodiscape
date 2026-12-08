@@ -7,6 +7,7 @@ import android.util.Log
 import android.webkit.WebView
 import cloud.melodiscape.pico.web.NavigationPolicy
 import cloud.melodiscape.pico.web.configureWebView
+import cloud.melodiscape.pico.web.embedUrl
 import cloud.melodiscape.pico.web.releaseWebView
 
 /**
@@ -19,7 +20,7 @@ class ProbeActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.decorView.setBackgroundColor(Color.MAGENTA)
-        val url = intent.getStringExtra("url") ?: BuildConfig.WEB_URL
+        val url = embedUrl(intent.getStringExtra("url") ?: BuildConfig.WEB_URL) // as the PICO app opens it
         Log.i(TAG, "probe opens $url")
         web = WebView(this).also { view ->
             configureWebView(view, NavigationPolicy(url), BuildConfig.DEBUG) { Log.e(TAG, "page failed: $it") }

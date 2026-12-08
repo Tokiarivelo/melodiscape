@@ -87,6 +87,24 @@ body {
   color: var(--mw-text);
 }
 
+/* Inside a native shell (`?embed=pico`, features/embed): the PICO window's material shows where the world is not drawn,
+   and the window caption already names the app and frames it, so the top bar drops both. */
+html[data-embed='pico'],
+html[data-embed='pico'] body {
+  background: transparent;
+}
+html[data-embed='pico'] [data-shell-bar] {
+  border-bottom-color: transparent;
+}
+html[data-embed='pico'] [data-shell-brand-name] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* Reduced motion: no animation or transition anywhere (the ghost keeps a static pose). */
 @media (prefers-reduced-motion: reduce) {
   *,

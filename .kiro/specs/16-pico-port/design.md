@@ -112,3 +112,15 @@ world passes session, locomotion, placement, multiview, panel, hands and the VR 
 `low`: 124 calls, 530 k triangles (at `high`: 150 calls, 12.7 M): the VR panel, controllers and the immersive-scale world
 add ~28 calls; closing that gap is P3 work on the device (task 3.1). The memory check (+1 geometry after 3 seeks) fails at
 `high` and `low` alike: it predates this phase.
+
+## Embed mode (task 2.6, 2026-12-08)
+
+The PICO app opens `embedUrl(WEB_URL)` (`apps/pico/web-shared/…/EmbedUrl.kt`: adds `embed=pico` once, before any
+fragment, never over an explicit `embed=`). The web app reads it in `features/embed` (`resolveEmbedMode`, kept in
+`sessionStorage` because in-app links drop the query) and sets `<html data-embed="pico">`; `globals.css` then makes `html`
+and `body` transparent and hides the top bar's app name and frame line (the PICO caption shows both). The world canvas is
+unchanged (opaque sky); the pages around it show the window's material. Nothing in `engine/` or `xr/`.
+
+Evidence (desktop Chromium, 1280×800, `omitBackground`): `docs/screenshots/pico/embed-library-1280x800.png`,
+`embed-library-after-nav-1280x800.png` (`/store`, reached without the query: still embedded), `embed-player-1280x800.png`;
+body background `rgba(0, 0, 0, 0)`, no horizontal scroll. On a device: § Stock Android probe (task 2.5).

@@ -1,6 +1,7 @@
 package cloud.melodiscape.pico
 
 import cloud.melodiscape.pico.web.WebAppWindow
+import cloud.melodiscape.pico.web.embedUrl
 import com.pico.spatial.ui.design.PicoTheme
 import com.pico.spatial.ui.foundation.dsl.DefaultWindowContainer
 import com.pico.spatial.ui.foundation.dsl.SpatialAppScope
@@ -10,7 +11,7 @@ fun mainApp(scope: SpatialAppScope) =
     with(scope) {
         DefaultWindowContainer {
             PicoTheme {
-                WebAppWindow(BuildConfig.WEB_URL)
+                WebAppWindow(embedUrl(BuildConfig.WEB_URL)) // the web app drops what the window already shows
             }
         }
     }
