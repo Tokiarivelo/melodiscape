@@ -15,7 +15,11 @@ import {
   DoubleSide,
   Float32BufferAttribute,
   Group,
+  InstancedMesh,
+  Matrix4,
   Mesh,
+  Quaternion,
+  Vector3,
   MeshBasicMaterial,
   Points,
   RingGeometry,
@@ -46,6 +50,7 @@ const PLAYHEAD_ANGLE = Math.PI / 2;
 const ARC = Math.PI * 1.7;
 const FIREFLIES = 140;
 const CLEFS = 4;
+const Y_AXIS = new Vector3(0, 1, 0);
 
 const fireflyVertex = (pool: boolean): string => /* glsl */ `
 attribute float aSeed;
@@ -153,7 +158,12 @@ export class RingStaff {
   private readonly duration: number;
   private readonly baseY: number;
   private readonly lines: Group;
-  private readonly clefs: Mesh[] = [];
+  /** The four clefs: one instance each, one draw call. */
+  private readonly clefs: InstancedMesh;
+  private readonly clefMatrix = new Matrix4();
+  private readonly clefPosition = new Vector3();
+  private readonly clefTurn = new Quaternion();
+  private readonly clefScale = new Vector3();
   private readonly lineMaterial: MeshBasicMaterial;
   private readonly glowMaterial: MeshBasicMaterial;
   private readonly fireflies: ShaderMaterial;
@@ -190,12 +200,9 @@ export class RingStaff {
     // The clef opens the staff: four G clefs round the ring, like the start of each system, turned away from the centre.
     const clef = clefGeometryOf(this.gap);
     this.disposables.push(clef);
-    for (let k = 0; k < CLEFS; k += 1) {
-      const mesh = new Mesh(clef, this.lineMaterial);
-      mesh.frustumCulled = false;
-      this.clefs.push(mesh);
-      this.object.add(mesh);
-    }
+    this.clefs = new InstancedMesh(clef, this.lineMaterial, CLEFS);
+    this.clefs.frustumCulled = false;
+    this.object.add(this.clefs);
 
     // Fireflies: start spread along the lines, settle over the whole world, each its own colour.
     const rng = mulberry32(hashSeed(plan.seed, 'fireflies'));
@@ -321,13 +328,14 @@ export class RingStaff {
     const k = this.scaleAt(t);
     this.lines.scale.set(r, k, r); // the five lines close up with the notes on a small circle
     this.lines.position.y = this.baseAt(t);
-    this.clefs.forEach((clef, k) => {
-      const a = PLAYHEAD_ANGLE + 0.3 + (k * Math.PI * 2) / CLEFS;
-      clef.position.set(Math.cos(a) * r, this.baseAt(t), Math.sin(a) * r);
-      clef.rotation.y = Math.PI / 2 - a;
-      clef.scale.setScalar(k);
-      clef.visible = this.lineMaterial.opacity > 0.001;
-    });
+    for (let i = 0; i < CLEFS; i += 1) {
+      const a = PLAYHEAD_ANGLE + 0.3 + (i * Math.PI * 2) / CLEFS;
+      this.clefTurn.setFromAxisAngle(Y_AXIS, Math.PI / 2 - a);
+      this.clefMatrix.compose(this.clefPosition.set(Math.cos(a) * r, this.baseAt(t), Math.sin(a) * r), this.clefTurn, this.clefScale.setScalar(k));
+      this.clefs.setMatrixAt(i, this.clefMatrix);
+    }
+    this.clefs.instanceMatrix.needsUpdate = true;
+    this.clefs.visible = this.lineMaterial.opacity > 0.001;
     const burst = this.burstAt(t);
     // The lines fade while they break up.
     const fade = 1 - Math.min(1, Math.max(0, burst / 1.2));

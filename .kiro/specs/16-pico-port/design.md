@@ -147,3 +147,35 @@ app does. fps on a phone says nothing about the headset and is not recorded.
 | Public URL | ✓ `https://melodiscape.cloud/play/demo?embed=pico`: WebGL2, 5 s of play → 5.02 s (the deployed v1.2.0 has no embed mode yet) | `probe-public-url.webp` |
 
 All shots in `docs/screenshots/pico/` (540 px wide WebP).
+
+## VR budget at the low tier (P3 prep without a headset, 2026-12-08)
+
+IWER on the laptop (`MW_ANGLE=vulkan MW_QUALITY=low`, `apps/web/scripts/xr-check.mjs`). IWER renders each eye with its
+own draw call, as PICO does unless its browser exposes `OCULUS_multiview` (super-three takes its multiview path only
+with that extension; to check on the headset in 3.1). On a failed budget the check now prints the calls per frame by
+object (renderer tally), and the memory check runs one warm-up round of seeks first.
+
+| Change (all tiers unless noted) | Calls per eye saved |
+|---|---|
+| Tunnel signs: one mesh, texts on one atlas (`signBoardsGeometry`) | 7 |
+| Ring staff: the four G clefs as one `InstancedMesh` | 3 |
+| Traffic lights: the three lenses as one `InstancedMesh` (instance `k · lights + i`) | 2 |
+| Ride marker: ring and arrow in one geometry, the whole halo scaled by the pulse | 1 |
+| `low`: street lamp post and glass in one vertex-coloured geometry (`lampGeometry`) | 1 |
+| `low`: horizon draws its first two kinds (`HORIZON_LOW_KINDS`), the third is placed but not drawn | 1 |
+
+| Living City, `low` | Before | After |
+|---|---|---|
+| VR on entry (both eyes) | 124 calls, 530 k | **98 calls, 491 k** ✓ |
+| VR while playing, panel and controllers (both eyes) | — (the check stopped earlier) | **170** ✗ |
+| Desktop Overview at 60 % (`make pico-budget`) | 96 calls, 473 k | 81 calls, 453 k |
+
+The default world passes all 32 IWER checks at `low` (60 calls in VR) and `high` (72). The memory "leak" (+1 geometry
+after the first seeks) is the first draw of a kind no note had built yet: one warm-up round absorbs it, the measured
+round stays flat at both tiers.
+
+**Left for P3 (decision in 3.1):** while the town plays, every authored model is one `InstancedMesh`, so one call per
+model and per eye: 18 building models, 6 tree species, 4 cars, 2 conifers, scaffold, crane, shadows (≈ 43 per eye).
+If PICO's browser has `OCULUS_multiview`, both eyes cost one call and Living City is ≈ 85 calls. If not, the next cut is
+one `BatchedMesh` per class of model at `low` (buildings, trees, cars; `WEBGL_multi_draw`), whose shaders (windows,
+sway, car shading) need the batching chunks. Open question 29.

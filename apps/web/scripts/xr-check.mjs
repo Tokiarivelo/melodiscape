@@ -275,6 +275,30 @@ try {
         : `${multiview.rewritten} rewritten incl. the window shader: ${multiview.names.join(', ')}`,
     );
 
+  // Which objects draw, counted from the renderer over a few frames, so a budget failure says where the calls go.
+  const drawsByObject = () =>
+    page.evaluate(
+    () =>
+      new Promise((resolve) => {
+        const r = globalThis.__mwWorld.renderer;
+        const original = r.renderBufferDirect;
+        const by = {};
+        const frame0 = r.info.render.frame;
+        r.renderBufferDirect = function (camera, scene, geometry, material, object, group) {
+          if ((object.isInstancedMesh && object.count === 0) || geometry.drawRange.count === 0) return original.call(this, camera, scene, geometry, material, object, group);
+          let named = object;
+          while (!named.name && named.parent) named = named.parent;
+          const name = named.name ? `${named.name}${named === object ? '' : '/…'}` : `(${object.type} ${material?.type ?? ''})`;
+          by[name] = (by[name] ?? 0) + 1;
+          return original.call(this, camera, scene, geometry, material, object, group);
+        };
+        setTimeout(() => {
+          r.renderBufferDirect = original;
+          const frames = Math.max(1, r.info.render.frame - frame0);
+          resolve(Object.entries(by).sort((a, b) => b[1] - a[1]).map(([k, n]) => [k, Math.round((n / frames) * 10) / 10]));
+        }, 200);
+      }),
+    );
   const info = await page.evaluate(() => {
     const { render, memory } = globalThis.__mwWorld.renderer.info;
     return {
@@ -284,7 +308,8 @@ try {
       textures: memory.textures,
     };
   });
-  check('budget: draw calls in VR < 100 (both eyes)', info.calls < 100, JSON.stringify(info));
+  const groups = await drawsByObject();
+  check('budget: draw calls in VR < 100 (both eyes)', info.calls < 100, `${JSON.stringify(info)}${info.calls < 100 ? '' : ` — calls per frame by object: ${JSON.stringify(groups)}`}`);
 
   // Playback from the controllers (requirement 3): A toggles, thumbstick seeks, X toggles, squeeze recenters.
   await press('right', 'a-button');
@@ -423,7 +448,8 @@ try {
     if (storeUp) {
       check(
         'panel: template picker lists the store templates',
-        panelText.tpl1 === 'Kiroween Pumpkin Night',
+        // A run on a store template (MW_STORE_ID) lists that template right after the built-in one.
+        storeId ? !!panelText.tpl1 && panelText.tpl1 !== panelText.tpl0 : panelText.tpl1 === 'Kiroween Pumpkin Night',
         panelText.tpl1,
       );
     } else {
@@ -486,20 +512,36 @@ try {
   const memory = () =>
     page.evaluate(() => {
       const { geometries, textures } = globalThis.__mwWorld.renderer.info.memory;
-      return { geometries, textures };
+      // Which scene geometries exist (uuid → owner name), so a failure names what was added.
+      const owners = {};
+      globalThis.__mwWorld.scene.traverse((o) => {
+        if (o.geometry) owners[o.geometry.uuid] = o.name || o.parent?.name || o.type;
+      });
+      return { geometries, textures, owners };
     });
+  const addedOwners = (a, b) => Object.keys(b.owners).filter((u) => !(u in a.owners)).map((u) => b.owners[u]);
+  const removedOwners = (a, b) => Object.keys(a.owners).filter((u) => !(u in b.owners)).map((u) => a.owners[u]);
+  // One warm-up round first: the first time a hidden object (a kind no note has built yet) is drawn, its geometry is
+  // uploaded and the renderer count rises once without any leak. A leak keeps rising round after round.
+  const seekRound = async () => {
+    await press('right', 'a-button');
+    for (const x of [1, 1, -1]) await flick('right', x);
+    await page.waitForTimeout(500);
+    await press('right', 'a-button');
+  };
+  const memWarm = await memory();
+  await seekRound();
   const memBefore = await memory();
-  await press('right', 'a-button');
-  for (const x of [1, 1, -1]) await flick('right', x);
-  await page.waitForTimeout(500);
-  await press('right', 'a-button');
+  await seekRound();
   const memAfter = await memory();
+  console.log(`INFO memory warm-up round: ${memWarm.geometries} → ${memBefore.geometries} geometries, ${memWarm.textures} → ${memBefore.textures} textures`);
   const lateCalls = await page.evaluate(() => globalThis.__mwWorld.renderer.info.render.calls);
-  check('budget: draw calls in VR with the panel and controllers < 100 (both eyes)', lateCalls < 100, `${lateCalls}`);
+  const lateGroups = lateCalls < 100 ? [] : await drawsByObject();
+  check('budget: draw calls in VR with the panel and controllers < 100 (both eyes)', lateCalls < 100, `${lateCalls}${lateCalls < 100 ? '' : ` — calls per frame by object: ${JSON.stringify(lateGroups)}`}`);
   check(
-    'memory: no geometry or texture leak after 3 seeks while playing',
+    'memory: no geometry or texture leak over a round of 3 seeks while playing (after a warm-up round)',
     memAfter.geometries === memBefore.geometries && memAfter.textures === memBefore.textures,
-    `${JSON.stringify(memBefore)} → ${JSON.stringify(memAfter)}`,
+    `${JSON.stringify({ geometries: memBefore.geometries, textures: memBefore.textures })} → ${JSON.stringify({ geometries: memAfter.geometries, textures: memAfter.textures })}; added in the scene: ${JSON.stringify(addedOwners(memBefore, memAfter))}, removed: ${JSON.stringify(removedOwners(memBefore, memAfter))}`,
   );
 
   // Exit through the panel (IWER's runtime layer covers the 2D page while a session runs).

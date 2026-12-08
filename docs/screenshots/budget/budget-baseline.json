@@ -11,7 +11,7 @@
       "geometries": 24,
       "textures": 4,
       "programs": 23,
-      "heapMB": 138.1,
+      "heapMB": 147,
       "fps": 60,
       "pixelRatio": 1,
       "gpu": "ANGLE (NVIDIA, Vulkan 1.4.312 (NVIDIA NVIDIA GeForce GTX 960M (0x0000139B)), NVIDIA)",
@@ -83,7 +83,7 @@
       "geometries": 24,
       "textures": 4,
       "programs": 23,
-      "heapMB": 129.2,
+      "heapMB": 136.7,
       "fps": 60,
       "pixelRatio": 1,
       "gpu": "ANGLE (NVIDIA, Vulkan 1.4.312 (NVIDIA NVIDIA GeForce GTX 960M (0x0000139B)), NVIDIA)",
@@ -92,13 +92,13 @@
     {
       "world": "living-city",
       "view": "overview",
-      "drawCalls": 96,
-      "triangles": 472799,
-      "geometries": 102,
-      "textures": 28,
-      "programs": 53,
-      "heapMB": 259.1,
-      "fps": 60,
+      "drawCalls": 81,
+      "triangles": 453359,
+      "geometries": 97,
+      "textures": 27,
+      "programs": 54,
+      "heapMB": 250.3,
+      "fps": 56.1,
       "pixelRatio": 1,
       "gpu": "ANGLE (NVIDIA, Vulkan 1.4.312 (NVIDIA NVIDIA GeForce GTX 960M (0x0000139B)), NVIDIA)",
       "errors": [],
@@ -120,29 +120,22 @@
         {
           "name": "street-lamps",
           "triangles": 47400,
-          "meshes": 3,
-          "instances": 948,
+          "meshes": 2,
+          "instances": 632,
           "twoPass": 0
         },
         {
           "name": "city",
           "triangles": 46768,
-          "meshes": 4,
+          "meshes": 2,
           "instances": 1264,
           "twoPass": 0
         },
         {
-          "name": "horizon",
-          "triangles": 44064,
-          "meshes": 3,
-          "instances": 162,
-          "twoPass": 0
-        },
-        {
           "name": "city:territory",
-          "triangles": 37601,
-          "meshes": 10,
-          "instances": 10,
+          "triangles": 37585,
+          "meshes": 2,
+          "instances": 2,
           "twoPass": 0
         },
         {
@@ -150,6 +143,13 @@
           "triangles": 29668,
           "meshes": 1,
           "instances": 1,
+          "twoPass": 0
+        },
+        {
+          "name": "horizon",
+          "triangles": 24624,
+          "meshes": 2,
+          "instances": 108,
           "twoPass": 0
         },
         {
@@ -213,12 +213,12 @@
     {
       "world": "living-city",
       "view": "walk",
-      "drawCalls": 90,
-      "triangles": 472787,
-      "geometries": 102,
-      "textures": 28,
-      "programs": 53,
-      "heapMB": 201.6,
+      "drawCalls": 81,
+      "triangles": 453359,
+      "geometries": 97,
+      "textures": 27,
+      "programs": 54,
+      "heapMB": 248.7,
       "fps": 60,
       "pixelRatio": 1,
       "gpu": "ANGLE (NVIDIA, Vulkan 1.4.312 (NVIDIA NVIDIA GeForce GTX 960M (0x0000139B)), NVIDIA)",

@@ -4,6 +4,7 @@
  * road. A lamp appears when the growing town reaches it. Three draw calls (post, glass, light pools); pure in song time.
  */
 import {
+  Float32BufferAttribute,
   AdditiveBlending,
   BoxGeometry,
   BufferGeometry,
@@ -56,10 +57,32 @@ function glassGeometry(): BufferGeometry {
   return new BoxGeometry(0.044, 0.05, 0.044).translate(0, HEIGHT - 0.035, 0);
 }
 
+const IRON = new Color('#1d1f24');
+const GLOW = new Color('#ffd58a').multiplyScalar(1.6);
+
+/** Headset tier: post and lit glass in one geometry, coloured per vertex, so a lamp costs one draw call, not two. */
+export function lampGeometry(): BufferGeometry {
+  const paint = (g: BufferGeometry, c: Color): BufferGeometry => {
+    const n = g.getAttribute('position').count;
+    const rgb = new Float32Array(n * 3);
+    for (let i = 0; i < n; i += 1) c.toArray(rgb, i * 3);
+    g.setAttribute('color', new Float32BufferAttribute(rgb, 3));
+    return g;
+  };
+  const glass = glassGeometry().toNonIndexed();
+  glass.deleteAttribute('uv');
+  const post = postGeometry(true);
+  const merged = mergeGeometries([paint(post, IRON), paint(glass, GLOW)])!;
+  post.dispose();
+  glass.dispose();
+  return merged;
+}
+
 export class StreetLamps {
   readonly object = new Group();
   private readonly posts: InstancedMesh;
-  private readonly glass: InstancedMesh;
+  /** The lit glass; null at the headset tier, where it is part of the post geometry. */
+  private readonly glass: InstancedMesh | null;
   private readonly pools: InstancedMesh;
   private readonly spots: LampSpot[];
   private readonly m = new Matrix4();
@@ -73,8 +96,9 @@ export class StreetLamps {
     this.object.name = 'street-lamps';
     this.spots = lampSpots(city);
     const n = Math.max(1, this.spots.length);
-    const iron = new MeshBasicMaterial({ color: new Color('#1d1f24') });
-    const glow = new MeshBasicMaterial({ color: new Color('#ffd58a').multiplyScalar(1.6), toneMapped: false });
+    const low = qualityStore.quality === 'low';
+    const iron = low ? new MeshBasicMaterial({ vertexColors: true }) : new MeshBasicMaterial({ color: IRON });
+    const glow = new MeshBasicMaterial({ color: GLOW, toneMapped: false });
     const pool = new MeshBasicMaterial({
       map: radialAlphaTexture(),
       color: new Color('#ffb85c'),
@@ -85,12 +109,12 @@ export class StreetLamps {
       toneMapped: false,
     });
     const poolGeometry = new PlaneGeometry(0.9, 0.9).rotateX(-Math.PI / 2).translate(0, 0.012, 0);
-    this.posts = new InstancedMesh(postGeometry(qualityStore.quality === 'low'), iron, n);
-    this.glass = new InstancedMesh(glassGeometry(), glow, n);
+    this.posts = new InstancedMesh(low ? lampGeometry() : postGeometry(), iron, n);
+    this.glass = low ? null : new InstancedMesh(glassGeometry(), glow, n);
     this.pools = new InstancedMesh(poolGeometry, pool, n);
     this.pools.renderOrder = 2;
-    this.disposables.push(this.posts.geometry, this.glass.geometry, poolGeometry, iron, glow, pool, pool.map!);
-    for (const mesh of [this.posts, this.glass, this.pools]) {
+    this.disposables.push(this.posts.geometry, ...(this.glass ? [this.glass.geometry] : []), poolGeometry, iron, glow, pool, pool.map!);
+    for (const mesh of this.meshes()) {
       mesh.frustumCulled = false;
       mesh.count = 0;
       this.object.add(mesh);
@@ -111,16 +135,20 @@ export class StreetLamps {
       this.at.set(s.x, 0, s.z);
       this.m.compose(this.at, IDENTITY_Q, this.one);
       this.posts.setMatrixAt(count, this.m);
-      this.glass.setMatrixAt(count, this.m);
+      this.glass?.setMatrixAt(count, this.m);
       this.poolScale.setScalar(flicker);
       this.m.compose(this.at, IDENTITY_Q, this.poolScale);
       this.pools.setMatrixAt(count, this.m);
       count += 1;
     }
-    for (const mesh of [this.posts, this.glass, this.pools]) {
+    for (const mesh of this.meshes()) {
       mesh.count = count;
       mesh.instanceMatrix.needsUpdate = true;
     }
+  }
+
+  private meshes(): InstancedMesh[] {
+    return this.glass ? [this.posts, this.glass, this.pools] : [this.posts, this.pools];
   }
 
   dispose(): void {

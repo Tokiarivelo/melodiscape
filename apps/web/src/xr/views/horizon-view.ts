@@ -65,6 +65,14 @@ export function horizonCount(per: number, quality: 'high' | 'low'): number {
   return quality === 'low' ? Math.ceil(per * HORIZON_LOW_SHARE) : per;
 }
 
+/** Horizon kinds drawn at the headset tier (one draw call each); the others are still placed, so the rng runs the same. */
+export const HORIZON_LOW_KINDS = 2;
+
+/** Whether horizon kind number `k` (in `horizonKinds` order) is drawn at a render tier. */
+export function horizonKindShown(k: number, quality: 'high' | 'low'): boolean {
+  return quality !== 'low' || k < HORIZON_LOW_KINDS;
+}
+
 export function horizonKinds(plan: SpawnPlan): ShapeKind[] {
   // Buildings stay on the lots of the town; trees, bushes and props go on to the horizon.
   const kinds = [...new Set(plan.template.scenery.map((s) => s.kind))].filter((k) => !SKIPPED.has(k) && townClassOf(k) !== 'building');
@@ -161,7 +169,7 @@ export class HorizonView implements WorldView {
     const sc = new Vector3();
     const color = new Color();
     const roles = ['primary', 'secondary', 'accent'] as const;
-    for (const kind of kinds) {
+    kinds.forEach((kind, k) => {
       const built = buildShapeGeometry(kind, plan.template.recipes, plan.template.palette);
       // The same lit, authored trees as the world itself (polished worlds), not flat unlit blobs.
       const lit = polished && isPolishedKind(kind);
@@ -198,9 +206,10 @@ export class HorizonView implements WorldView {
       mesh.instanceMatrix.needsUpdate = true;
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
       this.meshes.push(mesh);
+      if (!horizonKindShown(k, qualityStore.quality)) return; // placed (same rng), not drawn
       this.object.add(mesh);
       if (model) this.useModel(kind, mesh, material as MeshStandardMaterial, width, height);
-    }
+    });
     if (this.litMaterials.length > 0) {
       void loadSkyEnvironment().then((sky) => {
         if (!sky || this.disposed) return;
