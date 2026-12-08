@@ -28,6 +28,8 @@ Read the group of the area you touch. The few that bite every session stay in th
 ## Web, XR and browser tests
 
 - `xr-check.mjs` ends with a console check that fails on `500` from `/api/*` when no backend runs (not an XR failure).
+- `xr-check.mjs` reads `IMMERSIVE_START_Z_M` and `VR_DIORAMA_DISTANCE_M` from `xr/constants.ts`; never copy a tuned constant
+  into a script (the −30 m copy failed after I35/I36). Target sliders by name (`Song position`), not `input[type=range]`.
 - Navigation UI must not sit at the bottom of the canvas: the player bar covers it (controls are top-right).
 - Next's route announcer is an empty `role="alert"`: in browser tests select `p[role=alert]`.
 - IWSDK 1.1.0: never run two `World.create` at once — use `createMusicWorld` (queued). Its canvas follows the
