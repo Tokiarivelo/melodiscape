@@ -32,8 +32,29 @@ dense and docked (DaVinci Resolve), the player is always there (persistent trans
 6. **Tokens only.** No hex, no `white/NN` in components: use semantic tokens (they change with the theme).
 7. **Keyboard and screen reader first-class** (shortcuts map below). Visible focus in every theme.
 8. **Motion explains, never decorates**, and respects `prefers-reduced-motion` and the "reduce effects" switch.
-9. Dark only. Mobile first (`sm: md: lg:`), checked at 375, 768, 1280 px, no horizontal scroll.
+9. Dark only. **Responsive mobile is mandatory** for every screen, component and overlay (section "Responsive mobile" below): mobile first (`sm: md: lg:`), checked at 375, 768, 1280 px, no horizontal scroll, and the 3D world is never hidden by controls.
 10. Text only through i18n (`useT`), en + fr + mg. Components from `components/ui/` before anything new.
+
+## Responsive mobile (mandatory, every agent, every UI change)
+
+Phones are a primary target, not an afterthought. Write the phone layout first, then add `sm:` / `md:` / `lg:`.
+
+1. **The 3D world is the star: controls never cover it.** On a phone (390×844) the world must stay visible and readable
+   with every overlay present. Budget: top overlays ≤ 2 rows (≈ 110 px), the transport dock ≤ 140 px, everything else
+   collapses behind a button (`Plus`, a sheet, a drawer). Never stack three bars over the canvas.
+2. **Never hard-code the dock height.** `DockFrame` publishes it as `--mw-dock-h` on `<html>`; overlays above the dock use
+   `bottom-[calc(var(--mw-dock-h,5rem)+0.5rem)]`. Fixed `bottom-48`-style offsets are forbidden (they break when the dock wraps).
+3. **Side panels become bottom sheets on phones** (`max-lg:inset-x-2 max-lg:bottom-2 max-lg:top-auto max-lg:h-[58%]`), and
+   the stage above them shrinks (`max-lg:bottom-[calc(58%+0.5rem)]`) so the world stays in view. Never a panel covering > 60 % of the height.
+4. **Dock on phones**: row 1 = cover + title + actions, row 2 = prev / play / next + timeline + time. Desktop-only
+   controls (shuffle, repeat, volume, keyboard hints) are hidden below `sm` / `lg`.
+5. **Touch**: targets ≥ 40–44 px, no hover-only affordance, `env(safe-area-inset-*)` on edge-anchored UI, `100dvh` not `100vh`.
+6. **Text and rows**: titles `truncate` (with `title`), long credits on one truncated line, no horizontal scroll at 375 px
+   (`scrollWidth === innerWidth`), forms in one column, grids `grid-cols-1 sm:grid-cols-2 lg:grid-cols-3`.
+7. **One component instance per control.** Switch layouts with CSS classes, or with `useMediaQuery` (`lib/use-media-query.ts`,
+   renders one instance) when a block moves in the DOM; never duplicate a block hidden with `hidden`.
+8. **Prove it**: screenshot the touched screen at 390×844 (touch, `isMobile`) with the world loaded, look at the image, and
+   fix what covers the world or overflows. `apps/web/scripts/ui-check.mjs` (375 / 768 / 1280) plus a phone-height shot for `/play/*`.
 
 ## Themes
 
@@ -170,6 +191,7 @@ New text → a key in `apps/web/src/i18n/messages/{en,fr,mg}/<namespace>.json`, 
 
 - [ ] Only tokens, `components/ui/` primitives and the recipes above; no hex, no `white/NN`.
 - [ ] Looks right in **all three themes** and at 375 / 768 / 1280 px; no horizontal scroll, no layout shift from the dock.
+- [ ] **Mobile**: checked at 390×844 with the world loaded; no control or panel hides the 3D world (see "Responsive mobile"); overlays use `--mw-dock-h`, not fixed offsets.
 - [ ] Loading, empty, error, success states exist; skeletons not spinners.
 - [ ] Keyboard path, visible focus, labels, `aria-live` where the content changes on its own.
 - [ ] Reduced motion and "reduce effects" honoured.
@@ -278,7 +300,7 @@ concatenation.
 ### Checklist before you finish a UI change
 
 - [ ] Only tokens and the recipes above; no hex, no new color, no new font.
-- [ ] 375 / 768 / 1280 px look right; no horizontal scroll.
+- [ ] 375 / 768 / 1280 px look right; no horizontal scroll; on a phone no control hides the 3D world.
 - [ ] Labels, focus ring, keyboard path, `role="alert"` for errors.
 - [ ] Texts in en + fr + mg; `pnpm -C apps/web exec vitest run src/i18n` passes.
 - [ ] Tests for interactive components; `tsc` and `eslint` clean.

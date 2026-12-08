@@ -20,3 +20,6 @@ Never: use React Three Fiber; render Three.js from React components; use timers 
 
 When done, report: changed files, test results, draw calls/fps measured, screenshots taken, open issues — and update
 the task ownership and next actions in `docs/handoff.md`.
+
+**Responsive mobile (all agents):** any UI you touch or add (controls, panels, overlays over the 3D world) must work on a phone (390×844):
+load the `design-system` skill, follow its "Responsive mobile" section, and never let a control hide the 3D world.

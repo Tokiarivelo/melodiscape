@@ -13,3 +13,6 @@ Read `.kiro/steering/rules.md` and the `review-change` skill. Get the diff with 
 Report findings ordered by severity: `severity | file:line | problem | failing scenario | suggested fix`.
 Only report real problems (bugs, rule violations, missing tests or docs); no style nits enforced by linters.
 End with a one-line verdict: ready / ready after fixes / not ready.
+
+**Mobile check:** flag any UI change that has no phone layout (390×844), uses fixed bottom offsets instead of `--mw-dock-h`,
+hides the 3D world behind controls, or scrolls horizontally at 375 px (`design-system` § Responsive mobile). Severity: high.

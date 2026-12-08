@@ -63,10 +63,10 @@ export function PlayerBar({ player, shortcuts = true, queue, info, analysis, act
     );
 
   return (
-    <div role="region" aria-label={t("dockLabel")} className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 sm:flex-nowrap sm:gap-4 sm:px-6">
+    <div role="region" aria-label={t("dockLabel")} className="flex w-full flex-wrap items-center gap-x-2 gap-y-1 px-3 py-2 sm:flex-nowrap sm:gap-4 sm:px-6">
       {start}
       {info && (
-        <div className="flex min-w-0 items-center gap-2 sm:w-56">
+        <div className="order-1 flex min-w-0 flex-1 items-center gap-2 sm:order-none sm:w-56 sm:flex-none">
           {info.cover && (
             // eslint-disable-next-line @next/next/no-img-element -- same-origin static thumbnail
             <img src={info.cover} alt="" width={40} height={40} className="h-10 w-10 shrink-0 rounded-[var(--mw-r-sm)] object-cover" />
@@ -79,7 +79,9 @@ export function PlayerBar({ player, shortcuts = true, queue, info, analysis, act
           </div>
         </div>
       )}
-      <div className="flex items-center gap-1">
+      {/* Phones: row 1 = song + actions, row 2 = transport + timeline (the dock stays about 110 px tall). */}
+      <div aria-hidden="true" className="order-3 hidden h-0 basis-full max-sm:block" />
+      <div className="order-4 flex items-center gap-1 sm:order-none">
         {queue && (
           <IconButton size="sm" label={t("shuffle")} pressed={shuffle} onClick={toggleShuffle} className="max-sm:hidden">
             <Icon name="shuffle" size={16} />
@@ -104,7 +106,7 @@ export function PlayerBar({ player, shortcuts = true, queue, info, analysis, act
           </IconButton>
         )}
       </div>
-      <div className="flex min-w-0 flex-1 basis-full items-center gap-3 sm:basis-auto">
+      <div className="order-5 flex min-w-0 flex-1 items-center gap-2 sm:order-none sm:gap-3">
         {analysis ? (
           <Timeline
             time={time}
@@ -126,7 +128,7 @@ export function PlayerBar({ player, shortcuts = true, queue, info, analysis, act
             className="min-w-0 flex-1"
           />
         )}
-        <span className="shrink-0 text-xs text-[var(--mw-text-muted)]">
+        <span className="shrink-0 text-[11px] text-[var(--mw-text-muted)] sm:text-xs">
           <Timecode seconds={time} /> / <Timecode seconds={player.duration} />
         </span>
       </div>
@@ -145,7 +147,7 @@ export function PlayerBar({ player, shortcuts = true, queue, info, analysis, act
           />
         </div>
       )}
-      {actions && <div className="flex shrink-0 items-center gap-1">{actions}</div>}
+      {actions && <div className="order-2 flex shrink-0 items-center gap-1 sm:order-none">{actions}</div>}
     </div>
   );
 }

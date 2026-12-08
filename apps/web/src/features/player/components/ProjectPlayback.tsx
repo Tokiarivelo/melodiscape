@@ -22,6 +22,7 @@ import { useAiTemplateChoice } from "../hooks/use-ai-template-choice";
 import { useWorldControls } from "../hooks/use-world-controls";
 import { seedFromHash } from "../lib/seed";
 import { MEDIA_ARTWORK } from "../consts/player.consts";
+import { DockFrame } from "./DockFrame";
 import { PlayerBar } from "./PlayerBar";
 import { BackToLibrary } from "./BackToLibrary";
 import { useCinemaIdle } from "../hooks/use-cinema-idle";
@@ -106,7 +107,7 @@ function ProjectWorld({
       <PlayerDock player={player} analysis={analysis} template={template} onChangeWorld={() => setPicking(true)} open={panel} onOpenChange={setPanel} />
       {/* IWSDK sizes its canvas to the window, so the controls float above it. */}
       {picking && <TemplatePickerDialog choice={choice} onReplay={replayer.replay} onClose={() => setPicking(false)} />}
-      <div data-cinema-fade className="absolute inset-x-0 bottom-0 z-10 border-t border-[var(--mw-border)] bg-[var(--mw-surface)]/95 max-md:bg-[var(--mw-surface)]/70 max-md:backdrop-blur-xl max-md:backdrop-saturate-150">
+      <DockFrame>
         <PlayerBar
           player={player}
           queue={queue}
@@ -122,11 +123,11 @@ function ProjectWorld({
           info={{ title: credits.title, subtitle: [credits.artist, t("songMeta", { key: analysis.key, bpm: Math.round(analysis.tempoBpm) })].filter(Boolean).join(" · "), cover: storeTemplateId ? undefined : MEDIA_ARTWORK.src }}
         />
         {extended && (
-          <p className="text-center text-xs opacity-80">
+          <p className="truncate px-3 pb-2 text-center text-xs opacity-80">
             {t("genericTail", { minutes: Math.round(analysis.durationSec / 60) })}
           </p>
         )}
-      </div>
+      </DockFrame>
     </div>
   );
 }

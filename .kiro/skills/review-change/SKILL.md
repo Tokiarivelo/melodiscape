@@ -28,6 +28,9 @@ Get the diff (`git diff`, `git diff --cached` or `git diff main...HEAD`). Report
 **Security**
 - [ ] Auth on non-public routes; ownership mismatch → 404; upload limits and content sniffing; rate limits.
 
+**UI on phones**
+- [ ] Any UI change works at 390×844: no control or panel hides the 3D world, overlays use `--mw-dock-h`, no horizontal scroll (`design-system` § Responsive mobile).
+
 **Performance**
 - [ ] InstancedMesh per kind; no per-note allocations in the frame loop; draw calls < 100.
 

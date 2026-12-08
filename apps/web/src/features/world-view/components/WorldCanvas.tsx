@@ -287,7 +287,7 @@ export default function WorldCanvas({
       )}
       {vrSupported && (
         <button
-          className="absolute right-[max(1rem,env(safe-area-inset-right))] top-[max(1rem,env(safe-area-inset-top))] z-10 rounded-full bg-[var(--mw-accent)] px-6 py-3 font-medium text-black"
+          className="absolute right-[max(1rem,env(safe-area-inset-right))] top-[max(1rem,env(safe-area-inset-top))] z-10 rounded-full bg-[var(--mw-accent)] px-6 py-3 font-medium text-black max-sm:px-4 max-sm:py-2 max-sm:text-sm"
           onClick={() =>
             immersive
               ? handleRef.current?.exitVR()
