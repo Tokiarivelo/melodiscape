@@ -10,6 +10,7 @@ inclusion: always
 |---|---|
 | Web app | Next.js (App Router), React, TypeScript (strict) |
 | 3D / XR | IWSDK (`@iwsdk/core`) on Three.js; IWER (`iwer`) for desktop XR emulation in development |
+| PICO app | Kotlin, PICO Spatial SDK (Gradle, BOM pinned), WebView hosting the web app; `pico-cli` for emulator and device (`pico-android.md`) |
 | Client state | Zustand (2D UI only) |
 | Validation (TS) | zod, generated from the JSON Schemas in `packages/schemas` |
 | Tests (TS) | Vitest + fast-check (property-based) |

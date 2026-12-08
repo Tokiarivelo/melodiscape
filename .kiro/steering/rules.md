@@ -22,6 +22,7 @@ here. Never copy these rules elsewhere: edit `.kiro/` instead.
 | `api-specs.md` | fileMatch `apps/api/music_world/*/interfaces/**` | FastAPI routes, errors, auth, uploads |
 | `frontend.md` | fileMatch `apps/web/src/**` | Feature-first web structure, thin pages, state, UI |
 | `xr-iwsdk.md` | fileMatch `apps/web/src/xr/**` | IWSDK / WebXR / Quest |
+| `pico-android.md` | fileMatch `apps/pico/**` | PICO app: Kotlin, PICO Spatial SDK, WebView host, build on Linux |
 | `ai-models.md` | fileMatch `apps/api/music_world/director/**` | Muse / Bedrock / mock director |
 | `testing.md` | fileMatch tests | Unit, property-based and end-to-end tests |
 | `infrastructure.md` | fileMatch `infra/**` | Docker Compose, Caddy, OVHcloud deployment |

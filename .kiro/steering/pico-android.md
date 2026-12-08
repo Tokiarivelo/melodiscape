@@ -1,0 +1,35 @@
+---
+inclusion: fileMatch
+fileMatchPattern: "apps/pico/**"
+---
+
+# PICO app (`apps/pico/`) — Kotlin, PICO Spatial SDK
+
+Spec: `.kiro/specs/16-pico-port/`. Decision: `docs/decisions/007-pico-port.md`. Plan: `docs/pico-migration-plan.md`.
+
+## Build and tools
+
+- Linux builds: JDK 17, Android SDK 35, `make pico-apk` (debug APK), `make pico-test` (JVM tests). Do not commit
+  `local.properties`, `build/`, `.gradle/`, APKs or keystores (git-ignored).
+- Emulator, install and screenshots need Windows or macOS (`pico-cli emulator start`, `pico-cli app install`,
+  `pico-cli capture screenshot`); use the `pico-*` skills from `pico-cli setup` for those steps.
+- Versions are pinned in `gradle/libs.versions.toml` (Spatial SDK BOM). Upgrade only to SDK versions published by PICO;
+  never use unreleased PICO tools or features (competition rule).
+- Proprietary SDK artefacts are never committed or vendored: Gradle fetches them. Record any new dependency and its
+  licence in `apps/pico/THIRD_PARTY.md`; no GPL/AGPL.
+
+## Code
+
+- Kotlin, official code style. Package `cloud.melodiscape.pico`: `platform/` (SDK entry points, keep thin), `web/`
+  (WebView host and its policies), later `bridge/` (JS ↔ Kotlin contract) and `spatial/` (windows, diorama, input).
+- Logic that can be pure (URL policy, bridge message parsing, layout maths) is a plain Kotlin class with JUnit tests in
+  `app/src/test/`; Android and SDK calls stay in thin composables or classes around it.
+- The PICO UI stack ships its own `androidx.compose.ui` build: keep the template's `resolutionStrategy` excludes and
+  import Compose from what the BOM brings; check a Compose API exists in it (`javap` on the cached AAR) before using it.
+- WebView: JavaScript and DOM storage on; no file or content access; mixed content never; cleartext only in the debug
+  manifest; WebView debugging only in debug builds. Every WebView is paused and destroyed when its window closes.
+- No secret in the APK: LLM and storage keys stay on the API. The release signing key and its passwords stay outside git
+  (CI secrets).
+- The web app stays the source of the world: no world logic in Kotlin. If option 2 (baked world) is chosen, the engine
+  exports data at build time; Kotlin only plays it against the audio clock.
+- UI strings in `res/values/strings.xml` (English); user-visible names say "Melodiscape".
