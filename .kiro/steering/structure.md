@@ -14,6 +14,7 @@ music-world/
 ├── apps/
 │   ├── web/                  # Next.js + IWSDK — details in frontend.md
 │   │   └── src/{app,features,engine,xr,templates,lib}
+│   ├── pico/                 # PICO OS app (Kotlin, PICO Spatial SDK, Gradle) — details in pico-android.md
 │   └── api/                  # FastAPI + arq worker — details in architecture.md
 │       ├── music_world/{analysis,director,templates,projects,accounts,schemas,shared}
 │       └── tests/{unit,integration,fixtures}

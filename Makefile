@@ -1,5 +1,5 @@
 # Melodiscape — root commands. See .kiro/steering/infrastructure.md and testing.md. `make help` lists the targets.
-.PHONY: cars ads town-props ocean-models help install garage-init garage-up \
+.PHONY: cars ads town-props ocean-models help install garage-init garage-up pico-apk pico-test \
 	dev dev-all dev-db-password dev-web-stack kill-web kill-all dev-local dev-redis dev-infra dev-api dev-worker dev-web up down restart ps logs shell \
 	build build-api build-web rebuild \
 	test test-api test-web check check-api check-web bundle-check arch lint format schemas schemas-check \
@@ -181,6 +181,12 @@ bundle-check: ## Build the web app and check the bundle budget (the 3D engine st
 
 check-web: schemas-check test-web ## Lint, types and tests of the web app
 	@if [ -f $(WEB)/package.json ]; then pnpm -C $(WEB) lint && pnpm -C $(WEB) typecheck; fi
+
+pico-test: ## PICO app (apps/pico): JVM unit tests (needs JDK 17 and the Android SDK; no emulator)
+	cd apps/pico && ./gradlew --console=plain -q testDebugUnitTest
+
+pico-apk: ## PICO app debug APK -> apps/pico/app/build/outputs/apk/debug/ (WEB_URL=http://10.0.2.2:3001 for a host dev server)
+	cd apps/pico && ./gradlew --console=plain -q assembleDebug $(if $(WEB_URL),-Pmelodiscape.webUrl=$(WEB_URL))
 
 arch: ## Architecture rules (layers, no timers in the engine, no secrets in the web app)
 	bash scripts/agents/validate-architecture.sh

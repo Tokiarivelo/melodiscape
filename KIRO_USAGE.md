@@ -543,3 +543,9 @@ repository:
 - B1 audits re-run (clean); web lint to 0 errors; `validate-architecture.sh` green (pure engine colour helpers with a
   parity test against three, comment-aware DOM rule, explicit opt-out marker for non-sync timers; steering `tech.md`
   § 4 updated). Skills used: `start`, `handoff`.
+
+## 2026-12-08 — tag v1.2.0, PICO shell APK (Claude Code, P1)
+
+- Tag `v1.2.0` deployed. Spec `16-pico-port` created; `apps/pico/` (Kotlin, PICO Spatial SDK 6.3.4) hosts the web app
+  in a spatial WebView window and builds on Linux. Skills used: `start`, `handoff`, PICO `pico-cli` and
+  `pico-project-icon` (layered launcher icon with its quality checker).
