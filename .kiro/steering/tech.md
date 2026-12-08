@@ -33,7 +33,8 @@ tool only: the API runs the binary in a sandbox for model conversion and never i
    Invalid output is rejected and replaced by the default template. Never `eval`, never execute generated code.
 3. **No LLM call in the playback loop.** The director runs once per (audio hash, prompt version) and is cached.
 4. **The audio clock is the only time source.** Read `AudioContext.currentTime`. Never use `setTimeout` /
-   `setInterval` to schedule visual events.
+   `setInterval` to schedule visual events. A timer that schedules no visual event (freeing a parked world, an idle
+   fallback) carries `// arch-allow: timer — <reason>` on its line, so `validate-architecture.sh` accepts it.
 5. **The world is a pure function of time.** `worldStateAt(plan, t)` must not depend on previous frames.
    Animation state is derived from `t - spawnTime`. All randomness uses the seeded PRNG in `engine/prng.ts`.
 6. **Templates are data.** No JS, no external URLs. 3D assets are `ShapeRecipe`s (closed op list) or validated GLB.

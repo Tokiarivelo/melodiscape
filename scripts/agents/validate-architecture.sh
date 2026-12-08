@@ -12,7 +12,8 @@
 #   - no context imports another context's infrastructure/ or interfaces/
 # Web (apps/web/src/):
 #   - engine/          no three, react, next, @iwsdk, DOM globals, timers, Math.random
-#   - engine/, xr/     no setTimeout/setInterval (audio clock is the only time source)
+#   - engine/, xr/     no setTimeout/setInterval (audio clock is the only time source); a timer that is not
+#                      sync (resource lifetime, idle fallback) may opt out with `// arch-allow: timer — <reason>`
 #   - features/        cross-feature imports only through the barrel (@/features/<name>)
 #   - no React Three Fiber / Drei anywhere
 # Secrets:
@@ -46,6 +47,10 @@ search() { # $1 regex, rest: paths (missing paths are ignored)
     | grep -vE '/(__tests__|tests)/|\.test\.tsx?:' || true
 }
 
+code_only() { # drops grep hits on comment lines (a sentence ending in "window." is not the DOM global)
+  grep -vE '^[^:]+:[0-9]+:[[:space:]]*(//|/\*|\*)' || true
+}
+
 echo "[agents] Validating Melodiscape architecture…"
 
 # ── Backend ───────────────────────────────────────────────────────────────────
@@ -76,9 +81,9 @@ if [[ -d "$WEB" ]]; then
   report "engine/ imports a framework (must stay pure)" \
     "$(search "from ['\"](three|react|react-dom|next|@iwsdk/[a-z-]+|iwer)['\"/]" "$WEB/engine")"
   report "engine/ uses DOM globals or Math.random" \
-    "$(search "\b(window|document|navigator|localStorage)\.|Math\.random\(" "$WEB/engine")"
+    "$(search "\b(window|document|navigator|localStorage)\.|Math\.random\(" "$WEB/engine" | code_only)"
   report "engine/ or xr/ uses timers for sync (use AudioClock.now())" \
-    "$(search "\b(setTimeout|setInterval)\(" "$WEB/engine" "$WEB/xr")"
+    "$(search "\b(setTimeout|setInterval)\(" "$WEB/engine" "$WEB/xr" | code_only | grep -v 'arch-allow: timer' || true)"
   report "React Three Fiber / Drei is not allowed (IWSDK owns the renderer)" \
     "$(search "from ['\"]@react-three/" "$WEB")"
   if [[ -d "$WEB/features" ]]; then

@@ -4,7 +4,7 @@
  * note can be picked (click, tap, VR ray). Pure: a position depends only on (plan, record, t), so a seek gives the same
  * picture as playing. Plate frame as in `layout.ts`.
  */
-import { Color } from 'three';
+import { hslHex, mixHex } from './color';
 import { AURORA_GAP_FACTOR, PIANO_HIGH_MIDI, PIANO_LOW_MIDI, STAFF_LINE_GAP_RATIO } from './constants';
 import { hashSeed } from './prng';
 import { rainSway } from './rain';
@@ -158,12 +158,8 @@ export function auroraDescentPosition(
  */
 export function rainbowHex(progress: number, t: number, midi: number, baseHex?: string | null): string {
   const hue = ((progress * 1.5 + t * 0.8 + (midi % 12) / 12) % 1 + 1) % 1;
-  const rainbow = new Color().setHSL(hue, 1.0, 0.65);
-  if (baseHex) {
-    const base = new Color(baseHex);
-    return `#${base.lerp(rainbow, Math.min(1, progress * 1.4)).getHexString()}`;
-  }
-  return `#${rainbow.getHexString()}`;
+  const rainbow = hslHex(hue, 1.0, 0.65);
+  return baseHex ? mixHex(baseHex, rainbow, Math.min(1, progress * 1.4)) : rainbow;
 }
 
 /** Notes visible in the aurora sky at t, by onset. A record with `onset` in [t - past, t + future) is in the window. */

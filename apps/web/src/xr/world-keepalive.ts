@@ -49,7 +49,7 @@ export function releaseWorld(
   }
   discardParked();
   handle.park();
-  parked = { handle, timer: setTimeout(discardParked, keepMs) };
+  parked = { handle, timer: setTimeout(discardParked, keepMs) }; // arch-allow: timer — frees a parked world, never syncs playback
 }
 
 /** Destroys the kept world now (sign-out, tests). */
