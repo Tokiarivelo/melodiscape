@@ -1,6 +1,6 @@
 # Handoff
 
-> **Date:** 2026-12-08 · **Last updated by:** Claude Code (xr-check fix, R15)
+> **Date:** 2026-12-08 · **Last updated by:** Claude Code (15-render-quality task 4.1b, R16)
 > **Format:** 6 fixed sections, **150 lines max**, rewritten at each handoff (see `.kiro/steering/handoff.md`).
 > Previous sessions: `docs/handoff-archive/<YYYY-MM>.md` (not read by default).
 
@@ -12,23 +12,22 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 1. Repository state
 
-- Branch `phase-R15-xr-floor` (from `main` at `937dc0e`), PR to `main` merged at the end of this session; fix commit `d79a119`. Clean tree.
-- Tests: `node apps/web/scripts/xr-check.mjs http://localhost:3001` 30/30 PASS. `validate-architecture.sh`: 3 rules fail, all pre-existing on `main` (`engine/sky.ts` imports three; `setTimeout` in `xr/world-keepalive.ts`, `xr/preload.ts`).
+- Branch `phase-R16-ktx2` (from `main` at `fcc8e5d`), PR to `main` merged at the end of this session; task commit `3520cb7`. Clean tree.
+- Tests: `pnpm -C apps/web exec vitest run src/xr` 74 files / 653 tests pass; `tsc --noEmit` clean; `xr-check.mjs` 30/30. `validate-architecture.sh`: the 3 pre-existing failures only (`engine/sky.ts` imports three; `setTimeout` in `xr/world-keepalive.ts`, `xr/preload.ts`).
 - Dev web on `localhost:3001` running (used by `xr-check.mjs`, `walk-shots.mjs`; `MW_ANGLE=vulkan` for the GPU).
 - Older repo-state notes (J3 bridges, transit, rivers, L-phases): `docs/handoff-archive/2026-12.md`. Push: `git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin <branch>`.
 
-## 2. Last session (2026-12-08, Claude Code, xr-check fix R15)
+## 2. Last session (2026-12-08, Claude Code, 15-render-quality task 4.1b, R16)
 
-- `xr-check.mjs` failed on "immersive: the plate top is the floor": the app was right (`anchorPlacement` z = −35 m,
-  unit test passes); the script hard-coded −30 m from I7, before I35/I36 moved `IMMERSIVE_START_Z_M` to 35.
-- Fix: the script now reads `IMMERSIVE_START_Z_M` and `VR_DIORAMA_DISTANCE_M` from `src/xr/constants.ts`.
-- Second stale step: `input[type=range]` also matched the new Volume slider; now `getByRole('slider', { name: 'Song position' })`.
-- Result: all 30 IWER checks pass on `localhost:3001` (72 draw calls in VR, 78 with panel, no leak, no console error). No app code changed;
-  pitfall in `docs/pitfalls.md`.
+- Owner answered open question 26: `basisu` v1.60 built from source, installed in `~/.local/bin`.
+- `scripts/encode-ktx2.mjs`: KTX2 twin of every `public/textures` / `public/ground` JPG (ETC1S colour/roughness, UASTC
+  normals, `-y_flip`); transcoder in `public/basis/`. `xr/textures/surface-texture.ts`: KTX2 first, JPG fallback.
+- GPU memory of these maps ~12 MB → ~1.75 MB; download +290 KB plus the 770 KB transcoder (cached).
+- Checks: `ktx2-check.mjs` PASS (and `--jpg`), `xr-check.mjs` 30/30, 35–40 dB PSNR vs JPG. Design § KTX2 surface textures.
 
 ## 3. Next actions
 
-00000000. **Human/Agent** — PICO Space Program (deadline 2027-02-01): read `docs/pico-migration-plan.md` § 1 gates (eligibility country, official rules, PICO developer account, disk space), then the agent installs `pico-cli` and runs the emulator spike (§ 4). **Deferred to the end (2026-12-07)**: no Windows/macOS machine with enough disk (plan G5: Linux build + rented Mac mini for the emulator). Meanwhile spec `15-render-quality` continues: phases 1–3 merged (tiers, phone toolbar, AgX, sky environment, hemisphere light, sun shadows and post-process in `high` outside XR, `fx.exposure`, quality switch); R11 fixes merged (PR #18: soft bloom on polished worlds, photo sky clamped to 1, three r185 pinned by a test, no IWER resize warning); phase 4: 4.1a, 4.1c, 4.1d merged (R12); 4.3 lawn/river stripes fixed (R13, orbit near plane); 4.4 building shadows in the Walk view (R14); left 4.1b KTX2 (open question 26), 4.2 (human: mid phone + Quest 3). `xr-check.mjs` passes again (R15). PICO machine: Windows on an external USB SSD (`docs/pico-machine-options.md`).
+00000000. **Human/Agent** — PICO Space Program (deadline 2027-02-01): read `docs/pico-migration-plan.md` § 1 gates (eligibility country, official rules, PICO developer account, disk space), then the agent installs `pico-cli` and runs the emulator spike (§ 4). **Deferred to the end (2026-12-07)**: no Windows/macOS machine with enough disk (plan G5: Linux build + rented Mac mini for the emulator). Meanwhile spec `15-render-quality` continues: phases 1–3 merged (tiers, phone toolbar, AgX, sky environment, hemisphere light, sun shadows and post-process in `high` outside XR, `fx.exposure`, quality switch); R11 fixes merged (PR #18: soft bloom on polished worlds, photo sky clamped to 1, three r185 pinned by a test, no IWER resize warning); phase 4: 4.1a, 4.1c, 4.1d merged (R12); 4.3 lawn/river stripes fixed (R13, orbit near plane); 4.4 building shadows in the Walk view (R14); 4.1b KTX2 textures (R16); left 4.2 (human: mid phone + Quest 3, now with KTX2 on device). `xr-check.mjs` passes again (R15). PICO machine: Windows on an external USB SSD (`docs/pico-machine-options.md`).
 0000000. **Agent/Human** — editor workspace (PR phase-M02): check by eye in a real browser: dropping an object on the 3D world, zone outline on the 3D ground, /editor at 390 px, the 2D plan at 1280 px, three themes (`design-system` checklist). Enable `BLENDER_ALLOW_SCRIPTS` only after answering `docs/open-questions.md` row 25.
 000000. **Human** — phase RQ of `docs/improvements/v01-ride-view-next.md` (ride in VR) needs a Quest 3; listen to the R10 sound.
 00000. **Agent** — `xr-verify` in IWER (shared player, default world); `xr-check.mjs` passes on the default world (R15), the shared player is not checked yet.
@@ -108,9 +107,9 @@ Plan, priorities and dates: `docs/roadmap.md` (read only the current phase).
 | I9 task 9, I16, I5–I7 Quest checks | — | blocked | human: Quest 3 |
 | 10-template-moderation 7 | — | blocked | human: review a real hidden template on the public URL |
 | Roadmap 9.3–9.5 | — | blocked | human: video, Devpost, posts; drafts in `docs/submission.md` |
-| 15-render-quality 4.1a, 4.1c, 4.1d, 4.3, 4.4 | Claude Code (world-builder) | done | branches `phase-R12-render-materials`, `phase-R13-ground-zfight`, `phase-R14-walk-shadows` |
+| 15-render-quality 4.1 (a–d), 4.3, 4.4 | Claude Code (world-builder) | done | branches `phase-R12-render-materials`, `phase-R13-ground-zfight`, `phase-R14-walk-shadows`, `phase-R16-ktx2` |
 | xr-check "plate top is the floor" failure | Claude Code (world-builder) | done | branch `phase-R15-xr-floor`, stale script constants |
-| 15-render-quality 4.1b, 4.2 | — | blocked | 4.1b: KTX2 encoder (open question 26); 4.2: mid phone + Quest 3 (human) |
+| 15-render-quality 4.2 | — | blocked | mid phone + Quest 3 (human) |
 
 ## 5. Active pitfalls
 
@@ -146,5 +145,5 @@ The daily ones. The rest (API, web/XR, tooling): `docs/pitfalls.md`, read the gr
 | 13-authored-models | phases 1–8 done | 4.3 and 8.7 (Quest, human) | design.md § As built (phases 1–8) |
 | 14-base-plans | phases 1–7 done; phase 8: 8.1, 8.2, 8.5, 8.6, 8.8 done | 8.3, 8.4, 8.7 (open questions 18–20), 8.9 (Quest, human) | `docs/plans-next-steps.md` |
 | ui-redesign (`docs/ui-redesign.md`, no spec yet) | U0–U11 done | — (open questions 21, 23, 24) |  `docs/ui-redesign.md` § 5–6 |
-| 15-render-quality | phases 0–3 done; 4.1a, 4.1c, 4.1d, 4.3, 4.4 done | 4.1b (open question 26), 4.2 (human) | design.md § Building shadows in the Walk view |
+| 15-render-quality | phases 0–3 done; 4.1, 4.3, 4.4 done | 4.2 (human) | design.md § KTX2 surface textures |
 | 11-editable-notes | 1–8, 10 done | 9 (Quest, human); VR panel line list | design.md § As built |

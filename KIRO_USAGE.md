@@ -508,3 +508,10 @@ repository:
 - `xr-check.mjs` failed on the immersive start pose: a stale copy of `IMMERSIVE_START_Z_M` (−30 m, now 35); the
   script now reads `xr/constants.ts`. A second stale locator (two range inputs since the Volume slider) fixed by name.
 - 30/30 IWER checks pass. Skills used: `start`, `handoff`. `validate-architecture.sh`: same 3 pre-existing violations.
+
+## 2026-12-08 — 15-render-quality task 4.1b (Claude Code, R16)
+
+- Open question 26 answered by the owner; `basisu` v1.60 built and installed. KTX2 twins of all surface textures with
+  JPG fallback (`xr/textures/surface-texture.ts`), Basis transcoder in `public/basis/`; task 4.1 ticked.
+- New asset test (every JPG has its KTX2) and `scripts/ktx2-check.mjs`; `xr-check.mjs` 30/30. Skills used: `start`,
+  `handoff`. `validate-architecture.sh`: same 3 pre-existing violations.
