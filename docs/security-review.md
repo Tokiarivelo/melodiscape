@@ -63,3 +63,5 @@ Repeat on the public URL after the first deploy (browser console) and on the Que
   watch the PyTorch security advisories before bumping them.
 - `pnpm audit --prod`: **no known vulnerabilities**.
 - Repeat both before the submission (2026-12-04) and after any dependency change.
+- Re-run 2026-12-08: `uv export --no-dev --frozen --no-hashes` (317 packages, torch excluded) `| uvx pip-audit --no-deps
+  --disable-pip -r -` and `pnpm audit --prod`: **no known vulnerabilities** in either.
