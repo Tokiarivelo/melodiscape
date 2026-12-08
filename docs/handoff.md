@@ -1,6 +1,6 @@
 # Handoff
 
-> **Date:** 2026-12-08 · **Last updated by:** Claude Code (quality pass, Q01)
+> **Date:** 2026-12-08 · **Last updated by:** Claude Code (PICO shell, P1)
 > **Format:** 6 fixed sections, **150 lines max**, rewritten at each handoff (see `.kiro/steering/handoff.md`).
 > Previous sessions: `docs/handoff-archive/<YYYY-MM>.md` (not read by default).
 
@@ -12,24 +12,24 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 1. Repository state
 
-- Branch `phase-Q01-quality` (from `main` at `b6113c9`), PR to `main` merged at the end of this session; last commit `b4cde61`. Clean tree.
-- Tests: `vitest run src/engine src/xr` 115 files / 969 pass, `src/features/player src/features/world-view` 128 pass; `tsc` clean; `eslint .` 0 errors; `validate-architecture.sh` ✓ (no violation).
+- Branch `phase-P1-pico-shell` (from `main` at `5cdf2f6`, tag `v1.2.0`), PR to `main` merged at the end of this session. Clean tree.
+- Tests: `make pico-test` 5 pass; `make pico-apk` builds; web unchanged since Q01 (969 + 128 vitest pass, `tsc`, `eslint` 0 errors, `validate-architecture.sh` ✓).
 - Running: web dev on `localhost:3001`, API on `localhost:8000` (SQLite `apps/api/.data/dev.db`). `MW_ANGLE=vulkan` for the GPU.
 - Older repo-state notes (J3 bridges, transit, rivers, L-phases): `docs/handoff-archive/2026-12.md`. Push: `git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin <branch>`.
 
-## 2. Last session (2026-12-08, Claude Code, quality pass, Q01)
+## 2. Last session (2026-12-08, Claude Code, tag v1.2.0 + PICO shell, P1)
 
-- Agent backlog was empty: B1 audits re-run (overdue since 12-04): `pip-audit` (317 pkgs) and `pnpm audit --prod` clean.
-- Web lint now 0 errors: refs stored in effects (`WorldCanvas`, `useReplayWhenReady`); `public/basis/**` (vendored
-  transcoder from R16, it brought 2 errors) ignored by ESLint.
-- `validate-architecture.sh` passes for the first time in a while: `engine/color.ts` (`hslHex`, `mixHex`, checked
-  equal to three's `Color` on 1000 inputs; note three's `setHSL` reads HSL in linear space) replaces three in
-  `engine/sky.ts`; the DOM rule skips comments; non-sync timers opt out with `// arch-allow: timer — <reason>`
-  (rule in `.kiro/steering/tech.md` § 4, two lines marked).
+- Tag `v1.2.0` on `main` (`5cdf2f6`): deploy workflow green, melodiscape.cloud, `/api/health`, `/basis/*.wasm` 200.
+- PICO toolchain on **Linux**: `pico-cli project create` (planar template 6.3, Spatial SDK 6.3.4 from PICO's public
+  Maven) and Gradle build work here; only emulator / install / screenshots still need the Windows SSD (gate G5 half done).
+- New `apps/pico/` (spec `16-pico-port` 1.1–1.2): one planar window hosting the web app in a WebView (`AndroidView`
+  exists in PICO's Compose build), `NavigationPolicy` (5 JVM tests), layered icon (pico-project-icon checks PASS),
+  `make pico-apk` (debug APK ~34 MB) / `make pico-test`. ADR 007, steering `pico-android.md`, `THIRD_PARTY.md`. Not
+  seen running yet (no PICO emulator or headset on Linux: task 1.3).
 
 ## 3. Next actions
 
-00000000. **Human/Agent** — PICO Space Program (deadline 2027-02-01): read `docs/pico-migration-plan.md` § 1 gates (eligibility country, official rules, PICO developer account, disk space), then the agent installs `pico-cli` and runs the emulator spike (§ 4). **Deferred to the end (2026-12-07)**: no Windows/macOS machine with enough disk (plan G5: Linux build + rented Mac mini for the emulator). Meanwhile spec `15-render-quality` continues: phases 1–3 merged (tiers, phone toolbar, AgX, sky environment, hemisphere light, sun shadows and post-process in `high` outside XR, `fx.exposure`, quality switch); R11 fixes merged (PR #18: soft bloom on polished worlds, photo sky clamped to 1, three r185 pinned by a test, no IWER resize warning); phase 4: 4.1a, 4.1c, 4.1d merged (R12); 4.3 lawn/river stripes fixed (R13, orbit near plane); 4.4 building shadows in the Walk view (R14); 4.1b KTX2 textures (R16); left 4.2 (human: mid phone + Quest 3, now with KTX2 on device). `xr-check.mjs` passes again (R15). PICO machine: Windows on an external USB SSD (`docs/pico-machine-options.md`).
+00000000. **Human (machine) + Agent** — PICO (deadline 2027-02-01), spec `16-pico-port` task 1.3: boot the Windows SSD (or rent the Mac, `docs/pico-machine-options.md`), `pico-cli setup`, `pico-cli emulator start`, install `make pico-apk` output, play the demo song, spike G6 numbers into `design.md` § Spike → option 1 or 2. Human gates first or in parallel: G1 eligible teammate, G2 rules (open questions 27–28), G3 PICO developer account. Agent meanwhile (Linux): phase P2 prep that needs no device (CI APK build, release signing config) only after the spike if option 1 holds.
 0000000. **Agent/Human** — editor workspace (PR phase-M02): check by eye in a real browser: dropping an object on the 3D world, zone outline on the 3D ground, /editor at 390 px, the 2D plan at 1280 px, three themes (`design-system` checklist). Enable `BLENDER_ALLOW_SCRIPTS` only after answering `docs/open-questions.md` row 25.
 000000. **Human** — phase RQ of `docs/improvements/v01-ride-view-next.md` (ride in VR) needs a Quest 3; listen to the R10 sound.
 000. **Agent** — `docs/backlog-agent.md` next free item (spec 14 phase 8 left: 8.9, Quest, human; spiral/organic seen in L17).
@@ -109,7 +109,7 @@ Plan, priorities and dates: `docs/roadmap.md` (read only the current phase).
 | Roadmap 9.3–9.5 | — | blocked | human: video, Devpost, posts; drafts in `docs/submission.md` |
 | 15-render-quality 4.1 (a–d), 4.3, 4.4 | Claude Code (world-builder) | done | branches `phase-R12-render-materials`, `phase-R13-ground-zfight`, `phase-R14-walk-shadows`, `phase-R16-ktx2` |
 | 15-render-quality 4.2 | — | blocked | mid phone + Quest 3 (human) |
-| xr-check fix (R15), xr-verify shared player (R17) | Claude Code (world-builder) | done | stale script constants; seed per page load |
+| 16-pico-port 1.1–1.2 | Claude Code (world-builder) | done | branch `phase-P1-pico-shell` |
 
 ## 5. Active pitfalls
 
@@ -126,6 +126,7 @@ The daily ones. The rest (API, web/XR, tooling): `docs/pitfalls.md`, read the gr
 - Never `docker volume prune` on the server (pgdata, storage, Let's Encrypt certificates).
 - Never commit real e-mail addresses or secrets in `.env.example` or docs (the repo is public).
 - Demo audio must be royalty-free.
+- PICO: never commit `apps/pico/local.properties`, APKs or keystores; the SDK comes from Gradle, not git.
 
 ## 6. Open specs
 
@@ -146,4 +147,5 @@ The daily ones. The rest (API, web/XR, tooling): `docs/pitfalls.md`, read the gr
 | 14-base-plans | phases 1–7 done; phase 8: 8.1, 8.2, 8.5, 8.6, 8.8 done | 8.3, 8.4, 8.7 (open questions 18–20), 8.9 (Quest, human) | `docs/plans-next-steps.md` |
 | ui-redesign (`docs/ui-redesign.md`, no spec yet) | U0–U11 done | — (open questions 21, 23, 24) |  `docs/ui-redesign.md` § 5–6 |
 | 15-render-quality | phases 0–3 done; 4.1, 4.3, 4.4 done | 4.2 (human) | design.md § KTX2 surface textures |
+| 16-pico-port | P1: 1.1, 1.2 done | 1.3 (emulator spike, Windows/Mac) | design.md § Shell, § Open after P1 |
 | 11-editable-notes | 1–8, 10 done | 9 (Quest, human); VR panel line list | design.md § As built |
