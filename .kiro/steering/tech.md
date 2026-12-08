@@ -110,6 +110,10 @@ from `@iwsdk/vite-plugin-dev` and are **not available** in Next.js. Therefore:
 > **Suspended for now (owner's decision):** realism comes first; triangle counts and draw calls are not a constraint
 > while this note stands (bridges, rolling stock and other landmarks are modelled with full detail). Restore the
 > budget below before any Quest release.
+> **Restored at the `low` tier (16-pico-port 2.2–2.3):** `low` is the headset tier and keeps < 100 draw calls and
+> < 500 k triangles in Living City's Overview (`make pico-budget`): authored models simplified to 300 triangles
+> (`xr/shapes/lod.ts`), lighter horizon, mountains and street furniture. `high` keeps full detail. A view that loads a
+> model passes `modelDetailOf(qualityStore.quality)`; the editors always load `full`.
 
 - ≥ 72 fps; request 90 Hz with `updateTargetFrameRate(90)` only if the budget holds.
 - < 100 draw calls: one `InstancedMesh` per shape kind, shared materials, no per-note meshes.

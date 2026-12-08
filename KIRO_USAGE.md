@@ -549,3 +549,16 @@ repository:
 - Tag `v1.2.0` deployed. Spec `16-pico-port` created; `apps/pico/` (Kotlin, PICO Spatial SDK 6.3.4) hosts the web app
   in a spatial WebView window and builds on Linux. Skills used: `start`, `handoff`, PICO `pico-cli` and
   `pico-project-icon` (layered launcher icon with its quality checker).
+
+## 2026-12-08 — PICO headset budget baseline (Claude Code, P2 task 2.1)
+
+- `16-pico-port` 2.1: `make pico-budget` measures both worlds at `?quality=low`; Living City is 8.54 M triangles, 69 %
+  of it the horizon, which makes task 2.3 mandatory. Skills used: `start`, `handoff`.
+
+## 2026-12-08 — PICO phase P2 (Claude Code, tasks 2.2–2.7)
+
+- `16-pico-port` P2 closed: headset tier at `?quality=low` (in-house QEM model LOD, horizon, mountains, street
+  furniture; Living City 8.54 M → 473 k triangles, 109 → 96 calls), PICO CI workflow with env-only release signing,
+  shared WebView setup + stock-Android probe checked on a real Android 14 phone, `?embed=pico` embed mode. Steering:
+  `tech.md` (budget restored at `low`), `pico-android.md` (CI, signing). Skills used: `start`, `world-base`, `xr-verify`,
+  `design-system`, `new-web-feature`, `handoff`.

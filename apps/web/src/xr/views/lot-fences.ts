@@ -5,6 +5,8 @@
 import { Color, InstancedMesh, MeshStandardMaterial, Matrix4, Object3D, Quaternion, Vector3 } from 'three';
 import { fencedLots, lotFence, MAX_FENCED_PLOTS, townPool, type City, type Lot } from '@/engine/city';
 import { fitModel, loadModelGeometry, MODELS } from '../shapes/model-catalog';
+import { qualityStore } from '../quality-tier';
+import { modelDetailOf } from '../shapes/lod';
 
 /** The kinds of boundary a plot can have: each plot picks one and keeps it on all its sides. */
 const FENCE_KINDS = ['recipe:rail_fence', 'recipe:picket_fence', 'recipe:stone_wall', 'recipe:boxwood_hedge'] as const;
@@ -49,7 +51,7 @@ export class LotFences {
     if (this.fenced.size === 0) return;
     const kinds: ReadonlyArray<readonly [string, number]> = [...FENCE_KINDS.map((k) => [k, MAX_FENCED_PLOTS * PIECES_PER_PLOT] as const), [GATE_KIND, MAX_FENCED_PLOTS]];
     for (const [kind, capacity] of kinds) {
-      void loadModelGeometry(kind).then((raw) => {
+      void loadModelGeometry(kind, undefined, modelDetailOf(qualityStore.quality)).then((raw) => {
         if (!raw || this.disposed) return;
         const geometry = fitModel(raw, MODELS[kind]!, 1, 1);
         const material = new MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0 });

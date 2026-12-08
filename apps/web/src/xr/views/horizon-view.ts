@@ -32,10 +32,13 @@ import { withLitAttributes } from '../shapes/lit-geometry';
 import { fitModel, hasModel, loadModelGeometry, MODELS } from '../shapes/model-catalog';
 import { applyDetailMaps, applySky, isPolishedKind, loadDetailMaps, loadSkyEnvironment, polishedMaterial, TEXTURE_SET } from '../shapes/polished-materials';
 import type { MeshStandardMaterial } from 'three';
+import { qualityStore } from '../quality-tier';
 import type { WorldView } from './world-view';
 
 /** Instances over all kinds, and the most kinds drawn (one draw call each). */
 export const HORIZON_BUDGET = { instances: 1600, kinds: 8 } as const;
+/** Share of the horizon instances drawn at the `low` tier (headset budget, 16-pico-port 2.3): the first ones of each kind. */
+export const HORIZON_LOW_SHARE = 0.1;
 /** Trees, bushes and rocks of a template without scenery of its own. */
 const FALLBACK_KINDS: readonly ShapeKind[] = ['tree', 'conifer', 'bush'];
 /** Sea creatures that swim above the seabed instead of standing on it (underwater templates only). */
@@ -56,6 +59,11 @@ const INNER_M = 24;
 /** The ground disc is centred on the world origin, the plate 30 m off it: stay well inside. */
 const OUTER_M = Math.min(ENV_GROUND_RADIUS_M * IMMERSIVE_ENV_SCALE - 60, 260);
 const CLUMPS = 16;
+
+/** Instances of one horizon kind drawn at a render tier. */
+export function horizonCount(per: number, quality: 'high' | 'low'): number {
+  return quality === 'low' ? Math.ceil(per * HORIZON_LOW_SHARE) : per;
+}
 
 export function horizonKinds(plan: SpawnPlan): ShapeKind[] {
   // Buildings stay on the lots of the town; trees, bushes and props go on to the horizon.
@@ -157,6 +165,8 @@ export class HorizonView implements WorldView {
       const built = buildShapeGeometry(kind, plan.template.recipes, plan.template.palette);
       // The same lit, authored trees as the world itself (polished worlds), not flat unlit blobs.
       const lit = polished && isPolishedKind(kind);
+      // Headset tier: the procedural shape (a few dozen triangles), not a simplified authored model (dark spikes at 160).
+      const model = lit && hasModel(kind) && qualityStore.quality !== 'low';
       const geometry = lit ? withLitAttributes(built) : built;
       if (geometry !== built) built.dispose();
       this.geometries.push(geometry);
@@ -179,15 +189,17 @@ export class HorizonView implements WorldView {
         mesh.setMatrixAt(i, m);
         if (underwater && CORAL_KINDS.has(kind)) color.set(REEF_PALETTE[Math.floor(rng() * REEF_PALETTE.length)]!);
         else if (tinted) roleColor(plan.template.palette, roles[Math.floor(rng() * roles.length)]!, color);
-        else if (lit && (kind === 'tree' || kind === 'conifer') && hasModel(kind)) color.setScalar(0.55 * (0.9 + 0.2 * rng())); // species models keep their own colours
+        else if (model && (kind === 'tree' || kind === 'conifer')) color.setScalar(0.55 * (0.9 + 0.2 * rng())); // species models keep their own colours
         else foliageTint(kind, rng, color).multiplyScalar(lit ? 0.62 * POLISH_GAIN : 0.95);
         mesh.setColorAt(i, color);
       }
+      // Every placement is drawn from the rng either way (same seed, same world); `low` draws only the first ones.
+      mesh.count = horizonCount(per, qualityStore.quality);
       mesh.instanceMatrix.needsUpdate = true;
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
       this.meshes.push(mesh);
       this.object.add(mesh);
-      if (lit && hasModel(kind)) this.useModel(kind, mesh, material as MeshStandardMaterial, width, height);
+      if (model) this.useModel(kind, mesh, material as MeshStandardMaterial, width, height);
     }
     if (this.litMaterials.length > 0) {
       void loadSkyEnvironment().then((sky) => {

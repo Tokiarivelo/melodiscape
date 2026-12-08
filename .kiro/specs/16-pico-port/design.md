@@ -39,3 +39,111 @@ apps/pico/app/src/main/java/cloud/melodiscape/pico/
 - Spike G6 (task 1.3) decides option 1 or 2 (plan § 4). Until then no embed mode in the web app: the desktop layout
   fits a 1280×800 dp window; the embed mode (no app shell, transparent background, bridge) is designed from the spike's
   screenshots.
+
+## Budget baseline (task 2.1, 2026-12-08)
+
+`make pico-budget BUDGET_URL=http://localhost:3001` (script `apps/web/scripts/budget-baseline.mjs`, needs `next dev` and
+the API) loads each world at `?quality=low`, 1280×720 DPR 1, seeks to 60 % of the demo song, and reads
+`renderer.info` (median of 30 frames) in the Explore **Overview** and at the walker's start pose (**Walk**). Output: the
+table below on stdout, `docs/screenshots/budget/budget-baseline.json` (with the 15 heaviest meshes) and one screenshot per
+world and view. Targets: plan § 6, O1 (< 100 draw calls, < 500 k triangles drawn, ≥ 72 fps on device).
+
+| World (`?quality=low`) | View | Draw calls (< 100) | Triangles (< 500 k) | Geometries | Textures | JS heap MB | fps (laptop) |
+|---|---|---|---|---|---|---|---|
+| default | overview | 31 ✓ | 77 k ✓ | 24 | 4 | 138 | 60 |
+| default | walk | 31 ✓ | 77 k ✓ | 24 | 4 | 133 | 60 |
+| living-city | overview | 109 ✗ | 8.54 M ✗ | 102 | 28 | 269 | 22 |
+| living-city | walk | 103 ✗ | 8.54 M ✗ | 102 | 28 | 236 | 26 |
+
+GPU: GTX 960M through ANGLE Vulkan (laptop fps are only a trend; device fps come in P3).
+
+Where Living City's triangles go (Overview, triangles × instances; instanced meshes are not frustum-culled, so Walk draws
+the same total):
+
+| Mesh group | Triangles | Instances | Share |
+|---|---|---|---|
+| `horizon` (3 meshes: far hills, forest, mountains) | 5.86 M | 1 599 | 69 % |
+| `structures:building` (21 town models) | 545 k | 296 | 6 % |
+| `structures:car*` (4 car GLBs, ~33 k triangles each) | 939 k | 28 | 11 % |
+| `street-lamps` | 114 k | 948 | 1 % |
+| trees and conifers (5 models) | 404 k | 55 | 5 % |
+| rest (transit, city ground, territory, notes…) | ~680 k | — | 8 % |
+
+Consequences for 2.2 and 2.3: the horizon alone is 12× the triangle target, so **2.3 is needed whatever 2.2 does**.
+
+## Headset tier cuts (tasks 2.2 and 2.3, 2026-12-08)
+
+Everything below applies only at `?quality=low` (or a stored `low` choice, or the fps probe's downgrade) and only when a
+world is built: a tier change mid-song shows at the next world build. `high` is unchanged. Placement is unchanged too:
+every rng draw still happens (same seed, same world), only what is drawn gets lighter.
+
+| Cut | Where | Effect on Living City |
+|---|---|---|
+| Model LOD: every authored model a world view loads (`loadModelFile(file, base, detail)`) is simplified to at most `LOD_MAX_TRIANGLES.low` = 300 triangles | `xr/shapes/lod.ts`, `xr/shapes/qem.ts`; views pass `modelDetailOf(qualityStore.quality)` | buildings 545 k → 89 k, cars 939 k → ≤ 8 k (28 × 300), trees and bushes 440 k → < 30 k |
+| Horizon: procedural shapes instead of authored models, `HORIZON_LOW_SHARE` = 10 % of the placements (2.3) | `views/horizon-view.ts` | 5.86 M → 44 k |
+| Mountains: `MOUNTAIN_GRID.low` = 8 cells instead of 18 (same height field, pines, passes, signs) | `shapes/territory-geometry.ts` | 88 k → 38 k |
+| Street lanterns (5 sides, no corner frames), traffic signals (5 sides, 5-sided lenses, no visors) | `views/street-lamps.ts`, `views/city-view.ts` | 214 k → 94 k |
+| No rail sleepers on the viaducts | `views/transit-view.ts` | 104 k → 30 k |
+| Transparent double-sided materials (staff, staff ring, environment, ride marker) drawn in one pass | `xr/low-tier.ts`, `systems/world-systems.ts`, `world-host.ts` | 109 → 96 draw calls |
+
+**Simplifier.** Quadric error edge collapse (Garland–Heckbert), half-edge variant: positions are welded first (the
+authored models are flat-shaded), a position collapses onto a neighbour so no vertex is invented and colours, uv and
+normals survive; open borders get a perpendicular plane, flipping collapses are refused. Models over 8 k triangles are
+first thinned by vertex clustering on a fine grid (`QEM_INPUT_MAX`); clustering alone is the last resort. The six extreme
+vertices stay in the buffer (drawn by no triangle) so the bounding box, which every model fitter scales by, stays the
+authored one. Rejected on the way, from Walk shots: coarse clustering alone (holes in walls), a per-axis grid (walls
+smeared into fans), and the box not kept (a lost spire scaled the whole building up into the street). meshoptimizer would
+have done the collapse, but adding a dependency was not allowed in this session: the in-house version is 200 lines,
+deterministic and tested (`lod.test.ts`).
+
+**Results** (`make pico-budget`, GTX 960M, 1280×720 DPR 1, `?quality=low`):
+
+| World | View | Draw calls | Triangles | Heap MB | Before (2.1) |
+|---|---|---|---|---|---|
+| default | overview / walk | 25 ✓ | 73 k ✓ | 138 | 31 / 77 k |
+| living-city | overview | 96 ✓ | 473 k ✓ | 259 | 109 / 8.54 M |
+| living-city | walk | 90 ✓ | 473 k ✓ | 202 | 103 / 8.54 M |
+
+Look: the Walk shot at the start pose matches the 2.1 baseline (`docs/screenshots/budget/budget-living-city-walk.png`
+against its 2.1 version in git); the Overview keeps the mountain ring and its pines, the far forest is sparser.
+
+**IWER** (`MW_ANGLE=vulkan MW_QUALITY=low node apps/web/scripts/xr-check.mjs`; `MW_QUALITY` added for this): the default
+world passes session, locomotion, placement, multiview, panel, hands and the VR budget (70 calls). Living City in VR at
+`low`: 124 calls, 530 k triangles (at `high`: 150 calls, 12.7 M): the VR panel, controllers and the immersive-scale world
+add ~28 calls; closing that gap is P3 work on the device (task 3.1). The memory check (+1 geometry after 3 seeks) fails at
+`high` and `low` alike: it predates this phase.
+
+## Embed mode (task 2.6, 2026-12-08)
+
+The PICO app opens `embedUrl(WEB_URL)` (`apps/pico/web-shared/…/EmbedUrl.kt`: adds `embed=pico` once, before any
+fragment, never over an explicit `embed=`). The web app reads it in `features/embed` (`resolveEmbedMode`, kept in
+`sessionStorage` because in-app links drop the query) and sets `<html data-embed="pico">`; `globals.css` then makes `html`
+and `body` transparent and hides the top bar's app name and frame line (the PICO caption shows both). The world canvas is
+unchanged (opaque sky); the pages around it show the window's material. Nothing in `engine/` or `xr/`.
+
+Evidence (desktop Chromium, 1280×800, `omitBackground`): `docs/screenshots/pico/embed-library-1280x800.png`,
+`embed-library-after-nav-1280x800.png` (the store `/templates`, reached without the query: still embedded), `embed-player-1280x800.png`;
+body background `rgba(0, 0, 0, 0)`, no horizontal scroll. On a device: § Stock Android probe (task 2.5).
+
+## Stock Android probe (task 2.5, 2026-12-08)
+
+Run on a **real Android phone over adb** instead of the `android-36` emulator image (owner's choice in session):
+TCL T702W, Android 14, arm64-v8a, Mali-G57 MC2, Android System WebView 158.0.8127.92. `make pico-webprobe`, then
+`adb install -r apps/pico/webprobe/build/outputs/apk/debug/webprobe-debug.apk`, `adb reverse tcp:3001 tcp:3001` (the dev
+server is `http://localhost:3001` on the phone), `adb shell am start -n cloud.melodiscape.pico.webprobe/.ProbeActivity --es
+url <url>`. The checks drive the WebView over its DevTools socket (`adb forward tcp:9333
+localabstract:webview_devtools_remote_<pid>`, Playwright `connectOverCDP`). The probe opens `embedUrl(url)` as the PICO
+app does. fps on a phone says nothing about the headset and is not recorded.
+
+| Check | Result | Evidence |
+|---|---|---|
+| WebGL2 context | ✓ `WebGL2RenderingContext`, renderer `Mali-G57 MC2` | CDP |
+| Demo song plays after Play | ✓ song time 8.10 → 11.13 s over 3 s of wall time | CDP, `probe-player-playing.webp` |
+| Sync after pause / seek | ✓ paused 12.19 s stays 12.19 s after 2 s; seek −5 s → 7.19 s; 3 s more play → 10.29 s | CDP |
+| localStorage keeps the render quality | ✓ `music-world.renderQuality=low` set, app force-stopped and restarted: pixel ratio 1.25 (`low`) instead of 2 | CDP |
+| External links leave the app | ✓ `https://example.com` opens in Chrome; logcat `I MelodiscapeWeb: external link opened in the system browser` | `probe-external-link.webp` |
+| Other schemes blocked | ✓ `intent://…` stays in the page; logcat `W MelodiscapeWeb: blocked navigation to a non-http(s) URL` | logcat |
+| Transparent page background | ✓ the probe's magenta window shows around the library cards; `body` background `rgba(0, 0, 0, 0)`; top bar without the app name | `probe-library-transparent.webp` |
+| Public URL | ✓ `https://melodiscape.cloud/play/demo?embed=pico`: WebGL2, 5 s of play → 5.02 s (the deployed v1.2.0 has no embed mode yet) | `probe-public-url.webp` |
+
+All shots in `docs/screenshots/pico/` (540 px wide WebP).

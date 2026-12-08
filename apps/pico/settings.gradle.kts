@@ -30,3 +30,4 @@ dependencyResolutionManagement {
 rootProject.name = "melodiscape"
 
 include(":app")
+include(":webprobe")

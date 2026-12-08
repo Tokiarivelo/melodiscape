@@ -1,0 +1,62 @@
+name: pico
+
+# PICO app (apps/pico, spec 16-pico-port task 2.4): JVM tests and the debug APK on every change to the app; the release
+# APK too when the signing secrets exist (docs/github-secrets-config.md § PICO app). The upload to a GitHub Release comes
+# in phase P5. The Spatial SDK comes from PICO's public Maven through Gradle: no account or key needed to build.
+on:
+  pull_request:
+    paths: ["apps/pico/**", ".github/workflows/pico.yml"]
+  push:
+    branches: [main]
+    paths: ["apps/pico/**", ".github/workflows/pico.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: pico-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PICO_KEYSTORE_BASE64: ${{ secrets.PICO_KEYSTORE_BASE64 }}
+      PICO_KEYSTORE_PASSWORD: ${{ secrets.PICO_KEYSTORE_PASSWORD }}
+      PICO_KEY_ALIAS: ${{ secrets.PICO_KEY_ALIAS }}
+      PICO_KEY_PASSWORD: ${{ secrets.PICO_KEY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: "platforms;android-35 build-tools;35.0.0"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Unit tests
+        run: make pico-test
+      - name: Debug APK
+        run: make pico-apk
+      - name: Stock-Android WebView probe (compiles with the same WebView setup)
+        run: make pico-webprobe
+      - name: Release APK (only with the signing secrets)
+        if: env.PICO_KEYSTORE_BASE64 != ''
+        working-directory: apps/pico
+        run: ./gradlew --console=plain -q assembleRelease
+      - uses: actions/upload-artifact@v4
+        with:
+          name: melodiscape-pico-debug-apk
+          path: apps/pico/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: env.PICO_KEYSTORE_BASE64 != ''
+        with:
+          name: melodiscape-pico-release-apk
+          path: apps/pico/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+          retention-days: 14

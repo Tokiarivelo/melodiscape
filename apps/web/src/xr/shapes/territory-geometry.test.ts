@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildCity } from '@/engine/city';
-import { buildTerritory, exitsOf, isDesertLook } from './territory-geometry';
+import { buildTerritory, exitsOf, isDesertLook, MOUNTAIN_GRID } from './territory-geometry';
 
 const city = buildCity(7, 42);
 const look = { terrain: '#3f7d3a', background: '#0b1a12' };
@@ -12,6 +12,16 @@ describe('territory', () => {
     expect(Array.from(a.geometry.getAttribute('position').array)).toEqual(Array.from(b.geometry.getAttribute('position').array));
     expect(a.geometry.getAttribute('position').array.every(Number.isFinite)).toBe(true);
     expect(a.outer).toBeGreaterThan(city.half);
+  });
+
+  it('draws lighter mountains at the low tier, same ring, signs and outer edge', () => {
+    const full = buildTerritory(city, 7, look);
+    const low = buildTerritory(city, 7, look, true);
+    const tris = (t: typeof full) => t.geometry.getAttribute('position').count / 3;
+    expect(MOUNTAIN_GRID.low).toBeLessThan(MOUNTAIN_GRID.full);
+    expect(tris(low)).toBeLessThan(tris(full) * 0.6);
+    expect(low.outer).toBe(full.outer);
+    expect(low.signs).toEqual(full.signs);
   });
 
   it('lets the main streets leave the town both ways, with a gate sign each way', () => {

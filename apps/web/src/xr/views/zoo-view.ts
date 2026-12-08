@@ -6,6 +6,8 @@ import { Color, InstancedMesh, Matrix4, MeshStandardMaterial, Object3D, Quaterni
 import type { ZooEstate } from '@/engine/city';
 import { rideFraction, zooLayout, zooPose, zooSchedule, type ZooItem, type ZooNote, type ZooTiming } from '@/engine/zoo';
 import { fitModel, loadModelGeometry, MODELS } from '../shapes/model-catalog';
+import { qualityStore } from '../quality-tier';
+import { modelDetailOf } from '../shapes/lod';
 
 const Y_UP = new Vector3(0, 1, 0);
 const Z_AXIS = new Vector3(0, 0, 1);
@@ -43,7 +45,7 @@ export class ZooView {
     const color = new Color();
     for (const [kind, items] of byKind) {
       const key = `recipe:${kind}`;
-      void loadModelGeometry(key).then((raw) => {
+      void loadModelGeometry(key, undefined, modelDetailOf(qualityStore.quality)).then((raw) => {
         const spec = MODELS[key];
         if (!raw || !spec || this.disposed) return;
         const geometry = fitModel(raw, spec, 1, 1);

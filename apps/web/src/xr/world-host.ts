@@ -84,6 +84,7 @@ import type {
 } from "./navigation/navigation-controller";
 import type { ViewPresetId } from "./navigation/orbit-camera";
 import { FpsProbe, qualityStore, type RenderQuality } from "./quality-tier";
+import { singlePassTransparent } from "./low-tier";
 import { templateKeepsPlate } from "@/engine/town";
 import type { MusicScene, WorldClock } from "./systems/world-systems";
 import type { WorldControls } from "./systems/xr-systems";
@@ -916,6 +917,7 @@ async function buildWorld(
   let landingMarkerActive = false;
   // Halo of the followed vehicle, seen from every view but the cab (V01).
   const rideMarker = new RideMarker();
+  if (qualityStore.quality === "low") singlePassTransparent(rideMarker.object);
   scene.addToRoot?.(rideMarker.object);
   const updateRideMarker = (t: number): void => {
     const route = nav.mode === "ride" && !nav.chasing ? null : currentRoute();

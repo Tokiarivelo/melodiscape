@@ -1,6 +1,6 @@
 # Handoff
 
-> **Date:** 2026-12-08 · **Last updated by:** Claude Code (PICO shell, P1)
+> **Date:** 2026-12-08 · **Last updated by:** Claude Code (PICO phase P2 done)
 > **Format:** 6 fixed sections, **150 lines max**, rewritten at each handoff (see `.kiro/steering/handoff.md`).
 > Previous sessions: `docs/handoff-archive/<YYYY-MM>.md` (not read by default).
 
@@ -11,24 +11,21 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 1. Repository state
 
-- Branch `phase-P1-pico-shell` (from `main` at `5cdf2f6`, tag `v1.2.0`), PR to `main` merged at the end of this session. Clean tree.
-- Tests: `make pico-test` 5 pass, `make pico-apk` builds; web: 969 + 128 vitest, `tsc`, `eslint` 0 errors, arch ✓.
-- Dev: web `next dev -p 3001`, API `DATABASE_URL='sqlite+aiosqlite:///.data/dev.db' make dev-api` (port 8000). `MW_ANGLE=vulkan` for the GPU.
-- Push: `git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin <branch>`. Older notes: `docs/handoff-archive/2026-12.md`.
+- Branch `phase-P2-pico-linux` (tasks 2.1–2.7, one commit each), PR to `main` merged at the end of this session. Clean tree.
+- Tests: web 275 files / 1675 vitest, `tsc`, `eslint` 0 errors, arch ✓; `make pico-test` 8 pass; `make pico-apk`, `make pico-webprobe` build; `make pico-budget` (needs dev web + API).
+- Dev: web `next dev -p 3001`, API `DATABASE_URL='sqlite+aiosqlite:///.data/dev.db' make dev-api` (8000), `MW_ANGLE=vulkan`. Push: `git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin <branch>`.
 
-## 2. Last session (2026-12-08, Claude Code, tag v1.2.0 + PICO shell, P1)
+## 2. Last session (2026-12-08, Claude Code, PICO phase P2, tasks 2.2–2.7)
 
-- Tag `v1.2.0` on `main` (`5cdf2f6`): deploy workflow green, melodiscape.cloud, `/api/health`, `/basis/*.wasm` 200.
-- PICO toolchain on **Linux**: `pico-cli project create` (planar template 6.3, Spatial SDK 6.3.4 from PICO's public
-  Maven) and Gradle build work here; only emulator / install / screenshots still need the Windows SSD (gate G5 half done).
-- New `apps/pico/` (spec `16-pico-port` 1.1–1.2): one planar window hosting the web app in a WebView (`AndroidView`
-  exists in PICO's Compose build), `NavigationPolicy` (5 JVM tests), layered icon (pico-project-icon checks PASS),
-  `make pico-apk` (debug APK ~34 MB) / `make pico-test`. ADR 007, steering `pico-android.md`, `THIRD_PARTY.md`. Not
-  seen running yet (no PICO emulator or headset on Linux: task 1.3).
+- 2.2/2.3 headset tier at `?quality=low` (high unchanged, deterministic): in-house QEM model LOD (300 triangles, box kept), lighter horizon, mountains, street furniture, single-pass glows. Living City **96 calls / 473 k** (was 109 / 8.54 M). design.md § Headset tier cuts.
+- IWER at `low`: default world passes (70 calls in VR); Living City in VR 124 calls (P3). Memory check +1 geometry fails at `high` too (pre-existing).
+- 2.4 `pico.yml` CI; release signing only from `PICO_*` secrets (`docs/github-secrets-config.md` § PICO app).
+- 2.5 `apps/pico/web-shared/` + `webprobe`, checked on a real Android 14 phone over adb (owner's choice): all pass.
+- 2.6 `features/embed`: `?embed=pico` → transparent page, no app name in the top bar; the PICO app opens `embedUrl(WEB_URL)`.
 
 ## 3. Next actions
 
-00000000. **Agent** — PICO Linux track, spec `16-pico-port` phase P2 (`.kiro/specs/16-pico-port/tasks.md`), branch `phase-P2-pico-linux` from `main`: tasks 2.1 → 2.7 in order (budget baseline, Living City triangles, CI APK, stock-Android WebView probe, embed mode). No Windows/Mac needed.
+00000000. **Agent** — spec `16-pico-port` P3 prep that needs no headset: Living City in VR at `low` is 124 calls (panel, controllers, immersive scale; design.md § Headset tier cuts, IWER); the pre-existing IWER memory check (+1 geometry after 3 seeks).
 0000000a. **Human** — PICO task 1.3 when a Windows SSD / Mac / headset is available (emulator spike G6); gates G1–G3 (open questions 27–28, developer account).
 0000000. **Agent/Human** — editor workspace (PR phase-M02): check by eye in a real browser: dropping an object on the 3D world, zone outline on the 3D ground, /editor at 390 px, the 2D plan at 1280 px, three themes (`design-system` checklist). Enable `BLENDER_ALLOW_SCRIPTS` only after answering `docs/open-questions.md` row 25.
 000000. **Human** — phase RQ of `docs/improvements/v01-ride-view-next.md` (ride in VR) needs a Quest 3; listen to the R10 sound.
@@ -109,6 +106,8 @@ Read docs/handoff.md and continue with the next actions.
 | 15-render-quality 4.1 (a–d), 4.3, 4.4 | Claude Code (world-builder) | done | branches `phase-R12-render-materials`, `phase-R13-ground-zfight`, `phase-R14-walk-shadows`, `phase-R16-ktx2` |
 | 15-render-quality 4.2 | — | blocked | mid phone + Quest 3 (human) |
 | 16-pico-port 1.1–1.2 | Claude Code (world-builder) | done | branch `phase-P1-pico-shell` |
+| 16-pico-port 2.1–2.7 | Claude Code (world-builder) | done | branch `phase-P2-pico-linux`, merged |
+| 16-pico-port 3.x | — | todo | needs task 1.3's machine or a headset |
 
 ## 5. Active pitfalls
 
@@ -126,6 +125,7 @@ The daily ones. The rest (API, web/XR, tooling): `docs/pitfalls.md`, read the gr
 - Never commit real e-mail addresses or secrets in `.env.example` or docs (the repo is public).
 - Demo audio must be royalty-free.
 - PICO: never commit `apps/pico/local.properties`, APKs or keystores; the SDK comes from Gradle, not git.
+- `low` tier changes apply at the next world build; a model a world view loads passes `modelDetailOf(qualityStore.quality)`.
 
 ## 6. Open specs
 
@@ -146,5 +146,5 @@ The daily ones. The rest (API, web/XR, tooling): `docs/pitfalls.md`, read the gr
 | 14-base-plans | phases 1–7 done; phase 8: 8.1, 8.2, 8.5, 8.6, 8.8 done | 8.3, 8.4, 8.7 (open questions 18–20), 8.9 (Quest, human) | `docs/plans-next-steps.md` |
 | ui-redesign (`docs/ui-redesign.md`, no spec yet) | U0–U11 done | — (open questions 21, 23, 24) |  `docs/ui-redesign.md` § 5–6 |
 | 15-render-quality | phases 0–3 done; 4.1, 4.3, 4.4 done | 4.2 (human) | design.md § KTX2 surface textures |
-| 16-pico-port | P1: 1.1, 1.2 done | P2 2.1 (Linux track); 1.3 human machine | tasks.md § Phase P2, design.md § Shell |
+| 16-pico-port | P1 1.1, 1.2; P2 2.1–2.7 done | 1.3 (human machine), then P3 3.1 | tasks.md § Phase P3, design.md § Headset tier cuts, § Stock Android probe |
 | 11-editable-notes | 1–8, 10 done | 9 (Quest, human); VR panel line list | design.md § As built |

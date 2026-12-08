@@ -11,6 +11,9 @@ Spec: `.kiro/specs/16-pico-port/`. Decision: `docs/decisions/007-pico-port.md`. 
 
 - Linux builds: JDK 17, Android SDK 35, `make pico-apk` (debug APK), `make pico-test` (JVM tests). Do not commit
   `local.properties`, `build/`, `.gradle/`, APKs or keystores (git-ignored).
+- CI: `.github/workflows/pico.yml` runs both targets on every change under `apps/pico/` and keeps the debug APK as an
+  artefact. Release signing comes only from the `PICO_KEYSTORE_BASE64`, `PICO_KEYSTORE_PASSWORD`, `PICO_KEY_ALIAS`,
+  `PICO_KEY_PASSWORD` environment variables (`docs/github-secrets-config.md` § PICO app); never a signing file in git.
 - Emulator, install and screenshots need Windows or macOS (`pico-cli emulator start`, `pico-cli app install`,
   `pico-cli capture screenshot`); use the `pico-*` skills from `pico-cli setup` for those steps.
 - Versions are pinned in `gradle/libs.versions.toml` (Spatial SDK BOM). Upgrade only to SDK versions published by PICO;

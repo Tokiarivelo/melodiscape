@@ -23,6 +23,7 @@ import { SunShadow } from '../lighting/sun-shadow';
 import { createComposer } from '../post/composer';
 import { postBloom, renderPath, wrapRender } from '../post/render-path';
 import { qualityStore } from '../quality-tier';
+import { singlePassTransparent } from '../low-tier';
 import { loadSkyEnvironment } from '../shapes/polished-materials';
 import { EnvironmentView } from '../views/environment-view';
 import { HorizonView } from '../views/horizon-view';
@@ -146,6 +147,7 @@ function viewSystem(build: (plan: SpawnPlan) => WorldView, worldFixed = false) {
           this.view = build(plan);
           this.viewPlan = plan;
           (worldFixed ? this.world.scene : root).add(this.view.object);
+          if (qualityStore.quality === 'low') singlePassTransparent(this.view.object); // headset tier: one draw call per glow
           if (worldFixed && this.view instanceof EnvironmentView) this.world.scene.fog = this.view.fog;
         }
         this.view?.update(state);

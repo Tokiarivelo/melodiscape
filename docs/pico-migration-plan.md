@@ -101,8 +101,8 @@ PICO 4 Ultra class hardware (XR2 Gen 2, as Quest 3) runs the WebView at headset 
 
 | # | Work | Target | Source |
 |---|---|---|---|
-| O1 | Restore and enforce a PICO budget (suspended Quest budget in `tech.md`) | ≥ 72 fps, < 100 draw calls, < 500 k triangles drawn in the default view | Living City draws 7.7 M triangles in 109 calls at DPR 1 (spec 15 § Diagnosis) |
-| O2 | Instance caps and LOD for town models, horizon impostors, merged static decor | 10× fewer triangles in Living City | `townInstanceCap`, `horizon-view.ts` |
+| O1 | Restore and enforce a PICO budget (suspended Quest budget in `tech.md`) | ≥ 72 fps, < 100 draw calls, < 500 k triangles drawn in the default view | **Done at `low` (P2, 2026-12-08)**: `make pico-budget`; Living City 96 calls / 473 k (was 109 / 8.54 M). fps on device: P3 |
+| O2 | Instance caps and LOD for town models, horizon impostors, merged static decor | 10× fewer triangles in Living City | **Done (P2)**: model LOD (QEM, 300 triangles), lighter horizon, mountains, lamps (18× fewer); spec 16 design.md § Headset tier cuts |
 | O3 | Spec 15 phase 1 (done: tiers, fps probe, phone toolbar) is reused: the embed runs `low` unless the probe keeps `high` | DPR ≤ 1.25 in panels | `quality-tier.ts` |
 | O4 | Spec 15 phase 2 kept but trimmed: tone mapping + one environment (cheap); **no shadow map** on the headset | Visible, lit world at no frame cost | spec 15 |
 | O5 | Spec 15 phase 3 (post-process) only for the web desktop; skipped in the APK | — | spec 15 |

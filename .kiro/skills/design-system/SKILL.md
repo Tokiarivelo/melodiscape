@@ -108,6 +108,12 @@ and a `title` attribute; never wrap in rows.
 | Transport dock | persistent player | 88 px (64 px mini on phones) |
 | Phones (< 768 px) | bottom tab bar (56 px) above the mini player; dock content opens as a sheet | |
 
+**Embed mode** (`?embed=pico`, `features/embed`, kept for the tab in `sessionStorage`; `?embed=none` leaves it): inside the
+PICO app's window `<html data-embed="pico">` makes the page background transparent (the window material shows where the
+world is not drawn) and the top bar drops the app name and its frame line (`data-shell-brand-name`, `data-shell-bar`),
+which the window caption already shows. A new shell element that duplicates the PICO caption gets the same treatment in
+`globals.css`; nothing else changes, so every layout rule above still holds in the window (1280×800 dp by default).
+
 Workspace tabs (Library · Player · Store · Create · Studio) follow DaVinci Resolve's page bar: icon over a 12 px label, the
 active one gets `--mw-primary` underline and text. The 3D canvas is one element, **reparented** between the Player stage
 and the mini preview in the dock (a single WebGL context); overlays use `env(safe-area-inset-*)`.

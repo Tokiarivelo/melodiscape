@@ -14,7 +14,7 @@ export function TopBar() {
   const openDrawer = useAddSong((a) => a.openDrawer);
   const [railOpen, setRailOpen] = useRailOpen();
   return (
-    <header className="fixed inset-x-0 top-0 z-[var(--mw-z-dock)] flex h-14 items-center gap-2 border-b border-[var(--mw-border)] bg-[var(--mw-bg)] px-3 sm:gap-3 sm:px-4">
+    <header data-shell-bar className="fixed inset-x-0 top-0 z-[var(--mw-z-dock)] flex h-14 items-center gap-2 border-b border-[var(--mw-border)] bg-[var(--mw-bg)] px-3 sm:gap-3 sm:px-4">
       <IconButton
         label={railOpen ? t('rail.hide') : t('rail.show')}
         size="sm"
@@ -29,7 +29,7 @@ export function TopBar() {
         {/* The animated project icon (GIF, 256 px source): a plain <img>, since the image optimizer would freeze it. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/brand/icon-animated.gif" alt="" width={36} height={36} className="size-9 shrink-0" />
-        <span className="max-[479px]:sr-only">{common('appName')}</span>
+        <span data-shell-brand-name className="max-[479px]:sr-only">{common('appName')}</span>
       </Link>
       <div className="flex-1" />
       <Button variant="primary" size="sm" aria-label={t('addSong')} onClick={() => openDrawer()} className="max-sm:w-8 max-sm:px-0">

@@ -37,6 +37,7 @@ import { groundCatchesShadows, shadowCatcher } from '../lighting/shadow-catcher'
 import { buildTerritory, type TerritorySign } from '../shapes/territory-geometry';
 import { resolvePoleGeometry } from '../shapes/site-recipes';
 import { StreetLamps } from './street-lamps';
+import { qualityStore } from '../quality-tier';
 import type { WorldView } from './world-view';
 
 const POLE_HEIGHT = 0.34;
@@ -48,24 +49,25 @@ const Y_AXIS = new Vector3(0, 1, 0);
 const LENS_Y = [POLE_HEIGHT - 0.035, POLE_HEIGHT - 0.075, POLE_HEIGHT - 0.115] as const;
 
 /** A real signal: a base plate, a slim pole, a mast arm over the road, a black head with a backplate and a visor over each lens. */
-function poleGeometry(plan: SpawnPlan): BufferGeometry {
+function poleGeometry(plan: SpawnPlan, low = false): BufferGeometry {
+  const sides = low ? 5 : 8; // headset tier: fewer sides
   const parts: BufferGeometry[] = [
-    new CylinderGeometry(0.02, 0.026, 0.012, 8).translate(0, 0.006, 0),
-    new CylinderGeometry(0.009, 0.013, POLE_HEIGHT - 0.04, 8).translate(0, (POLE_HEIGHT - 0.04) / 2 + 0.012, 0),
+    new CylinderGeometry(0.02, 0.026, 0.012, sides).translate(0, 0.006, 0),
+    new CylinderGeometry(0.009, 0.013, POLE_HEIGHT - 0.04, sides).translate(0, (POLE_HEIGHT - 0.04) / 2 + 0.012, 0),
     new BoxGeometry(0.012, 0.012, 0.085).translate(0, POLE_HEIGHT - 0.012, 0.04), // the arm over the road
     new BoxGeometry(0.052, 0.14, 0.03).translate(0, POLE_HEIGHT - 0.075, 0.085), // the head
     new BoxGeometry(0.07, 0.158, 0.006).translate(0, POLE_HEIGHT - 0.075, 0.068), // the backplate
     new BoxGeometry(0.028, 0.045, 0.02).translate(0.045, 0.2, 0.0), // pedestrian head on the pole
   ];
-  for (const y of LENS_Y) parts.push(new BoxGeometry(0.044, 0.005, 0.022).translate(0, y + 0.02, 0.1)); // visors
+  if (!low) for (const y of LENS_Y) parts.push(new BoxGeometry(0.044, 0.005, 0.022).translate(0, y + 0.02, 0.1)); // visors (too thin for the headset tier)
   const builtin = mergeGeometries(parts.map((g) => (g.index ? g.toNonIndexed() : g))) ?? parts[0]!;
   for (const g of parts) g.dispose();
   return resolvePoleGeometry(plan.template.recipes as Parameters<typeof resolvePoleGeometry>[0], builtin, plan.template.palette);
 }
 
 /** One round lens facing along +z, in the head. */
-function lensGeometry(index: number): BufferGeometry {
-  return new CylinderGeometry(0.014, 0.014, 0.006, 14).rotateX(Math.PI / 2).translate(0, LENS_Y[index]!, 0.1);
+function lensGeometry(index: number, low = false): BufferGeometry {
+  return new CylinderGeometry(0.014, 0.014, 0.006, low ? 5 : 14).rotateX(Math.PI / 2).translate(0, LENS_Y[index]!, 0.1);
 }
 
 /** Night palettes get a darker ground that leans toward the template's terrain color. */
@@ -152,8 +154,8 @@ export class CityView implements WorldView {
     this.water.name = 'city:water';
     this.water.onBeforeRender = () => syncWater(waterMat);
     const n = this.city.lights.length;
-    this.poles = new InstancedMesh(poleGeometry(plan), poleMaterial, n);
-    this.lamps = [0, 1, 2].map((k) => new InstancedMesh(lensGeometry(k), lampMaterial, n));
+    this.poles = new InstancedMesh(poleGeometry(plan, qualityStore.quality === 'low'), poleMaterial, n);
+    this.lamps = [0, 1, 2].map((k) => new InstancedMesh(lensGeometry(k, qualityStore.quality === 'low'), lampMaterial, n));
     const m = new Matrix4();
     const q = new Quaternion();
     this.city.lights.forEach((light, i) => {
@@ -177,7 +179,7 @@ export class CityView implements WorldView {
 
   private addTerritory(): void {
     const { background, terrain } = this.plan.template.palette;
-    const t = buildTerritory(this.city, this.plan.seed, { terrain, background });
+    const t = buildTerritory(this.city, this.plan.seed, { terrain, background }, qualityStore.quality === 'low');
     // The mountains carry their own haze in their vertex colours; scene fog would turn the far rows into the sky colour and cut the near ones.
     const solid = new MeshBasicMaterial({ vertexColors: true, side: DoubleSide, fog: false });
     const wet = waterMaterial({ vertexColors: true, side: DoubleSide });

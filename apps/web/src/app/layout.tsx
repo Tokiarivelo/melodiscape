@@ -6,6 +6,7 @@ import { getLocale, getT } from '@/i18n/server';
 import { PlayerProvider } from '@/features/player';
 import { ToastHost } from '@/components/ui';
 import { EffectsRoot, ThemeProvider } from '@/features/theme';
+import { EmbedRoot } from '@/features/embed';
 import { getTheme } from '@/lib/theme-server';
 import { ScrollbarAutoHide } from './ScrollbarAutoHide';
 import './globals.css';
@@ -27,6 +28,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <I18nProvider locale={locale}>
           <ThemeProvider theme={theme}>
             <EffectsRoot />
+            <EmbedRoot />
             <PlayerProvider>{children}</PlayerProvider>
             <ToastHost closeLabel={t('close')} />
           </ThemeProvider>

@@ -21,6 +21,7 @@ import {
 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { cityFront, lampSpots, type City, type LampSpot } from '@/engine/city';
+import { qualityStore } from '../quality-tier';
 import { radialAlphaTexture } from '../glyphs/halo-texture';
 
 export { lampSpots, type LampSpot };
@@ -34,18 +35,20 @@ const merge = (parts: BufferGeometry[]): BufferGeometry => {
   return g;
 };
 
-function postGeometry(): BufferGeometry {
+/** The lantern post; `low` (headset tier) uses fewer sides and leaves out the finest parts: ~half the triangles. */
+export function postGeometry(low = false): BufferGeometry {
+  const sides = low ? 5 : 10;
   return merge([
-    new CylinderGeometry(0.022, 0.03, 0.03, 10).translate(0, 0.015, 0), // plinth
-    new CylinderGeometry(0.014, 0.02, 0.05, 10).translate(0, 0.055, 0), // swelling base
-    new CylinderGeometry(0.007, 0.011, HEIGHT - 0.14, 10).translate(0, 0.08 + (HEIGHT - 0.14) / 2, 0), // shaft
-    new CylinderGeometry(0.014, 0.014, 0.012, 10).translate(0, HEIGHT - 0.075, 0), // collar
-    new CylinderGeometry(0.02, 0.012, 0.014, 10).translate(0, HEIGHT - 0.045, 0), // lantern seat
+    new CylinderGeometry(0.022, 0.03, 0.03, sides).translate(0, 0.015, 0), // plinth
+    new CylinderGeometry(0.014, 0.02, 0.05, sides).translate(0, 0.055, 0), // swelling base
+    new CylinderGeometry(0.007, 0.011, HEIGHT - 0.14, sides).translate(0, 0.08 + (HEIGHT - 0.14) / 2, 0), // shaft
+    new CylinderGeometry(0.014, 0.014, 0.012, sides).translate(0, HEIGHT - 0.075, 0), // collar
+    new CylinderGeometry(0.02, 0.012, 0.014, sides).translate(0, HEIGHT - 0.045, 0), // lantern seat
     new BoxGeometry(0.056, 0.006, 0.056).translate(0, HEIGHT - 0.01, 0), // cap rim
     new ConeGeometry(0.036, 0.034, 4).rotateY(Math.PI / 4).translate(0, HEIGHT + 0.012, 0), // roof
-    new SphereGeometry(0.007, 8, 6).translate(0, HEIGHT + 0.036, 0), // finial
-    // the four corner frames of the lantern
-    ...[-1, 1].flatMap((x) => [-1, 1].map((z) => new BoxGeometry(0.004, 0.056, 0.004).translate(x * 0.024, HEIGHT - 0.037, z * 0.024))),
+    new SphereGeometry(0.007, low ? 4 : 8, low ? 3 : 6).translate(0, HEIGHT + 0.036, 0), // finial
+    // the four corner frames of the lantern (too thin to see at the low tier's resolution)
+    ...(low ? [] : [-1, 1].flatMap((x) => [-1, 1].map((z) => new BoxGeometry(0.004, 0.056, 0.004).translate(x * 0.024, HEIGHT - 0.037, z * 0.024)))),
   ]);
 }
 
@@ -82,7 +85,7 @@ export class StreetLamps {
       toneMapped: false,
     });
     const poolGeometry = new PlaneGeometry(0.9, 0.9).rotateX(-Math.PI / 2).translate(0, 0.012, 0);
-    this.posts = new InstancedMesh(postGeometry(), iron, n);
+    this.posts = new InstancedMesh(postGeometry(qualityStore.quality === 'low'), iron, n);
     this.glass = new InstancedMesh(glassGeometry(), glow, n);
     this.pools = new InstancedMesh(poolGeometry, pool, n);
     this.pools.renderOrder = 2;
