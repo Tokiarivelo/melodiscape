@@ -92,3 +92,12 @@ One task = one commit (`18-music-forge: <n> <summary>`). One phase = one branch,
   the pedestal at arm's length on a table, object scale by family (figurine 35 cm, house 60 cm, machine 50 cm); pure
   placement with tests; docs, PR
   - _Requirements: 5.1_
+
+## Phase 10 — Houses (`phase-F10-forge-houses`, plan i47 § 6.2)
+
+- [x] 10.1 Cottage gable walls: the attic triangles under the roof are closed (stepped brick courses at each end, in
+  the roof stage before the tiles); tests
+  - _Requirements: 1.2_
+- [x] 10.2 Townhouse (build family): two floors, six rooms, stair, procedural like the lighthouse; catalog, i18n,
+  director; tests; docs, PR
+  - _Requirements: 1.2, 1.4, 4.1_

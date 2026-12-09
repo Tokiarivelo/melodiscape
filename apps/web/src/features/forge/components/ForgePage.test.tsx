@@ -54,7 +54,7 @@ describe('object picker (task 2.4)', () => {
   it('starts with the Iron Warden and offers every catalog object', () => {
     render(<ForgePage />);
     const radios = screen.getAllByRole('radio');
-    expect(radios.map((r) => r.textContent)).toEqual(['Iron Warden', 'Lyra Strand', 'Bassbreaker', 'Echo the fox', 'Lion (study)', 'Cottage', 'Lighthouse', 'Music box']);
+    expect(radios.map((r) => r.textContent)).toEqual(['Iron Warden', 'Lyra Strand', 'Bassbreaker', 'Echo the fox', 'Lion (study)', 'Cottage', 'Lighthouse', 'Townhouse', 'Music box']);
     expect(radios[0]!.getAttribute('aria-checked')).toBe('true');
   });
 

@@ -35,6 +35,7 @@
   "stage.run": "Mise en marche",
   "stage.other": "Étape",
   "object.cottage": "Chaumière",
+  "object.townhouse": "Maison de ville",
   "object.lighthouse": "Phare",
   "object.music-box": "Boîte à musique",
   "aiChoose": "Laisser l’IA choisir",

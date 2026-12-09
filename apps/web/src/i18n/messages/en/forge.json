@@ -35,6 +35,7 @@
   "stage.run": "Run",
   "stage.other": "Step",
   "object.cottage": "Cottage",
+  "object.townhouse": "Townhouse",
   "object.lighthouse": "Lighthouse",
   "object.music-box": "Music box",
   "aiChoose": "Let the AI choose",

@@ -11,7 +11,8 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 1. Repository state
 
-- `main` after the PR of `phase-F9-forge-collection` (18-music-forge phase 9: lighthouse, collection, VR tabletop).
+- `main` after the PRs of `phase-F9-forge-collection` (phase 9: lighthouse, collection, VR tabletop) and
+  `phase-F10-forge-houses` (phase 10: cottage gable walls, townhouse).
   Dev DB migrated to `0010_forged_objects` (new table `forged_objects`).
 - Tests (2026-12-09): API `uv run pytest -q tests` 590 pass; web `pnpm vitest run` 300 files / 1786 pass;
   ruff/mypy/tsc clean, arch ✓.
@@ -30,8 +31,8 @@ Read docs/handoff.md and continue with the next actions.
   `renderer.setAnimationLoop` so XR frames run; *View in VR* / *on my table* button (key V) only when WebXR offers it.
   Also fixed a pre-existing lint error (ref written during render in `ForgeCanvas`).
 - Artifact for the owner: a 3D viewer of the seven forge objects (figurines + build objects with a making slider),
-  https://claude.ai/artifact/NJZkzEUWymDcu2r6mPHvo2 (private). It showed the **cottage has open gable ends** (no
-  gable wall under the roof) — a content gap to fix.
+  https://claude.ai/artifact/NJZkzEUWymDcu2r6mPHvo2 (private). It showed the cottage's open gable ends: fixed in
+  phase 10 (10.1), which also adds the townhouse (10.2); the artifact shows all eight objects.
 - Not checked: the pages in a browser (dev server stale), IWER / Quest for the tabletop.
 
 ## 3. Next actions
@@ -41,8 +42,8 @@ Read docs/handoff.md and continue with the next actions.
 0f. **Human** — open `/forge` (Iron Warden), `/forge?quality=low`, `?object=cottage`,
    `?object=music-box` (guide lines, brass band, drum pins plucking the comb); also `lyra-strand`, `bassbreaker`, `echo-fox`; judge carving, paint, lights and the cutaway; with `META_API_KEY` set,
    press *Let the AI choose* once (badge must say Muse).
-0g. **Agent** — 18-music-forge phase 10 (add tasks first): cottage gable walls (`engine/forge/cottage.ts`), townhouse
-   (plan i47 § 6.2), grab / turn / pinch-to-scale on the VR table (§ 3.4), "Place in a world" (§ 3.3).
+0g. **Agent** — 18-music-forge phase 11 (add tasks first): "Place in a world" (plan i47 § 3.3: a kept object becomes a
+   landmark recipe); grab / turn / pinch-to-scale on the VR table (§ 3.4) needs a headset to verify.
 0. **Human** — listen whether the LRCLIB lyrics of song `01a22849…` are ~15 s early; set `DIRECTOR_TIMEOUT_SEC=45` in
    `apps/api/.env` if it still says 30, then restart the API.
 00000000. **Agent** — PICO VR budget at `low`: models batched (PR `phase-P3-pico-batch`), Living City in VR while playing 120 calls (was 170); next step waits for task 3.1's emulator or headset (multiview?); owner decided no scenery cut before (open question 29).
@@ -90,7 +91,7 @@ Read docs/handoff.md and continue with the next actions.
 | 10-template-moderation 7 | — | blocked | human: review a real hidden template on the public URL |
 | Roadmap 9.3–9.5 | — | blocked | human: video, Devpost, posts; drafts in `docs/submission.md` |
 | 15-render-quality 4.2 | — | blocked | mid phone + Quest 3 (human) |
-| 18-music-forge 0.1–9.4 | Claude Code | done | PRs #50–#58, phase 9 PR; GPU look, browser and Quest not checked |
+| 18-music-forge 0.1–10.2 | Claude Code | done | PRs #50–#59, phase 10 PR; GPU look, browser and Quest not checked |
 | 17-directed-layouts 1.1–1.9 | Claude Code | done | branch `phase-L20-directed-layouts`; live check partial (rate limit) |
 | 17-directed-layouts 2.1–2.2 | Claude Code | done | branch `phase-L21-layout-editing` |
 | 17-directed-layouts 2.3, 3.1 | Claude Code | done | branch `phase-L22-layout-quality` |
@@ -137,5 +138,5 @@ The daily ones; the rest by area in `docs/pitfalls.md`.
 | 15-render-quality | phases 0–3 done; 4.1, 4.3, 4.4 done | 4.2 (human) | design.md § KTX2 surface textures |
 | 16-pico-port | P1 1.1, 1.2; P2 2.1–2.7 done; 3.2 bundle part done | 1.3 (human machine), then P3 3.1 | tasks.md § Phase P3, design.md § Headset tier cuts, § Stock Android probe |
 | 17-directed-layouts | complete (1.x, 2.1–2.3, 3.1) | — | design § As built (phases 1–3) |
-| 18-music-forge | phases 0–9 done | browser + Quest check (human); phase 10 items | design.md § As built (phases 1–9) |
+| 18-music-forge | phases 0–10 done | browser + Quest check (human); phase 11 items | design.md § As built (phases 1–10) |
 | 11-editable-notes | 1–8, 10 done | 9 (Quest, human); VR panel line list | design.md § As built |
