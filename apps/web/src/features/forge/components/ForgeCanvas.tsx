@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { BuildTimeline } from '@/engine/forge/build';
 import type { ForgeField } from '@/engine/forge/field';
-import type { ForgeTimeline } from '@/engine/forge/types';
+import type { MachineMechanics } from '@/engine/forge/mechanics';
+import type { ForgeAnalysis, ForgeTimeline } from '@/engine/forge/types';
 import type { Build } from '@/templates/generated';
 import type { AudioClock } from '@/features/player';
 import { useT } from '@/i18n';
@@ -13,7 +14,13 @@ import type { ForgeStage } from '@/xr/forge/forge-stage';
 /** What the stage makes: a sculpt (carved field, optional paint model) or a build (parts of a build object). */
 export type ForgeMaking =
   | { readonly kind: 'sculpt'; readonly field: ForgeField; readonly timeline: ForgeTimeline; readonly modelUrl: string | null }
-  | { readonly kind: 'build'; readonly object: Build; readonly timeline: BuildTimeline; readonly beats: readonly number[] };
+  | {
+      readonly kind: 'build';
+      readonly object: Build;
+      readonly timeline: BuildTimeline;
+      readonly analysis: ForgeAnalysis;
+      readonly mechanics: MachineMechanics;
+    };
 
 interface ForgeCanvasProps {
   making: ForgeMaking;
@@ -64,7 +71,7 @@ export function ForgeCanvas({ making, rim = null, clock, quality, onStage, onSec
   useEffect(() => {
     if (!stage) return;
     if (making.kind === 'sculpt') stage.setMaking(making.field, making.timeline, making.modelUrl);
-    else stage.setBuild(making.object, making.timeline, making.beats);
+    else stage.setBuild(making.object, making.timeline, making.analysis, making.mechanics);
   }, [stage, making]);
   useEffect(() => {
     if (stage && rim) stage.setRim(rim);

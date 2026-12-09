@@ -26,7 +26,7 @@ import {
 import { requestForgePlan } from '../api/forge.api';
 import { useForgeAudio } from '../hooks/use-forge-audio';
 import { useForgeField } from '../hooks/use-forge-field';
-import { buildObjectOf } from '../lib/build-objects';
+import { buildObjectOf, mechanicsOf } from '../lib/build-objects';
 import { downloadUrl } from '../lib/download';
 import type { ForgeStage } from '@/xr/forge/forge-stage';
 import { ForgeCanvas, type ForgeMaking } from './ForgeCanvas';
@@ -96,7 +96,7 @@ export function ForgePage({
   const timeline = buildTimeline ?? sculptTimeline;
   const making = useMemo<ForgeMaking | null>(() => {
     if (buildObject && buildTimeline) {
-      return { kind: 'build', object: buildObject, timeline: buildTimeline, beats: analysis.beats };
+      return { kind: 'build', object: buildObject, timeline: buildTimeline, analysis, mechanics: mechanicsOf(entry.id) };
     }
     if (load.status !== 'ready') return null;
     return {
@@ -105,7 +105,7 @@ export function ForgePage({
       timeline: sculptTimeline,
       modelUrl: entry.model ? `/forge/${objectId}/model.glb` : null,
     };
-  }, [buildObject, buildTimeline, load, sculptTimeline, entry, objectId, analysis.beats]);
+  }, [buildObject, buildTimeline, load, sculptTimeline, entry, objectId, analysis]);
   const status = buildObject ? 'ready' : load.status;
   const { clock, toggle, seek } = audio;
 
