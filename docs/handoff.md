@@ -1,6 +1,6 @@
 # Handoff
 
-> **Date:** 2026-12-09 · **Last updated by:** Claude Code (17-directed-layouts 3.1 and 2.3, spec complete)
+> **Date:** 2026-12-09 · **Last updated by:** Claude Code (18-music-forge phases 0–6)
 > **Format:** 6 fixed sections, **150 lines max**, rewritten at each handoff (see `.kiro/steering/handoff.md`).
 > Previous sessions: `docs/handoff-archive/<YYYY-MM>.md` (not read by default).
 
@@ -11,25 +11,33 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 1. Repository state
 
-- Branch `phase-L22-layout-quality` (17-directed-layouts 3.1, 2.3; PR to `main`). Spec 17 complete. Dev DB at
-  `0009_world_layouts`.
-- Tests (2026-12-09): API `uv run pytest -q` 561 pass; web `pnpm vitest run` 282 files / 1709 pass; ruff/mypy/tsc
-  clean, eslint 0 errors, arch ✓. Live `scripts/layout-live-check.mts` on song `01a22849…`: OK (every template × plan).
+- `main` after PR #56 (18-music-forge phase 6). Dev DB at `0009_world_layouts` (the forge adds no table).
+- Tests (2026-12-09): API `uv run pytest -q tests/unit` 474 pass (forge 14); web `pnpm vitest run` 295 files / 1764
+  pass; ruff/mypy/tsc clean, arch ✓.
 - Dev: web `next dev -p 3001`, API on 8000 (reload, `--env-file .env`: restart it after editing `.env`), worker
   `arq --watch`. Push: `git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin <branch>`.
 
-## 2. Last session (2026-12-09, Claude Code, AI layout quality and placing objects)
+## 2. Last session (2026-12-09, Claude Code, spec 18 music forge, phases 0–6)
 
-- Spend cap at 10 USD (owner): live check ran Muse on every template × ring/citadel (13–22 s a layout, stored reads
-  30–90 ms, same seed). One call passed 30 s: `DIRECTOR_TIMEOUT_SEC` default 45.
-- Muse listed 1–4 objects of 12, twins, long decimals, landmarks in every district. 3.1: prompt `layout-v4` and
-  `complete_layout` (twins merged, weights rounded, landmark districts and forgotten objects from the mock) on every
-  model layout, also stored ones on read; an owner's edit comes back as saved. Design § As built (phase 3).
-- 2.3: place one object on the song's world (drag from the World tab, or Place + sliders, remove), saved with the
-  layout; API keeps placed recipes of the template only. Checked live (Place, drag onto the world, Undo).
-
+- Owner asked for figurines made by the music (sculpt), houses built element by element, machines assembled part by
+  part: plan `docs/improvements/i47-music-forge.md`, spec `18-music-forge`, decision 008 (SDF carving). PRs #50–#56.
+- Sculpt: baked field (`apps/api/scripts/bake_forge_field.py`), pure timeline/state (property tests), ray march (high),
+  surface nets worker 5–7 ms (low), chips and chisel, paint over the authored model, lights on the beats, reveal turn.
+- Original figurine *Iron Warden* (`scripts/blender/build_forge_figurines.py`, `make forge-figurines`); the owner's
+  request for a famous Avengers character was not built (third-party IP): open question 30, default original only.
+- Build: contract `music-world.build.v1` (+ `rotationX`), procedural cottage (110+ parts, 4 rooms, furniture,
+  cutaway). Assemble: music box (exploded Parts stage, Run motions). Director: `POST /api/forge/plan` (mock, q. 31).
+- Page `/forge` (`?object=`, `?quality=`): picker, stage bar, *Let the AI choose*, PNG snapshot, GLB export; en/fr/mg.
+- Not seen on a GPU: the running dev server (3001) answered 500 on `/forge` (stale module graph after the new `forge`
+  i18n namespace); the page renders in tests in the three locales. Restart it, then look (next action 0f).
+- Archive: this session appended the previous section 2 at the end of `docs/handoff-archive/2026-12.md` (the archive
+  is never read, so it was not prepended).
 ## 3. Next actions
 
+0f. **Human** — restart `next dev -p 3001`, open `/forge` (Iron Warden), `/forge?quality=low`, `?object=cottage`,
+   `?object=music-box`; judge carving, paint, lights and the cutaway; answer open questions 30 and 31.
+0g. **Agent** — 18-music-forge later items (design § As built, phases 3–5 "not done"): guide lines, cables, drum pins,
+   more figurines, collection API, VR tabletop (`xr-verify`).
 0. **Human** — listen whether the LRCLIB lyrics of song `01a22849…` are ~15 s early; set `DIRECTOR_TIMEOUT_SEC=45` in
    `apps/api/.env` if it still says 30, then restart the API.
 00000000. **Agent** — PICO VR budget at `low`: models batched (PR `phase-P3-pico-batch`), Living City in VR while playing 120 calls (was 170); next step waits for task 3.1's emulator or headset (multiview?); owner decided no scenery cut before (open question 29).
@@ -77,6 +85,7 @@ Read docs/handoff.md and continue with the next actions.
 | 10-template-moderation 7 | — | blocked | human: review a real hidden template on the public URL |
 | Roadmap 9.3–9.5 | — | blocked | human: video, Devpost, posts; drafts in `docs/submission.md` |
 | 15-render-quality 4.2 | — | blocked | mid phone + Quest 3 (human) |
+| 18-music-forge 0.1–6.2 | Claude Code | done | PRs #50–#56; GPU look and Quest not checked |
 | 17-directed-layouts 1.1–1.9 | Claude Code | done | branch `phase-L20-directed-layouts`; live check partial (rate limit) |
 | 17-directed-layouts 2.1–2.2 | Claude Code | done | branch `phase-L21-layout-editing` |
 | 17-directed-layouts 2.3, 3.1 | Claude Code | done | branch `phase-L22-layout-quality` |
@@ -98,6 +107,8 @@ The daily ones; the rest by area in `docs/pitfalls.md`.
 - Never commit real e-mail addresses or secrets in `.env.example` or docs (the repo is public).
 - Demo audio must be royalty-free.
 - PICO: never commit `apps/pico/local.properties`, APKs or keystores; the SDK comes from Gradle, not git.
+- A new i18n namespace or route can leave a running `next dev` on a stale graph (500): restart it.
+- Never read `apps/web/public/forge/` (baked fields, generated): bake again with `make forge-figurines`.
 - `low` tier changes apply at the next world build; a model a world view loads passes `modelDetailOf(qualityStore.quality)`.
 
 ## 6. Open specs
@@ -121,4 +132,5 @@ The daily ones; the rest by area in `docs/pitfalls.md`.
 | 15-render-quality | phases 0–3 done; 4.1, 4.3, 4.4 done | 4.2 (human) | design.md § KTX2 surface textures |
 | 16-pico-port | P1 1.1, 1.2; P2 2.1–2.7 done; 3.2 bundle part done | 1.3 (human machine), then P3 3.1 | tasks.md § Phase P3, design.md § Headset tier cuts, § Stock Android probe |
 | 17-directed-layouts | complete (1.x, 2.1–2.3, 3.1) | — | design § As built (phases 1–3) |
+| 18-music-forge | phases 0–6 done | look on a GPU (human); later items | design.md § As built (phases 1–5) |
 | 11-editable-notes | 1–8, 10 done | 9 (Quest, human); VR panel line list | design.md § As built |

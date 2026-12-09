@@ -57,4 +57,4 @@ One task = one commit (`18-music-forge: <n> <summary>`). One phase = one branch,
 ## Phase 6 — Keep and share (`phase-F6-forge-polish`)
 
 - [x] 6.1 Snapshot (PNG) and export (GLB) of the finished object
-- [ ] 6.2 Docs, open questions, handoff, PR
+- [x] 6.2 Docs, open questions, handoff, PR
