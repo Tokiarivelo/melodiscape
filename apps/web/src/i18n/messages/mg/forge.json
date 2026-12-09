@@ -35,5 +35,7 @@
   "stage.run": "Fandehanana",
   "stage.other": "Dingana",
   "object.cottage": "Trano kely",
-  "object.music-box": "Boaty mozika"
+  "object.music-box": "Boaty mozika",
+  "aiChoose": "Avelao ny IA hisafidy",
+  "aiError": "Tsy namaly ny mpitarika ny fanaovana; mijanona ilay zavatra ankehitriny."
 }

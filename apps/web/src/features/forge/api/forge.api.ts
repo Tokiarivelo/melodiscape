@@ -1,4 +1,6 @@
 import type { ForgeField, ForgeFieldMeta } from '@/engine/forge/field';
+import { apiJson } from '@/lib/api-client';
+import { ForgePlanSchema, type Analysis, type ForgePlan } from '@/templates/generated';
 import { FORGE_FIELD_SCHEMA, type ForgeObjectId } from '../consts/forge.consts';
 
 function isTriple(v: unknown): v is [number, number, number] {
@@ -35,4 +37,28 @@ export async function loadForgeField(id: ForgeObjectId, fetcher: typeof fetch = 
   const data = new Uint8Array(await binRes.arrayBuffer());
   if (data.length !== meta.size[0] * meta.size[1] * meta.size[2] * 4) throw new Error('FORGE_FIELD_INVALID');
   return { meta, data };
+}
+
+/** The numbers the forge director may know of a song (never its lyrics). */
+export function songSummary(analysis: Pick<Analysis, 'durationSec' | 'tempoBpm' | 'key' | 'energy'>) {
+  const energy = analysis.energy.length ? analysis.energy.reduce((a, p) => a + p.value, 0) / analysis.energy.length : 0;
+  return {
+    durationSec: analysis.durationSec,
+    tempoBpm: analysis.tempoBpm,
+    minor: analysis.key.endsWith('minor'),
+    energy: Math.min(Math.max(energy, 0), 1),
+  };
+}
+
+/** Asks the forge director what the song makes (`POST /api/forge/plan`, spec 18 task 5.2). */
+export async function requestForgePlan(
+  analysis: Pick<Analysis, 'durationSec' | 'tempoBpm' | 'key' | 'energy'>,
+  family: 'any' | 'sculpt' | 'build' | 'assemble' = 'any',
+): Promise<ForgePlan> {
+  const body = await apiJson('/api/forge/plan', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ song: songSummary(analysis), family }),
+  });
+  return ForgePlanSchema.parse(body);
 }

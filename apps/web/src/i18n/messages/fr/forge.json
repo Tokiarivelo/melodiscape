@@ -35,5 +35,7 @@
   "stage.run": "Mise en marche",
   "stage.other": "Étape",
   "object.cottage": "Chaumière",
-  "object.music-box": "Boîte à musique"
+  "object.music-box": "Boîte à musique",
+  "aiChoose": "Laisser l’IA choisir",
+  "aiError": "Le directeur de l’atelier n’a pas répondu ; l’objet actuel est conservé."
 }

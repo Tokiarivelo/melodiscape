@@ -103,3 +103,16 @@ Detail `D = d` (since `c ≤ d`). Regions are k-means clusters of surface sample
   swing, blink) start at the Run stage, from the beat phase.
 - Not done from the plan: dotted guide lines of the exploded view, cables drawn along a path, pins of the drum
   playing the melody notes (later).
+
+### Phase 5 (`phase-F5-forge-director`)
+
+- Contract `music-world.forge-plan.v1` (`schemas/forge.py`): request = song summary (duration, tempo, minor, mean
+  energy; never lyrics) and a family or `any`; plan = object, family, rim colour, block material, title, seed,
+  provider `mock`.
+- `forge/domain/plan.py`: deterministic mood director (tempo ≥ 110, energy ≥ 0.5, mode): calm minor → Iron Warden in
+  ice or stone under a cold rim, lively major → cottage in warm light, fast and loud → music box. Hypothesis test:
+  same summary, same plan; object of the asked family.
+- `POST /api/forge/plan` (`forge/interfaces/http.py`, no auth, no spend). No LLM yet: a Muse / Bedrock prompt behind
+  the same contract is open question 31.
+- Web: "Let the AI choose" on `/forge` sets the object, the title and the rim colour; on failure the current object
+  stays with an alert.

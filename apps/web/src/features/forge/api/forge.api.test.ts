@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { loadForgeField, parseFieldMeta } from './forge.api';
 
 const meta = {
@@ -28,5 +28,28 @@ describe('forge field loading', () => {
     await expect(loadForgeField('lion-study', fetcher(31))).rejects.toThrow('FORGE_FIELD_INVALID');
     expect(() => parseFieldMeta({ ...meta, schema: 'other' })).toThrow();
     expect(() => parseFieldMeta({ ...meta, size: [2, 2] })).toThrow();
+  });
+});
+
+describe('forge plan request (task 5.2)', () => {
+  it('sends numbers only and parses the plan', async () => {
+    const { requestForgePlan, songSummary } = await import('./forge.api');
+    const analysis = { durationSec: 120, tempoBpm: 90, key: 'A minor' as const, energy: [{ time: 0, value: 0.2 }, { time: 0.1, value: 0.4 }] };
+    expect(songSummary(analysis)).toEqual({ durationSec: 120, tempoBpm: 90, minor: true, energy: 0.30000000000000004 });
+    const plan = {
+      schema: 'music-world.forge-plan.v1',
+      objectId: 'iron-warden',
+      family: 'sculpt',
+      rim: '#58f0a0',
+      blockMaterial: 'stone',
+      title: 'The Warden',
+      seed: 3,
+      provider: 'mock',
+    };
+    const spy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify(plan)));
+    await expect(requestForgePlan(analysis)).resolves.toMatchObject({ objectId: 'iron-warden' });
+    const sent = JSON.parse(String(spy.mock.calls[0]![1]!.body));
+    expect(Object.keys(sent.song).sort()).toEqual(['durationSec', 'energy', 'minor', 'tempoBpm']);
+    spy.mockRestore();
   });
 });

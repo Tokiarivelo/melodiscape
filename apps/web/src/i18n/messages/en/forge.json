@@ -35,5 +35,7 @@
   "stage.run": "Run",
   "stage.other": "Step",
   "object.cottage": "Cottage",
-  "object.music-box": "Music box"
+  "object.music-box": "Music box",
+  "aiChoose": "Let the AI choose",
+  "aiError": "The forge director could not answer; the current object stays."
 }

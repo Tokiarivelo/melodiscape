@@ -57,6 +57,8 @@ export interface ForgeStage {
   /** State of the making at audio time `t`, then one frame. */
   update(t: number): ForgeState | null;
   setQuality(quality: RenderQuality): void;
+  /** Colour of the rim light, the under-light and the sculpt's rim (`#rrggbb`), from the forge plan. */
+  setRim(hex: string): void;
   dispose(): void;
 }
 
@@ -269,6 +271,11 @@ export function createForgeStage(container: HTMLElement, quality: RenderQuality)
       controls.update();
       renderer.render(scene, camera);
       return state;
+    },
+    setRim(hex) {
+      rim.color.set(hex);
+      under.color.set(hex);
+      sculpt?.material.uniforms.uRimColor!.value.set(hex);
     },
     setQuality(next) {
       tier = next;
