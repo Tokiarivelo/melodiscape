@@ -40,7 +40,7 @@ One task = one commit (`18-music-forge: <n> <summary>`). One phase = one branch,
 
 ## Phase 3 — Build: a house element by element (`phase-F3-forge-build`)
 
-- [ ] 3.1 Build contract `music-world.build.v1` (Pydantic + TS), DAG and budget validation
+- [x] 3.1 Build contract `music-world.build.v1` (Pydantic + TS), DAG and budget validation
 - [ ] 3.2 Engine: build timeline (parts on events in dependency order) and the procedural cottage (walls, rooms, furniture, roof)
 - [ ] 3.3 Build view: instanced parts, arrivals, cutaway; family switch on `/forge`; docs, PR
 

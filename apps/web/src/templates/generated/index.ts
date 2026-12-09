@@ -1,6 +1,7 @@
 // GENERATED — do not edit. Source: apps/api/music_world/schemas (run `make schemas`).
 
 export * from './analysis-v1';
+export * from './build-v1';
 export * from './director-providers-v1';
 export * from './director-result-v1';
 export * from './edits-v1';
