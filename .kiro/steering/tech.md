@@ -66,7 +66,7 @@ Bedrock env (Claude in Amazon Bedrock, `bedrock-mantle` Messages API through `an
 | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_SESSION_TOKEN`, `AWS_PROFILE`, `AWS_BEARER_TOKEN_BEDROCK` | — | Server-only credentials (keys, profile or a Bedrock API key); none → Bedrock skipped |
 | `BEDROCK_MODEL_ID` | `anthropic.claude-sonnet-5-5` | Director (Sonnet class); check access in the Bedrock console |
 | `BEDROCK_SHAPE_MODEL_ID` | `anthropic.claude-opus-5-5` | ShapeRecipe generation (Opus class, optional) |
-| `DIRECTOR_TIMEOUT_SEC` | `30` | Per provider call; over it → next provider |
+| `DIRECTOR_TIMEOUT_SEC` | `45` | Per provider call; over it → next provider (Muse writes a layout in 13–22 s) |
 | `DIRECTOR_AUDIO_HINT` | `false` | Optional 30 s audio mood hint (plumbed, not sent by any provider yet) |
 | `DIRECTOR_RATE_LIMIT_PER_HOUR` | `30` | Director generations per client IP and API worker (`429 RATE_LIMITED`) | Both real providers share the same prompts, schema
 validation, cache and fallback chain: selected provider → other real provider (if configured) → mock.

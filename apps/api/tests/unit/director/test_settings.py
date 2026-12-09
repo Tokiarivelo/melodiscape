@@ -4,7 +4,7 @@ from music_world.shared.settings import Settings
 def test_providers_are_unconfigured_without_credentials() -> None:
     s = Settings(_env_file=None)  # type: ignore[call-arg]
     assert not s.muse_configured and not s.bedrock_configured
-    assert s.llm_provider == "muse" and s.meta_spend_cap_usd == 10 and s.director_timeout_sec == 30
+    assert s.llm_provider == "muse" and s.meta_spend_cap_usd == 10 and s.director_timeout_sec == 45
 
 
 def test_credentials_make_providers_configured() -> None:

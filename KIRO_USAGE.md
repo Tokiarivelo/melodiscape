@@ -590,3 +590,9 @@ repository:
   the jail, faceless imports refused). Skills used: `design-system`, `new-web-feature`, `handoff`.
 - A live headless-browser check found the arrow keys of a dock slider were taken by the seek shortcut (fixed with
   `data-own-arrows`); the full API run found the jail could not start a snap Blender.
+
+## 2026-12-09 — AI layout quality from the live check, placing objects (Claude Code, 17-directed-layouts 3.1, 2.3)
+
+- With the spend cap raised, the live check script showed Muse layouts naming 1–4 objects of 12, twins and landmarks
+  in every district; fixed by prompt `layout-v4` and `complete_layout` (unit tests from the real replies). 2.3: drag
+  an object onto the song's world. Spec 17 complete. A headless-browser check confirmed Place, drag and Undo.

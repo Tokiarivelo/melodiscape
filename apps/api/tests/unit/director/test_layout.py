@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from music_world.director.application.layout import inventory_of, mock_layout, parse_layout, role_of
+from music_world.director.application.layout import complete_layout, inventory_of, mock_layout, parse_layout, role_of
 from music_world.schemas.template import WorldLayout
 
 FEATURED = Path(__file__).parents[3] / "music_world/templates/infrastructure/featured"
@@ -83,4 +83,53 @@ def test_the_layout_prompt_names_the_world_kind_and_the_plan() -> None:
 
     text = LayoutPromptSet().user(summarize(small_analysis()), inventory_of(_realm()), "town", "citadel")
     assert "World kind: town" in text and "Base plan: citadel (a citadel" in text
-    assert "recipe:castle (town_building)" in text and LAYOUT_PROMPT_VERSION == "layout-v3"
+    assert "recipe:castle (town_building)" in text and LAYOUT_PROMPT_VERSION == "layout-v4"
+
+
+def test_complete_layout_adds_forgotten_objects_merges_twins_and_rounds_weights() -> None:
+    """Live Muse replies listed one object of twelve, or the same tree twice with long decimals (2026-12-09)."""
+    village = json.loads((FEATURED / "rustic-village.json").read_text())
+    reply = {
+        "patches": [],
+        "sequence": [
+            {"kind": "recipe:village_cottage", "patch": None, "weight": 5.077631254158083},
+            {"kind": "tree", "patch": None, "weight": 2},
+            {"kind": "tree", "patch": None, "weight": 10},
+            {"kind": "recipe:village_windmill", "patch": None, "weight": 0.5},
+        ],
+    }
+    parsed = parse_layout(reply, village)
+    assert parsed is not None
+    done = complete_layout(parsed, village, "sha256:abc", "town", "ring")
+    steps = {s.kind: s for s in done.sequence}
+    mock = {s["kind"] for s in mock_layout(village, "sha256:abc", "town", "ring")["sequence"]}
+    assert mock <= set(steps)  # every object the plan places is in the mix
+    assert steps["recipe:village_cottage"].weight == 5.08  # the model's choice kept, rounded
+    assert steps["tree"].weight == 10 and len([s for s in done.sequence if s.kind == "tree"]) == 1
+    assert steps["recipe:village_chapel"].district == "core"  # added from the mock, in its district
+    assert steps["recipe:village_windmill"].district == "edge"  # a landmark the model left anywhere goes out
+    assert complete_layout(done, village, "sha256:abc", "town", "ring") == done  # stable
+
+
+def test_complete_layout_of_a_reef_keeps_the_model_patches() -> None:
+    reef = _reef()
+    layout = WorldLayout.model_validate(mock_layout(reef, "sha256:abc"))
+    partial = layout.model_copy(update={"sequence": layout.sequence[:2]})
+    done = complete_layout(partial, reef, "sha256:abc")
+    assert {s.kind for s in done.sequence} == {s.kind for s in layout.sequence}
+    assert all(s.patch is None or s.patch in {p.id for p in done.patches} for s in done.sequence)
+
+
+def test_parse_layout_keeps_placed_objects_of_the_template_only() -> None:
+    village = json.loads((FEATURED / "rustic-village.json").read_text())
+    reply = {
+        "patches": [],
+        "sequence": [{"kind": "recipe:village_cottage", "weight": 3}],
+        "placed": [
+            {"id": "o1", "kind": "recipe:village_well", "x": 3, "z": -4},
+            {"id": "o2", "kind": "tree", "x": 1, "z": 1},
+            {"id": "o3", "kind": "recipe:not_here", "x": 0, "z": 0},
+        ],
+    }
+    parsed = parse_layout(reply, village)
+    assert parsed is not None and [o.id for o in parsed.placed] == ["o1", "o2"]

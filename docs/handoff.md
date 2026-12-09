@@ -1,6 +1,6 @@
 # Handoff
 
-> **Date:** 2026-12-09 · **Last updated by:** Claude Code (17-directed-layouts phase 2, lyrics chain, Blender jail)
+> **Date:** 2026-12-09 · **Last updated by:** Claude Code (17-directed-layouts 3.1 and 2.3, spec complete)
 > **Format:** 6 fixed sections, **150 lines max**, rewritten at each handoff (see `.kiro/steering/handoff.md`).
 > Previous sessions: `docs/handoff-archive/<YYYY-MM>.md` (not read by default).
 
@@ -11,30 +11,27 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 1. Repository state
 
-- Branch `phase-L21-layout-editing` (17-directed-layouts phase 2; PR to `main`). `main` has phase 1 (#46) and the
-  lyrics chain (#47). Dev DB at `0009_world_layouts`.
-- Tests (2026-12-09): API `uv run pytest -q` 558 pass (Blender jail fixed); web `pnpm vitest run` 282 files / 1705
-  pass; ruff/mypy/tsc clean, eslint 0 errors, arch ✓.
-- Dev: web `next dev -p 3001`, API on 8000 (reload, `--env-file .env`), worker `arq --watch`. Push: `git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin <branch>`.
+- Branch `phase-L22-layout-quality` (17-directed-layouts 3.1, 2.3; PR to `main`). Spec 17 complete. Dev DB at
+  `0009_world_layouts`.
+- Tests (2026-12-09): API `uv run pytest -q` 561 pass; web `pnpm vitest run` 282 files / 1709 pass; ruff/mypy/tsc
+  clean, eslint 0 errors, arch ✓. Live `scripts/layout-live-check.mts` on song `01a22849…`: OK (every template × plan).
+- Dev: web `next dev -p 3001`, API on 8000 (reload, `--env-file .env`: restart it after editing `.env`), worker
+  `arq --watch`. Push: `git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin <branch>`.
 
-## 2. Last session (2026-12-09, Claude Code, layout editing, lyrics chain, Blender jail)
+## 2. Last session (2026-12-09, Claude Code, AI layout quality and placing objects)
 
-- Lyrics (owner decision): local Whisper `small` first (default, image weights too), Muse Voice as its fallback when
-  Whisper hears no words (02-music-analysis 11, PR #47).
-- 17-directed-layouts 2.1–2.2: World tab of the player edits the song's AI layout (weights, districts, patches) as a
-  live draft, Save / Undo / New AI layout; demo song read only; "Generate world with AI" is back there. Checked live
-  in a headless browser (edit shows, signed-out save refused with a sign-in message). Design § As built (phase 2).
-- Bug found live: ←/→ on a focused dock slider seeked the song; areas marked `data-own-arrows` keep the arrows.
-- Blender jail: snap Blender now runs by its own binary; an import without faces is refused (13-authored-models 8.9).
-- Not done: 2.3 place one object on a chosen spot.
+- Spend cap at 10 USD (owner): live check ran Muse on every template × ring/citadel (13–22 s a layout, stored reads
+  30–90 ms, same seed). One call passed 30 s: `DIRECTOR_TIMEOUT_SEC` default 45.
+- Muse listed 1–4 objects of 12, twins, long decimals, landmarks in every district. 3.1: prompt `layout-v4` and
+  `complete_layout` (twins merged, weights rounded, landmark districts and forgotten objects from the mock) on every
+  model layout, also stored ones on read; an owner's edit comes back as saved. Design § As built (phase 3).
+- 2.3: place one object on the song's world (drag from the World tab, or Place + sliders, remove), saved with the
+  layout; API keeps placed recipes of the template only. Checked live (Place, drag onto the world, Undo).
 
 ## 3. Next actions
 
-0. **Human** — `apps/api/.env`: `META_SPEND_CAP_USD` ≥ 10 and `DIRECTOR_RATE_LIMIT_PER_HOUR` (30+ in dev), then rerun
-   `npx tsx --tsconfig tsconfig.json scripts/layout-live-check.mts 01a22849-3e21-71df-8e54-18a2940a6b9a` (apps/web);
-   listen whether LRCLIB lines are early on that song.
-00. **Agent** — 17-directed-layouts task 2.3 (place one object on a chosen spot, pinned in `placed`):
-   `.kiro/specs/17-directed-layouts/design.md` § As built (phase 2); `features/director/lib/layout-edit.ts`.
+0. **Human** — listen whether the LRCLIB lyrics of song `01a22849…` are ~15 s early; set `DIRECTOR_TIMEOUT_SEC=45` in
+   `apps/api/.env` if it still says 30, then restart the API.
 00000000. **Agent** — PICO VR budget at `low`: models batched (PR `phase-P3-pico-batch`), Living City in VR while playing 120 calls (was 170); next step waits for task 3.1's emulator or headset (multiview?); owner decided no scenery cut before (open question 29).
 0000000a. **Human** — PICO task 1.3 when a Windows SSD / Mac / headset is available (emulator spike G6); gates G1–G3 (open questions 27–28, developer account).
 0000000. **Human** — editor workspace: agent check done 2026-12-09 (`12-object-editor/design.md` § Editor workspace); left: drag with a real mouse and touch, themes by taste. Enable `BLENDER_ALLOW_SCRIPTS` only after answering `docs/open-questions.md` row 25.
@@ -82,7 +79,7 @@ Read docs/handoff.md and continue with the next actions.
 | 15-render-quality 4.2 | — | blocked | mid phone + Quest 3 (human) |
 | 17-directed-layouts 1.1–1.9 | Claude Code | done | branch `phase-L20-directed-layouts`; live check partial (rate limit) |
 | 17-directed-layouts 2.1–2.2 | Claude Code | done | branch `phase-L21-layout-editing` |
-| 17-directed-layouts 2.3 | — | todo | place one object on a chosen spot |
+| 17-directed-layouts 2.3, 3.1 | Claude Code | done | branch `phase-L22-layout-quality` |
 | 16-pico-port 3.x | — | todo | needs task 1.3's machine or a headset; `pico-cli emulator doctor` on Linux: "Platform: unsupported" (2026-12-09) |
 
 ## 5. Active pitfalls
@@ -123,5 +120,5 @@ The daily ones; the rest by area in `docs/pitfalls.md`.
 | ui-redesign (`docs/ui-redesign.md`, no spec yet) | U0–U11 done | — (open questions 21, 23, 24) |  `docs/ui-redesign.md` § 5–6 |
 | 15-render-quality | phases 0–3 done; 4.1, 4.3, 4.4 done | 4.2 (human) | design.md § KTX2 surface textures |
 | 16-pico-port | P1 1.1, 1.2; P2 2.1–2.7 done; 3.2 bundle part done | 1.3 (human machine), then P3 3.1 | tasks.md § Phase P3, design.md § Headset tier cuts, § Stock Android probe |
-| 17-directed-layouts | 1.1–1.9, 2.1–2.2 done | 2.3 (place one object) | design § As built (phase 2) |
+| 17-directed-layouts | complete (1.x, 2.1–2.3, 3.1) | — | design § As built (phases 1–3) |
 | 11-editable-notes | 1–8, 10 done | 9 (Quest, human); VR panel line list | design.md § As built |

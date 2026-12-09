@@ -57,6 +57,14 @@ describe('useDirectedLayout', () => {
     expect(result.current.template.layout?.sequence[0]?.weight).toBe(5);
   });
 
+  it('places an object from a drop in the draft', async () => {
+    const { result } = renderHook(() => useDirectedLayout({ kind: 'project', projectId: 'hook-4' }, withPlan(TEST_CITY, 'ring')));
+    await waitFor(() => expect(result.current.directed).toBe(true));
+    act(() => result.current.place('tree', 4, 5));
+    expect(result.current.dirty).toBe(true);
+    expect(result.current.template.layout?.placed).toEqual([expect.objectContaining({ kind: 'tree', x: 4, z: 5 })]);
+  });
+
   it('keeps the demo song read only', async () => {
     const { result } = renderHook(() => useDirectedLayout({ kind: 'demo', analysis: {} as Analysis }, withPlan(TEST_CITY, 'ring')));
     await waitFor(() => expect(result.current.directed).toBe(true));

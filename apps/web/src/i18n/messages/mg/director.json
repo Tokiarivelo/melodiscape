@@ -15,7 +15,7 @@
   "errors.NETWORK": "Tsy azo tratra ny serivera. Andramo indray.",
   "errors.UNKNOWN": "Tsy afaka noforonina ny tontolo.",
   "layout.title": "Fandaminana ny zavatra",
-  "layout.hint": "Nofidin'ny IA ho an'ity hira, tontolo ary fototra ity. Miseho avy hatrany ny fanovana rehetra; tehirizo raha hitazona azy.",
+  "layout.hint": "Nofidin'ny IA ho an'ity hira, tontolo ary fototra ity. Sintony mankany amin'ny tontolo ny zavatra iray hametrahana azy. Miseho avy hatrany ny fanovana rehetra; tehirizo raha hitazona azy.",
   "layout.readOnly": "Nofidin'ny IA ho an'ity hira ity. Iombonana ny an'ny hira demo: ampidiro ny hiranao raha hanova.",
   "layout.objects": "Zavatra",
   "layout.inPatch": "{name} · {patch}",
@@ -38,5 +38,11 @@
   "layout.regenerating": "Mametraka ny zavatra ny IA…",
   "layout.saved": "Voatahiry ho an'ity hira, tontolo ary fototra ity ny fandaminana.",
   "errors.LAYOUT_INVALID": "Tsy azo ampiasaina ity fandaminana ity. Foano ny fanovana dia andramo indray.",
-  "errors.AUTH_REQUIRED": "Midira aloha raha hitahiry ity fandaminana ity."
+  "errors.AUTH_REQUIRED": "Midira aloha raha hitahiry ity fandaminana ity.",
+  "layout.drag": "Sintony mankany amin'ny tontolo ny {name} mba hametrahana iray",
+  "layout.placeCentre": "Apetraho",
+  "layout.placed": "Zavatra napetraka",
+  "layout.remove": "Esory ny {name}",
+  "layout.placedX": "{name}: havia mankany havanana",
+  "layout.placedZ": "{name}: aloha mankany aoriana"
 }

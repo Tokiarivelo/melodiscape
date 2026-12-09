@@ -1,11 +1,25 @@
 'use client';
 
 import { useState } from 'react';
-import { Button, Segmented, Skeleton, Slider } from '@/components/ui';
+import { Button, IconButton, Segmented, Skeleton, Slider } from '@/components/ui';
+import { OBJECT_DRAG_TYPE } from '@/features/world-view';
+import { GripVertical, Trash2 } from 'lucide-react';
 import { useT } from '@/i18n';
 import { ApiError } from '@/lib/api-error';
 import type { DirectedLayoutState } from '../hooks/use-directed-layout';
-import { isTownLayout, kindLabel, RADIUS_RANGE, setPatch, setStepDistrict, setStepWeight, WEIGHT_RANGE, type District } from '../lib/layout-edit';
+import {
+  isTownLayout,
+  kindLabel,
+  movePlacedTo,
+  PLACED_RANGE_M,
+  RADIUS_RANGE,
+  removePlacedObject,
+  setPatch,
+  setStepDistrict,
+  setStepWeight,
+  WEIGHT_RANGE,
+  type District,
+} from '../lib/layout-edit';
 
 type DistrictChoice = 'all' | District;
 
@@ -67,9 +81,29 @@ export function LayoutEditor({ state }: { state: DirectedLayoutState }) {
           const name = kindLabel(step.kind);
           return (
             <li key={`${step.kind}:${step.patch ?? ''}:${index}`} className="flex flex-col gap-1">
-              <span className="truncate text-xs font-medium" title={name}>
-                {step.patch ? t('layout.inPatch', { name, patch: step.patch }) : name}
-              </span>
+              <div className="flex items-center gap-1">
+                {editable && (
+                  <span
+                    draggable
+                    onDragStart={(event) => {
+                      event.dataTransfer.setData(OBJECT_DRAG_TYPE, JSON.stringify({ kind: step.kind }));
+                      event.dataTransfer.effectAllowed = 'copy';
+                    }}
+                    title={t('layout.drag', { name })}
+                    className="cursor-grab text-[var(--mw-text-muted)] active:cursor-grabbing"
+                  >
+                    <GripVertical className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                )}
+                <span className="min-w-0 flex-1 truncate text-xs font-medium" title={name}>
+                  {step.patch ? t('layout.inPatch', { name, patch: step.patch }) : name}
+                </span>
+                {editable && (
+                  <Button variant="ghost" size="sm" onClick={() => state.place(step.kind, 0, 0)}>
+                    {t('layout.placeCentre')}
+                  </Button>
+                )}
+              </div>
               <Slider
                 label={t('layout.weight', { name })}
                 value={step.weight}
@@ -113,6 +147,28 @@ export function LayoutEditor({ state }: { state: DirectedLayoutState }) {
               />
             </li>
           ))}
+        </ul>
+      )}
+
+      {layout.placed.length > 0 && (
+        <ul className="flex flex-col gap-3" aria-label={t('layout.placed')}>
+          {layout.placed.map((object) => {
+            const name = kindLabel(object.kind);
+            return (
+              <li key={object.id} className="flex flex-col gap-1">
+                <div className="flex items-center gap-1">
+                  <span className="min-w-0 flex-1 truncate text-xs font-medium">{name}</span>
+                  {editable && (
+                    <IconButton label={t('layout.remove', { name })} size="sm" onClick={() => change(removePlacedObject(state.template, layout, object.id))}>
+                      <Trash2 className="h-4 w-4" aria-hidden="true" />
+                    </IconButton>
+                  )}
+                </div>
+                <Slider label={t('layout.placedX', { name })} value={object.x} min={-PLACED_RANGE_M} max={PLACED_RANGE_M} step={0.5} disabled={!editable} onChange={(x) => change(movePlacedTo(state.template, layout, object.id, { x }))} />
+                <Slider label={t('layout.placedZ', { name })} value={object.z} min={-PLACED_RANGE_M} max={PLACED_RANGE_M} step={0.5} disabled={!editable} onChange={(z) => change(movePlacedTo(state.template, layout, object.id, { z }))} />
+              </li>
+            );
+          })}
         </ul>
       )}
 

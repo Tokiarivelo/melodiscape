@@ -33,7 +33,7 @@ for (const { template: base } of page.items) {
   const plans: (PlanId | null)[] = kind === 'city' ? ['ring', 'citadel'] : [null];
   for (const plan of plans) {
     const template = plan ? withPlan(base as never, plan) : base;
-    const seen: { seed: number; stored: boolean }[] = [];
+    const seen: { seed: number; stored: boolean; provider: string }[] = [];
     for (const run of [1, 2]) {
       const started = Date.now();
       const response = await fetch(`${api}/api/projects/${projectId}/layout`, {
@@ -47,12 +47,14 @@ for (const { template: base } of page.items) {
         failures += 1;
         break;
       }
-      seen.push({ seed: body.layout.seed, stored: body.stored });
+      seen.push({ seed: body.layout.seed, stored: body.stored, provider: body.provider });
       const skipped = body.fallbacks.map((f) => f.reason).join(',') || '-';
       console.log(`${base.name} [${kind}] plan=${plan ?? '-'} run${run} ${Date.now() - started} ms ${body.provider} stored=${body.stored} seed=${body.layout.seed} patches=${body.layout.patches.length} skipped=${skipped}`);
       if (run === 1) console.log(`    ${describe(body.layout.sequence).slice(0, 320)}`);
     }
-    if (seen.length === 2 && (!seen[1]!.stored || seen[0]!.seed !== seen[1]!.seed)) {
+    // A mock answer (model timed out) is asked again on the next call: then the second call is new, same seed.
+    const retried = seen[0]?.provider === 'mock' && seen[1]?.provider !== 'mock';
+    if (seen.length === 2 && ((!seen[1]!.stored && !retried) || seen[0]!.seed !== seen[1]!.seed)) {
       console.log(`    FAIL: the second call was not read back with the same seed`);
       failures += 1;
     }

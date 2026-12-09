@@ -15,7 +15,7 @@
   "errors.NETWORK": "Le serveur est injoignable. Réessayez.",
   "errors.UNKNOWN": "Le monde n'a pas pu être généré.",
   "layout.title": "Disposition des objets",
-  "layout.hint": "Choisie par l'IA pour cette chanson, ce monde et cette base. Chaque changement s'affiche aussitôt ; enregistrez pour le garder.",
+  "layout.hint": "Choisie par l'IA pour cette chanson, ce monde et cette base. Glissez un objet sur le monde pour le placer. Chaque changement s'affiche aussitôt ; enregistrez pour le garder.",
   "layout.readOnly": "Choisie par l'IA pour cette chanson. La disposition de la chanson de démo est partagée : importez votre chanson pour en modifier une.",
   "layout.objects": "Objets",
   "layout.inPatch": "{name} · {patch}",
@@ -38,5 +38,11 @@
   "layout.regenerating": "L'IA place les objets…",
   "layout.saved": "Disposition enregistrée pour cette chanson, ce monde et cette base.",
   "errors.LAYOUT_INVALID": "Cette disposition n'est pas utilisable. Annulez vos changements et réessayez.",
-  "errors.AUTH_REQUIRED": "Connectez-vous pour enregistrer cette disposition."
+  "errors.AUTH_REQUIRED": "Connectez-vous pour enregistrer cette disposition.",
+  "layout.drag": "Glissez {name} sur le monde pour en placer un",
+  "layout.placeCentre": "Placer",
+  "layout.placed": "Objets placés",
+  "layout.remove": "Retirer {name}",
+  "layout.placedX": "{name} : gauche à droite",
+  "layout.placedZ": "{name} : avant à arrière"
 }

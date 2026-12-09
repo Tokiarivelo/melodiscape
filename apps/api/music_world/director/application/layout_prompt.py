@@ -5,7 +5,7 @@ from typing import Any
 
 from music_world.director.application.summary import AnalysisSummary
 
-LAYOUT_PROMPT_VERSION = "layout-v3"  # bump on any change of the text below
+LAYOUT_PROMPT_VERSION = "layout-v4"  # bump on any change of the text below
 
 _ROLE = """You are the set designer of Melodiscape. The user chose a world template and a base plan; the inventory
 lists every object the template can put in the world, with its role. Write the layout: where each object stands and in
@@ -16,6 +16,8 @@ Rules:
 - sequence: ordered steps {"kind": <a kind of the inventory>, "patch": <a patch id or null>, "weight": 0-10,
   "district": "core" | "mid" | "edge" | null}. Notes walk through the sequence in order, each step in proportion to
   its weight; weight 0 keeps a rare landmark out of the rotation. Use only kinds of the inventory. At most 48 steps.
+- Every object of the inventory that this world kind places gets at least one step: a world of one object looks
+  empty. One step per object and patch (and district): never list the same one twice. Weights with one decimal.
 
 World kind "reef" or "realm" (objects with role "benthic" grow in patches on the ground):
 - patches: regions in normalized coordinates -1..1, each {"id": "keep_1" (lowercase, digits, underscore),

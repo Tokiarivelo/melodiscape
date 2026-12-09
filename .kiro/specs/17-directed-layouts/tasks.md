@@ -28,5 +28,14 @@ One task = one commit (`17-directed-layouts: <n> <summary>`). One phase = one br
   - _Requirements: 2.5_
 - [x] 2.2 World tab: "Generate world with AI" (`DirectorPanel`, embedded) back in the player, next to the layout editor
   - _Requirements: 2.5_
-- [ ] 2.3 Place one object on a chosen spot (pinned entry in `placed`), from the world view
+- [x] 2.3 Place one object on a chosen spot (entry in `placed`): drag from the World tab onto the world, or Place (centre) then position sliders; remove; saved with the layout
   - _Requirements: 2.5_
+
+## Phase 3 — Layout quality from the live check (`phase-L22-layout-quality`)
+
+- [x] 3.1 Every object in the mix: prompt `layout-v4` (each inventory object, no twins); `complete_layout` merges twins,
+  rounds weights, puts a landmark without district where the mock puts it, adds forgotten objects from the mock, on
+  every model layout (also stored ones, on read; never an owner's edit); director timeout 45 s; live check accepts the
+  mock-then-model retry
+  - _Requirements: 1, 2.4_
+

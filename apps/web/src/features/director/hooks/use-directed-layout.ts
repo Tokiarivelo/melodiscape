@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { worldPlanKind } from '@/engine/world-plan';
 import type { Template } from '@/templates/generated';
+import { placeOn } from '../lib/layout-edit';
 import { directLayout, saveLayout } from '../api/director.api';
 import type { DirectorSource } from '../interfaces/director.interfaces';
 
@@ -25,6 +26,8 @@ export interface DirectedLayoutState {
   regenerate(): void;
   /** Show an edited layout in the world without saving it. */
   edit(layout: Layout): void;
+  /** Put one object on a spot of the world (plate metres) in the draft: the world view's drop handler. */
+  place(kind: string, x: number, z: number): void;
   /** Drop the draft: back to the stored layout. */
   discard(): void;
   /** Store the draft (or `layout`) of this combination (owner of a project only); kept until a regenerate. */
@@ -93,6 +96,14 @@ export function useDirectedLayout(source: DirectorSource, template: Template): D
   const discard = useCallback(() => setDraft(null), []);
   const stored = wanted ? (written.get(key) ?? (fetched?.key === key ? fetched.layout : undefined)) : undefined;
   const layout = stored ? (editing ?? stored) : undefined;
+  const place = useCallback(
+    (kind: string, x: number, z: number) => {
+      if (!layout || source.kind !== 'project') return;
+      const next = placeOn(template, layout, kind, x, z);
+      if (next) setDraft({ key, layout: next });
+    },
+    [layout, source.kind, template, key],
+  );
   const shown = useMemo(() => (layout ? { ...template, layout } : template), [template, layout]);
   return {
     template: shown,
@@ -103,6 +114,7 @@ export function useDirectedLayout(source: DirectorSource, template: Template): D
     dirty: editing !== undefined,
     regenerate,
     edit,
+    place,
     discard,
     save,
   };
