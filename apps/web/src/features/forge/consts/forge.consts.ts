@@ -39,6 +39,15 @@ export function isForgeObject(value: string | null | undefined): value is ForgeO
 }
 export const FORGE_FIELD_SCHEMA = 'music-world.forge-field.v1';
 export const LIBRARY_ROUTE = '/';
+export const FORGE_ROUTE = '/forge';
+export const COLLECTION_ROUTE = '/forge/collection';
+export const COLLECTION_URL = '/api/forge/collection';
+export const SIGN_IN_ROUTE = '/sign-in';
+
+/** Link that replays a kept object on the forge page. */
+export function replayHref(objectId: ForgeObjectId): string {
+  return `${FORGE_ROUTE}?object=${encodeURIComponent(objectId)}`;
+}
 /** Keyboard seek step, seconds (design system keyboard map). */
 export const SEEK_STEP_SEC = 5;
 

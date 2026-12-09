@@ -167,3 +167,9 @@ Detail `D = d` (since `c ≤ d`). Regions are k-means clusters of surface sample
   table `forged_objects` (migration `0010_forged_objects`). Routes: `GET`, `POST /api/forge/collection`,
   `DELETE /api/forge/collection/{id}`, signed in (401), CSRF on writes, another user's id is 404, full is 409
   `FORGE_COLLECTION_FULL`.
+- Web collection (task 9.3): `listCollection` / `saveToCollection` / `deleteFromCollection` (`features/forge/api`,
+  parsed with the generated `ForgeCollectionSchema`), hook `use-collection.ts` (loading, ready, signed out on 401,
+  error with retry, delete with a busy button), page `/forge/collection` (`app/(shell)/forge/collection`,
+  `CollectionPage`: grid 1/2/3 columns, rim swatch, object and family badges, song, date, Replay → `/forge?object=`,
+  Remove; Ghost empty and signed-out states). `/forge` gains *Save to my collection* (primary) beside a link to the
+  collection; signed out it links to `/sign-in`; a save belongs to the object it kept. en / fr / mg.

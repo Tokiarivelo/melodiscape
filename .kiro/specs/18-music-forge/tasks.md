@@ -85,7 +85,7 @@ One task = one commit (`18-music-forge: <n> <summary>`). One phase = one branch,
 - [x] 9.2 API collection: `forged_objects` table (migration), `GET/POST /api/forge/collection`,
   `DELETE /api/forge/collection/{id}` (signed-in owner only, bounded per user); tests
   - _Requirements: 3_
-- [ ] 9.3 Web: "Save to my collection" on `/forge` after the song, collection page `/forge/collection` (grid, replay,
+- [x] 9.3 Web: "Save to my collection" on `/forge` after the song, collection page `/forge/collection` (grid, replay,
   delete, empty state); i18n en/fr/mg; tests
   - _Requirements: 3.1, 3.2_
 - [ ] 9.4 VR tabletop: "Enter VR" on `/forge` (WebXR `immersive-vr` / `immersive-ar` with passthrough when offered),
