@@ -14,7 +14,7 @@ Read docs/handoff.md and continue with the next actions.
 - Branch `phase-L20-directed-layouts` (17-directed-layouts phase 1, one commit per task, PR to `main`). Dev DB at
   `0009_world_layouts`.
 - Tests (2026-12-09): API `uv run pytest -q` 535 pass, 2 fail in `test_model_convert.py` (Blender sandbox; fail on
-  `main` too, Blender snap updated today); web full `pnpm vitest run` (see PR); ruff/mypy/tsc/eslint clean, arch ✓.
+  `main` too, Blender snap updated today); web `pnpm vitest run` 280 files / 1694 pass; ruff/mypy/tsc clean, eslint 0 errors, arch ✓.
 - Dev: web `next dev -p 3001`, API on 8000 (reload, `--env-file .env`), worker `arq --watch`. Push: `git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin <branch>`.
 
 ## 2. Last session (2026-12-09, Claude Code, AI layouts per song/template/plan + Whisper)
