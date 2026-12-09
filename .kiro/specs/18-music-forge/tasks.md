@@ -18,7 +18,7 @@ One task = one commit (`18-music-forge: <n> <summary>`). One phase = one branch,
   - _Requirements: 2.2, 2.3, 2.6_
 - [x] 1.4 View tier `high`: ray-marched field material, pedestal, block drop
   - _Requirements: 2.1, 2.6_
-- [ ] 1.5 View tier `low`: surface-nets worker path and tier switch
+- [x] 1.5 View tier `low`: surface-nets worker path and tier switch
   - _Requirements: 2.6, 5.1_
 - [ ] 1.6 Chips and chisel phase-locked to the events
   - _Requirements: 2.4_

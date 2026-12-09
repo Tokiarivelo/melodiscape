@@ -118,3 +118,18 @@ describe('surface nets (req 2.6)', () => {
     }
   });
 });
+
+describe('low tier lattice (req 2.6)', () => {
+  it('equals the carved distance at the voxel centres it samples', async () => {
+    const { carvedLattice } = await import('./mesh-carved');
+    const field = sphereField();
+    const { grid, values } = carvedLattice(field, 0.4, 0.2, 2);
+    for (const [m, j, k] of [[3, 5, 2], [6, 6, 6], [10, 1, 4]] as const) {
+      const x = grid.origin[0] + m * grid.step[0];
+      const y = grid.origin[1] + j * grid.step[1];
+      const z = grid.origin[2] + k * grid.step[2];
+      const v = values[(k * grid.dims[1] + j) * grid.dims[0] + m]!;
+      expect(v).toBeCloseTo(carvedDistance(field, x, y, z, 0.4, 0.2), 5);
+    }
+  });
+});

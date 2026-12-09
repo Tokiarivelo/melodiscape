@@ -39,95 +39,130 @@ export function sampleGrid(grid: GridSpec, f: DistanceFn): Float32Array {
   return out;
 }
 
+/** Growable typed buffer: no boxed arrays in the meshing loops. */
+class FloatBuf {
+  data = new Float32Array(4096);
+  length = 0;
+  push3(a: number, b: number, c: number): void {
+    if (this.length + 3 > this.data.length) {
+      const next = new Float32Array(this.data.length * 2);
+      next.set(this.data);
+      this.data = next;
+    }
+    this.data[this.length++] = a;
+    this.data[this.length++] = b;
+    this.data[this.length++] = c;
+  }
+}
+
+class IndexBuf {
+  data = new Uint32Array(8192);
+  length = 0;
+  push6(a: number, b: number, c: number, d: number, e: number, f: number): void {
+    if (this.length + 6 > this.data.length) {
+      const next = new Uint32Array(this.data.length * 2);
+      next.set(this.data);
+      this.data = next;
+    }
+    const o = this.length;
+    this.data[o] = a;
+    this.data[o + 1] = b;
+    this.data[o + 2] = c;
+    this.data[o + 3] = d;
+    this.data[o + 4] = e;
+    this.data[o + 5] = f;
+    this.length = o + 6;
+  }
+}
+
+const EDGE_A = new Int8Array(EDGES.map((e) => e[0]));
+const EDGE_B = new Int8Array(EDGES.map((e) => e[1]));
+const CX = new Int8Array(CORNERS.map((c) => c[0]));
+const CY = new Int8Array(CORNERS.map((c) => c[1]));
+const CZ = new Int8Array(CORNERS.map((c) => c[2]));
+
 /** Meshes the zero level of sampled values (negative inside). Faces wind counter-clockwise seen from outside. */
 export function surfaceNets(grid: GridSpec, values: Float32Array): NetMesh {
   const [nx, ny, nz] = grid.dims;
+  const [ox, oy, oz] = grid.origin;
+  const [stx, sty, stz] = grid.step;
   const cx = nx - 1;
   const cy = ny - 1;
+  const sxy = nx * ny;
   const cellVertex = new Int32Array(cx * cy * (nz - 1)).fill(-1);
-  const pos: number[] = [];
-  const nor: number[] = [];
-  const at = (x: number, y: number, z: number): number => values[(z * ny + y) * nx + x]!;
+  const pos = new FloatBuf();
+  const nor = new FloatBuf();
   const corner = new Float64Array(8);
+  const offs = CORNERS.map(([dx, dy, dz]) => dz * sxy + dy * nx + dx);
 
   for (let z = 0; z < nz - 1; z++) {
     for (let y = 0; y < cy; y++) {
       for (let x = 0; x < cx; x++) {
+        const base = z * sxy + y * nx + x;
         let mask = 0;
         for (let k = 0; k < 8; k++) {
-          const [dx, dy, dz] = CORNERS[k]!;
-          corner[k] = at(x + dx, y + dy, z + dz);
-          if (corner[k]! < 0) mask |= 1 << k;
+          const v = values[base + offs[k]!]!;
+          corner[k] = v;
+          if (v < 0) mask |= 1 << k;
         }
         if (mask === 0 || mask === 255) continue;
         let sx = 0;
         let sy = 0;
         let sz = 0;
         let count = 0;
-        for (const [a, b] of EDGES) {
+        for (let e = 0; e < 12; e++) {
+          const a = EDGE_A[e]!;
+          const b = EDGE_B[e]!;
+          if (((mask >> a) & 1) === ((mask >> b) & 1)) continue;
           const va = corner[a]!;
-          const vb = corner[b]!;
-          if (va < 0 === vb < 0) continue;
-          const t = va / (va - vb);
-          const ca = CORNERS[a]!;
-          const cb = CORNERS[b]!;
-          sx += ca[0] + t * (cb[0] - ca[0]);
-          sy += ca[1] + t * (cb[1] - ca[1]);
-          sz += ca[2] + t * (cb[2] - ca[2]);
+          const t = va / (va - corner[b]!);
+          sx += CX[a]! + t * (CX[b]! - CX[a]!);
+          sy += CY[a]! + t * (CY[b]! - CY[a]!);
+          sz += CZ[a]! + t * (CZ[b]! - CZ[a]!);
           count++;
         }
         cellVertex[(z * cy + y) * cx + x] = pos.length / 3;
-        pos.push(
-          grid.origin[0] + (x + sx / count) * grid.step[0],
-          grid.origin[1] + (y + sy / count) * grid.step[1],
-          grid.origin[2] + (z + sz / count) * grid.step[2],
-        );
-        const gx = corner[1]! - corner[0]! + corner[3]! - corner[2]! + corner[5]! - corner[4]! + corner[7]! - corner[6]!;
-        const gy = corner[2]! - corner[0]! + corner[3]! - corner[1]! + corner[6]! - corner[4]! + corner[7]! - corner[5]!;
-        const gz = corner[4]! - corner[0]! + corner[5]! - corner[1]! + corner[6]! - corner[2]! + corner[7]! - corner[3]!;
-        const lx = gx / grid.step[0];
-        const ly = gy / grid.step[1];
-        const lz = gz / grid.step[2];
-        const len = Math.hypot(lx, ly, lz) || 1;
-        nor.push(lx / len, ly / len, lz / len);
+        pos.push3(ox + (x + sx / count) * stx, oy + (y + sy / count) * sty, oz + (z + sz / count) * stz);
+        const c0 = corner[0]!, c1 = corner[1]!, c2 = corner[2]!, c3 = corner[3]!;
+        const c4 = corner[4]!, c5 = corner[5]!, c6 = corner[6]!, c7 = corner[7]!;
+        const lx = (c1 - c0 + c3 - c2 + c5 - c4 + c7 - c6) / stx;
+        const ly = (c2 - c0 + c3 - c1 + c6 - c4 + c7 - c5) / sty;
+        const lz = (c4 - c0 + c5 - c1 + c6 - c2 + c7 - c3) / stz;
+        const len = Math.sqrt(lx * lx + ly * ly + lz * lz) || 1;
+        nor.push3(lx / len, ly / len, lz / len);
       }
     }
   }
 
-  const idx: number[] = [];
-  const cell = (x: number, y: number, z: number): number => cellVertex[(z * cy + y) * cx + x]!;
+  const idx = new IndexBuf();
+  const cyx = cy * cx;
   const quad = (a: number, b: number, c: number, d: number, flip: boolean): void => {
     if (a < 0 || b < 0 || c < 0 || d < 0) return;
-    if (flip) idx.push(a, c, b, a, d, c);
-    else idx.push(a, b, c, a, c, d);
+    if (flip) idx.push6(a, c, b, a, d, c);
+    else idx.push6(a, b, c, a, c, d);
   };
   // An edge along an axis from sample (x, y, z) is shared by the four cells round it.
-  for (let z = 1; z < nz - 1; z++) {
-    for (let y = 1; y < ny - 1; y++) {
-      for (let x = 0; x < cx; x++) {
-        const inside = at(x, y, z) < 0;
-        if (inside === at(x + 1, y, z) < 0) continue;
-        quad(cell(x, y - 1, z - 1), cell(x, y, z - 1), cell(x, y, z), cell(x, y - 1, z), !inside);
-      }
-    }
-  }
-  for (let z = 1; z < nz - 1; z++) {
-    for (let y = 0; y < cy; y++) {
-      for (let x = 1; x < nx - 1; x++) {
-        const inside = at(x, y, z) < 0;
-        if (inside === at(x, y + 1, z) < 0) continue;
-        quad(cell(x - 1, y, z - 1), cell(x - 1, y, z), cell(x, y, z), cell(x, y, z - 1), !inside);
-      }
-    }
-  }
   for (let z = 0; z < nz - 1; z++) {
-    for (let y = 1; y < ny - 1; y++) {
-      for (let x = 1; x < nx - 1; x++) {
-        const inside = at(x, y, z) < 0;
-        if (inside === at(x, y, z + 1) < 0) continue;
-        quad(cell(x - 1, y - 1, z), cell(x, y - 1, z), cell(x, y, z), cell(x - 1, y, z), !inside);
+    for (let y = 0; y < ny - 1; y++) {
+      for (let x = 0; x < nx - 1; x++) {
+        const s = z * sxy + y * nx + x;
+        const inside = values[s]! < 0;
+        const cell = z * cyx + y * cx + x;
+        if (y > 0 && z > 0 && inside !== values[s + 1]! < 0) {
+          quad(cellVertex[cell - cyx - cx]!, cellVertex[cell - cyx]!, cellVertex[cell]!, cellVertex[cell - cx]!, !inside);
+        }
+        if (x > 0 && z > 0 && inside !== values[s + nx]! < 0) {
+          quad(cellVertex[cell - cyx - 1]!, cellVertex[cell - 1]!, cellVertex[cell]!, cellVertex[cell - cyx]!, !inside);
+        }
+        if (x > 0 && y > 0 && inside !== values[s + sxy]! < 0) {
+          quad(cellVertex[cell - cx - 1]!, cellVertex[cell - cx]!, cellVertex[cell]!, cellVertex[cell - 1]!, !inside);
+        }
       }
     }
   }
-  return { positions: new Float32Array(pos), normals: new Float32Array(nor), indices: new Uint32Array(idx) };
+  return {
+    positions: pos.data.slice(0, pos.length),
+    normals: nor.data.slice(0, nor.length),
+    indices: idx.data.slice(0, idx.length),
+  };
 }

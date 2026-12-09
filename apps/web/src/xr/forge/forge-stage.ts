@@ -5,6 +5,8 @@
  */
 import {
   BoxGeometry,
+  BufferAttribute,
+  BufferGeometry,
   Color,
   CylinderGeometry,
   DirectionalLight,
@@ -24,7 +26,9 @@ import type { ForgeField } from '../../engine/forge/field';
 import { forgeStateAt } from '../../engine/forge/state';
 import type { ForgeState, ForgeTimeline } from '../../engine/forge/types';
 import type { RenderQuality } from '../quality-tier';
-import { createSculptMaterial, disposeSculptMaterial, setCarve } from './sculpt-material';
+import type { NetMesh } from '../../engine/forge/surface-nets';
+import { createMesher, type Mesher } from './mesher';
+import { STONE_LOOK, createSculptMaterial, disposeSculptMaterial, setCarve } from './sculpt-material';
 
 /** Height of the block on the stage, scene units (the pedestal top is at y = 0). */
 export const BLOCK_HEIGHT = 1;
@@ -90,12 +94,34 @@ export function createForgeStage(container: HTMLElement, quality: RenderQuality)
   const figure = new Group();
   scene.add(figure);
   let sculpt: { mesh: Mesh; material: ShaderMaterial; field: ForgeField } | null = null;
+  // Tier `low`: the carved field meshed in a worker (decision 008).
+  const netMaterial = new MeshStandardMaterial({ color: STONE_LOOK.stone, roughness: 0.9 });
+  const net = new Mesh(new BufferGeometry(), netMaterial);
+  let mesher: Mesher | null = null;
+  const showNet = (m: NetMesh): void => {
+    const g = new BufferGeometry();
+    g.setAttribute('position', new BufferAttribute(m.positions, 3));
+    g.setAttribute('normal', new BufferAttribute(m.normals, 3));
+    g.setIndex(new BufferAttribute(m.indices, 1));
+    net.geometry.dispose();
+    net.geometry = g;
+  };
+  const applyTier = (): void => {
+    if (!sculpt) return;
+    sculpt.mesh.visible = tier === 'high';
+    net.visible = tier === 'low';
+    if (tier === 'low' && !mesher) mesher = createMesher(sculpt.field, showNet);
+  };
   let timeline: ForgeTimeline | null = null;
   const cameraLocal = new Vector3();
 
   const clearSculpt = (): void => {
+    mesher?.dispose();
+    mesher = null;
     if (!sculpt) return;
-    figure.remove(sculpt.mesh);
+    figure.remove(sculpt.mesh, net);
+    net.geometry.dispose();
+    net.geometry = new BufferGeometry();
     sculpt.mesh.geometry.dispose();
     disposeSculptMaterial(sculpt.material);
     sculpt = null;
@@ -126,8 +152,11 @@ export function createForgeStage(container: HTMLElement, quality: RenderQuality)
       mesh.scale.setScalar(scale);
       // Centre the block on the pedestal, its base on the top.
       mesh.position.set(-((block.min[0] + block.max[0]) / 2) * scale, -block.min[1] * scale, -((block.min[2] + block.max[2]) / 2) * scale);
-      figure.add(mesh);
+      net.scale.copy(mesh.scale);
+      net.position.copy(mesh.position);
+      figure.add(mesh, net);
       sculpt = { mesh, material, field };
+      applyTier();
     },
     update(t) {
       if (!timeline) {
@@ -143,6 +172,7 @@ export function createForgeStage(container: HTMLElement, quality: RenderQuality)
         cameraLocal.copy(camera.position);
         sculpt.mesh.worldToLocal(cameraLocal);
         sculpt.material.uniforms.uCameraLocal!.value.copy(cameraLocal);
+        mesher?.request(state.rough, state.fine, performance.now());
       }
       controls.update();
       renderer.render(scene, camera);
@@ -150,6 +180,11 @@ export function createForgeStage(container: HTMLElement, quality: RenderQuality)
     },
     setQuality(next) {
       tier = next;
+      if (tier === 'high') {
+        mesher?.dispose();
+        mesher = null;
+      }
+      applyTier();
       fitPixelRatio();
       resize();
     },
@@ -157,6 +192,8 @@ export function createForgeStage(container: HTMLElement, quality: RenderQuality)
       observer.disconnect();
       controls.dispose();
       clearSculpt();
+      net.geometry.dispose();
+      netMaterial.dispose();
       pedestal.geometry.dispose();
       pedestalMaterial.dispose();
       renderer.dispose();
