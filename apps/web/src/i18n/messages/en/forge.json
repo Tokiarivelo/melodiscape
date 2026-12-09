@@ -34,5 +34,6 @@
   "stage.wiring": "Wiring",
   "stage.run": "Run",
   "stage.other": "Step",
-  "object.cottage": "Cottage"
+  "object.cottage": "Cottage",
+  "object.music-box": "Music box"
 }

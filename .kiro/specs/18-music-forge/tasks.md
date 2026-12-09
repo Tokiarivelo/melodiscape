@@ -47,7 +47,7 @@ One task = one commit (`18-music-forge: <n> <summary>`). One phase = one branch,
 ## Phase 4 — Assemble: a machine part by part (`phase-F4-forge-assemble`)
 
 - [x] 4.1 Music box: parts with exploded positions and sub-assemblies, motion hooks of the Run stage
-- [ ] 4.2 Assemble view (exploded view, docking, run) on `/forge`; docs, PR
+- [x] 4.2 Assemble view (exploded view, docking, run) on `/forge`; docs, PR
 
 ## Phase 5 — Forge director (`phase-F5-forge-director`)
 
