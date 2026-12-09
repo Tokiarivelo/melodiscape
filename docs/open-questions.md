@@ -34,3 +34,31 @@ the agent applied, so nothing is blocked. Newest at the bottom; strike a line on
 | 27 | P1 | PICO gate G1: is there a teammate resident in an eligible country (US, Canada except Quebec, EU/EEA, UK, Switzerland, Türkiye) who registers the team, and who submits and receives prizes? Without one the entry is not valid (`docs/pico-migration-plan.md` § 1) | port work continues (it also serves the web and Quest builds); nothing submitted |
 | 28 | P1 | PICO gate G2: do the official rules accept a native PICO app whose main window hosts the web app in a WebView (option 1), and pre-existing work ported after 2026-11-18? | assumed yes for a port (press coverage); option 2 (baked world, native renderer) if not; ask on the PICO Developer Discord |
 | ~~29~~ | P3 | Living City in VR at `low` while the town plays: 120 draw calls for both eyes after batching the models (was 170; IWER, no multiview). The rest is fixed scenery and VR chrome. Does the PICO WebView expose `OCULUS_multiview` (halves it), or do we cut scenery (staff glows, weather, environment) at `low`? (`16-pico-port/design.md` § Batched models at the low tier) | **Owner 2026-12-09: wait for the PICO emulator or headset (task 3.1); no scenery cut before.** |
+
+## Proposed answers (agent, 2026-12-09)
+
+To approve, reply with the numbers (e.g. "accept 1, 2, 5–9"); the agent then strikes the row and applies the change, if any.
+Rows marked *no change* only confirm the default already in the code.
+
+| # | Proposed answer | Why |
+|---|---|---|
+| 1 | **Close: both** — CC0 packs with a named source (`public/models`, 131 GLB) plus authored Blender models (skill `blender-3d-models`) | Both paths shipped after the question (I19–I21, spec 13); *no change* |
+| 2 | **Yes** — PBR mid-poly, baked light, blob shadows | It is what shipped (I8c, I19) and what the Quest budget allows; *no change* |
+| 3 | **Keep the synthesized tone** | A CC0 sample set adds MBs to every load and a licence to track; the tone is only an editing aid; *no change* |
+| 4 | **Yes** (already built: `use-note-edits.ts` honours mute and solo) | *no change* |
+| 5 | **Keep the 30-minute refusal** | 25 MB can still hold hours of low-bitrate MP3; decoding those costs worker time for 5 analysed minutes; *no change* |
+| 6 | **Yes, when deploying** (human: bucket + token, then `--only`) | Needs the account; part of roadmap 8.1–8.3 |
+| 7 | **Yes, local only** | All rights reserved: never on a public store; *no change* |
+| 8 | **`base`, download at image build** | `tiny` misses too many words, `small` is ~2× slower on CPU; baking the ~150 MB download into the worker image (like the Demucs weights layer) removes the first-run wait; *change: Dockerfile layer* |
+| 9 | **Yes, add one sentence to the upload notice** (en, fr, mg) | Artist, title and duration leave the server; the upload already discloses the Muse call in the same place; *change: `upload.dataNote`* |
+| 10 | **Yes** | Keeps long songs alive without analysing them; the upload intro already says so; *no change* |
+| 11 | **Keep the filters; owner listens to Machine once** | Only a human ear can judge; no regression in the in-key proxy; *no change* |
+| 12 | **Close: authored GLB models replaced the shapes where they exist** | Shipped in I19–I21 and spec 13; *no change* |
+| 13 | **Keep `flat`** | The default must match the reference image (`product.md`); `polished` stays one word away for other templates; *no change* |
+| 14 | **Accept for now; measure on the first Quest or PICO session** | `flat` is the fallback and tier `low` exists; nothing to decide without a headset |
+| 15 | **Keep the style; model the missing sea kinds with `blender-3d-models` when the reef is next touched** | One look per world; the skill exists now |
+| 16 | **Close: CC0 with a named source only** (rule already in `tech.md`) | *no change* |
+| 17 | **Close: done** (spec 12 phases 1–9 shipped) | *no change* |
+| 25 | **Keep off in production** | User code + a shared host: one kernel escape reaches everything; `.blend` import works without scripts; revisit with a separate sandbox VM |
+| 27 | **Human only** — name the eligible teammate, or stop the PICO entry | Without one the entry is invalid; the port still helps the web and Quest builds |
+| 28 | **Ask on the PICO Developer Discord before P4** (one message, link the plan § 1) | The rule text is ambiguous; asking costs nothing; option 2 is weeks of work |
