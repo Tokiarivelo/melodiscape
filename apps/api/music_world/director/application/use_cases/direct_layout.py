@@ -11,7 +11,7 @@ from typing import Any
 
 import structlog
 
-from music_world.director.application.layout import inventory_of, mock_layout, parse_layout
+from music_world.director.application.layout import complete_layout, inventory_of, mock_layout, parse_layout
 from music_world.director.application.layout_prompt import LayoutPromptSet
 from music_world.director.application.ports import (
     LayoutStore,
@@ -131,8 +131,14 @@ class DirectLayout:
         target = layout_target(template, plan)
         key = scope or f"demo:{analysis.audio_hash}"
         stored = None if regenerate else await self._read(key, template, target)
+
+        def complete(layout: WorldLayout) -> WorldLayout:
+            # Every object of the template in the mix, also in layouts stored before the model was asked for it.
+            return complete_layout(layout, template, analysis.audio_hash, target.kind, target.plan)
+
         if stored is not None and (stored.edited or stored.provider != MOCK):
             layout = WorldLayout.model_validate(stored.layout)
+            layout = layout if stored.edited else complete(layout)  # the owner's edit comes back as saved
             return DirectedLayout(layout, stored.provider, stored.model, requested, [], True, stored.edited)
         if before_model is not None:
             try:
@@ -140,14 +146,15 @@ class DirectLayout:
             except RateLimitedError:
                 if stored is None:
                     raise
-                layout = WorldLayout.model_validate(stored.layout)  # the stored mock layout, a model call later
+                # The stored mock layout, a model call later.
+                layout = complete(WorldLayout.model_validate(stored.layout))
                 return DirectedLayout(layout, stored.provider, stored.model, requested, [], True)
         directed = await self._ask(analysis, template, target, requested)
         if directed.provider == MOCK and stored is not None:
             # Still no model: the stored mock layout stays (same world), nothing is written.
-            layout = WorldLayout.model_validate(stored.layout)
+            layout = complete(WorldLayout.model_validate(stored.layout))
             return DirectedLayout(layout, MOCK, stored.model, requested, directed.fallbacks, True)
-        layout = directed.layout
+        layout = complete(directed.layout)
         if layout.seed is None:
             layout = layout.model_copy(update={"seed": world_seed(analysis.audio_hash, template["id"], target.plan)})
         await self._layouts.put(

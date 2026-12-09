@@ -69,7 +69,9 @@ async def test_another_plan_is_another_layout_and_regenerate_replaces_it() -> No
     citadel = await director.execute("p1", _template("living-city"), None, "citadel")
     assert ring.layout.seed != citadel.layout.seed and len(muse.requests) == 2
     again = await director.execute("p1", _template("living-city"), None, "ring", regenerate=True)
-    assert not again.stored and [s.kind for s in again.layout.sequence] == ["car"]
+    kinds = [s.kind for s in again.layout.sequence]
+    assert not again.stored and kinds[0] == "car" and again.layout.sequence[0].weight == 2
+    assert "tree" in kinds  # the objects the reply forgot are added from the mock
     assert again.layout.seed == ring.layout.seed  # same combination, same world seed
 
 

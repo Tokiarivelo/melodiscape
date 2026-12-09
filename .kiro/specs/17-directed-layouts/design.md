@@ -109,3 +109,13 @@ used when the band is full.
   (before, ←/→ on a focused slider seeked the song instead of moving it).
 - "Generate world with AI" (`DirectorPanel embedded`) is back in the same tab (task 2.2); a new AI template is selected.
 - Not done: placing one object on a chosen spot (task 2.3).
+
+## As built (phase 3, 2026-12-09)
+
+Live check with the spend cap at 10 USD (every template × ring/citadel, Muse `muse-spark-1.3-contributor`, 13–22 s a
+layout, stored reads 30–90 ms): Muse often listed 1–4 objects of 12 (a village of cottages only), the same object twice
+(tree 2 then tree 10), long decimals, and left chapels and windmills in every district; one call passed 30 s.
+`complete_layout` (`director/application/layout.py`) now fixes every model layout, at write time and when a stored one
+is read (so layouts stored before need no new call): twins merged, weights rounded, landmark districts from the mock,
+forgotten objects added with the mock's step. An owner's edit is returned as saved. Prompt `layout-v4` asks for every
+object once. `DIRECTOR_TIMEOUT_SEC` default 45.

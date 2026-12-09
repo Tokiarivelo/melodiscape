@@ -58,7 +58,7 @@ class Settings(BaseSettings):
     aws_bearer_token_bedrock: SecretStr | None = None
     bedrock_model_id: str = "anthropic.claude-sonnet-5-5"
     bedrock_shape_model_id: str = "anthropic.claude-opus-5-5"
-    director_timeout_sec: float = 30.0
+    director_timeout_sec: float = 45.0  # Muse writes a layout in 13-22 s; 30 s cut some
     director_audio_hint: bool = False
     director_rate_limit_per_hour: int = 30
 

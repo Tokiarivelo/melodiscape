@@ -11,7 +11,7 @@ from typing import Any
 from pydantic import ValidationError
 
 from music_world.director.application.world_kind import has_town, is_engine_recipe, town_class_of
-from music_world.schemas.template import WorldLayout
+from music_world.schemas.template import MAX_LAYOUT_STEPS, LayoutStep, WorldLayout
 
 # Theme of the objects that grow on the ground, in the order they appear from the centre of the world outwards.
 THEME_ORDER = ("keep", "village", "forest", "crystal", "kelp", "coral", "sand", "wreck")
@@ -231,6 +231,39 @@ def mock_layout(template: dict[str, Any], audio_hash: str = "", kind: str = "", 
         "patches": patches[:24],
         "sequence": [s for s in steps if s["patch"] in {p["id"] for p in patches[:24]}][:48],
     }
+
+
+MAX_WEIGHT = 10.0
+
+
+def complete_layout(
+    layout: WorldLayout, template: dict[str, Any], audio_hash: str = "", kind: str = "", plan: str = ""
+) -> WorldLayout:
+    """A believable mix whatever the model wrote: the same step (kind, patch, district) listed twice is merged, weights
+    are rounded to 0.01 within 0-10, a town landmark without a district gets the mock's, and every object the realistic
+    mock would place but the layout forgot is added with the mock's step (a forgotten object never appears). Pure and
+    idempotent. Not for an owner's edit, which comes back as saved."""
+    mock = mock_layout(template, audio_hash, kind, plan)["sequence"]
+    # A town landmark the model left in "every district" stands where it belongs (chapel at the centre, windmill out).
+    landmark = {m["kind"]: m["district"] for m in mock if m.get("district") and m.get("patch") is None}
+    merged: dict[tuple[str, str | None, str | None], float] = {}
+    for step in layout.sequence:
+        district = step.district if step.district or step.patch else landmark.get(step.kind)
+        key = (step.kind, step.patch, district)
+        merged[key] = merged.get(key, 0.0) + step.weight
+    present = {k for k, _, _ in merged}
+    patch_ids = {p.id for p in layout.patches}
+    for extra in mock:
+        if extra["kind"] in present:
+            continue
+        patch = extra.get("patch") if extra.get("patch") in patch_ids else None
+        key = (extra["kind"], patch, extra.get("district"))
+        merged[key] = merged.get(key, 0.0) + float(extra["weight"])
+    sequence = [
+        LayoutStep.model_validate({"kind": k, "patch": p, "district": d, "weight": round(min(MAX_WEIGHT, w), 2)})
+        for (k, p, d), w in merged.items()
+    ][:MAX_LAYOUT_STEPS]
+    return layout.model_copy(update={"sequence": sequence})
 
 
 def parse_layout(raw: dict[str, Any], template: dict[str, Any]) -> WorldLayout | None:
