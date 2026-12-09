@@ -65,3 +65,14 @@ One task = one commit (`18-music-forge: <n> <summary>`). One phase = one branch,
   Blender models, baked fields, catalog, i18n, director cast by mood
 - [x] 7.2 Muse forge director (open question 31 answered: Muse Spark contributor): prompt, cache, spend cap, mock
   fallback, provider shown on `/forge`; docs, PR
+
+## Phase 8 — Machine mechanics (`phase-F8-forge-mechanics`, plan i47 § Assemble)
+
+- [ ] 8.1 Drum pins from the melody notes of the Run stage and comb teeth plucked on their notes
+  - [x] Engine `engine/forge/drum-pins.ts` (pure, property-tested): pluck per melody note, pin angle from the drum spin
+  - [ ] View: pins as one InstancedMesh following the drum; teeth lift from `toothLift` instead of the beat piston
+    (pass the analysis to `setBuild`; drum spec exported by `music-box.ts`)
+  - _Requirements: 1.2, 1.5_
+- [ ] 8.2 Exploded-view dotted guide lines (Parts stage until docked) and a cable growing along a path on sustained
+  notes in the Wiring stage; docs, PR
+  - _Requirements: 1.2, 1.3_
