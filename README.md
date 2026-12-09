@@ -182,7 +182,7 @@ providers, set in `infra/.env` (server only):
 - Meta Muse: `META_API_KEY` (model `META_DIRECTOR_MODEL=muse-spark-1.3-contributor`).
 - Claude in Amazon Bedrock: `AWS_REGION` + AWS credentials (`AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY`, or
   `AWS_BEARER_TOKEN_BEDROCK`), model `BEDROCK_MODEL_ID=anthropic.claude-sonnet-5-5` (enable access in the console).
-- `LLM_PROVIDER` picks the default; `META_SPEND_CAP_USD` (default 1) caps the estimated spend per song.
+- `LLM_PROVIDER` picks the default; `META_SPEND_CAP_USD` (default 10) caps the estimated spend per song; a stored layout costs nothing.
 
 ```bash
 curl -k https://localhost/api/director/providers

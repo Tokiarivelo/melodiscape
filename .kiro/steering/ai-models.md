@@ -29,6 +29,10 @@ Bedrock equivalents (Claude in Amazon Bedrock, `bedrock-mantle`): director `anth
   the other one to compare.
 - Prompts are provider-neutral; provider-specific formatting stays inside the provider module.
 - Cache key = (audio hash, provider, model id, `PROMPT_VERSION`).
+- Object layouts (spec 17): `LAYOUT_PROMPT_VERSION = "layout-v3"` (`director/application/layout_prompt.py`) gives the
+  model the world kind, the base plan and the inventory roles (town classes included). One layout per (song, template,
+  plan) is stored in `world_layouts` and read back without a model call; regenerate replaces it, an owner edit is kept.
+  A stored mock layout is offered to the models again; the director rate limit counts model calls only.
 
 ## Prompt rules
 

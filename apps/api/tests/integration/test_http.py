@@ -19,7 +19,14 @@ from music_world.projects.application.use_cases.get_project_stem import GetProje
 from music_world.projects.application.use_cases.project_edits import GetProjectEdits, SaveProjectEdits
 from music_world.projects.application.use_cases.run_job import RunJob
 from music_world.projects.domain.job_kinds import ANALYZE_PROJECT_JOB_KIND
-from music_world.shared.container import Container, build_accounts, build_director, build_models, build_templates
+from music_world.shared.container import (
+    Container,
+    RepositoryProjectOwners,
+    build_accounts,
+    build_director,
+    build_models,
+    build_templates,
+)
 from music_world.shared.rate_limit import SlidingWindowLimiter
 from music_world.shared.settings import Settings
 from music_world.system.application.use_cases.check_health import CheckHealth
@@ -28,6 +35,7 @@ from tests.fakes import (
     FakeClock,
     InMemoryAnalysisRepository,
     InMemoryJobRepository,
+    InMemoryLayoutStore,
     InMemoryModelRepository,
     InMemoryModerationAudit,
     InMemoryObjectStore,
@@ -72,7 +80,9 @@ def make_container(
         get_project_audio=GetProjectAudio(projects, store),
         get_project_stem=GetProjectStem(projects, store),
         object_store=store,
-        director=build_director(settings, store, analysis, providers),
+        director=build_director(
+            settings, store, analysis, InMemoryLayoutStore(), RepositoryProjectOwners(projects), providers
+        ),
         accounts=build_accounts(
             settings,
             InMemoryUserRepository(),

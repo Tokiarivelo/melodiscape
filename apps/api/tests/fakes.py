@@ -9,6 +9,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from music_world.accounts.domain.model import Session, User
+from music_world.director.application.ports import StoredLayout
 from music_world.models.domain.model import ModelAsset
 from music_world.projects.domain.job import Job
 from music_world.projects.domain.job_kinds import ANALYZE_PROJECT_JOB_KIND
@@ -313,3 +314,18 @@ class InMemoryAnalysisLoad:
 
     async def active_for_owner(self, owner_id: str, since: datetime) -> int:
         return len({j.id for p, j in self._unfinished(since) if p.owner_id == owner_id})
+
+
+class InMemoryLayoutStore:
+    """`LayoutStore` in memory: layouts per (scope, template id, plan), and how many times one was written."""
+
+    def __init__(self) -> None:
+        self.layouts: dict[tuple[str, str, str], StoredLayout] = {}
+        self.puts = 0
+
+    async def get(self, scope: str, template_id: str, plan: str) -> StoredLayout | None:
+        return self.layouts.get((scope, template_id, plan))
+
+    async def put(self, layout: StoredLayout) -> None:
+        self.layouts[(layout.scope, layout.template_id, layout.plan)] = layout
+        self.puts += 1

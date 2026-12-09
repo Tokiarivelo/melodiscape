@@ -1,5 +1,6 @@
 """Director routes: provider list, generate for a project, generate for the shipped demo song."""
 
+from collections.abc import Awaitable, Callable
 from dataclasses import asdict
 from typing import Annotated, Any
 
@@ -25,8 +26,9 @@ from music_world.schemas.director import (
     DirectorResult,
     LayoutRequest,
     LayoutResult,
+    LayoutSaveRequest,
 )
-from music_world.shared.auth import AccessibleProjectId, Caller, CurrentCaller
+from music_world.shared.auth import AccessibleProjectId, Caller, CurrentCaller, SignedInCaller
 from music_world.shared.http import ERROR_RESPONSES
 from music_world.shared.rate_limit import RateLimiter
 
@@ -111,10 +113,18 @@ async def generate_for_demo(
     return _result(await use_case.execute(body.analysis, body.provider))
 
 
-async def _layout_use_case(request: Request, caller: CurrentCaller, _: AccessibleProjectId) -> DirectLayout:
-    await _rate_limit(request, caller)
+def _layout_use_case(request: Request, _: AccessibleProjectId) -> DirectLayout:
     use_case: DirectLayout = request.app.state.container.director.direct_layout
     return use_case
+
+
+def _model_gate(request: Request, caller: Caller) -> Callable[[], Awaitable[None]]:
+    """The rate limit counts model calls only: reading a stored layout back is free (spec 17, requirement 2.2)."""
+
+    async def gate() -> None:
+        await _rate_limit(request, caller)
+
+    return gate
 
 
 def _layout_result(directed: DirectedLayout) -> LayoutResult:
@@ -125,6 +135,8 @@ def _layout_result(directed: DirectedLayout) -> LayoutResult:
             "model": directed.model,
             "requestedProvider": directed.requested_provider,
             "fallbacks": [asdict(step) for step in directed.fallbacks],
+            "stored": directed.stored,
+            "edited": directed.edited,
         }
     )
 
@@ -133,20 +145,45 @@ def _layout_result(directed: DirectedLayout) -> LayoutResult:
     "/projects/{project_id}/layout",
     response_model=LayoutResult,
     response_model_by_alias=True,
-    summary="Write the object layout of the template the user chose with the AI World Director",
+    summary="The object layout of the chosen template and base plan: stored, or written by the AI World Director",
     responses={404: ERROR_RESPONSES[404], 409: ERROR_RESPONSES[409], **_RESPONSES},
 )
 async def direct_layout(
     project_id: Annotated[str, Path(max_length=64)],
     body: LayoutRequest,
+    request: Request,
+    caller: CurrentCaller,
     use_case: Annotated[DirectLayout, Depends(_layout_use_case)],
 ) -> LayoutResult:
     template = body.template.model_dump(by_alias=True, exclude_none=True)
-    return _layout_result(await use_case.execute(project_id, template, body.provider))
+    gate = _model_gate(request, caller)
+    directed = await use_case.execute(project_id, template, body.provider, body.plan, body.regenerate, gate)
+    return _layout_result(directed)
 
 
-async def _demo_layout_use_case(request: Request, caller: CurrentCaller) -> DirectDemoLayout:
-    await _rate_limit(request, caller)
+def _save_layout_use_case(request: Request, _: AccessibleProjectId) -> DirectLayout:
+    use_case: DirectLayout = request.app.state.container.director.direct_layout
+    return use_case
+
+
+@router.put(
+    "/projects/{project_id}/layout",
+    response_model=LayoutResult,
+    response_model_by_alias=True,
+    summary="Save the owner's edited layout of a template and base plan (kept until a regenerate)",
+    responses={401: ERROR_RESPONSES[401], 404: ERROR_RESPONSES[404], 422: ERROR_RESPONSES[422]},
+)
+async def save_layout(
+    project_id: Annotated[str, Path(max_length=64)],
+    body: LayoutSaveRequest,
+    caller: SignedInCaller,
+    use_case: Annotated[DirectLayout, Depends(_save_layout_use_case)],
+) -> LayoutResult:
+    template = body.template.model_dump(by_alias=True, exclude_none=True)
+    return _layout_result(await use_case.save(project_id, caller.user_id or "", template, body.plan, body.layout))
+
+
+def _demo_layout_use_case(request: Request) -> DirectDemoLayout:
     use_case: DirectDemoLayout = request.app.state.container.director.direct_demo_layout
     return use_case
 
@@ -159,7 +196,12 @@ async def _demo_layout_use_case(request: Request, caller: CurrentCaller) -> Dire
     responses=_RESPONSES,
 )
 async def direct_demo_layout(
-    body: DemoLayoutRequest, use_case: Annotated[DirectDemoLayout, Depends(_demo_layout_use_case)]
+    body: DemoLayoutRequest,
+    request: Request,
+    caller: CurrentCaller,
+    use_case: Annotated[DirectDemoLayout, Depends(_demo_layout_use_case)],
 ) -> LayoutResult:
     template = body.template.model_dump(by_alias=True, exclude_none=True)
-    return _layout_result(await use_case.execute(body.analysis, template, body.provider))
+    gate = _model_gate(request, caller)
+    directed = await use_case.execute(body.analysis, template, body.provider, body.plan, body.regenerate, gate)
+    return _layout_result(directed)

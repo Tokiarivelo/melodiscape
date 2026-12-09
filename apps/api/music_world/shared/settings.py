@@ -48,7 +48,7 @@ class Settings(BaseSettings):
     meta_director_model: str = "muse-spark-1.3-contributor"  # cheaper; Meta may train on inputs (see upload notice)
     meta_shape_model: str = "muse-wonder-1.0"
     meta_voice_model: str = "muse-voice-transcribe-1.0"
-    meta_spend_cap_usd: float = 1.0
+    meta_spend_cap_usd: float = 10.0
     aws_region: str | None = None
     aws_access_key_id: SecretStr | None = None
     aws_secret_access_key: SecretStr | None = None

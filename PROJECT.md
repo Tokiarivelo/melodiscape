@@ -5,7 +5,7 @@
 > **Contexte :** projet développé avec **Kiro** pour le hackathon **Kiroween 2026** (catégorie visée : **Frankenstein**).
 > Soumission avant le **4 décembre 2026, 14:00 PT**. Les documents Kiro (`.kiro/`) sont en anglais, comme l'exigent les règles.
 
-Dernière mise à jour : 26 novembre 2026.
+Dernière mise à jour : 9 décembre 2026.
 
 ---
 
@@ -164,6 +164,16 @@ API compatible OpenAI, `https://api.meta.ai/v1`, clé dans `META_API_KEY` (côt�
 | **Formes 3D sur mesure** (§ 6) | `muse-wonder-1.0` (ou Spark 1.3 si le coût est trop élevé) | Produit une **recette de forme** dans un langage fermé, jamais du code | ✅ Optionnel pour le MVP |
 | **Textures / ciel** (optionnel) | `muse-image-1.0` | Texture de fond ou motif émissif d'un template | Extension |
 | **Repli hors ligne** (futur) | Muse Glimmer (poids ouverts, Apache-2.0) | Auto-hébergé sur un GPU OVHcloud | Après le hackathon |
+
+### Disposition des objets par l'IA (spec 17)
+
+Quand l'utilisateur choisit une chanson, un monde et un plan de base, le directeur (Muse Spark contributor par défaut)
+écrit la **disposition** des objets : zones par thème pour un récif ou un royaume, et pour une ville ou un village l'ordre
+des objets avec leur quartier (`core` au centre : chapelle, taverne, château ; `edge` en périphérie : moulins, puits,
+clôtures ; sans quartier : partout). Elle est **enregistrée** par (chanson, monde, plan) avec une graine fixe : même
+choix, même monde à chaque écoute, sans nouvel appel ni coût. « Nouvelle disposition IA » la régénère ; le propriétaire
+peut enregistrer une disposition modifiée (`PUT /api/projects/{id}/layout`), gardée jusqu'à une régénération. Un récif
+ou un royaume ignore le plan. Sans modèle joignable ou au-delà du plafond de dépense, un mock déterministe la remplace.
 
 ### Choix du fournisseur : Muse ou Claude (Bedrock)
 
@@ -336,7 +346,8 @@ Source de vérité : modèles pydantic dans `apps/api/music_world/schemas/`, enr
 `apps/web/src/templates/generated/`. Schémas exportés : `music-world.analysis.v1`, `music-world.director-providers.v1`,
 `music-world.director-result.v1`, `music-world.health.v1`, `music-world.job.v1`,
 `music-world.job-accepted.v1`, `music-world.moderation-queue.v1`, `music-world.project.v1`, `music-world.project-created.v1`, `music-world.session.v1`,
-`music-world.store-template.v1`, `music-world.store-template-page.v1`, `music-world.template.v1`.
+`music-world.store-template.v1`, `music-world.store-template-page.v1`, `music-world.template.v1`,
+`music-world.layout-result.v1` (disposition : `stored`, `edited` ; `LayoutStep.district` `core | mid | edge`).
 Le schéma de forme (`music-world.shape.v1`, dans le template) a un bloc optionnel `model` pour les modèles 3D créés (§ 6).
 
 `POST /api/projects` (multipart `audio` + `lyrics` .lrc optionnel) répond `202` avec `ProjectCreated`

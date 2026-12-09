@@ -2,7 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DEMO_ANALYSIS } from '@/engine/__fixtures__/demo-analysis';
 import { ApiError } from '@/lib/api-error';
 import { PROVIDERS, result } from '../test-fixtures';
-import { generateWorld, getDirectorProviders } from './director.api';
+import { directLayout, generateWorld, getDirectorProviders, saveLayout } from './director.api';
+import { NEON_NOCTURNE } from '@/templates/default';
 
 function mockFetch(status: number, body: unknown) {
   const fn = vi.fn(async () => new Response(JSON.stringify(body), { status }));
@@ -12,7 +13,41 @@ function mockFetch(status: number, body: unknown) {
 
 afterEach(() => vi.unstubAllGlobals());
 
+const LAYOUT_RESULT = {
+  layout: { inventory: [], patches: [], sequence: [{ kind: 'building', patch: null, weight: 1, district: 'core' }], placed: [], seed: 5 },
+  provider: 'muse',
+  model: 'muse-spark-1.3-contributor',
+  requestedProvider: 'muse',
+  fallbacks: [],
+  stored: true,
+  edited: false,
+};
+
 describe('director api', () => {
+  it('asks for the layout of a template and plan, and regenerates on demand', async () => {
+    const fn = mockFetch(200, LAYOUT_RESULT);
+    const out = await directLayout({ kind: 'project', projectId: 'p1' }, NEON_NOCTURNE, { plan: 'citadel', regenerate: true });
+    expect(out.stored).toBe(true);
+    const [url, init] = fn.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe('/api/projects/p1/layout');
+    const body = JSON.parse(String(init.body));
+    expect(body.plan).toBe('citadel');
+    expect(body.regenerate).toBe(true);
+    await directLayout({ kind: 'project', projectId: 'p1' }, NEON_NOCTURNE);
+    const plain = JSON.parse(String((fn.mock.calls[1] as unknown as [string, RequestInit])[1].body));
+    expect('plan' in plain || 'regenerate' in plain).toBe(false);
+  });
+
+  it('saves an edited layout with PUT', async () => {
+    const fn = mockFetch(200, { ...LAYOUT_RESULT, edited: true });
+    const out = await saveLayout('p1', NEON_NOCTURNE, 'ring', LAYOUT_RESULT.layout as never);
+    expect(out.edited).toBe(true);
+    const [url, init] = fn.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe('/api/projects/p1/layout');
+    expect(init.method).toBe('PUT');
+    expect(JSON.parse(String(init.body)).plan).toBe('ring');
+  });
+
   it('parses the provider list', async () => {
     mockFetch(200, PROVIDERS);
     expect((await getDirectorProviders()).default).toBe('muse');

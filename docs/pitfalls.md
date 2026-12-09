@@ -84,3 +84,11 @@ Read the group of the area you touch. The few that bite every session stay in th
 - Old `pgdata` volume + changed `POSTGRES_PASSWORD` → `make db-password`.
 
 - **Plans with roads (circular, free)**: any new placement (lot, garden, prop, lamp, signal) must pass `onStreet(city, x, z, radius)`; the old grid lines of a free plan are invisible, never place anything on them. Followed vehicle ≠ drawn vehicle when a street car only exists after its note lands: the roadster is drawn from the route pose.
+
+## Lyrics (Whisper)
+
+- faster-whisper 1.2.1 decodes a file path with PyAV and passes `metadata_errors`, which PyAV 19 removed: every
+  transcription failed silently (`analysis.lyrics_asr_failed error=TypeError`, 0 lines). `whisper_lyrics.py` hands it
+  a 16 kHz mono array instead; never give it a path again.
+- A sung voice gets a high `no_speech_prob` (0.65-0.87) with correct words: only drop a segment as silence when the
+  words are doubtful too (`is_sung_text`). Model `base` ~40 s per 4-min song (CPU), `small` ~250 s and far closer text.

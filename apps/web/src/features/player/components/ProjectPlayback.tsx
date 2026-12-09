@@ -81,7 +81,8 @@ function ProjectWorld({
   const { clock } = player;
   const queue = useQueueNavigation({ id: projectId, title: songName, templateRef: storeTemplateId, planRef: choice.plan }, player.restart);
   useMediaSession(player, { title: credits.title, artist: credits.artist ?? common("appName"), artwork: MEDIA_ARTWORK }, queue);
-  const template = useDirectedLayout(source, choice.template);
+  const directed = useDirectedLayout(source, choice.template);
+  const { template } = directed;
   // Every start of the song goes into this user's list of played songs (kept in this browser only).
   const { durationSec, key: songKey, tempoBpm } = analysis;
   useEffect(() => {
@@ -106,7 +107,7 @@ function ProjectWorld({
       <BackToLibrary />
       <PlayerDock player={player} analysis={analysis} template={template} onChangeWorld={() => setPicking(true)} open={panel} onOpenChange={setPanel} />
       {/* IWSDK sizes its canvas to the window, so the controls float above it. */}
-      {picking && <TemplatePickerDialog choice={choice} onReplay={replayer.replay} onClose={() => setPicking(false)} />}
+      {picking && <TemplatePickerDialog choice={choice} layout={directed} onReplay={replayer.replay} onClose={() => setPicking(false)} />}
       <DockFrame>
         <PlayerBar
           player={player}

@@ -75,7 +75,8 @@ export function DemoPlayback({
   const { clock } = player;
   const queue = useQueueNavigation({ id: "demo", title: DEMO_SONG.title, templateRef: storeTemplateId, planRef: choice.plan }, player.restart);
   useMediaSession(player, { title: DEMO_SONG.title, artist: common("appName"), artwork: MEDIA_ARTWORK }, queue);
-  const template = useDirectedLayout(DEMO_SOURCE, choice.template);
+  const directed = useDirectedLayout(DEMO_SOURCE, choice.template);
+  const { template } = directed;
   const { ready: playlistReady, played } = usePlaylist();
   useEffect(() => {
     if (player.run > 0 && playlistReady) {
@@ -95,7 +96,7 @@ export function DemoPlayback({
       <PlayerDock player={player} analysis={analysis} template={template} onChangeWorld={() => setPicking(true)} open={panel} onOpenChange={setPanel} />
       <GuidedTour />
       {/* IWSDK sizes its canvas to the window, so the controls float above it. */}
-      {picking && <TemplatePickerDialog choice={choice} onReplay={replayer.replay} onClose={() => setPicking(false)} />}
+      {picking && <TemplatePickerDialog choice={choice} layout={directed} onReplay={replayer.replay} onClose={() => setPicking(false)} />}
       <DockFrame>
         <PlayerBar
           player={player}

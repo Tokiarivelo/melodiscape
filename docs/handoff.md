@@ -1,6 +1,6 @@
 # Handoff
 
-> **Date:** 2026-12-09 · **Last updated by:** Claude Code (editor workspace browser check)
+> **Date:** 2026-12-09 · **Last updated by:** Claude Code (17-directed-layouts phase 1, Whisper fix)
 > **Format:** 6 fixed sections, **150 lines max**, rewritten at each handoff (see `.kiro/steering/handoff.md`).
 > Previous sessions: `docs/handoff-archive/<YYYY-MM>.md` (not read by default).
 
@@ -11,22 +11,32 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 1. Repository state
 
-- `main` at the merge of PR #40 (PRs #37–#40 merged this session: editor check, PICO 3.2 bundle, lint). Clean tree.
-- Tests (2026-12-09, `make -j3 check` on main): exit 0, API 527 pass, web 278 files / 1684 pass, ruff/mypy/eslint/tsc
-  clean, arch ✓; `make pico-test` 15 pass.
-- Dev: web `next dev -p 3001`, API `DATABASE_URL='sqlite+aiosqlite:///.data/dev.db' make dev-api` (8000), `MW_ANGLE=vulkan`. Push: `git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin <branch>`.
+- Branch `phase-L20-directed-layouts` (17-directed-layouts phase 1, one commit per task, PR to `main`). Dev DB at
+  `0009_world_layouts`.
+- Tests (2026-12-09): API `uv run pytest -q` 535 pass, 2 fail in `test_model_convert.py` (Blender sandbox; fail on
+  `main` too, Blender snap updated today); web `pnpm vitest run` 280 files / 1694 pass; ruff/mypy/tsc clean, eslint 0 errors, arch ✓.
+- Dev: web `next dev -p 3001`, API on 8000 (reload, `--env-file .env`), worker `arq --watch`. Push: `git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin <branch>`.
 
-## 2. Last session (2026-12-09, Claude Code, editor check + PICO 3.2 bundle part)
+## 2. Last session (2026-12-09, Claude Code, AI layouts per song/template/plan + Whisper)
 
-- Editor workspace browser check (PR #37; mouse/touch left for the human). 16-pico-port 3.2, bundle part (owner chose to start it on Linux): the APK can carry the web build and serve it on
-  the app origin, hash-checked against the server's `/pico-bundle.txt`. Phone at 20 Mbps: first world 7.7 → 6.4 s,
-  page transfer 5.7 → 0.1 MB. design.md § Web build in the APK. PICO emulator: "Platform: unsupported" on Linux.
-- Then (owner's list): bundled APK in CI on `v*` tags (PR #42), world bottom overlays on `--mw-dock-h` (PR #43),
-  open questions answered: Whisper weights baked into the API image (checked locally: 142 MB, loads offline in 1 s;
-  full image build not run, disk 99 %), LRCLIB sentence in the upload notice (en, fr, mg).
+- Disk cleanup: 7.7 GB freed (Docker build cache, /tmp caches, `.next/cache`, npm); root at 14–19 GB free.
+- 17-directed-layouts 1.1–1.8 (+ live check): one AI layout per (song, template, base plan), stored in
+  `world_layouts` with a fixed seed, read back for free; "New AI layout" in the world picker regenerates; owner `PUT`
+  saves an edit; prompt `layout-v3` (world kind, plan, town roles, districts); realistic town mock; engine swaps the
+  object of a spot for its district's (`town-districts.test.ts`). Spend cap default 10 USD. Deviations: design § As built.
+- Live: Muse (`muse-spark-1.3-contributor`) wrote Kiroween layouts (~20 s), read back stored (40–70 ms, same seed);
+  the rest refused by the dev rate limit (`DIRECTOR_RATE_LIMIT_PER_HOUR` in `apps/api/.env`, looks low).
+- Whisper lyrics fixed (`02-music-analysis`): PyAV 19 broke every transcription (0 lines, silent); sung lines were
+  dropped as "no speech". `base`: 16 lines in 42 s; `small`: 26 lines, close to the real text, 252 s (pitfalls.md).
+- Song `01a22849…` lyrics come from LRCLIB and look ~15 s early vs Whisper's timing (to check by ear).
 
 ## 3. Next actions
 
+0. **Human** — `apps/api/.env`: `META_SPEND_CAP_USD` ≥ 10 and `DIRECTOR_RATE_LIMIT_PER_HOUR` (30+ in dev), then rerun
+   `npx tsx --tsconfig tsconfig.json scripts/layout-live-check.mts 01a22849-3e21-71df-8e54-18a2940a6b9a` (apps/web);
+   choose `LYRICS_ASR_MODEL` (`base` fast, `small` accurate); listen whether LRCLIB lines are early on that song.
+00. **Agent** — 17-directed-layouts task 2.1 (edit a song's layout in the player): `.kiro/specs/17-directed-layouts/`
+   requirements 2.5, design § Web; hook `useDirectedLayout().save` is ready.
 00000000. **Agent** — PICO VR budget at `low`: models batched (PR `phase-P3-pico-batch`), Living City in VR while playing 120 calls (was 170); next step waits for task 3.1's emulator or headset (multiview?); owner decided no scenery cut before (open question 29).
 0000000a. **Human** — PICO task 1.3 when a Windows SSD / Mac / headset is available (emulator spike G6); gates G1–G3 (open questions 27–28, developer account).
 0000000. **Human** — editor workspace: agent check done 2026-12-09 (`12-object-editor/design.md` § Editor workspace); left: drag with a real mouse and touch, themes by taste. Enable `BLENDER_ALLOW_SCRIPTS` only after answering `docs/open-questions.md` row 25.
@@ -53,61 +63,27 @@ Read docs/handoff.md and continue with the next actions.
 
 | Task | Owner | Status | Note |
 |---|---|---|---|
-| 01-foundation 1–5, 6.1 | Claude Code | done | merged |
+| Earlier done tasks | Claude Code / Kiro | done | 01-foundation 1–5, 6.1; 02-music-analysis 1–5, 6.2, 7–10; 03-world-engine-core 1–6; 04-default-template 1–5; 07-xr-mode 1–6; 05-ai-world-director 1–5; 06-template-store 1–6; 08-navigation-mode 1–6; 05-ai-world-director 6; Improvements I1, I2, I3; Improvement I4; 09-template-editor 1–8; 10-template-moderation 1–6; A4 design-system skill, My templates, Nemo Reef; 11-editable-notes 1–8, 10; I10 catalog, I11 long songs, I12, I13, I14, I15, I16, I17; I8 seven procedural object kinds + Living City; I8 lighting (blob shadows, wind), IWER check; I19-I21 polished, textured and modelled objects (12 CC0 GLB in `public/models`) (lit PBR, sky reflections, CC0 detail textures, `fx.material`); I39–I41 city, playlist, layouts, traffic; 12-object-editor phases 1–9 (1.1–9.4); 13-authored-models phases 1–2 (1.1–2.7); 13-authored-models phase 5 (5.1–5.7); 13-authored-models phase 8 (8.1–8.6, 8.8); 13-authored-models phase 6 (6.1–6.6); 13-authored-models phase 7 (7.1–7.4); 13-authored-models phase 3 (3.1–3.7); 13-authored-models phase 4 (4.1, 4.2, 4.4–4.6); 14-base-plans 1.1–1.7; 14-base-plans 2.1–2.6; 14-base-plans 3.1–3.4; UI redesign U0, U1 (part), U10 (P0), U4, U2; UI redesign U0–U11; Launch template thumbnails; 15-render-quality 4.1 (a–d), 4.3, 4.4; 16-pico-port 1.1–1.2, 2.1–2.7; 16-pico-port 3.2 (bundle part) (details: specs and `docs/handoff-archive/`) |
 | 01-foundation 6.2, 6.3 | — | blocked | needs OVHcloud instance + bucket; `deploy.sh` ready (Phase 8) |
 | 01-foundation 7 | — | blocked | needs API keys (human) |
-| 02-music-analysis 1–5, 6.2, 7–10 | Claude Code (audio-analyst) | done | merged with Phase 3 PR |
 | 02-music-analysis 6.1 | — | blocked | Muse Voice: needs `META_API_KEY` + format check (P2) |
-| 03-world-engine-core 1–6 | Claude Code (world-builder) | done | task 6 with Phase 4 PR |
 | 03-world-engine-core 7 | — | blocked | needs a Quest 3 (human); IWER check done (07-xr-mode design.md) |
-| 04-default-template 1–5 | Claude Code (world-builder) | done | merged with Phase 4 PR |
-| 07-xr-mode 1–6 | Claude Code (world-builder) | done | merged with Phase 7 PR |
 | 07-xr-mode 7 | — | blocked | Quest 3 check (human) |
-| 05-ai-world-director 1–5 | Claude Code (ai-director) | done | merged with Phase 5 PR |
 | 05-ai-world-director 7 | — | blocked | real calls need `META_API_KEY` / AWS credentials (human) |
-| 06-template-store 1–6 | Claude Code | done | merged with Phase 6 PR |
 | 06-template-store 7 | — | blocked | real e-mail (SMTP credentials) + public URL (human) |
 | Roadmap 8.1–8.3 | — | blocked | scripts + runbook ready; needs instance, domain, keys (human) |
-| 08-navigation-mode 1–6 | Claude Code (world-builder) | done | branch `feature-navigation-mode`, one commit per task; PR to open |
-| 05-ai-world-director 6 | Claude Code (ai-director) | done | phase 10 branch, one commit per sub-task |
-| Improvements I1, I2, I3 | Claude Code (world-builder) | done | all merged (I1 PR #17) |
-| Improvement I4 | Claude Code (world-builder) | done | tasks 1–5 and I4b merged (PRs #18, #19); Neon Nocturne stays the default |
-| 09-template-editor 1–8 | Claude Code (world-builder) | done | branch `phase-A2-template-editor` (backlog A2), one commit per task |
-| 10-template-moderation 1–6 | Claude Code | done | PR #22 `phase-A3-moderation`, one commit per task; req 4.1 closed in A4 |
-| A4 design-system skill, My templates, Nemo Reef | Claude Code (world-builder) | done | branch `phase-A4-design-system`, stacked on #22 |
-| 11-editable-notes 1–8, 10 | Claude Code | done | branch `phase-I9-editable-notes`, one commit per task; 8 partly (panel line list, IWER, screenshots open) |
 | 11-editable-notes 9 | — | blocked | Quest 3 check (human): ray accuracy, drag comfort, tone latency |
-| I10 catalog, I11 long songs, I12, I13, I14, I15, I16, I17 | Claude Code | done | merged PRs #31–#39; I14 = I8 task 4 only |
-| I8 seven procedural object kinds + Living City | Claude Code | done | PR phase-I8-realistic-objects; motion wired in I8b (PR phase-I8b-object-motion) |
-| I8 lighting (blob shadows, wind), IWER check | Claude Code | done | PR phase-I8c-object-lighting; 58 draw calls in IWER |
-| I19-I21 polished, textured and modelled objects (12 CC0 GLB in `public/models`) (lit PBR, sky reflections, CC0 detail textures, `fx.material`) | Claude Code | done | PR phase-I19-polished-objects; report `docs/improvements/i19-polished-objects.md` |
-| I39–I41 city, playlist, layouts, traffic | Claude Code | done | branch `phase-I39-living-city`, PR to open |
-| 12-object-editor phases 1–9 (1.1–9.4) | Claude Code | done | branches `phase-I45-part-tree` … `phase-I53-city-colours` |
-| 13-authored-models phases 1–2 (1.1–2.7) | Claude Code | done | branches `phase-K01-model-parts`, `phase-K02-model-params`, one commit per task |
-| 13-authored-models phase 5 (5.1–5.7) | Claude Code | done | merged PR #76 |
-| 13-authored-models phase 8 (8.1–8.6, 8.8) | Claude Code | done | branch `phase-K08-generator-params`, one commit per task; 8.5c open |
 | 13-authored-models 8.7 | — | blocked | Quest check with an edited bridge and river (human) |
-| 13-authored-models phase 6 (6.1–6.6) | Claude Code | done | branch `phase-K06-bake-to-mesh`, one commit per task |
-| 13-authored-models phase 7 (7.1–7.4) | Claude Code | done | branch `phase-K07-vertex-edit`, one commit per task |
-| 13-authored-models phase 3 (3.1–3.7) | Claude Code | done | merged PR #81 |
-| 13-authored-models phase 4 (4.1, 4.2, 4.4–4.6) | Claude Code | done | branch `phase-K04-model-convert`, one commit per task |
 | 13-authored-models 4.3 | — | blocked | imported model in IWER and on a Quest, perf budget (human) |
-| 14-base-plans 1.1–1.7 | Claude Code | done | branch `phase-L01-base-plans`, one commit per task; plans seen only in a top view |
-| 14-base-plans 2.1–2.6 | Claude Code | done | branch `phase-L02-plan-carousel`; miniature carousel not seen in a browser |
-| 14-base-plans 3.1–3.4 | Claude Code | done | branch `phase-L03-template-and-plan`; two choices, not seen in a browser |
 | 14-base-plans 8.9 | — | blocked | Quest check of plans, loop, walk ground, fog (human) |
-| UI redesign U0, U1 (part), U10 (P0), U4, U2 | Kiro | done | U4 drag and drop moved to U6; right dock and mini player wait for U3/U5 |
-| UI redesign U0–U11 | Kiro | done | owner decisions: open questions 21, 23, 24 |
-| Launch template thumbnails | Kiro | done | rendered WebP per template; see section 2 |
 | I8 GLB/LOD, Quest 3 check | — | blocked | human: GLB needs the sourcing decision (`docs/open-questions.md` 1–2, 12) |
 | I10 R2 bucket + seed | — | blocked | human: bucket, API token, `--only` seed |
 | I9 task 9, I16, I5–I7 Quest checks | — | blocked | human: Quest 3 |
 | 10-template-moderation 7 | — | blocked | human: review a real hidden template on the public URL |
 | Roadmap 9.3–9.5 | — | blocked | human: video, Devpost, posts; drafts in `docs/submission.md` |
-| 15-render-quality 4.1 (a–d), 4.3, 4.4 | Claude Code (world-builder) | done | branches `phase-R12-render-materials`, `phase-R13-ground-zfight`, `phase-R14-walk-shadows`, `phase-R16-ktx2` |
 | 15-render-quality 4.2 | — | blocked | mid phone + Quest 3 (human) |
-| 16-pico-port 1.1–1.2, 2.1–2.7 | Claude Code (world-builder) | done | branches `phase-P1-pico-shell`, `phase-P2-pico-linux` |
-| 16-pico-port 3.2 (bundle part) | Claude Code | done | branch `phase-P3-pico-bundle`; emulator timing and O7 left |
+| 17-directed-layouts 1.1–1.9 | Claude Code | done | branch `phase-L20-directed-layouts`; live check partial (rate limit) |
+| 17-directed-layouts 2.1 | — | todo | song layout editing in the player |
 | 16-pico-port 3.x | — | todo | needs task 1.3's machine or a headset; `pico-cli emulator doctor` on Linux: "Platform: unsupported" (2026-12-09) |
 
 ## 5. Active pitfalls
@@ -115,10 +91,11 @@ Read docs/handoff.md and continue with the next actions.
 The daily ones; the rest by area in `docs/pitfalls.md`.
 - pnpm is v12 here: offline installs need `--offline --trust-lockfile`; never interrupt a running install.
 - torch / torchaudio must come from the PyTorch CPU index (`[tool.uv.sources]`); a plain PyPI torch pulls ~3 GB of
-  CUDA. Disk on this laptop is 99 % full (4 GB free): no full API image build; watch `df -h`.
+  CUDA. Disk was 98 % full (cleaned to ~19 GB free 2026-12-09): no full API image build; watch `df -h`.
 - Generated TS (`templates/generated`) and `packages/schemas` come from `make schemas` — never edit by hand.
   zod does not re-check pydantic `model_validator`s (analysis invariants, zone bounds).
-- Layout prompt: change it → bump `LAYOUT_PROMPT_VERSION` (`director/application/layout_prompt.py`).
+- Layout prompt: change it → bump `LAYOUT_PROMPT_VERSION` (`director/application/layout_prompt.py`). Stored layouts
+  (`world_layouts`) are kept across prompt versions; only regenerate or a template inventory change replaces them.
 - Director: change any prompt → bump `PROMPT_VERSION`; mock output changes → bump `MOCK_MODEL`.
   `director/infrastructure/default_template.json` must equal the web `neon-nocturne.json` (test).
 - Never `docker volume prune` on the server (pgdata, storage, Let's Encrypt certificates).
@@ -147,4 +124,5 @@ The daily ones; the rest by area in `docs/pitfalls.md`.
 | ui-redesign (`docs/ui-redesign.md`, no spec yet) | U0–U11 done | — (open questions 21, 23, 24) |  `docs/ui-redesign.md` § 5–6 |
 | 15-render-quality | phases 0–3 done; 4.1, 4.3, 4.4 done | 4.2 (human) | design.md § KTX2 surface textures |
 | 16-pico-port | P1 1.1, 1.2; P2 2.1–2.7 done; 3.2 bundle part done | 1.3 (human machine), then P3 3.1 | tasks.md § Phase P3, design.md § Headset tier cuts, § Stock Android probe |
+| 17-directed-layouts | phase 1 (1.1–1.9) done | 2.1 (player layout editing) | requirements 2.5, design § Web, § As built |
 | 11-editable-notes | 1–8, 10 done | 9 (Quest, human); VR panel line list | design.md § As built |

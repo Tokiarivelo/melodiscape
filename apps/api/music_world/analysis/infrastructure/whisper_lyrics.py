@@ -26,6 +26,10 @@ MAX_NO_SPEECH = 0.6
 MIN_AVG_LOGPROB = -1.2
 RELAXED_NO_SPEECH = 0.9
 RELAXED_AVG_LOGPROB = -2.5
+# Whisper's own silence rule: a segment is "no speech" only when the model also doubts its words. A sung voice often
+# gets a high no-speech probability with a confident, correct text (0.65-0.87 with avg_logprob -0.5 on a pop song).
+SILENCE_LOGPROB = -1.0
+WHISPER_RATE = 16_000
 
 
 def vocal_activity(samples: np.ndarray, sample_rate: int) -> float:
@@ -39,6 +43,23 @@ def vocal_activity(samples: np.ndarray, sample_rate: int) -> float:
     frames = samples[: count * frame].reshape(count, frame)
     rms = np.sqrt((frames.astype(np.float64) ** 2).mean(axis=1))
     return float((rms > ACTIVE_RMS).mean())
+
+
+def is_sung_text(no_speech_prob: float, avg_logprob: float, max_no_speech: float, min_logprob: float) -> bool:
+    """Keep a segment unless its words are unlikely, or it is silence: a high no-speech probability *and* doubt."""
+    silent = no_speech_prob > max_no_speech and avg_logprob < SILENCE_LOGPROB
+    return avg_logprob >= min_logprob and not silent
+
+
+def whisper_input(samples: np.ndarray, sample_rate: int) -> np.ndarray:
+    """Mono float32 at 16 kHz, the array faster-whisper takes as is. Giving it a path would make it decode the file
+    with PyAV, whose `open()` no longer accepts the `metadata_errors` argument faster-whisper passes (PyAV 19)."""
+    mono = samples.mean(axis=1) if samples.ndim > 1 else samples
+    if sample_rate != WHISPER_RATE:
+        import librosa  # already loaded by the analysis worker
+
+        mono = librosa.resample(mono, orig_sr=sample_rate, target_sr=WHISPER_RATE)
+    return np.ascontiguousarray(mono, dtype=np.float32)
 
 
 class WhisperLyricsTranscriber:
@@ -62,19 +83,20 @@ class WhisperLyricsTranscriber:
         if activity < MIN_ACTIVE_RATIO:
             log.info("analysis.lyrics_skipped", reason="no_vocals", activity=round(activity, 3))
             return []
+        audio = whisper_input(samples, rate)
         # Strict pass first; a voiced stem that gives nothing is retried once without voice-activity filtering and
         # with looser confidence limits (sung voices are often rejected as "no speech").
         for strict in (True, False):
-            kept = self._decode(vocals, duration_sec, strict)
+            kept = self._decode(audio, duration_sec, strict)
             if kept:
                 return kept
         return []
 
-    def _decode(self, vocals: Path, duration_sec: float, strict: bool) -> list[LyricLine]:
+    def _decode(self, audio: np.ndarray, duration_sec: float, strict: bool) -> list[LyricLine]:
         no_speech, logprob = (MAX_NO_SPEECH, MIN_AVG_LOGPROB) if strict else (RELAXED_NO_SPEECH, RELAXED_AVG_LOGPROB)
         try:
             segments, info = self._load().transcribe(
-                str(vocals),
+                audio,
                 language=self._language,
                 beam_size=1,
                 condition_on_previous_text=False,
@@ -84,7 +106,7 @@ class WhisperLyricsTranscriber:
             lines = [
                 LyricLine(float(s.start), float(s.end), str(s.text))
                 for s in segments
-                if s.no_speech_prob <= no_speech and s.avg_logprob >= logprob and s.start <= duration_sec
+                if is_sung_text(s.no_speech_prob, s.avg_logprob, no_speech, logprob) and s.start <= duration_sec
             ]
         except Exception as error:  # a missing model download or a runtime failure must not fail the analysis
             log.warning("analysis.lyrics_asr_failed", error=type(error).__name__)

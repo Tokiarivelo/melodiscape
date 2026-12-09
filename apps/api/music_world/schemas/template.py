@@ -119,8 +119,23 @@ class SceneryItem(ContractModel):
 
 LayoutTheme = Literal["kelp", "coral", "sand", "wreck", "keep", "village", "forest", "crystal"]
 ObjectRole = Literal[
-    "building", "flora", "vehicle", "sky", "landmark", "terrain", "benthic", "swimmer", "giant", "effect", "other"
+    "building",
+    "flora",
+    "vehicle",
+    "sky",
+    "landmark",
+    "terrain",
+    "benthic",
+    "swimmer",
+    "giant",
+    "effect",
+    "town_building",
+    "town_garden",
+    "town_monument",
+    "town_roadside",
+    "other",
 ]
+TownDistrict = Literal["core", "mid", "edge"]
 MAX_LAYOUT_PATCHES = 24
 MAX_LAYOUT_STEPS = 48
 
@@ -152,6 +167,10 @@ class LayoutStep(ContractModel):
         description="Id of a layout patch; none for objects the street plan of a city places.",
     )
     weight: float = Field(default=1.0, ge=0, le=10, description="0 keeps the object out of the note rotation.")
+    district: TownDistrict | None = Field(
+        default=None,
+        description="Town and city: the band of the base the step's objects stand in (core, mid, edge); none: any.",
+    )
 
 
 MAX_PLACED_OBJECTS = 400
