@@ -1,0 +1,23 @@
+# Tasks — 17 directed layouts
+
+One task = one commit (`17-directed-layouts: <n> <summary>`). One phase = one branch, one PR merged to `main`.
+
+## Phase 1 — Stored AI layouts per song, template and plan (`phase-L20-directed-layouts`)
+
+- [x] 1.1 Spec (requirements, design, tasks), spend cap default 10 USD, `.env.example` files
+  - _Requirements: 4_
+- [ ] 1.2 Schema: `LayoutStep.district`, town roles in `ObjectRole`, `plan` and `regenerate` in the layout requests, `LayoutSaveRequest`, `stored` / `edited` in `LayoutResult`; `make schemas`
+  - _Requirements: 1, 2, 3.3_
+- [ ] 1.3 API world kind and town classes (`world_kind.py`), parity test with `engine/town.ts`; inventory roles
+  - _Requirements: 1.2, 3.1_
+- [ ] 1.4 API layout store: port, SQLAlchemy store, migration `0009_world_layouts`, fake for tests
+  - _Requirements: 2.1, 2.6_
+- [ ] 1.5 API `DirectLayout` get-or-generate with plan, regenerate and seed; `SaveLayout`; routes (project POST/PUT, demo POST); tests
+  - _Requirements: 1, 2_
+- [ ] 1.6 Prompt `layout-v3` (world kind, plan, districts) and a realistic town mock; `MOCK_MODEL` bump; tests
+  - _Requirements: 3_
+- [ ] 1.7 Engine: town steps with a district take spots of that band; tests
+  - _Requirements: 3.3_
+- [ ] 1.8 Web: `useDirectedLayout` keyed by plan, regenerate and save, "Regenerate layout" in the player, map creator save; i18n en/fr/mg; tests
+  - _Requirements: 1, 2.4, 2.5_
+- [ ] 1.9 Live check against the running API (every template × two plans, twice: second call stored), docs, handoff, PR merged
