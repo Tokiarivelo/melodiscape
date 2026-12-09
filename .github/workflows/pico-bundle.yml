@@ -1,0 +1,72 @@
+name: pico-bundle
+
+# PICO APK that carries the web build (16-pico-port task 3.2, O6; design.md § Web build in the APK). The web files come
+# from the build stage of infra/docker/web.Dockerfile, the image the deploy builds on the server, so on a version tag
+# the APK holds the same hashed files as the deployed site (deploy.yml runs on the same tags). Files that differ (a
+# build ID folder, one chunk) simply load from the network. Release signing as in pico.yml (PICO_* secrets).
+on:
+  push:
+    tags: ["v*"]
+  pull_request:
+    paths:
+      - ".github/workflows/pico-bundle.yml"
+      - "apps/pico/scripts/web-bundle-from-docker.sh"
+      - "apps/web/scripts/pico-bundle-manifest.mjs"
+      - "infra/docker/web.Dockerfile"
+  workflow_dispatch:
+
+concurrency:
+  group: pico-bundle-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  bundled-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      PICO_KEYSTORE_BASE64: ${{ secrets.PICO_KEYSTORE_BASE64 }}
+      PICO_KEYSTORE_PASSWORD: ${{ secrets.PICO_KEYSTORE_PASSWORD }}
+      PICO_KEY_ALIAS: ${{ secrets.PICO_KEY_ALIAS }}
+      PICO_KEY_PASSWORD: ${{ secrets.PICO_KEY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Web build from the server's Dockerfile
+        run: make pico-web-bundle-docker
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: "platforms;android-35 build-tools;35.0.0"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Debug APK with the web build
+        run: make pico-apk WEB_BUNDLE=1
+      - name: Release APK with the web build (only with the signing secrets)
+        if: env.PICO_KEYSTORE_BASE64 != ''
+        working-directory: apps/pico
+        run: ./gradlew --console=plain -q :app:assembleRelease -Pmelodiscape.webBundle=true
+      - name: Check the APK carries every file of the manifest
+        run: |
+          apk=apps/pico/app/build/outputs/apk/debug/app-debug.apk
+          unzip -Z1 "$apk" | grep '^assets/web/' | sed 's#^assets/web##' | sort > "$RUNNER_TEMP/apk.txt"
+          cut -d' ' -f2 apps/web/public/pico-bundle.txt | sort > "$RUNNER_TEMP/manifest.txt"
+          missing=$(comm -13 "$RUNNER_TEMP/apk.txt" "$RUNNER_TEMP/manifest.txt" | wc -l)
+          echo "$(wc -l < "$RUNNER_TEMP/manifest.txt") files in the manifest, $missing missing from the APK"
+          test "$missing" -eq 0
+      - uses: actions/upload-artifact@v4
+        with:
+          name: melodiscape-pico-bundled-debug-apk
+          path: apps/pico/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: env.PICO_KEYSTORE_BASE64 != ''
+        with:
+          name: melodiscape-pico-bundled-release-apk
+          path: apps/pico/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+          retention-days: 14

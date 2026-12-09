@@ -236,3 +236,12 @@ Evidence (TCL T702W, Android 14, probe APK with the bundle vs without, `next sta
 The rest of the 6.4 s is the phone building the world, not loading. Demo song from the APK plays in sync (3.06 → 6.12 s
 over 3 s). Shot: `docs/screenshots/pico/probe-bundled-world.webp`. Left in 3.2: the emulator timing (target < 5 s) and
 O7 (textures under 256 MB), both on PICO OS.
+
+**CI (2026-12-09).** `.github/workflows/pico-bundle.yml` builds the bundled APK on every `v*` tag (the deploy's
+trigger), on demand, and on PRs that touch the bundle path. The web files come from the build stage of
+`infra/docker/web.Dockerfile` (`make pico-web-bundle-docker`, `apps/pico/scripts/web-bundle-from-docker.sh`): the deploy
+builds that same image on the server, so the APK and the site share their hashed files. The script checks the
+checkout's `public/` against the build's manifest, and the workflow checks the APK holds every manifest file.
+Reproducibility, measured locally: the Docker build (node 22, Alpine) and a host build (node 24, glibc) of one commit
+agree on every `public/` file and every chunk but one; the Next build ID folder (3 small manifests) and that chunk
+differ and load from the network. `LICENSE.md` files are not in the image (`.dockerignore`), so not in its manifest.
