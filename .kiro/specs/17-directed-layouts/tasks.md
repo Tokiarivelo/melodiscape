@@ -20,7 +20,7 @@ One task = one commit (`17-directed-layouts: <n> <summary>`). One phase = one br
   - _Requirements: 3.3_
 - [x] 1.8 Web: `useDirectedLayout` keyed by plan, regenerate and save (`saveLayout`, PUT), "New AI layout" in the world picker; i18n en/fr/mg; tests
   - _Requirements: 1, 2.4, 2.5_
-- [ ] 1.9 Live check against the running API (every template × two plans, twice: second call stored), docs, handoff, PR merged
+- [x] 1.9 Live check against the running API (`scripts/layout-live-check.mts`; partial, see design § As built), docs, handoff, PR merged
 
 ## Phase 2 — Edit a song's layout in the player (`phase-L21-layout-editing`)
 

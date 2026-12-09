@@ -79,6 +79,20 @@ used when the band is full.
 `regenerate()` and `save(layout)`, and keeps the derived layout while the request runs. The player's world menu gets
 "Regenerate layout". The map creator's save on a project writes the layout with `PUT`.
 
-## As built
+## As built (phase 1, 2026-12-09)
 
-To be filled at the end of the phase.
+- Steps without a district stand in every district (houses, gardens): a step naming `core` would otherwise make the
+  whole centre a chapel. The mock and `layout-v3` follow it; only landmarks get `core` / `edge`.
+- A spot's district is its rank in the class pool (first 26 % core, last 42 % edge), not the lot's own district: a
+  plan's built lots may have no edge band (its outskirts are farmland).
+- The engine keeps every spot (and the span a note owns) and swaps the object of the same class for the one of the
+  spot's district (`Placed.kind`), so lot counts, construction and walk-camera companions are unchanged.
+- A stored mock layout is offered to the models at the next request (written only if a model answers); the rate limit
+  runs only before a model call, and a limited request reads the stored layout back.
+- The web keys its cache by (song, template id, plan for a town or a city); the plan comes from
+  `template.generators.plan` (the picker's `withPlan`).
+- Live check (`apps/web/scripts/layout-live-check.mts`, song `01a22849…`): Muse wrote Kiroween Pumpkin Night for
+  `ring` and `citadel` (~20 s each, different seeds), and both read back stored (40–70 ms, same seed). The other
+  templates were refused by the dev API's director rate limit (`DIRECTOR_RATE_LIMIT_PER_HOUR`): rerun once the
+  window passes.
+- Editing a song's layout in the player is phase 2 (the map creator edits templates, not songs).

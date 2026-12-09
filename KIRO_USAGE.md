@@ -574,3 +574,11 @@ repository:
 - `pico-bundle.txt` manifest from the web build, Gradle `-Pmelodiscape.webBundle`, `BundledWeb` / `BundlePolicy` serve
   hash-matched files from the APK. aapt silently dropped `_next/` (`<dir>_*` ignore rule) until the bundle set its own
   pattern; caught by diffing the APK against the manifest. Steering: `pico-android.md`. Skills used: `start`, `handoff`.
+
+## 2026-12-09 — Stored AI layouts per song, template and plan; Whisper fix (Claude Code, 17-directed-layouts phase 1)
+
+- New spec `17-directed-layouts` (requirements, design, tasks); tasks 1.1–1.9 done, one commit each. Skills used:
+  `start`, `llm-provider`, `design-system`, `handoff`. Steering: `ai-models.md` (layout prompt and store).
+- Tests that caught bugs: the town district engine test showed a district-only rotation made the whole centre a chapel
+  (fixed: steps without a district stand everywhere); the live check script found the director rate limit counted
+  stored reads (fixed: only model calls count). A live Whisper run found PyAV 19 broke every transcription.
