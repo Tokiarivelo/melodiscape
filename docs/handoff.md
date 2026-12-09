@@ -106,7 +106,7 @@ Read docs/handoff.md and continue with the next actions.
 | 15-render-quality 4.2 | — | blocked | mid phone + Quest 3 (human) |
 | 16-pico-port 1.1–1.2 | Claude Code (world-builder) | done | branch `phase-P1-pico-shell` |
 | 16-pico-port 2.1–2.7 | Claude Code (world-builder) | done | branch `phase-P2-pico-linux`, merged |
-| 16-pico-port 3.x | — | todo | needs task 1.3's machine or a headset |
+| 16-pico-port 3.x | — | todo | needs task 1.3's machine or a headset; `pico-cli emulator doctor` on Linux: "Platform: unsupported" (2026-12-09) |
 | Editor workspace browser check (M02) | Claude Code | done | branch `phase-M02b-editor-check`; human touch/mouse check left |
 
 ## 5. Active pitfalls
@@ -143,7 +143,7 @@ The daily ones. The rest (API, web/XR, tooling): `docs/pitfalls.md`, read the gr
 | 10-template-moderation | 6/7 done | 7 (human: review a real hidden template) | design.md § As built |
 | 12-object-editor | all phases done (1.1–9.4) | — (optional: variants for scenery) | design.md § As built (phases 1–9) |
 | 13-authored-models | phases 1–8 done | 4.3 and 8.7 (Quest, human) | design.md § As built (phases 1–8) |
-| 14-base-plans | phases 1–7 done; phase 8: 8.1, 8.2, 8.5, 8.6, 8.8 done | 8.3, 8.4, 8.7 (open questions 18–20), 8.9 (Quest, human) | `docs/plans-next-steps.md` |
+| 14-base-plans | phases 1–7 done; phase 8: 8.1–8.8 done | 8.9 (Quest, human) | `docs/plans-next-steps.md` |
 | ui-redesign (`docs/ui-redesign.md`, no spec yet) | U0–U11 done | — (open questions 21, 23, 24) |  `docs/ui-redesign.md` § 5–6 |
 | 15-render-quality | phases 0–3 done; 4.1, 4.3, 4.4 done | 4.2 (human) | design.md § KTX2 surface textures |
 | 16-pico-port | P1 1.1, 1.2; P2 2.1–2.7 done | 1.3 (human machine), then P3 3.1 | tasks.md § Phase P3, design.md § Headset tier cuts, § Stock Android probe |
