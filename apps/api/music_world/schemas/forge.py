@@ -13,7 +13,7 @@ from music_world.schemas.base import ContractModel
 SCHEMA_ID = "music-world.forge-plan.v1"
 
 ForgeFamily = Literal["sculpt", "build", "assemble"]
-ForgeObjectId = Literal["iron-warden", "lion-study", "cottage", "music-box"]
+ForgeObjectId = Literal["iron-warden", "lyra-strand", "bassbreaker", "echo-fox", "lion-study", "cottage", "music-box"]
 BlockMaterial = Literal["stone", "clay", "wood", "ice"]
 Hex = Annotated[str, StringConstraints(pattern=r"^#[0-9a-fA-F]{6}$")]
 
@@ -40,4 +40,5 @@ class ForgePlan(ContractModel):
     block_material: BlockMaterial
     title: str = Field(min_length=1, max_length=40)
     seed: int = Field(ge=0, le=2**31 - 1)
-    provider: Literal["mock"] = "mock"
+    provider: Literal["mock", "muse"] = "mock"
+    model: str = Field(default="forge-mood-1", max_length=64, description="Model id, or the mock's version.")

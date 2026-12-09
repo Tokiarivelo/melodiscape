@@ -13,6 +13,9 @@
     "objectId": {
       "enum": [
         "iron-warden",
+        "lyra-strand",
+        "bassbreaker",
+        "echo-fox",
         "lion-study",
         "cottage",
         "music-box"
@@ -58,9 +61,19 @@
       "type": "integer"
     },
     "provider": {
-      "const": "mock",
       "default": "mock",
+      "enum": [
+        "mock",
+        "muse"
+      ],
       "title": "Provider",
+      "type": "string"
+    },
+    "model": {
+      "default": "forge-mood-1",
+      "description": "Model id, or the mock's version.",
+      "maxLength": 64,
+      "title": "Model",
       "type": "string"
     }
   },

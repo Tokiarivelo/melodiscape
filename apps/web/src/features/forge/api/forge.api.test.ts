@@ -45,6 +45,7 @@ describe('forge plan request (task 5.2)', () => {
       title: 'The Warden',
       seed: 3,
       provider: 'mock',
+      model: 'forge-mood-1',
     };
     const spy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify(plan)));
     await expect(requestForgePlan(analysis)).resolves.toMatchObject({ objectId: 'iron-warden' });

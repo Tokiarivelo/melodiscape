@@ -39,5 +39,10 @@
   "aiChoose": "Let the AI choose",
   "aiError": "The forge director could not answer; the current object stays.",
   "snapshot": "Snapshot (PNG)",
-  "exportGlb": "Export 3D (GLB)"
+  "exportGlb": "Export 3D (GLB)",
+  "object.lyra-strand": "Lyra Strand",
+  "object.bassbreaker": "Bassbreaker",
+  "object.echo-fox": "Echo the fox",
+  "chosenByMuse": "Chosen by Muse ({model})",
+  "chosenByMood": "Chosen by the mood director"
 }

@@ -1,6 +1,6 @@
 # Handoff
 
-> **Date:** 2026-12-09 · **Last updated by:** Claude Code (18-music-forge phases 0–6)
+> **Date:** 2026-12-09 · **Last updated by:** Claude Code (18-music-forge phases 0–7)
 > **Format:** 6 fixed sections, **150 lines max**, rewritten at each handoff (see `.kiro/steering/handoff.md`).
 > Previous sessions: `docs/handoff-archive/<YYYY-MM>.md` (not read by default).
 
@@ -11,8 +11,8 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 1. Repository state
 
-- `main` after PR #56 (18-music-forge phase 6). Dev DB at `0009_world_layouts` (the forge adds no table).
-- Tests (2026-12-09): API `uv run pytest -q tests/unit` 474 pass (forge 14); web `pnpm vitest run` 295 files / 1764
+- `main` after PR #57 (18-music-forge phase 7: original cast, Muse forge director). Dev DB at `0009_world_layouts` (the forge adds no table).
+- Tests (2026-12-09): API `uv run pytest -q tests/unit` 485 pass (forge 25); web `pnpm vitest run` 295 files / 1764
   pass; ruff/mypy/tsc clean, arch ✓.
 - Dev: web `next dev -p 3001`, API on 8000 (reload, `--env-file .env`: restart it after editing `.env`), worker
   `arq --watch`. Push: `git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin <branch>`.
@@ -35,7 +35,8 @@ Read docs/handoff.md and continue with the next actions.
 ## 3. Next actions
 
 0f. **Human** — restart `next dev -p 3001`, open `/forge` (Iron Warden), `/forge?quality=low`, `?object=cottage`,
-   `?object=music-box`; judge carving, paint, lights and the cutaway; answer open questions 30 and 31.
+   `?object=music-box`; also `lyra-strand`, `bassbreaker`, `echo-fox`; judge carving, paint, lights and the cutaway; with `META_API_KEY` set,
+   press *Let the AI choose* once (badge must say Muse).
 0g. **Agent** — 18-music-forge later items (design § As built, phases 3–5 "not done"): guide lines, cables, drum pins,
    more figurines, collection API, VR tabletop (`xr-verify`).
 0. **Human** — listen whether the LRCLIB lyrics of song `01a22849…` are ~15 s early; set `DIRECTOR_TIMEOUT_SEC=45` in
@@ -85,7 +86,7 @@ Read docs/handoff.md and continue with the next actions.
 | 10-template-moderation 7 | — | blocked | human: review a real hidden template on the public URL |
 | Roadmap 9.3–9.5 | — | blocked | human: video, Devpost, posts; drafts in `docs/submission.md` |
 | 15-render-quality 4.2 | — | blocked | mid phone + Quest 3 (human) |
-| 18-music-forge 0.1–6.2 | Claude Code | done | PRs #50–#56; GPU look and Quest not checked |
+| 18-music-forge 0.1–7.2 | Claude Code | done | PRs #50–#57; GPU look and Quest not checked |
 | 17-directed-layouts 1.1–1.9 | Claude Code | done | branch `phase-L20-directed-layouts`; live check partial (rate limit) |
 | 17-directed-layouts 2.1–2.2 | Claude Code | done | branch `phase-L21-layout-editing` |
 | 17-directed-layouts 2.3, 3.1 | Claude Code | done | branch `phase-L22-layout-quality` |
@@ -132,5 +133,5 @@ The daily ones; the rest by area in `docs/pitfalls.md`.
 | 15-render-quality | phases 0–3 done; 4.1, 4.3, 4.4 done | 4.2 (human) | design.md § KTX2 surface textures |
 | 16-pico-port | P1 1.1, 1.2; P2 2.1–2.7 done; 3.2 bundle part done | 1.3 (human machine), then P3 3.1 | tasks.md § Phase P3, design.md § Headset tier cuts, § Stock Android probe |
 | 17-directed-layouts | complete (1.x, 2.1–2.3, 3.1) | — | design § As built (phases 1–3) |
-| 18-music-forge | phases 0–6 done | look on a GPU (human); later items | design.md § As built (phases 1–5) |
+| 18-music-forge | phases 0–7 done | look on a GPU (human); later items | design.md § As built (phases 1–5) |
 | 11-editable-notes | 1–8, 10 done | 9 (Quest, human); VR panel line list | design.md § As built |

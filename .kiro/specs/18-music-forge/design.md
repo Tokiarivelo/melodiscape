@@ -116,3 +116,21 @@ Detail `D = d` (since `c ≤ d`). Regions are k-means clusters of surface sample
   the same contract is open question 31.
 - Web: "Let the AI choose" on `/forge` sets the object, the title and the rim colour; on failure the current object
   stays with an alert.
+
+### Phase 7 (`phase-F7-forge-cast`)
+
+- Open question 30 answered by the owner: original characters only. Three new figurines in
+  `scripts/blender/build_forge_figurines.py`: **Lyra Strand** (bard heroine, lyre shield with glowing strings, copper
+  bob and braid), **Bassbreaker** (guardian machine built from speaker cabinets, glowing woofer ring, headphones),
+  **Echo** (fox scout, scarf, satchel, whistle). 4.7k–6.2k triangles, fields baked (`make forge-figurines`).
+  Seen in Blender previews (two rounds: headphone band, tail, fringe fixed); not yet seen carved on a GPU.
+- Open question 31 answered: Muse. Docs checked 2026-12-09 (dev.meta.ai/docs models, pricing, chat completions): no
+  "amber" model exists; the owner's "amber" is read as **`muse-ember-1.1`** (cheapest Standard id, $0.07 / $0.35 per
+  1M tokens, Meta does not train on inputs), default of `META_FORGE_MODEL`; `muse-spark-1.3-contributor` ($0.10 /
+  $0.20) can be set instead.
+- `forge/application/use_cases/plan_forge.py`: cache (model + prompt version + family + summary) → Muse under a daily
+  spend cap → mood mock. The model picks from a closed `objectId` enum filtered by family; any invalid reply or error
+  falls back to the mock (Hypothesis test on arbitrary replies). Prompt `forge-v1` (`forge/application/prompt.py`)
+  sends numbers only. `POST /api/forge/plan` is rate limited per user or IP. Plan gains `provider: muse` and `model`.
+- Web: a badge under the title says who chose ("Chosen by Muse (muse-ember-1.1)" or the mood director).
+- Not done: a live call with the real key (the API needs `META_API_KEY`; run `/forge` → "Let the AI choose" once).

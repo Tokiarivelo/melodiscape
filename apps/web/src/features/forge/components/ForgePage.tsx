@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { compileBuildTimeline } from '@/engine/forge/build';
 import { compileForgeTimeline } from '@/engine/forge/timeline';
+import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 import { IconButton } from '@/components/ui/IconButton';
@@ -63,14 +64,18 @@ export function ForgePage({
       .catch((error: unknown) => console.error('[forge] export failed', error))
       .finally(() => setExporting(false));
   }, [stageApi, objectId]);
-  const [plan, setPlan] = useState<{ title: string; rim: string } | null>(null);
+  const [plan, setPlan] = useState<{ title: string; rim: string; by: string } | null>(null);
   const [planState, setPlanState] = useState<'idle' | 'busy' | 'error'>('idle');
   const choose = useCallback(() => {
     setPlanState('busy');
     requestForgePlan(DEMO_SONG.analysis)
       .then((p) => {
         setObjectId(p.objectId);
-        setPlan({ title: p.title, rim: p.rim });
+        setPlan({
+          title: p.title,
+          rim: p.rim,
+          by: p.provider === 'muse' ? t('chosenByMuse', { model: p.model }) : t('chosenByMood'),
+        });
         setPlanState('idle');
       })
       // The demo never breaks: the current object stays and a short message says why.
@@ -144,7 +149,10 @@ export function ForgePage({
           <h1 className="truncate text-lg font-semibold" title={t('title')}>
             {t('title')}
           </h1>
-          <p className="truncate text-xs text-[var(--mw-text-muted)]">{plan?.title ?? t('subtitle', { song: DEMO_SONG.title })}</p>
+          <p className="flex min-w-0 items-center gap-2 text-xs text-[var(--mw-text-muted)]">
+            <span className="truncate">{plan?.title ?? t('subtitle', { song: DEMO_SONG.title })}</span>
+            {plan && <Badge tone="secondary">{plan.by}</Badge>}
+          </p>
         </div>
         <div className="ml-auto flex max-w-[60%] items-center gap-2 overflow-x-auto">
           <Button size="sm" busy={planState === 'busy'} disabled={planState === 'busy'} onClick={choose}>

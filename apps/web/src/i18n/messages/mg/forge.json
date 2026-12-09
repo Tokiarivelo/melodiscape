@@ -39,5 +39,10 @@
   "aiChoose": "Avelao ny IA hisafidy",
   "aiError": "Tsy namaly ny mpitarika ny fanaovana; mijanona ilay zavatra ankehitriny.",
   "snapshot": "Sary (PNG)",
-  "exportGlb": "Avoaka 3D (GLB)"
+  "exportGlb": "Avoaka 3D (GLB)",
+  "object.lyra-strand": "Lyra Strand",
+  "object.bassbreaker": "Mpamaky Basy",
+  "object.echo-fox": "Echo ilay amboahaolo",
+  "chosenByMuse": "Nofidin’i Muse ({model})",
+  "chosenByMood": "Nofidin’ny mpitarika toe-po"
 }

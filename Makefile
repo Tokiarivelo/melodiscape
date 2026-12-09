@@ -282,4 +282,4 @@ clean-deps: ## Remove node_modules and the API virtualenv (make install restores
 
 forge-figurines: ## Build the forge figurines (spec 18) and bake their carved fields (PYTHON=<bpy venv python>)
 	$(or $(PYTHON),python3) -I scripts/blender/build_forge_figurines.py --out apps/web/public/forge
-	cd apps/api && for f in ../web/public/forge/iron-warden; do uv run python scripts/bake_forge_field.py $$f/model.glb $$f; done
+	cd apps/api && for f in ../web/public/forge/iron-warden ../web/public/forge/lyra-strand ../web/public/forge/bassbreaker ../web/public/forge/echo-fox; do uv run python scripts/bake_forge_field.py $$f/model.glb $$f; done
