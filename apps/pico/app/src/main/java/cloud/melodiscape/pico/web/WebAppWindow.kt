@@ -20,7 +20,7 @@ fun WebAppWindow(url: String, modifier: Modifier = Modifier) {
     AndroidView(
         factory = { context ->
             WebView(context).apply {
-                configureWebView(this, policy, BuildConfig.DEBUG) {
+                configureWebView(this, policy, BuildConfig.DEBUG, BundledWeb.load(context.assets, url)) {
                     Toast.makeText(context, R.string.web_failed, Toast.LENGTH_LONG).show()
                 }
                 loadUrl(url)

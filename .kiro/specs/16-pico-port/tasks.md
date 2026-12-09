@@ -67,6 +67,8 @@ Order = priority. Each task: one commit, tests of the touched area, docs in the 
   headset; fix what misses the budget
   - _Requirements: 4, 5_
 - [ ] 3.2 Bundle the web build in the APK (O6: no network on the first frame) and memory under 256 MB of textures (O7)
+  - Bundle part done on Linux (2026-12-09, design.md § Web build in the APK): first world 7.7 → 6.4 s on a phone at
+    20 Mbps, page transfer 5.7 → 0.1 MB. Left: emulator timing and O7 on PICO OS
   - _Requirements: 5_
 
 Not to start before the spike: the native renderer (option 2) and the spatial design (passthrough diorama, windows,

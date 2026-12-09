@@ -33,3 +33,24 @@ android {
     }
     sourceSets["main"].java.srcDir("../web-shared/src/main/java")
 }
+
+// The web build carried in the APK (16-pico-port 3.2, O6), `-Pmelodiscape.webBundle=true` after `next build` and
+// `pnpm -C apps/web pico-manifest` (`make pico-apk WEB_BUNDLE=1`). Off by default: everything comes from the network.
+val webBundle = providers.gradleProperty("melodiscape.webBundle").map { it.toBoolean() }.getOrElse(false)
+val webDir = rootProject.layout.projectDirectory.dir("../web")
+val webBundleDir = layout.buildDirectory.dir("generated/webBundle")
+val bundleWeb by tasks.registering(Sync::class) {
+    val manifest = webDir.file("public/pico-bundle.txt").asFile
+    doFirst { check(manifest.isFile) { "No $manifest: run `pnpm -C apps/web build && pnpm -C apps/web pico-manifest`" } }
+    into(webBundleDir.map { it.dir("web") })
+    from(webDir.dir("public")) { exclude("**/.*") }
+    from(webDir.dir(".next/static")) { into("_next/static") }
+}
+if (webBundle) {
+    android.sourceSets["main"].assets.srcDir(webBundleDir)
+    // aapt's default pattern drops `<dir>_*` folders, which would lose `_next/static`: keep only the dotfile rules.
+    android.androidResources.ignoreAssetsPattern = "!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~"
+    // Already compressed formats stay stored (read without inflating); GLB deflates well, so it stays compressed.
+    android.androidResources.noCompress += listOf("ktx2", "mp3", "wasm", "hdr", "jpg", "png", "webp", "gif")
+    tasks.named("preBuild") { dependsOn(bundleWeb) }
+}

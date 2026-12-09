@@ -205,3 +205,34 @@ multiview rewrite (`xr-check.mjs` now puts it after the shader's own `#extension
 multi-draw is unchecked on a headset. **Left (≈ 10 calls per eye over):** fixed scenery and VR chrome, about one call
 each: staff notes and glows (7), ring staff (5), environment (4), weather (3), the IWSDK panel (3) and controllers (2),
 city, lamps, territory, horizon, fx, realm glow (2 each). Open question 29.
+
+## Web build in the APK (task 3.2, bundle part, 2026-12-09)
+
+O6 without the emulator: the APK can carry the web build and answer the heavy requests itself, on the app's own origin,
+so nothing in the page changes (same URLs, same storage, same cookies).
+
+- `apps/web/scripts/pico-bundle-manifest.mjs` (`pnpm -C apps/web pico-manifest`, run by `web.Dockerfile` after the
+  build) writes `public/pico-bundle.txt`: `<sha256> <path>` for every `public/` file and every `.next/static/` file
+  (`/_next/static/…`). Git-ignored; the server serves its own copy at `/pico-bundle.txt`.
+- Gradle `-Pmelodiscape.webBundle=true` (`make pico-web-bundle`, then `make pico-apk WEB_BUNDLE=1`) syncs `public/` and
+  `.next/static/` into `assets/web/`. aapt's default ignore pattern drops `_*` folders (all of `_next/`), so the bundle
+  sets its own pattern; already compressed formats are stored, GLB stays deflated (23 → 36 MB if stored).
+- `BundledWeb` (web-shared, used by the app and the probe) answers `shouldInterceptRequest` on a WebView worker thread;
+  `BundlePolicy` (pure, `BundlePolicyTest`) decides: same origin, GET, no query, a file the APK carries. Content-hashed
+  `/_next/static/` files are served at once; any other file waits (≤ 4.5 s) for the server's manifest, fetched once in
+  the background, and is served only when both hashes agree. A redeployed server therefore never gets an old model or
+  song from an old APK, and a server built from another commit simply loads everything from the network.
+- HTML and `/api` always come from the server: the first frame still needs the HTML (≈ 0.1 MB). A fully offline first
+  frame would need a static shell, not planned.
+
+Evidence (TCL T702W, Android 14, probe APK with the bundle vs without, `next start` of the same build over
+`adb reverse`, CDP throttling 20 Mbps / 60 ms, cache off, 3 runs each):
+
+| | First world (median) | Page network transfer |
+|---|---|---|
+| Without bundle | 7.7 s | 5.7 MB |
+| With bundle (25.7 MB APK, 311 files) | 6.4 s | 0.1 MB |
+
+The rest of the 6.4 s is the phone building the world, not loading. Demo song from the APK plays in sync (3.06 → 6.12 s
+over 3 s). Shot: `docs/screenshots/pico/probe-bundled-world.webp`. Left in 3.2: the emulator timing (target < 5 s) and
+O7 (textures under 256 MB), both on PICO OS.

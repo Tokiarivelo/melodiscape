@@ -54,3 +54,6 @@ docs/reference/
 infra/backups/
 .deploy-previous
 /video/
+
+# PICO bundle manifest, written after `next build` (apps/web/scripts/pico-bundle-manifest.mjs)
+apps/web/public/pico-bundle.txt
