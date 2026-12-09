@@ -383,6 +383,12 @@ désigne les modérateurs ; `GET /api/auth/session` ajoute `moderator: true` pou
 `POST /api/moderation/templates/{id}/restore` (republie et oublie les signalements) et `…/remove` (supprime) répondent
 `204`, `409 TEMPLATE_NOT_HIDDEN` si le template n'est plus masqué ; `404` pour tout autre utilisateur, et pour tous quand la
 liste est vide. Chaque décision écrit une ligne `moderation_actions`.
+Forge (`18-music-forge`) : `POST /api/forge/plan` renvoie `ForgePlan` (`music-world.forge-plan.v1` : objet, famille,
+couleur, matière, titre, graine). Collection (tâche 9.2, connecté) : `GET /api/forge/collection` renvoie
+`ForgedObjectList` (`music-world.forge-collection.v1`, du plus récent au plus ancien, 100 objets au plus par personne),
+`POST /api/forge/collection` (`objectId`, `family`, `title`, `rim`, `blockMaterial`, `seed`, `songId`, `songTitle`)
+répond `201` ou `409 FORGE_COLLECTION_FULL`, `DELETE /api/forge/collection/{id}` répond `204`, `404` si l'objet n'est
+pas à l'appelant (table `forged_objects`, migration `0010`).
 
 ### NoteEvent
 

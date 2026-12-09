@@ -1,7 +1,13 @@
 import type { ForgeField, ForgeFieldMeta } from '@/engine/forge/field';
-import { apiJson } from '@/lib/api-client';
-import { ForgePlanSchema, type Analysis, type ForgePlan } from '@/templates/generated';
-import { FORGE_FIELD_SCHEMA, type ForgeObjectId } from '../consts/forge.consts';
+import { apiFetch, apiJson } from '@/lib/api-client';
+import {
+  ForgeCollectionSchema,
+  ForgePlanSchema,
+  type Analysis,
+  type ForgeCollection,
+  type ForgePlan,
+} from '@/templates/generated';
+import { COLLECTION_URL, FORGE_FIELD_SCHEMA, type ForgeObjectId } from '../consts/forge.consts';
 
 function isTriple(v: unknown): v is [number, number, number] {
   return Array.isArray(v) && v.length === 3 && v.every((x) => typeof x === 'number' && Number.isFinite(x));
@@ -61,4 +67,26 @@ export async function requestForgePlan(
     body: JSON.stringify({ song: songSummary(analysis), family }),
   });
   return ForgePlanSchema.parse(body);
+}
+
+export type ForgedObject = ForgeCollection['items'][number];
+export type ForgedObjectInput = Omit<ForgedObject, 'id' | 'createdAt'>;
+
+/** The signed-in user's kept objects (`GET /api/forge/collection`, spec 18 task 9.3). */
+export async function listCollection(): Promise<ForgeCollection> {
+  return ForgeCollectionSchema.parse(await apiJson(COLLECTION_URL));
+}
+
+/** Keeps a finished object (`POST /api/forge/collection`); 401 when signed out, 409 when the collection is full. */
+export async function saveToCollection(input: ForgedObjectInput): Promise<ForgedObject> {
+  const body = await apiJson(COLLECTION_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input),
+  });
+  return ForgeCollectionSchema.shape.items.element.parse(body);
+}
+
+export async function deleteFromCollection(id: string): Promise<void> {
+  await apiFetch(`${COLLECTION_URL}/${encodeURIComponent(id)}`, { method: 'DELETE' });
 }

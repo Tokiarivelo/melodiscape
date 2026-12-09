@@ -11,9 +11,12 @@ from pydantic import Field, StringConstraints
 from music_world.schemas.base import ContractModel
 
 SCHEMA_ID = "music-world.forge-plan.v1"
+COLLECTION_SCHEMA_ID = "music-world.forge-collection.v1"
 
 ForgeFamily = Literal["sculpt", "build", "assemble"]
-ForgeObjectId = Literal["iron-warden", "lyra-strand", "bassbreaker", "echo-fox", "lion-study", "cottage", "music-box"]
+ForgeObjectId = Literal[
+    "iron-warden", "lyra-strand", "bassbreaker", "echo-fox", "lion-study", "cottage", "lighthouse", "music-box"
+]
 BlockMaterial = Literal["stone", "clay", "wood", "ice"]
 Hex = Annotated[str, StringConstraints(pattern=r"^#[0-9a-fA-F]{6}$")]
 
@@ -42,3 +45,29 @@ class ForgePlan(ContractModel):
     seed: int = Field(ge=0, le=2**31 - 1)
     provider: Literal["mock", "muse"] = "mock"
     model: str = Field(default="forge-mood-1", max_length=64, description="Model id, or the mock's version.")
+
+
+class ForgedObjectCreate(ContractModel):
+    """A finished object to keep in the signed-in user's collection (spec 18 task 9.2): enough to replay the making."""
+
+    object_id: ForgeObjectId
+    family: ForgeFamily
+    title: str = Field(min_length=1, max_length=40)
+    rim: Hex = "#58f0a0"
+    block_material: BlockMaterial = "stone"
+    seed: int = Field(default=0, ge=0, le=2**31 - 1)
+    song_id: str | None = Field(default=None, max_length=64, description="Project id of the song; none for the demo.")
+    song_title: str = Field(min_length=1, max_length=120)
+
+
+class ForgedObject(ForgedObjectCreate):
+    id: str = Field(max_length=64)
+    created_at: str = Field(description="ISO 8601 UTC.")
+
+
+class ForgedObjectList(ContractModel):
+    schema_: Literal["music-world.forge-collection.v1"] = Field(
+        default="music-world.forge-collection.v1", alias="schema"
+    )
+    items: list[ForgedObject] = Field(max_length=200)
+    limit: int = Field(ge=1, le=200)

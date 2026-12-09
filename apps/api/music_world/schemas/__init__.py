@@ -26,7 +26,7 @@ from music_world.schemas.analysis import AnalysisResult
 from music_world.schemas.build import BuildObject
 from music_world.schemas.director import DirectorProviders, DirectorResult, LayoutResult
 from music_world.schemas.edits import LayoutEdits
-from music_world.schemas.forge import ForgePlan
+from music_world.schemas.forge import ForgedObjectList, ForgePlan
 from music_world.schemas.health import DependencyChecks, Health
 from music_world.schemas.job import Job, JobAccepted
 from music_world.schemas.project import Project, ProjectCreated
@@ -42,6 +42,7 @@ EXPORTED: dict[str, type[BaseModel]] = {
     director.LAYOUT_SCHEMA_ID: LayoutResult,
     edits.SCHEMA_ID: LayoutEdits,
     forge.SCHEMA_ID: ForgePlan,
+    forge.COLLECTION_SCHEMA_ID: ForgedObjectList,
     health.SCHEMA_ID: Health,
     job.SCHEMA_ID: Job,
     job.ACCEPTED_SCHEMA_ID: JobAccepted,
@@ -64,6 +65,7 @@ __all__ = [
     "DirectorProviders",
     "DirectorResult",
     "ForgePlan",
+    "ForgedObjectList",
     "Health",
     "LayoutEdits",
     "ModerationQueue",

@@ -1,6 +1,6 @@
 # Handoff
 
-> **Date:** 2026-12-09 · **Last updated by:** Claude Code (18-music-forge phase 8)
+> **Date:** 2026-12-09 · **Last updated by:** Claude Code (18-music-forge phase 9)
 > **Format:** 6 fixed sections, **150 lines max**, rewritten at each handoff (see `.kiro/steering/handoff.md`).
 > Previous sessions: `docs/handoff-archive/<YYYY-MM>.md` (not read by default).
 
@@ -11,29 +11,38 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 1. Repository state
 
-- `main` after the PR of `phase-F8-forge-mechanics` (18-music-forge phase 8: drum pins, guide lines, cable). Dev DB at `0009_world_layouts` (the forge adds no table).
-- Tests (2026-12-09): API `uv run pytest -q tests/unit` 485 pass (forge 25); web `pnpm vitest run` 297 files / 1774
-  pass; ruff/mypy/tsc clean, arch ✓.
-- Dev: web `next dev -p 3001`, API on 8000 (reload, `--env-file .env`: restart it after editing `.env`), worker
-  `arq --watch`. Push: `git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin <branch>`.
+- `main` after the PR of `phase-F9-forge-collection` (18-music-forge phase 9: lighthouse, collection, VR tabletop).
+  Dev DB migrated to `0010_forged_objects` (new table `forged_objects`).
+- Tests (2026-12-09): API `uv run pytest -q tests` 590 pass; web `pnpm vitest run` 300 files / 1786 pass;
+  ruff/mypy/tsc clean, arch ✓.
+- Dev: web `next dev -p 3001` (**stale since phase 9: `/forge` answers 500 until restarted**), API on 8000 (reload,
+  `--env-file .env`), worker `arq --watch`. Push: `git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin <branch>`.
 
-## 2. Last session (2026-12-09, Claude Code, spec 18 music forge, phase 8)
+## 2. Last session (2026-12-09, Claude Code, spec 18 music forge, phase 9)
 
-- Phase 8 *Machine mechanics* added to `18-music-forge/tasks.md` (plan i47 § Assemble items left after phase 4), branch
-  `phase-F8-forge-mechanics`: 8.1 and 8.2 done; design § As built (phase 8).
-- Drum pins (`engine/forge/drum-pins.ts`, property tests): melody notes of the Run stage pluck the comb teeth by
-  pitch; pins sit where the beat-driven drum brings them to the comb on each note; teeth no longer pump on every beat.
-- `engine/forge/mechanics.ts`: machine extras beside the build object (no contract change), dashed guide lines of the
-  exploded view, a cable (tube) growing on held notes in the Wiring stage. `setBuild` now takes the analysis and the
-  mechanics (`mechanicsOf(id)` in `features/forge/lib/build-objects.ts`).
-- Not seen on a GPU: `/forge?object=music-box` (Parts stage lines, Wiring band, Run stage pins and teeth).
+- Phase 9 added to `18-music-forge/tasks.md` (plan i47 § 3.3, 3.4, 6.2) and done, design § As built (phase 9).
+- 9.1 `engine/forge/lighthouse.ts`: striped octagonal tower (10 courses × 8 staves, front staves cut away), spiral
+  stair, three floors, gallery, lamp room, keeper's hut; mood director and Muse prompt list it (`forge-v2`).
+- 9.2 API `GET/POST /api/forge/collection`, `DELETE …/{id}` (signed in, CSRF, owner-only 404, 100 per user → 409),
+  contract `music-world.forge-collection.v1`, migration `0010_forged_objects`; PROJECT.md § 9 updated.
+- 9.3 `/forge` *Save to my collection* + `/forge/collection` page (grid, replay, remove, empty / signed-out / error).
+- 9.4 VR tabletop: `xr/forge/tabletop.ts`, `enterXr` on the forge stage (passthrough AR first), draw loop moved to
+  `renderer.setAnimationLoop` so XR frames run; *View in VR* / *on my table* button (key V) only when WebXR offers it.
+  Also fixed a pre-existing lint error (ref written during render in `ForgeCanvas`).
+- Artifact for the owner: a 3D viewer of the seven forge objects (figurines + build objects with a making slider),
+  https://claude.ai/artifact/NJZkzEUWymDcu2r6mPHvo2 (private). It showed the **cottage has open gable ends** (no
+  gable wall under the roof) — a content gap to fix.
+- Not checked: the pages in a browser (dev server stale), IWER / Quest for the tabletop.
+
 ## 3. Next actions
 
-0f. **Human** — restart `next dev -p 3001`, open `/forge` (Iron Warden), `/forge?quality=low`, `?object=cottage`,
+0e. **Human** — restart `next dev -p 3001`; sign in, open `/forge?object=lighthouse`, *Save to my collection*, then
+   `/forge/collection` (replay, remove). In a Quest browser: *View on my table* (skill `xr-verify`).
+0f. **Human** — open `/forge` (Iron Warden), `/forge?quality=low`, `?object=cottage`,
    `?object=music-box` (guide lines, brass band, drum pins plucking the comb); also `lyra-strand`, `bassbreaker`, `echo-fox`; judge carving, paint, lights and the cutaway; with `META_API_KEY` set,
    press *Let the AI choose* once (badge must say Muse).
-0g. **Agent** — 18-music-forge later items (plan `docs/improvements/i47-music-forge.md` § 2.6–2.7, 6.2): collection
-   API (`forged_objects`), more figurines, VR tabletop (`xr-verify`); add them as phase 9 tasks first.
+0g. **Agent** — 18-music-forge phase 10 (add tasks first): cottage gable walls (`engine/forge/cottage.ts`), townhouse
+   (plan i47 § 6.2), grab / turn / pinch-to-scale on the VR table (§ 3.4), "Place in a world" (§ 3.3).
 0. **Human** — listen whether the LRCLIB lyrics of song `01a22849…` are ~15 s early; set `DIRECTOR_TIMEOUT_SEC=45` in
    `apps/api/.env` if it still says 30, then restart the API.
 00000000. **Agent** — PICO VR budget at `low`: models batched (PR `phase-P3-pico-batch`), Living City in VR while playing 120 calls (was 170); next step waits for task 3.1's emulator or headset (multiview?); owner decided no scenery cut before (open question 29).
@@ -81,7 +90,7 @@ Read docs/handoff.md and continue with the next actions.
 | 10-template-moderation 7 | — | blocked | human: review a real hidden template on the public URL |
 | Roadmap 9.3–9.5 | — | blocked | human: video, Devpost, posts; drafts in `docs/submission.md` |
 | 15-render-quality 4.2 | — | blocked | mid phone + Quest 3 (human) |
-| 18-music-forge 0.1–8.2 | Claude Code | done | PRs #50–#57, phase 8 PR; GPU look and Quest not checked |
+| 18-music-forge 0.1–9.4 | Claude Code | done | PRs #50–#58, phase 9 PR; GPU look, browser and Quest not checked |
 | 17-directed-layouts 1.1–1.9 | Claude Code | done | branch `phase-L20-directed-layouts`; live check partial (rate limit) |
 | 17-directed-layouts 2.1–2.2 | Claude Code | done | branch `phase-L21-layout-editing` |
 | 17-directed-layouts 2.3, 3.1 | Claude Code | done | branch `phase-L22-layout-quality` |
@@ -128,5 +137,5 @@ The daily ones; the rest by area in `docs/pitfalls.md`.
 | 15-render-quality | phases 0–3 done; 4.1, 4.3, 4.4 done | 4.2 (human) | design.md § KTX2 surface textures |
 | 16-pico-port | P1 1.1, 1.2; P2 2.1–2.7 done; 3.2 bundle part done | 1.3 (human machine), then P3 3.1 | tasks.md § Phase P3, design.md § Headset tier cuts, § Stock Android probe |
 | 17-directed-layouts | complete (1.x, 2.1–2.3, 3.1) | — | design § As built (phases 1–3) |
-| 18-music-forge | phases 0–8 done | look on a GPU (human); later items | design.md § As built (phases 1–5) |
+| 18-music-forge | phases 0–9 done | browser + Quest check (human); phase 10 items | design.md § As built (phases 1–9) |
 | 11-editable-notes | 1–8, 10 done | 9 (Quest, human); VR panel line list | design.md § As built |

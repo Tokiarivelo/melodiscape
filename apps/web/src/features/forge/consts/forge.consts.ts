@@ -6,6 +6,7 @@ export const FORGE_OBJECTS = [
   'echo-fox',
   'lion-study',
   'cottage',
+  'lighthouse',
   'music-box',
 ] as const;
 export type ForgeObjectId = (typeof FORGE_OBJECTS)[number];
@@ -29,6 +30,7 @@ export const FORGE_CATALOG: readonly ForgeCatalogEntry[] = [
   { id: 'echo-fox', family: 'sculpt', name: 'object.echo-fox', model: true },
   { id: 'lion-study', family: 'sculpt', name: 'object.lion-study', model: false },
   { id: 'cottage', family: 'build', name: 'object.cottage', model: false },
+  { id: 'lighthouse', family: 'build', name: 'object.lighthouse', model: false },
   { id: 'music-box', family: 'assemble', name: 'object.music-box', model: false },
 ];
 
@@ -37,6 +39,15 @@ export function isForgeObject(value: string | null | undefined): value is ForgeO
 }
 export const FORGE_FIELD_SCHEMA = 'music-world.forge-field.v1';
 export const LIBRARY_ROUTE = '/';
+export const FORGE_ROUTE = '/forge';
+export const COLLECTION_ROUTE = '/forge/collection';
+export const COLLECTION_URL = '/api/forge/collection';
+export const SIGN_IN_ROUTE = '/sign-in';
+
+/** Link that replays a kept object on the forge page. */
+export function replayHref(objectId: ForgeObjectId): string {
+  return `${FORGE_ROUTE}?object=${encodeURIComponent(objectId)}`;
+}
 /** Keyboard seek step, seconds (design system keyboard map). */
 export const SEEK_STEP_SEC = 5;
 

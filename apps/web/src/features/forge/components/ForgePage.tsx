@@ -15,22 +15,28 @@ import { DEMO_SONG } from '@/features/player';
 import { useT } from '@/i18n';
 import { parseQuality } from '@/xr/quality-tier';
 import {
+  COLLECTION_ROUTE,
   DEFAULT_FORGE_OBJECT,
   FORGE_CATALOG,
   LIBRARY_ROUTE,
+  SIGN_IN_ROUTE,
   SEEK_STEP_SEC,
   isForgeObject,
   stageKey,
   type ForgeObjectId,
 } from '../consts/forge.consts';
-import { requestForgePlan } from '../api/forge.api';
+import { requestForgePlan, saveToCollection } from '../api/forge.api';
+import { ApiError } from '@/lib/api-error';
 import { useForgeAudio } from '../hooks/use-forge-audio';
 import { useForgeField } from '../hooks/use-forge-field';
 import { buildObjectOf, mechanicsOf } from '../lib/build-objects';
 import { downloadUrl } from '../lib/download';
-import type { ForgeStage } from '@/xr/forge/forge-stage';
+import type { ForgeStage, XrMode } from '@/xr/forge/forge-stage';
 import { ForgeCanvas, type ForgeMaking } from './ForgeCanvas';
 import { StageBar } from './StageBar';
+
+/** Rim light colour when no plan chose one (the forge stage default). */
+const DEFAULT_RIM = '#58f0a0';
 
 const FOCUS =
   'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--mw-focus)]';
@@ -81,6 +87,50 @@ export function ForgePage({
       // The demo never breaks: the current object stays and a short message says why.
       .catch(() => setPlanState('error'));
   }, []);
+  const [saved, setSaved] = useState<{
+    objectId: ForgeObjectId;
+    status: 'idle' | 'busy' | 'saved' | 'signedOut' | 'error';
+    code?: string;
+  }>({ objectId, status: 'idle' });
+  // A save belongs to the object it kept: picking another object shows the button again.
+  const saveState = saved.objectId === objectId ? saved : { objectId, status: 'idle' as const, code: undefined };
+  const keep = useCallback(() => {
+    const setSaveState = (state: Omit<typeof saved, 'objectId'>) => setSaved({ objectId, ...state });
+    setSaveState({ status: 'busy' });
+    saveToCollection({
+      objectId,
+      family: entry.family,
+      title: (plan?.title ?? t(entry.name)).slice(0, 40),
+      rim: plan?.rim ?? DEFAULT_RIM,
+      blockMaterial: 'stone',
+      seed: 0,
+      songId: null,
+      songTitle: DEMO_SONG.title.slice(0, 120),
+    })
+      .then(() => setSaveState({ status: 'saved' }))
+      .catch((e: unknown) => {
+        if (e instanceof ApiError && e.status === 401) setSaveState({ status: 'signedOut' });
+        else setSaveState({ status: 'error', code: e instanceof ApiError ? e.code : 'UNKNOWN' });
+      });
+  }, [objectId, entry, plan, t]);
+  // VR tabletop (task 9.4): offered only when the browser has a WebXR session to give.
+  const [xrMode, setXrMode] = useState<XrMode | null>(null);
+  const [xrError, setXrError] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    void import('@/xr/forge/forge-stage')
+      .then(({ bestXrMode }) => bestXrMode())
+      .then((mode) => alive && setXrMode(mode))
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, []);
+  const enterXr = useCallback(() => {
+    if (!stageApi || !xrMode) return;
+    setXrError(false);
+    stageApi.enterXr(xrMode, entry.family).catch(() => setXrError(true));
+  }, [stageApi, xrMode, entry]);
   const load = useForgeField(entry.family === 'sculpt' ? objectId : null);
   const audio = useForgeAudio();
   const [stageIndex, setStageIndex] = useState(0);
@@ -115,12 +165,14 @@ export function ForgePage({
       if (e.code === 'Space') {
         e.preventDefault();
         toggle();
+      } else if (e.key === 'v' || e.key === 'V') {
+        enterXr();
       } else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
         const step = (e.shiftKey ? 3 : 1) * SEEK_STEP_SEC * (e.key === 'ArrowRight' ? 1 : -1);
         seek((clock?.now() ?? 0) + step);
       }
     },
-    [toggle, seek, clock],
+    [toggle, seek, clock, enterXr],
   );
   useEffect(() => {
     window.addEventListener('keydown', onKey);
@@ -195,7 +247,40 @@ export function ForgePage({
           </span>
         </div>
         <StageBar timeline={timeline} current={stageIndex} onSeek={seek} />
-        <div className="flex flex-wrap justify-end gap-2">
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <p aria-live="polite" className="mr-auto min-w-0 truncate text-xs text-[var(--mw-text-muted)]">
+            {saveState.status === 'saved' && (
+              <Link href={COLLECTION_ROUTE} className={`underline ${FOCUS}`}>
+                {t('saved')}
+              </Link>
+            )}
+            {saveState.status === 'signedOut' && (
+              <Link href={SIGN_IN_ROUTE} className={`underline ${FOCUS}`}>
+                {t('saveSignIn')}
+              </Link>
+            )}
+          </p>
+          {saveState.status === 'error' && (
+            <p role="alert" className="text-xs text-[var(--mw-danger)]">
+              {t.error(saveState.code)}
+            </p>
+          )}
+          <Button size="sm" variant="primary" busy={saveState.status === 'busy'} disabled={saveState.status === 'saved'} onClick={keep}>
+            {t('save')}
+          </Button>
+          <Link href={COLLECTION_ROUTE} className={`rounded-full px-3 py-1.5 text-sm hover:bg-[var(--mw-surface-2)] ${FOCUS}`}>
+            {t('collection.link')}
+          </Link>
+          {xrMode && (
+            <Button size="sm" disabled={!stageApi} onClick={enterXr} aria-keyshortcuts="V">
+              {t(xrMode === 'immersive-ar' ? 'enterMr' : 'enterVr')}
+            </Button>
+          )}
+          {xrError && (
+            <p role="alert" className="text-xs text-[var(--mw-danger)]">
+              {t('xrError')}
+            </p>
+          )}
           <Button size="sm" disabled={!stageApi} onClick={snapshot}>
             {t('snapshot')}
           </Button>

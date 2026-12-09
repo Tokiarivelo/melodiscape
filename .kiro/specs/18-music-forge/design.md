@@ -150,3 +150,35 @@ Detail `D = d` (since `c ≤ d`). Regions are k-means clusters of surface sample
   held notes (≥ 0.6 s) four times the rest, monotone, 0 at the stage start, 1 at its end (property test). The music
   box has a brass band from the spring to the gear train in the Wiring stage.
 - Not seen on a GPU yet (human: `/forge?object=music-box`, watch the Parts stage and the Run stage).
+
+### Phase 9 (`phase-F9-forge-collection`)
+
+- `engine/forge/lighthouse.ts`: original lighthouse (build family, ~190 parts): rocks and a round platform, a tapered
+  octagonal tower of 10 courses × 8 staves in red and white bands (the three front staves of each course are the
+  cutaway), three floors (store room, keeper's quarters, watch room) round a newel with a 24-step spiral stair, nine
+  pieces of furniture, gallery with railing, lamp room glazing and mullions, dome and vane, the keeper's hut, a path, a
+  bench, room lamps and the great lamp. Rotations stay in the contract's ±7 rad bound (stair angles wrap).
+- The mood director's build family picks the cottage or the lighthouse by seed; the Muse prompt lists it
+  (`forge-v2`).
+- Collection (task 9.2): contract `music-world.forge-collection.v1` (`ForgedObjectCreate`, `ForgedObject`,
+  `ForgedObjectList` in `schemas/forge.py`); `forge/domain/collection.py` (record, `MAX_PER_USER = 100`), port
+  `ForgedObjectRepository`, use cases `SaveForgedObject` / `ListForgedObjects` / `DeleteForgedObject`
+  (`application/use_cases/collection.py`), SQLAlchemy and in-memory stores (`infrastructure/collection_store.py`),
+  table `forged_objects` (migration `0010_forged_objects`). Routes: `GET`, `POST /api/forge/collection`,
+  `DELETE /api/forge/collection/{id}`, signed in (401), CSRF on writes, another user's id is 404, full is 409
+  `FORGE_COLLECTION_FULL`.
+- Web collection (task 9.3): `listCollection` / `saveToCollection` / `deleteFromCollection` (`features/forge/api`,
+  parsed with the generated `ForgeCollectionSchema`), hook `use-collection.ts` (loading, ready, signed out on 401,
+  error with retry, delete with a busy button), page `/forge/collection` (`app/(shell)/forge/collection`,
+  `CollectionPage`: grid 1/2/3 columns, rim swatch, object and family badges, song, date, Replay → `/forge?object=`,
+  Remove; Ghost empty and signed-out states). `/forge` gains *Save to my collection* (primary) beside a link to the
+  collection; signed out it links to `/sign-in`; a save belongs to the object it kept. en / fr / mg.
+- VR tabletop (task 9.4): `xr/forge/tabletop.ts` (pure): real size by family (figurine 35 cm high, house 60 cm and
+  machine 50 cm footprint), pedestal top at 0.8 m, 0.55 m in front in `local-floor` space. The forge stage puts the
+  pedestal, the object and the under-light in one `stageRoot` that the placement scales and moves; `enterXr(mode,
+  family)` requests the session (`immersive-ar` passthrough first, background and fog off, else `immersive-vr`), the
+  session's `end` restores the desktop view. The draw loop is `renderer.setAnimationLoop` (`setLoop`), so frames keep
+  coming from the XR session while presenting; the audio clock stays the only time source. `/forge` shows *View on my
+  table* / *View in VR* (key `V`) only when `bestXrMode()` finds a session. The renderer has `alpha` for passthrough.
+- Not done: grab, turn and pinch-to-scale in the headset, the house walk-in; not yet checked in IWER or on a Quest
+  (human, skill `xr-verify`: `/forge?object=lighthouse`, enter, stand, walk round the table, exit).

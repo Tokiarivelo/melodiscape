@@ -38,6 +38,7 @@ import { createBuildView, type BuildView } from './build-view';
 import type { MachineMechanics } from '../../engine/forge/mechanics';
 import type { ForgeAnalysis } from '../../engine/forge/types';
 import { createChipsView, type ChipsView } from './chips-view';
+import { DESKTOP_PLACEMENT, tabletopPlacement, type ForgeFamilyKind, type TabletopPlacement } from './tabletop';
 import { createMesher, type Mesher } from './mesher';
 import { createPaintMaterial, paintFront, type PaintUniforms } from './paint-material';
 import { STONE_LOOK, createSculptMaterial, disposeSculptMaterial, setCarve } from './sculpt-material';
@@ -67,10 +68,30 @@ export interface ForgeStage {
   exportGlb(): Promise<ArrayBuffer>;
   /** Colour of the rim light, the under-light and the sculpt's rim (`#rrggbb`), from the forge plan. */
   setRim(hex: string): void;
+  /**
+   * Runs `frame` once per display frame, in the page and inside a headset (the XR session's frames; the page's
+   * `requestAnimationFrame` stops while presenting). `null` stops it.
+   */
+  setLoop(frame: (() => void) | null): void;
+  /** Enters a WebXR session with the pedestal on a table at arm's length (task 9.4); resolves when it has started. */
+  enterXr(mode: XrMode, family: ForgeFamilyKind): Promise<void>;
+  /** Ends the session, if any (the desktop view comes back). */
+  exitXr(): Promise<void>;
   dispose(): void;
 }
 
 /** Height of the block above the pedestal for a state: it falls with the drop ease and lies still afterwards. */
+export type XrMode = 'immersive-vr' | 'immersive-ar';
+
+/** The best session the browser offers: passthrough (`immersive-ar`) first, else VR; null without WebXR. */
+export async function bestXrMode(xr: XRSystem | undefined = typeof navigator === 'undefined' ? undefined : navigator.xr): Promise<XrMode | null> {
+  if (!xr) return null;
+  for (const mode of ['immersive-ar', 'immersive-vr'] as const) {
+    if (await xr.isSessionSupported(mode).catch(() => false)) return mode;
+  }
+  return null;
+}
+
 export function blockLift(state: ForgeState): number {
   return (1 - state.blockDrop) * DROP_HEIGHT;
 }
@@ -86,7 +107,10 @@ export function modelShown(state: ForgeState, modelReady: boolean): boolean {
 }
 
 export function createForgeStage(container: HTMLElement, quality: RenderQuality): ForgeStage {
-  const renderer = new WebGLRenderer({ antialias: true });
+  // Alpha lets passthrough show behind the stage in `immersive-ar`; the page keeps its opaque background.
+  const renderer = new WebGLRenderer({ antialias: true, alpha: true });
+  renderer.xr.enabled = true;
+  renderer.xr.setReferenceSpaceType('local-floor');
   container.appendChild(renderer.domElement);
   Object.assign(renderer.domElement.style, { display: 'block', width: '100%', height: '100%' });
   let tier = quality;
@@ -95,7 +119,8 @@ export function createForgeStage(container: HTMLElement, quality: RenderQuality)
 
   const scene = new Scene();
   scene.background = BACKGROUND;
-  scene.fog = new Fog(BACKGROUND, 6, 14);
+  const fog = new Fog(BACKGROUND, 6, 14);
+  scene.fog = fog;
   const camera = new PerspectiveCamera(35, 1, 0.05, 50);
   camera.position.set(2.2, 1.4, 3.2);
   const controls = new OrbitControls(camera, renderer.domElement);
@@ -115,15 +140,30 @@ export function createForgeStage(container: HTMLElement, quality: RenderQuality)
   // Under-light from the pedestal, in the rim colour: the last light of the Light stage.
   const under = new PointLight(RIM, 0, 3, 1.5);
   under.position.set(0.4, 0.15, 0.9);
-  scene.add(under);
+  // Pedestal, object and under-light move and scale together on the VR table (task 9.4).
+  const stageRoot = new Group();
+  scene.add(stageRoot);
+  stageRoot.add(under);
 
   const pedestalMaterial = new MeshStandardMaterial({ color: PEDESTAL, roughness: 0.85 });
   const pedestal = new Mesh(new CylinderGeometry(0.95, 1.05, 0.3, 64), pedestalMaterial);
   pedestal.position.y = -0.15;
-  scene.add(pedestal);
+  stageRoot.add(pedestal);
 
   const figure = new Group();
-  scene.add(figure);
+  stageRoot.add(figure);
+  const place = (p: TabletopPlacement): void => {
+    stageRoot.scale.setScalar(p.scale);
+    stageRoot.position.set(p.x, p.y, p.z);
+  };
+  let session: XRSession | null = null;
+  const leaveXr = (): void => {
+    session = null;
+    place(DESKTOP_PLACEMENT);
+    scene.background = BACKGROUND;
+    scene.fog = fog;
+    controls.enabled = true;
+  };
   // Carve space: the baked field's model units, scaled and centred on the pedestal.
   const carveRoot = new Group();
   figure.add(carveRoot);
@@ -309,6 +349,27 @@ export function createForgeStage(container: HTMLElement, quality: RenderQuality)
       under.color.set(hex);
       sculpt?.material.uniforms.uRimColor!.value.set(hex);
     },
+    setLoop(frame) {
+      void renderer.setAnimationLoop(frame);
+    },
+    async enterXr(mode, family) {
+      const xr = navigator.xr;
+      if (!xr || session) return;
+      const next = await xr.requestSession(mode, { optionalFeatures: ['local-floor'] });
+      session = next;
+      next.addEventListener('end', leaveXr, { once: true });
+      place(tabletopPlacement(family, BLOCK_HEIGHT));
+      controls.enabled = false;
+      if (mode === 'immersive-ar') {
+        // Passthrough: the room is the background, no fog.
+        scene.background = null;
+        scene.fog = null;
+      }
+      await renderer.xr.setSession(next);
+    },
+    async exitXr() {
+      await session?.end();
+    },
     setQuality(next) {
       tier = next;
       if (tier === 'high') {
@@ -320,6 +381,8 @@ export function createForgeStage(container: HTMLElement, quality: RenderQuality)
       resize();
     },
     dispose() {
+      renderer.setAnimationLoop(null);
+      void session?.end().catch(() => undefined);
       observer.disconnect();
       controls.dispose();
       clearSculpt();

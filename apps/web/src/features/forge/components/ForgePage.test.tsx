@@ -1,4 +1,5 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { ApiError } from '@/lib/api-error';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { I18nProvider, type Locale } from '@/i18n';
 
@@ -9,6 +10,13 @@ vi.mock('../hooks/use-forge-audio', () => ({
 }));
 vi.mock('../hooks/use-forge-field', () => ({ useForgeField: () => ({ status: 'error' }) }));
 vi.mock('./ForgeCanvas', () => ({ ForgeCanvas: () => <div data-testid="canvas" /> }));
+const bestXrMode = vi.fn().mockResolvedValue(null);
+vi.mock('@/xr/forge/forge-stage', () => ({ bestXrMode: () => bestXrMode() }));
+const saveToCollection = vi.fn();
+vi.mock('../api/forge.api', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../api/forge.api')>()),
+  saveToCollection: (...args: unknown[]) => saveToCollection(...args),
+}));
 
 import { ForgePage } from './ForgePage';
 
@@ -46,7 +54,7 @@ describe('object picker (task 2.4)', () => {
   it('starts with the Iron Warden and offers every catalog object', () => {
     render(<ForgePage />);
     const radios = screen.getAllByRole('radio');
-    expect(radios.map((r) => r.textContent)).toEqual(['Iron Warden', 'Lyra Strand', 'Bassbreaker', 'Echo the fox', 'Lion (study)', 'Cottage', 'Music box']);
+    expect(radios.map((r) => r.textContent)).toEqual(['Iron Warden', 'Lyra Strand', 'Bassbreaker', 'Echo the fox', 'Lion (study)', 'Cottage', 'Lighthouse', 'Music box']);
     expect(radios[0]!.getAttribute('aria-checked')).toBe('true');
   });
 
@@ -115,5 +123,37 @@ describe('Muse forge director (task 7.2)', () => {
     expect(screen.getByText('Fox at Dawn')).toBeTruthy();
     expect(screen.getAllByRole('radio')[3]!.getAttribute('aria-checked')).toBe('true');
     spy.mockRestore();
+  });
+});
+
+describe('save to my collection (task 9.3)', () => {
+  it('keeps the current object and links to the collection', async () => {
+    saveToCollection.mockResolvedValue({});
+    render(<ForgePage object="lighthouse" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Save to my collection' }));
+    expect(await screen.findByRole('link', { name: /Saved/ })).toBeTruthy();
+    expect(saveToCollection).toHaveBeenCalledWith(
+      expect.objectContaining({ objectId: 'lighthouse', family: 'build', title: 'Lighthouse', songTitle: 'Neon Nocturne' }),
+    );
+  });
+
+  it('asks to sign in when signed out', async () => {
+    saveToCollection.mockRejectedValue(new ApiError('AUTH_REQUIRED', 401));
+    render(<ForgePage object="cottage" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Save to my collection' }));
+    expect((await screen.findByRole('link', { name: /Sign in to keep/ })).getAttribute('href')).toBe('/sign-in');
+  });
+});
+
+describe('VR tabletop (task 9.4)', () => {
+  it('offers VR only when the browser has a WebXR session', async () => {
+    render(<ForgePage />);
+    await waitFor(() => expect(bestXrMode).toHaveBeenCalled());
+    expect(screen.queryByRole('button', { name: /VR|table/ })).toBeNull();
+    cleanup();
+    bestXrMode.mockResolvedValue('immersive-ar');
+    render(<ForgePage />);
+    expect(await screen.findByRole('button', { name: 'View on my table (V)' })).toBeTruthy();
+    bestXrMode.mockResolvedValue(null);
   });
 });

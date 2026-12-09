@@ -612,3 +612,10 @@ repository:
 - Property tests: pins and plucks over arbitrary melodies (tooth and angle bounds, the first note's pin faces the
   comb), cable growth monotone from 0 to 1 whatever the notes. A float-edge test caught `t = note + PLUCK_SEC` not
   reading exactly 0 (test now checks just past the decay).
+
+## 2026-12-09 — 18-music-forge phase 9 (lighthouse, collection, VR tabletop)
+
+- Spec tasks 9.1–9.4 added and done on `phase-F9-forge-collection`, one commit each.
+- The lighthouse test caught the contract bound: spiral-stair angles over three turns broke `rotationY ≤ 7` (now wrapped).
+- Lint caught `setState` inside effects in the new hook and the save state, and an older ref write during render.
+- New backend context pieces followed skill `new-api-module` (port, use cases, SQLAlchemy + in-memory store, migration).
