@@ -14,7 +14,8 @@ export type ForgeChannel = 'drop' | 'heavy' | 'light' | 'detail' | 'bar' | 'star
 export type CarvePass = 'rough' | 'fine';
 
 export interface ForgeStageSpec {
-  readonly id: SculptStageId;
+  /** A sculpt stage, or a stage of a build object (`ground`, `walls`, …). */
+  readonly id: string;
   /** Share of the song before snapping to sections. */
   readonly weight: number;
   readonly channel: ForgeChannel;
@@ -28,7 +29,7 @@ export type ForgeAnalysis = Pick<EngineAnalysis, 'durationSec' | 'beats' | 'note
 };
 
 export interface ForgeStageSpan {
-  readonly id: SculptStageId;
+  readonly id: string;
   readonly start: number;
   readonly end: number;
   readonly carve: CarvePass | null;
@@ -46,7 +47,7 @@ export interface ForgeTimeline {
 export interface ForgeState {
   /** Index of the stage that holds `t` (0 before the song, last after it). */
   readonly stageIndex: number;
-  readonly stage: SculptStageId;
+  readonly stage: string;
   /** Time share of the current stage, 0–1. */
   readonly stageProgress: number;
   /** 0 before the block drop, 1 once it lies on the pedestal. */

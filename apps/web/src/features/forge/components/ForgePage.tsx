@@ -17,6 +17,7 @@ import {
   LIBRARY_ROUTE,
   SEEK_STEP_SEC,
   isForgeObject,
+  stageKey,
   type ForgeObjectId,
 } from '../consts/forge.consts';
 import { useForgeAudio } from '../hooks/use-forge-audio';
@@ -116,7 +117,7 @@ export function ForgePage({
             <Icon name={audio.playing ? 'pause' : 'play'} />
           </IconButton>
           <p aria-live="polite" className="min-w-0 flex-1 truncate text-sm">
-            {t('nowStage', { stage: t(`stage.${timeline.stages[stageIndex]?.id ?? 'block'}`) })}
+            {t('nowStage', { stage: t(stageKey(timeline.stages[stageIndex]?.id ?? 'block')) })}
           </p>
           <span className="font-mono text-xs tabular-nums text-[var(--mw-text-muted)]">
             <Timecode seconds={now} label={t('elapsed')} /> / <Timecode seconds={audio.duration} label={t('total')} />

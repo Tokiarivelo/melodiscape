@@ -21,5 +21,17 @@
   "stage.reveal": "Fampisehoana",
   "object": "Zavatra hatao",
   "object.iron-warden": "Mpiambina vy",
-  "object.lion-study": "Liona (fianarana)"
+  "object.lion-study": "Liona (fianarana)",
+  "stage.ground": "Tany",
+  "stage.structure": "Rafitra",
+  "stage.rooms": "Efitrano",
+  "stage.furniture": "Fanaka",
+  "stage.roof": "Tafo",
+  "stage.finish": "Famaranana",
+  "stage.parts": "Singa",
+  "stage.subassemblies": "Fitambarana kely",
+  "stage.body": "Vatana",
+  "stage.wiring": "Tariby",
+  "stage.run": "Fandehanana",
+  "stage.other": "Dingana"
 }

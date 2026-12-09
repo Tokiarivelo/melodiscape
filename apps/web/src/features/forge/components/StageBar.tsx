@@ -2,7 +2,7 @@
 
 import type { ForgeTimeline } from '@/engine/forge/types';
 import { useT } from '@/i18n';
-import { STAGE_KEYS } from '../consts/forge.consts';
+import { stageKey } from '../consts/forge.consts';
 
 interface StageBarProps {
   timeline: ForgeTimeline;
@@ -22,7 +22,7 @@ export function StageBar({ timeline, current, onSeek }: StageBarProps) {
       {timeline.stages.map((stage, i) => {
         const share = (stage.end - stage.start) / timeline.durationSec;
         const active = i === current;
-        const label = t(STAGE_KEYS[stage.id]);
+        const label = t(stageKey(stage.id));
         return (
           <li key={stage.id} className="min-w-0" style={{ flexGrow: share, flexBasis: 0 }}>
             <button

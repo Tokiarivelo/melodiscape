@@ -21,5 +21,17 @@
   "stage.reveal": "Révélation",
   "object": "Objet à créer",
   "object.iron-warden": "Gardien de fer",
-  "object.lion-study": "Lion (étude)"
+  "object.lion-study": "Lion (étude)",
+  "stage.ground": "Terrain",
+  "stage.structure": "Gros œuvre",
+  "stage.rooms": "Pièces",
+  "stage.furniture": "Meubles",
+  "stage.roof": "Toiture",
+  "stage.finish": "Finitions",
+  "stage.parts": "Pièces détachées",
+  "stage.subassemblies": "Sous-ensembles",
+  "stage.body": "Châssis",
+  "stage.wiring": "Câblage",
+  "stage.run": "Mise en marche",
+  "stage.other": "Étape"
 }

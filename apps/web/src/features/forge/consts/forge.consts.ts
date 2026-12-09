@@ -1,5 +1,3 @@
-import type { SculptStageId } from '@/engine/forge/types';
-
 /** Baked forge objects served from `public/forge/<id>/` (spec 18 tasks 1.2, 2.1). */
 export const FORGE_OBJECTS = ['iron-warden', 'lion-study'] as const;
 export type ForgeObjectId = (typeof FORGE_OBJECTS)[number];
@@ -26,12 +24,15 @@ export const LIBRARY_ROUTE = '/';
 /** Keyboard seek step, seconds (design system keyboard map). */
 export const SEEK_STEP_SEC = 5;
 
-export const STAGE_KEYS: Readonly<Record<SculptStageId, `stage.${SculptStageId}`>> = {
-  block: 'stage.block',
-  rough: 'stage.rough',
-  refine: 'stage.refine',
-  detail: 'stage.detail',
-  paint: 'stage.paint',
-  light: 'stage.light',
-  reveal: 'stage.reveal',
-};
+/** Every stage id of the three families (sculpt, build, assemble). */
+export const STAGE_IDS = [
+  'block', 'rough', 'refine', 'detail', 'paint', 'light', 'reveal',
+  'ground', 'structure', 'rooms', 'furniture', 'roof', 'finish',
+  'parts', 'subassemblies', 'body', 'wiring', 'run',
+] as const;
+export type StageId = (typeof STAGE_IDS)[number];
+
+/** i18n key of a stage label; an unknown stage id (new object data) reads as a generic step. */
+export function stageKey(id: string): `stage.${StageId}` | 'stage.other' {
+  return (STAGE_IDS as readonly string[]).includes(id) ? (`stage.${id}` as `stage.${StageId}`) : 'stage.other';
+}

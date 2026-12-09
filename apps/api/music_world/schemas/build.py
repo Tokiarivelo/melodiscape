@@ -53,6 +53,7 @@ class BuildPart(ContractModel):
     primitive: Primitive = "box"
     position: Vec3 = Vec3()
     size: Vec3 = Field(default=Vec3(x=1, y=1, z=1), description="Full size; a cylinder takes x as its diameter.")
+    rotation_x: float = Field(default=0, ge=-7, le=7, description="Tilt round x, radians (roof slopes).")
     rotation_y: float = Field(default=0, ge=-7, le=7)
     color: Hex
     stage: BuildId

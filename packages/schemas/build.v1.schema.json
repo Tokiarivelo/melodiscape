@@ -37,6 +37,14 @@
           },
           "description": "Full size; a cylinder takes x as its diameter."
         },
+        "rotationX": {
+          "default": 0,
+          "description": "Tilt round x, radians (roof slopes).",
+          "maximum": 7,
+          "minimum": -7,
+          "title": "Rotationx",
+          "type": "number"
+        },
         "rotationY": {
           "default": 0,
           "maximum": 7,

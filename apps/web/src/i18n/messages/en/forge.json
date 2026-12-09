@@ -21,5 +21,17 @@
   "stage.reveal": "Reveal",
   "object": "Object to make",
   "object.iron-warden": "Iron Warden",
-  "object.lion-study": "Lion (study)"
+  "object.lion-study": "Lion (study)",
+  "stage.ground": "Ground",
+  "stage.structure": "Structure",
+  "stage.rooms": "Rooms",
+  "stage.furniture": "Furniture",
+  "stage.roof": "Roof",
+  "stage.finish": "Finish",
+  "stage.parts": "Parts",
+  "stage.subassemblies": "Sub-assemblies",
+  "stage.body": "Body",
+  "stage.wiring": "Wiring",
+  "stage.run": "Run",
+  "stage.other": "Step"
 }
