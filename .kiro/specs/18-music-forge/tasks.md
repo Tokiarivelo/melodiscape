@@ -14,7 +14,7 @@ One task = one commit (`18-music-forge: <n> <summary>`). One phase = one branch,
   - _Requirements: 1_
 - [x] 1.2 Bake script `scripts/forge/bake_field.py` (GLB → `field.bin`, `field.json`), tests, first baked object; never-read lists
   - _Requirements: 2.5, 4.2_
-- [ ] 1.3 Engine `field.ts` (CPU sampling of the carved field) and `surface-nets.ts`; tests
+- [x] 1.3 Engine `field.ts` (CPU sampling of the carved field) and `surface-nets.ts`; tests
   - _Requirements: 2.2, 2.3, 2.6_
 - [ ] 1.4 View tier `high`: ray-marched field material, pedestal, block drop
   - _Requirements: 2.1, 2.6_
