@@ -220,7 +220,8 @@ export default function WorldCanvas({
   );
 
   return (
-    <div className="fixed inset-0" data-world-root>
+    // A size container: overlays can hide when the world box is short (the editor's stage above a bottom sheet).
+    <div className="fixed inset-0 [container-name:world] [container-type:size]" data-world-root>
       <div
         ref={containerRef}
         aria-label={t("canvasLabel")}

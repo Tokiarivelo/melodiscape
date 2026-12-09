@@ -193,3 +193,9 @@
 - The whole document (template + placed objects) autosaves to the browser (`mw.map.draft`, 400 ms) and is restored when
   no template is asked for. Save draft = private ("Only you can see it"); "Share in the store" publishes.
 - Import accepts `.blend` and `.py` (Blender script ≤ 256 KB, may be disabled on the server → clear message).
+- Checked in a real browser (2026-12-09, Playwright over `next dev`, Vulkan ANGLE): dropping an object card on the 3D
+  world and on the 2D plan places it; the zone card outlines its zone on the 3D ground; /editor at 390 px and the 2D
+  plan at 1280 px have no horizontal scroll; neon, kiro and studio render without page errors. Fixed then: the world
+  canvas (`fixed inset-0`) took the whole section as its containing block, so the open panel hid the Explore / Walk
+  dock; the stage box now has `contain: layout paint`. The world root is a size container (`world`) and the Walk map
+  hides below 30 rem of height (the phone stage above the bottom sheet).
