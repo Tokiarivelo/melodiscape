@@ -279,3 +279,7 @@ clean: ## Remove build outputs and tool caches (.next, pycache, ruff, mypy, pyte
 
 clean-deps: ## Remove node_modules and the API virtualenv (make install restores them; ~2.4 GB)
 	rm -rf node_modules $(WEB)/node_modules packages/schemas/node_modules $(API)/.venv
+
+forge-figurines: ## Build the forge figurines (spec 18) and bake their carved fields (PYTHON=<bpy venv python>)
+	$(or $(PYTHON),python3) -I scripts/blender/build_forge_figurines.py --out apps/web/public/forge
+	cd apps/api && for f in ../web/public/forge/iron-warden; do uv run python scripts/bake_forge_field.py $$f/model.glb $$f; done
