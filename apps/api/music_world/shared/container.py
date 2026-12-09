@@ -25,6 +25,7 @@ from music_world.accounts.infrastructure.sqlalchemy_repositories import (
     SqlAlchemySessionRepository,
     SqlAlchemyUserRepository,
 )
+from music_world.analysis.application.ports import LyricsTranscriber
 from music_world.analysis.application.use_cases.analysis_cache import AnalysisCache
 from music_world.analysis.application.use_cases.get_project_analysis import GetProjectAnalysis
 from music_world.analysis.infrastructure.project_audio_source import ProjectsAudioSource
@@ -351,6 +352,30 @@ class Container:
             await self.engine.dispose()
 
 
+def _lyrics_transcriber(settings: Settings, *, enabled: bool) -> LyricsTranscriber:
+    """Speech recognition for a song without lyrics: Muse Voice first (when configured), then local Whisper; a sung
+    stem that neither understands still gets `♪` lines on the timeline. `enabled=False` → no transcription."""
+    from music_world.analysis.infrastructure.chained_lyrics import ChainedLyricsTranscriber
+    from music_world.analysis.infrastructure.muse_lyrics import MuseVoiceLyricsTranscriber
+    from music_world.analysis.infrastructure.null_lyrics import NoLyricsTranscriber
+    from music_world.analysis.infrastructure.whisper_lyrics import WhisperLyricsTranscriber
+
+    if not enabled:
+        return NoLyricsTranscriber()
+    chain: list[LyricsTranscriber] = []
+    if settings.lyrics_provider == "muse" and settings.meta_api_key is not None and settings.muse_configured:
+        chain.append(
+            MuseVoiceLyricsTranscriber(
+                settings.meta_api_key.get_secret_value(),
+                settings.meta_voice_model,
+                settings.meta_base_url,
+                settings.lyrics_language,
+            )
+        )
+    chain.append(WhisperLyricsTranscriber(settings.lyrics_asr_model, settings.lyrics_language))
+    return ChainedLyricsTranscriber(chain)
+
+
 def _lyrics_search_handler(
     settings: Settings, store: ObjectStoreAdapter, repo: SqlAlchemyAnalysisRepository, projects: ProjectsAudioSource
 ) -> JobHandler:
@@ -359,14 +384,13 @@ def _lyrics_search_handler(
     from music_world.analysis.application.use_cases.search_lyrics import SearchLyrics
     from music_world.analysis.infrastructure.audio_tags import FfprobeTagReader
     from music_world.analysis.infrastructure.lrclib_lookup import LrclibLookup
-    from music_world.analysis.infrastructure.whisper_lyrics import WhisperLyricsTranscriber
     from music_world.analysis.interfaces.jobs import SearchLyricsJobHandler
 
     finder = LyricsFinder(
         store,
         LrclibLookup() if settings.lyrics_lookup else None,
         FfprobeTagReader(),
-        WhisperLyricsTranscriber(settings.lyrics_asr_model, settings.lyrics_language),
+        _lyrics_transcriber(settings, enabled=True),
     )
     return SearchLyricsJobHandler(SearchLyrics(projects, repo, store, finder))
 
@@ -384,12 +408,9 @@ def _analysis_handler(
     from music_world.analysis.infrastructure.librosa_rhythm import LibrosaRhythmAnalyzer
     from music_world.analysis.infrastructure.librosa_structure import LibrosaStructureAnalyzer
     from music_world.analysis.infrastructure.lrclib_lookup import LrclibLookup
-    from music_world.analysis.infrastructure.null_lyrics import NoLyricsTranscriber
-    from music_world.analysis.infrastructure.whisper_lyrics import WhisperLyricsTranscriber
     from music_world.analysis.interfaces.jobs import AnalyzeProjectJobHandler
 
-    # LYRICS_PROVIDER=muse needs Muse Voice (02-music-analysis task 6.1, not implemented yet): no transcription for
-    # now; a user `.lrc` still applies when the analysis is read.
+    # No `.lrc`: online catalog, then Muse Voice (LYRICS_PROVIDER=muse + META_API_KEY), then local Whisper.
     analyze = AnalyzeAudio(
         repo,
         store,
@@ -398,9 +419,7 @@ def _analysis_handler(
         BasicPitchTranscriber(),
         LibrosaRhythmAnalyzer(),
         LibrosaStructureAnalyzer(),
-        WhisperLyricsTranscriber(settings.lyrics_asr_model, settings.lyrics_language)
-        if settings.lyrics_asr
-        else NoLyricsTranscriber(),
+        _lyrics_transcriber(settings, enabled=settings.lyrics_asr),
         min_velocity=settings.analysis_min_velocity,
         chroma=LibrosaChromaAnalyzer(),
         lookup=LrclibLookup() if settings.lyrics_lookup else None,

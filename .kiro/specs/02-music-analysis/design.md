@@ -41,6 +41,14 @@ Each stage updates `jobs.progress` and is a pure function `(inputs) -> outputs` 
 
 ## Muse Voice Transcribe
 
+**As built (2026-12-09, task 6.1):** `infrastructure/muse_lyrics.py` posts the vocal stem (mono 16 kHz WAV, clips of at
+most 8 min) to `POST /v1/asr/transcribe` in `ENDPOINTING` mode; each returned turn (`startMs`/`endMs`) is one lyric
+line, shifted by the clip start so it sits on the song timeline. Chain without an `.lrc`: catalog → Muse Voice
+(`LYRICS_PROVIDER=muse` + `META_API_KEY`) → local Whisper (strict pass, then a relaxed pass without VAD) → for a sung
+stem that still gives no words, one `♪` line per sung span (`chained_lyrics.py`), so a song with a voice always has
+lyric lines. `lyricsSource` is `muse-voice` or `whisper` (the `♪` lines count as `whisper`). A silent stem never
+reaches the API; any API failure falls back to Whisper.
+
 The public API is in preview; two request styles are documented in different places (file upload vs. streamed PCM16
 chunks). Task 6.1 verifies the current format before implementation. The client sends mono 16 kHz audio of the vocal
 stem split on silences, and maps segment times back to song time.

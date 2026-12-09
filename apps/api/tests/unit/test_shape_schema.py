@@ -364,7 +364,8 @@ def test_mesh_triangle_limit() -> None:
 
 def test_face_group_colours() -> None:
     grouped = {**TETRA, "groups": _b64([0, 0, 1, 1], width=1), "group_names": ["roof", "wall"]}
-    assert _mesh({**grouped, "group_colors": ["primary", "#aa8800"]}).nodes[0].mesh.group_colors == ["primary", "#aa8800"]  # type: ignore[union-attr]
+    colors = ["primary", "#aa8800"]
+    assert _mesh({**grouped, "group_colors": colors}).nodes[0].mesh.group_colors == colors  # type: ignore[union-attr]
     assert _mesh({**grouped, "group_colors": [None, "accent"]})
     for bad in (["primary", "#aa8800", "accent"], ["purple"], ["#12"]):
         with pytest.raises(ValidationError):

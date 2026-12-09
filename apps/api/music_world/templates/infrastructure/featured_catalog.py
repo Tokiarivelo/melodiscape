@@ -39,7 +39,8 @@ FEATURED_FILES: dict[str, str] = {
     ENCHANTED_STORE_ID: "enchanted-realm.json",  # fantasy world: castle, dragons, towers, mushrooms (I40)
     HAUNTED_HOLLOW_STORE_ID: "haunted-hollow.json",  # rich Halloween world with custom 3D recipes
     RUSTIC_VILLAGE_STORE_ID: "rustic-village.json",  # realistic Blender-modelled village
-    NEW_YORK_STORE_ID: "new-york-skyline.json",  # living city with only authored, photo-based towers and the Statue of Liberty
+    # Living city with only authored, photo-based towers and the Statue of Liberty.
+    NEW_YORK_STORE_ID: "new-york-skyline.json",
     # One village per base plan (14-base-plans): the ground changes, the notes build the same kind of world on it.
     MEADOW_HAMLET_STORE_ID: "meadow-hamlet.json",  # plan hamlet: lanes, farms, fields
     WALLED_DISTRICTS_STORE_ID: "walled-districts.json",  # plan districts: two walls with gates

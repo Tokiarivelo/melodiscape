@@ -239,7 +239,8 @@ class Fx(ContractModel):
 
 
 class BridgeParams(ContractModel):
-    """Proportions of the landmark bridges (`BridgeSpec` in the web engine); a missing value keeps the engine default."""
+    """Proportions of the landmark bridges (`BridgeSpec` in the web engine); a missing value keeps the engine
+    default."""
 
     tower_along: float | None = Field(default=None, ge=0.5, le=8)
     tower_across: float | None = Field(default=None, ge=0.5, le=6)
@@ -255,7 +256,9 @@ class LandParams(ContractModel):
     """River and mountains round the town (`LandNorm` in the web engine); a missing value keeps the engine default."""
 
     river: float | None = Field(default=None, ge=0.5, le=10, description="River width, 1 = a town river.")
-    river_outer: float | None = Field(default=None, ge=0.9, le=1.6, description="Outer edge as a share of the half size.")
+    river_outer: float | None = Field(
+        default=None, ge=0.9, le=1.6, description="Outer edge as a share of the half size."
+    )
     mountain_r: float | None = Field(default=None, ge=0.5, le=4)
     mountain_h: float | None = Field(default=None, ge=0.2, le=8)
     mountain_push: float | None = Field(default=None, ge=0.8, le=2)
@@ -272,7 +275,9 @@ class RoadParams(ContractModel):
 class RailParams(ContractModel):
     """Metro track (`RailSpec`)."""
 
-    gauge: float | None = Field(default=None, ge=0.015, le=0.05, description="Distance of each rail from the centre line.")
+    gauge: float | None = Field(
+        default=None, ge=0.015, le=0.05, description="Distance of each rail from the centre line."
+    )
     tie_spacing: float | None = Field(default=None, ge=0.02, le=0.2, description="Distance between two sleepers.")
 
 
