@@ -21,3 +21,5 @@
 - [x] 9. Web: upload page with progress bar per stage; on done, redirect to `/play/[projectId]`.
   - _Requirements: 1.3_
 - [x] 10. Pre-analyse the royalty-free demo song and ship its `AnalysisResult` as a fixture for the judges' demo.
+- [x] 11. Lyrics chain: local Whisper `small` by default (image weights too), Muse Voice as its fallback when Whisper hears no words (owner decision 2026-12-09).
+  - _Requirements: 6.1–6.3_

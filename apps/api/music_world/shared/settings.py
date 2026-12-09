@@ -35,10 +35,11 @@ class Settings(BaseSettings):
     demucs_model: str = "htdemucs"
     lyrics_provider: Literal["muse", "lrc", "none"] = "muse"
     # Lyrics when the user gives no .lrc: look the track up online (artist + title + duration only leave the server),
-    # else transcribe the vocal stem locally with Whisper. Both can be switched off.
+    # else transcribe the vocal stem locally with Whisper, then with Muse Voice when Whisper hears no words
+    # (`LYRICS_PROVIDER=muse` and a Meta key). Lookup and recognition can be switched off.
     lyrics_lookup: bool = True
     lyrics_asr: bool = True
-    lyrics_asr_model: str = "base"  # faster-whisper model: tiny (fastest) | base | small (most accurate)
+    lyrics_asr_model: str = "small"  # faster-whisper: tiny (fastest) | base | small (default: close to the sung text)
     lyrics_language: str | None = None  # ISO code to skip language detection; None = detect once per song
 
     # AI World Director (05-ai-world-director). Keys stay server side and are never returned or logged.
