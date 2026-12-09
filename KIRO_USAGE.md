@@ -619,3 +619,4 @@ repository:
 - The lighthouse test caught the contract bound: spiral-stair angles over three turns broke `rotationY ≤ 7` (now wrapped).
 - Lint caught `setState` inside effects in the new hook and the save state, and an older ref write during render.
 - New backend context pieces followed skill `new-api-module` (port, use cases, SQLAlchemy + in-memory store, migration).
+- Phase 10 (`phase-F10-forge-houses`): 10.1 cottage gable walls (found in the render artifact), 10.2 townhouse.

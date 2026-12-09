@@ -98,6 +98,6 @@ One task = one commit (`18-music-forge: <n> <summary>`). One phase = one branch,
 - [x] 10.1 Cottage gable walls: the attic triangles under the roof are closed (stepped brick courses at each end, in
   the roof stage before the tiles); tests
   - _Requirements: 1.2_
-- [ ] 10.2 Townhouse (build family): two floors, six rooms, stair, procedural like the lighthouse; catalog, i18n,
+- [x] 10.2 Townhouse (build family): two floors, six rooms, stair, procedural like the lighthouse; catalog, i18n,
   director; tests; docs, PR
   - _Requirements: 1.2, 1.4, 4.1_

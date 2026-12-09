@@ -12,7 +12,7 @@ from music_world.schemas.forge import BlockMaterial, ForgeFamily, ForgeObjectId,
 
 OBJECTS: dict[str, tuple[ForgeObjectId, ...]] = {
     "sculpt": ("iron-warden", "lyra-strand", "bassbreaker", "echo-fox", "lion-study"),
-    "build": ("cottage", "lighthouse"),
+    "build": ("cottage", "lighthouse", "townhouse"),
     "assemble": ("music-box",),
 }
 RIMS = {"cold": "#58f0a0", "warm": "#ffb347", "bright": "#b04cff", "dark": "#4fa3ff"}
@@ -24,6 +24,7 @@ TITLES = {
     "lion-study": "A Lion in {tempo} BPM",
     "cottage": "A House at {tempo} BPM",
     "lighthouse": "A Light Kept at {tempo} BPM",
+    "townhouse": "Two Floors of {tempo} BPM",
     "music-box": "The Box that Plays {tempo} BPM",
 }
 

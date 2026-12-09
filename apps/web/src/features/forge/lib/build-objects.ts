@@ -1,5 +1,6 @@
 import { cottage } from '@/engine/forge/cottage';
 import { lighthouse } from '@/engine/forge/lighthouse';
+import { townhouse } from '@/engine/forge/townhouse';
 import type { MachineMechanics } from '@/engine/forge/mechanics';
 import { MUSIC_BOX_MECHANICS, musicBox } from '@/engine/forge/music-box';
 import type { Build } from '@/templates/generated';
@@ -9,6 +10,7 @@ import type { ForgeObjectId } from '../consts/forge.consts';
 const BUILDERS: Partial<Record<ForgeObjectId, () => Build>> = {
   cottage,
   lighthouse,
+  townhouse,
   'music-box': musicBox,
 };
 

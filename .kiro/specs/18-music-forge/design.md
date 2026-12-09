@@ -187,3 +187,9 @@ Detail `D = d` (since `c ≤ d`). Regions are k-means clusters of surface sample
 
 - Cottage gable walls (task 10.1): four stepped brick courses at each end (`gable_l_*`, `gable_r_*`, roof stage,
   each course on the one below, narrowing toward the ridge) close the attic triangles that the forge viewer showed open.
+- Townhouse (task 10.2): `engine/forge/townhouse.ts`, ~125 parts — slab, front steps and pavement, six brick courses
+  (three a floor) with the upper floor dropped in after the third, front and back window frames on both floors, a
+  9-step stair, interior walls per floor, six rooms (hall, living room, kitchen; bedroom, bathroom, study), 12 pieces
+  of furniture, rafters, gable walls, slate tile rows, two chimneys, glazing, window boxes with flowers, door, lamp post,
+  room lamps. Director build family: cottage, lighthouse or townhouse by seed; Muse prompt `forge-v3`.
+- Seen in the forge viewer artifact (shape and colour check), not yet on `/forge` with a GPU.

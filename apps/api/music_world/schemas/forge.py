@@ -15,7 +15,15 @@ COLLECTION_SCHEMA_ID = "music-world.forge-collection.v1"
 
 ForgeFamily = Literal["sculpt", "build", "assemble"]
 ForgeObjectId = Literal[
-    "iron-warden", "lyra-strand", "bassbreaker", "echo-fox", "lion-study", "cottage", "lighthouse", "music-box"
+    "iron-warden",
+    "lyra-strand",
+    "bassbreaker",
+    "echo-fox",
+    "lion-study",
+    "cottage",
+    "lighthouse",
+    "townhouse",
+    "music-box",
 ]
 BlockMaterial = Literal["stone", "clay", "wood", "ice"]
 Hex = Annotated[str, StringConstraints(pattern=r"^#[0-9a-fA-F]{6}$")]
