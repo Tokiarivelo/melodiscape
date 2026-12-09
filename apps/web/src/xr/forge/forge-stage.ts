@@ -27,6 +27,7 @@ import { forgeStateAt } from '../../engine/forge/state';
 import type { ForgeState, ForgeTimeline } from '../../engine/forge/types';
 import type { RenderQuality } from '../quality-tier';
 import type { NetMesh } from '../../engine/forge/surface-nets';
+import { createChipsView, type ChipsView } from './chips-view';
 import { createMesher, type Mesher } from './mesher';
 import { STONE_LOOK, createSculptMaterial, disposeSculptMaterial, setCarve } from './sculpt-material';
 
@@ -93,6 +94,10 @@ export function createForgeStage(container: HTMLElement, quality: RenderQuality)
 
   const figure = new Group();
   scene.add(figure);
+  // Carve space: the baked field's model units, scaled and centred on the pedestal.
+  const carveRoot = new Group();
+  figure.add(carveRoot);
+  let chipsView: ChipsView | null = null;
   let sculpt: { mesh: Mesh; material: ShaderMaterial; field: ForgeField } | null = null;
   // Tier `low`: the carved field meshed in a worker (decision 008).
   const netMaterial = new MeshStandardMaterial({ color: STONE_LOOK.stone, roughness: 0.9 });
@@ -118,8 +123,13 @@ export function createForgeStage(container: HTMLElement, quality: RenderQuality)
   const clearSculpt = (): void => {
     mesher?.dispose();
     mesher = null;
+    if (chipsView) {
+      carveRoot.remove(chipsView.root);
+      chipsView.dispose();
+      chipsView = null;
+    }
     if (!sculpt) return;
-    figure.remove(sculpt.mesh, net);
+    carveRoot.remove(sculpt.mesh, net);
     net.geometry.dispose();
     net.geometry = new BufferGeometry();
     sculpt.mesh.geometry.dispose();
@@ -149,12 +159,16 @@ export function createForgeStage(container: HTMLElement, quality: RenderQuality)
       const material = createSculptMaterial(field);
       const mesh = new Mesh(geometry, material);
       const scale = BLOCK_HEIGHT / size[1];
-      mesh.scale.setScalar(scale);
+      carveRoot.scale.setScalar(scale);
       // Centre the block on the pedestal, its base on the top.
-      mesh.position.set(-((block.min[0] + block.max[0]) / 2) * scale, -block.min[1] * scale, -((block.min[2] + block.max[2]) / 2) * scale);
-      net.scale.copy(mesh.scale);
-      net.position.copy(mesh.position);
-      figure.add(mesh, net);
+      carveRoot.position.set(
+        -((block.min[0] + block.max[0]) / 2) * scale,
+        -block.min[1] * scale,
+        -((block.min[2] + block.max[2]) / 2) * scale,
+      );
+      carveRoot.add(mesh, net);
+      chipsView = createChipsView(field, tl, STONE_LOOK.stone, tier);
+      carveRoot.add(chipsView.root);
       sculpt = { mesh, material, field };
       applyTier();
     },
@@ -173,6 +187,7 @@ export function createForgeStage(container: HTMLElement, quality: RenderQuality)
         sculpt.mesh.worldToLocal(cameraLocal);
         sculpt.material.uniforms.uCameraLocal!.value.copy(cameraLocal);
         mesher?.request(state.rough, state.fine, performance.now());
+        chipsView?.update(t, state);
       }
       controls.update();
       renderer.render(scene, camera);

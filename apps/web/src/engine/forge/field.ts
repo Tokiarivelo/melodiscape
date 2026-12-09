@@ -102,3 +102,22 @@ export function regionsCutBetween(meta: ForgeFieldMeta, from: number, to: number
   const b = frontOf(to) - CARVE_SOFTNESS / 2;
   return meta.regions.filter((r) => r.tau > a && r.tau <= b);
 }
+
+/** First point of the carved surface met going out from a region along its normal (where the chisel touches). */
+export function surfaceAlong(
+  field: ForgeField,
+  c: Triple,
+  n: Triple,
+  rough: number,
+  fine: number,
+): [number, number, number] {
+  const { bounds, size } = field.meta;
+  const step = (bounds.max[0] - bounds.min[0]) / size[0];
+  for (let i = 0; i < 160; i++) {
+    const x = c[0] + n[0] * step * i;
+    const y = c[1] + n[1] * step * i;
+    const z = c[2] + n[2] * step * i;
+    if (carvedDistance(field, x, y, z, rough, fine) >= 0) return [x, y, z];
+  }
+  return [c[0], c[1], c[2]];
+}
