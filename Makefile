@@ -1,5 +1,5 @@
 # Melodiscape — root commands. See .kiro/steering/infrastructure.md and testing.md. `make help` lists the targets.
-.PHONY: cars ads town-props ocean-models help install garage-init garage-up pico-apk pico-test pico-budget pico-webprobe pico-web-bundle \
+.PHONY: cars ads town-props ocean-models help install garage-init garage-up pico-apk pico-test pico-budget pico-webprobe pico-web-bundle pico-web-bundle-docker \
 	dev dev-all dev-db-password dev-web-stack kill-web kill-all dev-local dev-redis dev-infra dev-api dev-worker dev-web up down restart ps logs shell \
 	build build-api build-web rebuild \
 	test test-api test-web check check-api check-web bundle-check arch lint format schemas schemas-check \
@@ -190,6 +190,9 @@ pico-apk: ## PICO app debug APK -> apps/pico/app/build/outputs/apk/debug/ (WEB_U
 
 pico-web-bundle: ## Production web build + PICO bundle manifest (apps/web/public/pico-bundle.txt), for WEB_BUNDLE=1 APKs
 	pnpm -C apps/web build && pnpm -C apps/web pico-manifest
+
+pico-web-bundle-docker: ## Same, but from the web Dockerfile's build stage: the files the deployed server has (CI release APK)
+	apps/pico/scripts/web-bundle-from-docker.sh
 
 pico-webprobe: ## Stock-Android WebView probe APK (16-pico-port 2.5; x86_64 + arm64) -> apps/pico/webprobe/build/outputs/apk/debug/
 	cd apps/pico && ./gradlew --console=plain -q :webprobe:assembleDebug $(if $(WEB_URL),-Pmelodiscape.webUrl=$(WEB_URL)) $(if $(WEB_BUNDLE),-Pmelodiscape.webBundle=true)
