@@ -6,7 +6,7 @@ from pydantic import ConfigDict, Field
 
 from music_world.schemas.analysis import AnalysisResult
 from music_world.schemas.base import ContractModel
-from music_world.schemas.template import WorldLayout, WorldTemplate
+from music_world.schemas.template import PlanId, WorldLayout, WorldTemplate
 
 RESULT_SCHEMA_ID = "music-world.director-result.v1"
 PROVIDERS_SCHEMA_ID = "music-world.director-providers.v1"
@@ -97,13 +97,27 @@ class LayoutResult(ContractModel):
     model: str
     requested_provider: ProviderName
     fallbacks: list[FallbackStep] = Field(default_factory=list)
+    stored: bool = Field(default=False, description="Read from the layout store: no model call.")
+    edited: bool = Field(default=False, description="The layout was saved by the owner (kept until a regenerate).")
 
 
 class LayoutRequest(ContractModel):
-    """Body of `POST /api/projects/{id}/layout`: the template the user chose, and an optional provider."""
+    """Body of `POST /api/projects/{id}/layout`: the template and base plan the user chose, and an optional provider.
+
+    The layout of a (song, template, plan) is stored: it is returned as is unless `regenerate` asks for a new one."""
 
     template: WorldTemplate
+    plan: PlanId | None = Field(default=None, description="Base plan of a town or city; none: the template's own.")
     provider: ProviderName | None = None
+    regenerate: bool = False
+
+
+class LayoutSaveRequest(ContractModel):
+    """Body of `PUT /api/projects/{id}/layout`: the owner's edited layout of a (template, plan)."""
+
+    template: WorldTemplate
+    plan: PlanId | None = None
+    layout: WorldLayout
 
 
 class DemoLayoutRequest(ContractModel):
@@ -111,4 +125,6 @@ class DemoLayoutRequest(ContractModel):
 
     analysis: AnalysisResult
     template: WorldTemplate
+    plan: PlanId | None = None
     provider: ProviderName | None = None
+    regenerate: bool = False

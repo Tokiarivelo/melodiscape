@@ -388,6 +388,10 @@
             "swimmer",
             "giant",
             "effect",
+            "town_building",
+            "town_garden",
+            "town_monument",
+            "town_roadside",
             "other"
           ],
           "title": "Role",
@@ -585,6 +589,24 @@
           "minimum": 0,
           "title": "Weight",
           "type": "number"
+        },
+        "district": {
+          "anyOf": [
+            {
+              "enum": [
+                "core",
+                "mid",
+                "edge"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Town and city: the band of the base the step's objects stand in (core, mid, edge); none: any.",
+          "title": "District"
         }
       },
       "required": [
