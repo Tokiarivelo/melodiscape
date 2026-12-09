@@ -85,3 +85,9 @@ class LayoutStore(Protocol):
 
     async def get(self, scope: str, template_id: str, plan: str) -> StoredLayout | None: ...
     async def put(self, layout: StoredLayout) -> None: ...
+
+
+class ProjectOwners(Protocol):
+    """The owner of a project (none for an anonymous one): only the owner saves its layouts."""
+
+    async def owner_of(self, project_id: str) -> str | None: ...

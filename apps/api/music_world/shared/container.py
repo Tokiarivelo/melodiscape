@@ -30,7 +30,7 @@ from music_world.analysis.application.use_cases.analysis_cache import AnalysisCa
 from music_world.analysis.application.use_cases.get_project_analysis import GetProjectAnalysis
 from music_world.analysis.infrastructure.project_audio_source import ProjectsAudioSource
 from music_world.analysis.infrastructure.sqlalchemy_analysis_repository import SqlAlchemyAnalysisRepository
-from music_world.director.application.ports import LLMProvider, ProjectAnalyses
+from music_world.director.application.ports import LayoutStore, LLMProvider, ProjectAnalyses, ProjectOwners
 from music_world.director.application.use_cases.direct_layout import DirectDemoLayout, DirectLayout
 from music_world.director.application.use_cases.generate_world import (
     GenerateDemoWorld,
@@ -44,11 +44,12 @@ from music_world.director.infrastructure.object_store_cache import ObjectStoreDi
 from music_world.director.infrastructure.prompts import DirectorPromptSet
 from music_world.director.infrastructure.providers.mock import MOCK_MODEL, MockProvider
 from music_world.director.infrastructure.providers.muse import MuseProvider
+from music_world.director.infrastructure.sqlalchemy_layout_store import SqlAlchemyLayoutStore
 from music_world.models.application.ports import ModelConverter, ModelRepository, ModelStore
 from music_world.models.application.use_cases import DeleteModel, GetModelFile, ImportModel, ListModels
 from music_world.models.infrastructure.blender_converter import BlenderConverter
 from music_world.models.infrastructure.sqlalchemy_model_repository import SqlAlchemyModelRepository
-from music_world.projects.application.ports import JobHandler
+from music_world.projects.application.ports import JobHandler, ProjectRepository
 from music_world.projects.application.use_cases.check_project_access import CheckProjectAccess
 from music_world.projects.application.use_cases.create_project import CreateProject
 from music_world.projects.application.use_cases.enqueue_job import EnqueueJob
@@ -150,10 +151,23 @@ def _real_providers(settings: Settings) -> dict[ProviderId, LLMProvider]:
     return providers
 
 
+class RepositoryProjectOwners:
+    """`ProjectOwners` over the project repository (the director reads no other field of a project)."""
+
+    def __init__(self, projects: ProjectRepository) -> None:
+        self._projects = projects
+
+    async def owner_of(self, project_id: str) -> str | None:
+        project = await self._projects.get(project_id)
+        return project.owner_id if project else None
+
+
 def build_director(
     settings: Settings,
     store: ObjectStoreAdapter,
     analyses: ProjectAnalyses,
+    layouts: LayoutStore,
+    owners: ProjectOwners,
     providers: dict[ProviderId, LLMProvider] | None = None,
 ) -> DirectorServices:
     """Provider chain: selected → other configured real provider → mock (always present)."""
@@ -179,6 +193,8 @@ def build_director(
         analyses,
         chain,
         ObjectStoreSpendTracker(store),
+        layouts,
+        owners,
         default_provider=default,
         spend_cap_usd=settings.meta_spend_cap_usd,
         timeout_sec=settings.director_timeout_sec,
@@ -486,7 +502,9 @@ def build_container(settings: Settings, *, with_analysis: bool = False, light_on
         get_project_audio=GetProjectAudio(projects, store),
         get_project_stem=GetProjectStem(projects, store),
         object_store=store,
-        director=build_director(settings, store, get_project_analysis),
+        director=build_director(
+            settings, store, get_project_analysis, SqlAlchemyLayoutStore(sessions), RepositoryProjectOwners(projects)
+        ),
         accounts=build_accounts(
             settings,
             SqlAlchemyUserRepository(sessions),

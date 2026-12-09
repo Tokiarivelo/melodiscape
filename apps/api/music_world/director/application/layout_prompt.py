@@ -30,7 +30,7 @@ class LayoutPromptSet:
     def system(self, schema: dict[str, Any]) -> str:
         return f"{_ROLE}\n\nJSON Schema (WorldLayout):\n{json.dumps(schema, separators=(',', ':'))}"
 
-    def user(self, summary: AnalysisSummary, inventory: list[dict[str, str]]) -> str:
+    def user(self, summary: AnalysisSummary, inventory: list[dict[str, str]], kind: str = "", plan: str = "") -> str:
         listed = "\n".join(f"- {i['kind']} ({i['role']})" for i in inventory)
         return (
             f"Music summary:\n{summary.text()}\n\nInventory of the template:\n{listed}\n\n"

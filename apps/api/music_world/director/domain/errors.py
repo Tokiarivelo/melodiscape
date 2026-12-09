@@ -1,9 +1,15 @@
 """Director errors. `ProviderError` never reaches HTTP: the use case falls back to the next provider."""
 
 from music_world.director.domain.providers import FallbackReason
-from music_world.shared.errors import MusicWorldError, RateLimitedError
+from music_world.shared.errors import MusicWorldError, NotFoundError, RateLimitedError
 
-__all__ = ["DemoAnalysisMismatchError", "ProviderError", "RateLimitedError"]
+__all__ = [
+    "DemoAnalysisMismatchError",
+    "LayoutInvalidError",
+    "LayoutNotOwnedError",
+    "ProviderError",
+    "RateLimitedError",
+]
 
 
 class ProviderError(Exception):
@@ -17,3 +23,15 @@ class ProviderError(Exception):
 
 class DemoAnalysisMismatchError(MusicWorldError):
     code = "DEMO_ANALYSIS_MISMATCH"
+
+
+class LayoutNotOwnedError(NotFoundError):
+    """Only the owner of a project saves its layouts; anyone else gets the 404 of a missing project."""
+
+    code = "PROJECT_NOT_FOUND"
+
+
+class LayoutInvalidError(MusicWorldError):
+    """A saved layout uses no object of the template, or patches it does not define."""
+
+    code = "LAYOUT_INVALID"

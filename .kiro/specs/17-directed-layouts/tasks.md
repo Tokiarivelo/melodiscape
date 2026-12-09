@@ -12,7 +12,7 @@ One task = one commit (`17-directed-layouts: <n> <summary>`). One phase = one br
   - _Requirements: 1.2, 3.1_
 - [x] 1.4 API layout store: port, SQLAlchemy store, migration `0009_world_layouts`, fake for tests
   - _Requirements: 2.1, 2.6_
-- [ ] 1.5 API `DirectLayout` get-or-generate with plan, regenerate and seed; `SaveLayout`; routes (project POST/PUT, demo POST); tests
+- [x] 1.5 API `DirectLayout` get-or-generate with plan, regenerate and seed; `SaveLayout`; routes (project POST/PUT, demo POST); tests
   - _Requirements: 1, 2_
 - [ ] 1.6 Prompt `layout-v3` (world kind, plan, districts) and a realistic town mock; `MOCK_MODEL` bump; tests
   - _Requirements: 3_

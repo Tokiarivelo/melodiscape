@@ -106,18 +106,24 @@ async def test_layout_route_writes_a_layout_for_the_chosen_template() -> None:
     await analyses.save(
         AnalysisResult.model_validate({**_base(), "audioHash": "sha256:" + hashlib.sha256(audio).hexdigest()})
     )
-    realm = json.loads(
-        (Path(__file__).parents[2] / "music_world/templates/infrastructure/featured/enchanted-realm.json").read_text()
+    reef = json.loads(
+        (Path(__file__).parents[2] / "music_world/templates/infrastructure/featured/nemo-reef.json").read_text()
     )
     c = _client(analyses, Settings(app_env="test"))
     async with c, LifespanManager(c):
         created = (await c.post("/api/projects", files={"audio": ("a.wav", audio, "audio/wav")})).json()
-        response = await c.post(f"/api/projects/{created['projectId']}/layout", json={"template": realm})
+        url = f"/api/projects/{created['projectId']}/layout"
+        response = await c.post(url, json={"template": reef})
+        again = await c.post(url, json={"template": reef, "plan": "citadel"})
+        fresh = await c.post(url, json={"template": reef, "regenerate": True})
     assert response.status_code == 200, response.text
     body = response.json()
-    assert body["provider"] == "mock"
-    assert body["layout"]["patches"][0]["theme"] == "keep"
-    assert any(step["kind"] == "recipe:magic_tree" for step in body["layout"]["sequence"])
+    assert body["provider"] == "mock" and body["stored"] is False and body["layout"]["seed"] is not None
+    assert body["layout"]["patches"][0]["theme"] == "kelp"
+    assert any(step["kind"] == "recipe:kelp" for step in body["layout"]["sequence"])
+    # A reef has no base plan: another plan reads the same stored layout back; regenerate writes it again.
+    assert again.json()["stored"] is True and again.json()["layout"] == body["layout"]
+    assert fresh.json()["stored"] is False
 
 
 async def test_demo_layout_route_writes_a_city_mix_and_rejects_another_song() -> None:

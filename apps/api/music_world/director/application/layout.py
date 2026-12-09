@@ -120,7 +120,7 @@ _CITY_MIX: dict[str, float] = {
 }
 
 
-def mock_layout(template: dict[str, Any], audio_hash: str = "") -> dict[str, Any]:
+def mock_layout(template: dict[str, Any], audio_hash: str = "", kind: str = "", plan: str = "") -> dict[str, Any]:
     """Deterministic layout from the inventory: one patch set per theme, from the centre outwards, centre first.
 
     A city has no patches (its streets, lots and gardens come from the street plan): the sequence is the mix of
