@@ -160,3 +160,10 @@ Detail `D = d` (since `c ≤ d`). Regions are k-means clusters of surface sample
   bench, room lamps and the great lamp. Rotations stay in the contract's ±7 rad bound (stair angles wrap).
 - The mood director's build family picks the cottage or the lighthouse by seed; the Muse prompt lists it
   (`forge-v2`).
+- Collection (task 9.2): contract `music-world.forge-collection.v1` (`ForgedObjectCreate`, `ForgedObject`,
+  `ForgedObjectList` in `schemas/forge.py`); `forge/domain/collection.py` (record, `MAX_PER_USER = 100`), port
+  `ForgedObjectRepository`, use cases `SaveForgedObject` / `ListForgedObjects` / `DeleteForgedObject`
+  (`application/use_cases/collection.py`), SQLAlchemy and in-memory stores (`infrastructure/collection_store.py`),
+  table `forged_objects` (migration `0010_forged_objects`). Routes: `GET`, `POST /api/forge/collection`,
+  `DELETE /api/forge/collection/{id}`, signed in (401), CSRF on writes, another user's id is 404, full is 409
+  `FORGE_COLLECTION_FULL`.

@@ -1,0 +1,134 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "music-world.forge-collection.v1",
+  "$comment": "GENERATED — do not edit. Source: apps/api/music_world/schemas (run `make schemas`).",
+  "$defs": {
+    "ForgedObject": {
+      "additionalProperties": false,
+      "properties": {
+        "objectId": {
+          "enum": [
+            "iron-warden",
+            "lyra-strand",
+            "bassbreaker",
+            "echo-fox",
+            "lion-study",
+            "cottage",
+            "lighthouse",
+            "music-box"
+          ],
+          "title": "Objectid",
+          "type": "string"
+        },
+        "family": {
+          "enum": [
+            "sculpt",
+            "build",
+            "assemble"
+          ],
+          "title": "Family",
+          "type": "string"
+        },
+        "title": {
+          "maxLength": 40,
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "rim": {
+          "default": "#58f0a0",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "title": "Rim",
+          "type": "string"
+        },
+        "blockMaterial": {
+          "default": "stone",
+          "enum": [
+            "stone",
+            "clay",
+            "wood",
+            "ice"
+          ],
+          "title": "Blockmaterial",
+          "type": "string"
+        },
+        "seed": {
+          "default": 0,
+          "maximum": 2147483647,
+          "minimum": 0,
+          "title": "Seed",
+          "type": "integer"
+        },
+        "songId": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Project id of the song; none for the demo.",
+          "title": "Songid"
+        },
+        "songTitle": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Songtitle",
+          "type": "string"
+        },
+        "id": {
+          "maxLength": 64,
+          "title": "Id",
+          "type": "string"
+        },
+        "createdAt": {
+          "description": "ISO 8601 UTC.",
+          "title": "Createdat",
+          "type": "string"
+        }
+      },
+      "required": [
+        "objectId",
+        "family",
+        "title",
+        "songTitle",
+        "id",
+        "createdAt"
+      ],
+      "title": "ForgedObject",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "music-world.forge-collection.v1",
+      "default": "music-world.forge-collection.v1",
+      "title": "Schema",
+      "type": "string"
+    },
+    "items": {
+      "items": {
+        "$ref": "#/$defs/ForgedObject"
+      },
+      "maxItems": 200,
+      "title": "Items",
+      "type": "array"
+    },
+    "limit": {
+      "maximum": 200,
+      "minimum": 1,
+      "title": "Limit",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "items",
+    "limit"
+  ],
+  "title": "ForgedObjectList",
+  "type": "object"
+}

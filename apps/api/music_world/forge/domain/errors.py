@@ -9,3 +9,9 @@ class ForgePlannerError(MusicWorldError):
     def __init__(self, reason: str, *, cost_usd: float = 0.0) -> None:
         super().__init__(reason)
         self.reason, self.cost_usd = reason, cost_usd
+
+
+class CollectionFullError(MusicWorldError):
+    """The user's forge collection holds its maximum of objects: delete one first."""
+
+    code = "FORGE_COLLECTION_FULL"

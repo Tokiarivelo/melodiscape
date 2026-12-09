@@ -82,7 +82,7 @@ One task = one commit (`18-music-forge: <n> <summary>`). One phase = one branch,
 - [x] 9.1 Lighthouse (build family): procedural `engine/forge/lighthouse.ts` (tower courses, spiral stair, gallery,
   lamp room, keeper's hut, rocks), catalog, i18n, director cast; tests
   - _Requirements: 1.2, 1.4, 4.1_
-- [ ] 9.2 API collection: `forged_objects` table (migration), `GET/POST /api/forge/collection`,
+- [x] 9.2 API collection: `forged_objects` table (migration), `GET/POST /api/forge/collection`,
   `DELETE /api/forge/collection/{id}` (signed-in owner only, bounded per user); tests
   - _Requirements: 3_
 - [ ] 9.3 Web: "Save to my collection" on `/forge` after the song, collection page `/forge/collection` (grid, replay,
