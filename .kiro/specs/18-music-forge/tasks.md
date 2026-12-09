@@ -31,7 +31,7 @@ One task = one commit (`18-music-forge: <n> <summary>`). One phase = one branch,
 
 - [x] 2.1 Original figurine *Iron Warden* (`scripts/blender/build_forge_figurines.py`), baked field, `make forge-figurines`
   - _Requirements: 2.5, 4.1_
-- [ ] 2.2 Paint stage: hand-over from the carved field to the model, paint front from the base up
+- [x] 2.2 Paint stage: hand-over from the carved field to the model, paint front from the base up
   - _Requirements: 2.5_
 - [ ] 2.3 Light and reveal stages: studio lights on the beats, glowing accents, turntable reveal
   - _Requirements: 1.2_

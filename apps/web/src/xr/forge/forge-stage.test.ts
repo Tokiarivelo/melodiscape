@@ -17,3 +17,18 @@ describe('block drop (req 2.1)', () => {
     expect(blockLift(forgeStateAt(timeline, 1))).toBe(0);
   });
 });
+
+describe('paint hand-over (task 2.2)', async () => {
+  const { modelShown } = await import('./forge-stage');
+  const { paintFront, PAINT_EDGE } = await import('./paint-material');
+  it('shows the authored model once the fine pass is done and it has loaded', () => {
+    const detailEnd = timeline.stages.find((s) => s.id === 'detail')!.end;
+    expect(modelShown(forgeStateAt(timeline, detailEnd - 0.5), true)).toBe(false);
+    expect(modelShown(forgeStateAt(timeline, detailEnd), true)).toBe(true);
+    expect(modelShown(forgeStateAt(timeline, detailEnd), false)).toBe(false);
+  });
+  it('paints from below the base to above the top', () => {
+    expect(paintFront(0)).toBe(-PAINT_EDGE);
+    expect(paintFront(1)).toBeCloseTo(1 + PAINT_EDGE);
+  });
+});

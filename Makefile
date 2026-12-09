@@ -1,5 +1,5 @@
 # Melodiscape — root commands. See .kiro/steering/infrastructure.md and testing.md. `make help` lists the targets.
-.PHONY: cars ads town-props ocean-models help install garage-init garage-up pico-apk pico-test pico-budget pico-webprobe pico-web-bundle pico-web-bundle-docker \
+.PHONY: forge-figurines cars ads town-props ocean-models help install garage-init garage-up pico-apk pico-test pico-budget pico-webprobe pico-web-bundle pico-web-bundle-docker \
 	dev dev-all dev-db-password dev-web-stack kill-web kill-all dev-local dev-redis dev-infra dev-api dev-worker dev-web up down restart ps logs shell \
 	build build-api build-web rebuild \
 	test test-api test-web check check-api check-web bundle-check arch lint format schemas schemas-check \
