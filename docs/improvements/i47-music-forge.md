@@ -1,6 +1,6 @@
 # I47 — Music Forge: a song sculpts a figurine, builds a house, assembles a machine
 
-> Status: **plan** (2026-12-09). Becomes spec `.kiro/specs/18-music-forge/` at Phase F0.
+> Status: spec `.kiro/specs/18-music-forge/` (2026-12-09); phase F1 shipped (`/forge`), see its design § As built.
 > Owner areas: `world-builder` (engine, views, XR), `ai-director` (build director), `audio-analyst` (event mapping).
 > Skills to load per phase: `new-web-feature`, `new-api-module`, `shape-kind`, `blender-3d-models`, `motion-design`,
 > `design-system`, `llm-provider`, `xr-verify`, `review-change`.

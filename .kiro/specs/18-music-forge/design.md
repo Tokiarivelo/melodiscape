@@ -50,4 +50,19 @@ Detail `D = d` (since `c ≤ d`). Regions are k-means clusters of surface sample
 
 ## As built
 
-(filled per phase)
+### Phase 1 (`phase-F1-forge-slice`)
+
+- Bake: `apps/api/scripts/bake_forge_field.py` → `music_world/forge/domain/field_bake.py` (numpy, scipy). Distance from
+  200 k area-weighted surface samples, sign by the vote of 8 nearest normals (normals flipped for inward meshes); rough
+  `c = min(gauss(d, 3 voxels), d)`; 96 k-means regions ordered by 4 height bands then azimuth. Lion study: 96×46×47
+  voxels, 830 KB, 2.7 s. Test: sphere within one voxel.
+- Engine `engine/forge/`: `timeline.ts`, `state.ts` (pure, property-tested), `field.ts` (CPU field, `surfaceAlong`),
+  `surface-nets.ts`, `mesh-carved.ts` (lattice sampling, stride 2), `chips.ts` (chips and chisel from `t`).
+- Low tier meshing: first version (trilinear + boxed arrays) 30–95 ms; lattice sampling and typed buffers bring it to
+  5–7 ms warm on desktop (Quest expected ~3×, in a worker, ≤ 10 remeshes/s).
+- View `xr/forge/`: `forge-stage.ts` (pedestal, key and rim lights, block drop), `sculpt-material.ts` (48-step ray march,
+  chisel-mark noise fading with the fine pass, `gl_FragDepth`), `mesher.ts` + worker, `chips-view.ts`.
+- Page `/forge` (`features/forge`, route `(bare)/forge`, `?quality=low|high`): demo song, stage bar, Space and arrows;
+  namespace `forge` en/fr/mg. The dev server started before the namespace existed answered 500 until restarted (stale
+  module graph); the page test renders it in the three locales.
+- Not checked yet: the look on a GPU (human: open `/forge` and `/forge?quality=low`), Quest and PICO.

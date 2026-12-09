@@ -24,5 +24,5 @@ One task = one commit (`18-music-forge: <n> <summary>`). One phase = one branch,
   - _Requirements: 2.4_
 - [x] 1.7 `features/forge` page `/forge`: demo song, stage bar, seek; i18n en/fr/mg; tests
   - _Requirements: 3_
-- [ ] 1.8 Check (desktop, low tier), docs, handoff, PR
+- [x] 1.8 Check (desktop, low tier), docs, handoff, PR
   - _Requirements: 5_
