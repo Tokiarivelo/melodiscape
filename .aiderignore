@@ -10,6 +10,7 @@ uv.lock
 packages/schemas/*.schema.json
 apps/web/src/templates/generated/
 apps/web/src/xr/glyphs/bravura-outlines.ts
+apps/web/public/forge/
 apps/web/src/features/player/demo/neon-nocturne.analysis.json
 apps/web/src/engine/__fixtures__/demo-analysis.json
 *.mp3

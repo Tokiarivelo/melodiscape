@@ -12,6 +12,7 @@
       "Read(./packages/schemas/*.schema.json)",
       "Read(./apps/web/src/templates/generated/**)",
       "Read(./apps/web/src/xr/glyphs/bravura-outlines.ts)",
+      "Read(./apps/web/public/forge/**)",
       "Read(./apps/web/src/features/player/demo/neon-nocturne.analysis.json)",
       "Read(./apps/web/src/engine/__fixtures__/demo-analysis.json)",
       "Read(./.env)",
