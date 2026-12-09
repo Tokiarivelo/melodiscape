@@ -90,7 +90,7 @@ export function DemoPlayback({
   );
   return (
     <div className="relative h-dvh w-full" data-cinema={cinema}>
-      {choice.ready === false ? <div className="flex h-dvh w-full items-center justify-center bg-[var(--mw-bg)]" aria-busy="true"><StaffLoader label={t("loading")} /></div> : <WorldView controls={controls} onLoaded={replayer.onWorldLoaded} editsKey={analysis.audioHash} onScoreMode={player.setMuted} scene={scene} />}
+      {choice.ready === false ? <div className="flex h-dvh w-full items-center justify-center bg-[var(--mw-bg)]" aria-busy="true"><StaffLoader label={t("loading")} /></div> : <WorldView controls={controls} onLoaded={replayer.onWorldLoaded} editsKey={analysis.audioHash} onScoreMode={player.setMuted} onObjectDrop={directed.editable && directed.layout ? (drop) => directed.place(drop.kind, drop.x, drop.z) : undefined} scene={scene} />}
       <ShortcutSheet open={keys} onClose={() => setKeys(false)} />
       <BackToLibrary />
       <PlayerDock player={player} analysis={analysis} template={template} onChangeWorld={() => setPicking(true)} layout={directed} director={director} open={panel} onOpenChange={setPanel} />

@@ -28,7 +28,7 @@ One task = one commit (`17-directed-layouts: <n> <summary>`). One phase = one br
   - _Requirements: 2.5_
 - [x] 2.2 World tab: "Generate world with AI" (`DirectorPanel`, embedded) back in the player, next to the layout editor
   - _Requirements: 2.5_
-- [ ] 2.3 Place one object on a chosen spot (pinned entry in `placed`), from the world view
+- [x] 2.3 Place one object on a chosen spot (entry in `placed`): drag from the World tab onto the world, or Place (centre) then position sliders; remove; saved with the layout
   - _Requirements: 2.5_
 
 ## Phase 3 — Layout quality from the live check (`phase-L22-layout-quality`)

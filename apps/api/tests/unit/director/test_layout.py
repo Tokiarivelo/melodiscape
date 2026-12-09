@@ -118,3 +118,18 @@ def test_complete_layout_of_a_reef_keeps_the_model_patches() -> None:
     done = complete_layout(partial, reef, "sha256:abc")
     assert {s.kind for s in done.sequence} == {s.kind for s in layout.sequence}
     assert all(s.patch is None or s.patch in {p.id for p in done.patches} for s in done.sequence)
+
+
+def test_parse_layout_keeps_placed_objects_of_the_template_only() -> None:
+    village = json.loads((FEATURED / "rustic-village.json").read_text())
+    reply = {
+        "patches": [],
+        "sequence": [{"kind": "recipe:village_cottage", "weight": 3}],
+        "placed": [
+            {"id": "o1", "kind": "recipe:village_well", "x": 3, "z": -4},
+            {"id": "o2", "kind": "tree", "x": 1, "z": 1},
+            {"id": "o3", "kind": "recipe:not_here", "x": 0, "z": 0},
+        ],
+    }
+    parsed = parse_layout(reply, village)
+    assert parsed is not None and [o.id for o in parsed.placed] == ["o1", "o2"]

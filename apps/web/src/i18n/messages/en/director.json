@@ -15,7 +15,7 @@
   "errors.NETWORK": "The ghost couldn't reach the AI director. Check your connection and try again.",
   "errors.UNKNOWN": "The AI director got stage fright. Try generating again.",
   "layout.title": "Object layout",
-  "layout.hint": "Chosen by the AI for this song, world and plan. Every change shows at once; save to keep it.",
+  "layout.hint": "Chosen by the AI for this song, world and plan. Drag an object onto the world to place it. Every change shows at once; save to keep it.",
   "layout.readOnly": "Chosen by the AI for this song. The demo song's layout is shared: upload your own song to edit one.",
   "layout.objects": "Objects",
   "layout.inPatch": "{name} · {patch}",
@@ -38,5 +38,11 @@
   "layout.regenerating": "The AI is placing the objects…",
   "layout.saved": "Layout saved for this song, world and plan.",
   "errors.LAYOUT_INVALID": "This layout cannot be used. Undo your changes and try again.",
-  "errors.AUTH_REQUIRED": "Sign in to save this layout."
+  "errors.AUTH_REQUIRED": "Sign in to save this layout.",
+  "layout.drag": "Drag {name} onto the world to place one there",
+  "layout.placeCentre": "Place",
+  "layout.placed": "Placed objects",
+  "layout.remove": "Remove {name}",
+  "layout.placedX": "{name}: left to right",
+  "layout.placedZ": "{name}: front to back"
 }

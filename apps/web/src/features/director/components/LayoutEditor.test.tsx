@@ -26,6 +26,7 @@ function state(over: Partial<DirectedLayoutState> = {}): DirectedLayoutState {
     dirty: false,
     regenerate: vi.fn(),
     edit: vi.fn(),
+    place: vi.fn(),
     discard: vi.fn(),
     save: vi.fn(async () => {}),
     ...over,
@@ -61,6 +62,21 @@ describe('LayoutEditor', () => {
     expect(screen.queryByRole('button', { name: 'Save layout' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'New AI layout' }));
     expect(s.regenerate).toHaveBeenCalled();
+  });
+
+  it('places an object, then moves and removes a placed one', () => {
+    const s = state();
+    ui(s);
+    fireEvent.click(screen.getByRole('button', { name: 'Place' }));
+    expect(s.place).toHaveBeenCalledWith('recipe:chapel', 0, 0);
+    cleanup();
+    const placed = { id: 'o1', kind: 'tree', x: 2, y: 0, z: -3, yaw: 0, scale: 1, variant: 0, color: null, appear: 'start' };
+    const withTree = state({ layout: { ...town, placed: [placed] } as unknown as Layout });
+    ui(withTree);
+    fireEvent.change(screen.getByLabelText('Tree: left to right'), { target: { value: '5' } });
+    expect(withTree.edit).toHaveBeenLastCalledWith(expect.objectContaining({ placed: [expect.objectContaining({ id: 'o1', x: 5, z: -3 })] }));
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Tree' }));
+    expect(withTree.edit).toHaveBeenLastCalledWith(expect.objectContaining({ placed: [] }));
   });
 
   it('waits for the layout', () => {

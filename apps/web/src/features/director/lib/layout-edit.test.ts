@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { isTownLayout, kindLabel, setPatch, setStepDistrict, setStepWeight, type Layout } from './layout-edit';
+import { NEON_NOCTURNE } from '@/templates/default';
+import { isTownLayout, kindLabel, movePlacedTo, placeOn, removePlacedObject, setPatch, setStepDistrict, setStepWeight, type Layout } from './layout-edit';
 
 const reef: Layout = {
   inventory: [],
@@ -38,5 +39,22 @@ describe('layout edits', () => {
     expect(isTownLayout({ ...reef, patches: [] })).toBe(true);
     expect(kindLabel('recipe:wizard_tower')).toBe('Wizard tower');
     expect(kindLabel('building')).toBe('Building');
+  });
+});
+
+describe('placed objects', () => {
+  it('places one object on a spot, moves it and removes it', () => {
+    const placed = placeOn(NEON_NOCTURNE, reef, 'tree', 3, -100);
+    expect(placed?.placed).toHaveLength(1);
+    const object = placed!.placed[0]!;
+    expect(object).toMatchObject({ kind: 'tree', x: 3, z: -64 }); // clamped to the plate limit
+    expect(placed!.sequence).toBe(reef.sequence); // the AI mix is untouched
+    const moved = movePlacedTo(NEON_NOCTURNE, placed!, object.id, { x: -2 });
+    expect(moved.placed[0]).toMatchObject({ x: -2, z: -64 });
+    expect(removePlacedObject(NEON_NOCTURNE, moved, object.id).placed).toEqual([]);
+  });
+
+  it('refuses a recipe the template does not have', () => {
+    expect(placeOn(NEON_NOCTURNE, reef, 'recipe:nowhere', 0, 0)).toBeNull();
   });
 });

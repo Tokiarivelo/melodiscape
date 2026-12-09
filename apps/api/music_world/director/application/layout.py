@@ -277,4 +277,6 @@ def parse_layout(raw: dict[str, Any], template: dict[str, Any]) -> WorldLayout |
     steps = [s for s in layout.sequence if s.kind in known]
     if not steps or (any(s.patch is not None for s in steps) and not layout.patches):
         return None
-    return layout.model_copy(update={"sequence": steps})
+    recipes = {f"recipe:{r.get('name')}" for r in template.get("recipes", [])}
+    placed = [o for o in layout.placed if not o.kind.startswith("recipe:") or o.kind in recipes]
+    return layout.model_copy(update={"sequence": steps, "placed": placed})

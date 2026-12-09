@@ -108,7 +108,7 @@ used when the band is full.
 - The area is marked `data-own-arrows`: the player shortcuts and the walk keys leave the arrow keys to its sliders
   (before, ←/→ on a focused slider seeked the song instead of moving it).
 - "Generate world with AI" (`DirectorPanel embedded`) is back in the same tab (task 2.2); a new AI template is selected.
-- Not done: placing one object on a chosen spot (task 2.3).
+- Placing one object (task 2.3, done in phase 3's branch): see below.
 
 ## As built (phase 3, 2026-12-09)
 
@@ -119,3 +119,12 @@ layout, stored reads 30–90 ms): Muse often listed 1–4 objects of 12 (a villa
 is read (so layouts stored before need no new call): twins merged, weights rounded, landmark districts from the mock,
 forgotten objects added with the mock's step. An owner's edit is returned as saved. Prompt `layout-v4` asks for every
 object once. `DIRECTOR_TIMEOUT_SEC` default 45.
+
+### Placing one object (task 2.3)
+
+Each object row of the editor has a drag handle (`OBJECT_DRAG_TYPE`, the template editor's drop) and a Place button
+(keyboard: at the centre). The player's `WorldView` gets `onObjectDrop` when the layout is editable, and
+`useDirectedLayout().place` adds a `layout.placed` entry to the draft (map model `placeObject`: fresh id, clamped to
+±64 m, unknown recipes refused). Placed objects are listed with left-right / front-back sliders (±40 m) and a remove
+button. The API keeps a placed object only if its recipe belongs to the template (`parse_layout`). Live check: Place,
+a drag onto the world and Undo all worked on the dev server.
