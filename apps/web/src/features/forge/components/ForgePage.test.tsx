@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { ApiError } from '@/lib/api-error';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { I18nProvider, type Locale } from '@/i18n';
@@ -10,6 +10,8 @@ vi.mock('../hooks/use-forge-audio', () => ({
 }));
 vi.mock('../hooks/use-forge-field', () => ({ useForgeField: () => ({ status: 'error' }) }));
 vi.mock('./ForgeCanvas', () => ({ ForgeCanvas: () => <div data-testid="canvas" /> }));
+const bestXrMode = vi.fn().mockResolvedValue(null);
+vi.mock('@/xr/forge/forge-stage', () => ({ bestXrMode: () => bestXrMode() }));
 const saveToCollection = vi.fn();
 vi.mock('../api/forge.api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../api/forge.api')>()),
@@ -140,5 +142,18 @@ describe('save to my collection (task 9.3)', () => {
     render(<ForgePage object="cottage" />);
     fireEvent.click(screen.getByRole('button', { name: 'Save to my collection' }));
     expect((await screen.findByRole('link', { name: /Sign in to keep/ })).getAttribute('href')).toBe('/sign-in');
+  });
+});
+
+describe('VR tabletop (task 9.4)', () => {
+  it('offers VR only when the browser has a WebXR session', async () => {
+    render(<ForgePage />);
+    await waitFor(() => expect(bestXrMode).toHaveBeenCalled());
+    expect(screen.queryByRole('button', { name: /VR|table/ })).toBeNull();
+    cleanup();
+    bestXrMode.mockResolvedValue('immersive-ar');
+    render(<ForgePage />);
+    expect(await screen.findByRole('button', { name: 'View on my table (V)' })).toBeTruthy();
+    bestXrMode.mockResolvedValue(null);
   });
 });

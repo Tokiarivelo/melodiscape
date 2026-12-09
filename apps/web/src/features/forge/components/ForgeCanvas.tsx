@@ -43,7 +43,9 @@ export function ForgeCanvas({ making, rim = null, clock, quality, onStage, onSec
   const [stage, setStage] = useState<ForgeStage | null>(null);
   const [failed, setFailed] = useState(false);
   const qualityRef = useRef(quality);
-  qualityRef.current = quality;
+  useEffect(() => {
+    qualityRef.current = quality;
+  }, [quality]);
 
   useEffect(() => {
     const container = ref.current;
@@ -81,7 +83,8 @@ export function ForgeCanvas({ making, rim = null, clock, quality, onStage, onSec
     if (!stage) return;
     let last = -1;
     let second = -1;
-    let frame = requestAnimationFrame(function draw() {
+    // The stage's loop runs in the page and inside a headset (XR session frames).
+    stage.setLoop(() => {
       const now = clock?.now() ?? 0;
       const state = stage.update(now);
       if (Math.floor(now) !== second) {
@@ -92,9 +95,8 @@ export function ForgeCanvas({ making, rim = null, clock, quality, onStage, onSec
         last = state.stageIndex;
         onStage(last);
       }
-      frame = requestAnimationFrame(draw);
     });
-    return () => cancelAnimationFrame(frame);
+    return () => stage.setLoop(null);
   }, [stage, clock, onStage, onSecond]);
 
   return (

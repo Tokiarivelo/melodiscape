@@ -173,3 +173,12 @@ Detail `D = d` (since `c ≤ d`). Regions are k-means clusters of surface sample
   `CollectionPage`: grid 1/2/3 columns, rim swatch, object and family badges, song, date, Replay → `/forge?object=`,
   Remove; Ghost empty and signed-out states). `/forge` gains *Save to my collection* (primary) beside a link to the
   collection; signed out it links to `/sign-in`; a save belongs to the object it kept. en / fr / mg.
+- VR tabletop (task 9.4): `xr/forge/tabletop.ts` (pure): real size by family (figurine 35 cm high, house 60 cm and
+  machine 50 cm footprint), pedestal top at 0.8 m, 0.55 m in front in `local-floor` space. The forge stage puts the
+  pedestal, the object and the under-light in one `stageRoot` that the placement scales and moves; `enterXr(mode,
+  family)` requests the session (`immersive-ar` passthrough first, background and fog off, else `immersive-vr`), the
+  session's `end` restores the desktop view. The draw loop is `renderer.setAnimationLoop` (`setLoop`), so frames keep
+  coming from the XR session while presenting; the audio clock stays the only time source. `/forge` shows *View on my
+  table* / *View in VR* (key `V`) only when `bestXrMode()` finds a session. The renderer has `alpha` for passthrough.
+- Not done: grab, turn and pinch-to-scale in the headset, the house walk-in; not yet checked in IWER or on a Quest
+  (human, skill `xr-verify`: `/forge?object=lighthouse`, enter, stand, walk round the table, exit).

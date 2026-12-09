@@ -68,5 +68,8 @@
   "errors.CSRF_FAILED": "Votre session a expiré. Reconnectez-vous.",
   "errors.NOT_FOUND": "Cet objet n'est plus dans votre collection.",
   "errors.NETWORK": "Le serveur est injoignable. Vérifiez votre connexion.",
-  "errors.UNKNOWN": "Un problème est survenu. Réessayez."
+  "errors.UNKNOWN": "Un problème est survenu. Réessayez.",
+  "enterVr": "Voir en VR (V)",
+  "enterMr": "Voir sur ma table (V)",
+  "xrError": "La session du casque n'a pas pu démarrer."
 }

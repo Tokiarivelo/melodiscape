@@ -68,5 +68,8 @@
   "errors.CSRF_FAILED": "Lany ny fotoananao. Midira indray.",
   "errors.NOT_FOUND": "Tsy ao amin'ny fitahirizanao intsony io zavatra io.",
   "errors.NETWORK": "Tsy tratra ny mpizara. Jereo ny fifandraisanao.",
-  "errors.UNKNOWN": "Nisy olana. Andramo indray."
+  "errors.UNKNOWN": "Nisy olana. Andramo indray.",
+  "enterVr": "Jereo amin'ny VR (V)",
+  "enterMr": "Jereo eo ambony latabatro (V)",
+  "xrError": "Tsy nanomboka ny fotoana amin'ny casque."
 }

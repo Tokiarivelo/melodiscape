@@ -68,5 +68,8 @@
   "errors.CSRF_FAILED": "Your session expired. Sign in again.",
   "errors.NOT_FOUND": "This object is no longer in your collection.",
   "errors.NETWORK": "The server cannot be reached. Check your connection.",
-  "errors.UNKNOWN": "Something went wrong. Try again."
+  "errors.UNKNOWN": "Something went wrong. Try again.",
+  "enterVr": "View in VR (V)",
+  "enterMr": "View on my table (V)",
+  "xrError": "The headset session could not start."
 }
