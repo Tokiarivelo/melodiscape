@@ -21,6 +21,7 @@ export function useDockHeightVar(): (el: HTMLElement | null) => void {
     if (!el) return;
     const publish = (): void => document.documentElement.style.setProperty(DOCK_HEIGHT_VAR, `${el.offsetHeight}px`);
     publish();
+    if (typeof ResizeObserver !== 'function') return; // jsdom and very old browsers: the first height stays
     observer.current = new ResizeObserver(publish);
     observer.current.observe(el);
   }, []);

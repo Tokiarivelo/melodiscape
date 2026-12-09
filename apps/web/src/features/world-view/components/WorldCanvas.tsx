@@ -1,7 +1,7 @@
 "use client";
 
 import { createPortal } from "react-dom";
-import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent } from "react";
 import { useT } from "@/i18n";
 import type { NavigationState } from "@/xr/navigation/navigation-controller";
 import type { ViewPresetId } from "@/xr/navigation/orbit-camera";
@@ -202,6 +202,8 @@ export default function WorldCanvas({
   // The colour and layer panels go into the player's World tab when it is mounted, else they float over the world.
   const slot = useWorldToolsSlot((s) => s.slot);
   const docked = useWorldToolsSlot((s) => s.docked);
+  const floatingTools = Boolean(scene) && !immersive && slot === null && !docked;
+  const showLyrics = Boolean(scene) && !immersive && hasLyrics && !hiddenLayers.has("lyrics");
   const tools = scene && (
         <>
           {paletteStore && (
@@ -221,7 +223,13 @@ export default function WorldCanvas({
 
   return (
     // A size container: overlays can hide when the world box is short (the editor's stage above a bottom sheet).
-    <div className="fixed inset-0 [container-name:world] [container-type:size]" data-world-root>
+    // `--mw-world-tools-h`: room the floating Colors / Layers pills take above the dock (the Walk map stacks on top);
+    // `--mw-world-lyrics-h`: room of the lyric lines, which a narrow world's Walk map also clears.
+    <div
+      className="fixed inset-0 [container-name:world] [container-type:size]"
+      data-world-root
+      style={{ "--mw-world-tools-h": floatingTools ? "3rem" : "0px", "--mw-world-lyrics-h": showLyrics ? "5.5rem" : "0px" } as CSSProperties}
+    >
       <div
         ref={containerRef}
         aria-label={t("canvasLabel")}

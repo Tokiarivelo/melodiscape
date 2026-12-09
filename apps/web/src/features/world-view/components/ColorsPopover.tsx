@@ -39,7 +39,7 @@ export function ColorsPopover({ store, templatePalette, inline = false }: Colors
   };
 
   return (
-    <div className={inline ? "flex flex-col gap-2" : "absolute bottom-28 left-4 z-10 flex max-w-[calc(100%-2rem)] flex-col items-start gap-2"}>
+    <div className={inline ? "flex flex-col gap-2" : "absolute bottom-[calc(var(--mw-dock-h,5rem)+0.5rem)] left-4 z-10 flex max-w-[calc(100%-2rem)] flex-col items-start gap-2"}>
       {(open || inline) && (
         <section
           aria-label={t("colors.title")}
