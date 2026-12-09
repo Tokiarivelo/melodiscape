@@ -4,6 +4,7 @@
  * keeps its own time (requirement 1.5).
  */
 import {
+  PointLight,
   BoxGeometry,
   BufferAttribute,
   BufferGeometry,
@@ -24,6 +25,7 @@ import {
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { ForgeField } from '../../engine/forge/field';
+import { stageLighting } from '../../engine/forge/lighting';
 import { forgeStateAt } from '../../engine/forge/state';
 import type { ForgeState, ForgeTimeline } from '../../engine/forge/types';
 import type { RenderQuality } from '../quality-tier';
@@ -41,6 +43,8 @@ const BACKGROUND = new Color('#0e1512');
 const PEDESTAL = new Color('#2c2a27');
 const RIM = new Color('#58f0a0');
 const DEG = Math.PI / 180;
+const RIM_INTENSITY = 2.4;
+const UNDER_INTENSITY = 2.2;
 
 export interface ForgeStage {
   /** Shows a baked object with its timeline and, for the paint stage, its authored model; replaces the previous one. */
@@ -90,9 +94,13 @@ export function createForgeStage(container: HTMLElement, quality: RenderQuality)
   const key = new DirectionalLight(0xfff1dd, 2.2);
   key.position.set(2.5, 4, 3);
   scene.add(key);
-  const rim = new DirectionalLight(RIM, 1.6);
+  const rim = new DirectionalLight(RIM, RIM_INTENSITY);
   rim.position.set(-3, 2, -3);
   scene.add(rim);
+  // Under-light from the pedestal, in the rim colour: the last light of the Light stage.
+  const under = new PointLight(RIM, 0, 3, 1.5);
+  under.position.set(0.4, 0.15, 0.9);
+  scene.add(under);
 
   const pedestalMaterial = new MeshStandardMaterial({ color: PEDESTAL, roughness: 0.85 });
   const pedestal = new Mesh(new CylinderGeometry(0.95, 1.05, 0.3, 64), pedestalMaterial);
@@ -219,10 +227,15 @@ export function createForgeStage(container: HTMLElement, quality: RenderQuality)
       const state = forgeStateAt(timeline, t);
       figure.visible = blockVisible(state);
       figure.position.y = blockLift(state);
+      const lights = stageLighting(state);
+      rim.intensity = RIM_INTENSITY * lights.rim;
+      under.intensity = UNDER_INTENSITY * lights.under;
+      figure.rotation.y = lights.turn;
       const handOver = modelShown(state, model !== null);
       if (model) {
         model.root.visible = handOver;
         model.uniforms.uPaint.value = paintFront(state.paint);
+        model.uniforms.uGlow.value = lights.glow;
       }
       if (sculpt) {
         sculpt.mesh.visible = tier === 'high' && !handOver;

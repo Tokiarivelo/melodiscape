@@ -33,7 +33,7 @@ One task = one commit (`18-music-forge: <n> <summary>`). One phase = one branch,
   - _Requirements: 2.5, 4.1_
 - [x] 2.2 Paint stage: hand-over from the carved field to the model, paint front from the base up
   - _Requirements: 2.5_
-- [ ] 2.3 Light and reveal stages: studio lights on the beats, glowing accents, turntable reveal
+- [x] 2.3 Light and reveal stages: studio lights on the beats, glowing accents, turntable reveal
   - _Requirements: 1.2_
 - [ ] 2.4 Forge catalog and object picker on `/forge`; docs, PR
   - _Requirements: 3_
