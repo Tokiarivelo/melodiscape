@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { compileBuildTimeline } from '@/engine/forge/build';
 import { compileForgeTimeline } from '@/engine/forge/timeline';
 import { Icon } from '@/components/ui/Icon';
 import { IconButton } from '@/components/ui/IconButton';
@@ -22,7 +23,8 @@ import {
 } from '../consts/forge.consts';
 import { useForgeAudio } from '../hooks/use-forge-audio';
 import { useForgeField } from '../hooks/use-forge-field';
-import { ForgeCanvas } from './ForgeCanvas';
+import { buildObjectOf } from '../lib/build-objects';
+import { ForgeCanvas, type ForgeMaking } from './ForgeCanvas';
 import { StageBar } from './StageBar';
 
 const FOCUS =
@@ -39,13 +41,32 @@ export function ForgePage({
   const t = useT('forge');
   const [objectId, setObjectId] = useState<ForgeObjectId>(isForgeObject(objectParam) ? objectParam : DEFAULT_FORGE_OBJECT);
   const entry = FORGE_CATALOG.find((e) => e.id === objectId)!;
-  const load = useForgeField(objectId);
+  const load = useForgeField(entry.family === 'sculpt' ? objectId : null);
   const audio = useForgeAudio();
   const [stageIndex, setStageIndex] = useState(0);
   const [now, setNow] = useState(0);
   const quality = parseQuality(qualityParam) ?? 'high';
   const { analysis } = DEMO_SONG;
-  const timeline = useMemo(() => compileForgeTimeline(analysis), [analysis]);
+  const buildObject = useMemo(() => (entry.family === 'sculpt' ? null : buildObjectOf(entry.id)), [entry]);
+  const sculptTimeline = useMemo(() => compileForgeTimeline(analysis), [analysis]);
+  const buildTimeline = useMemo(
+    () => (buildObject ? compileBuildTimeline(analysis, buildObject) : null),
+    [analysis, buildObject],
+  );
+  const timeline = buildTimeline ?? sculptTimeline;
+  const making = useMemo<ForgeMaking | null>(() => {
+    if (buildObject && buildTimeline) {
+      return { kind: 'build', object: buildObject, timeline: buildTimeline, beats: analysis.beats };
+    }
+    if (load.status !== 'ready') return null;
+    return {
+      kind: 'sculpt',
+      field: load.field,
+      timeline: sculptTimeline,
+      modelUrl: entry.model ? `/forge/${objectId}/model.glb` : null,
+    };
+  }, [buildObject, buildTimeline, load, sculptTimeline, entry, objectId, analysis.beats]);
+  const status = buildObject ? 'ready' : load.status;
   const { clock, toggle, seek } = audio;
 
   const onKey = useCallback(
@@ -68,14 +89,12 @@ export function ForgePage({
 
   return (
     <main className="relative h-dvh w-full overflow-hidden bg-[var(--mw-bg)] text-[var(--mw-text)]">
-      {load.status === 'ready' && (
+      {making && (
         <ForgeCanvas
-          field={load.field}
-          timeline={timeline}
-          modelUrl={entry.model ? `/forge/${objectId}/model.glb` : null} clock={clock} quality={quality} onStage={setStageIndex} onSecond={setNow} />
+          making={making} clock={clock} quality={quality} onStage={setStageIndex} onSecond={setNow} />
       )}
-      {load.status === 'loading' && <Skeleton className="absolute inset-0" />}
-      {load.status === 'error' && (
+      {status === 'loading' && <Skeleton className="absolute inset-0" />}
+      {status === 'error' && (
         <p role="alert" className="absolute inset-x-4 top-24 text-center text-[var(--mw-danger)]">
           {t('loadError')}
         </p>

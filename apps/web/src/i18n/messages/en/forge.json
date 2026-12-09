@@ -33,5 +33,6 @@
   "stage.body": "Body",
   "stage.wiring": "Wiring",
   "stage.run": "Run",
-  "stage.other": "Step"
+  "stage.other": "Step",
+  "object.cottage": "Cottage"
 }

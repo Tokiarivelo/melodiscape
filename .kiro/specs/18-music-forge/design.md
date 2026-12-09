@@ -78,3 +78,18 @@ Detail `D = d` (since `c ≤ d`). Regions are k-means clusters of surface sample
   light steps (8 bars spread over the stage); the Reveal stage turns the figure once.
 - Catalog and picker on `/forge` (`?object=iron-warden|lion-study`).
 - Not seen in the app yet (dev server needs a restart for the new namespace): the paint and light look on a GPU.
+
+### Phase 3 (`phase-F3-forge-build`)
+
+- Contract `music-world.build.v1` (`apps/api/music_world/schemas/build.py`, generated `Build` / `BuildSchema`): bounded
+  box and cylinder parts with stage, room, `dependsOn` (must be listed earlier: acyclic by construction, never in a
+  later stage), arrival, weight, cutaway, glow, motion; `rotationX` added for roof slopes.
+- `engine/forge/build.ts`: stage spans from the object's stage weights; each part takes the onset of its weight
+  (heavy kicks and bass, medium drums, light drums and other, detail vocals and other) nearest its slot, then a beat,
+  then the slot; list order keeps dependencies first (property test). Arrivals: rise, grow, pour (from the base), drop
+  (small bounce), slide, dock, unfold, screw.
+- `engine/forge/cottage.ts`: 110+ parts — slab, path, four brick courses per wall with a door gap, frames, two
+  interior walls, four rooms with floors (kitchen, bathroom, living room, bedroom), 13 pieces of furniture, 10 tilted
+  rafters, 8 tile rows, chimney, glazing, door, fence, bushes, room lamps and a porch lamp.
+- `xr/forge/build-view.ts`: one InstancedMesh per primitive (lit) plus one unlit for lamps; the front walls are hidden
+  during the rooms and furniture stages (cutaway).

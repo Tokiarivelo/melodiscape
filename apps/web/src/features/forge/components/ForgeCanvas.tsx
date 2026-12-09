@@ -1,18 +1,22 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import type { BuildTimeline } from '@/engine/forge/build';
 import type { ForgeField } from '@/engine/forge/field';
 import type { ForgeTimeline } from '@/engine/forge/types';
+import type { Build } from '@/templates/generated';
 import type { AudioClock } from '@/features/player';
 import { useT } from '@/i18n';
 import type { RenderQuality } from '@/xr/quality-tier';
 import type { ForgeStage } from '@/xr/forge/forge-stage';
 
+/** What the stage makes: a sculpt (carved field, optional paint model) or a build (parts of a build object). */
+export type ForgeMaking =
+  | { readonly kind: 'sculpt'; readonly field: ForgeField; readonly timeline: ForgeTimeline; readonly modelUrl: string | null }
+  | { readonly kind: 'build'; readonly object: Build; readonly timeline: BuildTimeline; readonly beats: readonly number[] };
+
 interface ForgeCanvasProps {
-  field: ForgeField;
-  timeline: ForgeTimeline;
-  /** Authored model of the paint stage, or null. */
-  modelUrl: string | null;
+  making: ForgeMaking;
   clock: AudioClock | null;
   quality: RenderQuality;
   /** Called when the stage holding the playhead changes. */
@@ -22,7 +26,7 @@ interface ForgeCanvasProps {
 }
 
 /** Mounts the forge stage (`xr/forge`, browser only) and draws it on every frame at the audio clock time. */
-export function ForgeCanvas({ field, timeline, modelUrl, clock, quality, onStage, onSecond }: ForgeCanvasProps) {
+export function ForgeCanvas({ making, clock, quality, onStage, onSecond }: ForgeCanvasProps) {
   const t = useT('forge');
   const ref = useRef<HTMLDivElement>(null);
   const [stage, setStage] = useState<ForgeStage | null>(null);
@@ -49,7 +53,11 @@ export function ForgeCanvas({ field, timeline, modelUrl, clock, quality, onStage
   }, []);
 
   useEffect(() => stage?.setQuality(quality), [stage, quality]);
-  useEffect(() => stage?.setMaking(field, timeline, modelUrl), [stage, field, timeline, modelUrl]);
+  useEffect(() => {
+    if (!stage) return;
+    if (making.kind === 'sculpt') stage.setMaking(making.field, making.timeline, making.modelUrl);
+    else stage.setBuild(making.object, making.timeline, making.beats);
+  }, [stage, making]);
 
   useEffect(() => {
     if (!stage) return;
