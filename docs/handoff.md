@@ -18,10 +18,11 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 2. Last session (2026-12-09, Claude Code, editor check + PICO 3.2 bundle part)
 
-- Editor workspace browser check (PR #37): world stage contained, Walk map hidden on short worlds.
-- 16-pico-port 3.2, bundle part (owner chose to start it on Linux): the APK can carry the web build and serve it on
+- Editor workspace browser check (PR #37; mouse/touch left for the human). 16-pico-port 3.2, bundle part (owner chose to start it on Linux): the APK can carry the web build and serve it on
   the app origin, hash-checked against the server's `/pico-bundle.txt`. Phone at 20 Mbps: first world 7.7 → 6.4 s,
   page transfer 5.7 → 0.1 MB. design.md § Web build in the APK. PICO emulator: "Platform: unsupported" on Linux.
+- Then (owner's list): `pico-bundle.yml` builds the bundled APK on `v*` tags from the web Dockerfile's build stage
+  (PR #42, CI green); world bottom overlays on `--mw-dock-h` (PR #43); proposed answers to the open questions.
 
 ## 3. Next actions
 
@@ -42,7 +43,8 @@ Read docs/handoff.md and continue with the next actions.
    Update README § Known limitations once done.
 4. **Human** — roadmap 9.3 video, 9.4 Devpost form, 9.5 posts from the drafts in `docs/submission.md` (checklist at
    its top). Run `uvx pip-audit` / `pnpm audit --prod` once before submitting.
-5. **Human** — answer `docs/open-questions.md` (14 rows; I8 assets, R2 bucket, Whisper size, lyrics notice, note filters).
+5. **Human** — `docs/open-questions.md` § Proposed answers (2026-12-09): reply with the numbers to accept; the agent applies 8
+   (Whisper weights in the image) and 9 (lrclib line in the upload notice) once accepted.
 6. Agent-only tasks (no human, no credentials): `docs/backlog-agent.md` — B4 done (Caddy cache headers); see the file for the next free one.
    Backlog emptied 2026-12-08 (Q01). Optional: `02-music-analysis` 6.1 (Muse Voice); `01-foundation` 6.2/6.3/7.
 
@@ -103,11 +105,9 @@ Read docs/handoff.md and continue with the next actions.
 | Roadmap 9.3–9.5 | — | blocked | human: video, Devpost, posts; drafts in `docs/submission.md` |
 | 15-render-quality 4.1 (a–d), 4.3, 4.4 | Claude Code (world-builder) | done | branches `phase-R12-render-materials`, `phase-R13-ground-zfight`, `phase-R14-walk-shadows`, `phase-R16-ktx2` |
 | 15-render-quality 4.2 | — | blocked | mid phone + Quest 3 (human) |
-| 16-pico-port 1.1–1.2 | Claude Code (world-builder) | done | branch `phase-P1-pico-shell` |
-| 16-pico-port 2.1–2.7 | Claude Code (world-builder) | done | branch `phase-P2-pico-linux`, merged |
+| 16-pico-port 1.1–1.2, 2.1–2.7 | Claude Code (world-builder) | done | branches `phase-P1-pico-shell`, `phase-P2-pico-linux` |
 | 16-pico-port 3.2 (bundle part) | Claude Code | done | branch `phase-P3-pico-bundle`; emulator timing and O7 left |
 | 16-pico-port 3.x | — | todo | needs task 1.3's machine or a headset; `pico-cli emulator doctor` on Linux: "Platform: unsupported" (2026-12-09) |
-| Editor workspace browser check (M02) | Claude Code | done | branch `phase-M02b-editor-check`; human touch/mouse check left |
 
 ## 5. Active pitfalls
 
