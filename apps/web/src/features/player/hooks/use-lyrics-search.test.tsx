@@ -35,7 +35,7 @@ describe("lyrics search (I17)", () => {
     await act(() => vi.advanceTimersByTimeAsync(POLL_MS * 3));
     expect(onFound).toHaveBeenCalledWith(found);
     expect(result.current.status).toBe("idle");
-    expect(api.startLyricsSearch).toHaveBeenCalledWith("p1");
+    expect(api.startLyricsSearch).toHaveBeenCalledWith("p1", undefined, false);
   });
 
   it("reports nothing found when the job ends with no lyrics, and a failure when it breaks", async () => {
@@ -61,6 +61,19 @@ describe("lyrics search (I17)", () => {
     const { result } = renderHook(() => useLyricsSearch("p1", withNotes("vocals", 10), vi.fn()));
     act(() => result.current.start({ artist: "Eric Clapton", title: "Layla" }));
     await act(() => vi.advanceTimersByTimeAsync(POLL_MS * 2));
-    expect(api.startLyricsSearch).toHaveBeenCalledWith("p1", { artist: "Eric Clapton", title: "Layla" });
+    expect(api.startLyricsSearch).toHaveBeenCalledWith("p1", { artist: "Eric Clapton", title: "Layla" }, false);
+  });
+
+  it("re-analyses on request and hands over the detected song name", async () => {
+    api.startLyricsSearch.mockResolvedValue("job-4");
+    api.getJobStatus.mockResolvedValue({ status: "done" });
+    const next = { ...withNotes("vocals", 10), artist: "An Artist", title: "A Title" };
+    api.getProjectAnalysis.mockResolvedValue(next);
+    const onFound = vi.fn();
+    const { result } = renderHook(() => useLyricsSearch("p1", withNotes("vocals", 10), onFound));
+    act(() => result.current.start(undefined, true));
+    await act(() => vi.advanceTimersByTimeAsync(POLL_MS * 2));
+    expect(api.startLyricsSearch).toHaveBeenCalledWith("p1", undefined, true);
+    expect(onFound).toHaveBeenCalledWith(next);
   });
 });

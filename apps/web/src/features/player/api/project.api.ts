@@ -68,10 +68,12 @@ export function projectEditsRemote(projectId: string): EditsRemote {
 export async function startLyricsSearch(
   projectId: string,
   query?: { artist: string; title: string },
+  refresh = false,
 ): Promise<string> {
   const url = `/api/projects/${encodeURIComponent(projectId)}/lyrics-search`;
-  const init: RequestInit = query
-    ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(query) }
+  const body = query || refresh ? { ...query, refresh } : null;
+  const init: RequestInit = body
+    ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }
     : { method: 'POST' };
   const created = ProjectCreatedSchema.parse(await apiJson(url, init));
   if (created.jobId === null) throw new ApiError('UNKNOWN', 500);

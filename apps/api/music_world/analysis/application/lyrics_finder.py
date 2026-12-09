@@ -47,14 +47,18 @@ class LyricsFinder:
         title: str | None = None,
         *,
         allow_asr: bool = True,
+        refresh: bool = False,
     ) -> tuple[list[LyricLine], str]:
-        """`(lines, source)` with source `lrclib`, `muse-voice`, `whisper` or `none`."""
+        """`(lines, source)` with source `lrclib`, `muse-voice`, `whisper` or `none`. `refresh` ignores the cached
+        outcome and searches again (the "re-analyse lyrics" button). The artist and title found on the way are
+        kept with the outcome: read them with `track`."""
         key = work_key(audio_hash, "lyrics")
-        saved = await self._load(key)
+        saved = None if refresh else await self._load(key)
         typed = bool(artist and title)
         # A cached "none" is final only when nothing new can change it: no typed query and no speech recognition left.
         if saved is not None and (saved["source"] != "none" or (not allow_asr and not typed)):
             return [LyricLine(**line) for line in saved["lines"]], str(saved["source"])
+        track: tuple[str, str] | None = None
         instrumental = False
         reference: list[LyricLine] = []  # original text of a cover: re-timed on the voice below
         if self._lookup is not None:
@@ -63,6 +67,7 @@ class LyricsFinder:
                 query = await self._tags.read(source)
             if query is None:
                 query = await self._name_guess(audio_hash)
+            track = query
             if query is not None:
                 found = await self._lookup.find(query[0], query[1], duration)
                 if found is not None and found.instrumental:
@@ -74,9 +79,10 @@ class LyricsFinder:
                     if found.duration and found.duration > 0:  # another cut of the song: stretch to this audio
                         shifted = stretch_lyrics(shifted, duration / found.duration)
                     lines = fit_lyrics(shifted, duration)
-                    await self._save(key, "lrclib", lines)
+                    await self._save(key, "lrclib", lines, track)
                     return lines, "lrclib"
         if instrumental or (not allow_asr and not reference):
+            await self._save(key, "none", [], track)
             return [], "none"
         heard, source_name = await self._transcribe(vocals, duration)
         lines = fit_lyrics(heard, duration)
@@ -85,8 +91,23 @@ class LyricsFinder:
             aligned = align_to_reference(reference, lines) if lines else None
             if aligned is not None:
                 lines, name = fit_lyrics(aligned.lines, duration), "lrclib"  # original text, timed on this voice
-        await self._save(key, name, lines)
+        if track is None and lines and name != "lrclib":
+            track = await self._identify(lines, duration)  # no tags, no usable file name: ask the catalog by lyrics
+        await self._save(key, name, lines, track)
         return lines, name
+
+    async def track(self, audio_hash: str) -> tuple[str, str] | None:
+        """`(artist, title)` found by the last search of this song, or None."""
+        saved = await self._load(work_key(audio_hash, "lyrics"))
+        artist, title = (saved or {}).get("artist"), (saved or {}).get("title")
+        return (str(artist), str(title)) if artist and title else None
+
+    async def _identify(self, lines: Sequence[LyricLine], duration: float) -> tuple[str, str] | None:
+        identify = getattr(self._lookup, "identify", None)
+        if identify is None:
+            return None
+        found: tuple[str, str] | None = await identify(lines, duration)
+        return found
 
     async def _transcribe(self, vocals: Path, duration: float) -> tuple[list[LyricLine], str]:
         """Lines and their `lyricsSource`; a chained transcriber says which of its members heard the words."""
@@ -110,6 +131,10 @@ class LyricsFinder:
         loaded: dict[str, Any] | None = json.loads(raw) if raw is not None else None
         return loaded
 
-    async def _save(self, key: str, source: str, lines: Sequence[LyricLine]) -> None:
-        payload = {"source": source, "lines": [asdict(line) for line in lines]}
+    async def _save(
+        self, key: str, source: str, lines: Sequence[LyricLine], track: tuple[str, str] | None = None
+    ) -> None:
+        payload: dict[str, Any] = {"source": source, "lines": [asdict(line) for line in lines]}
+        if track is not None:
+            payload["artist"], payload["title"] = track[0][:200], track[1][:200]
         await self._store.put_bytes(key, json.dumps(payload).encode(), JSON_CONTENT_TYPE)

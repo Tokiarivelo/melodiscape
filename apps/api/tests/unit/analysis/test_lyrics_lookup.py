@@ -91,3 +91,20 @@ async def test_a_near_version_is_kept_with_its_length_and_an_exact_one_wins() ->
 
     near = await LrclibLookup(_client(httpx.MockTransport(handler))).find("A", "T", 120.0)
     assert near is not None and near.duration == 130.0  # 8 % longer: stretched later; 400 s is refused
+
+
+async def test_identify_names_the_song_from_the_recognised_words() -> None:
+    sung = [LyricLine(10.0 * i, 10.0 * i + 4, f"line {i // 6}{i % 6 * 10}") for i in range(1, 7)]
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        other = {"artistName": "Other", "trackName": "Else", "duration": 400, "syncedLyrics": LRC}
+        right = {"artistName": " An Artist ", "trackName": "A Title", "duration": 121, "syncedLyrics": LRC}
+        return httpx.Response(200, json=[other, right])
+
+    lookup = LrclibLookup(_client(httpx.MockTransport(handler)))
+    assert await lookup.identify(sung, 120.0) == ("An Artist", "A Title")
+    assert set(seen[0].url.params.keys()) == {"q"}
+    words = [LyricLine(0.0, 3.0, "completely different words here")]
+    assert await lookup.identify(words, 120.0) is None

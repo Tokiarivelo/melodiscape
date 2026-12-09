@@ -391,7 +391,9 @@ liste est vide. Chaque décision écrit une ligne `moderation_actions`.
   "energy": [ { "time": 0, "value": 0.12 }, … ],
   "sections": [ { "start": 0, "end": 21.3, "label": "intro" }, … ],
   "lyrics": [ { "start": 22.1, "end": 25.4, "text": "…" } ],
-  "lyricsSource": "muse-voice | lrc | none"
+  "lyricsSource": "muse-voice | lrc | lrclib | whisper | none",
+  "artist": "string | null",   // détecté (tags, nom de fichier, paroles) ou saisi
+  "title": "string | null"
 }
 ```
 

@@ -3,7 +3,7 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Request, status
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from music_world.analysis.application.use_cases.get_project_analysis import GetProjectAnalysis
 from music_world.analysis.application.use_cases.search_lyrics import save_query
@@ -14,10 +14,18 @@ from music_world.shared.http import ERROR_RESPONSES
 
 
 class LyricsSearchRequest(BaseModel):
-    """Artist and title typed by the listener, for a file that carries no usable tags."""
+    """Artist and title typed by the listener (both or none), for a file that carries no usable tags; `refresh`
+    searches again instead of reusing the cached outcome (the "re-analyse lyrics" button)."""
 
-    artist: str = Field(min_length=1, max_length=200)
-    title: str = Field(min_length=1, max_length=200)
+    artist: str | None = Field(default=None, min_length=1, max_length=200)
+    title: str | None = Field(default=None, min_length=1, max_length=200)
+    refresh: bool = False
+
+    @model_validator(mode="after")
+    def _both_or_none(self) -> "LyricsSearchRequest":
+        if (self.artist is None) != (self.title is None):
+            raise ValueError("artist and title go together")
+        return self
 
 
 router = APIRouter(prefix="/api/projects", tags=["analysis"])
@@ -57,6 +65,12 @@ async def search_project_lyrics(
 ) -> ProjectCreated:
     analysis = await use_case.execute(project_id)  # 404 for an unknown project, 409 while the analysis is not ready
     if body is not None:
-        await save_query(request.app.state.container.object_store, analysis.audio_hash, body.artist, body.title)
+        await save_query(
+            request.app.state.container.object_store,
+            analysis.audio_hash,
+            body.artist,
+            body.title,
+            refresh=body.refresh,
+        )
     job = await request.app.state.container.enqueue_job.execute(SEARCH_LYRICS_JOB_KIND, subject_id=project_id)
     return ProjectCreated(project_id=project_id, job_id=job.id, status="analyzing")

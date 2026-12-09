@@ -92,6 +92,8 @@ class AnalysisResult(ContractModel):
     sections: list[Section] = Field(min_length=1, description="Contiguous, covering [0, durationSec].")
     lyrics: list[LyricSegment] = Field(default=[])
     lyrics_source: LyricsSource = "none"
+    artist: str | None = Field(default=None, max_length=200, description="Detected or typed artist, when known.")
+    title: str | None = Field(default=None, max_length=200, description="Detected or typed title, when known.")
 
     @model_validator(mode="after")
     def _invariants(self) -> "AnalysisResult":

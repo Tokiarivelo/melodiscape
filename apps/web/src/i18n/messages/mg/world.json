@@ -128,6 +128,8 @@
   "edit.playMine": "Henoy ny fanovako",
   "edit.live.playMineOn": "Ny partition novainao no henoina fa tsy ny hira",
   "edit.live.playMineOff": "Averina ny hira tany am-boalohany",
+  "layers.reanalyseLyrics": "Hamarino ny tononkira",
+  "layers.detectedTrack": "Hira hita:",
   "layers.searchLyrics": "Karohy ny tononkira",
   "layers.searching": "Mikaroka tononkira…",
   "layers.lyricsNotFound": "Tsy nahita tononkira ho an'ity hira ity.",

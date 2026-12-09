@@ -117,4 +117,13 @@ describe("LayersPopover lyrics search", () => {
     open(undefined);
     expect(screen.getByText(/add a .lrc file/)).toBeTruthy();
   });
+
+  it("re-analyses the lyrics of a song that has some, and shows the detected song", () => {
+    const start = vi.fn();
+    render(<LayersPopover activity={() => null} hasLyrics hidden={NOTHING_HIDDEN} lyricsSearch={{ voice: true, status: "idle", track: { artist: "An Artist", title: "A Title" }, start }} onChange={vi.fn()} palette={palette} />);
+    fireEvent.click(screen.getByRole("button", { name: "Layers" }));
+    expect(screen.getByRole("status").textContent).toContain("An Artist · A Title");
+    fireEvent.click(screen.getByRole("button", { name: "Re-analyse lyrics" }));
+    expect(start).toHaveBeenCalledWith(undefined, true);
+  });
 });

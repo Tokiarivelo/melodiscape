@@ -311,6 +311,34 @@
       ],
       "title": "Lyricssource",
       "type": "string"
+    },
+    "artist": {
+      "anyOf": [
+        {
+          "maxLength": 200,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Detected or typed artist, when known.",
+      "title": "Artist"
+    },
+    "title": {
+      "anyOf": [
+        {
+          "maxLength": 200,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Detected or typed title, when known.",
+      "title": "Title"
     }
   },
   "required": [

@@ -2,17 +2,28 @@
 only artist, title and duration leave the server; the answer is validated and never logged."""
 
 import re
+from collections.abc import Sequence
 
 import httpx
 import structlog
 
 from music_world.analysis.application.ports import FoundLyrics
-from music_world.analysis.domain.lyrics import MAX_DURATION_DIFF_SEC, MAX_STRETCH_RATIO, LyricLine, parse_lrc
+from music_world.analysis.domain.lyrics import (
+    MAX_DURATION_DIFF_SEC,
+    MAX_STRETCH_RATIO,
+    LyricLine,
+    align_to_reference,
+    parse_lrc,
+)
 
 log = structlog.get_logger(__name__)
 
 BASE_URL = "https://lrclib.net"
 TIMEOUT_SECONDS = 6.0
+IDENTIFY_LINES = 4  # recognised lines used as the search text
+IDENTIFY_MAX_CHARS = 160
+IDENTIFY_MIN_MATCH = 0.5  # share of the catalog words heard in the recording to accept a song as "the same"
+IDENTIFY_CANDIDATES = 8
 USER_AGENT = "music-world-lyrics-lookup"  # generic: no contact details of the operator or the user
 
 
@@ -33,6 +44,35 @@ class LrclibLookup:
         except (httpx.HTTPError, ValueError) as error:
             log.info("analysis.lyrics_lookup_failed", error=type(error).__name__)
             return None
+
+    async def identify(self, heard: Sequence[LyricLine], duration_sec: float) -> tuple[str, str] | None:
+        """Names the song from the words recognised in the voice: a catalog search by text, keeping a result whose
+        length is close to the audio's and whose lyrics match what was heard. Only a few recognised words leave the
+        server. None when nothing matches or the service is unreachable."""
+        query = " ".join(line.text for line in heard[:IDENTIFY_LINES])[:IDENTIFY_MAX_CHARS].strip()
+        if not query:
+            return None
+        try:
+            if self._client is not None:
+                return await self._search_text(self._client, query, heard, duration_sec)
+            async with httpx.AsyncClient(
+                timeout=TIMEOUT_SECONDS, headers={"User-Agent": USER_AGENT}, follow_redirects=False
+            ) as client:
+                return await self._search_text(client, query, heard, duration_sec)
+        except (httpx.HTTPError, ValueError) as error:
+            log.info("analysis.lyrics_identify_failed", error=type(error).__name__)
+            return None
+
+    async def _search_text(
+        self, client: httpx.AsyncClient, query: str, heard: Sequence[LyricLine], duration_sec: float
+    ) -> tuple[str, str] | None:
+        response = await client.get(f"{self._base}/api/search", params={"q": query})
+        items = response.json() if response.status_code == 200 else []
+        for item in items[:IDENTIFY_CANDIDATES] if isinstance(items, list) else []:
+            found = _identified(item, heard, duration_sec)
+            if found is not None:
+                return found
+        return None
 
     async def _query(
         self, client: httpx.AsyncClient, params: dict[str, str], duration_sec: float
@@ -88,3 +128,21 @@ def _read(item: object, duration_sec: float) -> FoundLyrics | None:
         return None
     lines: list[LyricLine] = parse_lrc(synced)
     return FoundLyrics(tuple(lines), duration=stretch, cover=cover) if lines else None
+
+
+def _identified(item: object, heard: Sequence[LyricLine], duration_sec: float) -> tuple[str, str] | None:
+    if not isinstance(item, dict):
+        return None
+    artist, title, length = item.get("artistName"), item.get("trackName"), item.get("duration")
+    synced = item.get("syncedLyrics")
+    if not (isinstance(artist, str) and isinstance(title, str) and artist.strip() and title.strip()):
+        return None
+    if isinstance(length, int | float) and abs(float(length) - duration_sec) > max(
+        MAX_DURATION_DIFF_SEC, MAX_STRETCH_RATIO * duration_sec
+    ):
+        return None
+    reference = parse_lrc(synced) if isinstance(synced, str) else []
+    aligned = align_to_reference(reference, heard) if reference else None
+    if aligned is None or aligned.match < IDENTIFY_MIN_MATCH:
+        return None
+    return artist.strip()[:200], title.strip()[:200]

@@ -49,6 +49,13 @@ stem that still gives no words, one `♪` line per sung span (`chained_lyrics.py
 lyric lines. `lyricsSource` is `muse-voice` or `whisper` (the `♪` lines count as `whisper`). A silent stem never
 reaches the API; any API failure falls back to Whisper.
 
+**Re-analysis and song name:** `POST /api/projects/{id}/lyrics-search` takes `{artist?, title?, refresh?}`. `refresh`
+ignores the cached lyrics outcome and runs the chain again (the flag lives in `work/<hash>/lyrics-query.json` and is
+cleared by the job; a typed name is kept). The song name (`artist`, `title` on `AnalysisResult`) comes from, in order:
+the typed name, the file tags, the uploaded file name, then LRCLIB search by the recognised words (`identify`: a
+candidate is kept when its length is close and ≥ 50 % of its words are heard). It is stored with the lyrics outcome
+and copied into the analysis. The player's Layers popover shows it and offers "Re-analyse lyrics".
+
 The public API is in preview; two request styles are documented in different places (file upload vs. streamed PCM16
 chunks). Task 6.1 verifies the current format before implementation. The client sends mono 16 kHz audio of the vocal
 stem split on silences, and maps segment times back to song time.

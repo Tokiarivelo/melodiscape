@@ -144,7 +144,16 @@ class AnalyzeAudio:
 
             await progress.start("store")
             result = assemble_result(
-                data.audio_hash, duration, notes, chords, key, rhythm, structure, lyrics, lyrics_source
+                data.audio_hash,
+                duration,
+                notes,
+                chords,
+                key,
+                rhythm,
+                structure,
+                lyrics,
+                lyrics_source,
+                await self._finder.track(data.audio_hash),
             )
         await self._repo.save(result)
         return result
@@ -234,6 +243,7 @@ def assemble_result(
     structure: Structure,
     lyrics: Sequence[LyricLine],
     lyrics_source: str = "muse-voice",
+    track: tuple[str, str] | None = None,
 ) -> AnalysisResult:
     """Builds and validates the `music-world.analysis.v1` document (ids `n_<i>` / `c_<i>`, requirement 7).
 
@@ -290,6 +300,8 @@ def assemble_result(
         "sections": section_docs,
         "lyrics": lyric_docs,
         "lyricsSource": lyrics_source if lyric_docs else "none",
+        "artist": track[0] if track else None,
+        "title": track[1] if track else None,
     }
     try:
         return AnalysisResult.model_validate(doc)

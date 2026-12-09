@@ -40,12 +40,12 @@ export function useLyricsSearch(
     };
   }, []);
 
-  const start = useCallback<LyricsSearch['start']>((query) => {
+  const start = useCallback<LyricsSearch['start']>((query, refresh = false) => {
     if (status === 'searching') return;
     setStatus('searching');
     void (async () => {
       try {
-        const jobId = await (query ? startLyricsSearch(projectId, query) : startLyricsSearch(projectId));
+        const jobId = await startLyricsSearch(projectId, query, refresh);
         for (let i = 0; i < MAX_POLLS && alive.current; i++) {
           await new Promise((resolve) => setTimeout(resolve, POLL_MS));
           const job = await getJobStatus(jobId);
@@ -53,7 +53,8 @@ export function useLyricsSearch(
           if (job.status !== 'done') continue;
           const next = await getProjectAnalysis(projectId);
           if (!alive.current) return;
-          if (next.lyrics.length > 0) onFoundRef.current(next);
+          // A re-analysis keeps the lyrics already shown when nothing better was found, but the detected name is new.
+          if (next.lyrics.length > 0 || next.artist) onFoundRef.current(next);
           setStatus(next.lyrics.length > 0 ? 'idle' : 'notFound');
           return;
         }
@@ -65,5 +66,9 @@ export function useLyricsSearch(
   }, [projectId, status]);
 
   const voice = useMemo(() => hasVoice(analysis), [analysis]);
-  return useMemo(() => ({ voice, status, start }), [voice, status, start]);
+  const track = useMemo(
+    () => (analysis.artist && analysis.title ? { artist: analysis.artist, title: analysis.title } : null),
+    [analysis.artist, analysis.title],
+  );
+  return useMemo(() => ({ voice, status, track, start }), [voice, status, track, start]);
 }

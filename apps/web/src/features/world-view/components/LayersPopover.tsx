@@ -111,10 +111,26 @@ export function LayersPopover({ hidden, onChange, hasLyrics, palette, activity, 
                       </span>
                     )}
                   </button>
+                  {id === "lyrics" && !disabled && lyricsSearch?.voice && (
+                    <div className="space-y-1 px-2 text-xs text-white/80">
+                      <TrackName search={lyricsSearch} />
+                      <button
+                        className={`${BUTTON} w-full`}
+                        disabled={lyricsSearch.status === "searching"}
+                        onClick={() => lyricsSearch.start(undefined, true)}
+                        type="button"
+                      >
+                        {t(lyricsSearch.status === "searching" ? "layers.searching" : "layers.reanalyseLyrics")}
+                      </button>
+                      {lyricsSearch.status === "failed" && <p role="alert">{t("layers.lyricsFailed")}</p>}
+                      <LyricsQueryForm refresh search={lyricsSearch} />
+                    </div>
+                  )}
                   {disabled && (
                     <div className="space-y-1 px-2 text-xs text-white/80">
                       {lyricsSearch?.voice ? (
                         <>
+                          <TrackName search={lyricsSearch} />
                           <button
                             className={`${BUTTON} w-full`}
                             disabled={lyricsSearch.status === "searching"}
@@ -151,18 +167,29 @@ export function LayersPopover({ hidden, onChange, hasLyrics, palette, activity, 
   );
 }
 
-/** Asks for the artist and title when the file's own tags led nowhere (I22). */
-function LyricsQueryForm({ search }: { search: LyricsSearch }) {
+/** The detected artist and title of the song, when known. */
+function TrackName({ search }: { search: LyricsSearch }) {
   const t = useT("world");
-  const [artist, setArtist] = useState("");
-  const [title, setTitle] = useState("");
+  if (!search.track) return null;
+  return (
+    <p role="status">
+      {t("layers.detectedTrack")} {search.track.artist} · {search.track.title}
+    </p>
+  );
+}
+
+/** Asks for the artist and title when the file's own tags led nowhere (I22). */
+function LyricsQueryForm({ search, refresh = false }: { search: LyricsSearch; refresh?: boolean }) {
+  const t = useT("world");
+  const [artist, setArtist] = useState(search.track?.artist ?? "");
+  const [title, setTitle] = useState(search.track?.title ?? "");
   const ready = artist.trim() !== "" && title.trim() !== "";
   return (
     <form
       className="space-y-1"
       onSubmit={(event) => {
         event.preventDefault();
-        if (ready) search.start({ artist: artist.trim(), title: title.trim() });
+        if (ready) search.start({ artist: artist.trim(), title: title.trim() }, refresh);
       }}
     >
       <p>{t("layers.lyricsTypeIt")}</p>

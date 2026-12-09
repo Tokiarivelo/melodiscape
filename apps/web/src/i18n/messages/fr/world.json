@@ -128,6 +128,8 @@
   "edit.playMine": "Écouter mes modifications",
   "edit.live.playMineOn": "Votre partition modifiée remplace la chanson",
   "edit.live.playMineOff": "Retour à la chanson d'origine",
+  "layers.reanalyseLyrics": "Ré-analyser les paroles",
+  "layers.detectedTrack": "Chanson détectée :",
   "layers.searchLyrics": "Rechercher les paroles",
   "layers.searching": "Recherche des paroles…",
   "layers.lyricsNotFound": "Aucune parole trouvée pour ce morceau.",

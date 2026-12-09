@@ -128,6 +128,8 @@
   "edit.playMine": "Play my edits",
   "edit.live.playMineOn": "Playing your edited score instead of the song",
   "edit.live.playMineOff": "Playing the original song",
+  "layers.reanalyseLyrics": "Re-analyse lyrics",
+  "layers.detectedTrack": "Detected song:",
   "layers.searchLyrics": "Search lyrics",
   "layers.searching": "Searching lyrics…",
   "layers.lyricsNotFound": "No lyrics found for this song.",
