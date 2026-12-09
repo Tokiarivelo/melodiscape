@@ -163,7 +163,7 @@ def _town_district(kind: str, role: str) -> str | None:
         return "core"
     if name in _EDGE:
         return "edge"
-    return "mid" if role == "town_building" else None  # gardens and street furniture spread over every band
+    return None  # houses, gardens and street furniture stand in every district
 
 
 def _jitter(audio_hash: str, plan: str, kind: str) -> float:
@@ -173,8 +173,9 @@ def _jitter(audio_hash: str, plan: str, kind: str) -> float:
 
 
 def _town_sequence(inventory: list[dict[str, str]], audio_hash: str, plan: str) -> list[dict[str, Any]]:
-    """The objects a town base places: houses in the middle band, civic buildings at the centre, farms and fences at
-    the edge, gardens everywhere; the built-in trees, cars and towers of a literal city keep the city mix."""
+    """The objects a town base places: civic buildings at the centre, farms and fences at the edge, houses and gardens
+    everywhere (a step without a district stands in every one); the built-in trees, cars and towers of a literal city
+    keep the city mix."""
     steps: list[dict[str, Any]] = []
     for item in inventory:
         kind, role = item["kind"], item["role"]

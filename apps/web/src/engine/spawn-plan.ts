@@ -38,7 +38,7 @@ import {
 } from './city';
 import { noteStream, uniform } from './prng';
 import { TOWN_RECIPE_SCALE, gardenGrowOf, groundedKindsOf, templateIsCity } from './town';
-import { layoutOf, reefKind, rotationOf, reefOf, reefSpot, themeOf, worldPlanKind } from './world-plan';
+import { districtRotationOf, layoutOf, reefKind, rotationOf, reefOf, reefSpot, spotDistrict, themeOf, worldPlanKind } from './world-plan';
 import { jitterHex, recipeScale, variantLook } from './recipe-scale';
 import { applyEdits, linesOf, staffUOfSnapped, MAIN_LINE_ID, type LayoutEdits, type StaffLine } from './edits';
 import { buildStaffPath, lineOffsetY, type StaffPath } from './staff';
@@ -198,6 +198,8 @@ export interface Placed {
   readonly minGrowSec: number;
   readonly siteFrom: number;
   readonly siteTo: number;
+  /** The object of the town district the spot stands in, when the director's layout names districts (spec 17). */
+  readonly kind?: ShapeKind;
 }
 
 type Placer = (kind: ShapeKind, at: () => Vec3) => Placed;
@@ -277,6 +279,8 @@ function placerFor(
   }
   const city = planCity(template, seed);
   const seen = { building: 0, garden: 0, monument: 0, roadside: 0 };
+  const districts = districtRotationOf(template, isCityKind);
+  const inDistrict = new Map<string, number>();
   return (kind, at) => {
     const cls = isCityKind(kind);
     if (cls === null) return plain(kind, at);
@@ -292,7 +296,13 @@ function placerFor(
     const spot = pool[from]!;
     const lot = cls === 'building' ? (spot as (typeof city.lots)[number]) : null;
     const side = cls === 'roadside' ? (spot as (typeof city.roadside)[number]) : null;
-    const authored = kind.startsWith('recipe:'); // a recipe of the template stands on the base at the size of the base
+    // The director's districts: the spot keeps its place, the object of its class that belongs to that district stands on it.
+    const key = `${cls}:${spotDistrict(from, pool.length)}`;
+    const order = districts.get(key);
+    const n = inDistrict.get(key) ?? 0;
+    if (order) inDistrict.set(key, n + 1);
+    const chosen = order ? order[n % order.length]! : kind;
+    const authored = chosen.startsWith('recipe:'); // a recipe of the template stands on the base at the size of the base
     return {
       target: { x: spot.x, y: 0, z: spot.z },
       yaw: lot ? lot.yaw : side ? side.yaw : authored ? (ordinal * 2.399963) % (Math.PI * 2) : 0,
@@ -301,6 +311,7 @@ function placerFor(
       minGrowSec: cls === 'building' && !authored ? CONSTRUCTION_SEC : 0,
       siteFrom: from,
       siteTo: to,
+      ...(chosen !== kind ? { kind: chosen } : {}),
     };
   };
 }
@@ -600,11 +611,12 @@ export function buildSpawnPlan(
     const index = nextIndex++;
     const line = edited?.lineOf.get(note.id) ?? MAIN_LINE_ID;
     const mapped0 = mapNote(note, template, line);
-    const mapped: MappedNote = { ...mapped0, kind: kindOf(note, mapped0.kind, i) };
-    const zones = zonesOf(mapped.kind);
-    const size = kindSize(mapped.kind, template);
+    const mapped1: MappedNote = { ...mapped0, kind: kindOf(note, mapped0.kind, i) };
+    const zones = zonesOf(mapped1.kind);
     const velocity = clamp(note.velocity, 0, 1);
-    const placed = place(mapped.kind, () => placeNote(seed, note.id, note.midi, mapped.pitchRange, zones, layout));
+    const placed = place(mapped1.kind, () => placeNote(seed, note.id, note.midi, mapped1.pitchRange, zones, layout));
+    const mapped: MappedNote = placed.kind ? { ...mapped1, kind: placed.kind } : mapped1; // the district's object (same class)
+    const size = kindSize(mapped.kind, template);
     const slot = slotOf(placed, claimSlot(mapped.kind, index));
     const record: SpawnRecord = {
       index,

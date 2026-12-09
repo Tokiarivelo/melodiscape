@@ -53,12 +53,12 @@ def test_parse_layout_keeps_only_kinds_of_the_template_and_rejects_nonsense() ->
     assert parse_layout({**raw, "sequence": [{"kind": "recipe:kelp", "patch": "zz"}]}, template) is None
 
 
-def test_mock_layout_of_a_town_puts_houses_in_the_middle_and_civic_buildings_at_the_centre() -> None:
+def test_mock_layout_of_a_town_puts_civic_buildings_at_the_centre_and_windmills_at_the_edge() -> None:
     village = json.loads((FEATURED / "rustic-village.json").read_text())
     layout = WorldLayout.model_validate(mock_layout(village, "sha256:abc", "town", "ring"))
     steps = {s.kind: s for s in layout.sequence}
     assert layout.patches == [] and all(s.patch is None for s in layout.sequence)
-    assert steps["recipe:village_cottage"].district == "mid"
+    assert steps["recipe:village_cottage"].district is None  # houses stand in every district
     assert steps["recipe:village_chapel"].district == "core"
     assert steps["recipe:village_windmill"].district == "edge"
     assert steps["recipe:village_cottage"].weight > steps["recipe:village_chapel"].weight

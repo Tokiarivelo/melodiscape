@@ -5,7 +5,7 @@ from typing import Any
 
 from music_world.director.application.summary import AnalysisSummary
 
-LAYOUT_PROMPT_VERSION = "layout-v3"
+LAYOUT_PROMPT_VERSION = "layout-v3"  # bump on any change of the text below
 
 _ROLE = """You are the set designer of Melodiscape. The user chose a world template and a base plan; the inventory
 lists every object the template can put in the world, with its role. Write the layout: where each object stands and in
@@ -28,9 +28,10 @@ World kind "town" or "city" (the base plan lays out streets, lots, gardens and p
 - Steps are the objects the plan places: roles town_building, town_garden, town_monument, town_roadside, and the
   built-ins building, tree, conifer, bush, car, bicycle. Objects with other roles (sky, giant, swimmer…) keep their own
   rules: leave them out.
-- district: "core" the centre (civic and tall buildings: chapel, tavern, castle, manor, towers, fountains, statues),
-  "mid" the houses, "edge" the outskirts (windmills, wells, fences, gates, hedges, farms). Gardens and trees spread over
-  every district; street furniture follows the streets. A walled plan (districts, citadel, bastion) keeps its keep and
+- district: where a step's objects stand; null means every district. "core" the centre (civic and tall buildings:
+  chapel, tavern, castle, manor, towers, fountains, statues), "mid" the ring of houses, "edge" the outskirts (windmills,
+  wells, fences, gates, hedges, farms). Ordinary houses, gardens, trees and street furniture are usually null, so every
+  district has houses between its landmarks. A walled plan (districts, citadel, bastion) keeps its keep and
   civic buildings in "core"; a hamlet is mostly "mid" and "edge".
 - Weights make a believable mix: many houses, few landmarks (a chapel or a castle gets weight 0.3-1), trees and gardens
   between them, cars in a city.

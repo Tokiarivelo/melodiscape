@@ -16,7 +16,7 @@ One task = one commit (`17-directed-layouts: <n> <summary>`). One phase = one br
   - _Requirements: 1, 2_
 - [x] 1.6 Prompt `layout-v3` (world kind, plan, districts) and a realistic town mock; tests
   - _Requirements: 3_
-- [ ] 1.7 Engine: town steps with a district take spots of that band; tests
+- [x] 1.7 Engine: town steps with a district take spots of that band; tests
   - _Requirements: 3.3_
 - [ ] 1.8 Web: `useDirectedLayout` keyed by plan, regenerate and save, "Regenerate layout" in the player, map creator save; i18n en/fr/mg; tests
   - _Requirements: 1, 2.4, 2.5_

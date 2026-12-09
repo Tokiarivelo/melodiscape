@@ -214,7 +214,14 @@ export function rotationOf(template: WorldTemplate): readonly ShapeKind[] | null
   if (!layout) return null;
   const cached = rotations.get(layout);
   if (cached) return cached.length > 0 ? cached : null;
-  const steps = layout.sequence.filter((s) => s.weight > 0);
+  const order = weightedOrder(layout.sequence);
+  rotations.set(layout, order);
+  return order.length > 0 ? order : null;
+}
+
+/** Steps repeated in proportion to their weight and spread out evenly (smooth weighted round robin); weight 0 is out. */
+function weightedOrder(sequence: readonly { readonly kind: ShapeKind; readonly weight: number }[]): ShapeKind[] {
+  const steps = sequence.filter((s) => s.weight > 0);
   const slots = steps.map((s) => Math.max(1, Math.round(s.weight * 2)));
   const total = slots.reduce((a, b) => a + b, 0);
   const credit = steps.map(() => 0);
@@ -228,8 +235,46 @@ export function rotationOf(template: WorldTemplate): readonly ShapeKind[] | null
     credit[best]! -= total;
     order.push(steps[best]!.kind);
   }
-  rotations.set(layout, order);
-  return order.length > 0 ? order : null;
+  return order;
+}
+
+export type TownDistrict = 'core' | 'mid' | 'edge';
+export type TownSpotClass = 'building' | 'garden' | 'monument' | 'roadside';
+const TOWN_DISTRICTS: readonly TownDistrict[] = ['core', 'mid', 'edge'];
+const districtRotations = new WeakMap<object, ReadonlyMap<string, readonly ShapeKind[]>>();
+
+/**
+ * Town districts of the director's layout (spec 17, 3.3): for each (class, district), the order of the objects of that
+ * class that stand there: the steps that name the district, and the ones that name none. Empty when no step of the
+ * layout names a district (the class keeps the plain rotation).
+ */
+export function districtRotationOf(template: WorldTemplate, classOf: (kind: ShapeKind) => TownSpotClass | null): ReadonlyMap<string, readonly ShapeKind[]> {
+  const layout = layoutOf(template);
+  if (!layout) return new Map();
+  const cached = districtRotations.get(layout);
+  if (cached) return cached;
+  const byKey = new Map<string, readonly ShapeKind[]>();
+  const classes = new Set(layout.sequence.filter((s) => s.district != null).map((s) => classOf(s.kind)));
+  for (const cls of classes) {
+    if (cls === null) continue;
+    for (const district of TOWN_DISTRICTS) {
+      const steps = layout.sequence.filter((s) => classOf(s.kind) === cls && (s.district == null || s.district === district));
+      const order = weightedOrder(steps);
+      if (order.length > 0) byKey.set(`${cls}:${district}`, order);
+    }
+  }
+  districtRotations.set(layout, byKey);
+  return byKey;
+}
+
+/**
+ * District of a spot of a town pool by its rank from the centre (pools are ranked: the music builds the town from its
+ * middle out): the first quarter is the centre, the outer two fifths the edge. Lot districts are not used: a plan's
+ * lots may have no edge band (its outskirts are farmland), and the director's edge is the last houses before it.
+ */
+export function spotDistrict(index: number, poolLength: number): TownDistrict {
+  const r = poolLength > 0 ? index / poolLength : 0;
+  return r < 0.26 ? 'core' : r < 0.58 ? 'mid' : 'edge';
 }
 
 /** Share of the notes the reef plan turns into seabed life (the rest keep their rule: swimmers, giants, bubbles). */
