@@ -45,3 +45,5 @@ Out of scope: live microphone input, video export, full-scale VR walking, self-h
 - A missing API key or a failing model must never break the demo: fall back to the deterministic mock and the default template.
 - All user-facing text, README and demo materials are in **English** (hackathon rule).
 - Demo audio must be royalty-free or self-composed.
+- Forge objects (spec 18) are original: no third-party character, name, logo or emblem; reference images are a style
+  reference only.
