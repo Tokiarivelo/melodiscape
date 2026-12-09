@@ -6,6 +6,7 @@ export const FORGE_OBJECTS = [
   'echo-fox',
   'lion-study',
   'cottage',
+  'lighthouse',
   'music-box',
 ] as const;
 export type ForgeObjectId = (typeof FORGE_OBJECTS)[number];
@@ -29,6 +30,7 @@ export const FORGE_CATALOG: readonly ForgeCatalogEntry[] = [
   { id: 'echo-fox', family: 'sculpt', name: 'object.echo-fox', model: true },
   { id: 'lion-study', family: 'sculpt', name: 'object.lion-study', model: false },
   { id: 'cottage', family: 'build', name: 'object.cottage', model: false },
+  { id: 'lighthouse', family: 'build', name: 'object.lighthouse', model: false },
   { id: 'music-box', family: 'assemble', name: 'object.music-box', model: false },
 ];
 

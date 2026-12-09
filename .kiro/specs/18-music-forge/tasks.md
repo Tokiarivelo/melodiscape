@@ -76,3 +76,19 @@ One task = one commit (`18-music-forge: <n> <summary>`). One phase = one branch,
 - [x] 8.2 Exploded-view dotted guide lines (Parts stage until docked) and a cable growing along a path on sustained
   notes in the Wiring stage; docs, PR
   - _Requirements: 1.2, 1.3_
+
+## Phase 9 — Collection, lighthouse, VR tabletop (`phase-F9-forge-collection`, plan i47 § 3.3, 3.4, 6.2)
+
+- [x] 9.1 Lighthouse (build family): procedural `engine/forge/lighthouse.ts` (tower courses, spiral stair, gallery,
+  lamp room, keeper's hut, rocks), catalog, i18n, director cast; tests
+  - _Requirements: 1.2, 1.4, 4.1_
+- [ ] 9.2 API collection: `forged_objects` table (migration), `GET/POST /api/forge/collection`,
+  `DELETE /api/forge/collection/{id}` (signed-in owner only, bounded per user); tests
+  - _Requirements: 3_
+- [ ] 9.3 Web: "Save to my collection" on `/forge` after the song, collection page `/forge/collection` (grid, replay,
+  delete, empty state); i18n en/fr/mg; tests
+  - _Requirements: 3.1, 3.2_
+- [ ] 9.4 VR tabletop: "Enter VR" on `/forge` (WebXR `immersive-vr` / `immersive-ar` with passthrough when offered),
+  the pedestal at arm's length on a table, object scale by family (figurine 35 cm, house 60 cm, machine 50 cm); pure
+  placement with tests; docs, PR
+  - _Requirements: 5.1_

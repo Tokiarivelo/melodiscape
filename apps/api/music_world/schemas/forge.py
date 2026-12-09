@@ -13,7 +13,9 @@ from music_world.schemas.base import ContractModel
 SCHEMA_ID = "music-world.forge-plan.v1"
 
 ForgeFamily = Literal["sculpt", "build", "assemble"]
-ForgeObjectId = Literal["iron-warden", "lyra-strand", "bassbreaker", "echo-fox", "lion-study", "cottage", "music-box"]
+ForgeObjectId = Literal[
+    "iron-warden", "lyra-strand", "bassbreaker", "echo-fox", "lion-study", "cottage", "lighthouse", "music-box"
+]
 BlockMaterial = Literal["stone", "clay", "wood", "ice"]
 Hex = Annotated[str, StringConstraints(pattern=r"^#[0-9a-fA-F]{6}$")]
 

@@ -150,3 +150,13 @@ Detail `D = d` (since `c ≤ d`). Regions are k-means clusters of surface sample
   held notes (≥ 0.6 s) four times the rest, monotone, 0 at the stage start, 1 at its end (property test). The music
   box has a brass band from the spring to the gear train in the Wiring stage.
 - Not seen on a GPU yet (human: `/forge?object=music-box`, watch the Parts stage and the Run stage).
+
+### Phase 9 (`phase-F9-forge-collection`)
+
+- `engine/forge/lighthouse.ts`: original lighthouse (build family, ~190 parts): rocks and a round platform, a tapered
+  octagonal tower of 10 courses × 8 staves in red and white bands (the three front staves of each course are the
+  cutaway), three floors (store room, keeper's quarters, watch room) round a newel with a 24-step spiral stair, nine
+  pieces of furniture, gallery with railing, lamp room glazing and mullions, dome and vane, the keeper's hut, a path, a
+  bench, room lamps and the great lamp. Rotations stay in the contract's ±7 rad bound (stair angles wrap).
+- The mood director's build family picks the cottage or the lighthouse by seed; the Muse prompt lists it
+  (`forge-v2`).

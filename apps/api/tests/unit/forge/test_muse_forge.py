@@ -94,7 +94,7 @@ async def test_any_model_reply_gives_a_valid_plan(data):
 def test_prompt_sends_numbers_only_and_closed_options():
     user = json.loads(user_prompt(SONG))
     assert set(user) == {"durationSec", "tempoBpm", "mode", "energy"}
-    assert plan_schema("build")["properties"]["objectId"]["enum"] == ["cottage"]
+    assert plan_schema("build")["properties"]["objectId"]["enum"] == ["cottage", "lighthouse"]
     assert "echo-fox" in system_prompt("any")
 
 

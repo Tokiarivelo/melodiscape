@@ -1,4 +1,5 @@
 import { cottage } from '@/engine/forge/cottage';
+import { lighthouse } from '@/engine/forge/lighthouse';
 import type { MachineMechanics } from '@/engine/forge/mechanics';
 import { MUSIC_BOX_MECHANICS, musicBox } from '@/engine/forge/music-box';
 import type { Build } from '@/templates/generated';
@@ -7,6 +8,7 @@ import type { ForgeObjectId } from '../consts/forge.consts';
 /** Procedural objects of the build and assemble families, by catalog id. */
 const BUILDERS: Partial<Record<ForgeObjectId, () => Build>> = {
   cottage,
+  lighthouse,
   'music-box': musicBox,
 };
 

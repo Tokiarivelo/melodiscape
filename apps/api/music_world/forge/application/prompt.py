@@ -6,7 +6,7 @@ from typing import Any
 from music_world.forge.domain.plan import OBJECTS
 from music_world.schemas.forge import SongSummary
 
-FORGE_PROMPT_VERSION = "forge-v1"
+FORGE_PROMPT_VERSION = "forge-v2"
 
 CAST = {
     "iron-warden": "a small hooded knight in steel and bronze, calm and solemn",
@@ -15,6 +15,7 @@ CAST = {
     "echo-fox": "a fox scout with a scarf and a whistle, playful and quick",
     "lion-study": "a carved stone lion, proud and still",
     "cottage": "a cottage built wall by wall, room by room, warm and homely",
+    "lighthouse": "a striped lighthouse on a rocky point built course by course, its lamp lit at the end",
     "music-box": "a music box assembled part by part that runs on the beat, lively and intricate",
 }
 
