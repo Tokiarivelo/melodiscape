@@ -1,0 +1,43 @@
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { I18nProvider, type Locale } from '@/i18n';
+
+const toggle = vi.fn();
+const seek = vi.fn();
+vi.mock('../hooks/use-forge-audio', () => ({
+  useForgeAudio: () => ({ ready: true, playing: false, duration: 180, clock: null, toggle, seek }),
+}));
+vi.mock('../hooks/use-forge-field', () => ({ useForgeField: () => ({ status: 'error' }) }));
+vi.mock('./ForgeCanvas', () => ({ ForgeCanvas: () => <div data-testid="canvas" /> }));
+
+import { ForgePage } from './ForgePage';
+
+afterEach(() => {
+  cleanup();
+  vi.clearAllMocks();
+});
+
+describe('ForgePage (req 3)', () => {
+  it.each<[Locale, string]>([
+    ['en', 'Forge'],
+    ['fr', 'Atelier'],
+    ['mg', 'Fanaovana'],
+  ])('renders in %s with the stage bar, the error state and the transport', (locale, title) => {
+    render(
+      <I18nProvider locale={locale}>
+        <ForgePage />
+      </I18nProvider>,
+    );
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(title);
+    expect(screen.getByRole('alert')).toBeTruthy();
+    expect(screen.getAllByRole('listitem')).toHaveLength(7);
+  });
+
+  it('plays with Space and seeks with the arrows', () => {
+    render(<ForgePage />);
+    fireEvent.keyDown(window, { code: 'Space' });
+    expect(toggle).toHaveBeenCalledOnce();
+    fireEvent.keyDown(window, { key: 'ArrowRight' });
+    expect(seek).toHaveBeenCalledWith(5);
+  });
+});

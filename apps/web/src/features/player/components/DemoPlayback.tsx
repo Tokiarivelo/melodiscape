@@ -10,7 +10,7 @@ import {
 } from "@/features/director";
 import { useStoreTemplates } from "@/features/template-store";
 import { WorldView } from "@/features/world-view";
-import { loadAudioUrl } from "../api/project.api";
+import { loadDemoBuffer } from "../demo/demo-audio";
 import { StaffLoader } from "@/components/ui";
 import { useT } from "@/i18n";
 import { GuidedTour } from "@/features/onboarding";
@@ -21,7 +21,6 @@ import type { SongPlayerDeps } from "../hooks/use-song-player";
 import { usePlayerSource } from "./PlayerProvider";
 import { useAiTemplateChoice } from "../hooks/use-ai-template-choice";
 import { useWorldControls } from "../hooks/use-world-controls";
-import { synthesizeSong } from "../lib/synth-song";
 import { MEDIA_ARTWORK } from "../consts/player.consts";
 import { DockFrame } from "./DockFrame";
 import { PlayerBar } from "./PlayerBar";
@@ -44,10 +43,7 @@ const DEMO_SOURCE: DirectorSource = { kind: "demo", analysis };
 const DEMO_DEPS: SongPlayerDeps = {
   createContext: () => new AudioContext(),
   // The demo must never break: if the MP3 cannot be loaded, play the analysed notes synthesized in the browser.
-  loadBuffer: () =>
-    loadAudioUrl(DEMO_SONG.audioUrl).catch(() =>
-      synthesizeSong(analysis.notes, analysis.durationSec),
-    ),
+  loadBuffer: loadDemoBuffer,
 };
 
 /** `/play/demo`: the pre-analysed demo song and its audio, rendered with the default, a store or an AI-generated template

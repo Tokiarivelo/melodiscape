@@ -1,0 +1,102 @@
+'use client';
+
+import Link from 'next/link';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { compileForgeTimeline } from '@/engine/forge/timeline';
+import { Icon } from '@/components/ui/Icon';
+import { IconButton } from '@/components/ui/IconButton';
+import { Skeleton } from '@/components/ui/Skeleton';
+import { Timecode } from '@/components/ui/Timecode';
+import { DEMO_SONG } from '@/features/player';
+import { useT } from '@/i18n';
+import { parseQuality } from '@/xr/quality-tier';
+import { DEFAULT_FORGE_OBJECT, LIBRARY_ROUTE, SEEK_STEP_SEC } from '../consts/forge.consts';
+import { useForgeAudio } from '../hooks/use-forge-audio';
+import { useForgeField } from '../hooks/use-forge-field';
+import { ForgeCanvas } from './ForgeCanvas';
+import { StageBar } from './StageBar';
+
+const FOCUS =
+  'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--mw-focus)]';
+
+/** `/forge`: the demo song carves a block into a figure on a pedestal (spec 18 phase 1). */
+export function ForgePage({ quality: qualityParam = null }: { quality?: string | null }) {
+  const t = useT('forge');
+  const load = useForgeField(DEFAULT_FORGE_OBJECT);
+  const audio = useForgeAudio();
+  const [stageIndex, setStageIndex] = useState(0);
+  const [now, setNow] = useState(0);
+  const quality = parseQuality(qualityParam) ?? 'high';
+  const { analysis } = DEMO_SONG;
+  const timeline = useMemo(() => compileForgeTimeline(analysis), [analysis]);
+  const { clock, toggle, seek } = audio;
+
+  const onKey = useCallback(
+    (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        toggle();
+      } else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+        const step = (e.shiftKey ? 3 : 1) * SEEK_STEP_SEC * (e.key === 'ArrowRight' ? 1 : -1);
+        seek((clock?.now() ?? 0) + step);
+      }
+    },
+    [toggle, seek, clock],
+  );
+  useEffect(() => {
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onKey]);
+
+  return (
+    <main className="relative h-dvh w-full overflow-hidden bg-[var(--mw-bg)] text-[var(--mw-text)]">
+      {load.status === 'ready' && (
+        <ForgeCanvas field={load.field} timeline={timeline} clock={clock} quality={quality} onStage={setStageIndex} onSecond={setNow} />
+      )}
+      {load.status === 'loading' && <Skeleton className="absolute inset-0" />}
+      {load.status === 'error' && (
+        <p role="alert" className="absolute inset-x-4 top-24 text-center text-[var(--mw-danger)]">
+          {t('loadError')}
+        </p>
+      )}
+
+      <header className="absolute inset-x-0 top-0 flex items-center gap-3 p-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
+        <Link href={LIBRARY_ROUTE} className={`rounded-full px-3 py-2 text-sm hover:bg-[var(--mw-surface-2)] ${FOCUS}`}>
+          {t('back')}
+        </Link>
+        <div className="min-w-0">
+          <h1 className="truncate text-lg font-semibold" title={t('title')}>
+            {t('title')}
+          </h1>
+          <p className="truncate text-xs text-[var(--mw-text-muted)]">{t('subtitle', { song: DEMO_SONG.title })}</p>
+        </div>
+      </header>
+
+      <section
+        aria-label={t('transport')}
+        className="absolute inset-x-2 bottom-2 flex flex-col gap-2 rounded-[var(--mw-r-md)] border border-[var(--mw-border)] bg-[var(--mw-surface)] p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:inset-x-4 sm:bottom-4"
+      >
+        <div className="flex items-center gap-2">
+          <IconButton
+            label={audio.playing ? t('pause') : t('play')}
+            variant="filled"
+            size="lg"
+            disabled={!audio.ready}
+            aria-busy={!audio.ready}
+            onClick={toggle}
+          >
+            <Icon name={audio.playing ? 'pause' : 'play'} />
+          </IconButton>
+          <p aria-live="polite" className="min-w-0 flex-1 truncate text-sm">
+            {t('nowStage', { stage: t(`stage.${timeline.stages[stageIndex]?.id ?? 'block'}`) })}
+          </p>
+          <span className="font-mono text-xs tabular-nums text-[var(--mw-text-muted)]">
+            <Timecode seconds={now} label={t('elapsed')} /> / <Timecode seconds={audio.duration} label={t('total')} />
+          </span>
+        </div>
+        <StageBar timeline={timeline} current={stageIndex} onSeek={seek} />
+      </section>
+    </main>
+  );
+}

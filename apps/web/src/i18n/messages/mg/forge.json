@@ -1,0 +1,22 @@
+{
+  "title": "Fanaovana",
+  "subtitle": "Novolavolain’i {song}",
+  "back": "Tranomboky",
+  "transport": "Mpamaky ny fanaovana",
+  "play": "Alefaso (Espace)",
+  "pause": "Ajanony (Espace)",
+  "elapsed": "Lasa",
+  "total": "Totaliny",
+  "stages": "Dingana amin’ny fanaovana",
+  "nowStage": "Dingana : {stage}",
+  "canvasLabel": "Vato voasokitry ny mozika eo ambony fototra",
+  "loadError": "Tsy azo nalaina ilay zavatra hosokirina.",
+  "webglError": "Tsy misy ny sary 3D amin’ity mpitety ity.",
+  "stage.block": "Vato",
+  "stage.rough": "Sokitra voalohany",
+  "stage.refine": "Fanatsarana",
+  "stage.detail": "Antsipiriany",
+  "stage.paint": "Loko",
+  "stage.light": "Hazavana",
+  "stage.reveal": "Fampisehoana"
+}

@@ -1,0 +1,22 @@
+{
+  "title": "Atelier",
+  "subtitle": "Sculpté par {song}",
+  "back": "Bibliothèque",
+  "transport": "Lecteur de l’atelier",
+  "play": "Lecture (Espace)",
+  "pause": "Pause (Espace)",
+  "elapsed": "Écoulé",
+  "total": "Total",
+  "stages": "Étapes de la création",
+  "nowStage": "Étape : {stage}",
+  "canvasLabel": "Un bloc taillé par la musique sur un socle",
+  "loadError": "L’objet à sculpter n’a pas pu être chargé.",
+  "webglError": "Le rendu 3D n’est pas disponible dans ce navigateur.",
+  "stage.block": "Bloc",
+  "stage.rough": "Dégrossissage",
+  "stage.refine": "Affinage",
+  "stage.detail": "Détails",
+  "stage.paint": "Peinture",
+  "stage.light": "Lumière",
+  "stage.reveal": "Révélation"
+}
