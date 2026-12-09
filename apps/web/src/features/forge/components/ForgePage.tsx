@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { compileBuildTimeline } from '@/engine/forge/build';
 import { compileForgeTimeline } from '@/engine/forge/timeline';
+import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 import { IconButton } from '@/components/ui/IconButton';
 import { Segmented } from '@/components/ui/Segmented';
@@ -21,6 +22,7 @@ import {
   stageKey,
   type ForgeObjectId,
 } from '../consts/forge.consts';
+import { requestForgePlan } from '../api/forge.api';
 import { useForgeAudio } from '../hooks/use-forge-audio';
 import { useForgeField } from '../hooks/use-forge-field';
 import { buildObjectOf } from '../lib/build-objects';
@@ -41,6 +43,19 @@ export function ForgePage({
   const t = useT('forge');
   const [objectId, setObjectId] = useState<ForgeObjectId>(isForgeObject(objectParam) ? objectParam : DEFAULT_FORGE_OBJECT);
   const entry = FORGE_CATALOG.find((e) => e.id === objectId)!;
+  const [plan, setPlan] = useState<{ title: string; rim: string } | null>(null);
+  const [planState, setPlanState] = useState<'idle' | 'busy' | 'error'>('idle');
+  const choose = useCallback(() => {
+    setPlanState('busy');
+    requestForgePlan(DEMO_SONG.analysis)
+      .then((p) => {
+        setObjectId(p.objectId);
+        setPlan({ title: p.title, rim: p.rim });
+        setPlanState('idle');
+      })
+      // The demo never breaks: the current object stays and a short message says why.
+      .catch(() => setPlanState('error'));
+  }, []);
   const load = useForgeField(entry.family === 'sculpt' ? objectId : null);
   const audio = useForgeAudio();
   const [stageIndex, setStageIndex] = useState(0);
@@ -91,7 +106,8 @@ export function ForgePage({
     <main className="relative h-dvh w-full overflow-hidden bg-[var(--mw-bg)] text-[var(--mw-text)]">
       {making && (
         <ForgeCanvas
-          making={making} clock={clock} quality={quality} onStage={setStageIndex} onSecond={setNow} />
+          making={making}
+          rim={plan?.rim ?? null} clock={clock} quality={quality} onStage={setStageIndex} onSecond={setNow} />
       )}
       {status === 'loading' && <Skeleton className="absolute inset-0" />}
       {status === 'error' && (
@@ -108,9 +124,12 @@ export function ForgePage({
           <h1 className="truncate text-lg font-semibold" title={t('title')}>
             {t('title')}
           </h1>
-          <p className="truncate text-xs text-[var(--mw-text-muted)]">{t('subtitle', { song: DEMO_SONG.title })}</p>
+          <p className="truncate text-xs text-[var(--mw-text-muted)]">{plan?.title ?? t('subtitle', { song: DEMO_SONG.title })}</p>
         </div>
-        <div className="ml-auto max-w-[55%] overflow-x-auto">
+        <div className="ml-auto flex max-w-[60%] items-center gap-2 overflow-x-auto">
+          <Button size="sm" busy={planState === 'busy'} disabled={planState === 'busy'} onClick={choose}>
+            {t('aiChoose')}
+          </Button>
           <Segmented
             label={t('object')}
             value={objectId}
@@ -120,6 +139,11 @@ export function ForgePage({
         </div>
       </header>
 
+      {planState === 'error' && (
+        <p role="alert" className="absolute inset-x-4 top-20 text-center text-sm text-[var(--mw-danger)]">
+          {t('aiError')}
+        </p>
+      )}
       <section
         aria-label={t('transport')}
         className="absolute inset-x-2 bottom-2 flex flex-col gap-2 rounded-[var(--mw-r-md)] border border-[var(--mw-border)] bg-[var(--mw-surface)] p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:inset-x-4 sm:bottom-4"

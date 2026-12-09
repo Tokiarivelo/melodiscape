@@ -75,3 +75,14 @@ describe('assemble family (task 4.2)', () => {
     expect(screen.getByRole('button', { name: 'Run' })).toBeTruthy();
   });
 });
+
+describe('let the AI choose (task 5.2)', () => {
+  it('shows an alert and keeps the object when the director fails', async () => {
+    const spy = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('down'));
+    render(<ForgePage object="cottage" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Let the AI choose' }));
+    expect(await screen.findByText(/could not answer/)).toBeTruthy();
+    expect(screen.getAllByRole('radio')[2]!.getAttribute('aria-checked')).toBe('true');
+    spy.mockRestore();
+  });
+});

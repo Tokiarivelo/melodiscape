@@ -51,8 +51,8 @@ One task = one commit (`18-music-forge: <n> <summary>`). One phase = one branch,
 
 ## Phase 5 — Forge director (`phase-F5-forge-director`)
 
-- [ ] 5.1 API `forge` module: `ForgePlan` schema, deterministic mood mock, `POST /api/forge/plan`; tests
-- [ ] 5.2 Web: "Let the AI choose" on `/forge`; docs, PR
+- [x] 5.1 API `forge` module: `ForgePlan` schema, deterministic mood mock, `POST /api/forge/plan`; tests
+- [x] 5.2 Web: "Let the AI choose" on `/forge`; docs, PR
 
 ## Phase 6 — Keep and share (`phase-F6-forge-polish`)
 

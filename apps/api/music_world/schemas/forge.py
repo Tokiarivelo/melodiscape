@@ -1,0 +1,43 @@
+"""Forge plan contract (`music-world.forge-plan.v1`, spec 18 phase 5): which object a song makes, and its look.
+
+The director only chooses *what* (object, rim colour, block material, title) from a short song summary; *when* comes
+from the analysis on the web (requirement 1). Data only, validated, never executed.
+"""
+
+from typing import Annotated, Literal
+
+from pydantic import Field, StringConstraints
+
+from music_world.schemas.base import ContractModel
+
+SCHEMA_ID = "music-world.forge-plan.v1"
+
+ForgeFamily = Literal["sculpt", "build", "assemble"]
+ForgeObjectId = Literal["iron-warden", "lion-study", "cottage", "music-box"]
+BlockMaterial = Literal["stone", "clay", "wood", "ice"]
+Hex = Annotated[str, StringConstraints(pattern=r"^#[0-9a-fA-F]{6}$")]
+
+
+class SongSummary(ContractModel):
+    """What the director may know of a song: numbers only, never lyrics."""
+
+    duration_sec: float = Field(gt=0, le=3600)
+    tempo_bpm: float = Field(ge=0, le=400)
+    minor: bool = False
+    energy: float = Field(ge=0, le=1, description="Mean RMS energy, 0–1.")
+
+
+class ForgePlanRequest(ContractModel):
+    song: SongSummary
+    family: ForgeFamily | Literal["any"] = "any"
+
+
+class ForgePlan(ContractModel):
+    schema_: Literal["music-world.forge-plan.v1"] = Field(default="music-world.forge-plan.v1", alias="schema")
+    object_id: ForgeObjectId
+    family: ForgeFamily
+    rim: Hex = Field(description="Colour of the rim light and the glowing accents.")
+    block_material: BlockMaterial
+    title: str = Field(min_length=1, max_length=40)
+    seed: int = Field(ge=0, le=2**31 - 1)
+    provider: Literal["mock"] = "mock"

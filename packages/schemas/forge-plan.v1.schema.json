@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "music-world.forge-plan.v1",
+  "$comment": "GENERATED — do not edit. Source: apps/api/music_world/schemas (run `make schemas`).",
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "music-world.forge-plan.v1",
+      "default": "music-world.forge-plan.v1",
+      "title": "Schema",
+      "type": "string"
+    },
+    "objectId": {
+      "enum": [
+        "iron-warden",
+        "lion-study",
+        "cottage",
+        "music-box"
+      ],
+      "title": "Objectid",
+      "type": "string"
+    },
+    "family": {
+      "enum": [
+        "sculpt",
+        "build",
+        "assemble"
+      ],
+      "title": "Family",
+      "type": "string"
+    },
+    "rim": {
+      "description": "Colour of the rim light and the glowing accents.",
+      "pattern": "^#[0-9a-fA-F]{6}$",
+      "title": "Rim",
+      "type": "string"
+    },
+    "blockMaterial": {
+      "enum": [
+        "stone",
+        "clay",
+        "wood",
+        "ice"
+      ],
+      "title": "Blockmaterial",
+      "type": "string"
+    },
+    "title": {
+      "maxLength": 40,
+      "minLength": 1,
+      "title": "Title",
+      "type": "string"
+    },
+    "seed": {
+      "maximum": 2147483647,
+      "minimum": 0,
+      "title": "Seed",
+      "type": "integer"
+    },
+    "provider": {
+      "const": "mock",
+      "default": "mock",
+      "title": "Provider",
+      "type": "string"
+    }
+  },
+  "required": [
+    "objectId",
+    "family",
+    "rim",
+    "blockMaterial",
+    "title",
+    "seed"
+  ],
+  "title": "ForgePlan",
+  "type": "object"
+}

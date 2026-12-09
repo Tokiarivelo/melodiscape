@@ -17,6 +17,8 @@ export type ForgeMaking =
 
 interface ForgeCanvasProps {
   making: ForgeMaking;
+  /** Rim colour chosen by the forge plan, or null for the default. */
+  rim?: string | null;
   clock: AudioClock | null;
   quality: RenderQuality;
   /** Called when the stage holding the playhead changes. */
@@ -26,7 +28,7 @@ interface ForgeCanvasProps {
 }
 
 /** Mounts the forge stage (`xr/forge`, browser only) and draws it on every frame at the audio clock time. */
-export function ForgeCanvas({ making, clock, quality, onStage, onSecond }: ForgeCanvasProps) {
+export function ForgeCanvas({ making, rim = null, clock, quality, onStage, onSecond }: ForgeCanvasProps) {
   const t = useT('forge');
   const ref = useRef<HTMLDivElement>(null);
   const [stage, setStage] = useState<ForgeStage | null>(null);
@@ -58,6 +60,9 @@ export function ForgeCanvas({ making, clock, quality, onStage, onSecond }: Forge
     if (making.kind === 'sculpt') stage.setMaking(making.field, making.timeline, making.modelUrl);
     else stage.setBuild(making.object, making.timeline, making.beats);
   }, [stage, making]);
+  useEffect(() => {
+    if (stage && rim) stage.setRim(rim);
+  }, [stage, rim, making]);
 
   useEffect(() => {
     if (!stage) return;

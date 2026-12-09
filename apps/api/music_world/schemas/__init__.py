@@ -7,12 +7,26 @@ and generates TS types + zod validators in `apps/web/src/templates/generated`.
 
 from pydantic import BaseModel
 
-from music_world.schemas import account, analysis, build, director, edits, health, job, project, shape, store, template
+from music_world.schemas import (
+    account,
+    analysis,
+    build,
+    director,
+    edits,
+    forge,
+    health,
+    job,
+    project,
+    shape,
+    store,
+    template,
+)
 from music_world.schemas.account import AuthSession
 from music_world.schemas.analysis import AnalysisResult
 from music_world.schemas.build import BuildObject
 from music_world.schemas.director import DirectorProviders, DirectorResult, LayoutResult
 from music_world.schemas.edits import LayoutEdits
+from music_world.schemas.forge import ForgePlan
 from music_world.schemas.health import DependencyChecks, Health
 from music_world.schemas.job import Job, JobAccepted
 from music_world.schemas.project import Project, ProjectCreated
@@ -27,6 +41,7 @@ EXPORTED: dict[str, type[BaseModel]] = {
     director.RESULT_SCHEMA_ID: DirectorResult,
     director.LAYOUT_SCHEMA_ID: LayoutResult,
     edits.SCHEMA_ID: LayoutEdits,
+    forge.SCHEMA_ID: ForgePlan,
     health.SCHEMA_ID: Health,
     job.SCHEMA_ID: Job,
     job.ACCEPTED_SCHEMA_ID: JobAccepted,
@@ -48,6 +63,7 @@ __all__ = [
     "DependencyChecks",
     "DirectorProviders",
     "DirectorResult",
+    "ForgePlan",
     "Health",
     "LayoutEdits",
     "ModerationQueue",
