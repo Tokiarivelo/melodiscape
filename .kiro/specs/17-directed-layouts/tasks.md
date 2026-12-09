@@ -14,7 +14,7 @@ One task = one commit (`17-directed-layouts: <n> <summary>`). One phase = one br
   - _Requirements: 2.1, 2.6_
 - [x] 1.5 API `DirectLayout` get-or-generate with plan, regenerate and seed; `SaveLayout`; routes (project POST/PUT, demo POST); tests
   - _Requirements: 1, 2_
-- [ ] 1.6 Prompt `layout-v3` (world kind, plan, districts) and a realistic town mock; `MOCK_MODEL` bump; tests
+- [x] 1.6 Prompt `layout-v3` (world kind, plan, districts) and a realistic town mock; tests
   - _Requirements: 3_
 - [ ] 1.7 Engine: town steps with a district take spots of that band; tests
   - _Requirements: 3.3_

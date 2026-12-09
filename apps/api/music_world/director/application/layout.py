@@ -120,24 +120,86 @@ _CITY_MIX: dict[str, float] = {
 }
 
 
-def mock_layout(template: dict[str, Any], audio_hash: str = "", kind: str = "", plan: str = "") -> dict[str, Any]:
-    """Deterministic layout from the inventory: one patch set per theme, from the centre outwards, centre first.
+# Town objects by recipe name: how often the notes build them and the district they stand in (spec 17, 3.3).
+_TOWN_WEIGHT: dict[str, float] = {
+    "village_chapel": 0.4,
+    "village_tavern": 0.8,
+    "village_windmill": 0.6,
+    "castle": 0.0,
+    "wizard_tower": 0.5,
+}
+_CLASS_WEIGHT: dict[str, float] = {
+    "town_building": 3.0,
+    "town_garden": 1.5,
+    "town_roadside": 0.8,
+    "town_monument": 0.3,
+}
+_CORE = {
+    "village_chapel",
+    "village_tavern",
+    "castle",
+    "wizard_tower",
+    "haunted_manor",
+    "stone_fountain",
+    "statue_of_liberty",
+    "market_stall",
+}
+_EDGE = {
+    "village_windmill",
+    "village_well",
+    "picket_fence",
+    "rail_fence",
+    "stone_wall",
+    "village_gate",
+    "boxwood_hedge",
+    "iron_gate",
+    "gothic_tombstone",
+}
 
-    A city has no patches (its streets, lots and gardens come from the street plan): the sequence is the mix of
-    buildings, trees, cars and so on the notes become."""
+
+def _town_district(kind: str, role: str) -> str | None:
+    name = kind.removeprefix("recipe:")
+    if name in _CORE:
+        return "core"
+    if name in _EDGE:
+        return "edge"
+    return "mid" if role == "town_building" else None  # gardens and street furniture spread over every band
+
+
+def _jitter(audio_hash: str, plan: str, kind: str) -> float:
+    """0.8-1.2: the same template gets a slightly different mix per song and plan, always the same for both."""
+    raw = hashlib.sha256(f"{audio_hash}|{plan}|{kind}".encode()).hexdigest()
+    return 0.8 + 0.4 * int(raw[:6], 16) / 0xFFFFFF
+
+
+def _town_sequence(inventory: list[dict[str, str]], audio_hash: str, plan: str) -> list[dict[str, Any]]:
+    """The objects a town base places: houses in the middle band, civic buildings at the centre, farms and fences at
+    the edge, gardens everywhere; the built-in trees, cars and towers of a literal city keep the city mix."""
+    steps: list[dict[str, Any]] = []
+    for item in inventory:
+        kind, role = item["kind"], item["role"]
+        if role in _CLASS_WEIGHT:
+            base = _TOWN_WEIGHT.get(kind.removeprefix("recipe:"), _CLASS_WEIGHT[role])
+            district = _town_district(kind, role)
+        elif kind in _CITY_MIX:
+            base, district = _CITY_MIX[kind], None
+        else:
+            continue  # sky, giants, swimmers and landmarks keep their own rules
+        weight = round(base * _jitter(audio_hash, plan, kind), 2) if base > 0 else 0.0
+        steps.append({"kind": kind, "weight": weight, "district": district})
+    return steps if any(s["weight"] > 0 for s in steps) else []
+
+
+def mock_layout(template: dict[str, Any], audio_hash: str = "", kind: str = "", plan: str = "") -> dict[str, Any]:
+    """Deterministic layout from the inventory, per song, template and plan.
+
+    Reef and realm: one patch set per theme, from the centre outwards, centre first. Town and city: no patches (the
+    base plan lays out streets, lots and gardens); the sequence is the mix of objects the notes become, each town
+    object in the district it belongs to."""
     inventory = inventory_of(template)
     grounded = [i["kind"] for i in inventory if i["role"] == "benthic"]
-    if not grounded:
-        # Only a literal city (it builds the built-in `building`) takes this mix. A town builds its houses from recipes
-        # (`recipe:village_cottage`…): a mix of trees and bushes alone would replace every one of them, so it keeps its
-        # own rules and the sequence stays empty (no layout).
-        kinds = {i["kind"] for i in inventory}
-        city = (
-            [{"kind": i["kind"], "weight": _CITY_MIX[i["kind"]]} for i in inventory if i["kind"] in _CITY_MIX]
-            if "building" in kinds
-            else []
-        )
-        return {"inventory": inventory, "patches": [], "sequence": city}
+    if kind in ("town", "city") or not grounded:
+        return {"inventory": inventory, "patches": [], "sequence": _town_sequence(inventory, audio_hash, plan)}
     themes = [t for t in THEME_ORDER if any(_THEME_OF[k] == t for k in grounded)]
     offset = int(hashlib.sha256(audio_hash.encode()).hexdigest()[:6], 16) / 0xFFFFFF * 2 * math.pi
     wanted = [(t, i) for t in themes for i in range(_PATCHES[t])]

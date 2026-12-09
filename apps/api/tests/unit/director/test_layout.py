@@ -53,9 +53,34 @@ def test_parse_layout_keeps_only_kinds_of_the_template_and_rejects_nonsense() ->
     assert parse_layout({**raw, "sequence": [{"kind": "recipe:kelp", "patch": "zz"}]}, template) is None
 
 
-def test_mock_layout_of_a_town_keeps_its_houses_and_a_city_keeps_its_mix() -> None:
+def test_mock_layout_of_a_town_puts_houses_in_the_middle_and_civic_buildings_at_the_centre() -> None:
     village = json.loads((FEATURED / "rustic-village.json").read_text())
-    assert mock_layout(village, "sha256:abc")["sequence"] == []  # the town's own rules build the houses
+    layout = WorldLayout.model_validate(mock_layout(village, "sha256:abc", "town", "ring"))
+    steps = {s.kind: s for s in layout.sequence}
+    assert layout.patches == [] and all(s.patch is None for s in layout.sequence)
+    assert steps["recipe:village_cottage"].district == "mid"
+    assert steps["recipe:village_chapel"].district == "core"
+    assert steps["recipe:village_windmill"].district == "edge"
+    assert steps["recipe:village_cottage"].weight > steps["recipe:village_chapel"].weight
+    # The same song and plan give the same mix; another plan nudges the weights.
+    assert mock_layout(village, "sha256:abc", "town", "ring") == mock_layout(village, "sha256:abc", "town", "ring")
+    assert mock_layout(village, "sha256:abc", "town", "citadel") != mock_layout(village, "sha256:abc", "town", "ring")
+
+
+def test_mock_layout_of_a_city_keeps_its_mix_and_a_realm_town_keeps_its_landmarks_rare() -> None:
     city = json.loads((FEATURED / "living-city.json").read_text())
-    kinds = {s["kind"] for s in mock_layout(city, "sha256:abc")["sequence"]}
+    kinds = {s["kind"] for s in mock_layout(city, "sha256:abc", "city", "ring")["sequence"]}
     assert {"building", "tree"} <= kinds
+    realm = mock_layout(_realm(), "sha256:abc", "town", "citadel")["sequence"]
+    castle = next(s for s in realm if s["kind"] == "recipe:castle")
+    assert castle["weight"] == 0 and castle["district"] == "core"
+
+
+def test_the_layout_prompt_names_the_world_kind_and_the_plan() -> None:
+    from music_world.director.application.layout_prompt import LAYOUT_PROMPT_VERSION, LayoutPromptSet
+    from music_world.director.application.summary import summarize
+    from tests.unit.director.helpers import small_analysis
+
+    text = LayoutPromptSet().user(summarize(small_analysis()), inventory_of(_realm()), "town", "citadel")
+    assert "World kind: town" in text and "Base plan: citadel (a citadel" in text
+    assert "recipe:castle (town_building)" in text and LAYOUT_PROMPT_VERSION == "layout-v3"
