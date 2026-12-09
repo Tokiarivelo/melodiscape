@@ -93,3 +93,13 @@ Detail `D = d` (since `c ≤ d`). Regions are k-means clusters of surface sample
   rafters, 8 tile rows, chimney, glazing, door, fence, bushes, room lamps and a porch lamp.
 - `xr/forge/build-view.ts`: one InstancedMesh per primitive (lit) plus one unlit for lamps; the front walls are hidden
   during the rooms and furniture stages (cutaway).
+
+### Phase 4 (`phase-F4-forge-assemble`)
+
+- `engine/forge/music-box.ts`: original music box (case, brass drum, comb with 10 teeth, three gears, spring, axles,
+  crank, lid, spinning dancer, blinking star), open front to show the mechanism.
+- Assemble family: during the Parts stage every part pops in at its exploded position (`arrivalFrom`), one per light
+  or detail onset (`partAppear`), then docks in its own stage; motions (`engine/forge/motion.ts`: spin, piston,
+  swing, blink) start at the Run stage, from the beat phase.
+- Not done from the plan: dotted guide lines of the exploded view, cables drawn along a path, pins of the drum
+  playing the melody notes (later).

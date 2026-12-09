@@ -34,5 +34,6 @@
   "stage.wiring": "Câblage",
   "stage.run": "Mise en marche",
   "stage.other": "Étape",
-  "object.cottage": "Chaumière"
+  "object.cottage": "Chaumière",
+  "object.music-box": "Boîte à musique"
 }

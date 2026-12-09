@@ -20,7 +20,14 @@ export interface BuildTimeline extends ForgeTimeline {
   /** Onset and arrival duration of every part, in the object's order. */
   readonly partStart: Float64Array;
   readonly partDuration: Float64Array;
+  /** Assemble family: when each part appears at its exploded position during the Parts stage (NaN: never shown early). */
+  readonly partAppear: Float64Array;
+  /** Start of the Run stage (machines move from then on), or 0. */
+  readonly runStart: number;
 }
+
+/** Seconds a part takes to pop in at its exploded position. */
+export const APPEAR_SEC = 0.2;
 
 function onsetsByWeight(analysis: ForgeAnalysis): Record<PartWeight, number[]> {
   const of = (stems: readonly string[]) => analysis.notes.filter((n) => stems.includes(n.stem)).map((n) => n.time);
@@ -73,7 +80,27 @@ export function compileBuildTimeline(analysis: ForgeAnalysis, object: Build): Bu
     });
     return { id: stage.id, start, end, carve: null, events, eases: events.map((_, k) => partDuration[indices[k]!]!) };
   });
-  return { durationSec: duration, stages, partStart, partDuration };
+  // Assemble: every part pops in at its exploded position, one per event of the Parts stage, before it docks.
+  const partAppear = new Float64Array(object.parts.length).fill(Number.NaN);
+  const partsStage = object.family === 'assemble' ? stages.find((st) => st.id === 'parts') : undefined;
+  if (partsStage) {
+    const n = object.parts.length;
+    const slot = (partsStage.end - partsStage.start) / n;
+    const onsets = [...byWeight.light, ...byWeight.detail].sort((a, b) => a - b);
+    let prev = partsStage.start;
+    for (let i = 0; i < n; i++) {
+      const ideal = partsStage.start + (i + 0.5) * slot;
+      const t = nearestIn(onsets, ideal, Math.max(prev, ideal - slot / 2), ideal + slot / 2) ?? Math.max(ideal, prev);
+      partAppear[i] = Math.min(t, partStart[i]!);
+      prev = t;
+    }
+  }
+  const withAppear = partsStage
+    ? // The Parts stage shows its pop-ins as its steps.
+      stages.map((st) => (st === partsStage ? { ...st, events: [...partAppear], eases: [...partAppear].map(() => APPEAR_SEC) } : st))
+    : stages;
+  const runStart = stages.find((st) => st.id === 'run')?.start ?? 0;
+  return { durationSec: duration, stages: withAppear, partStart, partDuration, partAppear, runStart };
 }
 
 /** Arrival progress of every part at `t`, 0 (not there) to 1 (in place). */
@@ -110,6 +137,13 @@ export interface PartPose {
 function bounce(x: number): number {
   const e = easeOutCubic(x);
   return x < 1 ? e + Math.sin(x * Math.PI) * 0.08 : 1;
+}
+
+/** A part waiting at its exploded position (assemble family), popping in over `APPEAR_SEC`. */
+export function explodedPose(part: BuildPartData, appearProgress: number): PartPose {
+  const k = Math.max(easeOutCubic(appearProgress), 0.02);
+  const f = part.arrivalFrom;
+  return { visible: true, dx: f.x, dy: f.y, dz: f.z, sx: k, sy: k, sz: k, ry: 0, fromBase: false };
 }
 
 export function partPose(part: BuildPartData, p: number): PartPose {

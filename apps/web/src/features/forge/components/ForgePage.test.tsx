@@ -46,7 +46,7 @@ describe('object picker (task 2.4)', () => {
   it('starts with the Iron Warden and offers every catalog object', () => {
     render(<ForgePage />);
     const radios = screen.getAllByRole('radio');
-    expect(radios.map((r) => r.textContent)).toEqual(['Iron Warden', 'Lion (study)', 'Cottage']);
+    expect(radios.map((r) => r.textContent)).toEqual(['Iron Warden', 'Lion (study)', 'Cottage', 'Music box']);
     expect(radios[0]!.getAttribute('aria-checked')).toBe('true');
   });
 
@@ -65,5 +65,13 @@ describe('build family (task 3.3)', () => {
     expect(screen.getByRole('button', { name: 'Ground' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Furniture' })).toBeTruthy();
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+});
+
+describe('assemble family (task 4.2)', () => {
+  it('shows the assemble stages of the music box', () => {
+    render(<ForgePage object="music-box" />);
+    expect(screen.getByRole('button', { name: 'Parts' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Run' })).toBeTruthy();
   });
 });
