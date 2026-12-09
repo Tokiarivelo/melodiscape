@@ -11,7 +11,7 @@
   "ready": "Boo-yah! Your song is analysed — now pick its world…",
   "ghostHint": "Boo! Drop an MP3, WAV or FLAC here and I'll haunt it. You pick the world right after.",
   "royaltyNote": "Only upload music you have the rights to use.",
-  "dataNote": "To design your world, a text summary of your song (key, tempo, notes, lyrics) is sent to Meta's Muse model, which Meta may use to train its models.",
+  "dataNote": "To design your world, a text summary of your song (key, tempo, notes, lyrics) is sent to Meta's Muse model, which Meta may use to train its models. Without an .lrc file, the artist, title and duration are sent to the public lyrics catalogue LRCLIB (lrclib.net) to find the lyrics.",
   "stage.decode": "Decoding audio",
   "stage.separate": "Separating vocals, drums, bass and instruments",
   "stage.transcribe": "Detecting notes",

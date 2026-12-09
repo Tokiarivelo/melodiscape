@@ -11,7 +11,7 @@
   "ready": "Analyse terminée — choisissez maintenant son monde…",
   "ghostHint": "Bouh ! Déposez un MP3, WAV ou FLAC ici. Vous choisirez le monde juste après.",
   "royaltyNote": "N'envoyez que de la musique que vous avez le droit d'utiliser.",
-  "dataNote": "Pour concevoir votre monde, un résumé textuel de votre chanson (tonalité, tempo, notes, paroles) est envoyé au modèle Muse de Meta, que Meta peut utiliser pour entraîner ses modèles.",
+  "dataNote": "Pour concevoir votre monde, un résumé textuel de votre chanson (tonalité, tempo, notes, paroles) est envoyé au modèle Muse de Meta, que Meta peut utiliser pour entraîner ses modèles. Sans fichier .lrc, l'artiste, le titre et la durée sont envoyés au catalogue public de paroles LRCLIB (lrclib.net) pour trouver les paroles.",
   "stage.decode": "Décodage de l'audio",
   "stage.separate": "Séparation de la voix, de la batterie, de la basse et des instruments",
   "stage.transcribe": "Détection des notes",

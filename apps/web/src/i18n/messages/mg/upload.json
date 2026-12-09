@@ -11,7 +11,7 @@
   "ready": "Vita ny fanadihadiana — Sivano ny tontolon'ny hira…",
   "ghostHint": "Bou! Apetraho eto ny MP3, WAV na FLAC. Hifidy ny tontolo ianao avy eo.",
   "royaltyNote": "Alefaso fotsiny ny mozika manana zo hampiasana anao.",
-  "dataNote": "Mba hamolavolana ny tontolonao dia alefa any amin'ny modely Muse an'i Meta ny famintinana an-tsoratra ny hira (feo, hafainganam-pandehan'ny hira, nota, tononkira), izay mety ampiasain'i Meta hanazaranany ny modeliny.",
+  "dataNote": "Mba hamolavolana ny tontolonao dia alefa any amin'ny modely Muse an'i Meta ny famintinana an-tsoratra ny hira (feo, hafainganam-pandehan'ny hira, nota, tononkira), izay mety ampiasain'i Meta hanazaranany ny modeliny. Raha tsy misy rakitra .lrc, dia alefa any amin'ny LRCLIB (lrclib.net), katalaogin'ny tononkira misokatra ho an'ny rehetra, ny anaran'ny mpanakanto, ny lohateny ary ny faharetan'ny hira mba hitadiavana ny tononkira.",
   "stage.decode": "Famakafakana ny feo",
   "stage.separate": "Fanasarahana ny feo, ny drum, ny basse ary ny zavamaneno",
   "stage.transcribe": "Fitadiavana ny nota",

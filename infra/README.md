@@ -7,7 +7,7 @@ Rules in `.kiro/steering/infrastructure.md`; deployment steps in the `deploy-ovh
 |---|---|
 | `docker-compose.yml` | caddy, web, api, worker, postgres, redis; restart policies, healthchecks, log rotation |
 | `Caddyfile` | HTTPS, `/api/*` → api, rest → web, body limits, cache headers (`/demo/*`, `/_next/static/*`), security headers and CSP |
-| `docker/` | `api.Dockerfile` (api + worker, ffmpeg, Demucs weights pre-downloaded), `web.Dockerfile` |
+| `docker/` | `api.Dockerfile` (api + worker, ffmpeg, Demucs and Whisper weights pre-downloaded), `web.Dockerfile` |
 | `.env.example` | every variable; copy to `infra/.env` on the server (never committed). Host-run API and web have their own: `apps/api/.env.example`, `apps/web/.env.example` |
 | `docker-compose.dev.yml` | `make dev`, `up`, `dev-infra`: publishes Postgres and Redis on 127.0.0.1 and runs Garage (local S3) |
 | `scripts/build-changed.sh` | builds an image only when its sources changed (content hash in `.data/build/`); used by `make dev`, `up`, `build` |
@@ -40,7 +40,7 @@ Nothing below has run yet: it needs the OVHcloud instance, a domain and the keys
    `POSTGRES_PASSWORD=$(openssl rand -hex 24)`, `AUTH_EMAIL_SENDER=smtp` + `SMTP_*`, `META_API_KEY` and/or the AWS
    values, `S3_*` if any. `chmod 600 infra/.env`. Then `infra/scripts/check-env.sh` must print `0 error(s)`.
 6. From your machine: `DEPLOY_HOST=ubuntu@<ip> DEPLOY_DOMAIN=<domain> make deploy` (try `DRY_RUN=1` first). The
-   first build downloads images, Python wheels (torch CPU) and the Demucs weights: allow ~15 minutes.
+   first build downloads images, Python wheels (torch CPU) and the Demucs and Whisper weights: allow ~15 minutes.
 7. Verify (skill `deploy-ovh` § Verify): `/api/health`, `/play/demo`, an upload, the director, `/templates`, sign-in
    e-mail, and **Enter VR** on the Quest Browser (8.3). Check the browser console for CSP reports.
 8. Cron: edit `MW`/`MAILTO` in `infra/cron/music-world.cron`, then `crontab infra/cron/music-world.cron`.

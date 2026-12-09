@@ -21,8 +21,9 @@ Read docs/handoff.md and continue with the next actions.
 - Editor workspace browser check (PR #37; mouse/touch left for the human). 16-pico-port 3.2, bundle part (owner chose to start it on Linux): the APK can carry the web build and serve it on
   the app origin, hash-checked against the server's `/pico-bundle.txt`. Phone at 20 Mbps: first world 7.7 → 6.4 s,
   page transfer 5.7 → 0.1 MB. design.md § Web build in the APK. PICO emulator: "Platform: unsupported" on Linux.
-- Then (owner's list): `pico-bundle.yml` builds the bundled APK on `v*` tags from the web Dockerfile's build stage
-  (PR #42, CI green); world bottom overlays on `--mw-dock-h` (PR #43); proposed answers to the open questions.
+- Then (owner's list): bundled APK in CI on `v*` tags (PR #42), world bottom overlays on `--mw-dock-h` (PR #43),
+  open questions answered: Whisper weights baked into the API image (checked locally: 142 MB, loads offline in 1 s;
+  full image build not run, disk 99 %), LRCLIB sentence in the upload notice (en, fr, mg).
 
 ## 3. Next actions
 
@@ -43,8 +44,8 @@ Read docs/handoff.md and continue with the next actions.
    Update README § Known limitations once done.
 4. **Human** — roadmap 9.3 video, 9.4 Devpost form, 9.5 posts from the drafts in `docs/submission.md` (checklist at
    its top). Run `uvx pip-audit` / `pnpm audit --prod` once before submitting.
-5. **Human** — `docs/open-questions.md` § Proposed answers (2026-12-09): reply with the numbers to accept; the agent applies 8
-   (Whisper weights in the image) and 9 (lrclib line in the upload notice) once accepted.
+5. **Human** — open questions 27 (eligible PICO teammate) and 28 (ask the PICO Discord about a WebView port);
+   all others answered 2026-12-09 (`docs/open-questions.md`).
 6. Agent-only tasks (no human, no credentials): `docs/backlog-agent.md` — B4 done (Caddy cache headers); see the file for the next free one.
    Backlog emptied 2026-12-08 (Q01). Optional: `02-music-analysis` 6.1 (Muse Voice); `01-foundation` 6.2/6.3/7.
 
@@ -111,11 +112,10 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 5. Active pitfalls
 
-The daily ones. The rest (API, web/XR, tooling): `docs/pitfalls.md`, read the group of the area you touch.
-
+The daily ones; the rest by area in `docs/pitfalls.md`.
 - pnpm is v12 here: offline installs need `--offline --trust-lockfile`; never interrupt a running install.
 - torch / torchaudio must come from the PyTorch CPU index (`[tool.uv.sources]`); a plain PyPI torch pulls ~3 GB of
-  CUDA. Disk on this laptop is ~98 % full: watch `df -h` before adding models or images.
+  CUDA. Disk on this laptop is 99 % full (4 GB free): no full API image build; watch `df -h`.
 - Generated TS (`templates/generated`) and `packages/schemas` come from `make schemas` — never edit by hand.
   zod does not re-check pydantic `model_validator`s (analysis invariants, zone bounds).
 - Layout prompt: change it → bump `LAYOUT_PROMPT_VERSION` (`director/application/layout_prompt.py`).

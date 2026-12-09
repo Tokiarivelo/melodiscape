@@ -25,8 +25,10 @@ applied when the analysis is read):
 
 ## Limits
 
-First use downloads the Whisper model (about 150 MB for `base`) from the Hugging Face hub; without network the step
-returns no lyrics and the analysis still succeeds. A song analysed without lyrics under one `.lrc` choice is cached by
+The Whisper weights (about 150 MB for `base`, `LYRICS_ASR_MODEL`) are downloaded when the API image is built
+(`api.Dockerfile`, `HF_HOME=/opt/models/huggingface`), so a new container needs no download (open question 8). Another
+model set only at run time is downloaded on first use; without network that step returns no lyrics and the analysis
+still succeeds. The upload notice says that, without an `.lrc`, artist, title and duration go to LRCLIB (open question 9). A song analysed without lyrics under one `.lrc` choice is cached by
 audio hash: a later upload of the same audio without an `.lrc` reuses that analysis.
 
 ## "Search lyrics" button (phase I17)

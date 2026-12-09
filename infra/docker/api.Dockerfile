@@ -26,6 +26,15 @@ ARG DEMUCS_MODEL=htdemucs
 ENV TORCH_HOME=/opt/models/torch
 RUN python -c "from demucs.pretrained import get_model; get_model('${DEMUCS_MODEL}')" && chown -R app /opt/models
 
+# Same for the lyrics transcriber (faster-whisper, open question 8): the `LYRICS_ASR_MODEL` weights (~150 MB for
+# `base`) come from Hugging Face at build time, so the first song without lyrics does not wait for them and a new
+# container needs no download. HF_HOME sits in /opt/models: the system user `app` has no home directory to cache into.
+# Another LYRICS_ASR_MODEL at run time is downloaded on first use.
+ARG LYRICS_ASR_MODEL=base
+ENV HF_HOME=/opt/models/huggingface
+RUN python -c "from faster_whisper import WhisperModel; WhisperModel('${LYRICS_ASR_MODEL}', device='cpu', compute_type='int8')" \
+    && chown -R app /opt/models
+
 COPY --chown=app apps/api/ ./
 RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen --no-dev
 
