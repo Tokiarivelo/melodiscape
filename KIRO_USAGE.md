@@ -605,3 +605,10 @@ repository:
   (normals now flipped by enclosed volume); a benchmark found the low tier mesher at 30–95 ms (now 5–7 ms).
 - Steering: product rule "forge objects are original"; `apps/web/public/forge/` added to every never-read list.
 
+
+## 2026-12-09 — 18-music-forge phase 8 (machine mechanics)
+
+- Spec tasks 8.1 (drum pins, plucked teeth) and 8.2 (guide lines, growing cable) added and done.
+- Property tests: pins and plucks over arbitrary melodies (tooth and angle bounds, the first note's pin faces the
+  comb), cable growth monotone from 0 to 1 whatever the notes. A float-edge test caught `t = note + PLUCK_SEC` not
+  reading exactly 0 (test now checks just past the decay).
