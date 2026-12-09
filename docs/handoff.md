@@ -16,13 +16,12 @@ Read docs/handoff.md and continue with the next actions.
   eslint 0 on touched files, arch ✓. Last full run (P2): web 275 files / 1675 vitest, `tsc`, `eslint` 0 errors, arch ✓; `make pico-test` 8 pass; `make pico-apk`, `make pico-webprobe` build; `make pico-budget` (needs dev web + API).
 - Dev: web `next dev -p 3001`, API `DATABASE_URL='sqlite+aiosqlite:///.data/dev.db' make dev-api` (8000), `MW_ANGLE=vulkan`. Push: `git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin <branch>`.
 
-## 2. Last session (2026-12-09, Claude Code, editor workspace browser check)
+## 2. Last session (2026-12-09, Claude Code, editor check + PICO 3.2 bundle part)
 
-- Playwright over `next dev` (Vulkan), shots seen: drops on 3D world and 2D plan place objects, zone outline on the 3D
-  ground, 390 px and 2D plan at 1280 px without horizontal scroll, three themes without page errors.
-- Fixed the world stage (`contain: layout paint`: the panel hid the world dock) and the clipped Walk map on short
-  worlds (size container `world`, hidden below 30 rem). Details: `12-object-editor/design.md` § Editor workspace.
-- Archive entry appended (not prepended) to `docs/handoff-archive/2026-12.md`: reading it is denied.
+- Editor workspace browser check (PR #37): world stage contained, Walk map hidden on short worlds.
+- 16-pico-port 3.2, bundle part (owner chose to start it on Linux): the APK can carry the web build and serve it on
+  the app origin, hash-checked against the server's `/pico-bundle.txt`. Phone at 20 Mbps: first world 7.7 → 6.4 s,
+  page transfer 5.7 → 0.1 MB. design.md § Web build in the APK. PICO emulator: "Platform: unsupported" on Linux.
 
 ## 3. Next actions
 
@@ -106,6 +105,7 @@ Read docs/handoff.md and continue with the next actions.
 | 15-render-quality 4.2 | — | blocked | mid phone + Quest 3 (human) |
 | 16-pico-port 1.1–1.2 | Claude Code (world-builder) | done | branch `phase-P1-pico-shell` |
 | 16-pico-port 2.1–2.7 | Claude Code (world-builder) | done | branch `phase-P2-pico-linux`, merged |
+| 16-pico-port 3.2 (bundle part) | Claude Code | done | branch `phase-P3-pico-bundle`; emulator timing and O7 left |
 | 16-pico-port 3.x | — | todo | needs task 1.3's machine or a headset; `pico-cli emulator doctor` on Linux: "Platform: unsupported" (2026-12-09) |
 | Editor workspace browser check (M02) | Claude Code | done | branch `phase-M02b-editor-check`; human touch/mouse check left |
 
@@ -146,5 +146,5 @@ The daily ones. The rest (API, web/XR, tooling): `docs/pitfalls.md`, read the gr
 | 14-base-plans | phases 1–7 done; phase 8: 8.1–8.8 done | 8.9 (Quest, human) | `docs/plans-next-steps.md` |
 | ui-redesign (`docs/ui-redesign.md`, no spec yet) | U0–U11 done | — (open questions 21, 23, 24) |  `docs/ui-redesign.md` § 5–6 |
 | 15-render-quality | phases 0–3 done; 4.1, 4.3, 4.4 done | 4.2 (human) | design.md § KTX2 surface textures |
-| 16-pico-port | P1 1.1, 1.2; P2 2.1–2.7 done | 1.3 (human machine), then P3 3.1 | tasks.md § Phase P3, design.md § Headset tier cuts, § Stock Android probe |
+| 16-pico-port | P1 1.1, 1.2; P2 2.1–2.7 done; 3.2 bundle part done | 1.3 (human machine), then P3 3.1 | tasks.md § Phase P3, design.md § Headset tier cuts, § Stock Android probe |
 | 11-editable-notes | 1–8, 10 done | 9 (Quest, human); VR panel line list | design.md § As built |

@@ -8,6 +8,7 @@ import android.net.Uri
 import android.util.Log
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -19,9 +20,16 @@ private const val TAG = "MelodiscapeWeb"
  * (`webprobe`) both call it, so what the probe proves holds for the app. WebGL, `AudioContext` and DOM storage on,
  * transparent background, no file or content access, navigation through [NavigationPolicy] (requirement 3).
  * `debug` enables remote debugging (`chrome://inspect`); `onMainFrameError` gets the error of the page itself.
+ * `bundle`, when the APK carries the web build, answers the requests it can from the APK (task 3.2, [BundledWeb]).
  */
 @SuppressLint("SetJavaScriptEnabled")
-fun configureWebView(view: WebView, policy: NavigationPolicy, debug: Boolean, onMainFrameError: (String) -> Unit) {
+fun configureWebView(
+    view: WebView,
+    policy: NavigationPolicy,
+    debug: Boolean,
+    bundle: BundledWeb? = null,
+    onMainFrameError: (String) -> Unit,
+) {
     WebView.setWebContentsDebuggingEnabled(debug)
     view.setBackgroundColor(Color.TRANSPARENT)
     view.settings.apply {
@@ -47,6 +55,9 @@ fun configureWebView(view: WebView, policy: NavigationPolicy, debug: Boolean, on
                 }
             }
         }
+
+        override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
+            bundle?.intercept(request)
 
         override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
             if (!request.isForMainFrame) return

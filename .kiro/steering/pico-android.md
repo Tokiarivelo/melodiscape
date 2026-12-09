@@ -11,6 +11,8 @@ Spec: `.kiro/specs/16-pico-port/`. Decision: `docs/decisions/007-pico-port.md`. 
 
 - Linux builds: JDK 17, Android SDK 35, `make pico-apk` (debug APK), `make pico-test` (JVM tests). Do not commit
   `local.properties`, `build/`, `.gradle/`, APKs or keystores (git-ignored).
+- Web build in the APK (task 3.2): `make pico-web-bundle`, then `make pico-apk WEB_BUNDLE=1` (or `pico-webprobe`);
+  `BundledWeb` serves a file only when the server's `/pico-bundle.txt` has the same hash (hashed `_next/static` at once).
 - CI: `.github/workflows/pico.yml` runs both targets on every change under `apps/pico/` and keeps the debug APK as an
   artefact. Release signing comes only from the `PICO_KEYSTORE_BASE64`, `PICO_KEYSTORE_PASSWORD`, `PICO_KEY_ALIAS`,
   `PICO_KEY_PASSWORD` environment variables (`docs/github-secrets-config.md` § PICO app); never a signing file in git.

@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.util.Log
 import android.webkit.WebView
 import cloud.melodiscape.pico.web.NavigationPolicy
+import cloud.melodiscape.pico.web.BundledWeb
 import cloud.melodiscape.pico.web.configureWebView
 import cloud.melodiscape.pico.web.embedUrl
 import cloud.melodiscape.pico.web.releaseWebView
@@ -23,7 +24,7 @@ class ProbeActivity : Activity() {
         val url = embedUrl(intent.getStringExtra("url") ?: BuildConfig.WEB_URL) // as the PICO app opens it
         Log.i(TAG, "probe opens $url")
         web = WebView(this).also { view ->
-            configureWebView(view, NavigationPolicy(url), BuildConfig.DEBUG) { Log.e(TAG, "page failed: $it") }
+            configureWebView(view, NavigationPolicy(url), BuildConfig.DEBUG, BundledWeb.load(assets, url)) { Log.e(TAG, "page failed: $it") }
             setContentView(view)
             view.loadUrl(url)
         }

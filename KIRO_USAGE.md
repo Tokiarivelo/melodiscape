@@ -568,3 +568,9 @@ repository:
 - Agent half of the M02 check (drop on world and plan, zone outline, 390 px, 2D plan, three themes) in Playwright;
   fixed the world stage containing block (panel hid the world dock) and the clipped Walk map on short worlds
   (size container). Skills used: `start`, `design-system`, `handoff`.
+
+## 2026-12-09 — PICO web build in the APK (Claude Code, 16-pico-port 3.2 bundle part)
+
+- `pico-bundle.txt` manifest from the web build, Gradle `-Pmelodiscape.webBundle`, `BundledWeb` / `BundlePolicy` serve
+  hash-matched files from the APK. aapt silently dropped `_next/` (`<dir>_*` ignore rule) until the bundle set its own
+  pattern; caught by diffing the APK against the manifest. Steering: `pico-android.md`. Skills used: `start`, `handoff`.
