@@ -13,6 +13,7 @@ operation does not use is ignored.
 import base64
 import binascii
 from collections.abc import Sequence
+from itertools import pairwise
 from typing import Annotated, Literal
 
 from pydantic import Field, StringConstraints, model_validator
@@ -134,7 +135,7 @@ def lathe_triangles(radii: Sequence[float], sides: int) -> int:
     where a ring is a point (radius 0), and a fan cap on an end ring that has a radius."""
     pole = 1e-9
     total = 0
-    for a, b in zip(radii, radii[1:]):
+    for a, b in pairwise(radii):
         total += sides * (2 if a > pole and b > pole else 1 if a > pole or b > pole else 0)
     if radii and radii[0] > pole:
         total += sides
@@ -183,9 +184,10 @@ def _decode(name: str, text: str) -> bytes:
 
 
 class MeshData(ContractModel):
-    """Explicit triangles of a `mesh` node, in the same unit space as the other primitives (footprint x/z in -0.5 to 0.5,
-    height 0 to 1): positions are little-endian int16 triples (`q / 32767`), indices little-endian uint16 triples, groups one
-    byte per triangle (the face group it belongs to, for colours). Bounded so a model cannot ship a heavy mesh."""
+    """Explicit triangles of a `mesh` node, in the same unit space as the other primitives (footprint x/z in -0.5 to
+    0.5, height 0 to 1): positions are little-endian int16 triples (`q / 32767`), indices little-endian uint16 triples,
+    groups one byte per triangle (the face group it belongs to, for colours). Bounded so a model cannot ship a heavy
+    mesh."""
 
     positions: str = Field(max_length=MAX_MESH_VERTICES * 8 + 8, description="base64 of int16 x, y, z per vertex.")
     indices: str = Field(max_length=MAX_MESH_TRIANGLES * 8 + 8, description="base64 of uint16 a, b, c per triangle.")
@@ -196,7 +198,10 @@ class MeshData(ContractModel):
     group_colors: list[PartColorRole | PartHex | None] = Field(
         default=[],
         max_length=MAX_FACE_GROUPS,
-        description="Tint of each group, in the order of `group_names`: a palette role or a hex; null keeps the object's colour.",
+        description=(
+            "Tint of each group, in the order of `group_names`: a palette role or a hex; "
+            "null keeps the object's colour."
+        ),
     )
 
     @model_validator(mode="after")
@@ -284,7 +289,9 @@ class PartNode(ContractModel):
     rings: list[Ring] = Field(
         default=[],
         max_length=MAX_RINGS,
-        description="lathe: profile revolved round the vertical axis, 2 to 8 rings from bottom to top (`sides` segments).",
+        description=(
+            "lathe: profile revolved round the vertical axis, 2 to 8 rings from bottom to top (`sides` segments)."
+        ),
     )
     loft: LoftTop = Field(default=LoftTop(), description="loft: top section (base is the node's width and depth).")
     mesh: MeshData | None = Field(default=None, description="mesh: explicit triangles (quantised, bounded).")
@@ -303,7 +310,7 @@ class PartNode(ContractModel):
         if self.primitive == "lathe":
             if not MIN_RINGS <= len(self.rings) <= MAX_RINGS:
                 raise ValueError("lathe needs 2 to 8 rings")
-            if any(b.y <= a.y for a, b in zip(self.rings, self.rings[1:])):
+            if any(b.y <= a.y for a, b in pairwise(self.rings)):
                 raise ValueError("lathe rings must go up (strictly increasing y)")
             if all(r.r <= 1e-9 for r in self.rings):
                 raise ValueError("lathe needs at least one ring with a radius")
@@ -353,7 +360,9 @@ class RecipeVariant(ContractModel):
     morphs: MorphWeights = Field(
         default={},
         max_length=MAX_MODEL_MORPHS,
-        description="Shape key weights laid over the recipe's `model.morphs` for this look: instances wear the looks in turn.",
+        description=(
+            "Shape key weights laid over the recipe's `model.morphs` for this look: instances wear the looks in turn."
+        ),
     )
 
 
@@ -389,7 +398,10 @@ class ModelBlock(ContractModel):
     morphs: MorphWeights = Field(
         default={},
         max_length=MAX_MODEL_MORPHS,
-        description="Weight of each shape key of the GLB, by name (0 = unchanged, 1 = full shape key). Unknown names are ignored.",
+        description=(
+            "Weight of each shape key of the GLB, by name (0 = unchanged, 1 = full shape key). "
+            "Unknown names are ignored."
+        ),
     )
 
 

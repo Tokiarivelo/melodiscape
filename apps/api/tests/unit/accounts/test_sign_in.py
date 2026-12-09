@@ -21,9 +21,7 @@ class Tokens:
 def _accounts():  # type: ignore[no-untyped-def]
     clock = FakeClock()
     repos = InMemoryUserRepository(), InMemorySessionRepository()
-    services = build_accounts(
-        Settings(app_env="test"), *repos, new_token=Tokens(), new_id=SequentialIds(), clock=clock
-    )
+    services = build_accounts(Settings(app_env="test"), *repos, new_token=Tokens(), new_id=SequentialIds(), clock=clock)
     return services, repos, clock
 
 

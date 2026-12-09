@@ -36,4 +36,6 @@ class GoogleSignIn(ContractModel):
     """`POST /api/auth/google` body, sent by the web server after Google verified the address."""
 
     email: str = Field(min_length=3, max_length=254)
-    name: str | None = Field(default=None, max_length=200, description="Google profile name, the default public author name.")
+    name: str | None = Field(
+        default=None, max_length=200, description="Google profile name, the default public author name."
+    )

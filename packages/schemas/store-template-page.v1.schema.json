@@ -5,7 +5,7 @@
   "$defs": {
     "BridgeParams": {
       "additionalProperties": false,
-      "description": "Proportions of the landmark bridges (`BridgeSpec` in the web engine); a missing value keeps the engine default.",
+      "description": "Proportions of the landmark bridges (`BridgeSpec` in the web engine); a missing value keeps the engine\ndefault.",
       "properties": {
         "towerAlong": {
           "anyOf": [
@@ -746,7 +746,7 @@
     },
     "MeshData": {
       "additionalProperties": false,
-      "description": "Explicit triangles of a `mesh` node, in the same unit space as the other primitives (footprint x/z in -0.5 to 0.5,\nheight 0 to 1): positions are little-endian int16 triples (`q / 32767`), indices little-endian uint16 triples, groups one\nbyte per triangle (the face group it belongs to, for colours). Bounded so a model cannot ship a heavy mesh.",
+      "description": "Explicit triangles of a `mesh` node, in the same unit space as the other primitives (footprint x/z in -0.5 to\n0.5, height 0 to 1): positions are little-endian int16 triples (`q / 32767`), indices little-endian uint16 triples,\ngroups one byte per triangle (the face group it belongs to, for colours). Bounded so a model cannot ship a heavy\nmesh.",
       "properties": {
         "positions": {
           "description": "base64 of int16 x, y, z per vertex.",
