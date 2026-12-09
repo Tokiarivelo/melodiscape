@@ -92,3 +92,6 @@ Read the group of the area you touch. The few that bite every session stay in th
   a 16 kHz mono array instead; never give it a path again.
 - A sung voice gets a high `no_speech_prob` (0.65-0.87) with correct words: only drop a segment as silence when the
   words are doubtful too (`is_sung_text`). Model `base` ~40 s per 4-min song (CPU), `small` ~250 s and far closer text.
+- Blender from snap: `/snap/bin/blender` is the `snap` launcher, which cannot start in the bwrap jail. The converter
+  runs `/snap/blender/current/blender` (resolved) and binds its folder read only (`blender_binary`). Blender 5 imports
+  a broken OBJ as an empty scene without error: `blender_convert.py` exits when no mesh has a face.

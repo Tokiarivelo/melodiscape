@@ -25,6 +25,15 @@ MAX_FILE_WRITE = 128 * 1024 * 1024
 _SYSTEM_LINKS = (("usr/lib", "/lib"), ("usr/lib64", "/lib64"), ("usr/bin", "/bin"), ("usr/sbin", "/sbin"))
 
 
+def blender_binary(blender_bin: str) -> Path:
+    """The real Blender executable: a snap launcher (`/snap/bin/blender` → `/usr/bin/snap`) cannot start inside the jail
+    (no snapd there), so it is replaced by the snap's own binary, symlinks resolved."""
+    found = Path(shutil.which(blender_bin) or blender_bin)
+    if found.parent == Path("/snap/bin") and found.resolve().name == "snap":
+        found = Path("/snap", found.name, "current", found.name)
+    return found.resolve()
+
+
 def _limits(cpu_seconds: int) -> None:
     resource.setrlimit(resource.RLIMIT_CPU, (cpu_seconds, cpu_seconds))
     resource.setrlimit(resource.RLIMIT_AS, (MEMORY_LIMIT, MEMORY_LIMIT))
@@ -52,11 +61,14 @@ class BlenderConverter:
         for target, link in _SYSTEM_LINKS:
             if Path("/", target).exists() and Path(link).is_symlink():
                 command += ["--symlink", target, link]
+        blender = blender_binary(self._blender)
+        if not blender.is_relative_to("/usr"):  # e.g. /opt/blender or a snap: its own folder, read only
+            command += ["--ro-bind", str(blender.parent), str(blender.parent)]
         command += [
             "--proc", "/proc", "--dev", "/dev", "--tmpfs", "/tmp",
             "--bind", str(work), "/work", "--ro-bind", str(SCRIPT), "/convert.py",
             "--chdir", "/work", "--setenv", "HOME", "/work", "--clearenv", "--setenv", "PATH", "/usr/bin:/bin",
-            self._blender if self._blender.startswith("/") else shutil.which(self._blender) or self._blender,
+            str(blender),
             "-b", "--factory-startup", "--disable-autoexec", "--python", "/convert.py",
             "--", f"/work/{name}", "/work/out.glb",
         ]  # fmt: skip

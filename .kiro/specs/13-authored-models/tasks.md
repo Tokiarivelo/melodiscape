@@ -136,3 +136,5 @@ One task = one commit (`13-authored-models: <n> <summary>`). One phase = one bra
 - [ ] 8.7 `xr-verify` on a Quest with an edited bridge and river, perf budget
   - _Requirements: 16_
 - [x] 8.8 Docs, handoff, tick, PR merged
+- [x] 8.9 Converter: a snap Blender (`/snap/bin/blender`) runs in the jail by its own binary (folder bound read only);
+  an import with no face is refused (Blender 5 imports a broken OBJ as an empty scene)

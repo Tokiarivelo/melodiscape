@@ -37,6 +37,9 @@ def main() -> None:
     for obj in list(bpy.data.objects):
         if obj.type not in {"MESH", "EMPTY"}:
             bpy.data.objects.remove(obj, do_unlink=True)
+    # A file that gave no face is not a model (Blender 5 imports a broken OBJ as an empty scene without an error).
+    if not any(obj.type == "MESH" and len(obj.data.polygons) > 0 for obj in bpy.data.objects):
+        raise SystemExit("no geometry")
     options = {
         "filepath": dst,
         "export_format": "GLB",
