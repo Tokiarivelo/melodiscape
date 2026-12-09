@@ -1,4 +1,4 @@
-"""Lyrics of a song that has no user .lrc: the online catalog first, then speech recognition on the vocal stem.
+"""Lyrics of a song with no user .lrc: the online catalog first, then speech recognition (Muse Voice, then Whisper).
 
 Shared by the analysis pipeline and the on-demand "search lyrics" job. The outcome is cached with the work files, so
 asking again neither queries the catalog nor transcribes again. The text is never logged.
@@ -48,7 +48,7 @@ class LyricsFinder:
         *,
         allow_asr: bool = True,
     ) -> tuple[list[LyricLine], str]:
-        """`(lines, source)` with source `lrclib`, `whisper` or `none`."""
+        """`(lines, source)` with source `lrclib`, `muse-voice`, `whisper` or `none`."""
         key = work_key(audio_hash, "lyrics")
         saved = await self._load(key)
         typed = bool(artist and title)
@@ -78,14 +78,23 @@ class LyricsFinder:
                     return lines, "lrclib"
         if instrumental or (not allow_asr and not reference):
             return [], "none"
-        lines = fit_lyrics(await self._transcriber.transcribe(vocals, duration), duration)
-        name = "whisper" if lines else "none"
+        heard, source_name = await self._transcribe(vocals, duration)
+        lines = fit_lyrics(heard, duration)
+        name = source_name if lines else "none"
         if reference:
             aligned = align_to_reference(reference, lines) if lines else None
             if aligned is not None:
                 lines, name = fit_lyrics(aligned.lines, duration), "lrclib"  # original text, timed on this voice
         await self._save(key, name, lines)
         return lines, name
+
+    async def _transcribe(self, vocals: Path, duration: float) -> tuple[list[LyricLine], str]:
+        """Lines and their `lyricsSource`; a chained transcriber says which of its members heard the words."""
+        sourced = getattr(self._transcriber, "transcribe_sourced", None)
+        if sourced is not None:
+            result: tuple[list[LyricLine], str] = await sourced(vocals, duration)
+            return result
+        return await self._transcriber.transcribe(vocals, duration), "whisper"
 
     async def _name_guess(self, audio_hash: str) -> tuple[str, str] | None:
         raw = await self._store.get_bytes(work_key(audio_hash, NAME_HINT))
