@@ -11,6 +11,7 @@ const D = 4.4; // z
 const H = 2.4; // wall height
 const T = 0.2; // wall thickness
 const COURSES = 4;
+const GABLE_COURSES = 4;
 const BRICK = '#b5653f';
 const MORTAR_DARK = '#9c5538';
 
@@ -107,6 +108,14 @@ export function cottage(): Build {
     const x = -W / 2 + (i * W) / 4;
     for (const side of [-1, 1]) {
       add({ id: `rafter_${i}_${side < 0 ? 'b' : 'f'}`, stage: 'roof', color: '#6b4a2e', position: v(x, (ridge + 0.2 + H) / 2, (side * (D / 2 + 0.3)) / 2), size: v(0.12, 0.12, rafterLen), rotationX: side * slope, arrival: 'drop', arrivalFrom: v(0, 2, 0), weight: 'heavy', dependsOn: [`wall_back_${COURSES - 1}`] });
+    }
+  }
+  // Gable walls: stepped brick courses close the attic triangle at each end, under the tiles (task 10.1).
+  for (const [side, x] of [['l', -W / 2 + T / 2], ['r', W / 2 - T / 2]] as const) {
+    for (let k = 0; k < GABLE_COURSES; k++) {
+      const h = 1.4 / GABLE_COURSES;
+      const depth = D * (1 - (k + 0.5) / GABLE_COURSES);
+      add({ id: `gable_${side}_${k}`, stage: 'roof', color: k % 2 ? MORTAR_DARK : BRICK, position: v(x, 0.2 + H + h * (k + 0.5), 0), size: v(T, h, depth), dependsOn: [k === 0 ? `wall_${side === 'l' ? 'left' : 'right'}_${COURSES - 1}` : `gable_${side}_${k - 1}`], weight: 'medium' });
     }
   }
   const ROWS = 4;

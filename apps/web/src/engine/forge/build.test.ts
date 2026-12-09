@@ -16,6 +16,18 @@ describe('cottage data', () => {
     expect(house.parts.filter((p) => p.stage === 'furniture').every((p) => p.room)).toBe(true);
   });
 
+  it('closes both gable ends with courses that narrow toward the ridge (task 10.1)', () => {
+    for (const side of ['l', 'r']) {
+      const courses = house.parts.filter((p) => p.id.startsWith(`gable_${side}_`));
+      expect(courses).toHaveLength(4);
+      for (let k = 1; k < courses.length; k++) {
+        expect(courses[k]!.size.z).toBeLessThan(courses[k - 1]!.size.z);
+        expect(courses[k]!.position.y).toBeGreaterThan(courses[k - 1]!.position.y);
+      }
+      expect(courses.every((p) => p.stage === 'roof')).toBe(true);
+    }
+  });
+
   it('lists every part after the parts it depends on', () => {
     const seen = new Set<string>();
     for (const p of house.parts) {

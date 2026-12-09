@@ -182,3 +182,8 @@ Detail `D = d` (since `c ≤ d`). Regions are k-means clusters of surface sample
   table* / *View in VR* (key `V`) only when `bestXrMode()` finds a session. The renderer has `alpha` for passthrough.
 - Not done: grab, turn and pinch-to-scale in the headset, the house walk-in; not yet checked in IWER or on a Quest
   (human, skill `xr-verify`: `/forge?object=lighthouse`, enter, stand, walk round the table, exit).
+
+### Phase 10 (`phase-F10-forge-houses`)
+
+- Cottage gable walls (task 10.1): four stepped brick courses at each end (`gable_l_*`, `gable_r_*`, roof stage,
+  each course on the one below, narrowing toward the ridge) close the attic triangles that the forge viewer showed open.
