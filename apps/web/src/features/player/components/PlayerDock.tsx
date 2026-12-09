@@ -5,6 +5,7 @@ import { Panel, panelId, ResizeHandle, tabId, Tabs, useDockWidth, type TabOption
 import { useDockedWorldTools } from '@/features/world-view';
 import { useT } from '@/i18n';
 import type { Analysis, Template } from '@/templates/generated';
+import type { DirectedLayoutState, DirectorState } from '@/features/director';
 import type { SongPlayer } from '../hooks/use-song-player';
 import { actionForKey, targetInfo } from '../lib/shortcuts';
 import { AnalysisTab } from './AnalysisTab';
@@ -22,13 +23,17 @@ interface PlayerDockProps {
   template: Template;
   /** Opens the template picker. */
   onChangeWorld(): void;
+  /** The AI layout of this song, world and plan: edited in the World tab. */
+  layout?: DirectedLayoutState;
+  /** "Generate world with AI", in the World tab. */
+  director?: DirectorState;
   /** Controlled by the page: the toggle button lives in the transport dock. */
   open: boolean;
   onOpenChange(open: boolean): void;
 }
 
 /** Right dock of the player: Up next, Lyrics, World, Analysis. `L` toggles the lyrics, Shift+Q the queue. */
-export function PlayerDock({ player, analysis, template, onChangeWorld, open, onOpenChange }: PlayerDockProps) {
+export function PlayerDock({ player, analysis, template, onChangeWorld, layout, director, open, onOpenChange }: PlayerDockProps) {
   const t = useT('player');
   const [tab, setTab] = useState<DockTab>('queue');
   const width = useDockWidth('player');
@@ -66,7 +71,7 @@ export function PlayerDock({ player, analysis, template, onChangeWorld, open, on
             <div role="tabpanel" id={panelId(ID_BASE, tab)} aria-labelledby={tabId(ID_BASE, tab)}>
               {tab === 'queue' && <QueueTab />}
               {tab === 'lyrics' && <LyricsTab lyrics={analysis.lyrics} clock={player.clock} onSeek={player.seek} />}
-              {tab === 'world' && <WorldTab template={template} onChange={onChangeWorld} />}
+              {tab === 'world' && <WorldTab template={template} onChange={onChangeWorld} layout={layout} director={director} />}
               {tab === 'analysis' && <AnalysisTab analysis={analysis} />}
             </div>
           </Panel>

@@ -96,3 +96,16 @@ used when the band is full.
   templates were refused by the dev API's director rate limit (`DIRECTOR_RATE_LIMIT_PER_HOUR`): rerun once the
   window passes.
 - Editing a song's layout in the player is phase 2 (the map creator edits templates, not songs).
+
+## As built (phase 2, 2026-12-09)
+
+- `features/director/lib/layout-edit.ts`: pure edits (step weight 0–10, district or everywhere, patch x/z in −1..1 and
+  radius 0.05–0.6), each returns a new layout. `useDirectedLayout` keeps a draft per combination: `edit` shows it in
+  the world at once, `discard` drops it, `save()` sends it (`PUT /projects/{id}/layout`), a regenerate drops it.
+- `LayoutEditor` sits in the player's World tab (both pages): one slider per step, a district choice in towns, three
+  sliders per patch in reefs and realms; Save / Undo / New AI layout. The demo song is read only (still regenerable).
+  Signed out, a save shows "Sign in to save this layout" (`AUTH_REQUIRED`).
+- The area is marked `data-own-arrows`: the player shortcuts and the walk keys leave the arrow keys to its sliders
+  (before, ←/→ on a focused slider seeked the song instead of moving it).
+- "Generate world with AI" (`DirectorPanel embedded`) is back in the same tab (task 2.2); a new AI template is selected.
+- Not done: placing one object on a chosen spot (task 2.3).

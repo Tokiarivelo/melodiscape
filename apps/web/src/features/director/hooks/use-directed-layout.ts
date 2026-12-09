@@ -15,10 +15,20 @@ export interface DirectedLayoutState {
   directed: boolean;
   /** A new layout of the current combination is being written. */
   regenerating: boolean;
-  /** Ask the director for a new layout of this song, template and plan; it replaces the stored one. */
+  /** The layout the world shows (the draft while editing), or undefined before the server answered. */
+  layout: Layout | undefined;
+  /** The layout of a project song can be edited and saved; the demo song's are shared (read only). */
+  editable: boolean;
+  /** An edit is shown in the world but not saved yet. */
+  dirty: boolean;
+  /** Ask the director for a new layout of this song, template and plan; it replaces the stored one (and the draft). */
   regenerate(): void;
-  /** Store an edited layout of this combination (owner of a project only); kept until a regenerate. */
-  save(layout: Layout): Promise<void>;
+  /** Show an edited layout in the world without saving it. */
+  edit(layout: Layout): void;
+  /** Drop the draft: back to the stored layout. */
+  discard(): void;
+  /** Store the draft (or `layout`) of this combination (owner of a project only); kept until a regenerate. */
+  save(layout?: Layout): Promise<void>;
 }
 
 /** Layouts already fetched, per (song, template, plan): choosing a combination again does not ask the server again. */
@@ -41,6 +51,7 @@ export function useDirectedLayout(source: DirectorSource, template: Template): D
   const key = `${source.kind === 'project' ? source.projectId : 'demo'}:${template.id}:${plan}`;
   const [fetched, setFetched] = useState<{ key: string; layout: Layout } | null>(null);
   const [regenerating, setRegenerating] = useState(false);
+  const [draft, setDraft] = useState<{ key: string; layout: Layout } | null>(null);
   const apply = useCallback((at: string, layout: Layout) => {
     written.set(at, layout);
     setFetched({ key: at, layout });
@@ -61,20 +72,38 @@ export function useDirectedLayout(source: DirectorSource, template: Template): D
   const regenerate = useCallback(() => {
     if (!wanted) return;
     setRegenerating(true);
+    setDraft(null);
     directLayout(source, template, { plan: plan || null, regenerate: true })
       .then((result) => apply(key, result.layout))
       .catch(() => undefined)
       .finally(() => setRegenerating(false));
   }, [wanted, source, template, plan, key, apply]);
+  const editing = draft?.key === key ? draft.layout : undefined;
   const save = useCallback(
-    async (layout: Layout) => {
-      if (source.kind !== 'project') return; // the demo song's layouts are shared: not editable
-      const result = await saveLayout(source.projectId, template, plan || null, layout);
+    async (layout?: Layout) => {
+      const next = layout ?? editing;
+      if (source.kind !== 'project' || !next) return; // the demo song's layouts are shared: not editable
+      const result = await saveLayout(source.projectId, template, plan || null, next);
       apply(key, result.layout);
+      setDraft(null);
     },
-    [source, template, plan, key, apply],
+    [source, template, plan, key, apply, editing],
   );
-  const layout = wanted ? (written.get(key) ?? (fetched?.key === key ? fetched.layout : undefined)) : undefined;
+  const edit = useCallback((layout: Layout) => setDraft({ key, layout }), [key]);
+  const discard = useCallback(() => setDraft(null), []);
+  const stored = wanted ? (written.get(key) ?? (fetched?.key === key ? fetched.layout : undefined)) : undefined;
+  const layout = stored ? (editing ?? stored) : undefined;
   const shown = useMemo(() => (layout ? { ...template, layout } : template), [template, layout]);
-  return { template: shown, directed: layout !== undefined, regenerating, regenerate, save };
+  return {
+    template: shown,
+    directed: stored !== undefined,
+    regenerating,
+    layout,
+    editable: source.kind === 'project',
+    dirty: editing !== undefined,
+    regenerate,
+    edit,
+    discard,
+    save,
+  };
 }

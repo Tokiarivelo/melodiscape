@@ -39,6 +39,12 @@ describe('actionForKey', () => {
     expect(actionForKey(key('ArrowLeft'), { tag: 'TEXTAREA' })).toBeNull();
   });
 
+  it('leaves the arrows to a form that owns them (layout sliders), but not the other keys', () => {
+    expect(actionForKey(key('ArrowLeft'), { tag: 'INPUT', inputType: 'range', ownArrows: true })).toBeNull();
+    expect(actionForKey(key('ArrowUp'), { tag: 'BUTTON', ownArrows: true })).toBeNull();
+    expect(actionForKey(key('?', { shiftKey: true }), { tag: 'INPUT', inputType: 'range', ownArrows: true })).toBe('help');
+  });
+
   it('does not repeat one-shot commands', () => {
     expect(actionForKey(key(' ', { repeat: true }), body)).toBeNull();
     expect(actionForKey(key('ArrowLeft', { repeat: true }), body)).toBe('seekBack');

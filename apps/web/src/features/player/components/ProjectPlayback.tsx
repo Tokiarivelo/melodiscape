@@ -105,7 +105,7 @@ function ProjectWorld({
       {choice.ready === false ? <div className="flex h-dvh w-full items-center justify-center bg-[var(--mw-bg)]" aria-busy="true"><StaffLoader label={t("loading")} /></div> : <WorldView controls={controls} onLoaded={replayer.onWorldLoaded} editsKey={analysis.audioHash} editsRemote={editsRemote} lyricsSearch={lyricsSearch} onScoreMode={player.setMuted} scene={scene} />}
       <ShortcutSheet open={keys} onClose={() => setKeys(false)} />
       <BackToLibrary />
-      <PlayerDock player={player} analysis={analysis} template={template} onChangeWorld={() => setPicking(true)} open={panel} onOpenChange={setPanel} />
+      <PlayerDock player={player} analysis={analysis} template={template} onChangeWorld={() => setPicking(true)} layout={directed} director={director} open={panel} onOpenChange={setPanel} />
       {/* IWSDK sizes its canvas to the window, so the controls float above it. */}
       {picking && <TemplatePickerDialog choice={choice} layout={directed} onReplay={replayer.replay} onClose={() => setPicking(false)} />}
       <DockFrame>

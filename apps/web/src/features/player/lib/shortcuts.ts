@@ -28,7 +28,12 @@ export interface TargetInfo {
   /** `type` of an input (a range slider keeps the arrow keys global). */
   inputType?: string;
   editable?: boolean;
+  /** Inside an area marked `data-own-arrows` (a form of sliders and choices): the arrow keys stay with its controls. */
+  ownArrows?: boolean;
 }
+
+/** Marks an area whose sliders and choices keep the arrow keys (no seek, volume or walk while one has focus). */
+export const OWN_ARROWS_ATTR = 'data-own-arrows';
 
 const TEXT_FIELDS = new Set(['TEXTAREA', 'SELECT']);
 
@@ -39,6 +44,7 @@ export function targetInfo(target: EventTarget | null): TargetInfo {
     tag: el?.tagName ?? 'BODY',
     inputType: typeof HTMLInputElement !== 'undefined' && el instanceof HTMLInputElement ? el.type : undefined,
     editable: el?.isContentEditable === true,
+    ownArrows: el?.closest(`[${OWN_ARROWS_ATTR}]`) != null,
   };
 }
 
@@ -50,6 +56,7 @@ export function actionForKey(e: KeyInfo, target: TargetInfo): ShortcutAction | n
   if (textInput) return null;
   const onControl = target.tag === 'INPUT' || target.tag === 'BUTTON';
   if (e.key === '?' && !e.repeat) return 'help'; // `?` means nothing to a button or a slider
+  if (target.ownArrows && e.key.startsWith('Arrow')) return null;
   if (e.key === 'ArrowLeft') return e.shiftKey ? 'seekBackLong' : 'seekBack';
   if (e.key === 'ArrowRight') return e.shiftKey ? 'seekForwardLong' : 'seekForward';
   if (e.key === 'ArrowUp' && target.inputType !== 'range') return 'volumeUp';
