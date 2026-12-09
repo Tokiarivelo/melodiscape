@@ -138,3 +138,25 @@ async def test_demo_layout_route_writes_a_city_mix_and_rejects_another_song() ->
     layout = ok.json()["layout"]
     assert layout["patches"] == [] and {s["kind"] for s in layout["sequence"]} >= {"building"}
     assert bad.status_code in (400, 409, 422)
+
+
+async def test_reading_a_stored_layout_back_does_not_count_against_the_rate_limit() -> None:
+    c = _client(InMemoryAnalysisRepository(), Settings(app_env="test", director_rate_limit_per_hour=1))
+    body = {**_demo_body(), "template": default_template()}
+    async with c, LifespanManager(c):
+        first = await c.post("/api/director/layout/demo", json=body)
+        reads = [(await c.post("/api/director/layout/demo", json=body)).status_code for _ in range(3)]
+        fresh = await c.post("/api/director/layout/demo", json={**body, "regenerate": True})
+    assert first.status_code == 200 and first.json()["stored"] is False
+    assert reads == [200, 200, 200]
+    assert fresh.status_code == 429  # a new model call is limited
+
+
+async def test_reading_a_stored_layout_back_is_not_rate_limited() -> None:
+    c = _client(InMemoryAnalysisRepository(), Settings(app_env="test", director_rate_limit_per_hour=1))
+    body = {**_demo_body(), "template": default_template()}
+    async with c, LifespanManager(c):
+        codes = [(await c.post("/api/director/layout/demo", json=body)).status_code for _ in range(3)]
+        fresh = await c.post("/api/director/layout/demo", json={**body, "regenerate": True})
+    assert codes == [200, 200, 200]
+    assert fresh.status_code == 429  # a new layout is a model call: it counts

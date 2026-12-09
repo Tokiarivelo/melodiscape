@@ -5,7 +5,7 @@ A stored layout the mock wrote (no model reachable, spend cap) is offered to the
 
 import asyncio
 import hashlib
-from collections.abc import Mapping
+from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -30,6 +30,7 @@ from music_world.director.domain.errors import (
     LayoutInvalidError,
     LayoutNotOwnedError,
     ProviderError,
+    RateLimitedError,
 )
 from music_world.director.domain.providers import MOCK, FallbackReason, ProviderId, fallback_chain
 from music_world.director.domain.spend import over_cap
@@ -37,6 +38,9 @@ from music_world.schemas.analysis import AnalysisResult
 from music_world.schemas.template import MAX_MAP_SEED, WorldLayout
 
 log = structlog.get_logger(__name__)
+
+# Called before the models are asked (not for a stored layout): the route's rate limit, which raises when it is reached.
+BeforeModel = Callable[[], Awaitable[None]]
 
 
 @dataclass(frozen=True)
@@ -106,9 +110,11 @@ class DirectLayout:
         provider: ProviderId | None,
         plan: str | None = None,
         regenerate: bool = False,
+        before_model: BeforeModel | None = None,
     ) -> DirectedLayout:
         analysis = await self._analyses.execute(project_id)
-        return await self.direct(analysis, template, provider, plan, regenerate, scope=f"project:{project_id}")
+        scope = f"project:{project_id}"
+        return await self.direct(analysis, template, provider, plan, regenerate, scope=scope, before_model=before_model)
 
     async def direct(
         self,
@@ -119,6 +125,7 @@ class DirectLayout:
         regenerate: bool = False,
         *,
         scope: str | None = None,
+        before_model: BeforeModel | None = None,
     ) -> DirectedLayout:
         requested = provider or self._default
         target = layout_target(template, plan)
@@ -127,6 +134,14 @@ class DirectLayout:
         if stored is not None and (stored.edited or stored.provider != MOCK):
             layout = WorldLayout.model_validate(stored.layout)
             return DirectedLayout(layout, stored.provider, stored.model, requested, [], True, stored.edited)
+        if before_model is not None:
+            try:
+                await before_model()
+            except RateLimitedError:
+                if stored is None:
+                    raise
+                layout = WorldLayout.model_validate(stored.layout)  # the stored mock layout, a model call later
+                return DirectedLayout(layout, stored.provider, stored.model, requested, [], True)
         directed = await self._ask(analysis, template, target, requested)
         if directed.provider == MOCK and stored is not None:
             # Still no model: the stored mock layout stays (same world), nothing is written.
@@ -245,7 +260,8 @@ class DirectDemoLayout:
         provider: ProviderId | None,
         plan: str | None = None,
         regenerate: bool = False,
+        before_model: BeforeModel | None = None,
     ) -> DirectedLayout:
         if analysis.audio_hash != self._hash:
             raise DemoAnalysisMismatchError("only the demo song analysis is accepted here")
-        return await self._direct.direct(analysis, template, provider, plan, regenerate)
+        return await self._direct.direct(analysis, template, provider, plan, regenerate, before_model=before_model)

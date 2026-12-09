@@ -1,5 +1,6 @@
 """Director routes: provider list, generate for a project, generate for the shipped demo song."""
 
+from collections.abc import Awaitable, Callable
 from dataclasses import asdict
 from typing import Annotated, Any
 
@@ -112,10 +113,18 @@ async def generate_for_demo(
     return _result(await use_case.execute(body.analysis, body.provider))
 
 
-async def _layout_use_case(request: Request, caller: CurrentCaller, _: AccessibleProjectId) -> DirectLayout:
-    await _rate_limit(request, caller)
+def _layout_use_case(request: Request, _: AccessibleProjectId) -> DirectLayout:
     use_case: DirectLayout = request.app.state.container.director.direct_layout
     return use_case
+
+
+def _model_gate(request: Request, caller: Caller) -> Callable[[], Awaitable[None]]:
+    """The rate limit counts model calls only: reading a stored layout back is free (spec 17, requirement 2.2)."""
+
+    async def gate() -> None:
+        await _rate_limit(request, caller)
+
+    return gate
 
 
 def _layout_result(directed: DirectedLayout) -> LayoutResult:
@@ -142,10 +151,13 @@ def _layout_result(directed: DirectedLayout) -> LayoutResult:
 async def direct_layout(
     project_id: Annotated[str, Path(max_length=64)],
     body: LayoutRequest,
+    request: Request,
+    caller: CurrentCaller,
     use_case: Annotated[DirectLayout, Depends(_layout_use_case)],
 ) -> LayoutResult:
     template = body.template.model_dump(by_alias=True, exclude_none=True)
-    directed = await use_case.execute(project_id, template, body.provider, body.plan, body.regenerate)
+    gate = _model_gate(request, caller)
+    directed = await use_case.execute(project_id, template, body.provider, body.plan, body.regenerate, gate)
     return _layout_result(directed)
 
 
@@ -171,8 +183,7 @@ async def save_layout(
     return _layout_result(await use_case.save(project_id, caller.user_id or "", template, body.plan, body.layout))
 
 
-async def _demo_layout_use_case(request: Request, caller: CurrentCaller) -> DirectDemoLayout:
-    await _rate_limit(request, caller)
+def _demo_layout_use_case(request: Request) -> DirectDemoLayout:
     use_case: DirectDemoLayout = request.app.state.container.director.direct_demo_layout
     return use_case
 
@@ -185,8 +196,12 @@ async def _demo_layout_use_case(request: Request, caller: CurrentCaller) -> Dire
     responses=_RESPONSES,
 )
 async def direct_demo_layout(
-    body: DemoLayoutRequest, use_case: Annotated[DirectDemoLayout, Depends(_demo_layout_use_case)]
+    body: DemoLayoutRequest,
+    request: Request,
+    caller: CurrentCaller,
+    use_case: Annotated[DirectDemoLayout, Depends(_demo_layout_use_case)],
 ) -> LayoutResult:
     template = body.template.model_dump(by_alias=True, exclude_none=True)
-    directed = await use_case.execute(body.analysis, template, body.provider, body.plan, body.regenerate)
+    gate = _model_gate(request, caller)
+    directed = await use_case.execute(body.analysis, template, body.provider, body.plan, body.regenerate, gate)
     return _layout_result(directed)
