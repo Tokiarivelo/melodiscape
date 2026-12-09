@@ -18,5 +18,8 @@
   "stage.detail": "Detail",
   "stage.paint": "Paint",
   "stage.light": "Light",
-  "stage.reveal": "Reveal"
+  "stage.reveal": "Reveal",
+  "object": "Object to make",
+  "object.iron-warden": "Iron Warden",
+  "object.lion-study": "Lion (study)"
 }

@@ -35,7 +35,7 @@ One task = one commit (`18-music-forge: <n> <summary>`). One phase = one branch,
   - _Requirements: 2.5_
 - [x] 2.3 Light and reveal stages: studio lights on the beats, glowing accents, turntable reveal
   - _Requirements: 1.2_
-- [ ] 2.4 Forge catalog and object picker on `/forge`; docs, PR
+- [x] 2.4 Forge catalog and object picker on `/forge`; docs, PR
   - _Requirements: 3_
 
 ## Phase 3 — Build: a house element by element (`phase-F3-forge-build`)

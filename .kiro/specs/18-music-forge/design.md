@@ -66,3 +66,15 @@ Detail `D = d` (since `c ≤ d`). Regions are k-means clusters of surface sample
   namespace `forge` en/fr/mg. The dev server started before the namespace existed answered 500 until restarted (stale
   module graph); the page test renders it in the three locales.
 - Not checked yet: the look on a GPU (human: open `/forge` and `/forge?quality=low`), Quest and PICO.
+
+### Phase 2 (`phase-F2-forge-figurines`)
+
+- *Iron Warden* (original: hooded little knight, bronze mask with an amber visor slit, star-note emblem, teal cape),
+  `scripts/blender/build_forge_figurines.py`, 7 652 triangles, two Blender preview rounds (first round read as a
+  diving helmet: hood draped with a cowl and folds, mask lighter with a brow ridge). Field 71×96×64.
+- Paint (`xr/forge/paint-material.ts`): the GLB replaces the carved surface once the fine pass is done; the paint front
+  rises with the paint steps over a clay colour, with a jagged stroke edge; metal and glow read from the vertex colour.
+- Light and reveal (`engine/forge/lighting.ts`): rim, glowing accents and the under-light come on in order with the
+  light steps (8 bars spread over the stage); the Reveal stage turns the figure once.
+- Catalog and picker on `/forge` (`?object=iron-warden|lion-study`).
+- Not seen in the app yet (dev server needs a restart for the new namespace): the paint and light look on a GPU.

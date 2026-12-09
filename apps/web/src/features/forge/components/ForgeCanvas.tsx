@@ -11,6 +11,8 @@ import type { ForgeStage } from '@/xr/forge/forge-stage';
 interface ForgeCanvasProps {
   field: ForgeField;
   timeline: ForgeTimeline;
+  /** Authored model of the paint stage, or null. */
+  modelUrl: string | null;
   clock: AudioClock | null;
   quality: RenderQuality;
   /** Called when the stage holding the playhead changes. */
@@ -20,7 +22,7 @@ interface ForgeCanvasProps {
 }
 
 /** Mounts the forge stage (`xr/forge`, browser only) and draws it on every frame at the audio clock time. */
-export function ForgeCanvas({ field, timeline, clock, quality, onStage, onSecond }: ForgeCanvasProps) {
+export function ForgeCanvas({ field, timeline, modelUrl, clock, quality, onStage, onSecond }: ForgeCanvasProps) {
   const t = useT('forge');
   const ref = useRef<HTMLDivElement>(null);
   const [stage, setStage] = useState<ForgeStage | null>(null);
@@ -47,7 +49,7 @@ export function ForgeCanvas({ field, timeline, clock, quality, onStage, onSecond
   }, []);
 
   useEffect(() => stage?.setQuality(quality), [stage, quality]);
-  useEffect(() => stage?.setMaking(field, timeline), [stage, field, timeline]);
+  useEffect(() => stage?.setMaking(field, timeline, modelUrl), [stage, field, timeline, modelUrl]);
 
   useEffect(() => {
     if (!stage) return;
