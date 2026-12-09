@@ -10,7 +10,7 @@ One task = one commit (`17-directed-layouts: <n> <summary>`). One phase = one br
   - _Requirements: 1, 2, 3.3_
 - [x] 1.3 API world kind and town classes (`world_kind.py`), parity test with `engine/town.ts`; inventory roles
   - _Requirements: 1.2, 3.1_
-- [ ] 1.4 API layout store: port, SQLAlchemy store, migration `0009_world_layouts`, fake for tests
+- [x] 1.4 API layout store: port, SQLAlchemy store, migration `0009_world_layouts`, fake for tests
   - _Requirements: 2.1, 2.6_
 - [ ] 1.5 API `DirectLayout` get-or-generate with plan, regenerate and seed; `SaveLayout`; routes (project POST/PUT, demo POST); tests
   - _Requirements: 1, 2_

@@ -62,3 +62,26 @@ class ProjectAnalyses(Protocol):
     """The analysis of a project (implemented by the analysis context's `GetProjectAnalysis` use case)."""
 
     async def execute(self, project_id: str) -> AnalysisResult: ...
+
+
+@dataclass(frozen=True)
+class StoredLayout:
+    """The layout of one (scope, template, plan): `scope` is `project:<id>` or `demo:<audio hash>`, `plan` is `""`
+    for a world without a base plan. `inventory_digest` ties it to the template's inventory when it was written."""
+
+    scope: str
+    template_id: str
+    plan: str
+    inventory_digest: str
+    layout: dict[str, Any]
+    provider: ProviderId
+    model: str
+    prompt_version: str
+    edited: bool = False
+
+
+class LayoutStore(Protocol):
+    """Layouts the director wrote or the owner edited, one per (scope, template id, plan) (requirement 2)."""
+
+    async def get(self, scope: str, template_id: str, plan: str) -> StoredLayout | None: ...
+    async def put(self, layout: StoredLayout) -> None: ...
