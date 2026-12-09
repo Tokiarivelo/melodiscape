@@ -562,3 +562,9 @@ repository:
   shared WebView setup + stock-Android probe checked on a real Android 14 phone, `?embed=pico` embed mode. Steering:
   `tech.md` (budget restored at `low`), `pico-android.md` (CI, signing). Skills used: `start`, `world-base`, `xr-verify`,
   `design-system`, `new-web-feature`, `handoff`.
+
+## 2026-12-09 — Editor workspace browser check (Claude Code)
+
+- Agent half of the M02 check (drop on world and plan, zone outline, 390 px, 2D plan, three themes) in Playwright;
+  fixed the world stage containing block (panel hid the world dock) and the clipped Walk map on short worlds
+  (size container). Skills used: `start`, `design-system`, `handoff`.

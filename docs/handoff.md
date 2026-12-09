@@ -1,6 +1,6 @@
 # Handoff
 
-> **Date:** 2026-12-08 · **Last updated by:** Claude Code (PICO phase P2 done)
+> **Date:** 2026-12-09 · **Last updated by:** Claude Code (editor workspace browser check)
 > **Format:** 6 fixed sections, **150 lines max**, rewritten at each handoff (see `.kiro/steering/handoff.md`).
 > Previous sessions: `docs/handoff-archive/<YYYY-MM>.md` (not read by default).
 
@@ -11,23 +11,24 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 1. Repository state
 
-- Branch `phase-P2-pico-linux` (tasks 2.1–2.7, one commit each), PR to `main` merged at the end of this session. Clean tree.
-- Tests: web 275 files / 1675 vitest, `tsc`, `eslint` 0 errors, arch ✓; `make pico-test` 8 pass; `make pico-apk`, `make pico-webprobe` build; `make pico-budget` (needs dev web + API).
+- Branch `phase-M02b-editor-check` (1 commit + handoff), PR to `main` merged at the end of this session. Clean tree.
+- Tests this session: `vitest run src/features/world-view src/features/template-editor` 62 files / 330 pass, `tsc` 0,
+  eslint 0 on touched files, arch ✓. Last full run (P2): web 275 files / 1675 vitest, `tsc`, `eslint` 0 errors, arch ✓; `make pico-test` 8 pass; `make pico-apk`, `make pico-webprobe` build; `make pico-budget` (needs dev web + API).
 - Dev: web `next dev -p 3001`, API `DATABASE_URL='sqlite+aiosqlite:///.data/dev.db' make dev-api` (8000), `MW_ANGLE=vulkan`. Push: `git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin <branch>`.
 
-## 2. Last session (2026-12-08, Claude Code, PICO phase P2, tasks 2.2–2.7)
+## 2. Last session (2026-12-09, Claude Code, editor workspace browser check)
 
-- 2.2/2.3 headset tier at `?quality=low` (high unchanged, deterministic): in-house QEM model LOD (300 triangles, box kept), lighter horizon, mountains, street furniture, single-pass glows. Living City **96 calls / 473 k** (was 109 / 8.54 M). design.md § Headset tier cuts.
-- IWER at `low`: default world passes (70 calls in VR); Living City in VR 124 calls (P3). Memory check +1 geometry fails at `high` too (pre-existing).
-- 2.4 `pico.yml` CI; release signing only from `PICO_*` secrets (`docs/github-secrets-config.md` § PICO app).
-- 2.5 `apps/pico/web-shared/` + `webprobe`, checked on a real Android 14 phone over adb (owner's choice): all pass.
-- 2.6 `features/embed`: `?embed=pico` → transparent page, no app name in the top bar; the PICO app opens `embedUrl(WEB_URL)`.
+- Playwright over `next dev` (Vulkan), shots seen: drops on 3D world and 2D plan place objects, zone outline on the 3D
+  ground, 390 px and 2D plan at 1280 px without horizontal scroll, three themes without page errors.
+- Fixed the world stage (`contain: layout paint`: the panel hid the world dock) and the clipped Walk map on short
+  worlds (size container `world`, hidden below 30 rem). Details: `12-object-editor/design.md` § Editor workspace.
+- Archive entry appended (not prepended) to `docs/handoff-archive/2026-12.md`: reading it is denied.
 
 ## 3. Next actions
 
 00000000. **Agent** — PICO VR budget at `low`: models batched (PR `phase-P3-pico-batch`), Living City in VR while playing 120 calls (was 170); next step waits for task 3.1's emulator or headset (multiview?); owner decided no scenery cut before (open question 29).
 0000000a. **Human** — PICO task 1.3 when a Windows SSD / Mac / headset is available (emulator spike G6); gates G1–G3 (open questions 27–28, developer account).
-0000000. **Agent/Human** — editor workspace (PR phase-M02): check by eye in a real browser: dropping an object on the 3D world, zone outline on the 3D ground, /editor at 390 px, the 2D plan at 1280 px, three themes (`design-system` checklist). Enable `BLENDER_ALLOW_SCRIPTS` only after answering `docs/open-questions.md` row 25.
+0000000. **Human** — editor workspace: agent check done 2026-12-09 (`12-object-editor/design.md` § Editor workspace); left: drag with a real mouse and touch, themes by taste. Enable `BLENDER_ALLOW_SCRIPTS` only after answering `docs/open-questions.md` row 25.
 000000. **Human** — phase RQ of `docs/improvements/v01-ride-view-next.md` (ride in VR) needs a Quest 3; listen to the R10 sound.
 000. **Agent** — `docs/backlog-agent.md` next free item (spec 14 phase 8 left: 8.9, Quest, human; spiral/organic seen in L17).
 0a. **Human** — New York Skyline on a Quest 3 (traffic cost); the agent checks are done (L17 street level, L18 overview).
@@ -64,9 +65,7 @@ Read docs/handoff.md and continue with the next actions.
 | 05-ai-world-director 7 | — | blocked | real calls need `META_API_KEY` / AWS credentials (human) |
 | 06-template-store 1–6 | Claude Code | done | merged with Phase 6 PR |
 | 06-template-store 7 | — | blocked | real e-mail (SMTP credentials) + public URL (human) |
-| Roadmap 8.4, 8.5 | Claude Code (deploy/hardening) | done | `docs/security-review.md`, `infra/README.md` |
 | Roadmap 8.1–8.3 | — | blocked | scripts + runbook ready; needs instance, domain, keys (human) |
-| Roadmap 9.1, 9.2 | Claude Code (submission docs) | done | `README.md`, `KIRO_USAGE.md` |
 | 08-navigation-mode 1–6 | Claude Code (world-builder) | done | branch `feature-navigation-mode`, one commit per task; PR to open |
 | 05-ai-world-director 6 | Claude Code (ai-director) | done | phase 10 branch, one commit per sub-task |
 | Improvements I1, I2, I3 | Claude Code (world-builder) | done | all merged (I1 PR #17) |
@@ -108,6 +107,7 @@ Read docs/handoff.md and continue with the next actions.
 | 16-pico-port 1.1–1.2 | Claude Code (world-builder) | done | branch `phase-P1-pico-shell` |
 | 16-pico-port 2.1–2.7 | Claude Code (world-builder) | done | branch `phase-P2-pico-linux`, merged |
 | 16-pico-port 3.x | — | todo | needs task 1.3's machine or a headset |
+| Editor workspace browser check (M02) | Claude Code | done | branch `phase-M02b-editor-check`; human touch/mouse check left |
 
 ## 5. Active pitfalls
 
