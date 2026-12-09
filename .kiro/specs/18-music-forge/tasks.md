@@ -26,3 +26,35 @@ One task = one commit (`18-music-forge: <n> <summary>`). One phase = one branch,
   - _Requirements: 3_
 - [x] 1.8 Check (desktop, low tier), docs, handoff, PR
   - _Requirements: 5_
+
+## Phase 2 — Figurines: paint, light, reveal (`phase-F2-forge-figurines`)
+
+- [x] 2.1 Original figurine *Iron Warden* (`scripts/blender/build_forge_figurines.py`), baked field, `make forge-figurines`
+  - _Requirements: 2.5, 4.1_
+- [x] 2.2 Paint stage: hand-over from the carved field to the model, paint front from the base up
+  - _Requirements: 2.5_
+- [x] 2.3 Light and reveal stages: studio lights on the beats, glowing accents, turntable reveal
+  - _Requirements: 1.2_
+- [x] 2.4 Forge catalog and object picker on `/forge`; docs, PR
+  - _Requirements: 3_
+
+## Phase 3 — Build: a house element by element (`phase-F3-forge-build`)
+
+- [ ] 3.1 Build contract `music-world.build.v1` (Pydantic + TS), DAG and budget validation
+- [ ] 3.2 Engine: build timeline (parts on events in dependency order) and the procedural cottage (walls, rooms, furniture, roof)
+- [ ] 3.3 Build view: instanced parts, arrivals, cutaway; family switch on `/forge`; docs, PR
+
+## Phase 4 — Assemble: a machine part by part (`phase-F4-forge-assemble`)
+
+- [ ] 4.1 Music box: parts with exploded positions and sub-assemblies, motion hooks of the Run stage
+- [ ] 4.2 Assemble view (exploded view, docking, run) on `/forge`; docs, PR
+
+## Phase 5 — Forge director (`phase-F5-forge-director`)
+
+- [ ] 5.1 API `forge` module: `ForgePlan` schema, deterministic mood mock, `POST /api/forge/plan`; tests
+- [ ] 5.2 Web: "Let the AI choose" on `/forge`; docs, PR
+
+## Phase 6 — Keep and share (`phase-F6-forge-polish`)
+
+- [ ] 6.1 Snapshot (PNG) and export (GLB) of the finished object
+- [ ] 6.2 Docs, open questions, handoff, PR

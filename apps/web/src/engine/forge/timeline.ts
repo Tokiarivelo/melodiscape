@@ -24,6 +24,7 @@ export const MIN_EVENT_GAP_SEC = 0.12;
 export const MAX_EVENTS_PER_SEC = 4;
 export const GRID_SEC = 0.5;
 export const BAR_GAP_SEC = 1.5;
+export const MAX_LIGHT_STEPS = 8;
 export const MAX_EASE_SEC = 0.15;
 export const MIN_EASE_SEC = 0.06;
 
@@ -112,7 +113,10 @@ export function stageEvents(analysis: ForgeAnalysis, channel: ForgeChannel, star
   if (channel === 'drop') return [beats[0] ?? start];
   if (channel === 'bar') {
     const bars = thin(beats, BAR_GAP_SEC);
-    return bars.length > 0 ? bars.slice(0, 8) : [start];
+    if (bars.length === 0) return [start];
+    // Spread the light switches over the whole stage, not its first bars.
+    const n = Math.min(MAX_LIGHT_STEPS, bars.length);
+    return Array.from({ length: n }, (_, i) => bars[Math.floor((i * bars.length) / n)]!);
   }
   const maxGap = Math.max(MIN_EVENT_GAP_SEC, 1 / MAX_EVENTS_PER_SEC);
   let events = thin(inSpan(candidates(analysis, channel), start, end), maxGap);

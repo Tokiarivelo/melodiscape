@@ -41,3 +41,20 @@ describe('ForgePage (req 3)', () => {
     expect(seek).toHaveBeenCalledWith(5);
   });
 });
+
+describe('object picker (task 2.4)', () => {
+  it('starts with the Iron Warden and offers every catalog object', () => {
+    render(<ForgePage />);
+    const radios = screen.getAllByRole('radio');
+    expect(radios.map((r) => r.textContent)).toEqual(['Iron Warden', 'Lion (study)']);
+    expect(radios[0]!.getAttribute('aria-checked')).toBe('true');
+  });
+
+  it('takes a known object from the URL and ignores an unknown one', () => {
+    render(<ForgePage object="lion-study" />);
+    expect(screen.getAllByRole('radio')[1]!.getAttribute('aria-checked')).toBe('true');
+    cleanup();
+    render(<ForgePage object="someone-else" />);
+    expect(screen.getAllByRole('radio')[0]!.getAttribute('aria-checked')).toBe('true');
+  });
+});

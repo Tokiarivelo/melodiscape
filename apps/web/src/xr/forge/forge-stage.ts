@@ -4,6 +4,7 @@
  * keeps its own time (requirement 1.5).
  */
 import {
+  PointLight,
   BoxGeometry,
   BufferAttribute,
   BufferGeometry,
@@ -22,13 +23,16 @@ import {
   type ShaderMaterial,
 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { ForgeField } from '../../engine/forge/field';
+import { stageLighting } from '../../engine/forge/lighting';
 import { forgeStateAt } from '../../engine/forge/state';
 import type { ForgeState, ForgeTimeline } from '../../engine/forge/types';
 import type { RenderQuality } from '../quality-tier';
 import type { NetMesh } from '../../engine/forge/surface-nets';
 import { createChipsView, type ChipsView } from './chips-view';
 import { createMesher, type Mesher } from './mesher';
+import { createPaintMaterial, paintFront, type PaintUniforms } from './paint-material';
 import { STONE_LOOK, createSculptMaterial, disposeSculptMaterial, setCarve } from './sculpt-material';
 
 /** Height of the block on the stage, scene units (the pedestal top is at y = 0). */
@@ -39,10 +43,12 @@ const BACKGROUND = new Color('#0e1512');
 const PEDESTAL = new Color('#2c2a27');
 const RIM = new Color('#58f0a0');
 const DEG = Math.PI / 180;
+const RIM_INTENSITY = 2.4;
+const UNDER_INTENSITY = 2.2;
 
 export interface ForgeStage {
-  /** Shows a baked object with its timeline; replaces the previous one. */
-  setMaking(field: ForgeField, timeline: ForgeTimeline): void;
+  /** Shows a baked object with its timeline and, for the paint stage, its authored model; replaces the previous one. */
+  setMaking(field: ForgeField, timeline: ForgeTimeline, modelUrl?: string | null): void;
   /** State of the making at audio time `t`, then one frame. */
   update(t: number): ForgeState | null;
   setQuality(quality: RenderQuality): void;
@@ -57,6 +63,11 @@ export function blockLift(state: ForgeState): number {
 /** The block is shown from its drop on. */
 export function blockVisible(state: ForgeState): boolean {
   return state.lastEvent !== null;
+}
+
+/** The authored model replaces the carved surface once the fine pass is done (decision 008). */
+export function modelShown(state: ForgeState, modelReady: boolean): boolean {
+  return modelReady && state.fine >= 1;
 }
 
 export function createForgeStage(container: HTMLElement, quality: RenderQuality): ForgeStage {
@@ -83,9 +94,13 @@ export function createForgeStage(container: HTMLElement, quality: RenderQuality)
   const key = new DirectionalLight(0xfff1dd, 2.2);
   key.position.set(2.5, 4, 3);
   scene.add(key);
-  const rim = new DirectionalLight(RIM, 1.6);
+  const rim = new DirectionalLight(RIM, RIM_INTENSITY);
   rim.position.set(-3, 2, -3);
   scene.add(rim);
+  // Under-light from the pedestal, in the rim colour: the last light of the Light stage.
+  const under = new PointLight(RIM, 0, 3, 1.5);
+  under.position.set(0.4, 0.15, 0.9);
+  scene.add(under);
 
   const pedestalMaterial = new MeshStandardMaterial({ color: PEDESTAL, roughness: 0.85 });
   const pedestal = new Mesh(new CylinderGeometry(0.95, 1.05, 0.3, 64), pedestalMaterial);
@@ -98,6 +113,9 @@ export function createForgeStage(container: HTMLElement, quality: RenderQuality)
   const carveRoot = new Group();
   figure.add(carveRoot);
   let chipsView: ChipsView | null = null;
+  let model: { root: Group; uniforms: PaintUniforms; dispose(): void } | null = null;
+  let making = 0;
+  const loader = new GLTFLoader();
   let sculpt: { mesh: Mesh; material: ShaderMaterial; field: ForgeField } | null = null;
   // Tier `low`: the carved field meshed in a worker (decision 008).
   const netMaterial = new MeshStandardMaterial({ color: STONE_LOOK.stone, roughness: 0.9 });
@@ -123,6 +141,12 @@ export function createForgeStage(container: HTMLElement, quality: RenderQuality)
   const clearSculpt = (): void => {
     mesher?.dispose();
     mesher = null;
+    making += 1;
+    if (model) {
+      carveRoot.remove(model.root);
+      model.dispose();
+      model = null;
+    }
     if (chipsView) {
       carveRoot.remove(chipsView.root);
       chipsView.dispose();
@@ -149,8 +173,31 @@ export function createForgeStage(container: HTMLElement, quality: RenderQuality)
   resize();
 
   return {
-    setMaking(field, tl) {
+    setMaking(field, tl, modelUrl = null) {
       clearSculpt();
+      const mine = making;
+      if (modelUrl) {
+        void loader.loadAsync(modelUrl).then((gltf) => {
+          if (mine !== making) return;
+          const meshes: Mesh[] = [];
+          gltf.scene.traverse((o) => {
+            if ((o as Mesh).isMesh) meshes.push(o as Mesh);
+          });
+          const { block } = field.meta;
+          const { material, uniforms } = createPaintMaterial(block.min[1], block.max[1] - block.min[1], STONE_LOOK.stone);
+          for (const m of meshes) m.material = material;
+          gltf.scene.visible = false;
+          carveRoot.add(gltf.scene);
+          model = {
+            root: gltf.scene,
+            uniforms,
+            dispose: () => {
+              for (const m of meshes) m.geometry.dispose();
+              material.dispose();
+            },
+          };
+        });
+      }
       timeline = tl;
       const { block } = field.meta;
       const size = block.max.map((v, i) => v - block.min[i]!) as [number, number, number];
@@ -180,7 +227,19 @@ export function createForgeStage(container: HTMLElement, quality: RenderQuality)
       const state = forgeStateAt(timeline, t);
       figure.visible = blockVisible(state);
       figure.position.y = blockLift(state);
+      const lights = stageLighting(state);
+      rim.intensity = RIM_INTENSITY * lights.rim;
+      under.intensity = UNDER_INTENSITY * lights.under;
+      figure.rotation.y = lights.turn;
+      const handOver = modelShown(state, model !== null);
+      if (model) {
+        model.root.visible = handOver;
+        model.uniforms.uPaint.value = paintFront(state.paint);
+        model.uniforms.uGlow.value = lights.glow;
+      }
       if (sculpt) {
+        sculpt.mesh.visible = tier === 'high' && !handOver;
+        net.visible = tier === 'low' && !handOver;
         setCarve(sculpt.material, state.rough, state.fine);
         sculpt.mesh.updateMatrixWorld(true);
         cameraLocal.copy(camera.position);

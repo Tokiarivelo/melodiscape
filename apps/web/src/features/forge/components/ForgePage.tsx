@@ -5,12 +5,20 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { compileForgeTimeline } from '@/engine/forge/timeline';
 import { Icon } from '@/components/ui/Icon';
 import { IconButton } from '@/components/ui/IconButton';
+import { Segmented } from '@/components/ui/Segmented';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Timecode } from '@/components/ui/Timecode';
 import { DEMO_SONG } from '@/features/player';
 import { useT } from '@/i18n';
 import { parseQuality } from '@/xr/quality-tier';
-import { DEFAULT_FORGE_OBJECT, LIBRARY_ROUTE, SEEK_STEP_SEC } from '../consts/forge.consts';
+import {
+  DEFAULT_FORGE_OBJECT,
+  FORGE_CATALOG,
+  LIBRARY_ROUTE,
+  SEEK_STEP_SEC,
+  isForgeObject,
+  type ForgeObjectId,
+} from '../consts/forge.consts';
 import { useForgeAudio } from '../hooks/use-forge-audio';
 import { useForgeField } from '../hooks/use-forge-field';
 import { ForgeCanvas } from './ForgeCanvas';
@@ -20,9 +28,17 @@ const FOCUS =
   'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--mw-focus)]';
 
 /** `/forge`: the demo song carves a block into a figure on a pedestal (spec 18 phase 1). */
-export function ForgePage({ quality: qualityParam = null }: { quality?: string | null }) {
+export function ForgePage({
+  quality: qualityParam = null,
+  object: objectParam = null,
+}: {
+  quality?: string | null;
+  object?: string | null;
+}) {
   const t = useT('forge');
-  const load = useForgeField(DEFAULT_FORGE_OBJECT);
+  const [objectId, setObjectId] = useState<ForgeObjectId>(isForgeObject(objectParam) ? objectParam : DEFAULT_FORGE_OBJECT);
+  const entry = FORGE_CATALOG.find((e) => e.id === objectId)!;
+  const load = useForgeField(objectId);
   const audio = useForgeAudio();
   const [stageIndex, setStageIndex] = useState(0);
   const [now, setNow] = useState(0);
@@ -52,7 +68,10 @@ export function ForgePage({ quality: qualityParam = null }: { quality?: string |
   return (
     <main className="relative h-dvh w-full overflow-hidden bg-[var(--mw-bg)] text-[var(--mw-text)]">
       {load.status === 'ready' && (
-        <ForgeCanvas field={load.field} timeline={timeline} clock={clock} quality={quality} onStage={setStageIndex} onSecond={setNow} />
+        <ForgeCanvas
+          field={load.field}
+          timeline={timeline}
+          modelUrl={entry.model ? `/forge/${objectId}/model.glb` : null} clock={clock} quality={quality} onStage={setStageIndex} onSecond={setNow} />
       )}
       {load.status === 'loading' && <Skeleton className="absolute inset-0" />}
       {load.status === 'error' && (
@@ -70,6 +89,14 @@ export function ForgePage({ quality: qualityParam = null }: { quality?: string |
             {t('title')}
           </h1>
           <p className="truncate text-xs text-[var(--mw-text-muted)]">{t('subtitle', { song: DEMO_SONG.title })}</p>
+        </div>
+        <div className="ml-auto max-w-[55%] overflow-x-auto">
+          <Segmented
+            label={t('object')}
+            value={objectId}
+            onChange={setObjectId}
+            options={FORGE_CATALOG.map((e) => ({ value: e.id, label: t(e.name) }))}
+          />
         </div>
       </header>
 
