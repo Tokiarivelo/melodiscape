@@ -112,7 +112,7 @@ export function WalkMap({ handle, dragging }: WalkMapProps) {
   return (
     <canvas
       aria-label={t("nav.mapLabel")}
-      className={`absolute bottom-24 max-sm:bottom-60 left-4 z-10 [@container_world_(max-height:30rem)]:hidden cursor-crosshair border-2 border-white/30 shadow-lg ${
+      className={`absolute bottom-[calc(var(--mw-dock-h,5rem)+var(--mw-world-tools-h,0px)+0.5rem)] [@container_world_(max-width:64rem)]:bottom-[calc(var(--mw-dock-h,5rem)+var(--mw-world-tools-h,0px)+var(--mw-world-lyrics-h,0px)+0.5rem)] left-4 z-10 [@container_world_(max-height:30rem)]:hidden cursor-crosshair border-2 border-white/30 shadow-lg ${
         handle.walkMap()?.round ? "rounded-full" : "rounded-lg"
       }`}
       height={SIZE * 2}

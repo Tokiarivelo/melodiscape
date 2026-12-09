@@ -9,6 +9,7 @@ import { DEMO_SEED } from "../consts/player.consts";
 import { DEMO_SONG } from "../demo/demo-song";
 import { useProjectAnalysis } from "../hooks/use-project-analysis";
 import { useSongPlayer, type SongPlayerDeps } from "../hooks/use-song-player";
+import { useDockHeightVar } from "../hooks/use-dock-height";
 import { usePauseSharedPlayer } from "./PlayerProvider";
 import { useWorldControls } from "../hooks/use-world-controls";
 import { seedFromHash } from "../lib/seed";
@@ -43,10 +44,12 @@ function PreviewWorld({ analysis, title, seed, template, deps, navModes, onObjec
   const controls = useWorldControls(player, title, choice);
   const { clock } = player;
   const scene = useMemo(() => ({ analysis, template, seed, clock }), [analysis, template, seed, clock]);
+  const dockRef = useDockHeightVar();
   return (
     <div className="relative h-full w-full">
       <WorldView controls={controls} highlightZone={highlightZone} navModes={navModes} onObjectDrop={onObjectDrop} scene={scene} />
-      <div className="absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-[var(--mw-bg)] to-transparent pt-6">
+      {/* Publishes its height (`--mw-dock-h`) like the play pages' dock, so the world's overlays stay above it. */}
+      <div ref={dockRef} className="absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-[var(--mw-bg)] to-transparent pt-6">
         <PlayerBar player={player} shortcuts={false} />
       </div>
     </div>

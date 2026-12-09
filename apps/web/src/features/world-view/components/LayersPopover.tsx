@@ -66,7 +66,7 @@ export function LayersPopover({ hidden, onChange, hasLyrics, palette, activity, 
 
   const preset = presetOf(hidden);
   return (
-    <div className={inline ? "flex flex-col gap-2" : "absolute bottom-28 left-[8.5rem] z-10 flex max-w-[calc(100%-9.5rem)] flex-col items-start gap-2"}>
+    <div className={inline ? "flex flex-col gap-2" : "absolute bottom-[calc(var(--mw-dock-h,5rem)+0.5rem)] left-[8.5rem] z-10 flex max-w-[calc(100%-9.5rem)] flex-col items-start gap-2"}>
       {shown && (
         <section
           aria-label={t("layers.title")}
