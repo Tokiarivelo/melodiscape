@@ -582,3 +582,11 @@ repository:
 - Tests that caught bugs: the town district engine test showed a district-only rotation made the whole centre a chapel
   (fixed: steps without a district stand everywhere); the live check script found the director rate limit counted
   stored reads (fixed: only model calls count). A live Whisper run found PyAV 19 broke every transcription.
+
+## 2026-12-09 — Song layout editing in the player, lyrics chain, Blender jail (Claude Code, 17-directed-layouts phase 2)
+
+- 17-directed-layouts 2.1–2.2 done (layout editor and AI world director in the World tab); 2.3 split out (place one
+  object). 02-music-analysis 11 (Whisper `small` first, Muse Voice fallback). 13-authored-models 8.9 (snap Blender in
+  the jail, faceless imports refused). Skills used: `design-system`, `new-web-feature`, `handoff`.
+- A live headless-browser check found the arrow keys of a dock slider were taken by the seek shortcut (fixed with
+  `data-own-arrows`); the full API run found the jail could not start a snap Blender.

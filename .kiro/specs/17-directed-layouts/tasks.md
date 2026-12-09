@@ -24,5 +24,9 @@ One task = one commit (`17-directed-layouts: <n> <summary>`). One phase = one br
 
 ## Phase 2 — Edit a song's layout in the player (`phase-L21-layout-editing`)
 
-- [ ] 2.1 Player: edit the layout of the current song, world and plan (move or resize a patch, change a step's weight or district, place an object), saved with `useDirectedLayout().save`; demo song read-only; i18n en/fr/mg; tests
+- [x] 2.1 Player: edit the layout of the current song, world and plan (move or resize a patch, change a step's weight or district), live draft, saved with `useDirectedLayout().save`; demo song read-only; i18n en/fr/mg; tests
+  - _Requirements: 2.5_
+- [x] 2.2 World tab: "Generate world with AI" (`DirectorPanel`, embedded) back in the player, next to the layout editor
+  - _Requirements: 2.5_
+- [ ] 2.3 Place one object on a chosen spot (pinned entry in `placed`), from the world view
   - _Requirements: 2.5_

@@ -211,6 +211,8 @@ export function isEditableTarget(target: EventTarget | null): boolean {
     return false;
   const el = target as HTMLElement;
   if (el.isContentEditable) return true;
+  // A form that keeps the arrow keys for its sliders (player shortcuts: OWN_ARROWS_ATTR).
+  if (typeof el.closest === "function" && el.closest("[data-own-arrows]")) return true;
   const tag = el.tagName;
   if (tag === "TEXTAREA" || tag === "SELECT") return true;
   if (tag !== "INPUT") return false;
