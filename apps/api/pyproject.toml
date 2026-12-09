@@ -27,6 +27,7 @@ dependencies = [
   "anthropic[bedrock]>=2.13.0",
   "httpx>=0.28",
   "faster-whisper>=1.2.1",
+  "scipy>=1.14",
 ]
 
 [dependency-groups]
@@ -90,6 +91,6 @@ strict = true
 packages = ["music_world"]
 
 [[tool.mypy.overrides]]
-# Analysis libraries without type information (used only in analysis/infrastructure).
-module = ["soundfile", "demucs.*", "basic_pitch.*", "pretty_midi", "resampy"]
+# Libraries without type information (analysis infrastructure; scipy in the forge field bake).
+module = ["soundfile", "demucs.*", "basic_pitch.*", "pretty_midi", "resampy", "scipy.*"]
 ignore_missing_imports = true

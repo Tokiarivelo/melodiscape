@@ -8,3 +8,5 @@ export type { AudioClock } from './interfaces/audio.interfaces';
 export { getProjectAnalysis } from './api/project.api';
 export { PlayerProvider, useSharedPlayer, usePlayerSource, type PlayerSource } from './components/PlayerProvider';
 export { MiniPlayer, useMiniPlayerVisible } from './components/MiniPlayer';
+export { DEMO_SONG } from './demo/demo-song';
+export { loadDemoBuffer } from './demo/demo-audio';

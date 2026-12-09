@@ -1,0 +1,22 @@
+{
+  "title": "Forge",
+  "subtitle": "Sculpted by {song}",
+  "back": "Library",
+  "transport": "Forge player",
+  "play": "Play (Space)",
+  "pause": "Pause (Space)",
+  "elapsed": "Elapsed",
+  "total": "Total",
+  "stages": "Stages of the making",
+  "nowStage": "Stage: {stage}",
+  "canvasLabel": "A block carved by the music on a pedestal",
+  "loadError": "The object to sculpt could not be loaded.",
+  "webglError": "3D rendering is unavailable in this browser.",
+  "stage.block": "Block",
+  "stage.rough": "Rough-out",
+  "stage.refine": "Refine",
+  "stage.detail": "Detail",
+  "stage.paint": "Paint",
+  "stage.light": "Light",
+  "stage.reveal": "Reveal"
+}

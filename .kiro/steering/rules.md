@@ -93,7 +93,7 @@ Master plan and priorities (P0/P1/P2, cut line, token rules): `docs/roadmap.md` 
   lockfiles or `docs/handoff-archive/`, edit instead of rewriting a file, `/clear` between tasks.
 - **Never read** (every agent): `node_modules`, `.venv`, `.next`, `.data`, `docs/handoff-archive/`, lockfiles
   (`pnpm-lock.yaml`, `uv.lock`), generated files (`packages/schemas/*.schema.json`, `templates/generated/`,
-  `bravura-outlines.ts`), the demo analysis JSON files, audio/font binaries, `.env` files. Read the source instead
+  `bravura-outlines.ts`, baked forge fields `apps/web/public/forge/`), the demo analysis JSON files, audio/font binaries, `.env` files. Read the source instead
   (pydantic models, scripts). Enforced by `.claude/settings.json` (Claude Code) and `.cursorignore`, `.geminiignore`,
   `.codeiumignore`, `.aiderignore`; Codex, Kiro and others follow this rule. Keep all of them identical.
 - Read large files by search + range, never whole. Do not open `docs/handoff-archive/` unless a task needs history.

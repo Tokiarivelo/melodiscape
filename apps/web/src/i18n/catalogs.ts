@@ -3,6 +3,7 @@ import enAuth from './messages/en/auth.json';
 import enCommon from './messages/en/common.json';
 import enDirector from './messages/en/director.json';
 import enEditor from './messages/en/editor.json';
+import enForge from './messages/en/forge.json';
 import enLibrary from './messages/en/library.json';
 import enMaps from './messages/en/maps.json';
 import enModeration from './messages/en/moderation.json';
@@ -17,6 +18,7 @@ import frAuth from './messages/fr/auth.json';
 import frCommon from './messages/fr/common.json';
 import frDirector from './messages/fr/director.json';
 import frEditor from './messages/fr/editor.json';
+import frForge from './messages/fr/forge.json';
 import frLibrary from './messages/fr/library.json';
 import frMaps from './messages/fr/maps.json';
 import frModeration from './messages/fr/moderation.json';
@@ -31,6 +33,7 @@ import mgAuth from './messages/mg/auth.json';
 import mgCommon from './messages/mg/common.json';
 import mgDirector from './messages/mg/director.json';
 import mgEditor from './messages/mg/editor.json';
+import mgForge from './messages/mg/forge.json';
 import mgLibrary from './messages/mg/library.json';
 import mgMaps from './messages/mg/maps.json';
 import mgModeration from './messages/mg/moderation.json';
@@ -57,6 +60,7 @@ const en = {
   theme: enTheme,
     library: enLibrary,
     shell: enShell,
+  forge: enForge,
 };
 
 export type Namespace = keyof typeof en;
@@ -82,6 +86,7 @@ export const CATALOGS: Record<Locale, Catalog> = {
     theme: frTheme,
     library: frLibrary,
     shell: frShell,
+    forge: frForge,
   },
   mg: {
     common: mgCommon,
@@ -98,5 +103,6 @@ export const CATALOGS: Record<Locale, Catalog> = {
     theme: mgTheme,
     library: mgLibrary,
     shell: mgShell,
+    forge: mgForge,
   },
 };

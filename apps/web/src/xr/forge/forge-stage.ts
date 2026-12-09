@@ -1,0 +1,218 @@
+/**
+ * The forge stage (spec 18): a pedestal under studio lights where a song carves a block into a figure. Framework free:
+ * the page mounts it on a container and calls `update(t)` with the audio clock time on every frame; the stage never
+ * keeps its own time (requirement 1.5).
+ */
+import {
+  BoxGeometry,
+  BufferAttribute,
+  BufferGeometry,
+  Color,
+  CylinderGeometry,
+  DirectionalLight,
+  Fog,
+  Group,
+  HemisphereLight,
+  Mesh,
+  MeshStandardMaterial,
+  PerspectiveCamera,
+  Scene,
+  Vector3,
+  WebGLRenderer,
+  type ShaderMaterial,
+} from 'three';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import type { ForgeField } from '../../engine/forge/field';
+import { forgeStateAt } from '../../engine/forge/state';
+import type { ForgeState, ForgeTimeline } from '../../engine/forge/types';
+import type { RenderQuality } from '../quality-tier';
+import type { NetMesh } from '../../engine/forge/surface-nets';
+import { createChipsView, type ChipsView } from './chips-view';
+import { createMesher, type Mesher } from './mesher';
+import { STONE_LOOK, createSculptMaterial, disposeSculptMaterial, setCarve } from './sculpt-material';
+
+/** Height of the block on the stage, scene units (the pedestal top is at y = 0). */
+export const BLOCK_HEIGHT = 1;
+/** The block falls from this height above the pedestal. */
+export const DROP_HEIGHT = 1.2;
+const BACKGROUND = new Color('#0e1512');
+const PEDESTAL = new Color('#2c2a27');
+const RIM = new Color('#58f0a0');
+const DEG = Math.PI / 180;
+
+export interface ForgeStage {
+  /** Shows a baked object with its timeline; replaces the previous one. */
+  setMaking(field: ForgeField, timeline: ForgeTimeline): void;
+  /** State of the making at audio time `t`, then one frame. */
+  update(t: number): ForgeState | null;
+  setQuality(quality: RenderQuality): void;
+  dispose(): void;
+}
+
+/** Height of the block above the pedestal for a state: it falls with the drop ease and lies still afterwards. */
+export function blockLift(state: ForgeState): number {
+  return (1 - state.blockDrop) * DROP_HEIGHT;
+}
+
+/** The block is shown from its drop on. */
+export function blockVisible(state: ForgeState): boolean {
+  return state.lastEvent !== null;
+}
+
+export function createForgeStage(container: HTMLElement, quality: RenderQuality): ForgeStage {
+  const renderer = new WebGLRenderer({ antialias: true });
+  container.appendChild(renderer.domElement);
+  Object.assign(renderer.domElement.style, { display: 'block', width: '100%', height: '100%' });
+  let tier = quality;
+  const fitPixelRatio = (): void => renderer.setPixelRatio(Math.min(tier === 'high' ? 2 : 1.25, window.devicePixelRatio || 1));
+  fitPixelRatio();
+
+  const scene = new Scene();
+  scene.background = BACKGROUND;
+  scene.fog = new Fog(BACKGROUND, 6, 14);
+  const camera = new PerspectiveCamera(35, 1, 0.05, 50);
+  camera.position.set(2.2, 1.4, 3.2);
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.target.set(0, BLOCK_HEIGHT * 0.5, 0);
+  controls.maxPolarAngle = 88 * DEG;
+  controls.minDistance = 1.2;
+  controls.maxDistance = 8;
+  controls.update();
+
+  scene.add(new HemisphereLight(0xdfe8ff, 0x302c28, 1.1));
+  const key = new DirectionalLight(0xfff1dd, 2.2);
+  key.position.set(2.5, 4, 3);
+  scene.add(key);
+  const rim = new DirectionalLight(RIM, 1.6);
+  rim.position.set(-3, 2, -3);
+  scene.add(rim);
+
+  const pedestalMaterial = new MeshStandardMaterial({ color: PEDESTAL, roughness: 0.85 });
+  const pedestal = new Mesh(new CylinderGeometry(0.95, 1.05, 0.3, 64), pedestalMaterial);
+  pedestal.position.y = -0.15;
+  scene.add(pedestal);
+
+  const figure = new Group();
+  scene.add(figure);
+  // Carve space: the baked field's model units, scaled and centred on the pedestal.
+  const carveRoot = new Group();
+  figure.add(carveRoot);
+  let chipsView: ChipsView | null = null;
+  let sculpt: { mesh: Mesh; material: ShaderMaterial; field: ForgeField } | null = null;
+  // Tier `low`: the carved field meshed in a worker (decision 008).
+  const netMaterial = new MeshStandardMaterial({ color: STONE_LOOK.stone, roughness: 0.9 });
+  const net = new Mesh(new BufferGeometry(), netMaterial);
+  let mesher: Mesher | null = null;
+  const showNet = (m: NetMesh): void => {
+    const g = new BufferGeometry();
+    g.setAttribute('position', new BufferAttribute(m.positions, 3));
+    g.setAttribute('normal', new BufferAttribute(m.normals, 3));
+    g.setIndex(new BufferAttribute(m.indices, 1));
+    net.geometry.dispose();
+    net.geometry = g;
+  };
+  const applyTier = (): void => {
+    if (!sculpt) return;
+    sculpt.mesh.visible = tier === 'high';
+    net.visible = tier === 'low';
+    if (tier === 'low' && !mesher) mesher = createMesher(sculpt.field, showNet);
+  };
+  let timeline: ForgeTimeline | null = null;
+  const cameraLocal = new Vector3();
+
+  const clearSculpt = (): void => {
+    mesher?.dispose();
+    mesher = null;
+    if (chipsView) {
+      carveRoot.remove(chipsView.root);
+      chipsView.dispose();
+      chipsView = null;
+    }
+    if (!sculpt) return;
+    carveRoot.remove(sculpt.mesh, net);
+    net.geometry.dispose();
+    net.geometry = new BufferGeometry();
+    sculpt.mesh.geometry.dispose();
+    disposeSculptMaterial(sculpt.material);
+    sculpt = null;
+  };
+
+  const resize = (): void => {
+    const w = Math.max(1, container.clientWidth);
+    const h = Math.max(1, container.clientHeight);
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+  };
+  const observer = new ResizeObserver(resize);
+  observer.observe(container);
+  resize();
+
+  return {
+    setMaking(field, tl) {
+      clearSculpt();
+      timeline = tl;
+      const { block } = field.meta;
+      const size = block.max.map((v, i) => v - block.min[i]!) as [number, number, number];
+      const geometry = new BoxGeometry(size[0] + 0.004, size[1] + 0.004, size[2] + 0.004);
+      geometry.translate((block.min[0] + block.max[0]) / 2, (block.min[1] + block.max[1]) / 2, (block.min[2] + block.max[2]) / 2);
+      const material = createSculptMaterial(field);
+      const mesh = new Mesh(geometry, material);
+      const scale = BLOCK_HEIGHT / size[1];
+      carveRoot.scale.setScalar(scale);
+      // Centre the block on the pedestal, its base on the top.
+      carveRoot.position.set(
+        -((block.min[0] + block.max[0]) / 2) * scale,
+        -block.min[1] * scale,
+        -((block.min[2] + block.max[2]) / 2) * scale,
+      );
+      carveRoot.add(mesh, net);
+      chipsView = createChipsView(field, tl, STONE_LOOK.stone, tier);
+      carveRoot.add(chipsView.root);
+      sculpt = { mesh, material, field };
+      applyTier();
+    },
+    update(t) {
+      if (!timeline) {
+        renderer.render(scene, camera);
+        return null;
+      }
+      const state = forgeStateAt(timeline, t);
+      figure.visible = blockVisible(state);
+      figure.position.y = blockLift(state);
+      if (sculpt) {
+        setCarve(sculpt.material, state.rough, state.fine);
+        sculpt.mesh.updateMatrixWorld(true);
+        cameraLocal.copy(camera.position);
+        sculpt.mesh.worldToLocal(cameraLocal);
+        sculpt.material.uniforms.uCameraLocal!.value.copy(cameraLocal);
+        mesher?.request(state.rough, state.fine, performance.now());
+        chipsView?.update(t, state);
+      }
+      controls.update();
+      renderer.render(scene, camera);
+      return state;
+    },
+    setQuality(next) {
+      tier = next;
+      if (tier === 'high') {
+        mesher?.dispose();
+        mesher = null;
+      }
+      applyTier();
+      fitPixelRatio();
+      resize();
+    },
+    dispose() {
+      observer.disconnect();
+      controls.dispose();
+      clearSculpt();
+      net.geometry.dispose();
+      netMaterial.dispose();
+      pedestal.geometry.dispose();
+      pedestalMaterial.dispose();
+      renderer.dispose();
+      renderer.domElement.remove();
+    },
+  };
+}
