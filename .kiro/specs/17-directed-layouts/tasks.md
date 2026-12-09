@@ -18,6 +18,11 @@ One task = one commit (`17-directed-layouts: <n> <summary>`). One phase = one br
   - _Requirements: 3_
 - [x] 1.7 Engine: town steps with a district take spots of that band; tests
   - _Requirements: 3.3_
-- [ ] 1.8 Web: `useDirectedLayout` keyed by plan, regenerate and save, "Regenerate layout" in the player, map creator save; i18n en/fr/mg; tests
+- [x] 1.8 Web: `useDirectedLayout` keyed by plan, regenerate and save (`saveLayout`, PUT), "New AI layout" in the world picker; i18n en/fr/mg; tests
   - _Requirements: 1, 2.4, 2.5_
 - [ ] 1.9 Live check against the running API (every template × two plans, twice: second call stored), docs, handoff, PR merged
+
+## Phase 2 — Edit a song's layout in the player (`phase-L21-layout-editing`)
+
+- [ ] 2.1 Player: edit the layout of the current song, world and plan (move or resize a patch, change a step's weight or district, place an object), saved with `useDirectedLayout().save`; demo song read-only; i18n en/fr/mg; tests
+  - _Requirements: 2.5_

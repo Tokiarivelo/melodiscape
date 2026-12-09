@@ -73,5 +73,8 @@
   "hint.after": "pour voir tous les raccourcis clavier.",
   "hint.close": "Masquer cette astuce",
   "dock.resize": "Redimensionner le panneau latéral",
-  "settings": "Réglages"
+  "settings": "Réglages",
+  "picker.regenerate": "Nouvelle disposition IA",
+  "picker.regenerating": "Nouvelle disposition en cours…",
+  "picker.regenerateHint": "L'IA replace les objets de cette chanson, de ce monde et de ce plan. La nouvelle disposition est gardée."
 }

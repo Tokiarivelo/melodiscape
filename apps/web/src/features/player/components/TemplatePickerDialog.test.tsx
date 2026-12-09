@@ -36,4 +36,16 @@ describe('TemplatePickerDialog', () => {
     expect(onClose).toHaveBeenCalledOnce();
     expect(selectTemplate).not.toHaveBeenCalled();
   });
+
+  it('asks the AI for a new layout of the current world, busy while it runs', () => {
+    const regenerate = vi.fn();
+    const choice = { template: NEON_NOCTURNE, templates: [NEON_NOCTURNE], selectTemplate: vi.fn(), plan: null, selectPlan: vi.fn() };
+    const { rerender } = render(
+      <I18nProvider locale="en"><TemplatePickerDialog choice={choice} layout={{ directed: true, regenerating: false, regenerate }} onReplay={vi.fn()} onClose={vi.fn()} /></I18nProvider>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'New AI layout' }));
+    expect(regenerate).toHaveBeenCalledOnce();
+    rerender(<I18nProvider locale="en"><TemplatePickerDialog choice={choice} layout={{ directed: true, regenerating: true, regenerate }} onReplay={vi.fn()} onClose={vi.fn()} /></I18nProvider>);
+    expect(screen.getByRole('button', { name: 'Writing a new layout…' })).toHaveProperty('disabled', true);
+  });
 });

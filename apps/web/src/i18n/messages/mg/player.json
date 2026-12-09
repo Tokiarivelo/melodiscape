@@ -73,5 +73,8 @@
   "hint.after": "hijerena ny hitsin-dàlana rehetra.",
   "hint.close": "Afeno ity torohevitra ity",
   "dock.resize": "Ovay ny haben'ny tabilao eo anilany",
-  "settings": "Fikirakirana"
+  "settings": "Fikirakirana",
+  "picker.regenerate": "Fandaminana vaovao avy amin'ny IA",
+  "picker.regenerating": "Manoratra fandaminana vaovao…",
+  "picker.regenerateHint": "Averin'ny IA apetraka ny zavatra amin'ity hira, tontolo ary drafitra ity. Tehirizina ny fandaminana vaovao."
 }
