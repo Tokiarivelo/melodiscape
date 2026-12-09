@@ -1,5 +1,7 @@
 """18-music-forge task 5.1: the forge director is deterministic, valid and follows the mood."""
 
+from types import SimpleNamespace
+
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 from hypothesis import given
@@ -8,6 +10,8 @@ from hypothesis import strategies as st
 from music_world.forge.domain.plan import OBJECTS, choose_forge_plan
 from music_world.forge.interfaces import http as forge_http
 from music_world.schemas.forge import SongSummary
+from music_world.shared.container import build_forge
+from music_world.shared.http import install_error_handlers
 
 songs = st.builds(
     lambda d, t, m, e: SongSummary.model_validate({"durationSec": d, "tempoBpm": t, "minor": m, "energy": e}),
@@ -38,6 +42,8 @@ def test_mood_picks_the_family():
 async def test_route_returns_a_plan_and_refuses_a_bad_summary():
     app = FastAPI()
     app.include_router(forge_http.router)
+    install_error_handlers(app)
+    app.state.container = SimpleNamespace(forge=build_forge())
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         ok = await client.post(
             "/api/forge/plan", json={"song": {"durationSec": 180, "tempoBpm": 96, "minor": True, "energy": 0.4}}

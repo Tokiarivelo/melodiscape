@@ -11,6 +11,7 @@ fileMatchPattern: "apps/api/music_world/director/**"
 |---|---|---|---|
 | Lyrics | `muse-voice-transcribe-1.0` | Demucs vocal stem | timed text segments |
 | World direction | `muse-spark-1.3-contributor` | text summary of `AnalysisResult` + lyrics | `WorldTemplate` JSON |
+| Forge director (spec 18) | `muse-ember-1.1` (`META_FORGE_MODEL`) | duration, tempo, mode, mean energy (no lyrics) | `ForgePlan` (object from a closed list, rim, material, title); mood mock fallback |
 | Custom shapes (optional) | `muse-wonder-1.0` | shape intent from the template | `ShapeRecipe` JSON |
 
 Bedrock equivalents (Claude in Amazon Bedrock, `bedrock-mantle`): director `anthropic.claude-sonnet-5-5`, shapes

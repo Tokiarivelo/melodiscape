@@ -63,5 +63,5 @@ One task = one commit (`18-music-forge: <n> <summary>`). One phase = one branch,
 
 - [x] 7.1 Three original figurines (Lyra Strand the bard, Bassbreaker the speaker guardian, Echo the fox scout):
   Blender models, baked fields, catalog, i18n, director cast by mood
-- [ ] 7.2 Muse forge director (open question 31 answered: Muse Spark contributor): prompt, cache, spend cap, mock
+- [x] 7.2 Muse forge director (open question 31 answered: Muse Spark contributor): prompt, cache, spend cap, mock
   fallback, provider shown on `/forge`; docs, PR

@@ -40,4 +40,5 @@ class ForgePlan(ContractModel):
     block_material: BlockMaterial
     title: str = Field(min_length=1, max_length=40)
     seed: int = Field(ge=0, le=2**31 - 1)
-    provider: Literal["mock"] = "mock"
+    provider: Literal["mock", "muse"] = "mock"
+    model: str = Field(default="forge-mood-1", max_length=64, description="Model id, or the mock's version.")

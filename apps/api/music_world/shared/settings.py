@@ -50,6 +50,11 @@ class Settings(BaseSettings):
     meta_shape_model: str = "muse-wonder-1.0"
     meta_voice_model: str = "muse-voice-transcribe-1.0"
     meta_spend_cap_usd: float = 10.0
+    # Forge director (spec 18 task 7.2): song numbers only, never lyrics. `muse-ember-1.1` is the cheapest Standard
+    # id; `muse-spark-1.3-contributor` also works (Meta may train on the inputs).
+    meta_forge_model: str = "muse-ember-1.1"
+    forge_spend_cap_usd_per_day: float = 1.0
+    forge_rate_limit_per_hour: int = 60
     aws_region: str | None = None
     aws_access_key_id: SecretStr | None = None
     aws_secret_access_key: SecretStr | None = None

@@ -45,6 +45,8 @@ from music_world.director.infrastructure.prompts import DirectorPromptSet
 from music_world.director.infrastructure.providers.mock import MOCK_MODEL, MockProvider
 from music_world.director.infrastructure.providers.muse import MuseProvider
 from music_world.director.infrastructure.sqlalchemy_layout_store import SqlAlchemyLayoutStore
+from music_world.forge.application.use_cases.plan_forge import PlanForge
+from music_world.forge.infrastructure.muse_planner import MuseForgePlanner
 from music_world.models.application.ports import ModelConverter, ModelRepository, ModelStore
 from music_world.models.application.use_cases import DeleteModel, GetModelFile, ImportModel, ListModels
 from music_world.models.infrastructure.blender_converter import BlenderConverter
@@ -334,6 +336,31 @@ class ModelServices:
 
 
 @dataclass
+class ForgeServices:
+    plan_forge: PlanForge
+    limiter: RateLimiter
+    planner: MuseForgePlanner | None = None
+
+    async def close(self) -> None:
+        if self.planner is not None:
+            await self.planner.aclose()
+
+
+def build_forge(settings: Settings | None = None) -> ForgeServices:
+    """Forge director: Muse when a Meta key is set (spec 18 task 7.2), the mood mock otherwise and as fallback."""
+    if settings is None or not settings.muse_configured or settings.meta_api_key is None:
+        return ForgeServices(PlanForge(), SlidingWindowLimiter(60, 3600.0))
+    planner = MuseForgePlanner(
+        settings.meta_api_key.get_secret_value(), settings.meta_forge_model, settings.meta_base_url
+    )
+    return ForgeServices(
+        PlanForge(planner, spend_cap_usd_per_day=settings.forge_spend_cap_usd_per_day),
+        SlidingWindowLimiter(settings.forge_rate_limit_per_hour, 3600.0),
+        planner,
+    )
+
+
+@dataclass
 class Container:
     settings: Settings
     enqueue_job: EnqueueJob
@@ -355,6 +382,7 @@ class Container:
     get_project_edits: GetProjectEdits
     save_project_edits: SaveProjectEdits
     upload_limiter: RateLimiter = field(default_factory=lambda: SlidingWindowLimiter(20, 3600.0))
+    forge: ForgeServices = field(default_factory=build_forge)
     engine: AsyncEngine | None = None
     redis: ArqRedis | None = None
     handlers: dict[str, JobHandler] = field(default_factory=dict)
@@ -362,6 +390,7 @@ class Container:
 
     async def close(self) -> None:
         await self.director.close()
+        await self.forge.close()
         if self.redis is not None:
             await self.redis.aclose()
         if self.engine is not None:
@@ -479,6 +508,7 @@ def build_container(settings: Settings, *, with_analysis: bool = False, light_on
     get_project_analysis = GetProjectAnalysis(project_audio, analyses)
     container = Container(
         settings=settings,
+        forge=build_forge(settings),
         enqueue_job=enqueue_job,
         get_job=GetJob(repo, load, utc_now),
         run_job=RunJob(repo, handlers, utc_now),

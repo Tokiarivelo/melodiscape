@@ -42,5 +42,7 @@
   "exportGlb": "Export 3D (GLB)",
   "object.lyra-strand": "Lyra Strand",
   "object.bassbreaker": "Bassbreaker",
-  "object.echo-fox": "Echo the fox"
+  "object.echo-fox": "Echo the fox",
+  "chosenByMuse": "Chosen by Muse ({model})",
+  "chosenByMood": "Chosen by the mood director"
 }

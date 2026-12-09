@@ -94,3 +94,26 @@ describe('keep and share (task 6.1)', () => {
     expect((screen.getByRole('button', { name: 'Export 3D (GLB)' }) as HTMLButtonElement).disabled).toBe(true);
   });
 });
+
+describe('Muse forge director (task 7.2)', () => {
+  it('shows who chose the object', async () => {
+    const plan = {
+      schema: 'music-world.forge-plan.v1',
+      objectId: 'echo-fox',
+      family: 'sculpt',
+      rim: '#ff8a2a',
+      blockMaterial: 'wood',
+      title: 'Fox at Dawn',
+      seed: 1,
+      provider: 'muse',
+      model: 'muse-ember-1.1',
+    };
+    const spy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify(plan)));
+    render(<ForgePage object="cottage" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Let the AI choose' }));
+    expect(await screen.findByText('Chosen by Muse (muse-ember-1.1)')).toBeTruthy();
+    expect(screen.getByText('Fox at Dawn')).toBeTruthy();
+    expect(screen.getAllByRole('radio')[3]!.getAttribute('aria-checked')).toBe('true');
+    spy.mockRestore();
+  });
+});
