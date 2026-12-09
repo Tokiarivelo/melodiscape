@@ -27,6 +27,9 @@ Read the group of the area you touch. The few that bite every session stay in th
 
 ## Web, XR and browser tests
 
+- The world root (`WorldCanvas`) is `fixed inset-0`: in a page box it fills the nearest ancestor with `contain`,
+  `transform` or `filter`, not its parent. Put `[contain:layout_paint]` on the box the world must fill (editor stage).
+  World overlays can hide on a short world with `[@container_world_(max-height:…)]:hidden`.
 - `xr-check.mjs` ends with a console check that fails on `500` from `/api/*` when no backend runs (not an XR failure).
 - `xr-check.mjs` reads `IMMERSIVE_START_Z_M` and `VR_DIORAMA_DISTANCE_M` from `xr/constants.ts`; never copy a tuned constant
   into a script (the −30 m copy failed after I35/I36). Target sliders by name (`Song position`), not `input[type=range]`.

@@ -152,7 +152,8 @@ function Editor({ source, start, projectId: initialProject, restored, onDiscard 
         <section className="absolute inset-0 [contain:layout_paint]" aria-label={t('previewLabel')}>
           {stage === '3d' && selected === null && (
             // On desktop the open panel would cover the world's Explore / Walk dock: the stage starts right of it.
-            <div className={`absolute inset-y-0 right-0 ${open ? 'left-0 max-lg:bottom-[calc(58%+0.5rem)] lg:left-[29.5rem]' : 'left-0'}`}>
+            // The world canvas is `fixed inset-0`: `contain` makes this box its containing block (not the whole section).
+            <div className={`absolute inset-y-0 right-0 [contain:layout_paint] ${open ? 'left-0 max-lg:bottom-[calc(58%+0.5rem)] lg:left-[29.5rem]' : 'left-0'}`}>
               <WorldPreview state={state} projectId={project} navModes={WALK_NAV_MODES} onObjectDrop={(d) => place(d.kind, d.x, d.z)} highlightZone={highlight} />
             </div>
           )}
