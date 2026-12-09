@@ -1,0 +1,331 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "music-world.build.v1",
+  "$comment": "GENERATED — do not edit. Source: apps/api/music_world/schemas (run `make schemas`).",
+  "$defs": {
+    "BuildPart": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[a-z0-9_]{1,40}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "primitive": {
+          "default": "box",
+          "enum": [
+            "box",
+            "cylinder"
+          ],
+          "title": "Primitive",
+          "type": "string"
+        },
+        "position": {
+          "$ref": "#/$defs/Vec3",
+          "default": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        "size": {
+          "$ref": "#/$defs/Vec3",
+          "default": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          },
+          "description": "Full size; a cylinder takes x as its diameter."
+        },
+        "rotationX": {
+          "default": 0,
+          "description": "Tilt round x, radians (roof slopes).",
+          "maximum": 7,
+          "minimum": -7,
+          "title": "Rotationx",
+          "type": "number"
+        },
+        "rotationY": {
+          "default": 0,
+          "maximum": 7,
+          "minimum": -7,
+          "title": "Rotationy",
+          "type": "number"
+        },
+        "color": {
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "title": "Color",
+          "type": "string"
+        },
+        "stage": {
+          "pattern": "^[a-z0-9_]{1,40}$",
+          "title": "Stage",
+          "type": "string"
+        },
+        "room": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z0-9_]{1,40}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Room"
+        },
+        "dependsOn": {
+          "default": [],
+          "items": {
+            "pattern": "^[a-z0-9_]{1,40}$",
+            "type": "string"
+          },
+          "maxItems": 8,
+          "title": "Dependson",
+          "type": "array"
+        },
+        "arrival": {
+          "default": "rise",
+          "enum": [
+            "rise",
+            "drop",
+            "slide",
+            "unfold",
+            "screw",
+            "dock",
+            "grow",
+            "pour"
+          ],
+          "title": "Arrival",
+          "type": "string"
+        },
+        "arrivalFrom": {
+          "$ref": "#/$defs/Vec3",
+          "default": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "description": "Offset it comes from (slide, dock, drop, exploded view)."
+        },
+        "weight": {
+          "default": "medium",
+          "enum": [
+            "heavy",
+            "medium",
+            "light",
+            "detail"
+          ],
+          "title": "Weight",
+          "type": "string"
+        },
+        "cutaway": {
+          "default": false,
+          "description": "Hidden by the cut plane while the rooms are furnished.",
+          "title": "Cutaway",
+          "type": "boolean"
+        },
+        "glow": {
+          "default": false,
+          "title": "Glow",
+          "type": "boolean"
+        },
+        "motion": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Motion"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "id",
+        "color",
+        "stage"
+      ],
+      "title": "BuildPart",
+      "type": "object"
+    },
+    "BuildStage": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[a-z0-9_]{1,40}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "weight": {
+          "default": 1,
+          "description": "Share of the song before snapping to sections.",
+          "exclusiveMinimum": 0,
+          "maximum": 10,
+          "title": "Weight",
+          "type": "number"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "title": "BuildStage",
+      "type": "object"
+    },
+    "Motion": {
+      "additionalProperties": false,
+      "description": "Run stage of a machine: a pure motion of the part from the beat grid.",
+      "properties": {
+        "kind": {
+          "enum": [
+            "spin",
+            "piston",
+            "swing",
+            "blink"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "axis": {
+          "default": "y",
+          "enum": [
+            "x",
+            "y",
+            "z"
+          ],
+          "title": "Axis",
+          "type": "string"
+        },
+        "amount": {
+          "default": 1,
+          "description": "Turns a beat (spin), stroke (piston), radians (swing).",
+          "maximum": 10,
+          "minimum": 0,
+          "title": "Amount",
+          "type": "number"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "title": "Motion",
+      "type": "object"
+    },
+    "Room": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[a-z0-9_]{1,40}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 40,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "title": "Room",
+      "type": "object"
+    },
+    "Vec3": {
+      "additionalProperties": false,
+      "properties": {
+        "x": {
+          "default": 0,
+          "maximum": 50,
+          "minimum": -50,
+          "title": "X",
+          "type": "number"
+        },
+        "y": {
+          "default": 0,
+          "maximum": 50,
+          "minimum": -50,
+          "title": "Y",
+          "type": "number"
+        },
+        "z": {
+          "default": 0,
+          "maximum": 50,
+          "minimum": -50,
+          "title": "Z",
+          "type": "number"
+        }
+      },
+      "title": "Vec3",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "music-world.build.v1",
+      "default": "music-world.build.v1",
+      "title": "Schema",
+      "type": "string"
+    },
+    "id": {
+      "pattern": "^[a-z0-9_]{1,40}$",
+      "title": "Id",
+      "type": "string"
+    },
+    "name": {
+      "maxLength": 60,
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+    },
+    "family": {
+      "enum": [
+        "build",
+        "assemble"
+      ],
+      "title": "Family",
+      "type": "string"
+    },
+    "stages": {
+      "items": {
+        "$ref": "#/$defs/BuildStage"
+      },
+      "maxItems": 8,
+      "minItems": 2,
+      "title": "Stages",
+      "type": "array"
+    },
+    "rooms": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/Room"
+      },
+      "maxItems": 16,
+      "title": "Rooms",
+      "type": "array"
+    },
+    "parts": {
+      "items": {
+        "$ref": "#/$defs/BuildPart"
+      },
+      "maxItems": 600,
+      "minItems": 1,
+      "title": "Parts",
+      "type": "array"
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "family",
+    "stages",
+    "parts"
+  ],
+  "title": "BuildObject",
+  "type": "object"
+}

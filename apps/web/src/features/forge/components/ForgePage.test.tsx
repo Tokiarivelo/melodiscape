@@ -46,7 +46,7 @@ describe('object picker (task 2.4)', () => {
   it('starts with the Iron Warden and offers every catalog object', () => {
     render(<ForgePage />);
     const radios = screen.getAllByRole('radio');
-    expect(radios.map((r) => r.textContent)).toEqual(['Iron Warden', 'Lion (study)']);
+    expect(radios.map((r) => r.textContent)).toEqual(['Iron Warden', 'Lion (study)', 'Cottage']);
     expect(radios[0]!.getAttribute('aria-checked')).toBe('true');
   });
 
@@ -56,5 +56,14 @@ describe('object picker (task 2.4)', () => {
     cleanup();
     render(<ForgePage object="someone-else" />);
     expect(screen.getAllByRole('radio')[0]!.getAttribute('aria-checked')).toBe('true');
+  });
+});
+
+describe('build family (task 3.3)', () => {
+  it('shows the build stages of the cottage', () => {
+    render(<ForgePage object="cottage" />);
+    expect(screen.getByRole('button', { name: 'Ground' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Furniture' })).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 });

@@ -1,12 +1,13 @@
-import type { SculptStageId } from '@/engine/forge/types';
-
 /** Baked forge objects served from `public/forge/<id>/` (spec 18 tasks 1.2, 2.1). */
-export const FORGE_OBJECTS = ['iron-warden', 'lion-study'] as const;
+export const FORGE_OBJECTS = ['iron-warden', 'lion-study', 'cottage'] as const;
 export type ForgeObjectId = (typeof FORGE_OBJECTS)[number];
 export const DEFAULT_FORGE_OBJECT: ForgeObjectId = 'iron-warden';
 
+export type ForgeFamily = 'sculpt' | 'build' | 'assemble';
+
 export interface ForgeCatalogEntry {
   readonly id: ForgeObjectId;
+  readonly family: ForgeFamily;
   /** i18n key of its name. */
   readonly name: `object.${ForgeObjectId}`;
   /** An authored model for the paint stage (`model.glb`); without it the carved stone stays to the end. */
@@ -14,8 +15,9 @@ export interface ForgeCatalogEntry {
 }
 
 export const FORGE_CATALOG: readonly ForgeCatalogEntry[] = [
-  { id: 'iron-warden', name: 'object.iron-warden', model: true },
-  { id: 'lion-study', name: 'object.lion-study', model: false },
+  { id: 'iron-warden', family: 'sculpt', name: 'object.iron-warden', model: true },
+  { id: 'lion-study', family: 'sculpt', name: 'object.lion-study', model: false },
+  { id: 'cottage', family: 'build', name: 'object.cottage', model: false },
 ];
 
 export function isForgeObject(value: string | null | undefined): value is ForgeObjectId {
@@ -26,12 +28,15 @@ export const LIBRARY_ROUTE = '/';
 /** Keyboard seek step, seconds (design system keyboard map). */
 export const SEEK_STEP_SEC = 5;
 
-export const STAGE_KEYS: Readonly<Record<SculptStageId, `stage.${SculptStageId}`>> = {
-  block: 'stage.block',
-  rough: 'stage.rough',
-  refine: 'stage.refine',
-  detail: 'stage.detail',
-  paint: 'stage.paint',
-  light: 'stage.light',
-  reveal: 'stage.reveal',
-};
+/** Every stage id of the three families (sculpt, build, assemble). */
+export const STAGE_IDS = [
+  'block', 'rough', 'refine', 'detail', 'paint', 'light', 'reveal',
+  'ground', 'structure', 'rooms', 'furniture', 'roof', 'finish',
+  'parts', 'subassemblies', 'body', 'wiring', 'run',
+] as const;
+export type StageId = (typeof STAGE_IDS)[number];
+
+/** i18n key of a stage label; an unknown stage id (new object data) reads as a generic step. */
+export function stageKey(id: string): `stage.${StageId}` | 'stage.other' {
+  return (STAGE_IDS as readonly string[]).includes(id) ? (`stage.${id}` as `stage.${StageId}`) : 'stage.other';
+}

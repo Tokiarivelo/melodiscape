@@ -30,6 +30,9 @@ import { forgeStateAt } from '../../engine/forge/state';
 import type { ForgeState, ForgeTimeline } from '../../engine/forge/types';
 import type { RenderQuality } from '../quality-tier';
 import type { NetMesh } from '../../engine/forge/surface-nets';
+import type { Build } from '@/templates/generated';
+import type { BuildTimeline } from '../../engine/forge/build';
+import { createBuildView, type BuildView } from './build-view';
 import { createChipsView, type ChipsView } from './chips-view';
 import { createMesher, type Mesher } from './mesher';
 import { createPaintMaterial, paintFront, type PaintUniforms } from './paint-material';
@@ -49,6 +52,8 @@ const UNDER_INTENSITY = 2.2;
 export interface ForgeStage {
   /** Shows a baked object with its timeline and, for the paint stage, its authored model; replaces the previous one. */
   setMaking(field: ForgeField, timeline: ForgeTimeline, modelUrl?: string | null): void;
+  /** Shows a house or a machine built part by part (`music-world.build.v1`); replaces the previous making. */
+  setBuild(object: Build, timeline: BuildTimeline, beats: readonly number[]): void;
   /** State of the making at audio time `t`, then one frame. */
   update(t: number): ForgeState | null;
   setQuality(quality: RenderQuality): void;
@@ -115,6 +120,7 @@ export function createForgeStage(container: HTMLElement, quality: RenderQuality)
   let chipsView: ChipsView | null = null;
   let model: { root: Group; uniforms: PaintUniforms; dispose(): void } | null = null;
   let making = 0;
+  let build: BuildView | null = null;
   const loader = new GLTFLoader();
   let sculpt: { mesh: Mesh; material: ShaderMaterial; field: ForgeField } | null = null;
   // Tier `low`: the carved field meshed in a worker (decision 008).
@@ -142,6 +148,11 @@ export function createForgeStage(container: HTMLElement, quality: RenderQuality)
     mesher?.dispose();
     mesher = null;
     making += 1;
+    if (build) {
+      figure.remove(build.root);
+      build.dispose();
+      build = null;
+    }
     if (model) {
       carveRoot.remove(model.root);
       model.dispose();
@@ -219,14 +230,21 @@ export function createForgeStage(container: HTMLElement, quality: RenderQuality)
       sculpt = { mesh, material, field };
       applyTier();
     },
+    setBuild(object, tl, beats) {
+      clearSculpt();
+      timeline = tl;
+      build = createBuildView(object, tl, beats);
+      figure.add(build.root);
+    },
     update(t) {
       if (!timeline) {
         renderer.render(scene, camera);
         return null;
       }
       const state = forgeStateAt(timeline, t);
-      figure.visible = blockVisible(state);
-      figure.position.y = blockLift(state);
+      figure.visible = build !== null || blockVisible(state);
+      figure.position.y = build ? 0 : blockLift(state);
+      build?.update(t);
       const lights = stageLighting(state);
       rim.intensity = RIM_INTENSITY * lights.rim;
       under.intensity = UNDER_INTENSITY * lights.under;
