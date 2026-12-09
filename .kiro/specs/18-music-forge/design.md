@@ -101,8 +101,7 @@ Detail `D = d` (since `c ≤ d`). Regions are k-means clusters of surface sample
 - Assemble family: during the Parts stage every part pops in at its exploded position (`arrivalFrom`), one per light
   or detail onset (`partAppear`), then docks in its own stage; motions (`engine/forge/motion.ts`: spin, piston,
   swing, blink) start at the Run stage, from the beat phase.
-- Not done from the plan: dotted guide lines of the exploded view, cables drawn along a path, pins of the drum
-  playing the melody notes (later).
+- Guide lines, cables and drum pins: done in phase 8.
 
 ### Phase 5 (`phase-F5-forge-director`)
 
@@ -134,3 +133,20 @@ Detail `D = d` (since `c ≤ d`). Regions are k-means clusters of surface sample
   sends numbers only. `POST /api/forge/plan` is rate limited per user or IP. Plan gains `provider: muse` and `model`.
 - Web: a badge under the title says who chose ("Chosen by Muse (muse-ember-1.1)" or the mood director).
 - Not done: a live call with the real key (the API needs `META_API_KEY`; run `/forge` → "Let the AI choose" once).
+
+### Phase 8 (`phase-F8-forge-mechanics`)
+
+- `engine/forge/mechanics.ts`: `MachineMechanics` (drum spec, cable specs) carried beside the build object, so the
+  `music-world.build.v1` contract is unchanged; the music box exports `MUSIC_BOX_MECHANICS`, the page picks it with
+  `mechanicsOf(id)` (`features/forge/lib/build-objects.ts`) and passes it with the analysis to `setBuild`.
+- Drum pins (`engine/forge/drum-pins.ts`, pure, property-tested): every vocal note of the Run stage (the `other` stem
+  when there are no vocals) plucks one of the 10 teeth by pitch rank (low → long tooth 0); its pin sits at the angle
+  the beat-driven spin brings to the comb on that note (merged per tooth on 96 angle buckets, at most 160 pins). The
+  view draws the pins as one InstancedMesh in a frame that follows the drum's place and turn; a plucked tooth springs
+  up 2 cm and settles over 0.18 s instead of pumping on every beat.
+- Guide lines: one dashed `LineSegments` (assemble family) joins every exploded or docking part to its final place,
+  and empties once it is in place.
+- Cables: a `TubeGeometry` along a Catmull-Rom path, revealed by draw range during its stage; the growth curve weighs
+  held notes (≥ 0.6 s) four times the rest, monotone, 0 at the stage start, 1 at its end (property test). The music
+  box has a brass band from the spring to the gear train in the Wiring stage.
+- Not seen on a GPU yet (human: `/forge?object=music-box`, watch the Parts stage and the Run stage).

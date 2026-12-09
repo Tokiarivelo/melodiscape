@@ -35,6 +35,8 @@ import type { NetMesh } from '../../engine/forge/surface-nets';
 import type { Build } from '@/templates/generated';
 import type { BuildTimeline } from '../../engine/forge/build';
 import { createBuildView, type BuildView } from './build-view';
+import type { MachineMechanics } from '../../engine/forge/mechanics';
+import type { ForgeAnalysis } from '../../engine/forge/types';
 import { createChipsView, type ChipsView } from './chips-view';
 import { createMesher, type Mesher } from './mesher';
 import { createPaintMaterial, paintFront, type PaintUniforms } from './paint-material';
@@ -55,7 +57,7 @@ export interface ForgeStage {
   /** Shows a baked object with its timeline and, for the paint stage, its authored model; replaces the previous one. */
   setMaking(field: ForgeField, timeline: ForgeTimeline, modelUrl?: string | null): void;
   /** Shows a house or a machine built part by part (`music-world.build.v1`); replaces the previous making. */
-  setBuild(object: Build, timeline: BuildTimeline, beats: readonly number[]): void;
+  setBuild(object: Build, timeline: BuildTimeline, analysis: ForgeAnalysis, mechanics?: MachineMechanics): void;
   /** State of the making at audio time `t`, then one frame. */
   update(t: number): ForgeState | null;
   setQuality(quality: RenderQuality): void;
@@ -238,10 +240,10 @@ export function createForgeStage(container: HTMLElement, quality: RenderQuality)
       sculpt = { mesh, material, field };
       applyTier();
     },
-    setBuild(object, tl, beats) {
+    setBuild(object, tl, analysis, mechanics) {
       clearSculpt();
       timeline = tl;
-      build = createBuildView(object, tl, beats);
+      build = createBuildView(object, tl, analysis, mechanics);
       figure.add(build.root);
     },
     update(t) {

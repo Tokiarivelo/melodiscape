@@ -6,6 +6,7 @@
  */
 import type { Build } from '@/templates/generated';
 import type { BuildPartData } from './build';
+import type { MachineMechanics } from './mechanics';
 
 type Spec = Partial<BuildPartData> & Pick<BuildPartData, 'id' | 'stage' | 'color'>;
 
@@ -35,6 +36,23 @@ function part(spec: Spec): BuildPartData {
   } as BuildPartData;
 }
 
+const TEETH = 10;
+const DRUM_SPIN = 0.125;
+
+/** Drum pins play the melody on the comb; a brass band runs from the spring to the gear train (phase 8). */
+export const MUSIC_BOX_MECHANICS: MachineMechanics = {
+  drum: { partId: 'drum', toothIds: Array.from({ length: TEETH }, (_, i) => `tooth_${i}`), radius: 0.18, spin: DRUM_SPIN, lift: 0.02 },
+  cables: [
+    {
+      id: 'spring_band',
+      stage: 'wiring',
+      points: [v(-0.62, 0.22, -0.2), v(-0.5, 0.11, -0.36), v(-0.1, 0.1, -0.41), v(0.35, 0.13, -0.41), v(0.55, 0.3, -0.41)],
+      radius: 0.016,
+      color: '#a8874a',
+    },
+  ],
+};
+
 export function musicBox(): Build {
   const parts: BuildPartData[] = [];
   const add = (spec: Spec) => parts.push(part(spec));
@@ -46,9 +64,9 @@ export function musicBox(): Build {
   add({ id: 'wall_right', stage: 'body', color: WOOD, position: v(0.82, 0.45, 0), size: v(0.06, 0.7, 0.88), arrivalFrom: v(1.3, 0.2, 0), weight: 'heavy', dependsOn: ['base'] });
 
   // Sub-assemblies: drum, comb, gears, spring.
-  add({ id: 'drum', stage: 'subassemblies', primitive: 'cylinder', color: BRASS, position: v(-0.25, 0.42, 0), size: v(0.36, 0.78, 0.36), rotationX: AXIS_Z, arrivalFrom: v(-0.4, 1.3, 0.6), weight: 'heavy', dependsOn: ['base'], motion: { kind: 'spin', axis: 'y', amount: 0.125 } });
+  add({ id: 'drum', stage: 'subassemblies', primitive: 'cylinder', color: BRASS, position: v(-0.25, 0.42, 0), size: v(0.36, 0.78, 0.36), rotationX: AXIS_Z, arrivalFrom: v(-0.4, 1.3, 0.6), weight: 'heavy', dependsOn: ['base'], motion: { kind: 'spin', axis: 'y', amount: DRUM_SPIN } });
   add({ id: 'comb_block', stage: 'subassemblies', color: STEEL, position: v(0.2, 0.3, 0), size: v(0.26, 0.12, 0.8), arrivalFrom: v(0.9, 1.0, 0.7), weight: 'medium', dependsOn: ['base'] });
-  for (let i = 0; i < 10; i++) {
+  for (let i = 0; i < TEETH; i++) {
     const z = -0.34 + (i * 0.68) / 9;
     add({ id: `tooth_${i}`, stage: 'subassemblies', color: i % 2 ? STEEL : '#d4d9de', position: v(0.03, 0.39 - i * 0.004, z), size: v(0.26 - i * 0.012, 0.018, 0.05), arrival: 'slide', arrivalFrom: v(0.7, 0.6 + i * 0.04, 0), weight: 'detail', dependsOn: ['comb_block'], motion: { kind: 'piston', axis: 'y', amount: 0.015 } });
   }
