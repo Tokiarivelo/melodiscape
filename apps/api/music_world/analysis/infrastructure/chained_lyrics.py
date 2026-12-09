@@ -1,4 +1,4 @@
-"""Lyrics transcribers tried in order (Muse Voice, then local Whisper): the first one that hears words wins. When none
+"""Lyrics transcribers tried in order (local Whisper, then Muse Voice): the first one that hears words wins. When none
 does but the vocal stem is clearly sung, one `♪` line per sung span keeps the lyric track alive on the timeline."""
 
 import asyncio

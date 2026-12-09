@@ -43,11 +43,13 @@ Each stage updates `jobs.progress` and is a pure function `(inputs) -> outputs` 
 
 **As built (2026-12-09, task 6.1):** `infrastructure/muse_lyrics.py` posts the vocal stem (mono 16 kHz WAV, clips of at
 most 8 min) to `POST /v1/asr/transcribe` in `ENDPOINTING` mode; each returned turn (`startMs`/`endMs`) is one lyric
-line, shifted by the clip start so it sits on the song timeline. Chain without an `.lrc`: catalog → Muse Voice
-(`LYRICS_PROVIDER=muse` + `META_API_KEY`) → local Whisper (strict pass, then a relaxed pass without VAD) → for a sung
-stem that still gives no words, one `♪` line per sung span (`chained_lyrics.py`), so a song with a voice always has
-lyric lines. `lyricsSource` is `muse-voice` or `whisper` (the `♪` lines count as `whisper`). A silent stem never
-reaches the API; any API failure falls back to Whisper.
+line, shifted by the clip start so it sits on the song timeline. Chain without an `.lrc` (owner decision
+2026-12-09): catalog → local Whisper `small` (strict pass, then a relaxed pass without VAD) → Muse Voice as the
+fallback when Whisper hears no words (`LYRICS_PROVIDER=muse` + `META_API_KEY`) → for a sung stem that still gives no
+words, one `♪` line per sung span (`chained_lyrics.py`), so a song with a voice always has lyric lines.
+`lyricsSource` is `whisper` or `muse-voice` (the `♪` lines count as `whisper`). A silent stem never reaches the API;
+any API failure gives no lines and the `♪` marks. Whisper `small` on a 4-min pop song: 26 lines close to the sung
+text in ~250 s CPU (`base`: 16 rough lines in ~40 s).
 
 **Re-analysis and song name:** `POST /api/projects/{id}/lyrics-search` takes `{artist?, title?, refresh?}`. `refresh`
 ignores the cached lyrics outcome and runs the chain again (the flag lives in `work/<hash>/lyrics-query.json` and is

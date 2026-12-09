@@ -369,8 +369,9 @@ class Container:
 
 
 def _lyrics_transcriber(settings: Settings, *, enabled: bool) -> LyricsTranscriber:
-    """Speech recognition for a song without lyrics: Muse Voice first (when configured), then local Whisper; a sung
-    stem that neither understands still gets `♪` lines on the timeline. `enabled=False` → no transcription."""
+    """Speech recognition for a song without lyrics: local Whisper first (`LYRICS_ASR_MODEL`, `small` by default), then
+    Muse Voice as the fallback when Whisper hears no words (`LYRICS_PROVIDER=muse` with a Meta key); a sung stem that
+    neither understands still gets `♪` lines on the timeline. `enabled=False` → no transcription."""
     from music_world.analysis.infrastructure.chained_lyrics import ChainedLyricsTranscriber
     from music_world.analysis.infrastructure.muse_lyrics import MuseVoiceLyricsTranscriber
     from music_world.analysis.infrastructure.null_lyrics import NoLyricsTranscriber
@@ -378,7 +379,7 @@ def _lyrics_transcriber(settings: Settings, *, enabled: bool) -> LyricsTranscrib
 
     if not enabled:
         return NoLyricsTranscriber()
-    chain: list[LyricsTranscriber] = []
+    chain: list[LyricsTranscriber] = [WhisperLyricsTranscriber(settings.lyrics_asr_model, settings.lyrics_language)]
     if settings.lyrics_provider == "muse" and settings.meta_api_key is not None and settings.muse_configured:
         chain.append(
             MuseVoiceLyricsTranscriber(
@@ -388,7 +389,6 @@ def _lyrics_transcriber(settings: Settings, *, enabled: bool) -> LyricsTranscrib
                 settings.lyrics_language,
             )
         )
-    chain.append(WhisperLyricsTranscriber(settings.lyrics_asr_model, settings.lyrics_language))
     return ChainedLyricsTranscriber(chain)
 
 
