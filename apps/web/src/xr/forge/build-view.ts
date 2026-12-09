@@ -19,7 +19,7 @@ import {
   type Material,
 } from 'three';
 import type { Build } from '@/templates/generated';
-import { cutawayOpen, partPose, partProgressAt, type BuildTimeline } from '../../engine/forge/build';
+import { APPEAR_SEC, cutawayOpen, explodedPose, partPose, partProgressAt, type BuildTimeline } from '../../engine/forge/build';
 import { motionAt } from '../../engine/forge/motion';
 
 /** Largest side of the object on the pedestal, scene units. */
@@ -91,12 +91,14 @@ export function createBuildView(object: Build, timeline: BuildTimeline, beats: r
       for (const { mesh, parts } of batches) {
         parts.forEach((pi, k) => {
           const part = object.parts[pi]!;
-          const pose = partPose(part, progress[pi]!);
+          const appear = timeline.partAppear[pi]!;
+          const pose =
+            progress[pi]! <= 0 && t >= appear ? explodedPose(part, (t - appear) / APPEAR_SEC) : partPose(part, progress[pi]!);
           if (!pose.visible || (open && part.cutaway)) {
             mesh.setMatrixAt(k, hidden);
             return;
           }
-          const run = part.motion ? motionAt(part.motion, beats, t, progress[pi]!) : null;
+          const run = part.motion && t >= timeline.runStart ? motionAt(part.motion, beats, t, progress[pi]!) : null;
           const sy = part.size.y * pose.sy;
           pos.set(
             part.position.x + pose.dx + (run?.dx ?? 0),
