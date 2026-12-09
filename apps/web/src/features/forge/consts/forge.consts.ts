@@ -1,5 +1,13 @@
 /** Baked forge objects served from `public/forge/<id>/` (spec 18 tasks 1.2, 2.1). */
-export const FORGE_OBJECTS = ['iron-warden', 'lion-study', 'cottage', 'music-box'] as const;
+export const FORGE_OBJECTS = [
+  'iron-warden',
+  'lyra-strand',
+  'bassbreaker',
+  'echo-fox',
+  'lion-study',
+  'cottage',
+  'music-box',
+] as const;
 export type ForgeObjectId = (typeof FORGE_OBJECTS)[number];
 export const DEFAULT_FORGE_OBJECT: ForgeObjectId = 'iron-warden';
 
@@ -16,6 +24,9 @@ export interface ForgeCatalogEntry {
 
 export const FORGE_CATALOG: readonly ForgeCatalogEntry[] = [
   { id: 'iron-warden', family: 'sculpt', name: 'object.iron-warden', model: true },
+  { id: 'lyra-strand', family: 'sculpt', name: 'object.lyra-strand', model: true },
+  { id: 'bassbreaker', family: 'sculpt', name: 'object.bassbreaker', model: true },
+  { id: 'echo-fox', family: 'sculpt', name: 'object.echo-fox', model: true },
   { id: 'lion-study', family: 'sculpt', name: 'object.lion-study', model: false },
   { id: 'cottage', family: 'build', name: 'object.cottage', model: false },
   { id: 'music-box', family: 'assemble', name: 'object.music-box', model: false },

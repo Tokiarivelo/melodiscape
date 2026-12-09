@@ -11,13 +11,16 @@ from typing import cast
 from music_world.schemas.forge import BlockMaterial, ForgeFamily, ForgeObjectId, ForgePlan, SongSummary
 
 OBJECTS: dict[str, tuple[ForgeObjectId, ...]] = {
-    "sculpt": ("iron-warden", "lion-study"),
+    "sculpt": ("iron-warden", "lyra-strand", "bassbreaker", "echo-fox", "lion-study"),
     "build": ("cottage",),
     "assemble": ("music-box",),
 }
 RIMS = {"cold": "#58f0a0", "warm": "#ffb347", "bright": "#b04cff", "dark": "#4fa3ff"}
 TITLES = {
     "iron-warden": "The Warden of {tempo} BPM",
+    "lyra-strand": "Lyra Plays {tempo} BPM",
+    "bassbreaker": "Bassbreaker at {tempo} BPM",
+    "echo-fox": "Echo Hears {tempo} BPM",
     "lion-study": "A Lion in {tempo} BPM",
     "cottage": "A House at {tempo} BPM",
     "music-box": "The Box that Plays {tempo} BPM",
@@ -59,8 +62,13 @@ def choose_forge_plan(song: SongSummary, family: str = "any") -> ForgePlan:
     fam: ForgeFamily = choose_family(mood) if family == "any" else cast(ForgeFamily, family)
     seed = seed_of(song, fam)
     options = OBJECTS[fam]
-    # A minor song always gets the Iron Warden; otherwise the seed picks among the family's objects.
-    object_id: ForgeObjectId = "iron-warden" if fam == "sculpt" and mood.minor else options[seed % len(options)]
+    object_id: ForgeObjectId = options[seed % len(options)]
+    if fam == "sculpt":
+        # The cast follows the mood: calm minor → Iron Warden, loud minor → Bassbreaker, major → Lyra or Echo.
+        if mood.minor:
+            object_id = "bassbreaker" if mood.energetic else "iron-warden"
+        else:
+            object_id = ("lyra-strand", "echo-fox")[seed % 2]
     material: BlockMaterial = "stone" if mood.minor else ("clay" if not mood.energetic else "wood")
     if fam == "sculpt" and mood.minor and not mood.lively:
         material = "ice" if song.energy < 0.2 else "stone"

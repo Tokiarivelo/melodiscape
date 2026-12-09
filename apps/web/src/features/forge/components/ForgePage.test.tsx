@@ -46,13 +46,13 @@ describe('object picker (task 2.4)', () => {
   it('starts with the Iron Warden and offers every catalog object', () => {
     render(<ForgePage />);
     const radios = screen.getAllByRole('radio');
-    expect(radios.map((r) => r.textContent)).toEqual(['Iron Warden', 'Lion (study)', 'Cottage', 'Music box']);
+    expect(radios.map((r) => r.textContent)).toEqual(['Iron Warden', 'Lyra Strand', 'Bassbreaker', 'Echo the fox', 'Lion (study)', 'Cottage', 'Music box']);
     expect(radios[0]!.getAttribute('aria-checked')).toBe('true');
   });
 
   it('takes a known object from the URL and ignores an unknown one', () => {
     render(<ForgePage object="lion-study" />);
-    expect(screen.getAllByRole('radio')[1]!.getAttribute('aria-checked')).toBe('true');
+    expect(screen.getAllByRole('radio')[4]!.getAttribute('aria-checked')).toBe('true');
     cleanup();
     render(<ForgePage object="someone-else" />);
     expect(screen.getAllByRole('radio')[0]!.getAttribute('aria-checked')).toBe('true');
@@ -82,7 +82,7 @@ describe('let the AI choose (task 5.2)', () => {
     render(<ForgePage object="cottage" />);
     fireEvent.click(screen.getByRole('button', { name: 'Let the AI choose' }));
     expect(await screen.findByText(/could not answer/)).toBeTruthy();
-    expect(screen.getAllByRole('radio')[2]!.getAttribute('aria-checked')).toBe('true');
+    expect(screen.getAllByRole('radio')[5]!.getAttribute('aria-checked')).toBe('true');
     spy.mockRestore();
   });
 });

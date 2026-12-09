@@ -13,6 +13,9 @@
     "objectId": {
       "enum": [
         "iron-warden",
+        "lyra-strand",
+        "bassbreaker",
+        "echo-fox",
         "lion-study",
         "cottage",
         "music-box"

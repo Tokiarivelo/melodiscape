@@ -58,3 +58,10 @@ One task = one commit (`18-music-forge: <n> <summary>`). One phase = one branch,
 
 - [x] 6.1 Snapshot (PNG) and export (GLB) of the finished object
 - [x] 6.2 Docs, open questions, handoff, PR
+
+## Phase 7 — Original cast (`phase-F7-forge-cast`, open question 30 answered: original characters)
+
+- [x] 7.1 Three original figurines (Lyra Strand the bard, Bassbreaker the speaker guardian, Echo the fox scout):
+  Blender models, baked fields, catalog, i18n, director cast by mood
+- [ ] 7.2 Muse forge director (open question 31 answered: Muse Spark contributor): prompt, cache, spend cap, mock
+  fallback, provider shown on `/forge`; docs, PR
