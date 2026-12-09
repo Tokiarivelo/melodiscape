@@ -10,6 +10,7 @@ from typing import Any
 
 from pydantic import ValidationError
 
+from music_world.director.application.world_kind import has_town, is_engine_recipe, town_class_of
 from music_world.schemas.template import WorldLayout
 
 # Theme of the objects that grow on the ground, in the order they appear from the centre of the world outwards.
@@ -78,7 +79,12 @@ _SWIMMERS = {
 }
 
 
-def role_of(kind: str) -> str:
+def role_of(kind: str, town: bool = False) -> str:
+    """What an object is for. In a town (`town`), a recipe of a town class is a building, a garden piece, a monument
+    or street furniture of the base, whatever theme it has elsewhere."""
+    town_class = town_class_of(kind) if town else None
+    if town_class is not None:
+        return f"town_{town_class}"
     if kind in _BUILTIN_ROLE:
         return _BUILTIN_ROLE[kind]
     if kind in _THEME_OF:
@@ -98,8 +104,10 @@ def inventory_of(template: dict[str, Any]) -> list[dict[str, str]]:
     for item in template.get("scenery", []):
         kinds[item["kind"]] = None
     for recipe in template.get("recipes", []):
-        kinds[f"recipe:{recipe['name']}"] = None
-    return [{"kind": k, "role": role_of(k)} for k in kinds]
+        if not is_engine_recipe(recipe["name"]):
+            kinds[f"recipe:{recipe['name']}"] = None
+    town = has_town(template)
+    return [{"kind": k, "role": role_of(k, town)} for k in kinds]
 
 
 _CITY_MIX: dict[str, float] = {

@@ -18,33 +18,39 @@ def test_inventory_lists_every_kind_once_with_its_role() -> None:
     inv = inventory_of(_realm())
     kinds = [i["kind"] for i in inv]
     assert len(kinds) == len(set(kinds))
-    assert {"kind": "recipe:castle", "role": "benthic"} in inv
+    assert {"kind": "recipe:castle", "role": "town_building"} in inv  # a realm with a castle stands on the town base
+    assert {"kind": "recipe:magic_tree", "role": "town_garden"} in inv
     assert role_of("building") == "building" and role_of("recipe:whale") == "giant"
+    assert role_of("recipe:castle") == "benthic"  # outside a town, a castle is the keep of a realm
 
 
-def test_mock_layout_is_valid_deterministic_and_puts_the_keep_first() -> None:
-    template = _realm()
+def _reef() -> dict[str, Any]:
+    return json.loads((FEATURED / "nemo-reef.json").read_text())
+
+
+def test_mock_layout_is_valid_deterministic_and_grows_from_the_centre() -> None:
+    template = _reef()
     layout = mock_layout(template, "sha256:abc")
     assert layout == mock_layout(template, "sha256:abc")
     parsed = WorldLayout.model_validate(layout)
-    assert parsed.patches[0].theme == "keep"
-    assert {s.kind for s in parsed.sequence} >= {"recipe:magic_tree", "recipe:crystal_cluster"}
-    assert next(s for s in parsed.sequence if s.kind == "recipe:castle").weight == 0
+    assert parsed.patches[0].theme == "kelp"
+    assert {s.kind for s in parsed.sequence} >= {"recipe:kelp", "recipe:brain_coral"}
+    assert next(s for s in parsed.sequence if s.kind == "recipe:shipwreck").weight == 0
 
 
 def test_parse_layout_keeps_only_kinds_of_the_template_and_rejects_nonsense() -> None:
-    template = _realm()
+    template = _reef()
     raw = {
-        "patches": [{"id": "a", "theme": "forest", "x": 0.2, "z": -0.3, "radius": 0.3}],
+        "patches": [{"id": "a", "theme": "kelp", "x": 0.2, "z": -0.3, "radius": 0.3}],
         "sequence": [
-            {"kind": "recipe:magic_tree", "patch": "a", "weight": 2},
+            {"kind": "recipe:kelp", "patch": "a", "weight": 2},
             {"kind": "recipe:kraken", "patch": "a", "weight": 2},
         ],
     }
     layout = parse_layout(raw, template)
-    assert layout is not None and [s.kind for s in layout.sequence] == ["recipe:magic_tree"]
+    assert layout is not None and [s.kind for s in layout.sequence] == ["recipe:kelp"]
     assert parse_layout({"patches": [], "sequence": []}, template) is None
-    assert parse_layout({**raw, "sequence": [{"kind": "recipe:magic_tree", "patch": "zz"}]}, template) is None
+    assert parse_layout({**raw, "sequence": [{"kind": "recipe:kelp", "patch": "zz"}]}, template) is None
 
 
 def test_mock_layout_of_a_town_keeps_its_houses_and_a_city_keeps_its_mix() -> None:

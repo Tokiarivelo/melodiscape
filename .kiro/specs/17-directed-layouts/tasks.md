@@ -8,7 +8,7 @@ One task = one commit (`17-directed-layouts: <n> <summary>`). One phase = one br
   - _Requirements: 4_
 - [x] 1.2 Schema: `LayoutStep.district`, town roles in `ObjectRole`, `plan` and `regenerate` in the layout requests, `LayoutSaveRequest`, `stored` / `edited` in `LayoutResult`; `make schemas`
   - _Requirements: 1, 2, 3.3_
-- [ ] 1.3 API world kind and town classes (`world_kind.py`), parity test with `engine/town.ts`; inventory roles
+- [x] 1.3 API world kind and town classes (`world_kind.py`), parity test with `engine/town.ts`; inventory roles
   - _Requirements: 1.2, 3.1_
 - [ ] 1.4 API layout store: port, SQLAlchemy store, migration `0009_world_layouts`, fake for tests
   - _Requirements: 2.1, 2.6_
