@@ -11,7 +11,7 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 1. Repository state
 
-- Branch `phase-M02b-editor-check` (1 commit + handoff), PR to `main` merged at the end of this session. Clean tree.
+- `main` at the merge of PR #40 (PRs #37–#40 merged this session: editor check, PICO 3.2 bundle, lint). Clean tree.
 - Tests (2026-12-09, `make -j3 check` on main): exit 0, API 527 pass, web 278 files / 1684 pass, ruff/mypy/eslint/tsc
   clean, arch ✓; `make pico-test` 15 pass.
 - Dev: web `next dev -p 3001`, API `DATABASE_URL='sqlite+aiosqlite:///.data/dev.db' make dev-api` (8000), `MW_ANGLE=vulkan`. Push: `git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin <branch>`.
