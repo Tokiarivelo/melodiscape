@@ -86,3 +86,11 @@ describe('let the AI choose (task 5.2)', () => {
     spy.mockRestore();
   });
 });
+
+describe('keep and share (task 6.1)', () => {
+  it('offers the snapshot and the export, disabled until the stage exists', () => {
+    render(<ForgePage object="cottage" />);
+    expect((screen.getByRole('button', { name: 'Snapshot (PNG)' }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole('button', { name: 'Export 3D (GLB)' }) as HTMLButtonElement).disabled).toBe(true);
+  });
+});

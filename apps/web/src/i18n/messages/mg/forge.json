@@ -37,5 +37,7 @@
   "object.cottage": "Trano kely",
   "object.music-box": "Boaty mozika",
   "aiChoose": "Avelao ny IA hisafidy",
-  "aiError": "Tsy namaly ny mpitarika ny fanaovana; mijanona ilay zavatra ankehitriny."
+  "aiError": "Tsy namaly ny mpitarika ny fanaovana; mijanona ilay zavatra ankehitriny.",
+  "snapshot": "Sary (PNG)",
+  "exportGlb": "Avoaka 3D (GLB)"
 }

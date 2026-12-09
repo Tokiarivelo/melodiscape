@@ -26,6 +26,8 @@ import { requestForgePlan } from '../api/forge.api';
 import { useForgeAudio } from '../hooks/use-forge-audio';
 import { useForgeField } from '../hooks/use-forge-field';
 import { buildObjectOf } from '../lib/build-objects';
+import { downloadUrl } from '../lib/download';
+import type { ForgeStage } from '@/xr/forge/forge-stage';
 import { ForgeCanvas, type ForgeMaking } from './ForgeCanvas';
 import { StageBar } from './StageBar';
 
@@ -43,6 +45,24 @@ export function ForgePage({
   const t = useT('forge');
   const [objectId, setObjectId] = useState<ForgeObjectId>(isForgeObject(objectParam) ? objectParam : DEFAULT_FORGE_OBJECT);
   const entry = FORGE_CATALOG.find((e) => e.id === objectId)!;
+  const [stageApi, setStageApi] = useState<ForgeStage | null>(null);
+  const [exporting, setExporting] = useState(false);
+  const snapshot = useCallback(() => {
+    if (stageApi) downloadUrl(stageApi.snapshot(), `${objectId}.png`);
+  }, [stageApi, objectId]);
+  const exportGlb = useCallback(() => {
+    if (!stageApi) return;
+    setExporting(true);
+    stageApi
+      .exportGlb()
+      .then((buffer) => {
+        const url = URL.createObjectURL(new Blob([buffer], { type: 'model/gltf-binary' }));
+        downloadUrl(url, `${objectId}.glb`);
+        URL.revokeObjectURL(url);
+      })
+      .catch((error: unknown) => console.error('[forge] export failed', error))
+      .finally(() => setExporting(false));
+  }, [stageApi, objectId]);
   const [plan, setPlan] = useState<{ title: string; rim: string } | null>(null);
   const [planState, setPlanState] = useState<'idle' | 'busy' | 'error'>('idle');
   const choose = useCallback(() => {
@@ -107,7 +127,7 @@ export function ForgePage({
       {making && (
         <ForgeCanvas
           making={making}
-          rim={plan?.rim ?? null} clock={clock} quality={quality} onStage={setStageIndex} onSecond={setNow} />
+          rim={plan?.rim ?? null} clock={clock} quality={quality} onStage={setStageIndex} onSecond={setNow} onReady={setStageApi} />
       )}
       {status === 'loading' && <Skeleton className="absolute inset-0" />}
       {status === 'error' && (
@@ -167,6 +187,14 @@ export function ForgePage({
           </span>
         </div>
         <StageBar timeline={timeline} current={stageIndex} onSeek={seek} />
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button size="sm" disabled={!stageApi} onClick={snapshot}>
+            {t('snapshot')}
+          </Button>
+          <Button size="sm" disabled={!stageApi || exporting} busy={exporting} onClick={exportGlb}>
+            {t('exportGlb')}
+          </Button>
+        </div>
       </section>
     </main>
   );

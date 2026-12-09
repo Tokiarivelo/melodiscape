@@ -37,5 +37,7 @@
   "object.cottage": "Cottage",
   "object.music-box": "Music box",
   "aiChoose": "Let the AI choose",
-  "aiError": "The forge director could not answer; the current object stays."
+  "aiError": "The forge director could not answer; the current object stays.",
+  "snapshot": "Snapshot (PNG)",
+  "exportGlb": "Export 3D (GLB)"
 }

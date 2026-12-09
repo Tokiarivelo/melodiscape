@@ -41,3 +41,15 @@ describe('build view (task 3.3)', () => {
     view.dispose();
   });
 });
+
+describe('GLB export of a build (task 6.1)', () => {
+  it('exports the finished parts as a binary glTF', async () => {
+    const { GLTFExporter } = await import('three/examples/jsm/exporters/GLTFExporter.js');
+    const view = createBuildView(house, timeline, []);
+    view.update(120);
+    const out = await new GLTFExporter().parseAsync(view.root, { binary: true });
+    const bytes = new Uint8Array(out as ArrayBuffer);
+    expect(String.fromCharCode(...bytes.slice(0, 4))).toBe('glTF');
+    view.dispose();
+  });
+});

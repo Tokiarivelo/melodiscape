@@ -25,10 +25,12 @@ interface ForgeCanvasProps {
   onStage(index: number): void;
   /** Called when the whole second of the playhead changes (time label). */
   onSecond(sec: number): void;
+  /** Receives the stage once it exists (snapshot and export actions). */
+  onReady?(stage: ForgeStage | null): void;
 }
 
 /** Mounts the forge stage (`xr/forge`, browser only) and draws it on every frame at the audio clock time. */
-export function ForgeCanvas({ making, rim = null, clock, quality, onStage, onSecond }: ForgeCanvasProps) {
+export function ForgeCanvas({ making, rim = null, clock, quality, onStage, onSecond, onReady }: ForgeCanvasProps) {
   const t = useT('forge');
   const ref = useRef<HTMLDivElement>(null);
   const [stage, setStage] = useState<ForgeStage | null>(null);
@@ -55,6 +57,10 @@ export function ForgeCanvas({ making, rim = null, clock, quality, onStage, onSec
   }, []);
 
   useEffect(() => stage?.setQuality(quality), [stage, quality]);
+  useEffect(() => {
+    onReady?.(stage);
+    return () => onReady?.(null);
+  }, [stage, onReady]);
   useEffect(() => {
     if (!stage) return;
     if (making.kind === 'sculpt') stage.setMaking(making.field, making.timeline, making.modelUrl);

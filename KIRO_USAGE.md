@@ -596,3 +596,12 @@ repository:
 - With the spend cap raised, the live check script showed Muse layouts naming 1–4 objects of 12, twins and landmarks
   in every district; fixed by prompt `layout-v4` and `complete_layout` (unit tests from the real replies). 2.3: drag
   an object onto the song's world. Spec 17 complete. A headless-browser check confirmed Place, drag and Undo.
+
+## 2026-12-09 — Music forge, spec 18 phases 0–6 (Claude Code)
+
+- Spec `18-music-forge` written from the plan, then 6 phases, one commit per task, one PR per phase (#50–#56).
+- Property tests: forge timeline (monotonic, pure, bounded), build timeline (parts after their dependencies, house
+  finished at the end), Hypothesis on the forge director. A field test found inward-wound meshes flipping the sign
+  (normals now flipped by enclosed volume); a benchmark found the low tier mesher at 30–95 ms (now 5–7 ms).
+- Steering: product rule "forge objects are original"; `apps/web/public/forge/` added to every never-read list.
+

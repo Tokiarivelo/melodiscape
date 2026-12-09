@@ -23,7 +23,9 @@ import {
   type ShaderMaterial,
 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { meshCarved } from '../../engine/forge/mesh-carved';
 import type { ForgeField } from '../../engine/forge/field';
 import { stageLighting } from '../../engine/forge/lighting';
 import { forgeStateAt } from '../../engine/forge/state';
@@ -57,6 +59,10 @@ export interface ForgeStage {
   /** State of the making at audio time `t`, then one frame. */
   update(t: number): ForgeState | null;
   setQuality(quality: RenderQuality): void;
+  /** PNG of the current frame (data URL). */
+  snapshot(): string;
+  /** The finished object as a binary glTF: the painted model, the carved stone, or the built parts. */
+  exportGlb(): Promise<ArrayBuffer>;
   /** Colour of the rim light, the under-light and the sculpt's rim (`#rrggbb`), from the forge plan. */
   setRim(hex: string): void;
   dispose(): void;
@@ -271,6 +277,30 @@ export function createForgeStage(container: HTMLElement, quality: RenderQuality)
       controls.update();
       renderer.render(scene, camera);
       return state;
+    },
+    snapshot() {
+      renderer.render(scene, camera);
+      return renderer.domElement.toDataURL('image/png');
+    },
+    async exportGlb() {
+      const out = new Group();
+      if (build) {
+        build.update(timeline?.durationSec ?? 0);
+        out.add(build.root.clone());
+      } else if (model) {
+        out.add(model.root.clone());
+        out.children[0]!.visible = true;
+      } else if (sculpt) {
+        // The finished carving, meshed at full resolution.
+        const m = meshCarved(sculpt.field, 1, 1, 1);
+        const g = new BufferGeometry();
+        g.setAttribute('position', new BufferAttribute(m.positions, 3));
+        g.setAttribute('normal', new BufferAttribute(m.normals, 3));
+        g.setIndex(new BufferAttribute(m.indices, 1));
+        out.add(new Mesh(g, new MeshStandardMaterial({ color: STONE_LOOK.stone, roughness: 0.9 })));
+      }
+      const result = await new GLTFExporter().parseAsync(out, { binary: true });
+      return result as ArrayBuffer;
     },
     setRim(hex) {
       rim.color.set(hex);
