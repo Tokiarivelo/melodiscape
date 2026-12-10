@@ -65,3 +65,6 @@ Repeat on the public URL after the first deploy (browser console) and on the Que
 - Repeat both before the submission (2026-12-04) and after any dependency change.
 - Re-run 2026-12-08: `uv export --no-dev --frozen --no-hashes` (317 packages, torch excluded) `| uvx pip-audit --no-deps
   --disable-pip -r -` and `pnpm audit --prod`: **no known vulnerabilities** in either.
+- Re-run 2026-12-10 after `scipy` was added (forge field bake, 2026-12-09) and the `pico-manifest` script:
+  same commands (101 pinned packages from `apps/api`, torch excluded; `scipy==1.18.1` included) and
+  `pnpm audit --prod`: **no known vulnerabilities** in either.

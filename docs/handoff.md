@@ -1,6 +1,6 @@
 # Handoff
 
-> **Date:** 2026-12-10 · **Last updated by:** Claude Code (18-music-forge phases 11–13)
+> **Date:** 2026-12-10 · **Last updated by:** Claude Code (backlog B1 audit re-run)
 > **Format:** 6 fixed sections, **150 lines max**, rewritten at each handoff (see `.kiro/steering/handoff.md`).
 > Previous sessions: `docs/handoff-archive/<YYYY-MM>.md` (not read by default).
 
@@ -14,32 +14,20 @@ Read docs/handoff.md and continue with the next actions.
 - `main` after the PRs of phases 11 (#61 place in a world), 12 (#62 print, VR handling) and 13
   (`phase-F13-forge-figurines`: collectible figurines, the Hollow Regent; forge fields re-baked).
   Dev DB migrated to `0010_forged_objects` (new table `forged_objects`).
+- Then `phase-B1b-dep-audit` (docs only: dependency audit re-run 2026-12-10, clean).
 - Tests (2026-12-10): web `pnpm vitest run` 305 files / 1820 pass, tsc + eslint clean, arch ✓; API
   `uv run pytest -q tests` 590 pass, ruff clean.
 - Dev: web `next dev -p 3001` (**stale since phase 9: `/forge` answers 500 until restarted**), API on 8000 (reload,
   `--env-file .env`), worker `arq --watch`. Push: `git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin <branch>`.
 
-## 2. Last session (2026-12-10, Claude Code, spec 18 music forge, phase 11)
+## 2. Last session (2026-12-10, Claude Code, backlog B1 re-run)
 
-- Phase 11 added to `18-music-forge/tasks.md` (plan i47 § 3.3 *Place in a world*) and done, design § As built (phase 11).
-- 11.1 `xr/shapes/forge-models.ts`: placeable forge objects are model kinds `recipe:forge_<id>` in `MODELS` (natural);
-  `loadModelParts('forge_<id>')` builds houses / lighthouse / music box from their build (one part per stage, vertex
-  colours) or loads the figurine's `/forge/<id>/model.glb`. Preload and `/models` file tests skip `forge_*`.
-  Lion study not placeable (field only). Editor catalog stub footprint 1.5 (`FORGE_FOOTPRINT`).
-- 11.2 *Place in a world* on `/forge` and `/forge/collection` → `/editor?from=rustic-village&place=forge_<id>`;
-  `placeForgeLandmark` stands it at the centre (`appear: notes`, scale 2 figurine / 1.5 others), selects it, toast,
-  drops `place` from the URL. i18n en/fr/mg. No API change. PR #61.
-- Artifact for the owner: 3D plot of the four build objects at landmark scale next to village house stubs, with a
-  "build by a note" replay, https://claude.ai/artifact/6aeFaybjiN1ZoRQB3knScD (private).
-- Not checked: the landmark in a browser with a GPU (dev server stale), its size next to the real village houses.
-- Phase 12 (`phase-F12-forge-print`): 12.1 `engine/forge/print.ts` binary STL (mm, Z up) + `openEdges` watertight
-  check (carved figurine and build shells tested closed); 12.2 *Export for 3D print (STL)* on `/forge` (120 / 150 mm);
-  12.3 `xr/forge/handling.ts` squeeze-grab, thumbstick turn, two-hand scale up to real size, wired to the XR frame.
-  Design § As built (phase 12). Not checked: a slicer, a headset.
-- Phase 13: owner asked for more realistic, then "reference style" figurines (a Monopoly GO! × Marvel image: its
-  characters declined, req. 4.1; its premium collectible *style* applied). `scripts/blender/forge_anatomy.py` +
-  `collectible` warp; four figurines rebuilt, new original *The Hollow Regent* (`hollow-regent`, director
-  `forge-v4`). Gallery artifact https://claude.ai/artifact/NFahiQ9dG2SQRNPZEmE6kd. Design § As built (phase 13).
+- No agent-only task was left: backlog empty, all other next actions need a human, credentials or a headset.
+- `scipy` (2026-12-09, forge field bake) and the `pico-manifest` script changed the dependencies after the last
+  audit, so B1 was re-run: `uv export --no-dev --frozen --no-hashes` minus torch `| uvx pip-audit --no-deps
+  --disable-pip -r` (101 pinned packages) and `pnpm audit --prod`: **no known vulnerabilities**.
+- Recorded in `docs/security-review.md` § Dependency audit and `docs/backlog-agent.md` B1. Branch `phase-B1b-dep-audit`.
+- Previous session (forge phases 11–13, artifacts, unchecked items): `docs/handoff-archive/2026-12.md`.
 
 ## 3. Next actions
 
@@ -60,7 +48,7 @@ Read docs/handoff.md and continue with the next actions.
 0000000a. **Human** — PICO task 1.3 when a Windows SSD / Mac / headset is available (emulator spike G6); gates G1–G3 (open questions 27–28, developer account).
 0000000. **Human** — editor workspace: agent check done 2026-12-09 (`12-object-editor/design.md` § Editor workspace); left: drag with a real mouse and touch, themes by taste. Enable `BLENDER_ALLOW_SCRIPTS` only after answering `docs/open-questions.md` row 25.
 000000. **Human** — phase RQ of `docs/improvements/v01-ride-view-next.md` (ride in VR) needs a Quest 3; listen to the R10 sound.
-000. **Agent** — `docs/backlog-agent.md` next free item (spec 14 phase 8 left: 8.9, Quest, human; spiral/organic seen in L17).
+000. **Agent** — nothing agent-only is left (B1 audit re-run 2026-12-10, clean); re-run B1 after any dependency change. `docs/backlog-agent.md` (spec 14 phase 8 left: 8.9, Quest, human; spiral/organic seen in L17).
 0a. **Human** — New York Skyline on a Quest 3 (traffic cost); the agent checks are done (L17 street level, L18 overview).
 1. **Human** — roadmap Phase 0: OVHcloud instance + bucket, `META_API_KEY`, AWS Bedrock access. New demo song (optional):
    `scripts/analyze_file.py`, then replace the analysis JSON, `demo-song.ts` **and `DEMO_AUDIO_HASH`** (`director/domain/demo.py`).
@@ -75,8 +63,6 @@ Read docs/handoff.md and continue with the next actions.
    its top). Run `uvx pip-audit` / `pnpm audit --prod` once before submitting.
 5. **Human** — open questions 27 (eligible PICO teammate) and 28 (ask the PICO Discord about a WebView port);
    all others answered 2026-12-09 (`docs/open-questions.md`).
-6. Agent-only tasks (no human, no credentials): `docs/backlog-agent.md` — B4 done (Caddy cache headers); see the file for the next free one.
-   Backlog emptied 2026-12-08 (Q01). Optional: `02-music-analysis` 6.1 (Muse Voice); `01-foundation` 6.2/6.3/7.
 
 ## 4. Task ownership
 
@@ -107,6 +93,7 @@ Read docs/handoff.md and continue with the next actions.
 | 17-directed-layouts 1.1–1.9 | Claude Code | done | branch `phase-L20-directed-layouts`; live check partial (rate limit) |
 | 17-directed-layouts 2.1–2.2 | Claude Code | done | branch `phase-L21-layout-editing` |
 | 17-directed-layouts 2.3, 3.1 | Claude Code | done | branch `phase-L22-layout-quality` |
+| B1 audit re-run (after `scipy`) | Claude Code | done | 2026-12-10, branch `phase-B1b-dep-audit`: pip-audit + pnpm audit clean |
 | 16-pico-port 3.x | — | todo | needs task 1.3's machine or a headset; `pico-cli emulator doctor` on Linux: "Platform: unsupported" (2026-12-09) |
 
 ## 5. Active pitfalls
@@ -114,7 +101,7 @@ Read docs/handoff.md and continue with the next actions.
 The daily ones; the rest by area in `docs/pitfalls.md`.
 - pnpm is v12 here: offline installs need `--offline --trust-lockfile`; never interrupt a running install.
 - torch / torchaudio must come from the PyTorch CPU index (`[tool.uv.sources]`); a plain PyPI torch pulls ~3 GB of
-  CUDA. Disk was 98 % full (cleaned to ~19 GB free 2026-12-09): no full API image build; watch `df -h`.
+  CUDA. Disk 93 % (18 GB free 2026-12-10): no full API image build; watch `df -h`.
 - Generated TS (`templates/generated`) and `packages/schemas` come from `make schemas` — never edit by hand.
   zod does not re-check pydantic `model_validator`s (analysis invariants, zone bounds).
 - Layout prompt: change it → bump `LAYOUT_PROMPT_VERSION` (`director/application/layout_prompt.py`). Stored layouts
