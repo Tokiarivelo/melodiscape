@@ -136,3 +136,12 @@ One task = one commit (`18-music-forge: <n> <summary>`). One phase = one branch,
   - _Requirements: 2.1, 2.5, 4.1, 4.2_
 - [x] 13.2 Docs, handoff, PR
   - _Requirements: 4.1_
+
+## Phase 14 — Faces and anatomy of the figurines (`phase-F14-forge-faces`, owner request 2026-12-11)
+
+- [x] 14.1 Stylised collectible faces (`scripts/blender/forge_face.py`: `FaceStyle` + `toy_face`, big eyes with catch-lights,
+  lids, tilted brows, small nose, lips, cheeks, ears; `scripts/blender/head_shot.py` for head close-ups). Lyra Strand and
+  the Iron Warden get a real face (the warden: bearded veteran under the hood), the Regent's mask is sculpted (brow arcs,
+  cheekbones, nose, jaw, green tear tracks), Echo gets a tapered muzzle and bigger eyes. Original designs, no likeness
+  of any existing character. Re-baked with `make forge-figurines`.
+  - _Requirements: 2.1, 4.1_

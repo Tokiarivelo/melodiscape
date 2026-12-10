@@ -253,3 +253,12 @@ Detail `D = d` (since `c ≤ d`). Regions are k-means clusters of surface sample
   loud slow minor songs (`forge-v4`).
 - Budget 18 000 triangles (was 14 000); GLBs 0.46–0.71 MB (were 0.17–0.28 MB), fields re-baked at 96 voxels.
 - Seen: Blender previews (front, three-quarter). Not seen: `/forge` with the GPU paint stage and lights.
+
+### Phase 14 (`phase-F14-forge-faces`)
+
+- Faces are numbers, not meshes copied from a reference: `FaceStyle` (skin, iris, brow, lips, smile, brow tilt, lid,
+  jaw, brow ridge…) drives `toy_face`, so each character differs while sharing a toy-like, readable head. Owner's
+  reference images were used for the *level of finish* only (big eyes, smooth head, clear expression), never copied.
+- Brow tilt: negative = stern (inner ends down), positive = hopeful. Eyes sit about 0.06 head-widths below the head centre.
+- Seen: Blender head close-ups and front / three-quarter previews. Not seen: the `/forge` paint stage and lights, a phone.
+  Lyra and the Warden still hit the 18 000-triangle cap (decimation); hair and torso of Lyra are the next candidates for polish.
