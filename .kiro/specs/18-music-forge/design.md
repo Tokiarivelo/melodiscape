@@ -285,3 +285,13 @@ Detail `D = d` (since `c ≤ d`). Regions are k-means clusters of surface sample
   `t`; `lighting.ts` turns the figure over `turnShareOf(timeline)` of the Reveal stage.
 - Seen: Lyra Strand at 0:53 and 0:55 (rings, twirl, hair). Not seen in the app: the other four encores, VR tabletop (no sway or
   encore there), the low tier.
+
+### Phase 14d: sculpted faces (owner request 2026-12-11)
+
+- The face is no longer built from ellipsoids stuck on a ball: `forge_face.py` builds one dense skin surface with
+  sculpted and painted features (see the `forge-figurine` skill § 4). Lyra Strand and the Iron Warden (painted beard)
+  use it; the figurines' triangle budget is 40 000 (was 18 000) so the head is not decimated.
+- References downloaded outside the repository (`docs/reference/figurines/`, git-ignored, `SOURCES.md`): 24 CC BY 4.0
+  chibi and cartoon GLB (vinish.dev) and the CC0 KayKit Adventurers pack. Studied only.
+- Seen: head close-ups and the app (Lumière stage, Chromium). Not seen: Quest, phone, the Regent's and Echo's faces
+  (unchanged).

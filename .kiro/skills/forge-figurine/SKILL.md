@@ -64,13 +64,28 @@ or sink 0.02 w into it; floating lips were the commonest defect).
 5. `make forge-check` must print `OK: every part touches the figure` for every figurine before commit. Parts buried
    inside a solid (rings inside a speaker dome) can be reported by mistake: say so in the commit, do not hide real ones.
 
-## 4. Faces (`FaceStyle`)
+## 4. Faces (`FaceStyle`, `forge_face.py`)
 
-One style per character; numbers only. `smile` −1 frown … 1 grin, `brow_tilt` −1 stern … +1 hopeful (inner ends down
-or up), `lid` 0 wide … 0.6 sleepy, `eye_size` 0.9 – 1.15, `jaw` 1 soft … 1.3 square, `brow_ridge` 0 – 1, `nose` 0.8 –
-1.3. Stern veteran: `brow_tilt −0.7, lid 0.5, jaw 1.3, brow_ridge 0.8`. Cheerful bard: `smile 0.6, brow_tilt 0.25,
-eye_size 1.1, lid 0.25`. Judge with `head_shot.py` at front and 3/4: eyes read at 60 px, brows not hidden by hair, no
-dark blob where nostrils or lip lines overlap.
+The head is **one dense skin surface** (104 × 72 vertices, denser on the face), like a finished toy: eye sockets, lids,
+brow ridge, nose, cheeks, lips, chin are smooth Gaussian bumps and dents (`face_fields`), and brows, lips, mouth line,
+blush, lash lines, nostrils, freckles and a beard are **painted** on it with soft vertex colours. Only the eyeballs
+(sclera, iris rim, iris, lighter lower iris, pupil, two catch-lights) and the ears are separate. Never stick ellipsoids
+for nose, lips or brows on a ball: it looks like a mask and floats (the first three rounds did, see the handoff).
+
+Numbers per character: `smile` −1 frown … 1 grin, `brow_tilt` −1 stern … +1 hopeful, `brow_height`, `lid` 0 wide …
+0.6 heavy, `eye_size` 0.9 – 1.15, `eye_gap`, `jaw` 1 soft … 1.3 square, `brow_ridge` 0 – 1, `nose` 0.8 – 1.3, `freckles`
+0 – 1, `beard` (colour). Stern veteran: `brow_tilt −0.7, lid 0.5, jaw 1.3, brow_ridge 0.8, beard`. Cheerful bard: `smile
+0.6, brow_tilt 0.25, eye_size 1.1, lid 0.25, freckles 0.9`.
+
+Pitfalls found by looking (keep them in mind): (1) a horizontal light band across the cheeks came from a separate
+lower-lid bump, not from the ring layout; (2) occlusion baked from flat face normals bands dense skin, so figurines set
+`b.smooth_ao = True` (vertex normals); (3) the head profile (`head_stations`) must not change slope abruptly
+(Hermite with real tangents); (4) strands of hair that wrap round to the face hide the eyes: keep them within ±100°
+of straight behind; (5) painted details narrower than about 0.04 w blur: widen them, do not add vertices.
+
+Judge with `head_shot.py` at front and 3/4, and **side by side with the references** (§ 10): eyes read at 60 px, brows
+visible, nose volume readable in the 3/4 view, no dark blob, no band. The triangle budget of the figurines is 40 000
+(the head alone is about 15 000); the GLBs stay under 1.2 MB.
 
 ## 5. Clothes, armour, props (data)
 
@@ -130,7 +145,11 @@ Keep the paint a pure function of the stage progress (monotonic) and the vertex 
 ## 10. Reference data and downloaded models
 
 Numbers above are textbook canon (Loomis, Vilppu eight-head figure, collectible-figure ratios), not copied from any
-asset. Downloaded human meshes (CC0 only, e.g. a base mesh) may be used **as measurement references outside the
-repository** (`docs/reference/figurines/`, git-ignored, with the source URL and licence in a text note); they are never
-imported into a build, never shipped, never traced (`blender-3d-models` § 0). Anything with a character's likeness,
-costume or emblem is out.
+asset. References live **outside the repository** in `docs/reference/figurines/` (git-ignored; `SOURCES.md` has the
+URL and licence of each set). Downloaded 2026-12-11: `chibi/` (12 rigged chibi GLB, CC BY 4.0, vinish.dev),
+`cartoon-people/` (12 big-head cartoon people, CC BY 4.0, vinish.dev), `kaykit-adventurers/` (CC0, Kay Lousberg).
+To compare: `~/.venvs/bpy/bin/python <script like /tmp/fg/ref_shot.py> -- <glb...> <out dir>` renders body and head
+shots; put them next to `head_shot.py` shots of the figurine. What they teach: round head, eyes about 23 % of the head
+width and level with the middle of the head, big iris with a dark rim and a large catch-light, a tiny nose, a thick
+curved smile line, flat blush discs, hair as a few large clean masses. They are studied, never imported into a build,
+never shipped, never traced, and no likeness, costume or emblem of a character is taken (`blender-3d-models` § 0).

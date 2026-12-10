@@ -28,7 +28,7 @@ from forge_face import FaceStyle, toy_face  # noqa: E402
 from forge_anatomy import apply_sway, collectible, hand, limb, plate, pleats, swaying, vloft  # noqa: E402
 from mathutils import Vector  # noqa: E402
 
-BUDGET = 18000
+BUDGET = 40000
 FRONT = -1.0  # Blender -y is three.js +z: the figure faces the camera
 
 
@@ -42,6 +42,7 @@ def iron_warden() -> bpy.types.Object:
     eye slits, breathing grille), and a heavy teal cape falling in folds to the heels.
     """
     b = Builder()
+    b.smooth_ao = True
     leather = lin("#3b2a20")
     steel = lin("#b4bcc6")
     dark_steel = lin("#6c7480")
@@ -127,12 +128,7 @@ def iron_warden() -> bpy.types.Object:
     skin = lin("#c99a74")
     beard = lin("#6d5c4c")
     toy_face(b, (0, 0.036 * F, 0.895), 0.05, FaceStyle(skin=skin, iris=lin("#4d7a96"), brow=lin("#463a30"), lips=lin("#a85a52"), lash=lin("#2a1e18"),
-                                                      smile=-0.25, brow_tilt=-0.7, brow_height=-0.3, eye_size=1.0, lid=0.5, nose=1.25, jaw=1.3, brow_ridge=0.8), F)
-    ell(b, (0, 0.07 * F, 0.838), (0.026, 0.022, 0.022), beard, rot=(0.3, 0, 0), seg=14, rings=8, amp=0.05, seed=3)  # chin beard
-    for side in (-1, 1):
-        ell(b, (0.04 * side, 0.052 * F, 0.862), (0.01, 0.026, 0.03), beard, rot=(0, 0, 0.1 * side), seg=10, rings=6, amp=0.05, seed=4 + side)  # sideburns
-        ell(b, (0.036 * side, 0.058 * F, 0.838), (0.012, 0.024, 0.018), beard, seg=8, rings=5, amp=0.06, seed=8 + side)  # jaw beard
-        ell(b, (0.014 * side, 0.088 * F, 0.8625), (0.016, 0.008, 0.006), beard, rot=(0, 0, -0.3 * side), seg=10, rings=5)  # moustache
+                                                      smile=-0.25, brow_tilt=-0.7, brow_height=-0.3, eye_size=1.0, lid=0.5, nose=1.25, jaw=1.3, brow_ridge=0.8, beard=beard), F)
     vloft(b, [(0.925, 0.05, 0.05, 0, 0.03 * F), (0.955, 0.052, 0.054, 0, 0.034 * F), (0.975, 0.045, 0.047, 0, 0.034 * F), (0.99, 0.025, 0.027, 0, 0.034 * F), (0.996, 0.0, 0.0, 0, 0.034 * F)], lin("#7a6a58"), seg=28, amp=0.003, seed=31)  # cropped hair
     vloft(b, [(0.8, 0.12, 0.1, 0, 0.03), (0.84, 0.092, 0.09, 0, 0.024), (0.88, 0.09, 0.094, 0, 0.022), (0.93, 0.088, 0.092, 0, 0.026), (0.965, 0.072, 0.078, 0, 0.036), (0.99, 0.04, 0.046, 0, 0.065), (1.0, 0.0, 0.0, 0, 0.1)], cloth, seg=28, amp=0.006, seed=7)
     for side in (-1, 1):  # hood sides falling past the cheeks
@@ -187,6 +183,7 @@ def lyra_strand() -> bpy.types.Object:
     five glowing strings) that her right hand plucks.
     """
     b = Builder()
+    b.smooth_ao = True
     boot = lin("#5a3a2e")
     suede = lin("#6e4a3a")
     legs = lin("#e6d8bf")
@@ -252,14 +249,11 @@ def lyra_strand() -> bpy.types.Object:
     limb(b, [(0, 0.004, 0.77), (0, 0.006, 0.84)], [0.03, 0.026], skin, seg=14)
     ell(b, (0, 0.03 * F, 0.775), (0.05, 0.03, 0.022), skin, seg=14, rings=6)  # collarbones
     toy_face(b, (0, 0.004, 0.89), 0.05, FaceStyle(skin=skin, iris=lin("#2f8f5a"), brow=lin("#6a2a14"), lips=lin("#d0607a"), blush=lin("#f0a090"),
-                                                    smile=0.6, open_mouth=0.0, brow_tilt=0.25, brow_height=0.3, eye_size=1.1, lid=0.25, nose=0.8), F)
-    for side in (-1, 1):  # freckles on the cheeks
-        for k in range(3):
-            ell(b, (0.03 * side + (k - 1) * 0.007 * side, 0.038 * F, 0.872 + 0.005 * (k % 2)), (0.0017, 0.0012, 0.0017), lin("#c08660"), seg=6, rings=4)
-    vloft(b, [(0.94, 0.057, 0.062, 0, 0.008), (0.955, 0.055, 0.06, 0, 0.004), (0.975, 0.045, 0.05, 0, 0.0), (0.99, 0.024, 0.028, 0, 0.0), (0.996, 0.0, 0.0, 0, 0.0)], hair, seg=30, amp=0.003, seed=21)  # cap
+                                                    smile=0.6, open_mouth=0.0, brow_tilt=0.25, brow_height=0.3, eye_size=1.1, lid=0.25, nose=0.8, freckles=0.9), F)
+    vloft(b, [(0.925, 0.056, 0.06, 0, 0.012), (0.945, 0.058, 0.063, 0, 0.008), (0.965, 0.053, 0.058, 0, 0.004), (0.982, 0.038, 0.043, 0, 0.0), (0.994, 0.016, 0.02, 0, 0.0), (1.0, 0.0, 0.0, 0, 0.0)], hair, seg=32, amp=0.003, seed=21)  # cap
     vloft(b, [(0.875, 0.05, 0.044, 0, 0.02), (0.915, 0.055, 0.05, 0, 0.016), (0.945, 0.055, 0.056, 0, 0.012)], hair_dark, seg=26, amp=0.003, seed=22)  # nape and back of the skull under the cap
-    for k in range(19):  # long hair: strands rooted on the skull, flowing back and down over the shoulders (swaying)
-        th = math.radians(-150 + k * 300 / 18)  # 0 = straight behind the head
+    for k in range(17):  # long hair: strands rooted on the skull, flowing back and down over the shoulders (swaying)
+        th = math.radians(-100 + k * 200 / 16)  # 0 = straight behind the head; never wraps round to the face
         sx_, cy_ = math.sin(th), math.cos(th)
         flare = 1.0 + 0.1 * abs(cy_)
         pts = [(0.05 * sx_ * 0.95, 0.004 + 0.05 * cy_ * 0.95, 0.925), (0.056 * sx_ * flare, 0.004 + 0.056 * cy_ * flare, 0.895),
@@ -293,6 +287,7 @@ def bassbreaker() -> bpy.types.Object:
     holes, jointed arms with ribbed hoses, three-finger fists, a domed head with a cyan visor, studio headphones.
     """
     b = Builder()
+    b.smooth_ao = True
     wood = lin("#6a4026")
     wood_dark = lin("#4c2c18")
     charcoal = lin("#2a2d34")
@@ -383,6 +378,7 @@ def echo_fox() -> bpy.types.Object:
     a long bushy tail with a white tip, a green scarf with a knotted tail, a leather satchel on a strap, a glowing whistle.
     """
     b = Builder()
+    b.smooth_ao = True
     fur = lin("#cf5f22")
     fur_light = lin("#e07a35")
     cream = lin("#f1e4cf")
@@ -441,7 +437,7 @@ def echo_fox() -> bpy.types.Object:
         limb(b, tail[4:], radii[4:], cream, seg=18)
         for i in range(1, 5):  # fur tufts along the brush
             tx, ty, tz = tail[i]
-            ell(b, (tx, ty + 0.01, tz + radii[i] * 0.6), (radii[i] * 0.5, radii[i] * 0.4, radii[i] * 0.35), fur_light, seg=10, rings=6, amp=0.2, seed=50 + i)
+            ell(b, (tx, ty + 0.01, tz + radii[i] * 0.25), (radii[i] * 0.55, radii[i] * 0.45, radii[i] * 0.4), fur_light, seg=10, rings=6, amp=0.2, seed=50 + i)
         ell(b, (0.345, 0.13, 0.22), (0.028, 0.026, 0.026), cream, seg=10, rings=6, amp=0.2, seed=49)
 
     # Head: skull, long muzzle, cheeks, eyes, ears.
@@ -482,6 +478,7 @@ def hollow_regent() -> bpy.types.Object:
     hand on a tall staff crowned by a hooked headpiece holding a green crystal.
     """
     b = Builder()
+    b.smooth_ao = True
     robe = lin("#221626")
     robe_dark = lin("#160e19")
     verdigris = lin("#3f9c86")

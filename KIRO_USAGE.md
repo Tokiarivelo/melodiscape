@@ -656,3 +656,5 @@ repository:
   powers encore per figurine while the music goes on.
 - A detachment checker (`scripts/blender/check_figurine.py`, `make forge-check`) found floating lips, nose, whistle, sword,
   feet and spikes that the previews had not shown; all fixed. Browser shots through Playwright (`apps/web/scripts/forge-shot.mjs`).
+- Faces rebuilt as one sculpted and painted skin surface after comparing with 24 downloaded reference models; each
+  round was judged on head close-ups (a band across the cheeks was traced to its cause by removing one feature).

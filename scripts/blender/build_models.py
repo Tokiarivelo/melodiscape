@@ -145,6 +145,8 @@ class Builder:
         bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)  # weld first: normals are then oriented as one surface
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
         bmesh.ops.triangulate(bm, faces=bm.faces[:])
+        bm.normal_update()
+        smooth_ao = getattr(self, "smooth_ao", False)  # figurines: occlusion from smooth vertex normals, no ring banding on dense skin
         zs = [v.co.z for v in bm.verts]
         zmin, zmax = min(zs), max(zs)
         span = max(1e-6, zmax - zmin)
@@ -155,7 +157,7 @@ class Builder:
             role = self.parts[f[self.part_layer] - 1][1] if f[self.part_layer] > 0 else None
             for loop in f.loops:
                 h = (loop.vert.co.z - zmin) / span
-                up = max(0.0, f.normal.z)
+                up = max(0.0, loop.vert.normal.z if smooth_ao else f.normal.z)
                 shade = (1.0 - ao_strength) + ao_strength * (0.55 * h + 0.45 * up)
                 c = (1.0, 1.0, 1.0, 1.0) if role else loop[self.layer]
                 loop[self.layer] = (c[0] * shade, c[1] * shade, c[2] * shade, 1.0)

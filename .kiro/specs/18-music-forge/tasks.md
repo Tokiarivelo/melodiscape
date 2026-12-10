@@ -151,3 +151,6 @@ One task = one commit (`18-music-forge: <n> <summary>`). One phase = one branch,
   swaying capes, hair and tails (`_SWAY`), encore dance and powers per figurine (`performance.ts`, `powers.ts`), skill
   `forge-figurine`
   - _Requirements: 2.1, 4.1_
+- [x] 14.4 Sculpted and painted faces (`forge_face.py`: one skin surface, features as bumps and dents, painted brows, lips,
+  lash lines, freckles, beard), references downloaded outside the repository, budget 40 000 triangles
+  - _Requirements: 2.1, 4.1_
