@@ -42,6 +42,10 @@ const fragmentShader = /* glsl */ `
 precision highp float;
 precision highp sampler3D;
 in vec3 vLocal;
+// three 0.185 declares neither the colour output nor the matrices in a GLSL3 fragment shader.
+layout(location = 0) out highp vec4 outColor;
+uniform mat4 projectionMatrix;
+uniform mat4 modelViewMatrix;
 uniform sampler3D uField;
 uniform vec3 uBoundsMin;
 uniform vec3 uBoundsSize;
@@ -123,7 +127,7 @@ void main() {
   vec3 color = albedo * (ambient + key * 1.1) + spec + uRimColor * rim * 0.9;
   vec4 clip = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
   gl_FragDepth = clamp(clip.z / clip.w * 0.5 + 0.5, 0.0, 1.0);
-  gl_FragColor = vec4(color, 1.0);
+  outColor = vec4(color, 1.0);
 }`;
 
 export interface SculptLook {
