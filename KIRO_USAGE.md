@@ -641,3 +641,9 @@ repository:
   face, warped staff and pauldrons found on the previews and fixed).
 - A reference image of third-party characters was declined as content (requirement 4.1); its style was applied to
   the original cast and one new original figurine.
+
+## 2026-12-10 — Backlog B1: dependency audit re-run (Claude Code)
+
+- Skills `start` and `handoff` loaded automatically; no spec task was free for an agent.
+- `scipy` had been added after the 2026-12-08 audit, so `pip-audit` (101 pinned API packages, torch excluded) and
+  `pnpm audit --prod` were re-run: no known vulnerabilities. Recorded in `docs/security-review.md`.
