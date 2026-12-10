@@ -672,3 +672,14 @@ repository:
   never enter the original forge cast or public assets.
 - The skill was refined after a fourth render pass exposed two framing traps: base pipes projected below the plinth and
   a belt pushed too far forward hid its buckle. Both are now explicit checks.
+
+## 2026-12-11 — Private hood and face correction
+
+- Searched and reviewed external Blender skills before global installation. Added `chibi-style`, `character-artist`,
+  `blender-sculpting`, `reference-to-3d`, `reference-analysis-validator`, `orthographic-registration` and
+  `contour-to-mesh`; no downloaded code or model entered the repository.
+- Applied their silhouette-first guidance only to the ignored private study: separate hood contours, a flatter layered
+  face and a shallower eight-station rear shell. A dark crown-crease experiment was rejected during visual review.
+- Validation found all 208 parts attached. The desktop and 390×844 mobile viewer passed without console warnings or
+  horizontal overflow after five navigation cycles. Exact overlay and IoU remain blocked until reference image files
+  are provided outside chat.
