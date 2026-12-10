@@ -262,3 +262,12 @@ Detail `D = d` (since `c ≤ d`). Regions are k-means clusters of surface sample
 - Brow tilt: negative = stern (inner ends down), positive = hopeful. Eyes sit about 0.06 head-widths below the head centre.
 - Seen: Blender head close-ups and front / three-quarter previews. Not seen: the `/forge` paint stage and lights, a phone.
   Lyra and the Warden still hit the 18 000-triangle cap (decimation); hair and torso of Lyra are the next candidates for polish.
+
+### Phase 14b: the spray can paints the figure (owner request 2026-12-11)
+
+- The paint stage no longer colours the model by itself: a spray can (`xr/forge/spray-can.ts`) circles it
+  (`SPRAY_TURNS` = 5 over the stage) and climbs from the base. The shader (`paint-material.ts`, `uSweep`) paints a point
+  once the can has passed in front of it, so the result is a pure function of the paint progress (seek-safe, monotonic).
+- The can, its label and its mist take the colour of the part in front of the nozzle: `buildColorMap` averages the
+  model's vertex colours per height band and angle sector (48 × 16).
+- Seen: Lyra Strand at 0:33 and 0:37 in Chromium (Vulkan). Not seen: Quest, the other four figures, low tier.

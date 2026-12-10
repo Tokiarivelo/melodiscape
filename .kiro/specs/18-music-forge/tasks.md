@@ -145,3 +145,6 @@ One task = one commit (`18-music-forge: <n> <summary>`). One phase = one branch,
   cheekbones, nose, jaw, green tear tracks), Echo gets a tapered muzzle and bigger eyes. Original designs, no likeness
   of any existing character. Re-baked with `make forge-figurines`.
   - _Requirements: 2.1, 4.1_
+- [x] 14.2 Spray can for the paint stage (`spray-can.ts`, spiral sweep in `paint-material.ts`, colour per part); sculpt shader
+  fix for three 0.185. Open (owner list 2026-12-11): hair attached to the skull, arms glued to the shoulders, swaying
+  capes and hair, a figurine skill, reference data for anatomy and clothes.
