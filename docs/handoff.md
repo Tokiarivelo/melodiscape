@@ -15,23 +15,22 @@ Read docs/handoff.md and continue with the next actions.
 - Tracked tree is clean. The local-only reference viewer remains intentionally untracked under
   `apps/web/src/{app/(bare)/forge/reference,app/dev-reference,features/forge-reference,xr/forge/reference-viewer.ts}`.
 - Private generator, GLB, exact measurements and notes remain ignored under `docs/reference/`; `git check-ignore` passes.
-- Final private model: 33,400 triangles, 17,838 vertices, 772,312 bytes; 208 parts in 16 clusters all attached.
-- Verification 2026-12-11: front/3q/true-profile/rear3q renders inspected; desktop 1280×800 and mobile 390×844
-  inspected; mobile width 390/390; five reload cycles with no console warning; architecture validator passes.
+- Final private model: 32,888 triangles, 760,216 bytes; 208 parts in 28 clusters all attached.
+- Verification 2026-12-11: thirteen private rebuild captures, each from front/3q/true-profile/rear3q; final desktop
+  viewer capture inspected; architecture validator passes. Exact reference overlay remains blocked by chat-only images.
 - Local web dev server responds on port 3001. No deployment, push, Quest check or product asset change.
 - Existing full-suite baseline from 2026-12-10: web 305 files / 1,820 tests pass; API 590 tests pass.
 
-## 2. Last session (2026-12-11, Kiro, private refinement after spec 18 task 14.5)
+## 2. Last session (2026-12-11, Kiro, repeated private hood and face rebuild)
 
-- Reviewed external Blender skills before installing seven globally: chibi proportions, character art, procedural
-  sculpting, reference reconstruction, measurable validation, orthographic registration and contour-derived meshes.
-- Replaced the hood's shared radial ring with separate outer and inner contours and independent padded/rear layers.
-- Moved the mask and all facial layers backward and reduced their depth; only the nose keeps enough projection for 3/4.
-- Expanded the rear hood to eight loft stations and reduced its depth. A dark crown seam was rejected and removed.
-- Rebuilt and inspected front, three-quarter, true profile and rear three-quarter previews.
-- Attachment validation passes; desktop/mobile framing and five navigation cycles pass without overflow or WebGL warning.
-- Private build notes contain the exact changes and measurements. No private geometry or identifier entered tracked assets.
-- Remaining limit: overlay, IoU and contour extraction need the original reference images as workspace files.
+- Rebuilt the hood as an open U-shaped cloth cowl instead of a closed tube around the jaw, then captured every pass.
+- Separated the shallow cowl lip from the shorter rear hood shell so the side profile is less inflated.
+- Flattened the centre lock and nose, narrowed the eye lenses and retained a shallow layered mask behind the cowl.
+- Fixed two attachment regressions introduced by the flatter face and finished with 208 parts in 28 attached clusters.
+- Captured the final model in the local viewer as well as front, three-quarter, true-profile and rear-three-quarter renders.
+- Private generator, GLB, build notes and every render remain ignored. No product, deployment or public asset changed.
+- Exact visual matching still cannot be demonstrated: the source pictures exist only in chat, so no registered overlay or
+  silhouette IoU can be produced. The next exact pass requires their original image files.
 
 ## 3. Next actions
 
@@ -52,7 +51,7 @@ Read docs/handoff.md and continue with the next actions.
 | Task | Owner | Status | Note |
 |---|---|---|---|
 | 18-music-forge 14.5 | Kiro | done | Generic rebuild skill committed; private study remains ignored |
-| Private hood and face refinement | Kiro | done | geometry, attachment and local viewer checks pass |
+| Private hood and face refinement | Kiro | done | v13 visual rebuild, attachment and local capture pass; exact source match needs local image files |
 | Private local reference viewer | — | blocked | owner decision; untracked by design, never public |
 | Private chibi visual approval | Human | todo | compare front and rear in local viewer |
 | Exact overlay / IoU validation | Human | blocked | supply original reference images as workspace files |

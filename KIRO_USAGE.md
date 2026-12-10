@@ -683,3 +683,13 @@ repository:
 - Validation found all 208 parts attached. The desktop and 390×844 mobile viewer passed without console warnings or
   horizontal overflow after five navigation cycles. Exact overlay and IoU remain blocked until reference image files
   are provided outside chat.
+
+## 2026-12-11 — Private hood and face reconstruction passes
+
+- Reworked the ignored private study through nine additional corrective passes: open cowl instead of a closed tube,
+  a shorter rear shell, shallower mask layers, narrower centre lock and nose, then an integrated chin root.
+- Every pass produced front, three-quarter, true-profile and rear-three-quarter Blender captures; final app capture
+  used `forge-shot.mjs`. The attachment check passes at 208 parts in 28 clusters.
+- The user requested exact photo matching and a final commit/push. Exact scoring remains impossible without source image
+  files: the chat images cannot be registered, masked or overlaid. Only generic session documentation is committed and
+  pushed; all private assets remain ignored.
