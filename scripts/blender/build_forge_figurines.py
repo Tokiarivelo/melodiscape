@@ -24,240 +24,542 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build_models as bm  # noqa: E402
 from build_models import Builder, bpy, tint  # noqa: E402
 from build_ocean import chain, ell, lin  # noqa: E402
+from forge_anatomy import collectible, hand, limb, plate, pleats, vloft  # noqa: E402
+from mathutils import Vector  # noqa: E402
 
-BUDGET = 14000
+BUDGET = 18000
 FRONT = -1.0  # Blender -y is three.js +z: the figure faces the camera
 
 
 def iron_warden() -> bpy.types.Object:
-    """Iron Warden: a small hooded knight who keeps the music. About 1 unit tall, head and hood 45 % of it.
+    """Iron Warden: a hooded knight who keeps the music, standing at rest with both hands on a planted longsword.
 
-    Parts: boots, steel greaves, midnight-blue tunic with a steel breastplate, leather belt with a bronze buckle, a
-    glowing amber star-note emblem, rounded pauldrons, steel gauntlets, a deep-teal cape and pointed hood, a smooth
-    bronze mask with a single glowing visor slit and a ring of rivets.
+    Statue proportions (about 6.5 heads, 1 unit to the hood's peak): armoured sabatons, steel greaves with knee cops
+    over dark hose, cuisses, a midnight-blue tabard with a glowing amber star-note over a fluted steel breastplate, a
+    leather belt with a bronze buckle and pouch, hanging tassets, three-lame pauldrons with rivets, vambraces and
+    gauntlets with fingers, a deep-teal mantle and pointed hood framing a bronze mask (brow, nose, cheekbones, glowing
+    eye slits, breathing grille), and a heavy teal cape falling in folds to the heels.
     """
     b = Builder()
     leather = lin("#3b2a20")
-    steel = lin("#a7afb8")
-    dark_steel = lin("#6f7782")
-    tunic = lin("#24345a")
-    cloth = lin("#1f5a56")
-    bronze = lin("#d6aa6c")
+    steel = lin("#b4bcc6")
+    dark_steel = lin("#6c7480")
+    hose = lin("#232a3a")
+    tabard = lin("#1d2d55")
+    cloth = lin("#1d5753")
+    cloth_dark = lin("#143f3c")
+    bronze = lin("#cf9f5f")
+    bronze_dark = lin("#8a6436")
     amber = lin("#ffc247")
-    y = FRONT
+    F = FRONT
 
+    # Legs: hose, cuisses, knee cops, greaves, sabatons.
     for side in (-1, 1):
-        x = 0.085 * side
-        ell(b, (x, 0.012 * y * -1, 0.04), (0.07, 0.095, 0.05), tint(leather, side), seg=14, rings=8)
-        b.cylinder((x, 0, 0.06), (x, 0, 0.21), 0.052, 0.058, dark_steel, seg=14)
-        ell(b, (x, 0.03 * y, 0.15), (0.05, 0.03, 0.05), steel, seg=12, rings=6)  # knee guard
+        hip, knee, ankle = (0.068 * side, 0.0, 0.47), (0.074 * side, 0.012 * F, 0.27), (0.078 * side, 0.0, 0.065)
+        limb(b, [hip, knee, ankle], [0.052, 0.036, 0.026], hose, seg=14)
+        vloft(b, [(0.31, 0.044, 0.046, knee[0], 0.004 * F), (0.37, 0.054, 0.056, knee[0] * 0.97, 0.0), (0.45, 0.058, 0.058, hip[0], 0.0)], steel, seg=18)
+        ell(b, (knee[0], 0.04 * F, 0.272), (0.036, 0.024, 0.038), steel, seg=14, rings=8)  # knee cop
+        ell(b, (knee[0], 0.052 * F, 0.272), (0.014, 0.008, 0.014), bronze, seg=8, rings=5)  # cop rosette
+        vloft(b, [(0.075, 0.033, 0.036, ankle[0], 0.004 * F), (0.15, 0.04, 0.046, ankle[0], 0.006 * F), (0.235, 0.039, 0.044, knee[0], 0.012 * F), (0.255, 0.034, 0.038, knee[0], 0.01 * F)], steel, seg=18)
+        b.torus((ankle[0], 0.004 * F, 0.08), 0.037, 0.006, dark_steel, axis="Z", seg=18, ring=5)
+        vloft(b, [(0.0, 0.0, 0.0, ankle[0], 0.03 * F), (0.004, 0.036, 0.07, ankle[0], 0.03 * F), (0.03, 0.038, 0.072, ankle[0], 0.028 * F), (0.06, 0.03, 0.04, ankle[0], 0.012 * F), (0.07, 0.0, 0.0, ankle[0], 0.012 * F)], dark_steel, seg=16, power=2.4)
+        for k in range(3):  # sabaton lames
+            b.torus((ankle[0], (0.05 + 0.014 * k) * F, 0.028 - 0.004 * k), 0.03 - 0.004 * k, 0.004, steel, axis="Y", seg=14, ring=4)
 
-    ell(b, (0, 0, 0.33), (0.17, 0.13, 0.16), tunic, seg=20, rings=12)
-    ell(b, (0, 0.075 * y, 0.36), (0.14, 0.085, 0.12), steel, seg=22, rings=12)
-    b.torus((0, 0, 0.235), 0.158, 0.026, leather, axis="Z", seg=28, ring=8)
-    b.box((0, 0.168 * y, 0.235), (0.06, 0.02, 0.05), bronze, bevel=0.006)
-    b.cylinder((0, 0.125 * y, 0.38), (0, 0.142 * y, 0.38), 0.038, 0.034, amber, seg=5)  # five-point star note
-    ell(b, (0, 0.135 * y, 0.38), (0.012, 0.01, 0.03), amber, seg=8, rings=4)
-    ell(b, (0, 0.095, 0.27), (0.21, 0.05, 0.25), cloth, seg=18, rings=10, amp=0.01, seed=3)  # cape
-
+    # Hips, belt, tassets, tabard.
+    vloft(b, [(0.43, 0.1, 0.07, 0, 0), (0.5, 0.118, 0.078, 0, 0), (0.56, 0.11, 0.075, 0, 0)], hose, seg=22)
+    vloft(b, [(0.53, 0.121, 0.084, 0, 0), (0.565, 0.123, 0.086, 0, 0)], leather, seg=24)
+    b.box((0, 0.088 * F, 0.548), (0.036, 0.012, 0.03), bronze, bevel=0.004)
+    b.box((0, 0.093 * F, 0.548), (0.018, 0.006, 0.014), bronze_dark, bevel=0.002)
+    b.box((0.09, 0.07 * F, 0.52), (0.04, 0.026, 0.04), leather, bevel=0.008)  # pouch
     for side in (-1, 1):
-        sx = 0.19 * side
-        ell(b, (sx, 0, 0.455), (0.085, 0.085, 0.06), steel, seg=16, rings=8)
-        ell(b, (sx, 0, 0.44), (0.06, 0.06, 0.045), dark_steel, seg=12, rings=6)
-        chain(b, [(0.2 * side, 0, 0.42), (0.24 * side, 0.01 * y, 0.34), (0.26 * side, 0.03 * y, 0.28)], 0.042, 0.038, tunic, seg=12)
-        ell(b, (0.262 * side, 0.04 * y, 0.255), (0.05, 0.048, 0.055), steel, seg=14, rings=8)  # gauntlet
-        b.torus((0.255 * side, 0.03 * y, 0.3), 0.044, 0.01, dark_steel, axis="Z", seg=16, ring=5)
+        for k in range(3):
+            plate(b, (0.1 * side, 0.03 * F, 0.5 - 0.035 * k), (0.052 - 0.004 * k, 0.04, 0.03), steel if k % 2 == 0 else dark_steel, rot=(0, 0.35 * side, 0))
+    vloft(b, [(0.16, 0.06, 0.011, 0, 0.098 * F), (0.3, 0.066, 0.012, 0, 0.092 * F), (0.45, 0.07, 0.012, 0, 0.085 * F), (0.53, 0.075, 0.012, 0, 0.082 * F)], tabard, seg=16, power=3.0, amp=0.003, seed=4)
+    b.box((0, 0.1 * F, 0.17), (0.12, 0.006, 0.012), bronze, bevel=0.002)  # tabard hem
 
-    ell(b, (0, -0.04 * y, 0.71), (0.245, 0.235, 0.275), cloth, seg=26, rings=16, amp=0.012, seed=7)  # hood
-    ell(b, (0, 0.0, 0.5), (0.235, 0.2, 0.09), tint(cloth, 5), seg=24, rings=10, amp=0.01, seed=9)  # cowl on the shoulders
-    for side in (-1, 1):  # folds falling from the hood
-        ell(b, (0.2 * side, 0.02 * y, 0.6), (0.06, 0.07, 0.16), cloth, rot=(0, 0.25 * side, 0), seg=12, rings=8, amp=0.01, seed=11 + side)
-    chain(b, [(0, -0.1 * y, 0.86), (0, -0.17 * y, 0.94), (0, -0.24 * y, 0.97)], 0.07, 0.01, cloth, seg=10)
-    b.torus((0, 0.185 * y, 0.68), 0.168, 0.02, tint(cloth, 2), axis="Y", seg=28, ring=6)  # hood rim
-    ell(b, (0, 0.12 * y, 0.675), (0.165, 0.125, 0.175), bronze, seg=24, rings=14)  # mask
-    b.box((0, 0.246 * y, 0.705), (0.2, 0.02, 0.034), amber, bevel=0.01)  # visor slit
-    b.box((0, 0.238 * y, 0.745), (0.23, 0.035, 0.03), lin("#a9824e"), bevel=0.012)  # brow ridge
-    for side in (-1, 1):  # cheek plates
-        ell(b, (0.08 * side, 0.205 * y, 0.625), (0.045, 0.018, 0.05), lin("#c49a60"), rot=(0, 0, 0.3 * side), seg=10, rings=6)
-    ell(b, (0, 0.235 * y, 0.62), (0.018, 0.02, 0.06), lin("#9a7444"), seg=8, rings=5)  # nose ridge
-    for i in range(8):
-        a = math.pi * (0.15 + 0.7 * i / 7)
-        rx = math.cos(a) * 0.15
-        rz = 0.675 - math.sin(a) * 0.15
-        ell(b, (rx, 0.2 * y, rz), (0.012, 0.012, 0.012), dark_steel, seg=6, rings=4)
+    # Torso: arming doublet, fluted breastplate, emblem.
+    vloft(b, [(0.55, 0.1, 0.072, 0, 0), (0.64, 0.115, 0.085, 0, 0), (0.73, 0.138, 0.095, 0, 0), (0.79, 0.14, 0.09, 0, 0.004), (0.815, 0.09, 0.065, 0, 0.006), (0.835, 0.04, 0.04, 0, 0.006)], tabard, seg=24)
+    vloft(b, [(0.565, 0.104, 0.08, 0, 0.004 * F), (0.64, 0.12, 0.092, 0, 0.006 * F), (0.72, 0.14, 0.1, 0, 0.006 * F), (0.785, 0.136, 0.092, 0, 0.002 * F), (0.8, 0.12, 0.075, 0, 0)], steel, seg=26)
+    ell(b, (0, 0.098 * F, 0.68), (0.012, 0.012, 0.11), lin("#c9d0d8"), seg=10, rings=8)  # central ridge
+    for side in (-1, 1):
+        ell(b, (0.06 * side, 0.09 * F, 0.66), (0.006, 0.008, 0.09), dark_steel, rot=(0, 0.12 * side, 0), seg=8, rings=6)  # flutes
+    b.cylinder((0, 0.106 * F, 0.715), (0, 0.118 * F, 0.715), 0.034, 0.03, amber, seg=5)  # star note
+    ell(b, (0.006, 0.12 * F, 0.712), (0.009, 0.006, 0.02), amber, rot=(0, 0.2, 0), seg=8, rings=5)
+    b.cylinder((0.014, 0.12 * F, 0.712), (0.014, 0.12 * F, 0.745), 0.003, 0.003, amber, seg=6)
+    b.torus((0, 0.105 * F, 0.715), 0.04, 0.004, bronze, axis="Y", seg=20, ring=4)
 
-    return b.finish("iron_warden", BUDGET, ao_strength=0.25)
+    # Shoulders and arms: pauldrons, rerebraces, couters, vambraces, gauntlets on the sword grip.
+    grip = Vector((0.0, 0.17 * F, 0.5))
+    for side in (-1, 1):
+        sh = Vector((0.148 * side, 0.0, 0.77))
+        el = Vector((0.175 * side, 0.05 * F, 0.625))
+        wr = Vector((0.03 * side, 0.15 * F, 0.53 + (0.03 if side > 0 else 0.0)))
+        limb(b, [sh, el, wr], [0.042, 0.033, 0.026], hose, seg=14)
+        for k in range(3):
+            plate(b, (sh.x + 0.012 * side, 0.0, sh.z + 0.03 - 0.028 * k), (0.075 - 0.006 * k, 0.07 - 0.004 * k, 0.04), steel if k == 0 else (dark_steel if k == 1 else steel), rot=(0, 0.45 * side, 0), seg=18)
+        for k in range(4):
+            a = 0.6 + k * 0.6
+            ell(b, (sh.x + 0.06 * side * math.cos(a) * 0.9, 0.06 * F * math.sin(a), sh.z + 0.045), (0.006, 0.006, 0.006), bronze, seg=6, rings=4)
+        limb(b, [sh.lerp(el, 0.25), sh.lerp(el, 0.85)], [0.04, 0.036], steel, seg=16)
+        ell(b, el, (0.04, 0.04, 0.04), steel, seg=14, rings=8)
+        ell(b, el + Vector((0.025 * side, 0.01, 0)), (0.028, 0.012, 0.03), dark_steel, rot=(0, 0, 0.4 * side), seg=12, rings=6)  # couter wing
+        limb(b, [el.lerp(wr, 0.15), el.lerp(wr, 0.9)], [0.036, 0.031], steel, seg=16)
+        b.torus(tuple(el.lerp(wr, 0.92)), 0.034, 0.008, dark_steel, axis="X", seg=14, ring=5)
+        fwd = (grip - wr).normalized()
+        hand(b, wr, fwd, (0, F * 1.0, 0.2), (0, 0, -1 if side > 0 else 1), steel, knuckle=dark_steel, scale=1.15, curl=1.1)
+
+    # Longsword planted before him: blade, fuller, cross, grip, pommel.
+    b.box((0, 0.17 * F, 0.25), (0.034, 0.008, 0.36), lin("#d5dbe2"), bevel=0.003)
+    b.box((0, 0.175 * F, 0.27), (0.008, 0.004, 0.3), dark_steel, bevel=0.001)
+    vloft(b, [(0.04, 0.0, 0.0, 0, 0.17 * F), (0.07, 0.017, 0.004, 0, 0.17 * F)], lin("#d5dbe2"), seg=8)  # point
+    b.box((0, 0.17 * F, 0.44), (0.17, 0.022, 0.018), bronze, bevel=0.006)
+    for side in (-1, 1):
+        ell(b, (0.088 * side, 0.17 * F, 0.44), (0.014, 0.014, 0.014), bronze, seg=10, rings=6)
+    b.cylinder((0, 0.17 * F, 0.45), (0, 0.17 * F, 0.6), 0.014, 0.014, leather, seg=12)
+    ell(b, (0, 0.17 * F, 0.615), (0.022, 0.018, 0.024), bronze, seg=14, rings=8)
+    ell(b, (0, 0.188 * F, 0.615), (0.009, 0.004, 0.009), amber, seg=8, rings=5)
+
+    # Mantle, neck, head, bronze mask, hood.
+    vloft(b, [(0.75, 0.15, 0.1, 0, 0.012), (0.79, 0.185, 0.122, 0, 0.012), (0.83, 0.13, 0.1, 0, 0.014), (0.855, 0.07, 0.065, 0, 0.012)], cloth, seg=26, amp=0.006, seed=9)
+    limb(b, [(0, 0.004, 0.82), (0, 0.006, 0.86)], [0.036, 0.034], hose, seg=12)
+    ell(b, (0, 0.006, 0.905), (0.058, 0.066, 0.074), hose, seg=20, rings=14)
+    ell(b, (0, 0.04 * F, 0.9), (0.054, 0.04, 0.066), bronze, seg=22, rings=14)  # mask
+    ell(b, (0, 0.074 * F, 0.928), (0.05, 0.012, 0.014), bronze_dark, rot=(0.1, 0, 0), seg=14, rings=6)  # brow
+    ell(b, (0, 0.083 * F, 0.9), (0.009, 0.012, 0.028), bronze, rot=(-0.15, 0, 0), seg=10, rings=6)  # nose
+    for side in (-1, 1):
+        ell(b, (0.03 * side, 0.068 * F, 0.888), (0.018, 0.01, 0.014), bronze, rot=(0, 0, 0.3 * side), seg=10, rings=6)  # cheekbone
+        b.box((0.022 * side, 0.078 * F, 0.912), (0.026, 0.006, 0.007), amber, bevel=0.002)  # eye slit
+    for k in range(3):
+        b.box(((k - 1) * 0.012, 0.07 * F, 0.86), (0.003, 0.006, 0.012), bronze_dark, bevel=0.001)  # breathing vents
+    ell(b, (0, 0.065 * F, 0.852), (0.028, 0.012, 0.012), bronze, seg=12, rings=6)  # chin
+    vloft(b, [(0.8, 0.12, 0.1, 0, 0.03), (0.84, 0.092, 0.09, 0, 0.024), (0.88, 0.09, 0.094, 0, 0.022), (0.93, 0.088, 0.092, 0, 0.026), (0.965, 0.072, 0.078, 0, 0.036), (0.99, 0.04, 0.046, 0, 0.065), (1.0, 0.0, 0.0, 0, 0.1)], cloth, seg=28, amp=0.006, seed=7)
+    for side in (-1, 1):  # hood sides falling past the cheeks
+        ell(b, (0.07 * side, 0.03 * F, 0.86), (0.03, 0.045, 0.07), cloth, rot=(0.2, 0, 0.15 * side), seg=14, rings=8, amp=0.05, seed=12 + side)
+    b.torus((0, 0.058 * F, 0.9), 0.072, 0.013, cloth_dark, axis="Y", seg=28, ring=6)  # hood rim framing the mask
+
+    # Cape: heavy folds from the shoulders to the heels.
+    top = [(-0.15, 0.06, 0.79), (-0.07, 0.095, 0.8), (0.0, 0.1, 0.8), (0.07, 0.095, 0.8), (0.15, 0.06, 0.79)]
+    bottom = [(-0.26, 0.12, 0.04), (-0.13, 0.2, 0.035), (0.0, 0.23, 0.03), (0.13, 0.2, 0.035), (0.26, 0.12, 0.04)]
+    pleats(b, top, bottom, 11, 0.022, 0.034, cloth, seed=2.0)
+    pleats(b, [(x * 0.9, y - 0.01, z) for x, y, z in top], [(x * 0.92, y - 0.02, z + 0.02) for x, y, z in bottom], 7, 0.02, 0.03, cloth_dark, seed=5.0)
+
+    collectible(b, neck=0.835)
+    return b.finish("iron_warden", BUDGET, ao_strength=0.3)
+
+
+def face(b: Builder, c, r, skin, eye, iris, brow, lips, F, blush=None):
+    """A sculpted face on the head ellipsoid centred `c` with radii `r`: jaw, cheekbones, nose, lips, almond eyes
+    (white, iris, highlight, lid), brows. Realistic proportions: eyes at half the head height."""
+    cx, cy, cz = c
+    rx, ry, rz = r
+    ell(b, c, r, skin, seg=24, rings=16)
+    ell(b, (cx, cy + ry * 0.35 * F, cz - rz * 0.45), (rx * 0.72, ry * 0.62, rz * 0.5), skin, seg=18, rings=10)  # jaw
+    ell(b, (cx, cy + ry * 0.92 * F, cz - rz * 0.06), (rx * 0.13, ry * 0.2, rz * 0.24), skin, rot=(-0.25, 0, 0), seg=10, rings=6)  # nose
+    ell(b, (cx, cy + ry * 1.02 * F, cz - rz * 0.27), (rx * 0.09, ry * 0.08, rz * 0.06), skin, seg=8, rings=5)  # nose tip
+    ell(b, (cx, cy + ry * 0.86 * F, cz - rz * 0.47), (rx * 0.3, ry * 0.08, rz * 0.06), lips, seg=12, rings=6)  # lips
+    ell(b, (cx, cy + ry * 0.8 * F, cz - rz * 0.72), (rx * 0.28, ry * 0.18, rz * 0.12), skin, seg=10, rings=6)  # chin
+    for side in (-1, 1):
+        ex = cx + rx * 0.36 * side
+        ell(b, (cx + rx * 0.55 * side, cy + ry * 0.62 * F, cz - rz * 0.12), (rx * 0.28, ry * 0.2, rz * 0.16), skin, seg=10, rings=6)  # cheekbone
+        ell(b, (ex, cy + ry * 0.84 * F, cz + rz * 0.06), (rx * 0.22, ry * 0.1, rz * 0.15), lin("#f3efe8"), seg=14, rings=8)  # eye white
+        ell(b, (ex, cy + ry * 0.9 * F, cz + rz * 0.05), (rx * 0.13, ry * 0.06, rz * 0.13), iris, seg=12, rings=8)
+        ell(b, (ex, cy + ry * 0.94 * F, cz + rz * 0.05), (rx * 0.065, ry * 0.03, rz * 0.065), eye, seg=10, rings=6)  # pupil
+        ell(b, (ex - rx * 0.05 * side, cy + ry * 0.97 * F, cz + rz * 0.11), (rx * 0.03, ry * 0.012, rz * 0.03), lin("#fbfaf6"), seg=6, rings=4)
+        ell(b, (ex, cy + ry * 0.86 * F, cz + rz * 0.2), (rx * 0.25, ry * 0.08, rz * 0.05), skin, seg=12, rings=5)  # upper lid
+        ell(b, (ex, cy + ry * 0.9 * F, cz + rz * 0.18), (rx * 0.21, ry * 0.03, rz * 0.02), eye, seg=10, rings=4)  # lash line
+        ell(b, (ex + rx * 0.02 * side, cy + ry * 0.88 * F, cz + rz * 0.36), (rx * 0.24, ry * 0.05, rz * 0.035), brow, rot=(0, -0.15 * side, 0), seg=10, rings=5)
+        ell(b, (cx + rx * 0.98 * side, cy, cz), (rx * 0.12, ry * 0.2, rz * 0.24), skin, seg=10, rings=6)  # ear
+        if blush is not None:
+            ell(b, (cx + rx * 0.5 * side, cy + ry * 0.7 * F, cz - rz * 0.25), (rx * 0.18, ry * 0.05, rz * 0.1), blush, seg=8, rings=5)
 
 
 def lyra_strand() -> bpy.types.Object:
-    """Lyra Strand: a young bard who fights with sound. About 1 unit tall, head and hair 42 % of it.
+    """Lyra Strand: a young bard who fights with sound, playing her lyre-shield.
 
-    Parts: soft boots with folded cuffs, cream leggings, a short plum tunic with a gold sash, a cropped cyan shoulder
-    cape, a round face with big dark eyes, a copper bob with a long side braid tied by a glowing ring, and a lyre-shaped
-    shield on her left arm (two curved horns, a crossbar, five glowing strings).
+    Statue proportions (about 7 heads): soft suede boots with folded cuffs, cream leggings, a plum tunic-dress flared to
+    mid-thigh with gold trim and a knotted gold sash, a cropped cyan shoulder cape, bare forearms with leather bracers,
+    a sculpted face (almond green eyes, freckled cheeks, soft lips), copper hair to the shoulders with a long side
+    braid tied by a glowing ring, and a lyre-shield on her left forearm (two curved gold horns, a crossbar, a sound box,
+    five glowing strings) that her right hand plucks.
     """
     b = Builder()
-    boot = lin("#5b3a5e")
-    legs = lin("#e9dcc4")
-    tunic = lin("#6b2f6e")
+    boot = lin("#5a3a2e")
+    suede = lin("#6e4a3a")
+    legs = lin("#e6d8bf")
+    tunic = lin("#6a2c6c")
+    tunic_dark = lin("#4e1f52")
     gold = lin("#d9b45a")
-    cape = lin("#2a8a9a")
-    skin = lin("#f0c9a8")
-    hair = lin("#b5552a")
-    eye = lin("#2a1b26")
+    cape = lin("#27879a")
+    skin = lin("#efc5a3")
+    hair = lin("#b0502a")
+    hair_dark = lin("#8a3a1e")
     cyan = lin("#8ff3ff")
-    y = FRONT
+    leather = lin("#6b4630")
+    F = FRONT
 
     for side in (-1, 1):
-        x = 0.075 * side
-        ell(b, (x, 0.015 * y, 0.04), (0.06, 0.085, 0.045), boot, seg=14, rings=8)
-        b.cylinder((x, 0, 0.05), (x, 0, 0.16), 0.05, 0.055, boot, seg=14)
-        b.torus((x, 0, 0.165), 0.056, 0.014, tint(boot, 3), axis="Z", seg=16, ring=5)  # folded cuff
-        b.cylinder((x, 0, 0.16), (x * 0.9, 0, 0.27), 0.04, 0.045, legs, seg=12)
+        hip, knee, ankle = (0.055 * side, 0.0, 0.49), (0.06 * side, 0.01 * F, 0.28), (0.064 * side, 0.0, 0.06)
+        limb(b, [hip, knee, ankle], [0.046, 0.032, 0.022], legs, seg=14)
+        vloft(b, [(0.0, 0.0, 0.0, ankle[0], 0.026 * F), (0.004, 0.03, 0.06, ankle[0], 0.026 * F), (0.03, 0.032, 0.062, ankle[0], 0.02 * F), (0.07, 0.028, 0.032, ankle[0], 0.004 * F), (0.2, 0.033, 0.036, knee[0], 0.006 * F), (0.235, 0.037, 0.04, knee[0], 0.008 * F)], boot, seg=16)
+        vloft(b, [(0.215, 0.04, 0.043, knee[0], 0.008 * F), (0.25, 0.046, 0.048, knee[0], 0.009 * F), (0.262, 0.04, 0.042, knee[0], 0.009 * F)], suede, seg=16, amp=0.002, seed=side)
 
-    b.cylinder((0, 0, 0.22), (0, 0, 0.44), 0.175, 0.12, tunic, seg=24)  # flared tunic
-    ell(b, (0, 0, 0.42), (0.13, 0.1, 0.1), tunic, seg=18, rings=10)
-    b.torus((0, 0, 0.33), 0.142, 0.018, gold, axis="Z", seg=26, ring=6)  # sash
-    ell(b, (0.11, 0.1 * y, 0.31), (0.03, 0.02, 0.06), gold, rot=(0, 0.4, 0), seg=8, rings=5)  # sash knot
-    ell(b, (0, 0.03, 0.43), (0.19, 0.12, 0.08), cape, seg=20, rings=8, amp=0.01, seed=4)  # cropped cape
-    ell(b, (0, 0.11, 0.35), (0.16, 0.035, 0.12), cape, seg=16, rings=8, amp=0.012, seed=5)
+    # Tunic-dress, sash, trim.
+    vloft(b, [(0.36, 0.15, 0.115, 0, 0.004), (0.42, 0.125, 0.09, 0, 0), (0.5, 0.11, 0.075, 0, 0), (0.58, 0.095, 0.065, 0, 0), (0.66, 0.12, 0.075, 0, 0), (0.73, 0.13, 0.078, 0, 0.004), (0.77, 0.1, 0.065, 0, 0.006), (0.79, 0.04, 0.035, 0, 0.006)], tunic, seg=28, amp=0.004, seed=6)
+    b.torus((0, 0.004, 0.365), 0.135, 0.006, gold, axis="Z", seg=32, ring=4)
+    vloft(b, [(0.55, 0.1, 0.07, 0, 0), (0.585, 0.1, 0.07, 0, 0)], gold, seg=24)
+    ell(b, (0.07, 0.07 * F, 0.56), (0.02, 0.012, 0.016), gold, seg=8, rings=5)
+    chain(b, [(0.07, 0.072 * F, 0.55), (0.08, 0.08 * F, 0.48), (0.075, 0.09 * F, 0.42)], 0.008, 0.005, gold, seg=6)
+    ell(b, (0, 0.06 * F, 0.72), (0.035, 0.01, 0.05), tunic_dark, seg=10, rings=6)  # neckline
+    for k in range(5):
+        ell(b, ((k - 2) * 0.05, 0.1 * F if abs(k - 2) < 2 else 0.08 * F, 0.4), (0.012, 0.01, 0.04), tunic_dark, seg=8, rings=5)  # skirt folds
 
+    # Cape on the shoulders.
+    vloft(b, [(0.64, 0.14, 0.09, 0, 0.03), (0.7, 0.16, 0.1, 0, 0.022), (0.75, 0.13, 0.08, 0, 0.012), (0.78, 0.06, 0.045, 0, 0.01)], cape, seg=26, amp=0.005, seed=4)
+    pleats(b, [(-0.12, 0.07, 0.74), (0.0, 0.09, 0.75), (0.12, 0.07, 0.74)], [(-0.15, 0.1, 0.52), (0.0, 0.13, 0.5), (0.15, 0.1, 0.52)], 7, 0.016, 0.024, cape, seed=3.0)
+    ell(b, (0, 0.062 * F, 0.765), (0.016, 0.01, 0.016), cyan, seg=10, rings=6)  # clasp
+
+    # Arms: left holds the lyre before the hip, right plucks its strings.
+    lyre = Vector((-0.07, 0.15 * F, 0.5))
     for side in (-1, 1):
-        chain(b, [(0.14 * side, 0, 0.44), (0.19 * side, 0.02 * y, 0.36), (0.2 * side, 0.06 * y, 0.3)], 0.035, 0.03, tunic, seg=12)
-        ell(b, (0.2 * side, 0.07 * y, 0.28), (0.035, 0.035, 0.035), skin, seg=10, rings=6)
+        sh = Vector((0.125 * side, 0.004, 0.74))
+        el = Vector((0.16 * side, 0.04 * F, 0.6)) if side < 0 else Vector((0.15, 0.06 * F, 0.6))
+        wr = Vector((-0.1, 0.12 * F, 0.5)) if side < 0 else Vector((0.0, 0.17 * F, 0.53))
+        limb(b, [sh, el, wr], [0.034, 0.025, 0.019], skin, seg=12)
+        ell(b, sh + Vector((0.005 * side, 0, 0.005)), (0.042, 0.042, 0.036), tunic, seg=14, rings=8)  # sleeve cap
+        limb(b, [sh, sh.lerp(el, 0.6)], [0.037, 0.031], tunic, seg=14)
+        limb(b, [el.lerp(wr, 0.45), el.lerp(wr, 0.92)], [0.023, 0.021], leather, seg=12)  # bracer
+        if side < 0:
+            hand(b, wr, (0, F * 1.0, 0.3), (-1, 0, 0), (0, 0, 1), skin, scale=0.95, curl=0.8)
+        else:
+            hand(b, wr, (-0.6, F * 0.6, -0.4), (0, F * 1.0, 0.5), (0, 0, 1), skin, scale=0.95, curl=0.35)
 
-    # Lyre shield on the left arm, facing the front.
-    sx, sy, sz = -0.24, 0.12 * y, 0.33
+    sx, sy, sz = lyre.x, lyre.y, lyre.z
     for side in (-1, 1):
-        chain(b, [(sx + 0.07 * side, sy, sz - 0.1), (sx + 0.11 * side, sy, sz), (sx + 0.09 * side, sy, sz + 0.1),
-                  (sx + 0.12 * side, sy, sz + 0.15)], 0.022, 0.014, gold, seg=8)
-    b.cylinder((sx - 0.1, sy, sz + 0.1), (sx + 0.1, sy, sz + 0.1), 0.014, 0.014, gold, seg=8)  # crossbar
-    ell(b, (sx, sy, sz - 0.11), (0.08, 0.025, 0.03), gold, seg=12, rings=6)  # sound box
+        chain(b, [(sx + 0.045 * side, sy, sz - 0.07), (sx + 0.085 * side, sy, sz), (sx + 0.065 * side, sy, sz + 0.08), (sx + 0.095 * side, sy, sz + 0.13)], 0.014, 0.008, gold, seg=10)
+        ell(b, (sx + 0.095 * side, sy, sz + 0.135), (0.012, 0.012, 0.012), gold, seg=8, rings=5)
+    b.cylinder((sx - 0.08, sy, sz + 0.09), (sx + 0.08, sy, sz + 0.09), 0.009, 0.009, gold, seg=10)
+    vloft(b, [(sz - 0.1, 0.0, 0.0, sx, sy), (sz - 0.095, 0.05, 0.02, sx, sy), (sz - 0.06, 0.06, 0.022, sx, sy), (sz - 0.05, 0.0, 0.0, sx, sy)], lin("#8a5a2c"), seg=16)  # sound box
     for i in range(5):
-        x = sx - 0.05 + i * 0.025
-        b.cylinder((x, sy, sz - 0.09), (x, sy, sz + 0.09), 0.004, 0.004, cyan, seg=5)
+        x = sx - 0.036 + i * 0.018
+        b.cylinder((x, sy, sz - 0.055), (x, sy, sz + 0.09), 0.0025, 0.0025, cyan, seg=5)
 
-    ell(b, (0, 0, 0.66), (0.2, 0.185, 0.2), skin, seg=26, rings=16)  # head
+    # Neck, head, face, hair.
+    limb(b, [(0, 0.004, 0.77), (0, 0.006, 0.82)], [0.028, 0.026], skin, seg=12)
+    face(b, (0, 0.004, 0.875), (0.052, 0.06, 0.068), skin, lin("#1a1410"), lin("#3e7a4a"), hair_dark, lin("#c0605a"), F, blush=lin("#e8a28c"))
+    for side in (-1, 1):  # freckles on the cheeks
+        for k in range(3):
+            ell(b, (0.026 * side + (k - 1) * 0.006 * side, 0.058 * F, 0.862 + 0.004 * (k % 2)), (0.0012, 0.0008, 0.0012), lin("#c08660"), seg=6, rings=4)
+    vloft(b, [(0.9, 0.062, 0.068, 0, 0.006), (0.925, 0.064, 0.07, 0, 0.006), (0.945, 0.056, 0.062, 0, 0.008), (0.958, 0.036, 0.04, 0, 0.01), (0.964, 0.0, 0.0, 0, 0.01)], hair, seg=28, amp=0.004, seed=21)  # cap
+    vloft(b, [(0.79, 0.062, 0.045, 0, 0.04), (0.83, 0.068, 0.055, 0, 0.032), (0.87, 0.068, 0.058, 0, 0.026), (0.91, 0.064, 0.06, 0, 0.022)], hair_dark, seg=26, amp=0.005, seed=24)  # back hair
+    ell(b, (0.008, 0.056 * F, 0.935), (0.058, 0.02, 0.022), hair, rot=(0.25, 0.0, -0.18), seg=20, rings=10, amp=0.06, seed=26)  # swept fringe
+    ell(b, (0.034, 0.058 * F, 0.917), (0.024, 0.014, 0.018), hair_dark, rot=(0.2, 0.0, -0.5), seg=12, rings=6, amp=0.08, seed=27)
     for side in (-1, 1):
-        ell(b, (0.07 * side, 0.172 * y, 0.65), (0.03, 0.012, 0.042), eye, seg=10, rings=6)
-        ell(b, (0.06 * side, 0.18 * y, 0.665), (0.008, 0.005, 0.008), lin("#f6f2ea"), seg=6, rings=4)  # eye light
-        ell(b, (0.12 * side, 0.15 * y, 0.6), (0.025, 0.008, 0.015), lin("#e8a090"), seg=8, rings=4)  # cheek
-    ell(b, (0, 0.03, 0.69), (0.215, 0.205, 0.19), hair, seg=26, rings=14, amp=0.012, seed=21)  # bob
-    ell(b, (0, 0.12 * y, 0.77), (0.18, 0.07, 0.05), hair, rot=(0.3, 0, 0), seg=20, rings=8, amp=0.015, seed=22)  # fringe
-    for side in (-1, 1):
-        ell(b, (0.19 * side, 0.03 * y, 0.6), (0.05, 0.07, 0.12), hair, seg=12, rings=8, amp=0.01, seed=23 + side)
-    braid = [(0.2, 0.05 * y, 0.56), (0.23, 0.07 * y, 0.46), (0.24, 0.06 * y, 0.37), (0.235, 0.05 * y, 0.3)]
+        for k in range(4):  # locks over the ears to the shoulders
+            chain(b, [(0.055 * side, 0.01 * F + k * 0.012, 0.9), (0.066 * side, 0.005 + k * 0.012, 0.84), (0.06 * side, 0.012 + k * 0.012, 0.79)], 0.012, 0.006, hair if k % 2 else hair_dark, seg=6)
+    braid = [(0.06, 0.02 * F, 0.8), (0.075, 0.035 * F, 0.74), (0.08, 0.045 * F, 0.68), (0.078, 0.05 * F, 0.62), (0.074, 0.05 * F, 0.57)]
     for i, (bx, by, bz) in enumerate(braid):
-        ell(b, (bx, by, bz), (0.04 - i * 0.004, 0.04 - i * 0.004, 0.05), tint(hair, i), seg=10, rings=6)
-    b.torus((0.235, 0.05 * y, 0.27), 0.026, 0.008, cyan, axis="Z", seg=12, ring=4)  # glowing braid ring
+        for k in (-1, 1):
+            ell(b, (bx + 0.006 * k, by, bz + 0.012 * k), (0.018 - i * 0.002, 0.016 - i * 0.002, 0.026), hair if k < 0 else hair_dark, rot=(0, 0.5 * k, 0), seg=10, rings=6)
+    b.torus((0.074, 0.05 * F, 0.55), 0.016, 0.005, cyan, axis="Z", seg=14, ring=4)
+    chain(b, [(0.074, 0.05 * F, 0.545), (0.078, 0.052 * F, 0.51)], 0.012, 0.004, hair, seg=8)
 
-    return b.finish("lyra_strand", BUDGET, ao_strength=0.22)
+    collectible(b, neck=0.8)
+    return b.finish("lyra_strand", BUDGET, ao_strength=0.25)
 
 
 def bassbreaker() -> bpy.types.Object:
-    """Bassbreaker: a stocky guardian machine built from speaker cabinets. About 1 unit tall and 0.8 wide.
+    """Bassbreaker: a stocky guardian machine built from studio speaker cabinets, fists down, ready to drop the bass.
 
-    Parts: block feet, short piston legs, a big walnut-and-charcoal cabinet chest with a round woofer cone behind a
-    glowing orange ring, two tweeter domes, chunky arms ending in square fists with knuckle studs, a small round head
-    with a visor screen, and headphones with a curved band.
+    Hard-surface proportions (1 unit tall, 0.7 wide): heavy block feet with toe plates, hydraulic shins with chrome
+    pistons, a walnut cabinet chest with charcoal baffle, a 12-inch woofer (surround, ribbed cone, dust cap) inside a
+    glowing orange ring, two tweeters, bolts in the corners, a perforated grille band, shoulder cabinets with port
+    holes, jointed arms with ribbed hoses, three-finger fists, a domed head with a cyan visor, studio headphones.
     """
     b = Builder()
     wood = lin("#6a4026")
-    charcoal = lin("#2c2f36")
-    grille = lin("#3a3e46")
-    steel = lin("#b3bac2")
+    wood_dark = lin("#4c2c18")
+    charcoal = lin("#2a2d34")
+    grille = lin("#3b3f48")
+    steel = lin("#b8c0c8")
+    chrome = lin("#d9dee4")
+    rubber = lin("#1c1d21")
     orange = lin("#ff8a2a")
     teal = lin("#8ff3ff")
-    y = FRONT
+    F = FRONT
 
     for side in (-1, 1):
-        x = 0.14 * side
-        b.box((x, 0.02 * y, 0.045), (0.16, 0.2, 0.09), charcoal, bevel=0.02)
-        b.cylinder((x, 0, 0.09), (x, 0, 0.2), 0.05, 0.05, steel, seg=14)
-        b.torus((x, 0, 0.15), 0.055, 0.012, charcoal, axis="Z", seg=14, ring=5)
+        x = 0.13 * side
+        b.box((x, 0.015 * F, 0.04), (0.15, 0.2, 0.08), charcoal, bevel=0.018)
+        b.box((x, 0.1 * F, 0.035), (0.14, 0.04, 0.06), steel, bevel=0.012)  # toe plate
+        for k in range(2):
+            ell(b, (x + (k - 0.5) * 0.08, 0.122 * F, 0.04), (0.008, 0.005, 0.008), chrome, seg=6, rings=4)
+        b.box((x, 0.0, 0.17), (0.11, 0.11, 0.16), charcoal, bevel=0.02)  # shin housing
+        for k in (-1, 1):
+            b.cylinder((x + 0.035 * k, 0.06 * F, 0.09), (x + 0.035 * k, 0.06 * F, 0.25), 0.012, 0.012, chrome, seg=10)  # pistons
+            b.cylinder((x + 0.035 * k, 0.06 * F, 0.17), (x + 0.035 * k, 0.06 * F, 0.27), 0.017, 0.017, steel, seg=10)
+        ell(b, (x, 0.0, 0.27), (0.06, 0.06, 0.05), steel, seg=14, rings=8)  # knee
+        b.box((x, 0.0, 0.31), (0.12, 0.11, 0.06), charcoal, bevel=0.015)
 
-    b.box((0, 0, 0.4), (0.5, 0.34, 0.42), wood, bevel=0.04)  # cabinet chest
-    b.box((0, 0.165 * y, 0.4), (0.42, 0.03, 0.34), grille, bevel=0.02)  # front baffle
-    b.cylinder((0, 0.17 * y, 0.38), (0, 0.19 * y, 0.38), 0.14, 0.14, charcoal, seg=28)
-    b.torus((0, 0.19 * y, 0.38), 0.135, 0.018, orange, axis="Y", seg=28, ring=6)  # glowing ring
-    ell(b, (0, 0.17 * y, 0.38), (0.1, 0.05, 0.1), grille, seg=20, rings=10)  # woofer cone
-    ell(b, (0, 0.215 * y, 0.38), (0.035, 0.02, 0.035), steel, seg=12, rings=6)  # dust cap
+    # Cabinet chest.
+    b.box((0, 0.0, 0.5), (0.46, 0.32, 0.36), wood, bevel=0.03)
+    b.box((0, 0.0, 0.5), (0.47, 0.25, 0.3), wood_dark, bevel=0.02)  # side panels inset
+    b.box((0, 0.155 * F, 0.5), (0.4, 0.03, 0.32), grille, bevel=0.015)
+    for cx in (-1, 1):
+        for cz in (-1, 1):
+            ell(b, (0.175 * cx, 0.172 * F, 0.5 + 0.135 * cz), (0.009, 0.006, 0.009), chrome, seg=8, rings=4)
+    b.cylinder((0, 0.165 * F, 0.47), (0, 0.18 * F, 0.47), 0.135, 0.135, charcoal, seg=36)
+    b.torus((0, 0.18 * F, 0.47), 0.13, 0.014, orange, axis="Y", seg=36, ring=6)
+    b.torus((0, 0.176 * F, 0.47), 0.11, 0.012, rubber, axis="Y", seg=32, ring=6)  # surround
+    for k in range(5):  # ribbed cone
+        r = 0.095 - k * 0.016
+        b.torus((0, (0.168 - k * 0.006) * F, 0.47), r, 0.004, grille, axis="Y", seg=28, ring=4)
+    ell(b, (0, 0.16 * F, 0.47), (0.1, 0.03, 0.1), grille, seg=24, rings=10)
+    ell(b, (0, 0.19 * F, 0.47), (0.032, 0.018, 0.032), steel, seg=14, rings=8)  # dust cap
     for side in (-1, 1):
-        ell(b, (0.15 * side, 0.18 * y, 0.55), (0.03, 0.02, 0.03), steel, seg=12, rings=6)  # tweeters
+        b.cylinder((0.13 * side, 0.165 * F, 0.625), (0.13 * side, 0.175 * F, 0.625), 0.03, 0.03, charcoal, seg=16)
+        ell(b, (0.13 * side, 0.178 * F, 0.625), (0.022, 0.012, 0.022), steel, seg=12, rings=6)  # tweeter dome
+    for k in range(13):  # perforated band
+        ell(b, ((k - 6) * 0.026, 0.172 * F, 0.36), (0.006, 0.004, 0.006), rubber, seg=6, rings=4)
+    b.box((0, 0.0, 0.69), (0.3, 0.24, 0.04), charcoal, bevel=0.012)  # top plate / neck ring
 
+    # Shoulders and arms.
     for side in (-1, 1):
-        sx = 0.3 * side
-        ell(b, (sx, 0, 0.55), (0.1, 0.11, 0.09), charcoal, seg=16, rings=8)
-        chain(b, [(sx, 0, 0.53), (sx + 0.05 * side, 0.02 * y, 0.4), (sx + 0.06 * side, 0.05 * y, 0.28)], 0.06, 0.055, wood, seg=12)
-        b.box((sx + 0.06 * side, 0.06 * y, 0.21), (0.15, 0.15, 0.13), charcoal, bevel=0.03)  # fist
+        sx = 0.29 * side
+        b.box((sx, 0.0, 0.63), (0.13, 0.2, 0.13), wood, bevel=0.02)
+        b.cylinder((sx, 0.1 * F, 0.63), (sx, 0.102 * F, 0.63), 0.035, 0.035, rubber, seg=16)  # bass port
+        b.torus((sx, 0.102 * F, 0.63), 0.035, 0.006, steel, axis="Y", seg=16, ring=4)
+        el = Vector((0.34 * side, 0.02 * F, 0.46))
+        wr = Vector((0.35 * side, 0.06 * F, 0.31))
+        limb(b, [Vector((sx, 0, 0.58)), el, wr], [0.045, 0.042, 0.038], charcoal, seg=14)
+        for k in range(5):  # ribbed hose
+            p = Vector((sx, 0, 0.58)).lerp(el, 0.15 + k * 0.17)
+            b.torus(tuple(p), 0.048, 0.006, steel, axis="Z", seg=14, ring=4)
+        ell(b, el, (0.05, 0.05, 0.05), steel, seg=14, rings=8)
+        b.box((wr.x, wr.y, wr.z - 0.03), (0.11, 0.11, 0.1), charcoal, bevel=0.025)  # fist
         for k in range(3):
-            ell(b, (sx + 0.06 * side + (k - 1) * 0.045, 0.14 * y, 0.24), (0.016, 0.012, 0.016), steel, seg=8, rings=4)
+            b.box((wr.x + (k - 1) * 0.034, wr.y + 0.055 * F, wr.z - 0.03), (0.028, 0.03, 0.08), charcoal, bevel=0.01)  # fingers
+            ell(b, (wr.x + (k - 1) * 0.034, wr.y + 0.072 * F, wr.z), (0.01, 0.006, 0.01), chrome, seg=6, rings=4)  # knuckle studs
+        b.box((wr.x - 0.05 * side, wr.y + 0.02 * F, wr.z - 0.02), (0.03, 0.04, 0.05), charcoal, bevel=0.01)  # thumb
 
-    ell(b, (0, 0, 0.72), (0.16, 0.15, 0.15), charcoal, seg=24, rings=14)  # head
-    b.box((0, 0.135 * y, 0.73), (0.2, 0.04, 0.07), teal, bevel=0.015)  # visor screen
-    b.torus((0, 0, 0.74), 0.19, 0.022, steel, axis="Y", seg=24, ring=6)  # headphone band over the head
+    # Head with visor and headphones.
+    limb(b, [(0, 0, 0.7), (0, 0, 0.74)], [0.05, 0.05], steel, seg=14)
+    ell(b, (0, 0, 0.82), (0.115, 0.11, 0.1), charcoal, seg=24, rings=14)
+    vloft(b, [(0.76, 0.1, 0.1, 0, 0), (0.79, 0.112, 0.108, 0, 0)], steel, seg=24)  # jaw ring
+    b.box((0, 0.098 * F, 0.83), (0.16, 0.03, 0.05), teal, bevel=0.012)
+    b.box((0, 0.088 * F, 0.83), (0.18, 0.03, 0.07), rubber, bevel=0.015)  # visor frame
+    b.torus((0, 0, 0.84), 0.135, 0.016, steel, axis="Y", seg=28, ring=6)
     for side in (-1, 1):
-        b.cylinder((0.15 * side, 0, 0.72), (0.2 * side, 0, 0.72), 0.075, 0.07, wood, seg=18)  # ear cups
-        b.torus((0.2 * side, 0, 0.72), 0.06, 0.01, orange, axis="X", seg=16, ring=5)
+        b.cylinder((0.11 * side, 0, 0.82), (0.155 * side, 0, 0.82), 0.06, 0.056, wood, seg=20)
+        b.cylinder((0.155 * side, 0, 0.82), (0.16 * side, 0, 0.82), 0.05, 0.05, charcoal, seg=20)
+        b.torus((0.158 * side, 0, 0.82), 0.045, 0.008, orange, axis="X", seg=18, ring=4)
 
-    return b.finish("bassbreaker", BUDGET, ao_strength=0.25)
+    collectible(b, neck=0.72)
+    return b.finish("bassbreaker", BUDGET, ao_strength=0.28)
 
 
 def echo_fox() -> bpy.types.Object:
-    """Echo: a fox scout who hears every note. About 1 unit tall to the ear tips, head 45 % of it.
+    """Echo: a red fox scout who hears every note, standing upright on digitigrade legs, whistle in paw.
 
-    Parts: dark paws, orange fur with a cream muzzle, chest and tail tip, big triangular ears with dark tips, a green
-    scarf with a long tail, a leather satchel strap and bag, a bushy tail curled to one side, a small glowing whistle.
+    Real red-fox features at statue proportions (1 unit to the ear tips): long tapered muzzle with a black nose and
+    dark lip line, white cheeks, throat and chest, amber almond eyes with black tear marks, tall ears black at the back
+    with cream fur inside, black "stockings" on the legs and forearms, ragged fur tufts at the cheeks, elbows and chest,
+    a long bushy tail with a white tip, a green scarf with a knotted tail, a leather satchel on a strap, a glowing whistle.
     """
     b = Builder()
-    fur = lin("#d9692a")
-    cream = lin("#f2e2c8")
-    dark = lin("#3a2620")
+    fur = lin("#cf5f22")
+    fur_light = lin("#e07a35")
+    cream = lin("#f1e4cf")
+    black = lin("#2a1d18")
     scarf = lin("#2f7a4e")
     leather = lin("#7a4e2c")
     amber = lin("#ffc247")
-    eye = lin("#1e1a16")
-    y = FRONT
+    eye = lin("#d99a2b")
+    F = FRONT
 
+    for side in (-1, 1):  # digitigrade legs: thigh, hock, long foot
+        hip, knee, hock, paw = (0.06 * side, 0.01, 0.47), (0.07 * side, 0.06 * F, 0.32), (0.072 * side, 0.03, 0.14), (0.07 * side, 0.03 * F, 0.03)
+        ell(b, (hip[0], 0.02, 0.42), (0.06, 0.07, 0.09), fur, seg=16, rings=10, amp=0.06, seed=side)  # haunch
+        limb(b, [hip, knee], [0.05, 0.034], fur, seg=14)
+        limb(b, [knee, hock, paw], [0.032, 0.022, 0.02], black, seg=12)
+        ell(b, (paw[0], 0.045 * F, 0.02), (0.03, 0.045, 0.02), black, seg=12, rings=6)
+        for k in range(3):
+            ell(b, (paw[0] + (k - 1) * 0.016, 0.085 * F, 0.016), (0.009, 0.012, 0.01), black, seg=6, rings=4)
+
+    # Body: chest, belly, back.
+    vloft(b, [(0.44, 0.09, 0.075, 0, 0.01), (0.52, 0.1, 0.08, 0, 0.005), (0.6, 0.11, 0.085, 0, 0), (0.68, 0.11, 0.08, 0, 0.005), (0.73, 0.08, 0.065, 0, 0.012), (0.76, 0.05, 0.05, 0, 0.02)], fur, seg=24, amp=0.004, seed=3)
+    vloft(b, [(0.47, 0.05, 0.02, 0, 0.07 * F), (0.56, 0.065, 0.025, 0, 0.078 * F), (0.66, 0.07, 0.03, 0, 0.075 * F), (0.72, 0.05, 0.03, 0, 0.06 * F)], cream, seg=18, amp=0.006, seed=5)
+    for k in range(6):  # chest ruff tufts
+        ell(b, ((k - 2.5) * 0.02, 0.09 * F, 0.68 + 0.01 * math.sin(k)), (0.018, 0.012, 0.03), cream, rot=(0.3, 0, (k - 2.5) * 0.2), seg=8, rings=5, amp=0.15, seed=k)
+
+    # Scarf, strap, satchel.
+    vloft(b, [(0.72, 0.075, 0.07, 0, 0.012), (0.75, 0.08, 0.075, 0, 0.012), (0.77, 0.065, 0.062, 0, 0.014)], scarf, seg=24, amp=0.004, seed=8)
+    ell(b, (0.03, 0.08 * F, 0.735), (0.022, 0.014, 0.018), scarf, seg=10, rings=6)
+    chain(b, [(0.035, 0.085 * F, 0.73), (0.05, 0.1 * F, 0.66), (0.06, 0.1 * F, 0.6)], 0.016, 0.012, scarf, seg=8)
+    chain(b, [(0.025, 0.085 * F, 0.73), (0.02, 0.098 * F, 0.67)], 0.014, 0.011, scarf, seg=8)
+    strap = [(-0.08, 0.06 * F, 0.73), (-0.02, 0.095 * F, 0.64), (0.06, 0.09 * F, 0.55), (0.11, 0.04 * F, 0.49)]
+    chain(b, strap, 0.008, 0.008, leather, seg=6)
+    b.box((0.115, 0.01 * F, 0.47), (0.05, 0.1, 0.075), leather, bevel=0.012)
+    b.box((0.118, 0.012 * F, 0.497), (0.054, 0.104, 0.03), lin("#5e3a1f"), bevel=0.008)
+    ell(b, (0.143, 0.012 * F, 0.488), (0.004, 0.008, 0.008), amber, seg=6, rings=4)
+
+    # Arms: fur upper arm, black forearm, paw with fingers; left raises the whistle to the muzzle.
     for side in (-1, 1):
-        x = 0.07 * side
-        ell(b, (x, 0.02 * y, 0.035), (0.055, 0.075, 0.04), dark, seg=12, rings=8)
-        b.cylinder((x, 0, 0.05), (x, 0, 0.2), 0.045, 0.055, fur, seg=12)
+        sh = Vector((0.1 * side, 0.01, 0.71))
+        el = Vector((0.13 * side, 0.04 * F, 0.58)) if side > 0 else Vector((-0.11, 0.08 * F, 0.62))
+        wr = Vector((0.12 * side, 0.08 * F, 0.5)) if side > 0 else Vector((-0.04, 0.12 * F, 0.72))
+        limb(b, [sh, el], [0.036, 0.028], fur, seg=12)
+        ell(b, el + Vector((0.01 * side, 0.01, -0.005)), (0.02, 0.016, 0.016), fur_light, seg=8, rings=5, amp=0.2, seed=side * 3)  # elbow tuft
+        limb(b, [el, wr], [0.026, 0.02], black, seg=12)
+        if side > 0:
+            hand(b, wr, (0, F * 0.3, -1), (0, F * 1.0, 0), (-1, 0, 0), black, scale=0.85, curl=0.7)
+        else:
+            hand(b, wr, (0.5, F * 0.5, 0.7), (-0.5, F * 0.5, 0), (0, 0, 1), black, scale=0.85, curl=1.0)
+    b.cylinder((-0.03, 0.14 * F, 0.74), (0.0, 0.2 * F, 0.79), 0.008, 0.007, amber, seg=8)  # whistle at the muzzle
 
-    ell(b, (0, 0, 0.32), (0.15, 0.125, 0.16), fur, seg=22, rings=12)  # body
-    ell(b, (0, 0.08 * y, 0.32), (0.09, 0.06, 0.12), cream, seg=16, rings=10)  # chest
-    b.torus((0, 0, 0.45), 0.12, 0.03, scarf, axis="Z", seg=24, ring=7)  # scarf
-    chain(b, [(0.06, 0.1 * y, 0.44), (0.09, 0.13 * y, 0.36), (0.1, 0.12 * y, 0.28)], 0.03, 0.022, scarf, seg=8)
-    strap = [(-0.11, 0.07 * y, 0.43), (-0.03, 0.125 * y, 0.36), (0.07, 0.12 * y, 0.28), (0.14, 0.05 * y, 0.26)]
-    chain(b, strap, 0.012, 0.012, leather, seg=6)  # satchel strap across the chest
-    b.box((0.15, 0.02 * y, 0.25), (0.07, 0.12, 0.09), leather, bevel=0.015)  # satchel
-    b.box((0.15, 0.02 * y, 0.29), (0.075, 0.125, 0.02), tint(leather, 4), bevel=0.006)  # flap
+    # Tail: long, bushy, white tip, sweeping behind and to one side.
+    tail = [(0.0, 0.07, 0.47), (0.06, 0.15, 0.41), (0.14, 0.21, 0.34), (0.22, 0.23, 0.27), (0.29, 0.2, 0.23), (0.33, 0.15, 0.22)]
+    radii = [0.03, 0.055, 0.072, 0.07, 0.055, 0.034]
+    limb(b, tail[:5], radii[:5], fur, seg=18)
+    limb(b, tail[4:], radii[4:], cream, seg=18)
+    for i in range(1, 5):  # fur tufts along the brush
+        tx, ty, tz = tail[i]
+        ell(b, (tx, ty + 0.01, tz + radii[i] * 0.6), (radii[i] * 0.5, radii[i] * 0.4, radii[i] * 0.35), fur_light, seg=10, rings=6, amp=0.2, seed=50 + i)
+    ell(b, (0.345, 0.13, 0.22), (0.028, 0.026, 0.026), cream, seg=10, rings=6, amp=0.2, seed=49)
 
+    # Head: skull, long muzzle, cheeks, eyes, ears.
+    limb(b, [(0, 0.015, 0.75), (0, 0.0, 0.8)], [0.045, 0.042], fur, seg=12)
+    ell(b, (0, 0.0, 0.85), (0.07, 0.07, 0.062), fur, seg=22, rings=14)
+    ell(b, (0, 0.085 * F, 0.825), (0.032, 0.06, 0.03), fur, rot=(0.12, 0, 0), seg=16, rings=10)  # muzzle bridge
+    ell(b, (0, 0.085 * F, 0.81), (0.03, 0.058, 0.022), cream, rot=(0.12, 0, 0), seg=16, rings=10)  # muzzle underside
+    ell(b, (0, 0.142 * F, 0.826), (0.013, 0.01, 0.01), black, seg=10, rings=6)  # nose
+    chain(b, [(0.0, 0.13 * F, 0.8), (0.022, 0.09 * F, 0.802), (0.04, 0.05 * F, 0.81)], 0.003, 0.003, black, seg=5)
+    chain(b, [(0.0, 0.13 * F, 0.8), (-0.022, 0.09 * F, 0.802), (-0.04, 0.05 * F, 0.81)], 0.003, 0.003, black, seg=5)
     for side in (-1, 1):
-        chain(b, [(0.12 * side, 0, 0.42), (0.17 * side, 0.03 * y, 0.34), (0.17 * side, 0.06 * y, 0.28)], 0.035, 0.03, fur, seg=10)
-        ell(b, (0.17 * side, 0.07 * y, 0.265), (0.032, 0.032, 0.03), dark, seg=10, rings=6)
-    b.cylinder((-0.17, 0.11 * y, 0.27), (-0.13, 0.17 * y, 0.31), 0.012, 0.01, amber, seg=8)  # whistle in the paw
+        ell(b, (0.055 * side, 0.02 * F, 0.818), (0.026, 0.026, 0.022), cream, seg=12, rings=8, amp=0.12, seed=60 + side)  # cheek ruff
+        ell(b, (0.07 * side, 0.005 * F, 0.81), (0.016, 0.014, 0.02), cream, rot=(0, 0.6 * side, 0), seg=8, rings=5, amp=0.15, seed=62 + side)
+        ex = 0.03 * side
+        ell(b, (ex, 0.058 * F, 0.86), (0.02, 0.012, 0.014), eye, rot=(0, 0, -0.3 * side), seg=14, rings=8)
+        ell(b, (ex, 0.066 * F, 0.86), (0.007, 0.006, 0.011), lin("#120c08"), seg=10, rings=6)
+        ell(b, (ex - 0.005 * side, 0.07 * F, 0.865), (0.003, 0.002, 0.003), lin("#fbfaf6"), seg=6, rings=4)
+        ell(b, (ex, 0.06 * F, 0.871), (0.022, 0.008, 0.006), black, rot=(0, 0, -0.3 * side), seg=10, rings=4)  # dark lid line
+        chain(b, [(ex + 0.012 * side, 0.058 * F, 0.852), (ex + 0.008 * side, 0.08 * F, 0.83)], 0.003, 0.002, black, seg=5)  # tear mark
+        base = Vector((0.04 * side, 0.005, 0.895))
+        tip = Vector((0.075 * side, 0.02, 1.0))
+        vloft(b, [(0.89, 0.034, 0.016, base.x, base.y), (0.94, 0.028, 0.013, base.x * 1.3, 0.01), (0.985, 0.012, 0.007, tip.x * 0.96, 0.018), (1.0, 0.0, 0.0, tip.x, 0.02)], lambda p, n: black if p.z > 0.955 else fur, seg=14)
+        ell(b, (base.x * 1.2, 0.006 * F, 0.935), (0.016, 0.005, 0.034), cream, rot=(0, 0.35 * side, 0), seg=10, rings=6, amp=0.1, seed=70 + side)  # inner ear fur
 
-    tail = [(0.06, 0.13, 0.2), (0.16, 0.2, 0.24), (0.23, 0.2, 0.33), (0.25, 0.15, 0.43), (0.24, 0.1, 0.5)]
-    for i, (tx, ty, tz) in enumerate(tail):
-        r = (0.05, 0.075, 0.08, 0.065, 0.04)[i]
-        ell(b, (tx, ty, tz), (r, r, r * 1.2), cream if i == 4 else fur, seg=12, rings=8, amp=0.01, seed=30 + i)
+    collectible(b, neck=0.78)
+    return b.finish("echo_fox", BUDGET, ao_strength=0.25)
 
-    ell(b, (0, 0, 0.64), (0.2, 0.18, 0.17), fur, seg=26, rings=16)  # head
-    ell(b, (0, 0.14 * y, 0.6), (0.09, 0.09, 0.07), cream, seg=18, rings=10)  # muzzle
-    ell(b, (0, 0.225 * y, 0.61), (0.025, 0.02, 0.02), dark, seg=10, rings=6)  # nose
+
+def hollow_regent() -> bpy.types.Object:
+    """The Hollow Regent: an original masked sovereign who rules a silent kingdom and steals its music as green fire.
+
+    Collectible proportions after `collectible`. Own design, no third-party character: a plum-black hood and floor-length
+    robe with verdigris hems, blackened plate with gold filigree, spiked tri-plate pauldrons, a broken gold clef on the
+    chest, and a pale porcelain mask (no mouth, no rivets) with a single crescent eye-band glowing green, a crown of five
+    thin spires and a gold-mended crack down its left side. Left palm raised with a green orb in two orbit rings; right
+    hand on a tall staff crowned by a hooked headpiece holding a green crystal.
+    """
+    b = Builder()
+    robe = lin("#221626")
+    robe_dark = lin("#160e19")
+    verdigris = lin("#3f9c86")
+    plate_c = lin("#3a3d46")
+    plate_light = lin("#5a5f6b")
+    gold = lin("#d4ad52")
+    porcelain = lin("#dcd5c6")
+    porcelain_dark = lin("#a9a195")
+    green = lin("#7dff6a")
+    staff_wood = lin("#2c1f1a")
+    F = FRONT
+
+    # Robe to the floor, verdigris hem, front slit with an underrobe.
+    vloft(b, [(0.0, 0.2, 0.17, 0, 0.01), (0.05, 0.19, 0.16, 0, 0.008), (0.2, 0.16, 0.13, 0, 0.004), (0.35, 0.13, 0.1, 0, 0), (0.48, 0.11, 0.08, 0, 0), (0.56, 0.105, 0.074, 0, 0)], robe, seg=32, amp=0.006, seed=2)
+    vloft(b, [(0.0, 0.205, 0.175, 0, 0.01), (0.022, 0.203, 0.173, 0, 0.01)], verdigris, seg=32)
+    vloft(b, [(0.005, 0.05, 0.012, 0, 0.165 * F), (0.25, 0.04, 0.012, 0, 0.13 * F), (0.48, 0.03, 0.012, 0, 0.085 * F)], plate_c, seg=12, power=3.0)
+    for k in range(7):  # robe folds
+        a = math.pi * (0.15 + 0.7 * k / 6)
+        x, y = math.cos(a) * 0.17, math.sin(a) * 0.14
+        chain(b, [(x * 0.62, y * 0.62, 0.45), (x * 0.85, y * 0.85, 0.2), (x * 1.08, y * 1.08, 0.02)], 0.012, 0.024, robe_dark, seg=8)
+
+    # Belt, torso plate, gorget, emblem.
+    vloft(b, [(0.53, 0.112, 0.08, 0, 0), (0.57, 0.114, 0.082, 0, 0)], gold, seg=26)
+    vloft(b, [(0.56, 0.1, 0.075, 0, 0.003 * F), (0.65, 0.12, 0.088, 0, 0.005 * F), (0.73, 0.14, 0.095, 0, 0.005 * F), (0.79, 0.135, 0.088, 0, 0.002 * F), (0.815, 0.09, 0.065, 0, 0), (0.835, 0.045, 0.04, 0, 0.004)], plate_c, seg=26)
+    for k in range(3):
+        vloft(b, [(0.79 + 0.012 * k, 0.1 - 0.015 * k, 0.075 - 0.01 * k, 0, 0.004), (0.8 + 0.012 * k, 0.098 - 0.015 * k, 0.074 - 0.01 * k, 0, 0.004)], gold if k == 1 else plate_light, seg=22)  # gorget lames
+    for side in (-1, 1):  # filigree arcs
+        chain(b, [(0.03 * side, 0.094 * F, 0.6), (0.09 * side, 0.088 * F, 0.66), (0.1 * side, 0.09 * F, 0.74)], 0.004, 0.003, gold, seg=6)
+    chain(b, [(0.0, 0.103 * F, 0.66), (0.0, 0.107 * F, 0.74), (0.02, 0.106 * F, 0.765), (0.03, 0.104 * F, 0.745), (0.012, 0.104 * F, 0.725)], 0.007, 0.005, gold, seg=8)  # clef stem and curl
+    chain(b, [(0.0, 0.105 * F, 0.66), (-0.022, 0.104 * F, 0.675), (-0.015, 0.104 * F, 0.7)], 0.006, 0.004, gold, seg=8)
+    b.box((0.012, 0.109 * F, 0.7), (0.02, 0.006, 0.004), robe_dark, bevel=0.001)  # the break in the clef
+
+    # Pauldrons with spikes, arms.
     for side in (-1, 1):
-        ell(b, (0.15 * side, 0.08 * y, 0.6), (0.07, 0.06, 0.06), cream, seg=12, rings=8)  # cheek fluff
-        ell(b, (0.075 * side, 0.165 * y, 0.68), (0.026, 0.012, 0.036), eye, seg=10, rings=6)
-        ell(b, (0.067 * side, 0.175 * y, 0.693), (0.007, 0.004, 0.007), lin("#f6f2ea"), seg=6, rings=4)
-        ear = [(0.11 * side, 0, 0.76), (0.15 * side, 0.01, 0.88), (0.17 * side, 0.02, 0.98)]
-        chain(b, ear, 0.075, 0.012, fur, seg=10)
-        chain(b, [(0.148 * side, 0.03 * y, 0.86), (0.165 * side, 0.025 * y, 0.95)], 0.028, 0.008, dark, seg=8)
+        sh = Vector((0.15 * side, 0.0, 0.77))
+        for k in range(3):
+            plate(b, (sh.x + 0.014 * side, 0.0, sh.z + 0.004 - 0.024 * k), (0.07 - 0.006 * k, 0.066 - 0.004 * k, 0.026), plate_light if k == 0 else (verdigris if k == 2 else plate_c), rot=(0, 0.5 * side, 0), seg=18)
+        for k in range(3):  # spikes along the pauldron's ridge, pointing out
+            chain(b, [(sh.x + (0.03 + 0.02 * k) * side, (k - 1) * 0.03, sh.z + 0.012 - 0.006 * k), (sh.x + (0.075 + 0.02 * k) * side, (k - 1) * 0.04, sh.z + 0.026 - 0.006 * k)], 0.011, 0.0015, gold, seg=8)
+    # Left arm raised, palm up with the orb.
+    sh, el, wr = Vector((-0.15, 0.0, 0.76)), Vector((-0.22, 0.04 * F, 0.64)), Vector((-0.2, 0.15 * F, 0.66))
+    limb(b, [sh, el, wr], [0.042, 0.034, 0.028], robe, seg=14)
+    ell(b, el.lerp(wr, 0.6), (0.04, 0.04, 0.036), robe, seg=14, rings=8, amp=0.08, seed=13)  # sleeve bell
+    limb(b, [el.lerp(wr, 0.3), wr], [0.03, 0.026], plate_c, seg=14)
+    hand(b, wr, (0.2, F * 0.9, 0.1), (0, 0, -1), (1, 0, 0), plate_c, knuckle=gold, scale=1.1, curl=0.35)
+    # Right arm on the staff.
+    staff_x, staff_y = 0.22, 0.08 * F
+    sh, el, wr = Vector((0.15, 0.0, 0.76)), Vector((0.21, 0.03 * F, 0.63)), Vector((staff_x - 0.01, staff_y, 0.6))
+    limb(b, [sh, el, wr], [0.042, 0.034, 0.028], robe, seg=14)
+    limb(b, [el.lerp(wr, 0.3), wr], [0.03, 0.026], plate_c, seg=14)
+    hand(b, wr, (1, 0, 0), (0, F * 1.0, 0), (0, 0, 1), plate_c, knuckle=gold, scale=1.1, curl=1.1)
+    # Neck, hood, mask with the crescent eye-band, spire crown, mended crack.
+    limb(b, [(0, 0.004, 0.82), (0, 0.006, 0.86)], [0.036, 0.034], robe_dark, seg=12)
+    vloft(b, [(0.75, 0.16, 0.11, 0, 0.012), (0.79, 0.18, 0.12, 0, 0.014), (0.83, 0.12, 0.1, 0, 0.016), (0.85, 0.07, 0.068, 0, 0.014)], robe, seg=26, amp=0.006, seed=9)  # mantle
+    ell(b, (0, 0.008, 0.905), (0.058, 0.064, 0.072), robe_dark, seg=20, rings=14)
+    ell(b, (0, 0.036 * F, 0.9), (0.054, 0.042, 0.068), porcelain, seg=24, rings=16)
+    ell(b, (0, 0.074 * F, 0.912), (0.046, 0.008, 0.012), robe_dark, seg=18, rings=6)  # eye-band groove
+    for k in range(9):  # crescent eye-band, rising toward the temples
+        t = (k - 4) / 4
+        ell(b, (t * 0.04, (0.078 - 0.012 * t * t) * F, 0.912 + 0.008 * t * t), (0.007, 0.005, 0.005 + 0.002 * (1 - abs(t))), green, seg=8, rings=5)
+    ell(b, (0, 0.078 * F, 0.886), (0.01, 0.008, 0.02), porcelain_dark, seg=10, rings=6)  # nose line
+    ell(b, (0, 0.07 * F, 0.858), (0.03, 0.012, 0.014), porcelain, seg=12, rings=6)  # chin
+    chain(b, [(-0.026, 0.072 * F, 0.95), (-0.03, 0.08 * F, 0.92), (-0.022, 0.08 * F, 0.895), (-0.03, 0.074 * F, 0.87), (-0.024, 0.066 * F, 0.85)], 0.0022, 0.0018, gold, seg=5)  # mended crack
+    for k in range(5):  # spire crown on the brow
+        t = (k - 2) / 2
+        h = 0.06 - 0.018 * abs(t)
+        base = (t * 0.032, (0.05 - 0.01 * abs(t)) * F, 0.95)
+        chain(b, [base, (base[0] * 1.15, base[1] * 0.9, 0.95 + h)], 0.007, 0.0012, gold if k != 2 else porcelain, seg=6)
+    vloft(b, [(0.8, 0.12, 0.1, 0, 0.032), (0.84, 0.094, 0.09, 0, 0.026), (0.88, 0.092, 0.094, 0, 0.024), (0.93, 0.09, 0.092, 0, 0.028), (0.965, 0.074, 0.08, 0, 0.038), (0.99, 0.042, 0.048, 0, 0.066), (1.0, 0.0, 0.0, 0, 0.1)], robe, seg=28, amp=0.006, seed=7)
+    for side in (-1, 1):
+        ell(b, (0.066 * side, 0.03 * F, 0.86), (0.02, 0.034, 0.06), robe, rot=(0.2, 0, 0.15 * side), seg=14, rings=8, amp=0.05, seed=12 + side)
+    b.torus((0, 0.058 * F, 0.9), 0.072, 0.007, verdigris, axis="Y", seg=28, ring=6)  # hood edge
 
-    return b.finish("echo_fox", BUDGET, ao_strength=0.22)
+    collectible(b, neck=0.835)
+    # Built after the warp, in final coordinates, so they stay straight: the staff and the orb of green fire.
+    k, wide = 0.58 / 0.835, 1.22
+
+    def at(x, y, z):
+        return Vector((x * wide, y * wide, z * k))
+
+    sx, sy = staff_x * wide, staff_y * wide
+    b.cylinder((sx, sy, 0.0), (sx, sy, 1.0), 0.013, 0.013, staff_wood, seg=12)
+    for z in (0.2, 0.42, 0.62, 0.86):
+        b.torus((sx, sy, z), 0.016, 0.005, gold, axis="Z", seg=14, ring=4)
+    chain(b, [(sx, sy, 0.99), (sx + 0.05, sy, 1.06), (sx + 0.03, sy, 1.12), (sx - 0.02, sy, 1.1)], 0.015, 0.007, gold, seg=10)  # hooked headpiece
+    ell(b, (sx + 0.014, sy, 1.05), (0.022, 0.022, 0.036), green, rot=(0, 0.3, 0), seg=6, rings=4)  # crystal
+    orb = at(-0.19, 0.2 * F, 0.72)
+    ell(b, orb, (0.045, 0.045, 0.045), green, seg=18, rings=12)
+    ell(b, orb, (0.056, 0.056, 0.056), lin("#3fd94e"), seg=14, rings=8, amp=0.22, seed=17)  # flame skin
+    b.torus(tuple(orb), 0.075, 0.004, green, axis="Z", seg=30, ring=4)
+    b.torus(tuple(orb), 0.067, 0.0035, green, axis="X", seg=28, ring=4)
+    for i in range(5):  # rising sparks
+        ell(b, (orb.x + 0.03 * math.cos(i * 1.3), orb.y + 0.02 * math.sin(i * 2.1), orb.z + 0.06 + 0.022 * i), (0.007, 0.007, 0.011), green, seg=6, rings=4)
+    return b.finish("hollow_regent", BUDGET, ao_strength=0.3)
 
 
-FIGURINES = {"iron_warden": iron_warden, "lyra_strand": lyra_strand, "bassbreaker": bassbreaker, "echo_fox": echo_fox}
+FIGURINES = {"iron_warden": iron_warden, "lyra_strand": lyra_strand, "bassbreaker": bassbreaker, "echo_fox": echo_fox, "hollow_regent": hollow_regent}
 
 
 def main() -> int:

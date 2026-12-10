@@ -151,6 +151,7 @@ export const MODELS: Readonly<Record<string, ModelSpec>> = {
   'recipe:forge_lyra_strand': { file: 'forge_lyra_strand', forward: 'x', natural: true },
   'recipe:forge_bassbreaker': { file: 'forge_bassbreaker', forward: 'x', natural: true },
   'recipe:forge_echo_fox': { file: 'forge_echo_fox', forward: 'x', natural: true },
+  'recipe:forge_hollow_regent': { file: 'forge_hollow_regent', forward: 'x', natural: true },
   'recipe:forge_cottage': { file: 'forge_cottage', forward: 'x', natural: true },
   'recipe:forge_lighthouse': { file: 'forge_lighthouse', forward: 'x', natural: true },
   'recipe:forge_townhouse': { file: 'forge_townhouse', forward: 'x', natural: true },

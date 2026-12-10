@@ -6,13 +6,14 @@ from typing import Any
 from music_world.forge.domain.plan import OBJECTS
 from music_world.schemas.forge import SongSummary
 
-FORGE_PROMPT_VERSION = "forge-v3"
+FORGE_PROMPT_VERSION = "forge-v4"
 
 CAST = {
     "iron-warden": "a small hooded knight in steel and bronze, calm and solemn",
     "lyra-strand": "a young bard heroine with a lyre shield, bright and lyrical",
     "bassbreaker": "a stocky guardian machine built from speaker cabinets, heavy and loud",
     "echo-fox": "a fox scout with a scarf and a whistle, playful and quick",
+    "hollow-regent": "a masked sovereign in a dark hood holding green fire, menacing and grand",
     "lion-study": "a carved stone lion, proud and still",
     "cottage": "a cottage built wall by wall, room by room, warm and homely",
     "lighthouse": "a striped lighthouse on a rocky point built course by course, its lamp lit at the end",
