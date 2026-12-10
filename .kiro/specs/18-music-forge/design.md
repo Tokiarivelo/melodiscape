@@ -211,3 +211,22 @@ Detail `D = d` (since `c ≤ d`). Regions are k-means clusters of surface sample
   machine; it is selected, a toast says so (or that it could not be placed), and `place` is dropped from the address
   so a reload does not add a second one. Saving the template keeps it like any map edit; nothing new on the API.
 - Not checked: the landmark in a browser with a GPU (dev server stale), its size next to the village houses.
+
+### Phase 12 (`phase-F12-forge-print`)
+
+- Print export (task 12.1): `engine/forge/print.ts`, pure. `encodeStl` writes a binary STL (forge y up → printer
+  z up as x, −z, y; millimetres; centred on x / y; base at z = 0; facet normals from the winding). `openEdges` counts
+  edges used by an odd number of triangles (positions welded by value), 0 = watertight. The carved figurine is
+  `meshCarved(field, 1, 1, 1)` (surface nets at full resolution, closed while the block stays inside the baked
+  bounds: tested on a baked sphere); a build object is `buildPrintMesh` (each part a closed box or capped 16-sided
+  cylinder at its final pose; the slicer unions overlapping shells). Figurines with a painted model still print the
+  carved stone, which matches the model within a voxel (requirement 2.5).
+- Page (task 12.2): *Export for 3D print (STL)* on `/forge` (`ForgeStage.exportStl(family)`), 120 mm tall for a
+  figurine, 150 mm wide for a house or a machine (`PRINT_SIZE_MM`).
+- Handling (task 12.3): `xr/forge/handling.ts`, pure. One squeeze (xr-standard button 1) grabs the whole stage and
+  it follows the grip with the offset it had; the thumbstick x turns it (1.6 rad/s, dead zone 0.2); two squeezes
+  scale it by the change of the hands' distance, clamped from half the tabletop size up to real size (`REAL_SIZE`:
+  1.8 m figure, 8 m walk-in house; a real music box is smaller than its table model, so its top stays the table
+  size). `readHands` reads grip poses from the XR frame; the stage steps it each frame while presenting and resets
+  the pose when the session ends. Property test: the scale stays within its limits, the pose stays finite.
+- Not checked: printing a file in a slicer, handling on a headset (human, skill `xr-verify`).

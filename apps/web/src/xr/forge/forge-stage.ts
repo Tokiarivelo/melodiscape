@@ -39,6 +39,7 @@ import { buildPrintMesh, encodeStl, PRINT_SIZE_MM, type TriMesh } from '../../en
 import type { MachineMechanics } from '../../engine/forge/mechanics';
 import type { ForgeAnalysis } from '../../engine/forge/types';
 import { createChipsView, type ChipsView } from './chips-view';
+import { readHands, scaleLimits, startHandling, stepHandling, type FrameLike, type HandlingState } from './handling';
 import { DESKTOP_PLACEMENT, tabletopPlacement, type ForgeFamilyKind, type TabletopPlacement } from './tabletop';
 import { createMesher, type Mesher } from './mesher';
 import { createPaintMaterial, paintFront, type PaintUniforms } from './paint-material';
@@ -163,8 +164,28 @@ export function createForgeStage(container: HTMLElement, quality: RenderQuality)
     stageRoot.position.set(p.x, p.y, p.z);
   };
   let session: XRSession | null = null;
+  // Handling in the headset (task 12.3): grab, turn, two-hand scale of the whole stage.
+  let handling: HandlingState | null = null;
+  let limits = { min: 1, max: 1 };
+  let lastHandled = 0;
+  const handle = (): void => {
+    const frame = renderer.xr.getFrame();
+    const base = renderer.xr.getReferenceSpace();
+    if (!session || !handling || !frame || !base) return;
+    const now = performance.now();
+    const dt = lastHandled ? Math.min((now - lastHandled) / 1000, 0.1) : 0;
+    lastHandled = now;
+    handling = stepHandling(handling, readHands(frame as unknown as FrameLike, base, session.inputSources), dt, limits);
+    const p = handling.pose;
+    stageRoot.position.set(p.x, p.y, p.z);
+    stageRoot.rotation.y = p.yaw;
+    stageRoot.scale.setScalar(p.scale);
+  };
   const leaveXr = (): void => {
     session = null;
+    handling = null;
+    lastHandled = 0;
+    stageRoot.rotation.y = 0;
     place(DESKTOP_PLACEMENT);
     scene.background = BACKGROUND;
     scene.fog = fog;
@@ -296,6 +317,7 @@ export function createForgeStage(container: HTMLElement, quality: RenderQuality)
       figure.add(build.root);
     },
     update(t) {
+      handle();
       if (!timeline) {
         renderer.render(scene, camera);
         return null;
@@ -376,7 +398,10 @@ export function createForgeStage(container: HTMLElement, quality: RenderQuality)
       const next = await xr.requestSession(mode, { optionalFeatures: ['local-floor'] });
       session = next;
       next.addEventListener('end', leaveXr, { once: true });
-      place(tabletopPlacement(family, BLOCK_HEIGHT));
+      const table = tabletopPlacement(family, BLOCK_HEIGHT);
+      place(table);
+      handling = startHandling(table);
+      limits = scaleLimits(family, BLOCK_HEIGHT);
       controls.enabled = false;
       if (mode === 'immersive-ar') {
         // Passthrough: the room is the background, no fog.

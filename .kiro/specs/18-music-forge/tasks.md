@@ -122,7 +122,7 @@ One task = one commit (`18-music-forge: <n> <summary>`). One phase = one branch,
 - [x] 12.2 Web: "Export for 3D print (STL)" on `/forge` (figurine 120 mm tall, house and machine 150 mm wide);
   i18n en/fr/mg; tests
   - _Requirements: 3.1, 3.2_
-- [ ] 12.3 VR tabletop handling: grab and move the object with a squeeze, turn it with the thumbstick, two-hand squeeze
+- [x] 12.3 VR tabletop handling: grab and move the object with a squeeze, turn it with the thumbstick, two-hand squeeze
   to scale it from the tabletop size up to real size; pure handling state with tests, wired to the XR controllers;
   docs, PR (headset check: human)
   - _Requirements: 5.1_
