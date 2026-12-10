@@ -693,3 +693,10 @@ repository:
 - The user requested exact photo matching and a final commit/push. Exact scoring remains impossible without source image
   files: the chat images cannot be registered, masked or overlaid. Only generic session documentation is committed and
   pushed; all private assets remain ignored.
+
+## 2026-12-10 — Private v14 chibi rebuild (Claude Code)
+
+- Loaded `chibi-reference-rebuild`; reference images saved privately, so front comparisons now use the real source.
+- Found a helper pitfall: `Builder.torus(axis="Z")` draws a vertical hoop; the private generator uses its own ring.
+- Full silhouette-first rebuild over six render passes; attachment check and local viewer capture pass. Private assets
+  stay ignored; only this log and the handoff are committed.

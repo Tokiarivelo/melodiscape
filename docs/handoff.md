@@ -1,6 +1,6 @@
 # Handoff
 
-> **Date:** 2026-12-11 · **Last updated by:** Kiro
+> **Date:** 2026-12-10 · **Last updated by:** Claude Code
 > **Format:** 6 fixed sections, **150 lines max**, rewritten at each handoff (see `.kiro/steering/handoff.md`).
 
 Resume line:
@@ -15,22 +15,24 @@ Read docs/handoff.md and continue with the next actions.
 - Tracked tree is clean. The local-only reference viewer remains intentionally untracked under
   `apps/web/src/{app/(bare)/forge/reference,app/dev-reference,features/forge-reference,xr/forge/reference-viewer.ts}`.
 - Private generator, GLB, exact measurements and notes remain ignored under `docs/reference/`; `git check-ignore` passes.
-- Final private model: 32,888 triangles, 760,216 bytes; 208 parts in 28 clusters all attached.
+- Final private model v14: 52,034 triangles, 1,180,260 bytes; 231 parts in 7 clusters all attached.
 - Verification 2026-12-11: thirteen private rebuild captures, each from front/3q/true-profile/rear3q; final desktop
   viewer capture inspected; architecture validator passes. Exact reference overlay remains blocked by chat-only images.
 - Local web dev server responds on port 3001. No deployment, push, Quest check or product asset change.
 - Existing full-suite baseline from 2026-12-10: web 305 files / 1,820 tests pass; API 590 tests pass.
 
-## 2. Last session (2026-12-11, Kiro, repeated private hood and face rebuild)
+## 2. Last session (2026-12-10, Claude Code, private v14 full rebuild)
 
-- Rebuilt the hood as an open U-shaped cloth cowl instead of a closed tube around the jaw, then captured every pass.
-- Separated the shallow cowl lip from the shorter rear hood shell so the side profile is less inflated.
-- Flattened the centre lock and nose, narrowed the eye lenses and retained a shallow layered mask behind the cowl.
-- Fixed two attachment regressions introduced by the flatter face and finished with 208 parts in 28 attached clusters.
-- Captured the final model in the local viewer as well as front, three-quarter, true-profile and rear-three-quarter renders.
-- Private generator, GLB, build notes and every render remain ignored. No product, deployment or public asset changed.
-- Exact visual matching still cannot be demonstrated: the source pictures exist only in chat, so no registered overlay or
-  silhouette IoU can be produced. The next exact pass requires their original image files.
+- The four source images are now stored privately in `docs/reference/figurines/copies/refs/` (ignored).
+- v13 failed the rebuild threshold: `Builder.torus(axis="Z")` silently draws a vertical hoop (loops round the legs and
+  base); hood, tunic and cape were thin slabs; the raised hand was open instead of a fist.
+- Replaced the private generator with v14: local any-axis `ring()`, thick `sheet()` cloth for hood, cape and skirt,
+  curved mask plates, both fists, foot on a ribbed step. v13 kept as `build_ref_doom_v13.py`.
+- Six render passes (front/3q/flank/rear3q) plus side-by-side crops against the hi-res front; notes in private
+  `BUILD_NOTES.md` pass 9. Result: 52,034 triangles, 1,180,260 bytes, 231 parts in 7 clusters, attachment check OK.
+- Local viewer desktop capture inspected; architecture validator passes. No tracked code, product asset or deploy changed.
+- Private owner-only artifact "Chibi rebuild v14" (before/after turntables, renders only) published at the user's request.
+- Still different: flat silver, no cloth wrinkles, squarer chin, simplified greaves; no registered overlay yet.
 
 ## 3. Next actions
 
@@ -51,10 +53,10 @@ Read docs/handoff.md and continue with the next actions.
 | Task | Owner | Status | Note |
 |---|---|---|---|
 | 18-music-forge 14.5 | Kiro | done | Generic rebuild skill committed; private study remains ignored |
-| Private hood and face refinement | Kiro | done | v13 visual rebuild, attachment and local capture pass; exact source match needs local image files |
+| Private v14 full rebuild | Claude Code | done | refs stored privately; remaining: glossy metal, cloth wrinkles, chin |
 | Private local reference viewer | — | blocked | owner decision; untracked by design, never public |
 | Private chibi visual approval | Human | todo | compare front and rear in local viewer |
-| Exact overlay / IoU validation | Human | blocked | supply original reference images as workspace files |
+| Exact overlay / IoU validation | — | todo | images now in private `refs/`; needs camera registration |
 | 18-music-forge human checks | Human | todo | browser, phone, slicer, Quest and real provider |
 | 16-pico-port 1.3 / 3.1 | Human | blocked | requires supported machine, emulator or headset |
 | 01-foundation 6.2–7 / roadmap 8 | Human | blocked | instance, bucket, domain and credentials |
@@ -68,6 +70,7 @@ Read docs/handoff.md and continue with the next actions.
 - Private studies, generators, exact notes and GLBs stay in git-ignored `docs/reference/`; never public or product assets.
 - Product forge figurines remain original: no third-party name, likeness, costume, logo or emblem.
 - A hood torus reads as rubber tubing; use separate measured contours and shallow cloth layers.
+- `Builder.torus` supports only axis X/Y; `Z` silently builds a vertical hoop.
 - `preview_models.py --views side` equals the front camera for a -Y-facing figurine; use `flank` for its true profile.
 - Run `check_figurine.py`; tiny rivets and grille bars can float even when previews look attached.
 - Never read generated `apps/web/public/forge/`; rebuild it with `make forge-figurines` for product changes.
