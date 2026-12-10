@@ -150,6 +150,16 @@ reference mask at the same size) and list every feature with its shape, not only
 | Mouth | lip band with rivets, plates pointing down at the corners, narrow dark grille | wide dark opening read as teeth |
 | Chin | separate protruding plate, narrower than the jaw | merged into the jaw |
 
+When the owner supplies a full-size object (a real helmet, prop or costume) as a second reference, it defines the
+**structure**; the chibi reference defines the **proportions and stylisation**. Read the structure as a plate map:
+which plates are separate, where the seams run and which seams carry rivet lines. An armoured face mask usually reads
+like a skull from the front: crown cap with a seam (often dipping to a point mid-forehead), brow ledge, eye openings,
+nose wedge, cheekbone plates, **separate jaw (mandible) plates** running down from the cheekbones and curving in to the
+chin with a dark gap between cheek and jaw, a framed mouth whose corners step outward onto the jaw, and a long central
+chin plate. The lower face must taper from the cheekbones to the chin; a square lower face loses the skull read. Build
+seams as narrow dark strips (one convex quad per segment) and rivets as evenly spaced lines along each seam. Keep jaw
+plates inside `|u| ≤ 0.90`; the hood usually hides their outer edge, so judge them in the three-quarter view too.
+
 Raised plates need volume: give each plate concentric rings toward its centre and a rounded `bulge` profile
 (`bulge · sqrt(1 − s²)`, `s` = ring scale). A flat offset plate looks cut from sheet metal. Keep recessed (dark) plates at
 least 0.003 above the base surface or they z-fight and render as hatching. Keep plates inside `|u| ≤ 0.92` where the

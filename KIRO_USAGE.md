@@ -713,3 +713,9 @@ repository:
 - Owner feedback on brows, nose, eyes, cheeks and forehead. Head close-up renders compared with a same-size crop of the
   source; seven features redrawn as rounded plates. `chibi-reference-rebuild` gained the face close-up checklist,
   the pillow-plate rule and the z-fighting and edge limits.
+
+## 2026-12-10 — Private v17 skull-like jaw (Claude Code)
+
+- Owner sent a full-size helmet photo as a structure reference. Mask lower face rebuilt with separate jaw plates,
+  seams and rivet lines. `chibi-reference-rebuild` now separates structure references from proportion references and
+  documents the skull plate map for armoured masks.

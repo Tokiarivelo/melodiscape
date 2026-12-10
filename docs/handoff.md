@@ -15,7 +15,7 @@ Read docs/handoff.md and continue with the next actions.
 - Tracked tree is clean. The local-only reference viewer remains intentionally untracked under
   `apps/web/src/{app/(bare)/forge/reference,app/dev-reference,features/forge-reference,xr/forge/reference-viewer.ts}`.
 - Private generator, GLB, exact measurements and notes remain ignored under `docs/reference/`; `git check-ignore` passes.
-- Final private model v16: 80,038 triangles, 1,805,820 bytes; 237 parts in 2 clusters all attached.
+- Final private model v17: 82,982 triangles, 1,872,508 bytes; 267 parts in 6 clusters all attached.
 - Verification 2026-12-11: thirteen private rebuild captures, each from front/3q/true-profile/rear3q; final desktop
   viewer capture inspected; architecture validator passes. Exact reference overlay remains blocked by chat-only images.
 - Local web dev server responds on port 3001. No deployment, push, Quest check or product asset change.
@@ -38,6 +38,8 @@ Read docs/handoff.md and continue with the next actions.
   `blender-3d-models` (torus axis) and `forge-figurine` (sheet cloth).
 - v16 on owner feedback (brows, nose, eyes, cheeks, forehead): features redrawn from a 700 px head close-up as rounded
   plates (`face_panel` rings + bulge); skill gained a face close-up checklist. Artifact updated v15 → v16.
+- v17 from a full-size helmet photo (private `refs/mask-real.jpg`): separate jaw plates, riveted stepped mouth frame,
+  long chin, V crown seam, tapered lower face. Skill gained the structure-reference and skull plate-map rule.
 - Still different: flat silver, crisp procedural plates, regular folds, simplified greaves; no registered overlay.
 
 ## 3. Next actions
