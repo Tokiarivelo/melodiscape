@@ -27,6 +27,7 @@ Read docs/handoff.md and continue with the next actions.
   audit, so B1 was re-run: `uv export --no-dev --frozen --no-hashes` minus torch `| uvx pip-audit --no-deps
   --disable-pip -r` (101 pinned packages) and `pnpm audit --prod`: **no known vulnerabilities**.
 - Recorded in `docs/security-review.md` § Dependency audit and `docs/backlog-agent.md` B1. Branch `phase-B1b-dep-audit`.
+- Report artifact for the owner: https://claude.ai/artifact/9Y8FDifAPpLHcJ891dRGRY (private).
 - Previous session (forge phases 11–13, artifacts, unchecked items): `docs/handoff-archive/2026-12.md`.
 
 ## 3. Next actions
