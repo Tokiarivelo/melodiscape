@@ -15,13 +15,13 @@ Read docs/handoff.md and continue with the next actions.
 - Tracked tree is clean. The local-only reference viewer remains intentionally untracked under
   `apps/web/src/{app/(bare)/forge/reference,app/dev-reference,features/forge-reference,xr/forge/reference-viewer.ts}`.
 - Private generator, GLB, exact measurements and notes remain ignored under `docs/reference/`; `git check-ignore` passes.
-- Final private model v14: 52,034 triangles, 1,180,260 bytes; 231 parts in 7 clusters all attached.
+- Final private model v15: 76,210 triangles, 1,721,028 bytes; 229 parts in 9 clusters all attached.
 - Verification 2026-12-11: thirteen private rebuild captures, each from front/3q/true-profile/rear3q; final desktop
   viewer capture inspected; architecture validator passes. Exact reference overlay remains blocked by chat-only images.
 - Local web dev server responds on port 3001. No deployment, push, Quest check or product asset change.
 - Existing full-suite baseline from 2026-12-10: web 305 files / 1,820 tests pass; API 590 tests pass.
 
-## 2. Last session (2026-12-10, Claude Code, private v14 full rebuild)
+## 2. Last session (2026-12-10, Claude Code, private v14 rebuild then v15 face and folds)
 
 - The four source images are now stored privately in `docs/reference/figurines/copies/refs/` (ignored).
 - v13 failed the rebuild threshold: `Builder.torus(axis="Z")` silently draws a vertical hoop (loops round the legs and
@@ -32,9 +32,17 @@ Read docs/handoff.md and continue with the next actions.
   `BUILD_NOTES.md` pass 9. Result: 52,034 triangles, 1,180,260 bytes, 231 parts in 7 clusters, attachment check OK.
 - Local viewer desktop capture inspected; architecture validator passes. No tracked code, product asset or deploy changed.
 - Private owner-only artifact "Chibi rebuild v14" (before/after turntables, renders only) published at the user's request.
-- Still different: flat silver, no cloth wrinkles, squarer chin, simplified greaves; no registered overlay yet.
+- v15 on owner feedback: face rebuilt from measured fractions (mask H/W 1.14 like the source), folds on hood, chaperon,
+  cape and tunic. 76,210 triangles, 1.72 MB, 229 parts in 9 clusters, attachment OK. Artifact updated (v14 → v15).
+- Generic lessons added to skills `chibi-reference-rebuild` (face fractions, hood shell, folds table),
+  `blender-3d-models` (torus axis) and `forge-figurine` (sheet cloth).
+- Still different: flat silver, procedural (regular) folds, long thin nose, simplified greaves; no registered overlay.
 
 ## 3. Next actions
+
+0. **Human decision** — `scripts/blender/build_forge_figurines.py` calls `b.torus(..., axis="Z")` six times (lines
+   66, 209, 273, 348, 574, 580): those rings are built upright. Fixing them changes product forge assets
+   (`make forge-figurines`, spec 18 checks); not done without approval.
 
 1. **Human** — open `http://localhost:3001/forge/reference`, rotate to front and rear, compare with the supplied images and
    say which silhouette still differs. Do not deploy or add the study to public assets.

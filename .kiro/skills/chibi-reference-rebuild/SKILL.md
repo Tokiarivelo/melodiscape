@@ -29,6 +29,8 @@ Before opening Blender, list every supplied view and what it proves:
 
 If a required view is absent, name the unknown. Never invent a detail and later call it matched. If images exist only in
 chat, visual comparison is possible but pixel overlays are not; ask for files when exact silhouette scoring matters.
+When the harness saves chat attachments to disk, copy them at once into the git-ignored study folder (`refs/`) and
+measure from the largest one; thumbnails only confirm the rear and three-quarter silhouettes.
 
 ## 2. Measure in normalized units
 
@@ -55,6 +57,8 @@ Rebuild instead of patching when two or more of these fail:
 - outer silhouette differs in the front or rear view;
 - head/body ratio is wrong by more than 5%;
 - hood or hair is made from a sphere or torus but the reference is draped cloth;
+- the true profile (`flank`) shows slabs: hood, tunic or cape thinner than about a third of their width;
+- rings render as upright hoops (`Builder.torus` only knows axes X and Y; `axis="Z"` silently gives a vertical ring);
 - face expression comes from protruding eye balls instead of the reference's inset slots;
 - cape consists of detached tubes or panels instead of one cloth mass;
 - limb pose or hand gesture differs;
@@ -88,6 +92,12 @@ capes and tunics because a torus reads as rubber tubing and separate chains read
 - A crown turnover or point is its own rooted fold, not a floating horn.
 - Check the rear silhouette before adding the face; a correct front rim can hide a wrong spherical back.
 
+- Build the hood as one thick polar shell around the face axis (two layers sewn, rolled lip at the rim), `u` closed all
+  the way round. An open bottom slot runs to the back pole and lets the viewer see inside from behind; instead tuck the
+  lower front rim back into the collar (push it toward +Y in the front hemisphere only, `cos(a) > 0`).
+- Let the opening's top reach the mask dome: the reference hood is thin at the crown, the mask fills the opening.
+- Rear creases must fade before the back pole, otherwise they converge into a pumpkin pattern.
+
 ### Cape
 
 - Use one grid across width and height, with front and back layers and closed sides and hem.
@@ -96,7 +106,36 @@ capes and tunics because a torus reads as rubber tubing and separate chains read
 - Curve side edges toward the arms only enough to wrap the body. A large wrap term creates triangular fins in 3/4 view.
 - If the model will animate, add `_SWAY` only after the static silhouette matches.
 
+### Folds and wrinkles (hood, chaperon, cape, tunic)
+
+Folds are geometry, not paint: displace the cloth sheet along its radial direction with a profile of broad rounded
+ridges and narrow valleys, `fold(t) = 2·(0.5 + 0.5·cos t)^0.6 − 1`, never a plain sine (it reads as corrugated tubes).
+Starting values for a 1.2-unit chibi (tune from the rear view, one layer at a time):
+
+| Cloth | Term | Amplitude | Frequency |
+|---|---|---|---|
+| Hood shell | creases from the crown toward the opening, front half only | 0.007 | 7 around the face axis |
+| Hood, cheek | bunching beside the face | 0.010 | 4 |
+| Chaperon (hood drape on the shoulders) | deep vertical folds, lower half only | 0.022 | 9 |
+| Hood lip | soft ripple of the rolled edge | 0.004 | 7 |
+| Cape | main back folds, deeper toward the hem | 0.040 | 9 across the back |
+| Cape | diagonal drag from the shoulders, peaks mid-height | 0.016 | 7, phase shifts with height |
+| Cape | fine secondary folds; hem follows the main folds | 0.006 / 0.010 | 17 |
+| Tunic skirt | pleats gathered under the belt | 7.5 % of radius | 9 |
+| Tunic skirt | pull over a raised knee | 3 % of radius | 5, diagonal |
+| Tunic chest | seeded loft noise | 0.006 | — |
+
+Give each sheet at least 12 vertices per fold wavelength (hood 128 × 34, cape 112 × 36, skirt 108 × 16). Check that
+the outer silhouette stays smooth: small creases belong inside the outline, only the chaperon and cape hem may undulate.
+
 ## 6. Face or mask matching
+
+Measure the face before modelling it, in face fractions: `u = x / mask half-width`, `v` from the dome top (0) to the
+chin (1). Record the mask height/width ratio and the mask/hood width ratio, then the `(u, v)` of the eye corners, iris,
+brow ends, nose bridge and tip, mouth, chin corners and the jaw width at `v = 0.8` and `0.95`. Author every plate in
+`(u, v)` and convert once; never scale an old layout with a global factor. Give each head station its own depth centre
+so the forehead, eyes and chin stay on one face plane, and project every plate onto that surface. The brow overhangs
+the outer eye but must not cover the inner corner; chibi eyes sit near `v = 0.5`.
 
 Work from large to small:
 
@@ -166,7 +205,9 @@ A rebuild is complete only when:
 
 - [ ] front and rear outer silhouettes match the supplied views by eye;
 - [ ] head/body, shoulder, hand, foot, cape and base ratios are written in private notes;
+- [ ] mask height/width and mask/hood ratios are within 5 % of the reference;
 - [ ] eye tilt and expression match at thumbnail size;
+- [ ] hood, chaperon, cape and tunic folds read in the rear and three-quarter views without a lumpy outline;
 - [ ] nose/mask depth works in 3/4 and side views;
 - [ ] hood is joined at face, crown and nape;
 - [ ] cape is one connected mass with the correct fold count and hem;

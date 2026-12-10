@@ -97,7 +97,9 @@ visible, nose volume readable in the 3/4 view, no dark blob, no band. The triang
 - Plate armour: pauldron = 3 overlapping lames, each 0.8 of the one above; breastplate flutes 3 – 5; greaves from the
   knee cop to the ankle ring; sabatons 3 lames. Gauntlet fingers are chained cylinders, knuckles 1.2 × the finger radius.
 - Cape: yoke on the shoulders (a short loft), folds from the yoke arc to the hem as `pleats` (7 – 11 folds, radii 0.016
-  → 0.034), width 1.2 × shoulder width, hem at the calf or heel. Hair, cape, scarf tails, robe hem and tails are the
+  → 0.034), width 1.2 × shoulder width, hem at the calf or heel. For a heavy cloth cape, hood or tunic, prefer one
+  thick two-layer sheet displaced by a ridge/valley fold profile (`chibi-reference-rebuild` § 5, folds table) over
+  separate pleat tubes. Hair, cape, scarf tails, robe hem and tails are the
   swaying parts (§ 6).
 - Colour contract with the paint shader: light unsaturated greys are metal, bright saturated amber or cyan glow, the
   rest is cloth or leather. No pure black (0.04 – 0.08), no flat single colour on a large part (`tint`/`shade`).

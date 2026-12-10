@@ -700,3 +700,10 @@ repository:
 - Found a helper pitfall: `Builder.torus(axis="Z")` draws a vertical hoop; the private generator uses its own ring.
 - Full silhouette-first rebuild over six render passes; attachment check and local viewer capture pass. Private assets
   stay ignored; only this log and the handoff are committed.
+
+## 2026-12-10 — Private v15 face and folds; 3D skills updated (Claude Code)
+
+- Owner feedback pass: face re-measured in face fractions, cloth folds on hood, chaperon, cape and tunic.
+- Skills updated: `chibi-reference-rebuild` (save chat images privately, profile-slab and torus-axis rebuild triggers,
+  closed hood shell, folds table, face fractions, two new quality gates), `blender-3d-models` (torus axis limit),
+  `forge-figurine` (thick sheet cloth over pleat tubes). Found six product `torus(axis="Z")` calls, left for approval.
