@@ -707,3 +707,9 @@ repository:
 - Skills updated: `chibi-reference-rebuild` (save chat images privately, profile-slab and torus-axis rebuild triggers,
   closed hood shell, folds table, face fractions, two new quality gates), `blender-3d-models` (torus axis limit),
   `forge-figurine` (thick sheet cloth over pleat tubes). Found six product `torus(axis="Z")` calls, left for approval.
+
+## 2026-12-10 — Private v16 face details (Claude Code)
+
+- Owner feedback on brows, nose, eyes, cheeks and forehead. Head close-up renders compared with a same-size crop of the
+  source; seven features redrawn as rounded plates. `chibi-reference-rebuild` gained the face close-up checklist,
+  the pillow-plate rule and the z-fighting and edge limits.

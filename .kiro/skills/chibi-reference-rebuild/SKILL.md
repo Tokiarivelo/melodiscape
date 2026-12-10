@@ -137,6 +137,24 @@ brow ends, nose bridge and tip, mouth, chin corners and the jaw width at `v = 0.
 so the forehead, eyes and chin stay on one face plane, and project every plate onto that surface. The brow overhangs
 the outer eye but must not cover the inner corner; chibi eyes sit near `v = 0.5`.
 
+Proportions alone are not enough: compare a **head close-up** (camera on the face, long lens, about 700 px, crop of the
+reference mask at the same size) and list every feature with its shape, not only its position:
+
+| Feature | Read from the reference | Typical mistake |
+|---|---|---|
+| Forehead | crown cap seam (arc), rivet row under it, soft broad bulge | narrow ridge plate that extends the nose up |
+| Brows | thick rounded pillows, arched top edge, rounded outer end | flat angled slabs, too thin |
+| Eyes | sunken frame, dark groove, large white, big iris toward the nose, two catch-lights | small slit, iris too small |
+| Nose | trapezoid, narrow at the brow V, broad bevelled tip | thin wedge |
+| Cheeks | dark crescent hollow around a rounded inner plate, rivet row under the eyes | square hole touching the mouth |
+| Mouth | lip band with rivets, plates pointing down at the corners, narrow dark grille | wide dark opening read as teeth |
+| Chin | separate protruding plate, narrower than the jaw | merged into the jaw |
+
+Raised plates need volume: give each plate concentric rings toward its centre and a rounded `bulge` profile
+(`bulge · sqrt(1 − s²)`, `s` = ring scale). A flat offset plate looks cut from sheet metal. Keep recessed (dark) plates at
+least 0.003 above the base surface or they z-fight and render as hatching. Keep plates inside `|u| ≤ 0.92` where the
+mask turns away, or their edges show as hard vertical walls.
+
 Work from large to small:
 
 1. face opening and mask outline;

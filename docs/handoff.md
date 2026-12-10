@@ -15,7 +15,7 @@ Read docs/handoff.md and continue with the next actions.
 - Tracked tree is clean. The local-only reference viewer remains intentionally untracked under
   `apps/web/src/{app/(bare)/forge/reference,app/dev-reference,features/forge-reference,xr/forge/reference-viewer.ts}`.
 - Private generator, GLB, exact measurements and notes remain ignored under `docs/reference/`; `git check-ignore` passes.
-- Final private model v15: 76,210 triangles, 1,721,028 bytes; 229 parts in 9 clusters all attached.
+- Final private model v16: 80,038 triangles, 1,805,820 bytes; 237 parts in 2 clusters all attached.
 - Verification 2026-12-11: thirteen private rebuild captures, each from front/3q/true-profile/rear3q; final desktop
   viewer capture inspected; architecture validator passes. Exact reference overlay remains blocked by chat-only images.
 - Local web dev server responds on port 3001. No deployment, push, Quest check or product asset change.
@@ -36,7 +36,9 @@ Read docs/handoff.md and continue with the next actions.
   cape and tunic. 76,210 triangles, 1.72 MB, 229 parts in 9 clusters, attachment OK. Artifact updated (v14 → v15).
 - Generic lessons added to skills `chibi-reference-rebuild` (face fractions, hood shell, folds table),
   `blender-3d-models` (torus axis) and `forge-figurine` (sheet cloth).
-- Still different: flat silver, procedural (regular) folds, long thin nose, simplified greaves; no registered overlay.
+- v16 on owner feedback (brows, nose, eyes, cheeks, forehead): features redrawn from a 700 px head close-up as rounded
+  plates (`face_panel` rings + bulge); skill gained a face close-up checklist. Artifact updated v15 → v16.
+- Still different: flat silver, crisp procedural plates, regular folds, simplified greaves; no registered overlay.
 
 ## 3. Next actions
 
