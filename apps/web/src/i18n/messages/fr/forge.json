@@ -74,5 +74,7 @@
   "enterMr": "Voir sur ma table (V)",
   "xrError": "La session du casque n'a pas pu démarrer.",
   "place": "Placer dans un monde",
-  "placeLabel": "Placer {title} dans un monde"
+  "placeLabel": "Placer {title} dans un monde",
+  "exportStl": "Exporter pour l'impression 3D (STL)",
+  "exportStlHint": "Millimètres, Z vers le haut : figurine de 120 mm, maison ou machine de 150 mm"
 }

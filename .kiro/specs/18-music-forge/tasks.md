@@ -119,7 +119,7 @@ One task = one commit (`18-music-forge: <n> <summary>`). One phase = one branch,
   edge check (every edge shared by exactly two triangles); the carved figurine (surface nets at full resolution) is
   watertight, build objects are closed part shells; tests
   - _Requirements: 1.5_
-- [ ] 12.2 Web: "Export for 3D print (STL)" on `/forge` (figurine 120 mm tall, house and machine 150 mm wide);
+- [x] 12.2 Web: "Export for 3D print (STL)" on `/forge` (figurine 120 mm tall, house and machine 150 mm wide);
   i18n en/fr/mg; tests
   - _Requirements: 3.1, 3.2_
 - [ ] 12.3 VR tabletop handling: grab and move the object with a squeeze, turn it with the thumbstick, two-hand squeeze

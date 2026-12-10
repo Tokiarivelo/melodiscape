@@ -35,6 +35,7 @@ import type { NetMesh } from '../../engine/forge/surface-nets';
 import type { Build } from '@/templates/generated';
 import type { BuildTimeline } from '../../engine/forge/build';
 import { createBuildView, type BuildView } from './build-view';
+import { buildPrintMesh, encodeStl, PRINT_SIZE_MM, type TriMesh } from '../../engine/forge/print';
 import type { MachineMechanics } from '../../engine/forge/mechanics';
 import type { ForgeAnalysis } from '../../engine/forge/types';
 import { createChipsView, type ChipsView } from './chips-view';
@@ -66,6 +67,11 @@ export interface ForgeStage {
   snapshot(): string;
   /** The finished object as a binary glTF: the painted model, the carved stone, or the built parts. */
   exportGlb(): Promise<ArrayBuffer>;
+  /**
+   * The finished object as a binary STL for a 3D printer (task 12.2): the carved figurine (watertight) or the built
+   * parts, millimetres, Z up, at the family's print size. `null` before an object is shown.
+   */
+  exportStl(family: ForgeFamilyKind): ArrayBuffer | null;
   /** Colour of the rim light, the under-light and the sculpt's rim (`#rrggbb`), from the forge plan. */
   setRim(hex: string): void;
   /**
@@ -171,6 +177,7 @@ export function createForgeStage(container: HTMLElement, quality: RenderQuality)
   let model: { root: Group; uniforms: PaintUniforms; dispose(): void } | null = null;
   let making = 0;
   let build: BuildView | null = null;
+  let buildObject: Build | null = null;
   const loader = new GLTFLoader();
   let sculpt: { mesh: Mesh; material: ShaderMaterial; field: ForgeField } | null = null;
   // Tier `low`: the carved field meshed in a worker (decision 008).
@@ -202,6 +209,7 @@ export function createForgeStage(container: HTMLElement, quality: RenderQuality)
       figure.remove(build.root);
       build.dispose();
       build = null;
+      buildObject = null;
     }
     if (model) {
       carveRoot.remove(model.root);
@@ -284,6 +292,7 @@ export function createForgeStage(container: HTMLElement, quality: RenderQuality)
       clearSculpt();
       timeline = tl;
       build = createBuildView(object, tl, analysis, mechanics);
+      buildObject = object;
       figure.add(build.root);
     },
     update(t) {
@@ -343,6 +352,15 @@ export function createForgeStage(container: HTMLElement, quality: RenderQuality)
       }
       const result = await new GLTFExporter().parseAsync(out, { binary: true });
       return result as ArrayBuffer;
+    },
+    exportStl(family) {
+      let mesh: TriMesh | null = null;
+      if (buildObject) mesh = buildPrintMesh(buildObject);
+      else if (sculpt) {
+        const net = meshCarved(sculpt.field, 1, 1, 1);
+        mesh = { positions: net.positions, indices: net.indices };
+      }
+      return mesh ? encodeStl([mesh], { sizeMm: PRINT_SIZE_MM[family], fit: family === 'sculpt' ? 'height' : 'width' }) : null;
     },
     setRim(hex) {
       rim.color.set(hex);
