@@ -145,6 +145,16 @@ export const MODELS: Readonly<Record<string, ModelSpec>> = {
   'recipe:witch_cauldron': { file: 'witch_cauldron', forward: 'x', natural: true },
   'recipe:candle_cluster': { file: 'candle_cluster', forward: 'x', natural: true, scale: 0.45 },
   'recipe:iron_gate': { file: 'iron_gate', forward: 'x', natural: true },
+  // Forged objects (spec 18 task 11.1, `forge-models.ts`): kept from the Music Forge and placed in a world as landmarks;
+  // made from their procedural build or their figurine GLB, not from a file of `/models`.
+  'recipe:forge_iron_warden': { file: 'forge_iron_warden', forward: 'x', natural: true },
+  'recipe:forge_lyra_strand': { file: 'forge_lyra_strand', forward: 'x', natural: true },
+  'recipe:forge_bassbreaker': { file: 'forge_bassbreaker', forward: 'x', natural: true },
+  'recipe:forge_echo_fox': { file: 'forge_echo_fox', forward: 'x', natural: true },
+  'recipe:forge_cottage': { file: 'forge_cottage', forward: 'x', natural: true },
+  'recipe:forge_lighthouse': { file: 'forge_lighthouse', forward: 'x', natural: true },
+  'recipe:forge_townhouse': { file: 'forge_townhouse', forward: 'x', natural: true },
+  'recipe:forge_music_box': { file: 'forge_music_box', forward: 'x', natural: true },
 };
 
 /**

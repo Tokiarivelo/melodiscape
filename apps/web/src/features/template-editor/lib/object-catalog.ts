@@ -43,13 +43,16 @@ export function catalogObjects(): CatalogObject[] {
   return [...builtin, ...stock.sort((a, b) => a.name.localeCompare(b.name)), ...models];
 }
 
+/** Footprint (metres) of a forged object's stub: a landmark of the world, wider than an ordinary model. */
+export const FORGE_FOOTPRINT = 1.5;
+
 /** A plain box that gives an authored model its place in the template: the 3D model replaces it where it is drawn. */
 export function modelStub(name: string): Recipe {
   return {
     name,
     parts: [{ op: 'box', width: 0.8, depth: 0.8, height: 0.8, y: 0 }],
     budget: { maxTriangles: 400 },
-    footprint: 1,
+    footprint: name.startsWith('forge_') ? FORGE_FOOTPRINT : 1,
     heightScale: 1,
   } as unknown as Recipe;
 }

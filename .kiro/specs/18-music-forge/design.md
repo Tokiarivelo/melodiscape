@@ -193,3 +193,13 @@ Detail `D = d` (since `c ≤ d`). Regions are k-means clusters of surface sample
   of furniture, rafters, gable walls, slate tile rows, two chimneys, glazing, window boxes with flowers, door, lamp post,
   room lamps. Director build family: cottage, lighthouse or townhouse by seed; Muse prompt `forge-v3`.
 - Seen in the forge viewer artifact (shape and colour check), not yet on `/forge` with a GPU.
+
+### Phase 11 (`phase-F11-forge-place`)
+
+- Forge models (task 11.1): `xr/shapes/forge-models.ts`. A placeable forge object is the authored model kind
+  `recipe:forge_<id>` (`MODELS`, natural colours): `loadModelParts('forge_<id>')` makes the houses, the lighthouse and
+  the music box from their `music-world.build.v1` builder at the final pose (one part per stage, colours as vertex
+  colours, box / 16-sided cylinder like the build view) and loads the four figurines from `/forge/<id>/model.glb`. So
+  `loadModelFile`, `fitModel`, the object editor's parts and polished worlds draw them like any GLB, with no file in
+  `/models` (the preload and the `/models` file tests skip `forge_*`). The lion study (carved field only) is not
+  placeable. The editor catalog lists them with a 1.5 m landmark stub (`FORGE_FOOTPRINT`).
