@@ -1,6 +1,6 @@
 # Handoff
 
-> **Date:** 2026-12-10 · **Last updated by:** Claude Code (backlog B1 audit re-run)
+> **Date:** 2026-12-10 · **Last updated by:** Claude Code (status check, human checklist)
 > **Format:** 6 fixed sections, **150 lines max**, rewritten at each handoff (see `.kiro/steering/handoff.md`).
 > Previous sessions: `docs/handoff-archive/<YYYY-MM>.md` (not read by default).
 
@@ -28,6 +28,8 @@ Read docs/handoff.md and continue with the next actions.
   --disable-pip -r` (101 pinned packages) and `pnpm audit --prod`: **no known vulnerabilities**.
 - Recorded in `docs/security-review.md` § Dependency audit and `docs/backlog-agent.md` B1. Branch `phase-B1b-dep-audit`.
 - Report artifact for the owner: https://claude.ai/artifact/9Y8FDifAPpLHcJ891dRGRY (private).
+- Follow-up session (same day): still nothing agent-only and no dependency change since the audit; the human
+  next actions of § 3 are a tickable checklist: https://claude.ai/artifact/AqeNz4Yf1hkG2XhYWnm1vW (private).
 - Previous session (forge phases 11–13, artifacts, unchecked items): `docs/handoff-archive/2026-12.md`.
 
 ## 3. Next actions
