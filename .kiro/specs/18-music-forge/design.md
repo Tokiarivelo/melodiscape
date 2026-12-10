@@ -230,3 +230,26 @@ Detail `D = d` (since `c ≤ d`). Regions are k-means clusters of surface sample
   size). `readHands` reads grip poses from the XR frame; the stage steps it each frame while presenting and resets
   the pose when the session ends. Property test: the scale stays within its limits, the pose stays finite.
 - Not checked: printing a file in a slicer, handling on a headset (human, skill `xr-verify`).
+
+### Phase 13 (`phase-F13-forge-figurines`)
+
+- Owner request: "more realistic and beautiful", then a reference image of a premium collectible style (third-party
+  characters, not reproduced: requirement 4.1). Chosen look (owner): that *style* on our original cast.
+- `scripts/blender/forge_anatomy.py`: `vloft` (vertical sections, squarable), `limb` (radius per joint), `hand` (palm,
+  four three-phalanx fingers, thumb, gauntlet knuckles), `pleats` (cloth folds), `plate`, and `collectible(b, neck)`,
+  a vertex warp run before `finish`: the body below the neck is squashed to 0.58 high and widened 1.22×, the head
+  (hood, hair, ears) scaled 2.2× about the neck, blended over 0.035 so collars stay joined. Props that must stay
+  straight across the neck (the Regent's staff and orb) are built after the warp in final coordinates.
+- The figures are first modelled at statue proportions (about 7 heads), then warped: Iron Warden (greaves, cuisses,
+  fluted breastplate, three-lame pauldrons, gauntlets on a planted longsword, hood framing a bronze mask, eleven cape
+  folds), Lyra Strand (`face` helper: jaw, cheekbones, nose, lips, almond eyes with iris, pupil, highlight, lids,
+  brows; hair cap, back hair, swept fringe, braid with a glowing ring; lyre with five glowing strings), Bassbreaker
+  (ribbed woofer, tweeters, bolts, pistons, ribbed hoses, three-finger fists), Echo (digitigrade legs, black stockings,
+  long muzzle, amber eyes, black-tipped ears with cream inner fur, smooth white-tipped brush).
+- *The Hollow Regent* (`hollow-regent`, new): an original masked sovereign — plum-black hood and floor robe with
+  verdigris hems, blackened plate with gold filigree, spiked tri-plate pauldrons, a broken gold clef emblem, a pale
+  porcelain mask with no mouth and no rivets, a single crescent eye-band glowing green, a crown of five spires and a
+  gold-mended crack, a green orb in two orbit rings, a staff with a hooked headpiece and a green crystal. Director:
+  loud slow minor songs (`forge-v4`).
+- Budget 18 000 triangles (was 14 000); GLBs 0.46–0.71 MB (were 0.17–0.28 MB), fields re-baked at 96 voxels.
+- Seen: Blender previews (front, three-quarter). Not seen: `/forge` with the GPU paint stage and lights.

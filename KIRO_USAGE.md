@@ -634,3 +634,10 @@ repository:
 - Spec tasks 12.1–12.3 added and done on `phase-F12-forge-print`, one commit each.
 - tsc caught possibly-undefined indexes in the print test (fixed before push); a property test (fast-check) bounds
   the handling scale and keeps the pose finite.
+
+## 2026-12-10 — 18-music-forge phase 13 (collectible figurines)
+
+- Skill `blender-3d-models` loaded automatically; four preview rounds (eyes buried in the head, hair shell over the
+  face, warped staff and pauldrons found on the previews and fixed).
+- A reference image of third-party characters was declined as content (requirement 4.1); its style was applied to
+  the original cast and one new original figurine.

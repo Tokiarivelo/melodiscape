@@ -19,6 +19,7 @@ ForgeObjectId = Literal[
     "lyra-strand",
     "bassbreaker",
     "echo-fox",
+    "hollow-regent",
     "lion-study",
     "cottage",
     "lighthouse",

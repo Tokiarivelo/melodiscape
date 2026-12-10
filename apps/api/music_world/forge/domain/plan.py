@@ -11,7 +11,7 @@ from typing import cast
 from music_world.schemas.forge import BlockMaterial, ForgeFamily, ForgeObjectId, ForgePlan, SongSummary
 
 OBJECTS: dict[str, tuple[ForgeObjectId, ...]] = {
-    "sculpt": ("iron-warden", "lyra-strand", "bassbreaker", "echo-fox", "lion-study"),
+    "sculpt": ("iron-warden", "lyra-strand", "bassbreaker", "echo-fox", "hollow-regent", "lion-study"),
     "build": ("cottage", "lighthouse", "townhouse"),
     "assemble": ("music-box",),
 }
@@ -21,6 +21,7 @@ TITLES = {
     "lyra-strand": "Lyra Plays {tempo} BPM",
     "bassbreaker": "Bassbreaker at {tempo} BPM",
     "echo-fox": "Echo Hears {tempo} BPM",
+    "hollow-regent": "The Regent Takes {tempo} BPM",
     "lion-study": "A Lion in {tempo} BPM",
     "cottage": "A House at {tempo} BPM",
     "lighthouse": "A Light Kept at {tempo} BPM",
@@ -66,9 +67,10 @@ def choose_forge_plan(song: SongSummary, family: str = "any") -> ForgePlan:
     options = OBJECTS[fam]
     object_id: ForgeObjectId = options[seed % len(options)]
     if fam == "sculpt":
-        # The cast follows the mood: calm minor → Iron Warden, loud minor → Bassbreaker, major → Lyra or Echo.
+        # The cast follows the mood: calm minor → Iron Warden, loud slow minor → the Hollow Regent, loud fast minor →
+        # Bassbreaker, major → Lyra or Echo.
         if mood.minor:
-            object_id = "bassbreaker" if mood.energetic else "iron-warden"
+            object_id = ("bassbreaker" if mood.lively else "hollow-regent") if mood.energetic else "iron-warden"
         else:
             object_id = ("lyra-strand", "echo-fox")[seed % 2]
     material: BlockMaterial = "stone" if mood.minor else ("clay" if not mood.energetic else "wood")

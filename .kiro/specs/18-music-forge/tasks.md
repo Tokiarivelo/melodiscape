@@ -126,3 +126,13 @@ One task = one commit (`18-music-forge: <n> <summary>`). One phase = one branch,
   to scale it from the tabletop size up to real size; pure handling state with tests, wired to the XR controllers;
   docs, PR (headset check: human)
   - _Requirements: 5.1_
+
+## Phase 13 — Collectible figurines (`phase-F13-forge-figurines`, owner request 2026-12-10)
+
+- [x] 13.1 Premium collectible look for the four figurines (anatomy toolkit `scripts/blender/forge_anatomy.py`: vertical
+  lofts, limbs, hands with fingers, cloth pleats, sculpted faces, then the `collectible` warp: big head, stocky body)
+  and a fifth original figurine, *The Hollow Regent* (catalog, i18n, director cast `forge-v4`, model catalog, bake);
+  re-baked with `make forge-figurines`; tests
+  - _Requirements: 2.1, 2.5, 4.1, 4.2_
+- [x] 13.2 Docs, handoff, PR
+  - _Requirements: 4.1_

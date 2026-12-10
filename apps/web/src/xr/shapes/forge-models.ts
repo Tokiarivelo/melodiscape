@@ -26,6 +26,7 @@ const SOURCES: Readonly<Record<string, ForgeModelSource>> = {
   'lyra-strand': { type: 'glb', url: '/forge/lyra-strand/model.glb' },
   bassbreaker: { type: 'glb', url: '/forge/bassbreaker/model.glb' },
   'echo-fox': { type: 'glb', url: '/forge/echo-fox/model.glb' },
+  'hollow-regent': { type: 'glb', url: '/forge/hollow-regent/model.glb' },
   cottage: { type: 'build', build: cottage },
   lighthouse: { type: 'build', build: lighthouse },
   townhouse: { type: 'build', build: townhouse },
