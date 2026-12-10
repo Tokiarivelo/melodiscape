@@ -1,0 +1,190 @@
+# Chibi reference rebuild
+
+Use this skill when a private collectible study does not match supplied front, rear or three-quarter references and must
+be rebuilt rather than patched. It complements `blender-3d-models` and `forge-figurine`; load all three. The output may be
+an original product figurine or a private study, but the two paths have different rights and storage rules.
+
+## 0. Rights and storage gate
+
+Decide the path before modelling:
+
+| Path | Allowed input | Output location | May ship? |
+|---|---|---|---|
+| Original product character | Style, anatomy and finish references only; no likeness, costume, emblem or name | normal model pipeline | yes |
+| Private study of a supplied character | User-supplied images, used only for the requested comparison | `docs/reference/` or another git-ignored directory | no |
+
+A private study never enters `apps/web/public`, Docker, README screenshots, demos, templates, baked forge assets or a
+public URL. Its local viewer must return 404 outside development and use a fixed allow-list or strict filename validation.
+Do not put the character name, reference images, model or exact measurements in tracked docs. The reusable skill stays
+generic. Record study-specific details in a git-ignored `BUILD_NOTES.md` beside the model.
+
+## 1. Intake: make a view contract
+
+Before opening Blender, list every supplied view and what it proves:
+
+- **Front:** head/body ratio, shoulder width, eye and mask shape, hand pose, tunic hem, foot spacing.
+- **Rear:** hood volume, crown fold, cape width and folds, nape attachment, base pipework.
+- **Three-quarter:** depth, overlap order, nose projection, pauldron volume, cape side wrap.
+- **Side:** face projection, back-of-head depth, stance and centre of gravity.
+
+If a required view is absent, name the unknown. Never invent a detail and later call it matched. If images exist only in
+chat, visual comparison is possible but pixel overlays are not; ask for files when exact silhouette scoring matters.
+
+## 2. Measure in normalized units
+
+Set the figure without its base to height `1.0`. Record these values in the private build note:
+
+| Measurement | How to read it |
+|---|---|
+| head + hood height | top of hood to chin / figure height |
+| head + hood width | widest hood / figure height |
+| shoulder width | pauldron edge to edge / figure height |
+| torso and tunic length | collar to hem / figure height |
+| knee and crotch heights | from sole / figure height |
+| cape width and hem | widest span and height from sole |
+| base diameter and height | relative to figure height |
+| eye slot | width, height, gap and tilt / mask width |
+
+For a chibi collectible, use the reference rather than a generic preset. Typical ranges are 2.8–4.0 heads tall, head and
+hood 40–50% of figure height, hands 8–12%, feet 12–18%. These are checks, not targets.
+
+## 3. Rebuild threshold
+
+Rebuild instead of patching when two or more of these fail:
+
+- outer silhouette differs in the front or rear view;
+- head/body ratio is wrong by more than 5%;
+- hood or hair is made from a sphere or torus but the reference is draped cloth;
+- face expression comes from protruding eye balls instead of the reference's inset slots;
+- cape consists of detached tubes or panels instead of one cloth mass;
+- limb pose or hand gesture differs;
+- base footprint changes the apparent proportions.
+
+Keep only helpers, palette and export plumbing. Replace the geometry in silhouette-first order.
+
+## 4. Build order
+
+1. **Base bounds:** establish the floor and footprint, but postpone small panels and pipes.
+2. **Feet and legs:** match stance and centre of gravity in the front view.
+3. **Torso and tunic:** use a loft or curved cloth sheet; never a flat rectangle when the reference has folds.
+4. **Arms and hands:** match gesture before armour detail. Orient fingers in the image plane so they remain readable.
+5. **Rear hood mass:** build the side/rear volume from a loft with enough vertical stations.
+6. **Cape:** one connected thick sheet, pinned at the shoulders, with folds read from the rear view.
+7. **Hood opening:** build a padded annular cloth strip around the face, rooted into the rear hood.
+8. **Face or mask:** one base surface, then shallow overlapping panels, recesses and details.
+9. **Belts, clasps and rivets:** detail only after all four silhouettes pass.
+10. **Base detail:** keep pipes and panels inside the base bounds so they do not shrink object-fit framing.
+
+Use `Builder`, `vloft`, `limb`, `hand`, `ell`, `chain` and polygon panels. A custom grid is preferred for hood rims,
+capes and tunics because a torus reads as rubber tubing and separate chains read as detached folds.
+
+## 5. Hood and cape geometry
+
+### Hood
+
+- Build a rear shell from 6–9 loft stations. Add stations at the nape, cheek bulge, crown shoulder and tip.
+- Build the face opening as an annular strip with separate outer edge, padded crown and inner edge.
+- Root both edges into the rear shell by at least 20% of the cloth thickness.
+- A crown turnover or point is its own rooted fold, not a floating horn.
+- Check the rear silhouette before adding the face; a correct front rim can hide a wrong spherical back.
+
+### Cape
+
+- Use one grid across width and height, with front and back layers and closed sides and hem.
+- Read the fold count from the rear image. Use broad low-frequency displacement, not one tube per fold.
+- Pin the top under a yoke; widen gradually; vary the hem from the reference.
+- Curve side edges toward the arms only enough to wrap the body. A large wrap term creates triangular fins in 3/4 view.
+- If the model will animate, add `_SWAY` only after the static silhouette matches.
+
+## 6. Face or mask matching
+
+Work from large to small:
+
+1. face opening and mask outline;
+2. eye-slot quadrilaterals and their tilt;
+3. brow line and inner-corner height;
+4. nose length and projection in 3/4;
+5. cheek, jaw and chin silhouette;
+6. mouth opening or lips;
+7. iris, pupil, catch-light, rivets and vents.
+
+Eyes that must look inset use shallow polygon plates backed by a dark recess. Keep iris geometry flush with the eye plate.
+Do not use large ellipsoids for narrow eye slots. Panel backs overlap the base mask; rivets overlap their panel by at least
+0.002 model units. Judge the expression at 60 px and in a head close-up.
+
+## 7. Hands and armour
+
+- A hanging fist and an open hand need different local axes; do not reuse one pose with a rotation guess.
+- For a palm facing the camera, put finger spread in the image plane. If fingers point toward the camera, they collapse
+  into one blob in the front render.
+- Layer order is joint core → ring → forearm plate → wrist ring → hand.
+- Chibi hands are large enough to read, usually 1.7–2.2 times the realistic helper scale.
+- Keep dark joint material narrow. Wide dark cylinders make the arm look missing.
+- Use broad pauldrons, rounded knees, tapered greaves and long-front sabatons when the reference shows toy armour.
+
+## 8. Iteration loop
+
+Every pass has one question. Do not mix silhouette, surface and viewer changes in one pass.
+
+1. Build the private GLB.
+2. Render `front,3q,side,rear3q` at 760 px.
+3. Inspect every image. Write `pass N: mismatch → geometry change` in private `BUILD_NOTES.md`.
+4. Fix the largest mismatch only, then repeat.
+5. After two visual fix rounds, run attachment and app checks.
+
+Commands:
+
+```bash
+~/.venvs/bpy/bin/python <private-build-script>
+~/.venvs/bpy/bin/python scripts/blender/preview_models.py <model-dir> /tmp/chibi-rN \
+  --views front,3q,side,rear3q --size 760
+~/.venvs/bpy/bin/python scripts/blender/check_figurine.py <model.glb>
+```
+
+If reference image files are available, crop them to the same square frame and compare side by side. An alpha overlay is
+useful only after camera yaw, pitch, focal length and object scale match; otherwise the overlay measures camera error.
+
+## 9. Local viewer check
+
+- Use the development-only reference route, never a public asset URL.
+- Frame from the complete bounding box after removing accidental outlier geometry.
+- Check desktop `1280×800` and mobile `390×844`; no overflow and the figure remains large enough to judge.
+- Rotate to the supplied rear angle and compare the hood, cape and base, not only the front default.
+- Navigate away and back five times; no WebGL context warning.
+- Dispose controls, geometry, materials, renderer, observers and listeners.
+
+Typical capture:
+
+```bash
+MW_ANGLE=vulkan node apps/web/scripts/forge-shot.mjs \
+  'http://localhost:3001/forge/reference' /tmp/chibi-app.png 3000
+```
+
+## 10. Quality gates
+
+A rebuild is complete only when:
+
+- [ ] front and rear outer silhouettes match the supplied views by eye;
+- [ ] head/body, shoulder, hand, foot, cape and base ratios are written in private notes;
+- [ ] eye tilt and expression match at thumbnail size;
+- [ ] nose/mask depth works in 3/4 and side views;
+- [ ] hood is joined at face, crown and nape;
+- [ ] cape is one connected mass with the correct fold count and hem;
+- [ ] hands show the intended gesture;
+- [ ] no outlier pipe or prop changes framing;
+- [ ] `check_figurine.py` says every part touches;
+- [ ] triangle count and GLB size are recorded;
+- [ ] local desktop and mobile views were inspected;
+- [ ] TypeScript, targeted ESLint and architecture validation pass if viewer code changed;
+- [ ] private files remain ignored by Git.
+
+Report what still differs. Procedural matching is not a scan and should not be described as exact when the silhouette or
+surface finish remains visibly different.
+
+## 11. Files and documentation
+
+- Private: reference images, exact measurements, generator, GLB, previews and `BUILD_NOTES.md`.
+- Tracked: this generic skill, `.kiro/steering/rules.md` registry row and a dated `KIRO_USAGE.md` entry.
+- Product figurine work still updates spec 18 design/tasks and follows `forge-figurine`.
+- Never copy a private study into the original forge cast. Rebuild an original design from the learned modelling
+  technique, not from the protected identity or costume.

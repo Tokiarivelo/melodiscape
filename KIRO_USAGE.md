@@ -658,3 +658,17 @@ repository:
   feet and spikes that the previews had not shown; all fixed. Browser shots through Playwright (`apps/web/scripts/forge-shot.mjs`).
 - Faces rebuilt as one sculpted and painted skin surface after comparing with 24 downloaded reference models; each
   round was judged on head close-ups (a band across the cheeks was traced to its cause by removing one feature).
+
+## 2026-12-11 — Private chibi reference rebuild workflow
+
+- Skills used: `start`, `blender-3d-models`, `forge-figurine`, `design-system` and `xr-verify`.
+- Added the generic `chibi-reference-rebuild` skill and registered it in `rules.md`: rights/storage gate, normalized
+  front/rear measurements, rebuild threshold, silhouette-first geometry order, hood/cape/mask recipes, multi-view
+  iteration, local-only viewer checks and completion gates.
+- The private generator and GLB remain under the git-ignored `docs/reference/` tree. Three front/3q/rear preview rounds
+  replaced the spherical hood, protruding eyes, tube folds, flat tunic and overlapping hand pose with measured cloth,
+  inset mask panels, one connected cape, a readable open gauntlet and bounded base details.
+- The workflow explicitly separates private studies from product figurines; protected names, costumes and likenesses
+  never enter the original forge cast or public assets.
+- The skill was refined after a fourth render pass exposed two framing traps: base pipes projected below the plinth and
+  a belt pushed too far forward hid its buckle. Both are now explicit checks.

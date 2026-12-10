@@ -48,6 +48,7 @@ nothing; a missing one costs a rework. Do not wait for `/<name>`; the slash form
 | `llm-provider` | Adding or changing an LLM provider, prompts or the fallback chain |
 | `shape-kind` | Adding a 3D shape kind or a ShapeRecipe op end to end |
 | `forge-figurine` | Building or fixing a collectible forge figurine (spec 18): proportion data, faces, hair rooted on the skull, nothing floating (`make forge-check`), swaying cloth, spray-can paint, encore dance and powers |
+| `chibi-reference-rebuild` | Rebuilding a private or original chibi collectible from mismatched front/rear references: rights/storage gate, normalized measurements, silhouette-first hood/cape/mask workflow, multi-view iteration and local-only verification |
 | `blender-3d-models` | Modelling, previewing, budgeting and wiring an authored 3D model (animal, plant, prop, building) with headless Blender; the shared philosophy (real photos, shader detail sharp at every distance, Walk view shots fixed from what is seen); motion and natural colours |
 | `world-base` | **Before any template work** (create, restyle, fix a world): the one base every template stands on — land, sea, air, sky, space; wide world, spots, one scale, one timing; fixes slabs, scattered objects, wrong sizes |
 | `world-template` | Creating or checking a world template (incl. default look fidelity) |

@@ -295,3 +295,12 @@ Detail `D = d` (since `c ≤ d`). Regions are k-means clusters of surface sample
   chibi and cartoon GLB (vinish.dev) and the CC0 KayKit Adventurers pack. Studied only.
 - Seen: head close-ups and the app (Lumière stage, Chromium). Not seen: Quest, phone, the Regent's and Echo's faces
   (unchanged).
+
+### Phase 14e: chibi reference rebuild workflow (owner request 2026-12-11)
+
+- The generic `chibi-reference-rebuild` skill records a complete front/rear matching workflow: rights and storage gate,
+  normalized measurements, criteria for rebuilding instead of patching, silhouette-first geometry order, connected hood
+  and cape grids, inset face/mask details, hand-pose axes, multi-view iteration and attachment/local-viewer completion gates.
+- Private character studies remain git-ignored and local-only. The tracked skill contains no protected name, likeness,
+  costume, image or exact private measurement; product figurines remain original under requirement 4.1.
+- Seen: four Blender front/3q/rear iteration rounds and local Chromium at 1280×800 and 390×844. Not seen: Quest.

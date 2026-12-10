@@ -7,7 +7,8 @@ description: Build, fix and judge the collectible figurines of the Melodiscape m
 
 Rules: `product.md` (forge objects are original: no third-party character, name, logo or emblem; reference images are a
 style reference only), `tech.md` (no GPL, MIT repo), `blender-3d-models` skill (same philosophy: real references,
-silhouette → detail → surface, judge in the app). Spec: `.kiro/specs/18-music-forge/` (design phases 2, 7, 13, 14).
+silhouette → detail → surface, judge in the app). For a strict front/rear rebuild or a private study, also load
+`chibi-reference-rebuild`. Spec: `.kiro/specs/18-music-forge/` (design phases 2, 7, 13, 14).
 
 ## 0. Pipeline in one screen
 

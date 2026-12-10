@@ -154,3 +154,6 @@ One task = one commit (`18-music-forge: <n> <summary>`). One phase = one branch,
 - [x] 14.4 Sculpted and painted faces (`forge_face.py`: one skin surface, features as bumps and dents, painted brows, lips,
   lash lines, freckles, beard), references downloaded outside the repository, budget 40 000 triangles
   - _Requirements: 2.1, 4.1_
+- [x] 14.5 Reusable chibi reference rebuild skill (`chibi-reference-rebuild`): private/original rights gate, normalized
+  front/rear measurements, silhouette-first hood/cape/mask workflow, multi-view iteration, attachment and local-viewer gates
+  - _Requirements: 2.1, 4.1_
