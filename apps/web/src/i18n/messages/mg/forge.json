@@ -72,5 +72,7 @@
   "errors.UNKNOWN": "Nisy olana. Andramo indray.",
   "enterVr": "Jereo amin'ny VR (V)",
   "enterMr": "Jereo eo ambony latabatro (V)",
-  "xrError": "Tsy nanomboka ny fotoana amin'ny casque."
+  "xrError": "Tsy nanomboka ny fotoana amin'ny casque.",
+  "place": "Apetraho amin'ny tontolo",
+  "placeLabel": "Apetraho amin'ny tontolo i {title}"
 }

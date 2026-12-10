@@ -1,5 +1,8 @@
 import type { MODELS } from './shapes/model-catalog';
 
+/** Forged objects (`forge_<id>`) are made in code or served from `/forge`, never from `/models`. */
+const FORGE_PREFIX = 'forge_';
+
 /**
  * Warm-up done while the user is still on a library page, so "play" does not start from a black canvas: the JS of the
  * world (three, IWSDK, systems, the canvas chunk) and the authored GLB files are fetched ahead, in idle time.
@@ -15,9 +18,9 @@ export function canPreload(hints: Hints = typeof navigator === 'undefined' ? {} 
   return hints.connection?.saveData !== true;
 }
 
-/** Every distinct GLB file name of the model catalog. */
+/** Every distinct GLB file name of the model catalog in `/models`. */
 export function modelFiles(models: typeof MODELS): string[] {
-  return [...new Set(Object.values(models).map((spec) => spec.file))];
+  return [...new Set(Object.values(models).map((spec) => spec.file))].filter((file) => !file.startsWith(FORGE_PREFIX));
 }
 
 /** Runs `task` when the browser is idle (a short timeout where `requestIdleCallback` does not exist). */

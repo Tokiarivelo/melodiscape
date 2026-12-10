@@ -6,7 +6,7 @@ import { Button, buttonClassName } from '@/components/ui/Button';
 import { Ghost } from '@/components/ui/Ghost';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { useLocale, useT } from '@/i18n';
-import { FORGE_CATALOG, FORGE_ROUTE, SIGN_IN_ROUTE, replayHref } from '../consts/forge.consts';
+import { FORGE_CATALOG, FORGE_ROUTE, SIGN_IN_ROUTE, placeHref, replayHref } from '../consts/forge.consts';
 import { useCollection, type CollectionApi } from '../hooks/use-collection';
 
 /** `/forge/collection`: the objects the signed-in user kept from the forge, newest first (spec 18 task 9.3). */
@@ -95,6 +95,15 @@ export function CollectionPage({ api }: { api?: CollectionApi }) {
                   {entry && (
                     <Link href={replayHref(entry.id)} className={buttonClassName({ size: 'sm' })}>
                       {t('collection.replay')}
+                    </Link>
+                  )}
+                  {entry && placeHref(entry.id) && (
+                    <Link
+                      href={placeHref(entry.id)!}
+                      className={buttonClassName({ size: 'sm' })}
+                      aria-label={t('placeLabel', { title: item.title })}
+                    >
+                      {t('place')}
                     </Link>
                   )}
                   <Button

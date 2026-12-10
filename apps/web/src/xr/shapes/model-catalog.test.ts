@@ -12,6 +12,7 @@ describe('model catalog (I21)', () => {
     const licence = existsSync(join(MODELS_DIR, 'LICENSE.md'));
     expect(licence).toBe(true);
     for (const [kind, spec] of Object.entries(MODELS)) {
+      if (spec.file.startsWith('forge_')) continue; // forged objects come from their build or `/forge` (forge-models.test.ts)
       expect(existsSync(join(MODELS_DIR, `${spec.file}.glb`)), kind).toBe(true);
       expect(hasModel(kind)).toBe(true);
     }
@@ -51,6 +52,7 @@ describe('model files (Blender build)', () => {
     const { GLTFLoader } = await import('three/examples/jsm/loaders/GLTFLoader.js');
     const { readFileSync } = await import('node:fs');
     for (const [kind, spec] of Object.entries(MODELS)) {
+      if (spec.file.startsWith('forge_')) continue; // not a file of /models (forge-models.test.ts)
       const bytes = readFileSync(join(MODELS_DIR, `${spec.file}.glb`));
       const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
       const gltf = await new Promise<{ scene: { traverse(cb: (o: unknown) => void): void } }>((resolve, reject) =>

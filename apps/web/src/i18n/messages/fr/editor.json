@@ -723,5 +723,7 @@
   "placed.selectHint": "Cliquez sur un objet du plan, ou choisissez-en un dans la liste ci-dessus.",
   "import.blenderNote": "Les fichiers .blend et les scripts Python Blender (.py, {kb} Ko au plus) sont convertis par le serveur en un objet de notre monde. Les scripts peuvent être désactivés sur ce serveur.",
   "import.scriptsOff": "Ce serveur n’exécute pas les scripts Python Blender. Importez plutôt un fichier .blend ou .glb.",
-  "import.problem.scriptSize": "Le script dépasse {kb} Ko."
+  "import.problem.scriptSize": "Le script dépasse {kb} Ko.",
+  "forgePlaced": "Votre objet forgé se dresse au centre de ce monde. Lancez la chanson : une note le construira. Enregistrez le modèle pour le garder.",
+  "forgeNotPlaced": "Cet objet forgé n'a pas pu être placé dans le monde."
 }

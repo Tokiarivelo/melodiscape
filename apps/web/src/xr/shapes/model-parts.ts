@@ -15,6 +15,7 @@ import {
   type Object3D,
 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { buildModelParts, forgeModelSource } from './forge-models';
 
 /** The attributes the runtime keeps; the others (uv, tangents, skin) are dropped. */
 const KEPT_ATTRIBUTES = ['position', 'normal', 'color'];
@@ -185,8 +186,15 @@ export const modelUrl = (file: string, base = '/models'): string => (isAssetMode
 export function loadModelParts(file: string, base = '/models'): Promise<ModelParts | null> {
   let promise = cache.get(`${base}/${file}`);
   if (!promise) {
+    // A forged object (`forge_<id>`, spec 18 task 11.1) comes from its build or its figurine GLB, not from `/models`.
+    const forge = forgeModelSource(file);
+    if (forge?.type === 'build') {
+      promise = Promise.resolve().then(() => buildModelParts(forge.build()));
+      cache.set(`${base}/${file}`, promise);
+      return promise;
+    }
     promise = new GLTFLoader()
-      .loadAsync(modelUrl(file, base))
+      .loadAsync(forge ? forge.url : modelUrl(file, base))
       .then((gltf) => {
         return modelPartsOf(gltf.scene);
       })

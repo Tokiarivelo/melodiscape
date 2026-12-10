@@ -620,3 +620,11 @@ repository:
 - Lint caught `setState` inside effects in the new hook and the save state, and an older ref write during render.
 - New backend context pieces followed skill `new-api-module` (port, use cases, SQLAlchemy + in-memory store, migration).
 - Phase 10 (`phase-F10-forge-houses`): 10.1 cottage gable walls (found in the render artifact), 10.2 townhouse.
+
+### 2026-12-10 — Claude Code, 18-music-forge phase 11 (`phase-F11-forge-place`)
+
+- Spec tasks 11.1–11.2 added and done, one commit each; skills `start`, `handoff` loaded automatically.
+- Tests caught the catalog's file guards: `/models` existence and GLB-parse tests now skip `forge_*` models, which are
+  made in code or served from `/forge`.
+- The transform step caught a name clash: the editor already had a `place` function, so the new prop is `forgePlace`.
+- No steering change.

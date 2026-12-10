@@ -35,6 +35,9 @@ describe('CollectionPage', () => {
     expect(await screen.findByRole('heading', { name: 'A Light Kept' })).toBeTruthy();
     const replay = screen.getAllByRole('link', { name: 'Replay' })[0]!;
     expect(replay.getAttribute('href')).toBe('/forge?object=lighthouse');
+    // task 11.2: a kept object can stand in a world
+    const place = screen.getByRole('link', { name: 'Place A Light Kept in a world' });
+    expect(place.getAttribute('href')).toBe('/editor?from=rustic-village&place=forge_lighthouse');
     fireEvent.click(screen.getByRole('button', { name: 'Remove A Light Kept from my collection' }));
     await waitFor(() => expect(screen.queryByRole('heading', { name: 'A Light Kept' })).toBeNull());
     expect(fake.remove).toHaveBeenCalledWith('a');

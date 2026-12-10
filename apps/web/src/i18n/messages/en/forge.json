@@ -72,5 +72,7 @@
   "errors.UNKNOWN": "Something went wrong. Try again.",
   "enterVr": "View in VR (V)",
   "enterMr": "View on my table (V)",
-  "xrError": "The headset session could not start."
+  "xrError": "The headset session could not start.",
+  "place": "Place in a world",
+  "placeLabel": "Place {title} in a world"
 }

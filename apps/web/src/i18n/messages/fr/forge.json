@@ -72,5 +72,7 @@
   "errors.UNKNOWN": "Un problème est survenu. Réessayez.",
   "enterVr": "Voir en VR (V)",
   "enterMr": "Voir sur ma table (V)",
-  "xrError": "La session du casque n'a pas pu démarrer."
+  "xrError": "La session du casque n'a pas pu démarrer.",
+  "place": "Placer dans un monde",
+  "placeLabel": "Placer {title} dans un monde"
 }

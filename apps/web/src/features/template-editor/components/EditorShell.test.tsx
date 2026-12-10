@@ -1,10 +1,12 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { useToasts } from '@/components/ui/toast.store';
 import { stashTemplate, UNSAVED_KEY } from '@/lib/template-stash';
 import { NEON_NOCTURNE } from '@/templates/default';
 import { EditorShell } from './EditorShell';
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ replace: vi.fn(), push: vi.fn(), refresh: vi.fn() }) }));
+const router = vi.hoisted(() => ({ replace: vi.fn(), push: vi.fn(), refresh: vi.fn() }));
+vi.mock('next/navigation', () => ({ useRouter: () => router }));
 vi.mock('@/features/player', () => ({ PreviewPlayback: () => null }));
 vi.mock('@/features/auth', () => ({
   AUTH_ROUTES: { signIn: '/sign-in', afterSignIn: '/templates' },
@@ -26,6 +28,20 @@ afterEach(() => {
 });
 
 describe('EditorShell', () => {
+  it('stands a forged object as a landmark (spec 18 task 11.2), then drops `place` from the address', async () => {
+    render(<EditorShell from={null} projectId={null} place="forge_cottage" />);
+    await screen.findByText('Editing a copy of “Neon Nocturne”');
+    expect(screen.getByText('Unsaved changes')).toBeTruthy();
+    expect(useToasts.getState().items.at(-1)?.text).toMatch(/forged object stands at the centre/);
+    expect(router.replace).toHaveBeenCalledWith('/editor', { scroll: false });
+  });
+
+  it('says so when the forged object cannot be placed', async () => {
+    render(<EditorShell from={null} projectId={null} place="forge_lion_study" />);
+    await screen.findByText('Editing a copy of “Neon Nocturne”');
+    expect(useToasts.getState().items.at(-1)).toMatchObject({ tone: 'error', text: 'This forged object could not be placed in the world.' });
+  });
+
   it('opens the default look as a copy, and works fully when signed out', async () => {
     render(<EditorShell from={null} projectId={null} />);
     expect(await screen.findByText('Editing a copy of “Neon Nocturne”')).toBeTruthy();
