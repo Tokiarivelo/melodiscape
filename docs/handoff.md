@@ -10,7 +10,7 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 1. Repository state
 
-- Branch `phase-F14-forge-faces`; last substantive commit `66006661 docs(18-music-forge): record private refinement validation`.
+- Branch `phase-F14-forge-faces`; last substantive commit `13983f44 docs(18-music-forge): record hood reconstruction passes`.
   This handoff is committed separately.
 - Tracked tree is clean. The local-only reference viewer remains intentionally untracked under
   `apps/web/src/{app/(bare)/forge/reference,app/dev-reference,features/forge-reference,xr/forge/reference-viewer.ts}`.
