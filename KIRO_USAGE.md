@@ -628,3 +628,9 @@ repository:
   made in code or served from `/forge`.
 - The transform step caught a name clash: the editor already had a `place` function, so the new prop is `forgePlace`.
 - No steering change.
+
+## 2026-12-10 — 18-music-forge phase 12 (print and handle)
+
+- Spec tasks 12.1–12.3 added and done on `phase-F12-forge-print`, one commit each.
+- tsc caught possibly-undefined indexes in the print test (fixed before push); a property test (fast-check) bounds
+  the handling scale and keeps the pose finite.
