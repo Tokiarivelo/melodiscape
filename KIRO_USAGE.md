@@ -647,3 +647,12 @@ repository:
 - Skills `start` and `handoff` loaded automatically; no spec task was free for an agent.
 - `scipy` had been added after the 2026-12-08 audit, so `pip-audit` (101 pinned API packages, torch excluded) and
   `pnpm audit --prod` were re-run: no known vulnerabilities. Recorded in `docs/security-review.md`.
+
+## 2026-12-11 — 18-music-forge phase 14 (faces, spray can, encore)
+
+- Skills used: `blender-3d-models`, `start`; new skill `forge-figurine` (`.kiro/skills/forge-figurine/SKILL.md`, listed in
+  `rules.md`): proportion and clothing data, attachment rules, sway, encore tables, judging steps.
+- Steering messages handled live: a spray can that paints the figure instead of an automatic colouring, and a dance /
+  powers encore per figurine while the music goes on.
+- A detachment checker (`scripts/blender/check_figurine.py`, `make forge-check`) found floating lips, nose, whistle, sword,
+  feet and spikes that the previews had not shown; all fixed. Browser shots through Playwright (`apps/web/scripts/forge-shot.mjs`).

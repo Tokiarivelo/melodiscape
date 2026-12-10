@@ -39,12 +39,9 @@ class FaceStyle:
     brow_ridge: float = 0.0  # 0 none, 1 heavy brow shelf
 
 
-def head_shape(b: Builder, c, w: float, style: FaceStyle, F: float) -> None:
-    """The skull and jaw: a loft, widest at the cheekbones, narrowing to a rounded chin; ears and cheek volume."""
-    cx, cy, cz = c
-    j = style.jaw
-    # (z in w, half width, half depth, forward shift of the section centre), bottom to top.
-    st = [
+def head_stations(j: float) -> list[tuple[float, float, float, float]]:
+    """(z in w, half width, half depth, forward shift) of the head loft, bottom to top; `j` widens the jaw."""
+    return [
         (-1.16, 0.0, 0.0, 0.0),
         (-1.12, 0.2 * j, 0.22, 0.34),
         (-0.98, 0.46 * j, 0.46, 0.26),
@@ -57,6 +54,24 @@ def head_shape(b: Builder, c, w: float, style: FaceStyle, F: float) -> None:
         (1.23, 0.3, 0.36, 0.0),
         (1.28, 0.0, 0.0, 0.0),
     ]
+
+
+def front_at(z: float, j: float = 1.0) -> float:
+    """Forward distance (in head half widths from the head centre) of the head's front surface on the centre line at
+    height `z` (in w). Everything stuck on the face (lips, nose, chin) is placed from it, so nothing floats."""
+    st = head_stations(j)
+    for (z0, _, d0, f0), (z1, _, d1, f1) in zip(st, st[1:]):
+        if z0 <= z <= z1:
+            t = (z - z0) / (z1 - z0) if z1 > z0 else 0.0
+            return (d0 + f0) + ((d1 + f1) - (d0 + f0)) * t
+    return 0.0
+
+
+def head_shape(b: Builder, c, w: float, style: FaceStyle, F: float) -> None:
+    """The skull and jaw: a loft, widest at the cheekbones, narrowing to a rounded chin; ears and cheek volume."""
+    cx, cy, cz = c
+    j = style.jaw
+    st = head_stations(j)
     vloft(b, [(cz + z * w, rx * w, ry * w, cx, cy + F * fwd * w) for z, rx, ry, fwd in st], style.skin, seg=30, power=2.15)
     for side in (-1, 1):
         ell(b, (cx + 0.99 * w * side, cy, cz - 0.05 * w), (0.12 * w, 0.2 * w, 0.28 * w), style.skin, rot=(0, 0, 0.25 * side), seg=12, rings=8)  # ear
@@ -105,7 +120,8 @@ def nose_and_mouth(b: Builder, c, w: float, style: FaceStyle, F: float) -> None:
         ell(b, (cx + 0.085 * n * w * side, cy + F * 0.95 * w, cz - 0.49 * w), (0.045 * n * w, 0.04 * n * w, 0.04 * n * w), style.skin, seg=8, rings=5)  # wing
         ell(b, (cx + 0.04 * n * w * side, cy + F * 1.05 * w, cz - 0.51 * w), (0.02 * w, 0.014 * w, 0.014 * w), shade(style.skin, 0.55), seg=6, rings=4)  # nostril
     mz = cz - 0.86 * w
-    my = cy + F * 0.9 * w
+    surf = front_at(-0.86, style.jaw)  # the face surface at the mouth: lips and mouth sit on it, nothing floats
+    my = cy + F * (surf - 0.02) * w
     smile = style.smile
     half = 0.25 * w * (1 + 0.2 * style.open_mouth)
     pts = []
@@ -123,11 +139,11 @@ def nose_and_mouth(b: Builder, c, w: float, style: FaceStyle, F: float) -> None:
         ell(b, (cx, my + F * 0.045 * w, mz - 0.055 * w), (0.15 * w, 0.05 * w, 0.055 * w), style.lips, seg=12, rings=6)  # lower lip
     ell(b, (cx, my + F * 0.01 * w, mz + 0.13 * w), (0.07 * w, 0.03 * w, 0.025 * w), shade(style.skin, 0.95), seg=8, rings=4)  # philtrum
     for side in (-1, 1):  # smile creases and cheeks
-        ell(b, (cx + (0.34 + 0.1 * smile) * w * side, cy + F * 0.72 * w, cz - 0.46 * w), (0.19 * w, 0.14 * w, 0.17 * w), style.skin, seg=12, rings=8)
+        ell(b, (cx + (0.34 + 0.1 * smile) * w * side, cy + F * 0.8 * w, cz - 0.46 * w), (0.19 * w, 0.14 * w, 0.17 * w), style.skin, seg=12, rings=8)
         if style.blush is not None:
             ell(b, (cx + 0.55 * w * side, cy + F * 0.8 * w, cz - 0.36 * w), (0.17 * w, 0.05 * w, 0.1 * w), style.blush, seg=10, rings=6)
-    ell(b, (cx, cy + F * 0.88 * w, cz - 1.0 * w), (0.17 * w * style.jaw, 0.11 * w, 0.1 * w), style.skin, seg=12, rings=8)  # chin
-    ell(b, (cx, cy + F * 0.95 * w, cz - 0.99 * w), (0.06 * w, 0.025 * w, 0.025 * w), shade(style.skin, 1.05), seg=8, rings=4)  # chin dimple light
+    ell(b, (cx, cy + F * (front_at(-1.0, style.jaw) - 0.03) * w, cz - 1.0 * w), (0.17 * w * style.jaw, 0.11 * w, 0.1 * w), style.skin, seg=12, rings=8)  # chin
+    ell(b, (cx, cy + F * (front_at(-0.99, style.jaw) + 0.0) * w, cz - 0.99 * w), (0.06 * w, 0.025 * w, 0.025 * w), shade(style.skin, 1.05), seg=8, rings=4)  # chin dimple light
 
 
 def toy_face(b: Builder, c, w: float, style: FaceStyle, F: float = -1.0) -> None:

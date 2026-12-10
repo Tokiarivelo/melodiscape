@@ -7,6 +7,10 @@
 import { Color, MeshStandardMaterial, Vector2 } from 'three';
 import { SPRAY_TURNS } from './spray-can';
 
+/** Sway amplitude of capes, hair and tails at rest and during the encore (model units, about 1 = the figure's height). */
+export const SWAY_IDLE = 0.004;
+export const SWAY_ENCORE = 0.03;
+
 /** Width of the paint front, as a share of the model height. */
 export const PAINT_EDGE = 0.08;
 
@@ -20,6 +24,9 @@ export interface PaintUniforms {
   uSweep: { value: number };
   /** Centre of the model on the ground plane (x, z), the axis the can circles round. */
   uCenter: { value: Vector2 };
+  /** Seconds (the audio clock) and amplitude of the sway of loose cloth and hair (`_sway` vertex weights, model units). */
+  uSwayT: { value: number };
+  uSwayAmp: { value: number };
 }
 
 /** The paint front height (0 base, 1 top, beyond the edge when done) for a paint progress 0–1. */
@@ -36,15 +43,22 @@ export function createPaintMaterial(minY: number, height: number, clay: Color, c
     uClay: { value: clay.clone() },
     uSweep: { value: 0 },
     uCenter: { value: center.clone() },
+    uSwayT: { value: 0 },
+    uSwayAmp: { value: SWAY_IDLE },
   };
   const material = new MeshStandardMaterial({ vertexColors: true, roughness: 0.8, metalness: 0 });
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying float vForgeH;\nvarying vec3 vForgeP;\nuniform float uMinY;\nuniform float uHeight;')
+      .replace('#include <common>', '#include <common>\nvarying float vForgeH;\nvarying vec3 vForgeP;\nuniform float uMinY;\nuniform float uHeight;\nuniform float uSwayT;\nuniform float uSwayAmp;\nattribute float _sway;')
       .replace(
         '#include <begin_vertex>',
-        '#include <begin_vertex>\nvForgeH = (position.y - uMinY) / uHeight;\nvForgeP = position;',
+        `#include <begin_vertex>
+float forgePhase = uSwayT * 2.2 + position.y * 7.0 + position.x * 5.0;
+vec3 forgeGust = vec3(sin(forgePhase) * 0.6 + sin(uSwayT * 0.9 + position.y * 3.0) * 0.4, -abs(sin(forgePhase * 0.5)) * 0.12, cos(forgePhase * 0.8 + 1.3));
+transformed += forgeGust * (_sway * _sway) * uSwayAmp;
+vForgeH = (position.y - uMinY) / uHeight;
+vForgeP = position;`,
       );
     shader.fragmentShader = shader.fragmentShader
       .replace(
@@ -87,6 +101,6 @@ diffuseColor.rgb = mix(uClay, forgeFinal, forgePainted);`,
         '#include <emissivemap_fragment>\ntotalEmissiveRadiance += forgeFinal * forgeGlowMask * forgePainted * uGlow * 1.6;',
       );
   };
-  material.customProgramCacheKey = () => 'forge-paint-v2';
+  material.customProgramCacheKey = () => 'forge-paint-v3';
   return { material, uniforms };
 }

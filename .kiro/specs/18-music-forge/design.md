@@ -271,3 +271,17 @@ Detail `D = d` (since `c ≤ d`). Regions are k-means clusters of surface sample
 - The can, its label and its mist take the colour of the part in front of the nozzle: `buildColorMap` averages the
   model's vertex colours per height band and angle sector (48 × 16).
 - Seen: Lyra Strand at 0:33 and 0:37 in Chromium (Vulkan). Not seen: Quest, the other four figures, low tier.
+
+### Phase 14c: attachments, sway, encore (owner requests 2026-12-11)
+
+- `scripts/blender/check_figurine.py` (`make forge-check`) groups the mesh islands into clusters that touch; every figurine
+  must be one cluster. It found, and the build now fixes: lips, nose and chin floating off the face (`front_at`), the warden's
+  sword, bassbreaker's feet, echo's whistle and nose, the regent's spikes and filigree. Long hair of Lyra is now strands
+  rooted on the skull. Known false positive: the inner rings of Bassbreaker's woofer (buried in its dome).
+- Loose cloth and hair carry a `_SWAY` vertex weight (0 pinned, 1 free): capes, hair, the fox tail, the regent's robe. The
+  paint material moves them with `uSwayT` (audio clock) × weight² × `uSwayAmp`.
+- Encore (`engine/forge/performance.ts`, `xr/forge/powers.ts`): after the Reveal turntable (6 s, or half of a short stage),
+  while the music goes on, each figure dances and sends its power (table in the `forge-figurine` skill). Pure functions of
+  `t`; `lighting.ts` turns the figure over `turnShareOf(timeline)` of the Reveal stage.
+- Seen: Lyra Strand at 0:53 and 0:55 (rings, twirl, hair). Not seen in the app: the other four encores, VR tabletop (no sway or
+  encore there), the low tier.

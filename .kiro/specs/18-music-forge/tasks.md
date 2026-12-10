@@ -146,5 +146,8 @@ One task = one commit (`18-music-forge: <n> <summary>`). One phase = one branch,
   of any existing character. Re-baked with `make forge-figurines`.
   - _Requirements: 2.1, 4.1_
 - [x] 14.2 Spray can for the paint stage (`spray-can.ts`, spiral sweep in `paint-material.ts`, colour per part); sculpt shader
-  fix for three 0.185. Open (owner list 2026-12-11): hair attached to the skull, arms glued to the shoulders, swaying
-  capes and hair, a figurine skill, reference data for anatomy and clothes.
+  fix for three 0.185.
+- [x] 14.3 Nothing floats (`check_figurine.py`, `make forge-check`, hair strands rooted on the skull, face from `front_at`),
+  swaying capes, hair and tails (`_SWAY`), encore dance and powers per figurine (`performance.ts`, `powers.ts`), skill
+  `forge-figurine`
+  - _Requirements: 2.1, 4.1_

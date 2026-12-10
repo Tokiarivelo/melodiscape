@@ -30,12 +30,13 @@ export function easeInOut(x: number): number {
   return c < 0.5 ? 2 * c * c : 1 - (-2 * c + 2) ** 2 / 2;
 }
 
-export function stageLighting(state: ForgeState): StageLighting {
+/** `turnShare`: share of the Reveal stage the turntable takes (the rest is the figure's encore, see `performance.ts`). */
+export function stageLighting(state: ForgeState, turnShare = 1): StageLighting {
   return {
     key: 1,
     rim: WORK_RIM + (1 - WORK_RIM) * ramp(state.light, LIGHT_ORDER.rim),
     glow: ramp(state.light, LIGHT_ORDER.glow),
     under: ramp(state.light, LIGHT_ORDER.under),
-    turn: state.stage === 'reveal' ? easeInOut(state.stageProgress) * Math.PI * 2 : 0,
+    turn: state.stage === 'reveal' ? easeInOut(Math.min(state.stageProgress / Math.max(turnShare, 1e-6), 1)) * Math.PI * 2 : 0,
   };
 }

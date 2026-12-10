@@ -750,6 +750,7 @@ def export(obj, out_dir: str) -> tuple[int, int]:
         export_normals=True,
         export_materials="EXPORT" if parted else "NONE",
         export_vertex_color="ACTIVE",
+        export_attributes=True,  # custom `_name` attributes (the forge `_sway` weights)
         export_active_vertex_color_when_no_material=True,
         export_cameras=False,
         export_lights=False,
