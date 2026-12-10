@@ -46,6 +46,11 @@ export function forgeKind(objectId: string): string | null {
   return file ? `recipe:${file}` : null;
 }
 
+/** Placed-object scale of a forged landmark: a figurine stands as a statue, a house or a machine at village size. */
+export function forgeLandmarkScale(file: string): number {
+  return forgeModelSource(file)?.type === 'glb' ? 2 : 1.5;
+}
+
 export const isForgeModel = (file: string): boolean => file.startsWith(FORGE_MODEL_PREFIX);
 
 /** The source of a forge model file, or `null` for any other file. */

@@ -108,7 +108,7 @@ One task = one commit (`18-music-forge: <n> <summary>`). One phase = one branch,
   music box from their procedural builders, figurines from their own GLB) through the same parts loader as `/models`,
   so polished worlds draw it like any authored model; editor catalog; tests
   - _Requirements: 1.2, 4.1_
-- [ ] 11.2 "Place in a world" on `/forge` (finished) and `/forge/collection`: opens the editor on a polished village
+- [x] 11.2 "Place in a world" on `/forge` (finished) and `/forge/collection`: opens the editor on a polished village
   (`/editor?from=rustic-village&place=forge_<id>`), which adds the recipe and a landmark built by the notes at the
   centre, selected; i18n en/fr/mg; tests; docs, PR
   - _Requirements: 3.1, 3.2_

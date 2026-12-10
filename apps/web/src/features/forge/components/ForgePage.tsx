@@ -22,6 +22,7 @@ import {
   SIGN_IN_ROUTE,
   SEEK_STEP_SEC,
   isForgeObject,
+  placeHref,
   stageKey,
   type ForgeObjectId,
 } from '../consts/forge.consts';
@@ -271,6 +272,11 @@ export function ForgePage({
           <Link href={COLLECTION_ROUTE} className={`rounded-full px-3 py-1.5 text-sm hover:bg-[var(--mw-surface-2)] ${FOCUS}`}>
             {t('collection.link')}
           </Link>
+          {placeHref(objectId) && (
+            <Link href={placeHref(objectId)!} className={`rounded-full px-3 py-1.5 text-sm hover:bg-[var(--mw-surface-2)] ${FOCUS}`}>
+              {t('place')}
+            </Link>
+          )}
           {xrMode && (
             <Button size="sm" disabled={!stageApi} onClick={enterXr} aria-keyshortcuts="V">
               {t(xrMode === 'immersive-ar' ? 'enterMr' : 'enterVr')}

@@ -723,5 +723,7 @@
   "placed.selectHint": "Tsindrio ny zavatra eo amin’ny plan, na fidio ao amin’ny lisitra etsy ambony.",
   "import.blenderNote": "Ny rakitra .blend sy ny script Python Blender (.py, {kb} KB ambony indrindra) dia avadik’ny mpizara ho zavatra ao amin’ny tontolontsika. Mety ho tsy alefa ny script amin’ity mpizara ity.",
   "import.scriptsOff": "Tsy mampandeha script Python Blender ity mpizara ity. Maka rakitra .blend na .glb fa tsy izany.",
-  "import.problem.scriptSize": "Mihoatra ny {kb} KB ny script."
+  "import.problem.scriptSize": "Mihoatra ny {kb} KB ny script.",
+  "forgePlaced": "Mijoro eo afovoan'ity tontolo ity ilay zavatra noforoninao. Alefaso ny hira: hisy naoty hanorina azy. Tehirizo ny modely mba hitazonana azy.",
+  "forgeNotPlaced": "Tsy afaka napetraka teo amin'ny tontolo ity zavatra noforonina ity."
 }

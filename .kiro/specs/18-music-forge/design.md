@@ -203,3 +203,11 @@ Detail `D = d` (since `c ≤ d`). Regions are k-means clusters of surface sample
   `loadModelFile`, `fitModel`, the object editor's parts and polished worlds draw them like any GLB, with no file in
   `/models` (the preload and the `/models` file tests skip `forge_*`). The lion study (carved field only) is not
   placeable. The editor catalog lists them with a 1.5 m landmark stub (`FORGE_FOOTPRINT`).
+- Place in a world (task 11.2): `placeHref(id)` (`features/forge/consts`) links *Place in a world* on `/forge` and on
+  each kept object of `/forge/collection` to `/editor?from=rustic-village&place=forge_<id>` (the featured polished
+  village, where authored models are drawn). The editor's store creation calls `placeForgeLandmark`
+  (`template-editor/lib/placed-edit.ts`): the recipe stub is added and a placed object stands at the centre with
+  `appear: "notes"` (the onset of a note builds it), scale 2 for a figurine (a statue) and 1.5 for a house or a
+  machine; it is selected, a toast says so (or that it could not be placed), and `place` is dropped from the address
+  so a reload does not add a second one. Saving the template keeps it like any map edit; nothing new on the API.
+- Not checked: the landmark in a browser with a GPU (dev server stale), its size next to the village houses.

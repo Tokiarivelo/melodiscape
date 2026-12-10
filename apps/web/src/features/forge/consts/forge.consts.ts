@@ -50,6 +50,22 @@ export const SIGN_IN_ROUTE = '/sign-in';
 export function replayHref(objectId: ForgeObjectId): string {
   return `${FORGE_ROUTE}?object=${encodeURIComponent(objectId)}`;
 }
+/** Featured polished village a forged object is placed in (its models are drawn there; spec 18 task 11.2). */
+export const PLACE_WORLD_TEMPLATE = 'rustic-village';
+export const EDITOR_ROUTE = '/editor';
+
+/** True when the object can stand in a world: a figurine with its authored model, or any build or machine. */
+export function isPlaceable(objectId: ForgeObjectId): boolean {
+  const entry = FORGE_CATALOG.find((e) => e.id === objectId);
+  return entry !== undefined && (entry.model || entry.family !== 'sculpt');
+}
+
+/** "Place in a world": the editor on a polished village with the object as a landmark (`forge_<id>`), or null. */
+export function placeHref(objectId: ForgeObjectId): string | null {
+  if (!isPlaceable(objectId)) return null;
+  const file = `forge_${objectId.replace(/-/g, '_')}`;
+  return `${EDITOR_ROUTE}?from=${PLACE_WORLD_TEMPLATE}&place=${file}`;
+}
 /** Keyboard seek step, seconds (design system keyboard map). */
 export const SEEK_STEP_SEC = 5;
 

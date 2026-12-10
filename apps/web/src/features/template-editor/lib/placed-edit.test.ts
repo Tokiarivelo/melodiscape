@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { placedOf } from '@/features/map-creator';
 import { NEON_NOCTURNE } from '@/templates/default';
 import { catalogObjects } from './object-catalog';
-import { placeKind } from './placed-edit';
+import { placeForgeLandmark, placeKind } from './placed-edit';
 
 const STOCK = catalogObjects().find((o) => o.group === 'stock')!;
 
@@ -31,5 +31,28 @@ describe('placeKind', () => {
     const r = placeKind(NEON_NOCTURNE, 'recipe:does-not-exist', 0, 0);
     expect(r.id).toBeNull();
     expect(r.template).toBe(NEON_NOCTURNE);
+  });
+});
+
+describe('placeForgeLandmark (spec 18 task 11.2)', () => {
+  it('stands a forged house at the centre, built by the notes, with its recipe', () => {
+    const r = placeForgeLandmark(NEON_NOCTURNE, 'forge_cottage');
+    expect(r.id).not.toBeNull();
+    expect(r.template.recipes.find((x) => x.name === 'forge_cottage')?.footprint).toBe(1.5);
+    const o = placedOf(r.template).find((p) => p.id === r.id)!;
+    expect(o).toMatchObject({ kind: 'recipe:forge_cottage', x: 0, z: 0, appear: 'notes', scale: 1.5 });
+  });
+
+  it('makes a figurine a larger statue', () => {
+    const r = placeForgeLandmark(NEON_NOCTURNE, 'forge_iron_warden');
+    expect(placedOf(r.template).find((p) => p.id === r.id)?.scale).toBe(2);
+  });
+
+  it('ignores anything that is not a placeable forge model', () => {
+    for (const file of ['forge_lion_study', 'whale', 'forge_', '']) {
+      const r = placeForgeLandmark(NEON_NOCTURNE, file);
+      expect(r.id).toBeNull();
+      expect(r.template).toBe(NEON_NOCTURNE);
+    }
   });
 });

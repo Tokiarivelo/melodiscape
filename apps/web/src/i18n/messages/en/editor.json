@@ -723,5 +723,7 @@
   "placed.selectHint": "Click an object on the plan, or pick one in the list above.",
   "import.blenderNote": ".blend files and Blender Python scripts (.py, {kb} KB at most) are converted on the server into an object of our world. Scripts may be switched off on this server.",
   "import.scriptsOff": "This server does not run Blender Python scripts. Import a .blend or .glb file instead.",
-  "import.problem.scriptSize": "A script is over {kb} KB."
+  "import.problem.scriptSize": "A script is over {kb} KB.",
+  "forgePlaced": "Your forged object stands at the centre of this world. Play the song: a note will build it. Save the template to keep it.",
+  "forgeNotPlaced": "This forged object could not be placed in the world."
 }

@@ -98,7 +98,7 @@ parts arrive by **placing** (slide, drop, rise from the floor, unfold).
 
 - The finished object stays on the stage: orbit, zoom, change light preset, change background.
 - Actions: **Save to my collection** (project), **Export GLB** (the final object with materials), **Snapshot** (PNG, 4K
-  on desktop), **Place in a world** (becomes a landmark recipe usable by templates), **Replay** with another seed.
+  on desktop), **Place in a world** (becomes a landmark recipe usable by templates; built in phase 11: `recipe:forge_<id>`, opened on the polished village), **Replay** with another seed.
 - Collection page: grid of the user's forged objects with the song they came from.
 
 ### 3.4 VR / MR (Quest 3, PICO)

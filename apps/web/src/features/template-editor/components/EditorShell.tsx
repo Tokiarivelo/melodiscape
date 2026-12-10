@@ -3,7 +3,7 @@
 import { useMediaQuery } from '@/lib/use-media-query';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Button, Icon, panelId, tabId, Tabs, toast, type TabOption } from '@/components/ui';
 import { useSession } from '@/features/auth';
 import { MapCanvas, placedOf, removePlaced, replaceKind, updatePlaced, arrayPlaced, copyPlaced, type MapTool, type PlacedAppear, type PlacedObject } from '@/features/map-creator';
@@ -19,7 +19,7 @@ import { useKindLabel } from '../hooks/use-kind-label';
 import { usePlacedEditing } from '../hooks/use-placed-editing';
 import { useSaveTemplate } from '../hooks/use-save-template';
 import { useTemplateDraft } from '../hooks/use-template-draft';
-import { placeKind } from '../lib/placed-edit';
+import { placeForgeLandmark, placeKind } from '../lib/placed-edit';
 import { zoneColor } from '../lib/zone-model';
 import { createDraftStore, type DraftStore } from '../store/template-draft.store';
 import { EditorActions } from './EditorActions';
@@ -46,34 +46,48 @@ interface Start {
   savedId: string | null;
 }
 
-function createStore(source: Template, start: Start): DraftStore {
+/**
+ * The draft store of a new editor. `place` (`/editor?place=forge_<id>`, spec 18 task 11.2) stands a forged object as a
+ * landmark at the centre of the world; `landmark` is its placed-object id (null when nothing was placed).
+ */
+function createStore(source: Template, start: Start, place: string | null): { store: DraftStore; landmark: string | null } {
   const store = createDraftStore(source, start.template ?? undefined);
   if (start.savedId) store.markSaved(start.savedId);
   const unsaved = readStashedTemplate(UNSAVED_KEY); // the document kept across the sign-in round trip
   if (unsaved) store.update(() => unsaved);
-  return store;
+  let landmark: string | null = null;
+  if (place) {
+    store.update((d) => {
+      const r = placeForgeLandmark(d, place);
+      landmark = r.id;
+      return r.template;
+    });
+  }
+  return { store, landmark };
 }
 
 interface EditorProps {
   source: Template;
   start: Start;
   projectId: string | null;
+  /** Forge model file to stand as a landmark (`forge_<id>`), or null. */
+  forgePlace: string | null;
   restored: boolean;
   onDiscard(): void;
 }
 
-function Editor({ source, start, projectId: initialProject, restored, onDiscard }: EditorProps) {
+function Editor({ source, start, projectId: initialProject, forgePlace, restored, onDiscard }: EditorProps) {
   const t = useT('editor');
   const maps = useT('maps');
   const kindLabel = useKindLabel();
   const router = useRouter();
-  const [store] = useState(() => createStore(source, start));
+  const [{ store, landmark }] = useState(() => createStore(source, start, forgePlace));
   const [open, setOpen] = usePersistedFlag(EDITOR_PANEL_KEY, true);
   const [selected, setSelected] = useState<string | null>(null);
   const [page, setPage] = useState<Page>('world');
   const [stage, setStage] = useState<EditorStage>('3d');
   const [project, setProject] = useState<string | null>(initialProject);
-  const [selection, setSelection] = useState<string[]>([]);
+  const [selection, setSelection] = useState<string[]>(landmark ? [landmark] : []);
   const [preview, setPreview] = useState<Template | null>(null);
   const [tool, setTool] = useState<MapTool>('place');
   const [placing, setPlacing] = useState('tree');
@@ -105,6 +119,16 @@ function Editor({ source, start, projectId: initialProject, restored, onDiscard 
     },
     [router],
   );
+
+  // The forged landmark is in the draft: drop `place` from the address so a reload does not stand a second one.
+  useEffect(() => {
+    if (!forgePlace) return;
+    toast(t(landmark ? 'forgePlaced' : 'forgeNotPlaced'), landmark ? 'status' : 'error');
+    const query = new URLSearchParams(window.location.search);
+    query.delete('place');
+    const text = query.toString();
+    router.replace(text ? `${EDITOR_PATH}?${text}` : EDITOR_PATH, { scroll: false });
+  }, [forgePlace, landmark, router, t]);
 
   /** Puts an object on the ground (a drop on the world or the plan, or a click with the place tool) and selects it. */
   const place = (kind: string, x: number, z: number): void => {
@@ -273,10 +297,21 @@ function Editor({ source, start, projectId: initialProject, restored, onDiscard 
 }
 
 /**
- * `/editor?from=<id>&project=<id>&open=<id>`: loads the source (or the reopened saved map, or the document kept in this
- * browser), then the form, the 3D / 2D stage and the actions.
+ * `/editor?from=<id>&project=<id>&open=<id>&place=<forge model>`: loads the source (or the reopened saved map, or the
+ * document kept in this browser), then the form, the 3D / 2D stage and the actions. `place` stands a forged object of the
+ * Music Forge as a landmark in the world (spec 18 task 11.2).
  */
-export function EditorShell({ from, open = null, projectId }: { from: string | null; open?: string | null; projectId: string | null }) {
+export function EditorShell({
+  from,
+  open = null,
+  projectId,
+  place = null,
+}: {
+  from: string | null;
+  open?: string | null;
+  projectId: string | null;
+  place?: string | null;
+}) {
   const t = useT('editor');
   const source = useEditorSource(open ?? from);
   const { stored, discard } = useStoredDraft();
@@ -291,6 +326,7 @@ export function EditorShell({ from, open = null, projectId }: { from: string | n
         source={source.source}
         start={start}
         projectId={projectId}
+        forgePlace={restore ? null : place}
         restored={restore !== null}
         onDiscard={() => {
           discard();
