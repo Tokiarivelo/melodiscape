@@ -1,6 +1,6 @@
 # Handoff
 
-> **Date:** 2026-12-10 · **Last updated by:** Claude Code (18-music-forge phase 11)
+> **Date:** 2026-12-10 · **Last updated by:** Claude Code (18-music-forge phases 11–12)
 > **Format:** 6 fixed sections, **150 lines max**, rewritten at each handoff (see `.kiro/steering/handoff.md`).
 > Previous sessions: `docs/handoff-archive/<YYYY-MM>.md` (not read by default).
 
@@ -11,10 +11,10 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 1. Repository state
 
-- `main` after the PR of `phase-F11-forge-place` (#61, phase 11: place a forged object in a world); phases 9–10
-  merged before (#59, #60).
+- `main` after the PRs of `phase-F11-forge-place` (#61, place in a world) and `phase-F12-forge-print` (print export,
+  VR handling).
   Dev DB migrated to `0010_forged_objects` (new table `forged_objects`).
-- Tests (2026-12-10): web `pnpm vitest run` 303 files / 1805 pass, tsc + eslint clean, arch ✓; API untouched
+- Tests (2026-12-10): web `pnpm vitest run` 305 files / 1820 pass, tsc + eslint clean, arch ✓; API untouched
   (590 pass on 2026-12-09).
 - Dev: web `next dev -p 3001` (**stale since phase 9: `/forge` answers 500 until restarted**), API on 8000 (reload,
   `--env-file .env`), worker `arq --watch`. Push: `git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin <branch>`.
@@ -32,6 +32,10 @@ Read docs/handoff.md and continue with the next actions.
 - Artifact for the owner: 3D plot of the four build objects at landmark scale next to village house stubs, with a
   "build by a note" replay, https://claude.ai/artifact/6aeFaybjiN1ZoRQB3knScD (private).
 - Not checked: the landmark in a browser with a GPU (dev server stale), its size next to the real village houses.
+- Phase 12 (`phase-F12-forge-print`): 12.1 `engine/forge/print.ts` binary STL (mm, Z up) + `openEdges` watertight
+  check (carved figurine and build shells tested closed); 12.2 *Export for 3D print (STL)* on `/forge` (120 / 150 mm);
+  12.3 `xr/forge/handling.ts` squeeze-grab, thumbstick turn, two-hand scale up to real size, wired to the XR frame.
+  Design § As built (phase 12). Not checked: a slicer, a headset.
 
 ## 3. Next actions
 
@@ -42,8 +46,10 @@ Read docs/handoff.md and continue with the next actions.
    press *Let the AI choose* once (badge must say Muse).
 0g. **Human** — after restarting dev: `/forge?object=lighthouse` → *Place in a world*; in the editor press play,
    judge the landmark's size beside the village houses (tune `forgeLandmarkScale` in `xr/shapes/forge-models.ts`).
-0h. **Agent** — 18-music-forge phase 12 (add tasks first): grab / turn / pinch-to-scale on the VR table (plan i47
-   § 3.4, needs a headset to verify) or plan § 10 items (STL print export is agent-only).
+0h. **Human** — open an STL from *Export for 3D print* in a slicer; on a Quest, *View on my table* then grab (squeeze),
+   turn (thumbstick), two-hand scale (skill `xr-verify`).
+0i. **Agent** — 18-music-forge phase 13: more realistic figurines (owner request 2026-12-10), skill `blender-3d-models`,
+   `scripts/blender/build_forge_figurines.py`, then `make forge-figurines` to re-bake.
 0. **Human** — listen whether the LRCLIB lyrics of song `01a22849…` are ~15 s early; set `DIRECTOR_TIMEOUT_SEC=45` in
    `apps/api/.env` if it still says 30, then restart the API.
 00000000. **Agent** — PICO VR budget at `low`: models batched (PR `phase-P3-pico-batch`), Living City in VR while playing 120 calls (was 170); next step waits for task 3.1's emulator or headset (multiview?); owner decided no scenery cut before (open question 29).
@@ -93,6 +99,7 @@ Read docs/handoff.md and continue with the next actions.
 | 15-render-quality 4.2 | — | blocked | mid phone + Quest 3 (human) |
 | 18-music-forge 0.1–10.2 | Claude Code | done | PRs #50–#59, phase 10 PR; GPU look, browser and Quest not checked |
 | 18-music-forge 11.1–11.2 | Claude Code | done | PR #61; browser check pending (human) |
+| 18-music-forge 12.1–12.3 | Claude Code | done | phase 12 PR; slicer + headset check (human) |
 | 17-directed-layouts 1.1–1.9 | Claude Code | done | branch `phase-L20-directed-layouts`; live check partial (rate limit) |
 | 17-directed-layouts 2.1–2.2 | Claude Code | done | branch `phase-L21-layout-editing` |
 | 17-directed-layouts 2.3, 3.1 | Claude Code | done | branch `phase-L22-layout-quality` |
@@ -139,5 +146,5 @@ The daily ones; the rest by area in `docs/pitfalls.md`.
 | 15-render-quality | phases 0–3 done; 4.1, 4.3, 4.4 done | 4.2 (human) | design.md § KTX2 surface textures |
 | 16-pico-port | P1 1.1, 1.2; P2 2.1–2.7 done; 3.2 bundle part done | 1.3 (human machine), then P3 3.1 | tasks.md § Phase P3, design.md § Headset tier cuts, § Stock Android probe |
 | 17-directed-layouts | complete (1.x, 2.1–2.3, 3.1) | — | design § As built (phases 1–3) |
-| 18-music-forge | phases 0–11 done | browser + Quest check (human); phase 12 items | design.md § As built (phases 1–11) |
+| 18-music-forge | phases 0–12 done | phase 13 figurines; human checks | design.md § As built (phases 1–12) |
 | 11-editable-notes | 1–8, 10 done | 9 (Quest, human); VR panel line list | design.md § As built |

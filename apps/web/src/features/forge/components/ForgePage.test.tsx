@@ -9,7 +9,19 @@ vi.mock('../hooks/use-forge-audio', () => ({
   useForgeAudio: () => ({ ready: true, playing: false, duration: 180, clock: null, toggle, seek }),
 }));
 vi.mock('../hooks/use-forge-field', () => ({ useForgeField: () => ({ status: 'error' }) }));
-vi.mock('./ForgeCanvas', () => ({ ForgeCanvas: () => <div data-testid="canvas" /> }));
+/** A stage handed to the page by the canvas, only in the tests that set it. */
+const testStage = vi.hoisted(() => ({ current: null as null | Record<string, unknown> }));
+vi.mock('./ForgeCanvas', async () => {
+  const { useEffect } = await import('react');
+  return {
+    ForgeCanvas: ({ onReady }: { onReady: (stage: unknown) => void }) => {
+      useEffect(() => {
+        if (testStage.current) onReady(testStage.current);
+      }, [onReady]);
+      return <div data-testid="canvas" />;
+    },
+  };
+});
 const bestXrMode = vi.fn().mockResolvedValue(null);
 vi.mock('@/xr/forge/forge-stage', () => ({ bestXrMode: () => bestXrMode() }));
 const saveToCollection = vi.fn();
@@ -23,6 +35,7 @@ import { ForgePage } from './ForgePage';
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  testStage.current = null;
 });
 
 describe('ForgePage (req 3)', () => {
@@ -155,5 +168,24 @@ describe('VR tabletop (task 9.4)', () => {
     render(<ForgePage />);
     expect(await screen.findByRole('button', { name: 'View on my table (V)' })).toBeTruthy();
     bestXrMode.mockResolvedValue(null);
+  });
+});
+
+describe('print export (task 12.2)', () => {
+  it('downloads the STL of the finished object at its family print size', async () => {
+    const exportStl = vi.fn().mockReturnValue(new ArrayBuffer(84));
+    testStage.current = { exportStl, snapshot: vi.fn(), exportGlb: vi.fn(), setRim: vi.fn() };
+    const createObjectURL = vi.fn().mockReturnValue('blob:stl');
+    const revokeObjectURL = vi.fn();
+    Object.assign(URL, { createObjectURL, revokeObjectURL });
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+    render(<ForgePage object="cottage" />);
+    const button = screen.getByRole('button', { name: 'Export for 3D print (STL)' });
+    await waitFor(() => expect((button as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(button);
+    expect(exportStl).toHaveBeenCalledWith('build');
+    expect(click).toHaveBeenCalledOnce();
+    expect(revokeObjectURL).toHaveBeenCalledWith('blob:stl');
+    click.mockRestore();
   });
 });

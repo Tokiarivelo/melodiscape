@@ -71,6 +71,13 @@ export function ForgePage({
       .catch((error: unknown) => console.error('[forge] export failed', error))
       .finally(() => setExporting(false));
   }, [stageApi, objectId]);
+  const exportStl = useCallback(() => {
+    const buffer = stageApi?.exportStl(entry.family);
+    if (!buffer) return;
+    const url = URL.createObjectURL(new Blob([buffer], { type: 'model/stl' }));
+    downloadUrl(url, `${objectId}.stl`);
+    URL.revokeObjectURL(url);
+  }, [stageApi, objectId, entry.family]);
   const [plan, setPlan] = useState<{ title: string; rim: string; by: string } | null>(null);
   const [planState, setPlanState] = useState<'idle' | 'busy' | 'error'>('idle');
   const choose = useCallback(() => {
@@ -292,6 +299,9 @@ export function ForgePage({
           </Button>
           <Button size="sm" disabled={!stageApi || exporting} busy={exporting} onClick={exportGlb}>
             {t('exportGlb')}
+          </Button>
+          <Button size="sm" disabled={!stageApi} onClick={exportStl} title={t('exportStlHint')}>
+            {t('exportStl')}
           </Button>
         </div>
       </section>

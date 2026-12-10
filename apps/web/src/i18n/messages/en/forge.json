@@ -74,5 +74,7 @@
   "enterMr": "View on my table (V)",
   "xrError": "The headset session could not start.",
   "place": "Place in a world",
-  "placeLabel": "Place {title} in a world"
+  "placeLabel": "Place {title} in a world",
+  "exportStl": "Export for 3D print (STL)",
+  "exportStlHint": "Millimetres, Z up: a 120 mm figurine, a 150 mm house or machine"
 }

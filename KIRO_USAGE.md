@@ -621,10 +621,16 @@ repository:
 - New backend context pieces followed skill `new-api-module` (port, use cases, SQLAlchemy + in-memory store, migration).
 - Phase 10 (`phase-F10-forge-houses`): 10.1 cottage gable walls (found in the render artifact), 10.2 townhouse.
 
-### 2026-12-10 — Claude Code, 18-music-forge phase 11 (`phase-F11-forge-place`)
+## 2026-12-10 — 18-music-forge phase 11 (`phase-F11-forge-place`)
 
 - Spec tasks 11.1–11.2 added and done, one commit each; skills `start`, `handoff` loaded automatically.
 - Tests caught the catalog's file guards: `/models` existence and GLB-parse tests now skip `forge_*` models, which are
   made in code or served from `/forge`.
 - The transform step caught a name clash: the editor already had a `place` function, so the new prop is `forgePlace`.
 - No steering change.
+
+## 2026-12-10 — 18-music-forge phase 12 (print and handle)
+
+- Spec tasks 12.1–12.3 added and done on `phase-F12-forge-print`, one commit each.
+- tsc caught possibly-undefined indexes in the print test (fixed before push); a property test (fast-check) bounds
+  the handling scale and keeps the pose finite.

@@ -74,5 +74,7 @@
   "enterMr": "Jereo eo ambony latabatro (V)",
   "xrError": "Tsy nanomboka ny fotoana amin'ny casque.",
   "place": "Apetraho amin'ny tontolo",
-  "placeLabel": "Apetraho amin'ny tontolo i {title}"
+  "placeLabel": "Apetraho amin'ny tontolo i {title}",
+  "exportStl": "Avoaka ho an'ny fanontana 3D (STL)",
+  "exportStlHint": "Milimetatra, Z miakatra: sarivongana 120 mm, trano na milina 150 mm"
 }
