@@ -112,3 +112,17 @@ One task = one commit (`18-music-forge: <n> <summary>`). One phase = one branch,
   (`/editor?from=rustic-village&place=forge_<id>`), which adds the recipe and a landmark built by the notes at the
   centre, selected; i18n en/fr/mg; tests; docs, PR
   - _Requirements: 3.1, 3.2_
+
+## Phase 12 — Print and handle (`phase-F12-forge-print`, plan i47 § 10.5, § 3.4)
+
+- [x] 12.1 Print export, pure: binary STL writer (`engine/forge/stl.ts`, Z up, millimetres, base at z = 0) and an
+  edge check (every edge shared by exactly two triangles); the carved figurine (surface nets at full resolution) is
+  watertight, build objects are closed part shells; tests
+  - _Requirements: 1.5_
+- [ ] 12.2 Web: "Export for 3D print (STL)" on `/forge` (figurine 120 mm tall, house and machine 150 mm wide);
+  i18n en/fr/mg; tests
+  - _Requirements: 3.1, 3.2_
+- [ ] 12.3 VR tabletop handling: grab and move the object with a squeeze, turn it with the thumbstick, two-hand squeeze
+  to scale it from the tabletop size up to real size; pure handling state with tests, wired to the XR controllers;
+  docs, PR (headset check: human)
+  - _Requirements: 5.1_

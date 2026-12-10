@@ -93,6 +93,7 @@ Read docs/handoff.md and continue with the next actions.
 | 15-render-quality 4.2 | — | blocked | mid phone + Quest 3 (human) |
 | 18-music-forge 0.1–10.2 | Claude Code | done | PRs #50–#59, phase 10 PR; GPU look, browser and Quest not checked |
 | 18-music-forge 11.1–11.2 | Claude Code | done | PR #61; browser check pending (human) |
+| 18-music-forge 12.1–12.3 | Claude Code | in progress | branch `phase-F12-forge-print` |
 | 17-directed-layouts 1.1–1.9 | Claude Code | done | branch `phase-L20-directed-layouts`; live check partial (rate limit) |
 | 17-directed-layouts 2.1–2.2 | Claude Code | done | branch `phase-L21-layout-editing` |
 | 17-directed-layouts 2.3, 3.1 | Claude Code | done | branch `phase-L22-layout-quality` |
