@@ -23,6 +23,13 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 2. Last session (2026-12-10, Claude Code, private v14 rebuild then v15 face and folds)
 
+- 2026-12-11, v18: added a private sculpt pass (`docs/reference/figurines/copies/sculpt_ref_doom.py`) over the
+  blockout. Each material gets a voxel remesh, Taubin smoothing and scripted crease, inflate and grab brushes, then a
+  PBR material. The dev viewer `reference-viewer.ts` (untracked) now keeps GLB metal/roughness and uses a
+  RoomEnvironment. Method: `chibi-reference-rebuild` § 8b. Still open:
+  - a normal bake to a light mesh (the GLB is 6 MB);
+  - eye whites too large;
+  - lumpy upper cape folds.
 - The four source images are now stored privately in `docs/reference/figurines/copies/refs/` (ignored).
 - v13 failed the rebuild threshold: `Builder.torus(axis="Z")` silently draws a vertical hoop (loops round the legs and
   base); hood, tunic and cape were thin slabs; the raised hand was open instead of a fist.

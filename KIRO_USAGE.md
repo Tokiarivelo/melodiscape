@@ -719,3 +719,17 @@ repository:
 - Owner sent a full-size helmet photo as a structure reference. Mask lower face rebuilt with separate jaw plates,
   seams and rivet lines. `chibi-reference-rebuild` now separates structure references from proportion references and
   documents the skull plate map for armoured masks.
+
+## 2026-12-11 — Private v18 sculpt pass and PBR (Claude Code)
+
+- The primitive blockout had plateaued. A headless sculpt pass now runs over it:
+  - voxel remesh per material;
+  - Taubin smoothing;
+  - brushes as vertex maths, because Sculpt Mode crashes headless;
+  - colour transfer;
+  - PBR materials.
+- Recorded in `chibi-reference-rebuild` § 8b and `blender-3d-models` § 5d.
+- Lessons:
+  - thin cloth needs flat colour after remesh;
+  - metal needs an environment map;
+  - the attachment check misreads fused islands.
