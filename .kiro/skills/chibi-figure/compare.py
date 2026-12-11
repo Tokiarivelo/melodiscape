@@ -19,8 +19,8 @@ def load(spec):
         x0, y0, x1, y1 = (float(v) for v in box.split(","))
         w, h = im.size
         im = im.crop((int(x0 * w), int(y0 * h), int(x1 * w), int(y1 * h)))
-    im.thumbnail((W, H))
-    return im
+    k = min(W / im.width, H / im.height)          # fit the cell, enlarging small crops too
+    return im.resize((max(1, int(im.width * k)), max(1, int(im.height * k))), Image.LANCZOS)
 
 
 def main():

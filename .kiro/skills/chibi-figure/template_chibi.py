@@ -10,8 +10,10 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy  # noqa: E402,F401  (before bmesh)
+import chibi_kit as K  # noqa: E402
 from chibi_kit import (cloth_fold, ellipsoid, fabric, lathe, mat, new_scene, prism, boolean, render_views,  # noqa: E402
-                       resample, scale_group, segment, studio, export, subsurf, add_mod, Vector)
+                       resample, scale_group, segment, studio, export, subsurf, add_mod, Vector, cloth_drape, fuse,
+                       leg)
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--out", required=True)
@@ -19,6 +21,7 @@ ap.add_argument("--views", default="front,fl,back")
 ap.add_argument("--samples", type=int, default=24)
 ap.add_argument("--res", type=int, default=500)
 ap.add_argument("--export", action="store_true")
+ap.add_argument("--sculpt", action="store_true", help="cloth drape on the cape + fuse the body into one volume")
 args = ap.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:])
 
 new_scene()
@@ -58,10 +61,17 @@ add_mod(cape, "SOLIDIFY", thickness=0.05, offset=1.0)
 for sx in (-1, 1):
     segment("arm", (sx * 0.4, 0, 1.75), (sx * 0.6, -0.05, 1.1), 0.15, 0.17, METAL)
     ellipsoid("hand", (sx * 0.62, -0.08, 1.0), (0.15, 0.15, 0.15), SKIN)
-    segment("leg", (sx * 0.22, 0, 0.85), (sx * 0.25, -0.05, 0.12), 0.19, 0.2, METAL)
-    ellipsoid("boot", (sx * 0.25, -0.12, 0.1), (0.17, 0.25, 0.12), METAL)
+    leg((sx * 0.22, 0, 0.85), (sx * 0.24, -0.06, 0.5), (sx * 0.25, -0.04, 0.2), (sx * 0.25, -0.1, 0.0), sx,
+        "boot", METAL)
 
 lathe("base", [(0, -0.25), (1.16, -0.25), (1.19, -0.2), (1.19, -0.08), (1.1, -0.04), (1.05, 0.0), (0, 0.0)], BASE, seg=128)
+
+if args.sculpt:
+    names = ("tunic", "hood", "arm", "thigh", "shin", "knee", "boot")
+    body_cols = [o for o in K.col.objects if o.type == "MESH" and o.name.split(".")[0].startswith(names)]
+    cloth_drape(cape, body_cols, pin_z=1.75, frames=24, wind=(25.0, 0.3), stiffness=40.0, bending=4.0, keep=0.45)
+    fuse(body_cols + [cape], "body", voxel=0.012,
+         group_of=lambda o: next((g for g in ("knee", "shin", "boot", "thigh") if o.name.startswith(g)), o.name.split(".")[0]))
 
 studio()
 render_views(args.out, args.views.split(","), samples=args.samples, res=args.res)

@@ -374,6 +374,270 @@ def bands(name, p0, p1, radii, ts, minor=0.018, material=None):
         torus(name, p0.lerp(p1, t), r, minor, material, rot=(e.x, e.y, e.z))
 
 
+# ---------------------------------------------------------------- sculpt pass: drape, fuse, rolled edges, armour
+def cloth_drape(cloth_obj, colliders, pin_z, frames=60, wind=(0.0, 0.0), bending=0.4, out_log=True, stiffness=12.0, keep=0.0, smooth_iters=25):
+    """Drop a sheet under gravity onto collider objects; the top (z > pin_z) stays pinned. Bakes the result into the mesh."""
+    scene = bpy.context.scene
+    saved = [(m.type, {k: getattr(m, k) for k in ("thickness", "offset", "levels", "render_levels") if hasattr(m, k)})
+             for m in cloth_obj.modifiers]
+    for m in list(cloth_obj.modifiers):
+        cloth_obj.modifiers.remove(m)
+    rest = [v.co.copy() for v in cloth_obj.data.vertices]
+    vg = cloth_obj.vertex_groups.new(name="pin")
+    vg.add([v.index for v in cloth_obj.data.vertices if v.co.z > pin_z], 1.0, "REPLACE")
+    for c in colliders:
+        c.modifiers.new("collision", "COLLISION")
+        c.collision.thickness_outer = 0.02
+        c.collision.cloth_friction = 8.0
+    cm = cloth_obj.modifiers.new("cloth", "CLOTH")
+    st = cm.settings
+    st.quality = 6
+    st.mass = 0.25
+    st.tension_stiffness = st.compression_stiffness = stiffness
+    st.shear_stiffness = stiffness * 0.5
+    st.bending_stiffness = bending
+    st.air_damping = 1.5
+    st.pin_stiffness = 2.0
+    st.vertex_group_mass = "pin"
+    cm.collision_settings.distance_min = 0.012
+    cm.collision_settings.use_self_collision = True
+    cm.collision_settings.self_distance_min = 0.008
+    cm.point_cache.frame_start, cm.point_cache.frame_end = 1, frames
+    if wind != (0.0, 0.0):
+        bpy.ops.object.effector_add(type="WIND", location=(3.0, 0.0, 0.6), rotation=(0, math.radians(-90), 0))
+        f = bpy.context.active_object                  # blowing toward -X (image-left)
+        f.name = "wind"
+        f.field.strength = wind[0]
+        f.field.flow = wind[1]
+    scene.frame_start, scene.frame_end = 1, frames
+    for fr in range(1, frames + 1):
+        scene.frame_set(fr)
+        if out_log and fr % 10 == 0:
+            print("cloth frame", fr, flush=True)
+    dg = bpy.context.evaluated_depsgraph_get()
+    me = bpy.data.meshes.new_from_object(cloth_obj.evaluated_get(dg))
+    old = cloth_obj.data
+    cloth_obj.modifiers.clear()
+    cloth_obj.data = me
+    bpy.data.meshes.remove(old)
+    if len(me.vertices) == len(rest):
+        # keep only the broad drape: smooth the displacement field, then add a share of it to the sculpted shape
+        delta = [v.co - r for v, r in zip(me.vertices, rest)]
+        nbrs = [[] for _ in me.vertices]
+        for e in me.edges:
+            a, b = e.vertices
+            nbrs[a].append(b)
+            nbrs[b].append(a)
+        for _ in range(smooth_iters):
+            delta = [(d + sum((delta[j] for j in nb), Vector()) / max(1, len(nb))) * 0.5 if nb else d
+                     for d, nb in zip(delta, nbrs)]
+        for v, r, d in zip(me.vertices, rest, delta):
+            v.co = r + d * (1.0 - keep)
+    for c in colliders:
+        for m in list(c.modifiers):
+            if m.type == "COLLISION":
+                c.modifiers.remove(m)
+    for o in [o for o in col.objects if o.name.startswith("wind")]:
+        bpy.data.objects.remove(o)
+    scene.frame_set(1)
+    for kind, kw in saved:
+        m = cloth_obj.modifiers.new(kind.lower(), kind)
+        for k, v in kw.items():
+            setattr(m, k, v)
+    for p in cloth_obj.data.polygons:
+        p.use_smooth = True
+
+
+def fuse(objs, name, voxel=0.012, blend_rings=3, smooth_factor=0.7, smooth_repeat=6, group_of=None):
+    """Fuse many parts into one sculpt-like volume: voxel remesh, colours taken back from the nearest original part,
+    junctions between former parts smoothed into soft fillets."""
+    import numpy as np
+    from mathutils.bvhtree import BVHTree
+    dg = bpy.context.evaluated_depsgraph_get()
+    mats, src = [], bmesh.new()
+    owner_layer = src.faces.layers.int.new("owner")
+    for k, o in enumerate(objs):
+        ev = o.evaluated_get(dg)
+        me = bpy.data.meshes.new_from_object(ev)
+        me.transform(o.matrix_world)
+        m = o.material_slots[0].material if o.material_slots else None
+        if m not in mats:
+            mats.append(m)
+        tmp = bmesh.new()
+        tmp.from_mesh(me)
+        lay = tmp.faces.layers.int.new("owner")
+        for f in tmp.faces:
+            f[lay] = k
+        tmp.to_mesh(me)
+        tmp.free()
+        src.from_mesh(me)
+        bpy.data.meshes.remove(me)
+    owner_layer = src.faces.layers.int.get("owner")
+    src.faces.ensure_lookup_table()
+    # parts of one group (a limb and its rings, a fist and its fingers) are one owner: no smoothing between them
+    gid = {}
+    groups = [gid.setdefault(group_of(o) if group_of else k, len(gid)) for k, o in enumerate(objs)]
+    face_owner = [groups[f[owner_layer]] for f in src.faces]
+    obj_of_group = {}
+    for k, g in enumerate(groups):
+        obj_of_group.setdefault(g, k)
+    obj_mat = [mats.index(o.material_slots[0].material if o.material_slots else None) for o in objs]
+    tree = BVHTree.FromBMesh(src)
+    me = bpy.data.meshes.new(name)
+    src.to_mesh(me)
+    src.free()
+    fused = bpy.data.objects.new(name, me)
+    col.objects.link(fused)
+    add_mod(fused, "REMESH", mode="VOXEL", voxel_size=voxel, adaptivity=0.0)
+    apply_all(fused)
+    me = fused.data
+    n = len(me.vertices)
+    co = np.empty(n * 3)
+    me.vertices.foreach_get("co", co)
+    co = co.reshape(-1, 3)
+    vown = np.empty(n, dtype=np.int32)
+    for i in range(n):
+        hit = tree.find_nearest(Vector(co[i]))
+        vown[i] = face_owner[hit[2]] if hit[2] is not None else 0
+    ev = np.empty(len(me.edges) * 2, dtype=np.int32)
+    me.edges.foreach_get("vertices", ev)
+    ev = ev.reshape(-1, 2)
+    # junction vertices: an edge joins two different original parts; grow the zone ring by ring with falloff
+    w = np.zeros(n)
+    seam = vown[ev[:, 0]] != vown[ev[:, 1]]
+    w[ev[seam].ravel()] = 1.0
+    for r in range(blend_rings):
+        grow = np.maximum(w[ev[:, 0]], w[ev[:, 1]]) * (1.0 - 1.0 / (blend_rings + 1))
+        np.maximum.at(w, ev[:, 0], grow)
+        np.maximum.at(w, ev[:, 1], grow)
+    vg = fused.vertex_groups.new(name="junction")
+    for i in np.nonzero(w > 0.01)[0]:
+        vg.add([int(i)], float(w[i]), "REPLACE")
+    # face material: majority material of its vertices
+    for m in mats:
+        me.materials.append(m)
+    vmat = np.array([obj_mat[obj_of_group[g]] for g in range(len(gid))])[vown]
+    pv = np.empty(sum(len(p.vertices) for p in me.polygons), dtype=np.int32)
+    me.polygons.foreach_get("vertices", pv)
+    loop_total = np.empty(len(me.polygons), dtype=np.int32)
+    me.polygons.foreach_get("loop_total", loop_total)
+    starts = np.concatenate(([0], np.cumsum(loop_total)[:-1]))
+    fm = np.array([np.bincount(vmat[pv[s:s + t]]).argmax() for s, t in zip(starts, loop_total)], dtype=np.int32)
+    me.polygons.foreach_set("material_index", fm)
+    me.polygons.foreach_set("use_smooth", np.ones(len(me.polygons), dtype=bool))
+    add_mod(fused, "SMOOTH", factor=smooth_factor, iterations=smooth_repeat, vertex_group="junction")
+    add_mod(fused, "CORRECTIVE_SMOOTH", factor=0.15, iterations=2, smooth_type="SIMPLE")
+    apply_all(fused)
+    for o in objs:
+        bpy.data.objects.remove(o)
+    print("fused", name, len(fused.data.vertices), "verts", len(fused.data.polygons), "faces", flush=True)
+    return fused
+
+
+def curve_tube(name, pts, r, material, closed=False):
+    """One smooth tube mesh through points (rolled hems, piping)."""
+    cu = bpy.data.curves.new(name, "CURVE")
+    cu.dimensions = "3D"
+    cu.bevel_depth = r
+    cu.bevel_resolution = 4
+    sp = cu.splines.new("POLY")
+    sp.points.add(len(pts) - 1)
+    for p, q in zip(sp.points, pts):
+        p.co = (*q, 1.0)
+    sp.use_cyclic_u = closed
+    cu.use_fill_caps = True
+    tmp = bpy.data.objects.new(name, cu)
+    col.objects.link(tmp)
+    dg = bpy.context.evaluated_depsgraph_get()
+    me = bpy.data.meshes.new_from_object(tmp.evaluated_get(dg))
+    bpy.data.objects.remove(tmp)
+    o = link(bpy.data.objects.new(name, me), material)
+    for p in me.polygons:
+        p.use_smooth = True
+    return o
+
+
+def smooth_path(pts, iters=3):
+    for _ in range(iters):
+        pts = [pts[0]] + [(Vector(a) + 2 * Vector(b) + Vector(c)) / 4 for a, b, c in zip(pts[:-2], pts[1:-1], pts[2:])] + [pts[-1]]
+    return [tuple(p) for p in pts]
+
+
+def boundary_loops(me):
+    """Ordered vertex chains along the open edges of a mesh."""
+    from collections import defaultdict
+    count = defaultdict(int)
+    for p in me.polygons:
+        for k in p.edge_keys:
+            count[k] += 1
+    adj = defaultdict(list)
+    for (a, b), c in count.items():
+        if c == 1:
+            adj[a].append(b)
+            adj[b].append(a)
+    seen, loops = set(), []
+    for start in list(adj):
+        if start in seen:
+            continue
+        chain, prev, cur = [start], None, start
+        seen.add(start)
+        while True:
+            nxt = [n for n in adj[cur] if n != prev and n not in seen]
+            if not nxt:
+                break
+            prev, cur = cur, nxt[0]
+            seen.add(cur)
+            chain.append(cur)
+        loops.append(chain)
+    return loops
+
+
+def leg(hip, knee, ankle, foot, sx, boot_name, material, boot_scale=1.25):
+    """Armoured leg: thigh, knee cop with rim and side wing, oval greave with rims and a front ridge, big sabaton."""
+    hip, knee, ankle = Vector(hip), Vector(knee), Vector(ankle)
+    segment("thigh", hip, knee, 0.2, 0.18, material)
+    axis = (ankle - knee).normalized()
+    front = (Vector((0, -1, 0)) - axis * axis.dot(Vector((0, -1, 0)))).normalized()
+    side = axis.cross(front).normalized() * (1 if axis.cross(front).x * sx > 0 else -1)
+    # greave: oval, flaring toward the ankle, rims at both ends, raised ridge down the front
+    segment("shin", knee, ankle, 0.175, 0.205, material, scale_y=0.88)
+    e = Vector((0, 0, 1)).rotation_difference(axis).to_euler()
+    for t, r in ((0.12, 0.185), (0.9, 0.212)):
+        torus("shin_rim", knee.lerp(ankle, t), r, 0.022, material, scale=(1.0, 0.9, 1.0), rot=(e.x, e.y, e.z))
+    mid = knee.lerp(ankle, 0.5)
+    ellipsoid("shin_ridge", mid + front * 0.165, (0.032, 0.03, (ankle - knee).length * 0.4), material, rot=(e.x, e.y, e.z))
+    # knee cop: domed plate with a rolled rim and a fan-shaped wing on the outer side
+    ef = Vector((0, 0, 1)).rotation_difference(front).to_euler()
+    ellipsoid("knee", knee + front * 0.07, (0.165, 0.165, 0.1), material, rot=(ef.x, ef.y, ef.z))
+    torus("knee_rim", knee + front * 0.065, 0.155, 0.026, material, rot=(ef.x, ef.y, ef.z))
+    ellipsoid("knee_boss", knee + front * 0.16, (0.06, 0.06, 0.03), material, rot=(ef.x, ef.y, ef.z))
+    ellipsoid("knee_wing", knee + side * 0.13 - front * 0.03, (0.09, 0.10, 0.028), material,
+              rot=(Vector((0, 0, 1)).rotation_difference(side).to_euler()))
+    before = set(col.objects)
+    boot(boot_name, foot, material)
+    new = [o for o in col.objects if o not in before]
+    m = Matrix.Translation(foot) @ Matrix.Scale(boot_scale, 4) @ Matrix.Translation(-Vector(foot))
+    for o in new:
+        o.matrix_world = m @ o.matrix_world
+
+
+def boot(name, base, material):
+    """Sabaton: sole, overlapping lames down the instep, pointed toe cap, ankle ring and round ankle discs."""
+    b = Vector(base)
+    rbox(name + "_sole", b + Vector((0, -0.04, 0.035)), (0.30, 0.44, 0.07), material, bevel=0.03)
+    ellipsoid(name + "_heel", b + Vector((0, 0.07, 0.12)), (0.15, 0.14, 0.12), material)
+    for i in range(3):                       # lames, each overlapping the next one toward the toe
+        t = i / 2
+        ellipsoid(name + "_lame", b + Vector((0, -0.02 - 0.09 * t, 0.17 - 0.045 * t)),
+                  (0.152 - 0.008 * i, 0.075, 0.085), material, rot=(math.radians(-35 - 10 * i), 0, 0))
+    ellipsoid(name + "_toe", b + Vector((0, -0.21, 0.075)), (0.13, 0.14, 0.075), material, rot=(math.radians(-8), 0, 0))
+    torus(name + "_cuff", b + Vector((0, 0.04, 0.24)), 0.175, 0.028, material)
+    for sx in (-1, 1):
+        segment(name + "_ankle", b + Vector((sx * 0.13, 0.05, 0.2)), b + Vector((sx * 0.185, 0.05, 0.2)), 0.065, 0.06,
+                material, seg=24)
+        ellipsoid(name + "_ankle_bolt", b + Vector((sx * 0.19, 0.05, 0.2)), (0.012, 0.025, 0.025), material)
+
+
 # ---------------------------------------------------------------- studio, render, export
 VIEWS = {
     "front": (0, -9.0, 2.0),
@@ -382,7 +646,9 @@ VIEWS = {
     "br": (6.3, 6.3, 2.2),
     "fl": (4.5, -7.8, 3.2),   # three-quarter front, slightly from above (product-shot angle)
     "face": (0, -4.0, 2.5),   # close-up on the head
+    "legs": (1.2, -4.4, 1.0),  # close-up on legs, boots and props
 }
+TARGETS = {"face": (0, 0, 2.5), "legs": (0.1, 0, 0.42)}
 RIG = None
 
 
@@ -416,7 +682,7 @@ def studio(bg=(0.01, 0.016, 0.05), exposure=-0.9):
     scene.view_settings.exposure = exposure
 
 
-def render_views(out, views, samples=32, res=520, target_z=1.6, face_z=2.5):
+def render_views(out, views, samples=32, res=520, target_z=1.6):
     scene = bpy.context.scene
     os.makedirs(out, exist_ok=True)
     cam_data = bpy.data.cameras.new("cam")
@@ -432,10 +698,10 @@ def render_views(out, views, samples=32, res=520, target_z=1.6, face_z=2.5):
     for v in views:
         loc = Vector(VIEWS[v])
         RIG.rotation_euler = (0, 0, math.atan2(loc.x, -loc.y))
-        tgt = Vector((0, 0, face_z if v == "face" else target_z))
+        tgt = Vector(TARGETS.get(v, (0, 0, target_z)))
         cam.location = loc
         cam.rotation_euler = (tgt - loc).to_track_quat("-Z", "Y").to_euler()
-        cam_data.lens = 85 if v == "face" else 62
+        cam_data.lens = 85 if v in TARGETS else 62
         scene.render.filepath = os.path.join(out, v + ".png")
         bpy.ops.render.render(write_still=True)
         print("rendered", v, flush=True)

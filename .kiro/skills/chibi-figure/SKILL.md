@@ -40,7 +40,9 @@ Final: `--samples 96 --res 800 --export` (3–6 min for six views: run it in the
    differences need hand sculpting.
 4. **Every angle**: render front, fl, back, bl, br (camera presets in `chibi_kit.VIEWS`; match the reference angles) and
    build the sheet. Back views catch cape length, hood shape and silhouette errors the front hides.
-5. **Final** render + export, sheet, send files, then update § 7 of this skill.
+5. **Sculpt pass** (§ 4b), once the shapes match: cloth drape, fuse into one volume, rolled edges, joint folds.
+   Compare close-ups before/after (`compare.py old.png@box:new.png@box`): it must soften joins, not details.
+6. **Final** render + export (add the `legs` close-up view), sheet, send files, then update § 7 of this skill.
 
 ## 3. Proportions and coordinates
 
@@ -87,6 +89,27 @@ Final: `--samples 96 --res 800 --export` (3–6 min for six views: run it in the
 - **Studio**: `studio()` = dark navy background, key from front-left-top, weak fill, cool rims, exposure -0.9,
   Khronos PBR Neutral (AgX washed the greens out). The rig turns with the camera, like a product shoot: back views keep relief.
 
+## 4b. Sculpt pass (what turns assembled primitives into a sculpt)
+
+Order: build everything and scale the head → `cloth_drape` → rolled edges → `fuse` → render.
+
+- **Cloth drape** (`cloth_drape(cape, colliders, pin_z, ...)`, ~30 s for 25 k vertices): pin the top, collide with
+  hood, cowl, tunic, armour, legs, plinth; light wind toward the side the hem flares. Raw physics collapses a chibi cape
+  into a curtain (default stiffness, 50 frames) or crumples it like a bag. Use felt-like settings
+  (`stiffness=40, bending=4, frames=24`), then keep only the broad drape: the displacement is smoothed
+  (`smooth_iters=25`) and only `1 - keep` (keep 0.45) of it is added to the sculpted folds.
+- **Fuse** (`fuse(parts, "body", voxel=0.009, group_of=...)`, seconds, ~600 k faces): voxel remesh of the body parts,
+  colours taken back from the nearest original part, junctions smoothed into fillets. **Group** each limb with its
+  rings, plates, fingers (`group_of`), else every ring counts as a junction and melts. Keep out of the fusion: thin
+  coloured bands (belt: its edge goes ragged), the mask and its plates, rivets, gold, eyes, plinth and props.
+  voxel 0.012 smears 0.02 rings; 0.009 keeps them.
+- **Rolled edges**: `curve_tube` through `smooth_path(points)`. Hood rim: ray-cast from the front just outside the
+  opening ellipse onto the hood (r 0.04). Cape: `boundary_loops(cape.data)` gives the front edges and hem (r 0.03); drop
+  the top under the hood.
+- **Joint folds**: tunic blousing over the belt (+0.035 bump and 14 small compression folds between belt and +0.2).
+- **Armour legs** (`leg(...)`): knee cop (dome + rolled rim + boss + side wing), oval greave with end rims and a front
+  ridge, segmented sabaton (`boot`: sole, heel, 3 overlapping lames, toe cap, ankle cuff and discs) scaled ×1.25.
+
 ## 5. Pitfalls seen (check these before blaming the model)
 
 - Exact boolean returns an **empty or partial mesh** on self-intersecting input (solidify on a faceted mesh, inflated
@@ -97,6 +120,12 @@ Final: `--samples 96 --res 800 --export` (3–6 min for six views: run it in the
 - A spliced script loses constants easily: keep `BROW`, `UNDER_EYE` etc. above the functions that use them.
 - `mesh.set_sharp_from_angle()` after booleans, or smooth shading smears facets.
 - Clean the scene of cutters (`boolean()` removes the cutter object).
+- An empty object has no `field`: create force fields with `bpy.ops.object.effector_add`.
+- `compare.py` must enlarge small crops (it does now), or close-ups are unreadable.
+- Judge details on close-up views (`face`, `legs`), never on the full figure at 450 px.
+- A part that "sticks out oddly" is often placed **inside** another one (a raised knee behind the skirt pokes its
+  kneecap through the cloth). Check positions against the surfaces around it before reshaping the part.
+- Raised leg on a prop: thigh forward so the knee sits in front of the hem, shin almost vertical, boot may overhang.
 
 ## 6. Quality checklist (every angle, before saying done)
 
@@ -126,3 +155,8 @@ Final: `--samples 96 --res 800 --export` (3–6 min for six views: run it in the
   - Block: zoomed crops of the references showed a finned cylinder + slotted "E" housing + pipes and framed boxes →
     rebuilt; copper colour → dark bronze.
 - Remaining differences reported: hand-sculpted softness of folds, exact boot plates, small base clutter.
+- Pass 3 (user asked for the sculpt): cloth drape (collapsed → crumpled → smoothed partial drape), fusion into one
+  volume (first try melted rings and plates → limb groups + finer voxels; belt kept separate), rolled hood rim and cape
+  hem, blousing at the belt, armour legs and boots rebuilt from a `legs` close-up vs the reference crop; a "beak" on
+  the raised knee was the kneecap pushing through the skirt → thigh brought forward, shin vertical.
+  Final render: 7 views at 800 px / 96 samples ≈ 15 min on 4 CPU (run in the background).
