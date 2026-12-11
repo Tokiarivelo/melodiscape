@@ -1,6 +1,7 @@
 """Starter chibi: copy this file next to your references, then replace each part with the subject's.
 
 Run: ~/.venvs/bpy/bin/python template_chibi.py --out <dir> [--views front,fl,back] [--samples 24] [--res 500] [--export]
+     [--ref reference.jpg]   (fits the camera to the reference, renders it as view "ref" and prints its score)
 Proportions (chibi): head (with hood or hair) about 45 % of the figure height, base top at z = 0, head top near 3.4.
 """
 import argparse
@@ -22,6 +23,7 @@ ap.add_argument("--samples", type=int, default=24)
 ap.add_argument("--res", type=int, default=500)
 ap.add_argument("--export", action="store_true")
 ap.add_argument("--sculpt", action="store_true", help="cloth drape on the cape + fuse the body into one volume")
+ap.add_argument("--ref", default=None, help="reference image: fit the 'ref' camera to it, render and score that view")
 args = ap.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:])
 
 new_scene()
@@ -74,6 +76,12 @@ if args.sculpt:
          group_of=lambda o: next((g for g in ("knee", "shin", "boot", "thigh") if o.name.startswith(g)), o.name.split(".")[0]))
 
 studio()
-render_views(args.out, args.views.split(","), samples=args.samples, res=args.res)
+views = args.views.split(",")
+if args.ref:
+    K.VIEWS["ref"], _ = K.fit_view(args.ref, target=(0, 0, 1.6), dist=8.0)
+    views = ["ref"] + [v for v in views if v != "ref"]
+render_views(args.out, views, samples=args.samples, res=args.res)
+if args.ref:
+    K.score_view(args.ref, args.out, "ref")
 if args.export:
     export(args.out)

@@ -1,12 +1,13 @@
 ---
 name: chibi-figure
-description: Generate a chibi 3D figure (big head, small chunky body, base) from reference images with headless Blender (bpy 5) — proportions, head and mask built from faceted armour plates, hoods and capes with sculpted folds, props and plinth, studio renders from every reference angle, side-by-side comparison loop until it matches, GLB / STL / .blend export — and keep the generation log up to date so every new chibi starts from what was learned. Use whenever the user asks for a chibi, a figurine, a 3D printable mini or a stylised character model from photos. Invoke automatically when this applies, without being asked, whatever the agent.
+description: Generate a chibi 3D figure (big head, small chunky body, base) from reference images with headless Blender (bpy 5) — proportions, head and mask built from faceted armour plates, hoods and capes with sculpted folds, props and plinth, studio renders from every reference angle, scored refinement loop (camera fitted to each reference, silhouette IoU, width per band, colour per cell) until it matches, sculpted-resin or smooth-vinyl style, one fused volume, GLB / STL / .blend export — and keep the generation log up to date so every new chibi starts from what was learned. Use whenever the user asks for a chibi, a figurine, a 3D printable mini or a stylised character model from photos. Invoke automatically when this applies, without being asked, whatever the agent.
 ---
 
 # Chibi figures from reference images
 
-Files in this folder: `chibi_kit.py` (toolkit), `template_chibi.py` (starter figure, runs as is), `compare.py`
-(reference vs render sheet). Related: `blender-3d-models` (bpy setup, modelling philosophy), `motion-design` (turntables).
+Files in this folder: `chibi_kit.py` (toolkit), `template_chibi.py` (starter figure, runs as is), `score.py`
+(**the loop's number**: silhouette IoU, width per height band, colour per cell, overlap map), `compare.py`
+(reference vs render crops side by side). Related: `blender-3d-models` (bpy setup, modelling philosophy), `motion-design` (turntables).
 
 **Memory rule: at the end of every generation, append an entry to § 7 (what was asked, the steps, what failed, what
 fixed it) and fold any new reusable lesson into §§ 2–5.** That log is how the next chibi starts better than the last.
@@ -23,27 +24,45 @@ fixed it) and fold any new reusable lesson into §§ 2–5.** That log is how th
 ## 1. Setup
 
 bpy 5.x in a venv outside the repo (see `blender-3d-models` § 1):
-`uv venv -p 3.13 ~/.venvs/bpy && uv pip install -p ~/.venvs/bpy/bin/python bpy pillow` (~410 MB, a few minutes).
+`uv venv -p 3.13 ~/.venvs/bpy && uv pip install -p ~/.venvs/bpy/bin/python bpy pillow "rembg[cpu]"` (~410 MB + the
+rembg model, 179 MB from GitHub on first use; rembg is MIT and cuts the figure out of a reference photo for `score.py`).
 `import bpy` **before** `import bmesh`. Copy `template_chibi.py` to `<scratch>/chibi/build.py`, run
 `~/.venvs/bpy/bin/python build.py --out r1 --views front,face --samples 16 --res 400` (seconds per view).
 Final: `--samples 96 --res 800 --export` (3–6 min for six views: run it in the background).
 
 ## 2. Workflow (never skip the loop)
 
+0. **References on disk.** Every reference image must be a file (`/root/.claude/uploads/<session>/`, or saved by the
+   user). An image pasted inline may never reach the disk: look for it first, and if it is missing say so and ask for
+   the file; without it the loop below falls back to judging by eye (generation 2 lost its score that way).
 1. **Read the references**: list every view given (front, 3/4, back, 3/4 back, detail photos such as a mask or a
-   prop). Write the parts list (head, face details, clothing, armour, hands, legs, props, base) with colours and
-   materials. Measure proportions in pixels on the front view and convert to units (§ 3).
-2. **Block out** the whole figure fast (one render front). Fix proportions first: head size, body width, limb
-   thickness, base size. Nothing else matters until the silhouette matches.
-3. **One part at a time**, each with a close-up render compared to a crop of the reference
-   (`compare.py ref.jpg@x0,y0,x1,y1:render.png@...`): head/face → hood/hair → clothing folds → armour/limbs → props/base.
-   For each part write down the 3–5 visible differences, fix them, render again. Stop a part only when the remaining
-   differences need hand sculpting.
-4. **Every angle**: render front, fl, back, bl, br (camera presets in `chibi_kit.VIEWS`; match the reference angles) and
-   build the sheet. Back views catch cape length, hood shape and silhouette errors the front hides.
-5. **Sculpt pass** (§ 4b), once the shapes match: cloth drape, fuse into one volume, rolled edges, joint folds.
-   Compare close-ups before/after (`compare.py old.png@box:new.png@box`): it must soften joins, not details.
-6. **Final** render + export (add the `legs` close-up view), sheet, send files, then update § 7 of this skill.
+   prop). Choose the **style**: sculpted resin (§ 4b: folds, fabric, plinth) or smooth vinyl toy (§ 4c: glossy, white
+   shot). Write the parts list (head, face, clothing, armour, hands, legs, props, base) with colours and materials.
+   Measure proportions in pixels on the main view and convert to units (§ 3).
+2. **Block out** the whole figure fast. **Match the camera** to each reference view with
+   `K.fit_view(ref, target, dist)` (25 s: 1-sample silhouettes on an azimuth × elevation grid, best IoU wins) and
+   store it as `K.VIEWS["ref"]` (or `ref2`, `ref_back`…), so every comparison is at the reference's own angle.
+3. **The scoring loop** (each round = one render + one score, write the numbers in § 7):
+   `python score.py ref.jpg out/ref_rgba.png --out out/diff.png` (renders from `studio_white` keep `<view>_rgba.png`;
+   on the dark studio, use the plain render). It prints:
+   - `iou`: silhouette overlap. Noise floor ~0.94 (an image scored against itself after cut-out). **Target ≥ 0.90**;
+     below 0.85 a proportion, pose or camera is wrong: fix that before any detail.
+   - `worst_bands`: width per 5 % height band (head, shoulders, belt, boots…), `+` = render too wide.
+   - `worst_cells`: colour ΔE per grid cell with both RGB means: > 15 is a visibly wrong colour or a missing part.
+   - `diff.png`: reference | render | map (red = missing on the render, blue = extra).
+   Fix the **largest** error first (bands, then cells), one change per round; stop when IoU ≥ 0.90, every band
+   within ±4 and the face/emblem cells ΔE < 15, then go to close-ups.
+4. **One part at a time**, each with a close-up render next to a crop of the reference
+   (`compare.py ref.jpg@x0,y0,x1,y1:render.png@...`): head/face → hood/hair → clothing → limbs → props/base. For each
+   part write down the 3–5 visible differences, fix them, render again. The **face** decides likeness: check eye
+   size and how much they fill their openings, iris/highlight pattern, cheek and chin volume, nose, mouth, ears.
+5. **Every angle**: render front, fl, back, bl, br and build the sheet. Back views catch cape length, hood shape and
+   silhouette errors the front hides.
+6. **One volume, always** (§ 4b sculpt pass or § 4c vinyl fuse): a figure delivered as assembled primitives reads as
+   "loose parts" to the user (generation 2, first delivery). Fuse body, head, limbs, hands and boots with `fuse`;
+   keep only thin coloured inlays (belt, emblems, eyes) and props separate. Compare close-ups before/after.
+7. **Final** render + export (add the `legs` close-up), sheet + score of each reference view, send files, then
+   update § 7 of this skill with the scores per round.
 
 ## 3. Proportions and coordinates
 
@@ -131,7 +150,14 @@ opposite of § 4b: **no cloth sim, no fuse, no fabric bump**; smooth subdivided 
   star prism on top, then one matrix to tilt it (normal ≈ (-0.7, -0.71, 0)) next to the arm.
 - Materials: `mat(..., coat=0.35, rough 0.3–0.45)`; metallic red for gloves and shield (metal 0.75, coat 0.6).
 - Studio: `studio_white()` + `flatten_white(out, views)`: white world, shadow-catcher floor, exposure 0.
-- Camera `ref`: match the product shot (here (2.2, -7.2, 3.1), ~17° to the figure's left, slightly from above).
+- Camera `ref`: `fit_view` on the product shot (generation 2: ~17° to the figure's left, 11° from above).
+- **Fuse** like § 4b, with one group per part (every join gets a soft fillet): head + cheeks + chin + nose, helmet,
+  ears, torso, hips, legs, boots and cuffs, arms, elbows, gloves; voxel 0.008, `blend_rings=4`, smooth 0.8 × 8.
+  Fuse the strokes of a raised letter into one piece (`group_of=lambda o: "A"`) or the overlaps show as cracks.
+- **Baby face**: a sphere head reads as a mask on a ball. Add skin cheeks (±0.33, -0.47, 1.85; radii 0.30, 0.235,
+  0.20) and a chin (0, -0.50, 1.77; 0.36, 0.26, 0.15) under the mask edge, a button nose and a thin smile tube.
+  Too big or too far forward and they bulge over the mask (first try). Eyes: brown iris dome + a slightly smaller
+  black pupil dome shifted up, so only a brown crescent shows at the bottom, and windows just larger than the eyes.
 
 ## 5. Pitfalls seen (check these before blaming the model)
 
@@ -148,10 +174,16 @@ opposite of § 4b: **no cloth sim, no fuse, no fabric bump**; smooth subdivided 
 - Judge details on close-up views (`face`, `legs`), never on the full figure at 450 px.
 - A part that "sticks out oddly" is often placed **inside** another one (a raised knee behind the skirt pokes its
   kneecap through the cloth). Check positions against the surfaces around it before reshaping the part.
+- `score.py` on a white product shot without cut-out: white parts (wings, shield rings) vanish into the background and
+  the floor shadow counts as figure (IoU 0.64 of an image against itself). Use the rembg cut-out (default).
+- Workbench and EEVEE need a GPU/EGL that headless containers lack (`libEGL.so.1` missing): silhouettes use 1-sample
+  Cycles with `use_persistent_data` (`fit_view` does).
 - Raised leg on a prop: thigh forward so the knee sits in front of the hem, shin almost vertical, boot may overhang.
 
 ## 6. Quality checklist (every angle, before saying done)
 
+- [ ] Every reference view scored with `score.py` at its fitted camera: IoU ≥ 0.90, bands within ±4, face ΔE < 15.
+- [ ] One fused volume (no visible seams between body parts), only inlays and props separate.
 - [ ] Silhouette and proportions match the front and back references (head %, shoulder width, cape length, base size).
 - [ ] Face: every reference feature is present at the right place (brow, eyes, nose, cheeks, mouth, chin, seams, rivets).
 - [ ] Clothing has deep, irregular folds and crease darkening; no regular sine pattern.
@@ -196,5 +228,12 @@ opposite of § 4b: **no cloth sim, no fuse, no fabric bump**; smooth subdivided 
   figure too small in frame → camera closer.
 - Pass 2: eyes enlarged to fill the windows, wings hidden behind the head → splayed outward, fist ×1.15, helmet side
   grooves added (first version crossed the eye windows → started above the brow), puffier A bevel, round glints.
-- Final: 8 views at 720 px / 48 samples. Files: `references/gen2-captain/` if the user asks to keep it.
+- Final 1: 8 views at 720 px / 48 samples. User feedback: "loose parts, the face is not the same, sculpted or
+  assembled?" — it was assembled primitives (no fuse) and a ball face.
+- Pass 3: fused into one volume (414 k faces, per-part groups for fillets), A strokes fused, baby face (cheeks, chin,
+  brown iris crescent, eyes filling the windows; cheeks first bulged over the mask → smaller and further back), plain
+  metal back on the shield.
+- Tools built after this generation: `score.py` (+ rembg cut-out), `fit_view`, `studio_white` keeping `_rgba` renders.
+  Self-test: a render scored against itself 0.935 (noise floor); `fit_view` found az 16° / el 12° for a true 17° / 11°.
+- Files: `references/gen2-captain/` if the user asks to keep it.
 

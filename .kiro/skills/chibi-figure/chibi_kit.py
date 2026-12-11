@@ -14,6 +14,7 @@ Usage in a character script (Z up, figure faces -Y, base top at z = 0, image-lef
 """
 import math
 import os
+import sys
 
 import bpy  # noqa: F401  (must be imported before bmesh)
 import bmesh
@@ -710,7 +711,76 @@ def flatten_white(out, views):
     for v in views:
         f = os.path.join(out, v + ".png")
         im = Image.open(f).convert("RGBA")
+        im.save(os.path.join(out, v + "_rgba.png"))      # kept for score.py (alpha = silhouette)
         Image.alpha_composite(Image.new("RGBA", im.size, (255, 255, 255, 255)), im).convert("RGB").save(f)
+
+
+def fit_view(ref_path, target=(0, 0, 1.6), dist=7.6, az=range(-40, 41, 8), el=range(0, 31, 6), lens=62, res=240):
+    """Find the camera that sees the figure like the reference: silhouette renders (1-sample Cycles, alpha) on an
+    azimuth x elevation grid, scored with score.py (IoU after bbox alignment, so only the shape counts).
+    Azimuth 0 = straight in front (-Y), positive toward the figure's left (+X). Returns (location, iou)."""
+    import tempfile
+    from PIL import Image
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import score as S
+    scene = bpy.context.scene
+    keep = (scene.render.engine, scene.render.film_transparent, scene.render.resolution_x, scene.render.resolution_y,
+            scene.camera, scene.render.filepath)
+    cy = scene.cycles
+    keep_cy = (cy.samples, cy.use_denoising, cy.max_bounces, scene.render.use_persistent_data)
+    hidden = [o for o in col.objects if o.type == "MESH" and (o.is_shadow_catcher or o.name.startswith("floor"))]
+    for o in hidden:
+        o.hide_render = True
+    cam = bpy.data.objects.new("fitcam", bpy.data.cameras.new("fitcam"))
+    col.objects.link(cam)
+    cam.data.lens = lens
+    scene.camera = cam
+    # Workbench/EEVEE need a GPU (EGL) that headless containers lack: 1-sample Cycles, alpha is all we need
+    scene.render.engine = "CYCLES"
+    cy.samples, cy.use_denoising, cy.max_bounces, scene.render.use_persistent_data = 1, False, 0, True
+    scene.render.film_transparent = True
+    ref = S.load_ref(ref_path)
+    scene.render.resolution_x, scene.render.resolution_y = (res, int(res * ref.height / ref.width))
+    tmp = os.path.join(tempfile.mkdtemp(), "fit.png")
+    best = (None, -1.0)
+    t = Vector(target)
+    for e in el:
+        for a in az:
+            ar, er = math.radians(a), math.radians(e)
+            loc = t + dist * Vector((math.sin(ar) * math.cos(er), -math.cos(ar) * math.cos(er), math.sin(er)))
+            cam.location = loc
+            cam.rotation_euler = (t - loc).to_track_quat("-Z", "Y").to_euler()
+            scene.render.filepath = tmp
+            bpy.ops.render.render(write_still=True)
+            rep, _ = S.score(ref, Image.open(tmp))
+            if rep["iou"] > best[1]:
+                best = (tuple(round(v, 3) for v in loc), rep["iou"])
+    print("fit_view best", best, "az/el grid", list(az), list(el), flush=True)
+    (scene.render.engine, scene.render.film_transparent, scene.render.resolution_x, scene.render.resolution_y,
+     scene.camera, scene.render.filepath) = keep
+    cy.samples, cy.use_denoising, cy.max_bounces, scene.render.use_persistent_data = keep_cy
+    for o in hidden:
+        o.hide_render = False
+    bpy.data.objects.remove(cam)
+    return best
+
+
+def score_view(ref_path, out, view="ref", log="scores.log"):
+    """Score <out>/<view>.png (or its _rgba twin) against the reference, write <out>/<view>_diff.png, append one line
+    to <out>/../scores.log so the rounds of the loop stay comparable."""
+    from PIL import Image
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import score as S
+    ren = os.path.join(out, view + "_rgba.png")
+    ren_img = Image.open(ren) if os.path.exists(ren) else S.load_ref(os.path.join(out, view + ".png"))
+    rep, parts = S.score(S.load_ref(ref_path), ren_img)
+    S.diff_image(parts, os.path.join(out, view + "_diff.png"))
+    wb = " ".join("%d%%:%+.1f" % (b["from_top_pct"], b["diff"]) for b in rep["worst_bands"][:3])
+    line = "%s %s iou %.3f dE %s worst bands %s" % (out, view, rep["iou"], rep["mean_dE"], wb)
+    print(line, flush=True)
+    with open(os.path.join(os.path.dirname(os.path.abspath(out)), log), "a") as f:
+        f.write(line + "\n")
+    return rep
 
 
 def render_views(out, views, samples=32, res=520, target_z=1.6):
