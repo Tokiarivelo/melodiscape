@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chibi Doom 3D</title>
+<meta name="claude:search" content="Showcase of a chibi-style armoured figure modelled in Blender: an interactive 3D viewer you can rotate and zoom, a gallery of seven studio renders, and the three modelling passes that built it. Dark green and steel display-case look, like a collector figure box. Fan art figurine, 3D printable mini.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a collector's figure, shown like the box it ships in
+   IDEA the display window of a collectible-figure box: figure behind glass, spec panel on the side
+   PICTURE the live 3D figure, rotatable, on its plinth, filling the window
+   COLOUR night steel ground, cloak green, bronze accent; one fixed palette in both themes
+   TYPE Oswald (box lettering) + Inter
+   LAYOUT laptop: window 2/3 + spec panel; phone: title, window, panel, then gallery and passes */
+:root{color-scheme:dark;--bg:#0c1210;--panel:#141d19;--line:#2a3a33;--ink:#e9eee9;--mut:#a6b5ad;--green:#2f6b45;--bronze:#d39a4a;--steel:#9aa7ae}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Oswald,Impact,sans-serif;font-weight:700;line-height:1.05;letter-spacing:-.01em;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,5vw,52px)}
+h2{font-size:clamp(26px,3.2vw,34px);margin-bottom:18px}
+h3{font-size:20px;font-weight:500;margin-bottom:6px}
+p{margin:0 0 12px;max-width:68ch}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top{background:linear-gradient(180deg,#16261d,var(--bg));border-bottom:1px solid var(--line)}
+.head{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px 24px;margin-bottom:20px}
+.head p{color:var(--mut);margin:0}
+.box{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:20px}
+.win{position:relative;min-height:560px;border-radius:14px;overflow:hidden;background:radial-gradient(ellipse at 50% 30%,#22362b 0%,#0f1a15 60%,#080d0b 100%);border:1px solid var(--line);box-shadow:inset 0 0 0 6px #0c1210,inset 0 0 0 7px #2f4238}
+.win canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+.win canvas:active{cursor:grabbing}
+.load{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:var(--mut);pointer-events:none}
+.load b{display:block;font:500 22px Oswald,sans-serif;color:var(--ink)}
+.bar{width:220px;height:6px;background:#22302a;border-radius:3px;margin:10px auto 0;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--bronze)}
+.ctl{position:absolute;left:12px;right:12px;bottom:12px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+button{font:600 15px Inter,sans-serif;color:var(--ink);background:#1a2721e6;border:1px solid var(--line);border-radius:22px;min-height:44px;padding:0 16px;cursor:pointer}
+button:hover{border-color:var(--bronze)}
+button:focus-visible{outline:2px solid var(--bronze);outline-offset:2px}
+button[aria-pressed=true]{background:var(--green);border-color:var(--green)}
+.hint{position:absolute;top:14px;left:16px;font-size:13px;color:var(--mut)}
+.side{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px;display:flex;flex-direction:column;gap:16px}
+.spec{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px;margin:0}
+.spec dt{color:var(--mut)}
+.spec dd{margin:0;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.sw{display:flex;gap:8px;flex-wrap:wrap}
+.sw span{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--mut)}
+.sw i{width:16px;height:16px;border-radius:50%;border:1px solid #fff3}
+.note{font-size:13px;color:var(--mut);border-top:1px solid var(--line);padding-top:12px;margin-top:auto}
+.gal{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px}
+.gal figure{flex:0 0 clamp(220px,26vw,300px);margin:0;scroll-snap-align:start}
+.gal img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:10px;display:block;border:1px solid var(--line);background:#010c29}
+.gal figcaption{font-size:14px;color:var(--mut);margin-top:6px}
+.nav{display:flex;gap:8px}
+.gh{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.step{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px}
+.step .n{font:700 44px/1 Oswald,sans-serif;color:var(--bronze);float:right;margin-left:10px}
+.step ul{margin:8px 0 0;padding-left:18px;color:var(--mut)}
+.step li{margin-bottom:4px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.gap li{margin-bottom:6px}
+.alt{background:#101915;border-block:1px solid var(--line)}
+footer{color:var(--mut);font-size:14px}
+@media(max-width:900px){.box{grid-template-columns:minmax(0,1fr)}.steps{grid-template-columns:minmax(0,1fr)}.win{min-height:480px}}
+@media(max-width:600px){.two{grid-template-columns:minmax(0,1fr)}.win{min-height:420px}.hint{display:none}}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<header class="band top">
+ <div class="wrap">
+  <div class="head">
+   <h1>Chibi Doom in 3D</h1>
+   <p>Chibi figure modelled in Blender, version 3 (sculpt pass).</p>
+  </div>
+  <div class="box">
+   <div class="win" id="win">
+    <canvas id="cv" aria-label="Interactive 3D figure: drag to rotate, scroll or pinch to zoom"></canvas>
+    <div class="load" id="load"><div><b>Loading the model</b><span id="lt">0 MB</span><div class="bar"><i id="lb"></i></div></div></div>
+    <div class="hint">Drag to rotate · scroll to zoom</div>
+    <div class="ctl">
+     <button id="bSpin" aria-pressed="true">Auto-rotate</button>
+     <button data-v="front">Front</button>
+     <button data-v="side">Side</button>
+     <button data-v="back">Back</button>
+     <button data-v="face">Mask</button>
+    </div>
+   </div>
+   <aside class="side">
+    <h3>Figure sheet</h3>
+    <dl class="spec">
+     <dt>Style</dt><dd>Chibi, head ×1.2</dd>
+     <dt>Pose</dt><dd>Raised knee, clenched fist</dd>
+     <dt>Final mesh</dt><dd>667 k faces</dd>
+     <dt>Model on this page</dt><dd>259 k faces</dd>
+     <dt>Render</dt><dd>Cycles, 7 angles</dd>
+     <dt>Exports</dt><dd>GLB · STL · .blend</dd>
+     <dt>Passes</dt><dd>3</dd>
+    </dl>
+    <div>
+     <h3>Materials</h3>
+     <div class="sw">
+      <span><i style="background:#2f6b45"></i>Cape and tunic</span>
+      <span><i style="background:#9aa7ae"></i>Steel</span>
+      <span><i style="background:#c98b3c"></i>Bronze</span>
+      <span><i style="background:#ffad1f"></i>Gold</span>
+      <span><i style="background:#38200f"></i>Leather</span>
+     </div>
+    </div>
+    <p style="color:var(--mut);margin:0">The model shown here is lightened (decimated to ~40 % of its faces): cloth folds and fine texture read better in the renders below.</p>
+    <p class="note">Fan art for personal use. Protected character: not official, not affiliated with its rights holders, not for sale.</p>
+   </aside>
+  </div>
+ </div>
+</header>
+
+<section class="band">
+ <div class="wrap">
+  <div class="gh"><h2>The seven render angles</h2><div class="nav"><button id="gp" aria-label="Previous render">Previous</button><button id="gn" aria-label="Next render">Next</button></div></div>
+  <div class="gal" id="gal"></div>
+ </div>
+</section>
+
+<section class="band alt">
+ <div class="wrap">
+  <h2>Three passes to get here</h2>
+  <div class="steps">
+   <div class="step"><span class="n">1</span><h3>Silhouette and proportions</h3><p>A huge head on a small, chunky body on a plinth, compared view by view with the references.</p><ul><li>Head scaled around the neck</li><li>Hood cut by an elliptic prism</li><li>Cape, tunic and belt as lathe surfaces</li></ul></div>
+   <div class="step"><span class="n">2</span><h3>Mask and mechanics</h3><p>The mask becomes faceted armour, folds deepen, the block under the foot follows the reference.</p><ul><li>Inflated then intersected plates</li><li>Rivets placed by ray casting</li><li>Fabric shader: noise, weave, occlusion</li></ul></div>
+   <div class="step"><span class="n">3</span><h3>Sculpt pass</h3><p>Cloth drapes by simulation, parts fuse into one volume, edges roll.</p><ul><li>Cloth simulation with wind, smoothed</li><li>Voxel remesh per limb, softened junctions</li><li>Armoured legs, segmented sabatons</li></ul></div>
+  </div>
+ </div>
+</section>
+
+<section class="band">
+ <div class="wrap two">
+  <div>
+   <h2>What is left to refine</h2>
+   <ul class="gap">
+    <li>The back of the hood is a little too oval and smooth.</li>
+    <li>Cape folds are still less lively than a hand sculpt.</li>
+    <li>The boots are slightly bulkier than on the reference.</li>
+    <li>The full files are heavy: a decimated version (~200 k faces) is enough for printing.</li>
+   </ul>
+  </div>
+  <div>
+   <h2>For the next figure</h2>
+   <p>Every step, setting and pitfall is recorded in a reusable skill: Blender toolkit, generic chibi template, comparison sheet and generation log. The next figure starts from there.</p>
+  </div>
+ </div>
+</section>
+
+<footer class="band alt"><div class="wrap">Renders and model made with Blender (Cycles). Non-commercial fan art.</div></footer>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script>
+{
+ const shots=[["front","Front"],["fl","Three-quarter front"],["face","Mask close-up"],["legs","Legs and plinth"],["back","Back"],["bl","Three-quarter back left"],["br","Three-quarter back right"]];
+ const gal=document.getElementById('gal');
+ gal.innerHTML=shots.map(([f,c])=>`<figure><img src="${f}.jpg" alt="Render: ${c}" loading="lazy" width="800" height="1000"><figcaption>${c}</figcaption></figure>`).join('');
+ let gi=0;
+ const go=d=>{const it=gal.children;gi=Math.max(0,Math.min(it.length-1,gi+d));it[gi].scrollIntoView({behavior:'smooth',block:'nearest',inline:'start'})};
+ document.getElementById('gp').onclick=()=>go(-1);
+ document.getElementById('gn').onclick=()=>go(1);
+ gal.tabIndex=0;
+ gal.addEventListener('keydown',e=>{if(e.key==='ArrowLeft')go(-1);if(e.key==='ArrowRight')go(1)});
+}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+const win=document.getElementById('win'),cv=document.getElementById('cv');
+const lt=document.getElementById('lt'),lb=document.getElementById('lb'),load=document.getElementById('load');
+const r=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
+r.setPixelRatio(Math.min(devicePixelRatio,2));
+r.toneMapping=THREE.ACESFilmicToneMapping;r.toneMappingExposure=1.0;
+const sc=new THREE.Scene();
+const pm=new THREE.PMREMGenerator(r);sc.environment=pm.fromScene(new RoomEnvironment(),0.04).texture;
+const cam=new THREE.PerspectiveCamera(30,1,0.05,100);
+const key=new THREE.DirectionalLight(0xfff1dd,2.2);key.position.set(-3,-4,5);sc.add(key);
+const rim=new THREE.DirectionalLight(0x9fd0ff,1.2);rim.position.set(3,4,3);sc.add(rim);
+const ctl=new OrbitControls(cam,cv);ctl.enableDamping=true;ctl.autoRotate=true;ctl.autoRotateSpeed=1.2;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const spin=document.getElementById('bSpin');
+const setSpin=v=>{ctl.autoRotate=v;spin.setAttribute('aria-pressed',v)};
+if(reduce)setSpin(false);
+spin.onclick=()=>setSpin(!ctl.autoRotate);
+const size=()=>{const w=win.clientWidth,h=win.clientHeight;r.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()};
+const ro=new ResizeObserver(size);ro.observe(win);size();
+let C=new THREE.Vector3(),R=1,F=new THREE.Vector3(),H=1;
+const views={front:[0,-1,0.15],side:[1,0,0.15],back:[0,1,0.2],face:[0,-1,0.05]};
+function view(n){
+ const d=new THREE.Vector3(...views[n]).normalize();
+ const t=n==='face'?F.clone():C.clone();
+ const dist=n==='face'?R*0.95:R*3.2;
+ ctl.target.copy(t);cam.position.copy(t).addScaledVector(d,dist);ctl.update();
+}
+document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{setSpin(false);view(b.dataset.v)});
+const M={cloth:{color:0x2b6040,roughness:.92},bronze:{color:0xb07a35,metalness:.85,roughness:.38},steel:{color:0xa8b2b8,metalness:.9,roughness:.3},glint:{color:0xffffff,emissive:0xffffff,emissiveIntensity:1}};
+async function get(){
+ const res=await fetch('chibi.json');
+ const tot=+res.headers.get('Content-Length')||10523298;
+ const rd=res.body.getReader();const parts=[];let got=0;
+ for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;
+  lt.textContent=(got/1048576).toFixed(1)+' / '+(tot/1048576).toFixed(1)+' MB';lb.style.width=Math.min(100,got/tot*100)+'%'}
+ const buf=new Uint8Array(got);let o=0;for(const p of parts){buf.set(p,o);o+=p.length}
+ return buf.buffer;
+}
+try{
+ const g=await new GLTFLoader().parseAsync(await get(),'');
+ const root=g.scene;
+ root.traverse(m=>{if(!m.isMesh)return;const mats=Array.isArray(m.material)?m.material:[m.material];
+  mats.forEach(mt=>{const k=Object.keys(M).find(k=>mt.name.startsWith(k));if(k)Object.assign(mt,{color:new THREE.Color(M[k].color),metalness:M[k].metalness??0,roughness:M[k].roughness??.6,...(M[k].emissive?{emissive:new THREE.Color(M[k].emissive),emissiveIntensity:1}:{})});mt.needsUpdate=true})});
+ sc.add(root);
+ const box=new THREE.Box3().setFromObject(root);box.getCenter(C);H=box.max.y-box.min.y;R=box.getBoundingSphere(new THREE.Sphere()).radius;
+ cam.up.set(0,1,0);
+ // glTF is Y-up; figure faces +Z after export
+ views.front=[0,.12,1];views.side=[1,.12,0];views.back=[0,.18,-1];views.face=[0,.04,1];
+ F.set(C.x,box.max.y-H*0.2,C.z);
+ ctl.minDistance=R*0.4;ctl.maxDistance=R*6;
+ view('front');load.remove();
+}catch(e){lt.textContent='The model could not load ('+e.message+') The renders below are still visible.';lb.parentNode.remove()}
+r.setAnimationLoop(()=>{ctl.update();r.render(sc,cam)});
+</script>
+</body>
+</html>

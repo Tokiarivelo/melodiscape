@@ -14,8 +14,9 @@ fixed it) and fold any new reusable lesson into §§ 2–5.** That log is how th
 ## 0. Rights and where files go
 
 - A chibi of a licensed character (comics, games, films) or a copy of a commercial sculpt is for the user's personal
-  use: say so, build it in the scratchpad, **never commit the character model or its references to this repository**
-  (MIT, Melodiscape). Only generic tools and lessons go into this skill. Original characters may be committed if asked.
+  use: say so and build it in the scratchpad. Commit it only when the user asks to keep it as a reference: then it goes
+  to `references/gen<N>-<name>/` with a README stating the folder is not MIT, fan art, not for shipping. Never commit
+  third-party reference photos themselves. Original characters may be committed if asked.
 - Deliverables: renders, `comparison.png`, `chibi.glb` (colours), `chibi.stl` (printing), `chibi.blend`, the build
   script. Send them to the user; the scratchpad is not durable.
 
@@ -140,7 +141,8 @@ Order: build everything and scale the head → `cloth_drape` → rolled edges �
 
 ## 7. Generation log (append one entry per generation)
 
-### Generation 1 — hooded armoured villain chibi (licensed character, kept out of the repo), 2026-12-10/11
+### Generation 1 — hooded armoured villain chibi (licensed character, not MIT), 2026-12-10/11
+- Reference files (build, renders, GLB/blend/STL, history, showcase page): `references/gen1-doom/` (see its README).
 - Input: 4 product renders (front, 3/4 front, back, 3/4 back) + a photo of the real mask.
 - Pass 1 (10 rounds): block-out; head too small, then 54 % too big → 45 % with `scale_group` 1.2; hood was a tunnel
   (ellipsoid cutter) → elliptic prism cutter; mask built from loose boxes looked wrong → raised plates from the head
