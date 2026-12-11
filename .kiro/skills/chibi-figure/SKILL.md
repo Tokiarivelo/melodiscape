@@ -111,6 +111,28 @@ Order: build everything and scale the head → `cloth_drape` → rolled edges �
 - **Armour legs** (`leg(...)`): knee cop (dome + rolled rim + boss + side wing), oval greave with end rims and a front
   ridge, segmented sabaton (`boot`: sole, heel, 3 overlapping lames, toe cap, ankle cuff and discs) scaled ×1.25.
 
+## 4c. Smooth vinyl style (designer-toy chibi, generation 2)
+
+Not every chibi is a sculpt. Glossy vinyl toys (huge round head, tiny body, no plinth, white product shot) want the
+opposite of § 4b: **no cloth sim, no fuse, no fabric bump**; smooth subdivided primitives and clean bevels.
+
+- Head ≈ 50 % of the figure height (more than a sculpted chibi), almost a sphere: `ellipsoid` radii ≈ (0.86, 0.80,
+  0.86) at z 2.5. Build it at final size, no `scale_group`.
+- Helmet / cowl = a slightly larger ellipsoid over the skin head; the face opening is one `prism` along Y whose top
+  edge is a smooth curve `edge_z(x)` (dips under the eyes, rises over the ears); eye windows = rounded-rectangle
+  prisms; then one `BEVEL` (angle limit 40°, 0.03) rounds every cut edge like a moulded rim.
+- Eyes: big black glossy domes (coat 1, roughness 0.08) almost filling the windows, one large + one small emissive
+  glint (make glints ≥ 0.025 deep or they render as square specks).
+- Raised emblems (letters, stars) = `shell_plate` strokes on the surface + a strong bevel (0.034 × 5) for a puffy,
+  moulded look. Piping / panel seams = `curve_tube` on the surface; start them above any window they would cross.
+- Wings / small ornaments: flattened ellipsoids splayed **outward** (rotate about Z by ±28°), else the head hides them
+  in the front view.
+- Round shield: concentric `lathe` rings with a closed profile on a shallow dome (h = 0.15 (1 - (r/R)²)), torus rim,
+  star prism on top, then one matrix to tilt it (normal ≈ (-0.7, -0.71, 0)) next to the arm.
+- Materials: `mat(..., coat=0.35, rough 0.3–0.45)`; metallic red for gloves and shield (metal 0.75, coat 0.6).
+- Studio: `studio_white()` + `flatten_white(out, views)`: white world, shadow-catcher floor, exposure 0.
+- Camera `ref`: match the product shot (here (2.2, -7.2, 3.1), ~17° to the figure's left, slightly from above).
+
 ## 5. Pitfalls seen (check these before blaming the model)
 
 - Exact boolean returns an **empty or partial mesh** on self-intersecting input (solidify on a faceted mesh, inflated
@@ -162,3 +184,17 @@ Order: build everything and scale the head → `cloth_drape` → rolled edges �
   hem, blousing at the belt, armour legs and boots rebuilt from a `legs` close-up vs the reference crop; a "beak" on
   the raised knee was the kneecap pushing through the skirt → thigh brought forward, shin vertical.
   Final render: 7 views at 800 px / 96 samples ≈ 15 min on 4 CPU (run in the background).
+
+### Generation 2 — star-spangled shield hero, smooth vinyl chibi (licensed character, not MIT), 2026-12-11
+- Input: one 3/4 front product shot on white (no back view: back, side and close-ups are extrapolated). The image came
+  inline in the chat and was not saved to disk, so `compare.py` could not be used: compared by eye, view by view.
+- Measured on the image: figure 625 px = 3.4 units (184 px/unit); head 51 % of the height and 1.35 × the body width;
+  eyes at z 2.13, ±0.36, radius 0.2; mask edge 1.86 under the eyes, 1.97 between them; chin 1.63; belt 0.87;
+  shield radius 0.86 centred at z 0.92, seen at ~62° (ellipse ratio 0.47).
+- Pass 1: block-out in one script (helmet + face opening + eye windows, A, wings, ears, body, belt, star, stripes,
+  straps, fist, boots, shield). Floor horizon showed grey → shadow catcher + transparent film flattened on white;
+  figure too small in frame → camera closer.
+- Pass 2: eyes enlarged to fill the windows, wings hidden behind the head → splayed outward, fist ×1.15, helmet side
+  grooves added (first version crossed the eye windows → started above the brow), puffier A bevel, round glints.
+- Final: 8 views at 720 px / 48 samples. Files: `references/gen2-captain/` if the user asks to keep it.
+

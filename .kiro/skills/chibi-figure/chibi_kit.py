@@ -682,6 +682,37 @@ def studio(bg=(0.01, 0.016, 0.05), exposure=-0.9):
     scene.view_settings.exposure = exposure
 
 
+def studio_white(world=0.55):
+    """White product-shot studio (vinyl toys): white world, soft key/fill/top/rim, a shadow-catcher floor.
+    Renders are transparent: call flatten_white(out, views) after render_views to put them on white."""
+    global RIG
+    scene = bpy.context.scene
+    w = bpy.data.worlds.new("w")
+    scene.world = w
+    w.use_nodes = True
+    w.node_tree.nodes["Background"].inputs["Color"].default_value = (1, 1, 1, 1)
+    w.node_tree.nodes["Background"].inputs["Strength"].default_value = world
+    RIG = bpy.data.objects.new("light_rig", None)
+    col.objects.link(RIG)
+    area("key", (-4.0, -5.0, 6.0), (0, 0, 1.8), 1300, 4.0)
+    area("fill", (5.0, -4.0, 2.5), (0, 0, 1.6), 350, 5.0)
+    area("top", (0, 1.0, 8.0), (0, 0, 2.0), 500, 5.0)
+    area("rim", (2.0, 5.0, 4.0), (0, 0, 2.0), 300, 3.0)
+    floor = rbox("floor", (0, 0, -0.5), (60, 60, 1.0), mat("floor", (1, 1, 1), rough=0.9), bevel=0)
+    floor.is_shadow_catcher = True
+    scene.render.film_transparent = True
+    scene.view_settings.view_transform = "Khronos PBR Neutral"
+    scene.view_settings.exposure = 0.0
+
+
+def flatten_white(out, views):
+    from PIL import Image
+    for v in views:
+        f = os.path.join(out, v + ".png")
+        im = Image.open(f).convert("RGBA")
+        Image.alpha_composite(Image.new("RGBA", im.size, (255, 255, 255, 255)), im).convert("RGB").save(f)
+
+
 def render_views(out, views, samples=32, res=520, target_z=1.6):
     scene = bpy.context.scene
     os.makedirs(out, exist_ok=True)
