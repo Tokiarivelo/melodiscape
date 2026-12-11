@@ -151,13 +151,24 @@ opposite of § 4b: **no cloth sim, no fuse, no fabric bump**; smooth subdivided 
 - Materials: `mat(..., coat=0.35, rough 0.3–0.45)`; metallic red for gloves and shield (metal 0.75, coat 0.6).
 - Studio: `studio_white()` + `flatten_white(out, views)`: white world, shadow-catcher floor, exposure 0.
 - Camera `ref`: `fit_view` on the product shot (generation 2: ~17° to the figure's left, 11° from above).
-- **Fuse** like § 4b, with one group per part (every join gets a soft fillet): head + cheeks + chin + nose, helmet,
-  ears, torso, hips, legs, boots and cuffs, arms, elbows, gloves; voxel 0.008, `blend_rings=4`, smooth 0.8 × 8.
+- **Fuse** like § 4b, with one group per part (every join gets a soft fillet): skin head, ears, torso, hips, legs,
+  boots and cuffs, arms, elbows, gloves (not the mask: its edges must stay crisp); voxel 0.008, `blend_rings=4`, smooth 0.8 × 8.
   Fuse the strokes of a raised letter into one piece (`group_of=lambda o: "A"`) or the overlaps show as cracks.
-- **Baby face**: a sphere head reads as a mask on a ball. Add skin cheeks (±0.33, -0.47, 1.85; radii 0.30, 0.235,
-  0.20) and a chin (0, -0.50, 1.77; 0.36, 0.26, 0.15) under the mask edge, a button nose and a thin smile tube.
-  Too big or too far forward and they bulge over the mask (first try). Eyes: brown iris dome + a slightly smaller
-  black pupil dome shifted up, so only a brown crescent shows at the bottom, and windows just larger than the eyes.
+- **Face and mask (the likeness; three wrong tries in generation 2, user: "not correct at all")**:
+  - Wrong: a mask on a bare ball (reads as a helmet); separate cheek/chin ellipsoids (jowls bulging over the mask);
+    a mask edge notched between the eyes with the nose poking out; eye windows opening onto the skin; the mask fused
+    with the skin (pink fringe around every window).
+  - Right: **one skin volume** = head ball + a lower-face ellipsoid (0, -0.30, 1.92; 0.60, 0.50, 0.36) fused and
+    smoothed (`fuse(..., voxel 0.012, blend_rings 8, smooth 1.0 × 20)` + SMOOTH ×10); the **mask is that skin
+    inflated** (DISPLACE 0.035 along normals), so it follows the cheeks; then the face-opening prism and the eye
+    windows; the mask stays a separate crisp shell (not fused), BEVEL 0.03.
+  - Mask edge `edge_z(x)`: **continuous across the nose bridge** (1.89 at the centre, 1.905 under the eyes: a full
+    blue band frames each eye), rising over the cheeks to the ears (2.06 at 0.62, 2.32 at 0.86).
+  - Eyes: windows a little **smaller** than the eye domes (hw 0.19, hh 0.178 vs radii 0.212 × 0.202), domes in
+    front of the skin (centre y -0.64), a black socket disc behind each, near-black pupil over a dark-brown iris
+    shifted down (a thin crescent), roughness 0.18 / coat 0.6 (a mirror eye turns grey on a white studio), one large
+    and one small glint. Smile = `curve_tube` ray-cast onto the skin (`K.surface_point`); no nose under the mask.
+  - Booleans on the voxel mask take ~2 min (EXACT on ~150 k faces): block out the face on the ball first.
 
 ## 5. Pitfalls seen (check these before blaming the model)
 
@@ -235,5 +246,7 @@ opposite of § 4b: **no cloth sim, no fuse, no fabric bump**; smooth subdivided 
   metal back on the shield.
 - Tools built after this generation: `score.py` (+ rembg cut-out), `fit_view`, `studio_white` keeping `_rgba` renders.
   Self-test: a render scored against itself 0.935 (noise floor); `fit_view` found az 16° / el 12° for a true 17° / 11°.
-- Files: `references/gen2-captain/` if the user asks to keep it.
+- Pass 4 (user: "check the mask and face, not correct at all"): see § 4c "Face and mask": skin = ball + lower face
+  fused, mask = inflated skin (not fused), continuous edge, framed eye windows, black eyes in front of a socket.
+- Files: `references/gen2-captain/` (final, history of each version, scores of the loop when the image is on disk).
 
