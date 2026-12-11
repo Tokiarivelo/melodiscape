@@ -154,6 +154,13 @@ suckers, scutes, ribs, pleats).
 - The preview shows raw vertex colours with studio light, darker than the app's lit result: judge hue and contrast, not
   brightness.
 
+## 5d. Headless sculpt pass (organic finish over a blockout)
+
+Sculpt Mode crashes in background Blender. To soften an assembled model, voxel-remesh it per material, smooth it with
+Taubin, then apply scripted brushes: crease, inflate and grab along BVH-projected paths, moving vertices along their
+normals with a smooth falloff. Transfer colours from the blockout by nearest face. On thin sheets, paint a flat colour
+instead, because the nearest face can be the inner side. The pipeline is in `chibi-reference-rebuild` § 8b.
+
 ## 5c. Colour contract and shader rules (authored buildings, `city-materials.ts` `authoredBuildingMaterial`)
 
 The building shader reads what a surface is from its vertex colour. Paint accordingly:

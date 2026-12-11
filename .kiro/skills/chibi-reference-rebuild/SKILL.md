@@ -211,6 +211,47 @@ Commands:
 If reference image files are available, crop them to the same square frame and compare side by side. An alpha overlay is
 useful only after camera yaw, pitch, focal length and object scale match; otherwise the overlay measures camera error.
 
+## 8b. Sculpt pass (when the primitive blockout plateaus)
+
+A blockout of primitives stops improving once the layout matches: plates stay crisp, folds stay regular and a vertex
+colour cannot show metal. Keep the blockout as the proportion source and add a separate sculpt script over it:
+
+1. Build the blockout at full density with no baked occlusion. Split loose parts and classify each by colour and place
+   (cloth, mask, armour, gold, leather, base, eyes, rivets).
+2. Voxel-remesh the big masses one material at a time (mask ≈ 0.002, armour ≈ 0.0035, cloth ≈ 0.0045 of figure height).
+   Keep small parts (rivets, eyes, gold) as they are. Plates and pieces fuse into one skin per material.
+3. Taubin smoothing (λ 0.5, μ -0.53) does not shrink. Use 30 weighted iterations to erase thin procedural ripples on
+   cloth, and protect the face opening (weight 0.15).
+4. Brushes are vertex maths, never Sculpt Mode, which crashes headless. Each one projects a path onto the surface with
+   BVH ray casts, then displaces vertices along their normal with a `(1-(d/r)²)²` falloff:
+   - **crease** (negative depth plus a pinch toward the path): seams, eye frames, fold valleys;
+   - **inflate**: brows, cheekbones, fold ridges;
+   - **grab** (offset with falloff): hood point, silhouette fixes.
+
+   Only vertices facing the stroke move, so a thin sheet is not pulled through itself.
+5. Cape folds from a rear view are few, broad and uneven: 4–5 valleys (radius ≈ 0.045, depth ≈ 0.03) with ridges
+   between them, deeper toward the hem. Many narrow strokes read as scratches.
+6. Colour after remesh comes from the nearest blockout face. On thin cloth that face may be the darker inner side, which
+   shows as streaks: paint cloth one colour, then add a curvature cavity.
+7. Give every group a PBR material:
+
+   | Material | Metallic | Roughness |
+   |---|---|---|
+   | satin metal | 1.0 | 0.46 |
+   | matte cloth | 0 | 0.82 |
+   | gold | 1.0 | 0.26 |
+   | leather | 0 | 0.55 |
+   | glossy eyes | 0 | 0.14 |
+
+   Darken metal base colours (×0.8): with an environment light, a bright metal reads as chrome. The viewer needs an
+   environment map (`RoomEnvironment` + PMREM) or metal renders black.
+8. Judge in Cycles with a studio HDRI and a dark camera backdrop (light path `Is Camera Ray`). The workbench preview
+   cannot show metal.
+9. The attachment check reports fused islands as floating even when they touch. Measure the nearest distance per island
+   (BVH `find_nearest`) before trusting it.
+
+The result is heavy (≈ 270 k triangles, ≈ 6 MB). For any web use, bake normals from the sculpt onto a lighter mesh.
+
 ## 9. Local viewer check
 
 - Use the development-only reference route, never a public asset URL.
