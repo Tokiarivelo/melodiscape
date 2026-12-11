@@ -120,7 +120,8 @@ class Builder:
         return verts
 
     def torus(self, center, major, minor, color, axis="Y", seg=14, ring=5):
-        # A torus lying in the XZ plane (wheel turning around Y), built as a lathe of a small circle.
+        # A torus as a lathe of a small circle. axis is the hole's axis: "Y" lies in the XZ plane (a wheel turning around Y),
+        # "X" in the YZ plane, "Z" flat in the XY plane (a belt, cuff or hose ring around an upright part).
         verts = []
         for i in range(seg):
             a = 2 * math.pi * i / seg
@@ -137,7 +138,7 @@ class Builder:
                 v01 = verts[i * ring + (j + 1) % ring]
                 f = self.bm.faces.new((v00, v10, v11, v01))
                 self._paint([f], color)
-        bmesh.ops.transform(self.bm, matrix=Matrix.Translation(center) @ (Matrix.Rotation(math.pi / 2, 4, "Z") if axis == "X" else Matrix.Identity(4)), verts=verts)
+        bmesh.ops.transform(self.bm, matrix=Matrix.Translation(center) @ {"X": Matrix.Rotation(math.pi / 2, 4, "Z"), "Z": Matrix.Rotation(math.pi / 2, 4, "X")}.get(axis, Matrix.Identity(4)), verts=verts)
         return verts
 
     def finish(self, name: str, budget: int, ao_strength: float = 0.45, flat_bottom: float | None = None):

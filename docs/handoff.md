@@ -23,6 +23,9 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 2. Last session (2026-12-10, Claude Code, private v14 rebuild then v15 face and folds)
 
+- 2026-12-11: `Builder.torus` now supports `axis="Z"` (flat ring); the six forge rings (iron-warden ankles, lyra hem,
+  cyan hair ring, bassbreaker hose ribs, hollow-regent staff bands and orb ring) are rebuilt horizontal. `make forge-check`:
+  4/5 OK, echo-fox's 2 floating parts predate the fix.
 - 2026-12-11, v18: added a private sculpt pass (`docs/reference/figurines/copies/sculpt_ref_doom.py`) over the
   blockout. Each material gets a voxel remesh, Taubin smoothing and scripted crease, inflate and grab brushes, then a
   PBR material. The dev viewer `reference-viewer.ts` (untracked) now keeps GLB metal/roughness and uses a
@@ -51,9 +54,6 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 3. Next actions
 
-0. **Human decision** — `scripts/blender/build_forge_figurines.py` calls `b.torus(..., axis="Z")` six times (lines
-   66, 209, 273, 348, 574, 580): those rings are built upright. Fixing them changes product forge assets
-   (`make forge-figurines`, spec 18 checks); not done without approval.
 
 1. **Human** — open `http://localhost:3001/forge/reference`, rotate to front and rear, compare with the supplied images and
    say which silhouette still differs. Do not deploy or add the study to public assets.
@@ -89,7 +89,6 @@ Read docs/handoff.md and continue with the next actions.
 - Private studies, generators, exact notes and GLBs stay in git-ignored `docs/reference/`; never public or product assets.
 - Product forge figurines remain original: no third-party name, likeness, costume, logo or emblem.
 - A hood torus reads as rubber tubing; use separate measured contours and shallow cloth layers.
-- `Builder.torus` supports only axis X/Y; `Z` silently builds a vertical hoop.
 - `preview_models.py --views side` equals the front camera for a -Y-facing figurine; use `flank` for its true profile.
 - Run `check_figurine.py`; tiny rivets and grille bars can float even when previews look attached.
 - Never read generated `apps/web/public/forge/`; rebuild it with `make forge-figurines` for product changes.

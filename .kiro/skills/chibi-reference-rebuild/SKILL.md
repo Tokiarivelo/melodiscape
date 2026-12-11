@@ -58,7 +58,7 @@ Rebuild instead of patching when two or more of these fail:
 - head/body ratio is wrong by more than 5%;
 - hood or hair is made from a sphere or torus but the reference is draped cloth;
 - the true profile (`flank`) shows slabs: hood, tunic or cape thinner than about a third of their width;
-- rings render as upright hoops (`Builder.torus` only knows axes X and Y; `axis="Z"` silently gives a vertical ring);
+- rings render as upright hoops (check the torus axis: `Builder.torus` takes X, Y or Z; before 2026-12-11 `Z` gave a vertical ring);
 - face expression comes from protruding eye balls instead of the reference's inset slots;
 - cape consists of detached tubes or panels instead of one cloth mass;
 - limb pose or hand gesture differs;
