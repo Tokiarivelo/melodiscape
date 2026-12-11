@@ -4,7 +4,7 @@ import math
 import os
 import sys
 
-sys.path.insert(0, "/home/user/melodiscape/.kiro/skills/chibi-figure")
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))  # chibi_kit
 import bpy  # noqa: E402,F401
 import bmesh  # noqa: E402
 import chibi_kit as K  # noqa: E402
