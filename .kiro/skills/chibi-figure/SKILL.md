@@ -1,0 +1,128 @@
+---
+name: chibi-figure
+description: Generate a chibi 3D figure (big head, small chunky body, base) from reference images with headless Blender (bpy 5) — proportions, head and mask built from faceted armour plates, hoods and capes with sculpted folds, props and plinth, studio renders from every reference angle, side-by-side comparison loop until it matches, GLB / STL / .blend export — and keep the generation log up to date so every new chibi starts from what was learned. Use whenever the user asks for a chibi, a figurine, a 3D printable mini or a stylised character model from photos. Invoke automatically when this applies, without being asked, whatever the agent.
+---
+
+# Chibi figures from reference images
+
+Files in this folder: `chibi_kit.py` (toolkit), `template_chibi.py` (starter figure, runs as is), `compare.py`
+(reference vs render sheet). Related: `blender-3d-models` (bpy setup, modelling philosophy), `motion-design` (turntables).
+
+**Memory rule: at the end of every generation, append an entry to § 7 (what was asked, the steps, what failed, what
+fixed it) and fold any new reusable lesson into §§ 2–5.** That log is how the next chibi starts better than the last.
+
+## 0. Rights and where files go
+
+- A chibi of a licensed character (comics, games, films) or a copy of a commercial sculpt is for the user's personal
+  use: say so, build it in the scratchpad, **never commit the character model or its references to this repository**
+  (MIT, Melodiscape). Only generic tools and lessons go into this skill. Original characters may be committed if asked.
+- Deliverables: renders, `comparison.png`, `chibi.glb` (colours), `chibi.stl` (printing), `chibi.blend`, the build
+  script. Send them to the user; the scratchpad is not durable.
+
+## 1. Setup
+
+bpy 5.x in a venv outside the repo (see `blender-3d-models` § 1):
+`uv venv -p 3.13 ~/.venvs/bpy && uv pip install -p ~/.venvs/bpy/bin/python bpy pillow` (~410 MB, a few minutes).
+`import bpy` **before** `import bmesh`. Copy `template_chibi.py` to `<scratch>/chibi/build.py`, run
+`~/.venvs/bpy/bin/python build.py --out r1 --views front,face --samples 16 --res 400` (seconds per view).
+Final: `--samples 96 --res 800 --export` (3–6 min for six views: run it in the background).
+
+## 2. Workflow (never skip the loop)
+
+1. **Read the references**: list every view given (front, 3/4, back, 3/4 back, detail photos such as a mask or a
+   prop). Write the parts list (head, face details, clothing, armour, hands, legs, props, base) with colours and
+   materials. Measure proportions in pixels on the front view and convert to units (§ 3).
+2. **Block out** the whole figure fast (one render front). Fix proportions first: head size, body width, limb
+   thickness, base size. Nothing else matters until the silhouette matches.
+3. **One part at a time**, each with a close-up render compared to a crop of the reference
+   (`compare.py ref.jpg@x0,y0,x1,y1:render.png@...`): head/face → hood/hair → clothing folds → armour/limbs → props/base.
+   For each part write down the 3–5 visible differences, fix them, render again. Stop a part only when the remaining
+   differences need hand sculpting.
+4. **Every angle**: render front, fl, back, bl, br (camera presets in `chibi_kit.VIEWS`; match the reference angles) and
+   build the sheet. Back views catch cape length, hood shape and silhouette errors the front hides.
+5. **Final** render + export, sheet, send files, then update § 7 of this skill.
+
+## 3. Proportions and coordinates
+
+- Z up, figure faces -Y, base top at z = 0, image-left = -X. Figure about 3.4 high without the plinth.
+- Measure on the front reference: px per unit = figure height px / 3.4; head centre, mask width, shoulders, belt,
+  hem, knee, fist positions all come from that.
+- Chibi head (hood included) ≈ 45 % of the figure height, ≈ as wide as the shoulders + arms. Build the head at natural
+  size, then `scale_group(head_parts, 1.2–1.32, neck_pivot)`: easy to tune afterwards. 54 % looked too big, 35 % too
+  small (generation 1).
+- Limbs are **chunky**: upper arm radius ≈ 0.15, forearm/gauntlet 0.17–0.2, fist 0.16, thigh 0.2, boot 0.32 × 0.46.
+  Thin limbs are the first thing that reads "wrong" next to a sculpted chibi.
+- A subdivided cube shrinks ≈ 20 %: scale it up by 1.25 first (`head` scale 0.585 × 0.55 × 0.70 gives 0.47 × 0.44 × 0.56).
+
+## 4. Recipes by part (all in `chibi_kit.py`)
+
+- **Hard masks / helmets** (generation 1): rounded block head (subdivided cube, jaw narrowed by a vertex pass), then
+  **flat facets** with `facet_hull(planes)` + `boolean(..., "INTERSECT")`: flat front, cheek planes turned back
+  ±35°, jaw planes for a tapered chin, flat temples, chin plane. Tilt the front plane slightly **up** (normal z > 0):
+  a downward one renders the lower face dark. Fuse a chin block (UNION) before faceting if the chin needs volume.
+  Raised plates = `shell_plate(head, region_xz, thick)`: head inflated along normals, cut to a front-projected
+  polygon. Plates: forehead with an angry V lower edge (brow), cheekbone plates, eye frames (prouder, 0.06), mouth
+  plate (0.07). Eye windows and mouth slot = `prism` cut through head **and** plates. Put a dark backing **in front
+  of** the end of each cut (else the cavity shows lit metal). Rivets: `rivets(points_xz, plates)` ray-casts from the
+  front onto the plates; place them 0.03 inside each plate edge.
+- **Eyes**: cream sclera ellipsoid recessed in the window, big orange/colour iris, pupil, emissive glint; the brow plate
+  covers the top for anger. Keep the eyeball inside the head silhouette (it pokes out at the sides otherwise).
+- **Hoods**: deformed UV sphere (128 × 72) minus an inner ellipsoid, opening cut with an **elliptic prism** along Y
+  that stops just in front of the face (`y1 ≈ -0.28`). An ellipsoid cutter either makes a tunnel or bares the cheeks.
+  Peak drooping back: UNION a small flattened ellipsoid at the top-back. Gathered folds on the shoulders:
+  `cloth_fold` on the lower third, slight noise (0.012) everywhere for a sculpted feel.
+- **Capes, skirts, tunics**: `lathe(resample(profile), fn=cloth_fold(...))` with 144–192 segments and rings every
+  0.03–0.035 (else the folds vanish). `cloth_fold` gives rounded crests and sharp creases with noise-varied depth and
+  drifting phase; 6–8 folds, amplitude growing from 0.04 at the shoulders to 0.2 at the hem. Add U-shaped swags
+  between the shoulders on a back cape (gaussian ridges along `z = z0 - 0.32 cos²(a - π/2)`). Delete the front faces,
+  `SOLIDIFY` 0.05, wavy hem, push the hem sideways for wind. Stop the cape above the plinth if the reference shows the boots.
+- **Materials**: `fabric(material)` adds fine weave bump (noise + wave) and **ambient-occlusion darkening in creases**,
+  the main thing that turns smooth CG into a sculpt. Metal: same with weak bump (0.02) and `ao_dark` 0.55, roughness
+  ≈ 0.5 (satin, not mirror). Cloth: base colour darker than you think (sRGB mid-green ≈ linear (0.085, 0.19, 0.04)).
+- **Armour**: pauldrons = ellipsoid + 2 lower plates; bracer rings (`bands`); fists = sphere + 4 knuckles + curled
+  fingers + thumb; boots = rounded box + toe + cuff + sabaton plates + ankle discs; knee pads as big ellipsoids.
+- **Plinth and props**: stepped lathe plinth with a rivet ring; machinery from lathe profiles (finned cylinder =
+  zig-zag profile), slotted housings (box minus slot boxes), `tube` pipes with elbows and flanges, junction boxes with
+  a recessed square frame. Dark brown bronze (0.13, 0.085, 0.06), metallic 0.75, not copper.
+- **Studio**: `studio()` = dark navy background, key from front-left-top, weak fill, cool rims, exposure -0.9,
+  Khronos PBR Neutral (AgX washed the greens out). The rig turns with the camera, like a product shoot: back views keep relief.
+
+## 5. Pitfalls seen (check these before blaming the model)
+
+- Exact boolean returns an **empty or partial mesh** on self-intersecting input (solidify on a faceted mesh, inflated
+  shells over a fused seam, non-convex stepped regions). Print vertex counts and bounding boxes of every plate
+  (`len(o.data.vertices)`); split non-convex regions into convex parts; where the surface is flat, a thin beveled box
+  is a valid plate. `shell_plate` retries with FLOAT, but check its bounds: FLOAT can keep the cutter.
+- `rivets()` treats a point as (x, z) only when its first item is a number; (origin, direction) pairs otherwise.
+- A spliced script loses constants easily: keep `BROW`, `UNDER_EYE` etc. above the functions that use them.
+- `mesh.set_sharp_from_angle()` after booleans, or smooth shading smears facets.
+- Clean the scene of cutters (`boolean()` removes the cutter object).
+
+## 6. Quality checklist (every angle, before saying done)
+
+- [ ] Silhouette and proportions match the front and back references (head %, shoulder width, cape length, base size).
+- [ ] Face: every reference feature is present at the right place (brow, eyes, nose, cheeks, mouth, chin, seams, rivets).
+- [ ] Clothing has deep, irregular folds and crease darkening; no regular sine pattern.
+- [ ] Materials: satin metal, believable cloth colour, gold accents, dark plinth; nothing mirror-white or washed out.
+- [ ] Props/plinth parts match the detail crops.
+- [ ] Nothing floats; nothing pokes through (eyes, cutters, hood).
+- [ ] Sheet built, files exported (GLB, STL, blend, script), remaining differences listed honestly to the user.
+- [ ] § 7 updated.
+
+## 7. Generation log (append one entry per generation)
+
+### Generation 1 — hooded armoured villain chibi (licensed character, kept out of the repo), 2026-12-10/11
+- Input: 4 product renders (front, 3/4 front, back, 3/4 back) + a photo of the real mask.
+- Pass 1 (10 rounds): block-out; head too small, then 54 % too big → 45 % with `scale_group` 1.2; hood was a tunnel
+  (ellipsoid cutter) → elliptic prism cutter; mask built from loose boxes looked wrong → raised plates from the head
+  surface (`shell_plate`); limbs thickened ×1.3; cape shortened to show the boots; hood tip added; colours toned down.
+- Pass 2 (user asked: more angular mask, deeper folds, faithful machine block, less smooth sculpt):
+  - Mask: `facet_hull` planes; chin vanished (tilted chin plane cut too high, then no volume) → fixed plane point and
+    fused a chin block; dark lower face → front plane tilted up; mouth slot showed lit metal → backing moved forward;
+    exact boolean failures on the stepped mouth plate → convex split + flat box; added cheekbone plates and eye frames
+    after comparing with a crop of the chibi reference (the mask photo alone gives the wrong proportions for a chibi).
+  - Folds: sine folds → `cloth_fold`, denser lathe, swags on the upper back, gathered hood bottom; folds looked flat in
+    back views until the light rig turned with the camera.
+  - Block: zoomed crops of the references showed a finned cylinder + slotted "E" housing + pipes and framed boxes →
+    rebuilt; copper colour → dark bronze.
+- Remaining differences reported: hand-sculpted softness of folds, exact boot plates, small base clutter.
