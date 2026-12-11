@@ -168,6 +168,15 @@ opposite of § 4b: **no cloth sim, no fuse, no fabric bump**; smooth subdivided 
     front of the skin (centre y -0.64), a black socket disc behind each, near-black pupil over a dark-brown iris
     shifted down (a thin crescent), roughness 0.18 / coat 0.6 (a mirror eye turns grey on a white studio), one large
     and one small glint. Smile = `curve_tube` ray-cast onto the skin (`K.surface_point`); no nose under the mask.
+  - Cut the face opening with `radial_wedge(name, C, edge_fn(azimuth°) -> z, target=mask)`, never a prism along Y:
+    the walls are radial, so the rim keeps the mask thickness all the way round, and the edge can climb **over the
+    ears** (azimuth 84–98°: z 2.36) and come back down behind them (120°: 1.70). Edge points are ray-cast onto the
+    mask itself (computing them on the ball put the edge too low and wavy over the cheek bulge).
+  - Cut the eye windows through the skin as well (`prism` to y -0.45): the cheek bulge otherwise shows a pink
+    crescent under each eye. A black socket ellipsoid behind each eye fills the hole.
+  - Ears (`K.ear(c, sx, SKIN)`, c ≈ (±0.865, 0.04, 2.07)): a disc facing outward and 20° forward with a hollow and
+    an inner fold, plus a root into the head; fused as one group. A plain ellipsoid half-buried under the mask read
+    as a blob (user: "the ears are not right"). Check them on an `ear` close-up (camera (3.9, -3.0, 2.5) → (0.45, 0, 2.2)).
   - Booleans on the voxel mask take ~2 min (EXACT on ~150 k faces): block out the face on the ball first.
 
 ## 5. Pitfalls seen (check these before blaming the model)
@@ -248,5 +257,7 @@ opposite of § 4b: **no cloth sim, no fuse, no fabric bump**; smooth subdivided 
   Self-test: a render scored against itself 0.935 (noise floor); `fit_view` found az 16° / el 12° for a true 17° / 11°.
 - Pass 4 (user: "check the mask and face, not correct at all"): see § 4c "Face and mask": skin = ball + lower face
   fused, mask = inflated skin (not fused), continuous edge, framed eye windows, black eyes in front of a socket.
+- Pass 5 (user: "the ears are not right, nor the fit of the mask with the rest of the face"): radial wedge for the
+  face opening (even rim, edge over the ears), real ears, eye windows cut through the skin.
 - Files: `references/gen2-captain/` (final, history of each version, scores of the loop when the image is on disk).
 

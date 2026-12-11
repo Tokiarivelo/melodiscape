@@ -328,6 +328,51 @@ def shell_plate(src, name, region_xz, y0, y1, thick=0.03):
     return o
 
 
+def radial_wedge(name, C, edge_fn, target, a_max=120, n=160, r0=0.25, r1=2.6, z_bottom=0.6):
+    """Cutter for a mask / hood / helmet opening whose edge is a curve on the head: a solid swept by rays from C (a
+    point inside the head) between the edge and far below, for azimuths +-a_max (0 = front, -Y). edge_fn(deg) -> z of
+    the edge. Each edge point is ray-cast onto `target` (the shell to cut), so the cut walls are radial: the opening
+    gets a rim of constant thickness all the way round. A prism along Y slices the sides obliquely instead (wide,
+    slanted ledges by the ears, generation 2)."""
+    C = Vector(C)
+    bm = bmesh.new()
+    rows = []
+    for i in range(n + 1):
+        deg = -a_max + 2 * a_max * i / n
+        ph = math.radians(deg)
+        z = edge_fn(deg)
+        hit = surface_point((math.sin(ph) * 3.0, -math.cos(ph) * 3.0 + C.y, z), (-math.sin(ph), math.cos(ph), 0),
+                            [target])
+        p = hit[1] if hit else Vector((math.sin(ph) * 0.8, -math.cos(ph) * 0.8 + C.y, z))
+        top = (p - C).normalized()
+        bot = (Vector((math.sin(ph) * 0.8, -math.cos(ph) * 0.8, z_bottom)) - C).normalized()
+        rows.append([bm.verts.new(C + r0 * top), bm.verts.new(C + r1 * top), bm.verts.new(C + r1 * bot),
+                     bm.verts.new(C + r0 * bot)])
+    for a, b in zip(rows[:-1], rows[1:]):
+        for k in range(4):
+            bm.faces.new((a[k], a[(k + 1) % 4], b[(k + 1) % 4], b[k]))
+    bm.faces.new(rows[0])
+    bm.faces.new(list(reversed(rows[-1])))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return from_bm(bm, name, None, smooth=False)
+
+
+def ear(c, sx, material, size=1.0, turn_deg=20):
+    """Big round chibi ear standing off the side of the head: a disc facing outward and turned forward, a hollow
+    (concha), an inner fold and a root toward the head. Fuse the four parts as one group ("ear")."""
+    rz = math.radians(-turn_deg * sx)
+    out = Vector((math.cos(rz) * sx, math.sin(rz) * sx, 0))
+    c = Vector(c)
+    e = ellipsoid("ear", c, (0.075 * size, 0.14 * size, 0.17 * size), material, rot=(0, 0, rz))
+    boolean(e, ellipsoid("ear_cut", c + out * 0.055 * size, (0.05 * size, 0.09 * size, 0.115 * size), material,
+                         rot=(0, 0, rz)))
+    fold = ellipsoid("ear_in", c + out * 0.012 * size + Vector((0, 0.01, -0.03)) * size,
+                     (0.03 * size, 0.045 * size, 0.065 * size), material, rot=(0, 0, rz))
+    root = ellipsoid("ear_root", c - out * 0.095 * size + Vector((0, 0.01, 0)), (0.08 * size, 0.10 * size, 0.12 * size),
+                     material)
+    return [e, fold, root]
+
+
 def facet_hull(planes):
     """Convex solid: a big cube trimmed by planes (point, outward normal); used to cut flat facets."""
     bm = bmesh.new()
