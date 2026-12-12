@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Chibi depuis une photo</title>
-<meta name="claude:search" content="Carnet de génération de figurines chibi 3D à partir d'une seule photo : Thor reconstruit par un modèle image-vers-3D puis corrigé dans Blender, étape par étape, avec mesures de ressemblance et vues sous tous les angles. Dr. Doom refait avec la même méthode, rendu et mesures compris. Ressemble à un journal de fabrication ou à une étude de cas de modélisation 3D.">
+<meta name="claude:search" content="Carnet de génération de figurines chibi 3D à partir d'une seule photo : Thor reconstruit par un modèle image-vers-3D puis corrigé dans Blender, étape par étape, avec mesures de ressemblance et vues sous tous les angles. Dr. Doom refait avec la même méthode, puis un chibi personnel fait depuis un selfie via une planche chibi générée par IA, en finition mate. Ressemble à un journal de fabrication ou à une étude de cas de modélisation 3D.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -49,6 +49,9 @@ button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 .turn{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;background:#fff;border-radius:6px;padding:8px}
 .doom{background:light-dark(#eef5ec,#16201a)}
 .doom .two{align-items:start}
+.jack{background:light-dark(#f6efe8,#1d1814)}
+.jack .two{align-items:start}
+.wide{display:block;width:100%;height:auto;background:#fff;border-radius:6px;margin-top:10px}
 .status{display:inline-block;font:600 13px Inter;padding:4px 10px;border-radius:99px;background:var(--green);color:#fff;margin-bottom:12px}
 ul{padding-left:1.1em;margin:0}li{margin:4px 0}
 code{font-size:14px;overflow-wrap:anywhere}
@@ -129,9 +132,37 @@ footer{padding:28px 0;color:var(--soft);font-size:14px}
 <h3 style="margin-top:28px">Tour complet</h3>
 <div class="turn"><img src="img/d_front.jpg" alt="Doom, vue front" width="640" height="800" loading="lazy"><img src="img/d_fl.jpg" alt="Doom, vue fl" width="640" height="800" loading="lazy"><img src="img/d_side.jpg" alt="Doom, vue side" width="640" height="800" loading="lazy"><img src="img/d_back.jpg" alt="Doom, vue back" width="640" height="800" loading="lazy"><img src="img/d_bl.jpg" alt="Doom, vue bl" width="640" height="800" loading="lazy"><img src="img/d_ref.jpg" alt="Doom, vue ref" width="640" height="800" loading="lazy"></div>
 </div></section>
+<section class="jack"><div class="wrap">
+<div class="two">
+<div>
+<span class="status">Généré · IoU 0,918 · STL fermé</span>
+<h2>Mon chibi : d'abord une image chibi, ensuite la 3D</h2>
+<p class="lead">Un vrai selfie donne un chibi générique. Ce qui marche : faire dessiner par une IA d'images une figurine chibi avec une planche de vues (face, profil, dos, 3/4), puis découper la figurine et la passer dans TripoSR (37 s) et la correction Blender.</p>
+<ul>
+<li>Détourage : le fond blanc vu entre les jambes était rempli comme de la figurine. <code>cutout.py</code> le rouvre désormais tout seul.</li>
+<li>Rendu v2 : la texture était déjà sombre, c'est le studio blanc qui délavait le rendu et le reflet satiné qui changeait les boucles noires en verre gris. Finition « figurine » mate et exposition plus basse : écart de couleur ΔE 23,8 → 19,4.</li>
+<li>Impression : 0 arête non-manifold, 0 bord ouvert, 56 × 55 × 120 mm.</li>
+<li>Limites : dos deviné par l'IA (doux), peau un peu orangée, teinte rougeâtre au dos du socle.</li>
+</ul>
+</div>
+<div class="pair">
+<figure><img src="img/j_ref.jpg" alt="Figurine chibi générée par l'IA d'images, détourée" width="640" height="800"><figcaption>Image chibi détourée</figcaption></figure>
+<figure><img src="img/j_final.jpg" alt="Figurine 3D finale sous le même angle" width="640" height="800"><figcaption>Figurine 3D v2, même angle</figcaption></figure>
+</div>
+</div>
+<h3 style="margin-top:28px">Tour complet (v2)</h3>
+<div class="turn"><img src="img/j_front.jpg" alt="Mon chibi, vue front" width="640" height="800" loading="lazy"><img src="img/j_fl.jpg" alt="Mon chibi, vue fl" width="640" height="800" loading="lazy"><img src="img/j_side.jpg" alt="Mon chibi, vue side" width="640" height="800" loading="lazy"><img src="img/j_back.jpg" alt="Mon chibi, vue back" width="640" height="800" loading="lazy"><img src="img/j_bl.jpg" alt="Mon chibi, vue bl" width="640" height="800" loading="lazy"><img src="img/j_ref.jpg" alt="Mon chibi, vue ref" width="640" height="800" loading="lazy"></div>
+<div class="two" style="margin-top:28px">
+<div><h3>Verre → figurine mate</h3><p>Tête v1 à gauche, v2 à droite : cheveux noirs, peau plus profonde, sans reflet vitreux.</p><img class="wide" src="img/j_finish.jpg" alt="Tête v1 brillante à gauche, v2 mate à droite" width="1140" height="560" loading="lazy"></div>
+<div><h3>La planche de départ</h3><p>Image générée depuis le selfie : figurine complète et quatre vues de contrôle.</p><img class="wide" src="img/j_sheet.jpg" alt="Planche chibi : figurine, vues face, profil, dos, trois-quarts" width="612" height="644" loading="lazy"></div>
+</div>
+<h3 style="margin-top:28px">Les essais directs depuis le selfie</h3>
+<p>Photo, dessin vectoriel tracé sur la photo, figurine montée en formes simples : ressemblance faible, d'où la planche IA.</p>
+<img class="wide" src="img/j_tries.jpg" alt="Selfie, dessin 2D et figurine en formes simples" width="1940" height="800" loading="lazy">
+</div></section>
 </main>
 
-<footer><div class="wrap">Fichiers dans le dépôt : <code>.kiro/skills/chibi-figure/references/gen3-thor/</code> et <code>gen4-doom-ai/</code> (photos, chaque passe, GLB, STL, .blend, rapports, rendus, <code>run.sh</code>). Personnages sous licence : usage interne de référence.</div></footer>
+<footer><div class="wrap">Fichiers dans le dépôt : <code>.kiro/skills/chibi-figure/references/gen3-thor/</code> <code>gen4-doom-ai/</code> et <code>gen5-jack-chibi/</code> (photos, chaque passe, GLB, STL, .blend, rapports, rendus, <code>run.sh</code>). Personnages sous licence et image personnelle : usage interne de référence.</div></footer>
 
 <script>
 {
