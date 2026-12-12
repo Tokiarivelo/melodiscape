@@ -290,6 +290,19 @@ def defer_disp(vec):
     at.data.foreach_set("vector", (buf.reshape(-1, 3) + vec).astype(np.float32).ravel())
 
 
+def vert_lab():
+    at = [c for c in me.color_attributes if c.domain == "POINT"][0]
+    buf = np.zeros(len(me.vertices) * 4, np.float32)
+    at.data.foreach_get("color", buf)
+    return rgb2lab(lin2srgb(buf.reshape(-1, 4)[:, :3])[None])[0]
+
+
+def skin_of(lab):
+    ch = np.hypot(lab[:, 1], lab[:, 2])
+    hue = np.degrees(np.arctan2(lab[:, 2], lab[:, 1]))
+    return (lab[:, 0] > 28) & (lab[:, 0] < 85) & (ch > 14) & (ch < 48) & (hue > 38) & (hue < 78)
+
+
 profile_log = None
 if a.profile:
     # ---- head side profile. Image-to-3D models see the face from the front only: depth is guessed, so noses come
@@ -317,9 +330,11 @@ if a.profile:
     rt, rc = [float(v) for v in a.profile_rows.split(",")]
     k = head_h / (rc - rt)                                      # model units per profile pixel
     nb = 80
-    edges_z = np.linspace(zchin, zmax, nb + 1)
+    zlow = zchin - 0.16 * head_h                                 # under the chin: jaw underside and neck
+    edges_z = np.linspace(zlow, zmax, nb + 1)
+    skin_v = skin_of(vert_lab())
     zc = (edges_z[:-1] + edges_z[1:]) / 2
-    head = co[:, 2] > zchin - 0.02 * head_h
+    head = co[:, 2] > zlow - 0.02 * head_h
     s_mid = np.median(sx[head])
     hw_half = np.percentile(np.abs(sx[head] - s_mid), 98)
     mf = np.full(nb, np.nan); mb = np.full(nb, np.nan); rf = np.full(nb, np.nan); rb = np.full(nb, np.nan)
@@ -332,10 +347,17 @@ if a.profile:
         # the profile's front line is the face's centre line (nose, lips, chin): measure the model there too, else
         # wide flat cheeks hide a missing nose and chin
         mid = sel & (np.abs(sx - s_mid) < 0.15 * hw_half)
+        if zc[i] < zchin:                                       # below the chin: the neck, not the collar
+            mid &= skin_v
+            if mid.sum() < 3:
+                continue
         mf[i] = u[mid].max() if mid.sum() >= 3 else u[sel].max()
         mb[i] = u[sel].min()
         rf[i], rb[i] = -xs_.min() * k, -xs_.max() * k             # face on the left: smaller x = more forward
     ok = ~np.isnan(mf) & ~np.isnan(rf)
+    # a row measured on a few stray vertices (a curl tip, the collar edge) is an outlier: median over 5 rows
+    for arr in (mf, mb, rf, rb):
+        arr[ok] = ndimage.median_filter(arr[ok], size=5, mode="nearest")
     # anchor: same mid-depth over the cranium rows (upper half), where both are hair-and-skull
     if a.profile_eye is not None:
         # anchor the front at the brow / eye band: a whole-face shift wrecks the projected photo
@@ -348,19 +370,36 @@ if a.profile:
     rf, rb = rf + shift, rb + shift
     dfr = np.where(ok, rf - mf, 0.0)
     dbk = np.where(ok, rb - mb, 0.0)
-    dfr = np.clip(ndimage.gaussian_filter1d(dfr, 1.0), -a.profile_max * head_h, a.profile_max * head_h)
+    dfr = np.clip(ndimage.gaussian_filter1d(dfr, 1.0), np.where(zc < zchin, -0.3, -a.profile_max) * head_h,
+                  a.profile_max * head_h)
     dbk = ndimage.gaussian_filter1d(dbk, 1.5)
-    fade = np.clip((zc - (zchin - 0.05 * head_h)) / (0.05 * head_h), 0, 1)   # the chin moves, the neck does not
-    dfr, dbk = dfr * fade, dbk * fade
+    dbk = dbk * np.clip((zc - zchin) / (0.04 * head_h), 0, 1)      # the nape stays; the front carves the jaw
+    dfr = dfr * np.clip((zc - zlow) / (0.03 * head_h), 0, 1)
     mfi = np.interp(co[:, 2], zc[ok], mf[ok])
     mbi = np.interp(co[:, 2], zc[ok], mb[ok])
     cen = (mfi + mbi) / 2
-    tf = np.clip((u - cen) / (mfi - cen + 1e-9), 0, 1) ** a.profile_power
-    tb = np.clip((u - cen) / (mbi - cen + 1e-9), 0, 1) ** 2
+    span_ok = ((mfi - cen) > 0.12 * head_h) & ((cen - mbi) > 0.12 * head_h)   # degenerate rows move nothing
+    tf = np.clip((u - cen) / (mfi - cen + 1e-9), 0, 1) ** a.profile_power * span_ok
+    tb = np.clip((u - cen) / (mbi - cen + 1e-9), 0, 1) ** 2 * span_ok
     lat = np.exp(-((sx - np.median(sx[head])) / (a.profile_width * hw_half)) ** 2)   # the profile is the centre line
-    inz = np.clip((co[:, 2] - (zchin - 0.08 * head_h)) / (0.04 * head_h), 0, 1)
+    inz = np.clip((co[:, 2] - zlow) / (0.02 * head_h), 0, 1)
+    inz = np.where(co[:, 2] < zchin, inz * skin_v, inz)         # under the chin only the skin moves, not the collar
     du = inz * (tf * lat * np.interp(co[:, 2], zc, dfr) + tb * np.interp(co[:, 2], zc, dbk))
+    du = np.clip(du, -0.3 * head_h, 0.3 * head_h)
     co = co + fwd[None] * du[:, None]
+    # round the jaw underside: carving leaves a flat shelf from the chin to the neck. Relax the skin there
+    # (umbrella passes on the front half, from just below the chin line to a little above it)
+    evj = np.zeros(len(me.edges) * 2, np.int64)
+    me.edges.foreach_get("vertices", evj)
+    evj = evj.reshape(-1, 2)
+    nvj = len(co)
+    Aj = sparse.coo_matrix((np.ones(len(evj) * 2), (np.r_[evj[:, 0], evj[:, 1]], np.r_[evj[:, 1], evj[:, 0]])),
+                           (nvj, nvj)).tocsr()
+    Aj = sparse.diags(1.0 / np.maximum(np.asarray(Aj.sum(1)).ravel(), 1)) @ Aj
+    jaw = skin_v & (co[:, 2] > zchin - 0.14 * head_h) & (co[:, 2] < zchin + 0.06 * head_h) & ((co @ fwd) > cen)
+    jw = np.clip(1 - np.abs(co[:, 2] - (zchin - 0.03 * head_h)) / (0.09 * head_h), 0, 1) * jaw
+    for _ in range(25):
+        co = co + (jw[:, None] * 0.6) * (Aj @ co - co)
     me.vertices.foreach_set("co", co.astype(np.float32).ravel())
     me.update()
     # check sheet: profile curves (reference green, before grey, after red)
@@ -439,13 +478,12 @@ if a.profile:
 if a.seams:
     # ---- skin / cloth seams: label skin by colour, subdivide around the boundary, groove it, lift the cloth lip
     def skin_lab():
-        at = [c for c in me.color_attributes if c.domain == "POINT"][0]
-        buf = np.zeros(len(me.vertices) * 4, np.float32)
-        at.data.foreach_get("color", buf)
-        lab = rgb2lab(lin2srgb(buf.reshape(-1, 4)[:, :3])[None])[0]
-        ch = np.hypot(lab[:, 1], lab[:, 2])
-        hue = np.degrees(np.arctan2(lab[:, 2], lab[:, 1]))
-        return (lab[:, 0] > 28) & (lab[:, 0] < 85) & (ch > 14) & (ch < 48) & (hue > 38) & (hue < 78)
+        # "body" = skin, plus the hair at the nape (where hair meets the collar at the back)
+        lab = vert_lab()
+        zz = np.array([v.co.z for v in me.vertices])
+        zc_ = zchin if a.profile else zz.min() + 0.6 * np.ptp(zz)
+        nape = (lab[:, 0] < 30) & (np.hypot(lab[:, 1], lab[:, 2]) < 20) & (zz > zc_ - 0.08 * np.ptp(zz))
+        return skin_of(lab) | nape
 
     def boundary(skin):
         ev = np.zeros(len(me.edges) * 2, np.int64)
@@ -745,6 +783,8 @@ if a.mouth or a.chin:
     if a.chin:
         cxp, cyp, cdepth = [float(v) for v in a.chin.split(",")]
         ball = np.exp(-(np.hypot((pxu - cxp) / 1.2, pyu - cyp) / (0.38 * mw)) ** 2)
+        if a.front_chin:                    # nothing below the chin line: a bump there reads as an Adam's apple
+            ball *= np.clip((a.front_chin - pyu) / (0.12 * mw), 0, 1)
         shape += (cdepth / max(mdepth, 1e-6) if a.mouth else 1.0) * ball
         mdepth = mdepth if a.mouth else cdepth
     ray = np.array(loc) - co

@@ -162,7 +162,12 @@ Scripts in `ai/` (generic, MIT); the generator itself is cloned at setup.
      flat face reads as a beak: lips and chin must come forward too.
    - `--ear X,Y,W,H` (profile pixels): pulls the generator's pointed ear into a round outline, then sculpts helix rim,
      concha hollow and antihelix, and shades the hollow.
-   - `--seams 0.004`: groove + lifted cloth edge where skin meets cloth (neck/collar, wrists), body only.
+   - The profile fit also runs under the chin (skin only, the collar never moves) to carve the jaw underside toward
+     the neck, then relaxes that band so it is a curve, not a shelf. Rows are median-filtered and degenerate rows
+     move nothing: one bad row once threw a spike out of the nose (`profile_fit.png` shows it as a horizontal line).
+     `--chin` stops at `--front-chin`: a chin pad running below it reads as an Adam's apple.
+   - `--seams 0.007`: groove + lifted cloth edge where skin, or hair at the nape, meets cloth (neck/collar, nape,
+     wrists), body only.
    - `--curls 0.013 --curl-depth 0.011`: spiral curls with grooves on the hair (subdivided), hair colour evened out
      and lightness capped (the source image's highlights read as wet, glued hair), also on the projected photo.
    Sculpt displacements are applied after the UV unwrap: unwrapping sculpted curls first cuts thousands of tiny
@@ -441,5 +446,7 @@ opposite of § 4b: **no cloth sim, no fuse, no fabric bump**; smooth subdivided 
   profile → `--profile`; ears → `--ear`; neck fused with the collar → `--seams`; face smeared → sculpt after the
   unwrap; nose a beak, lips and chin flat → `--mouth`, `--chin`, profile measured on the centre line.
   Lesson: judge depth only on a true 90° profile next to the reference profile, never on the 70° "side" view.
+- Then: "an Adam's apple, flat chin, neck wrong, collar fused with the nape" → profile carried under the chin on
+  skin only, jaw band relaxed, chin pad clipped at the chin line, seams also between nape hair and collar (v17).
 - Result v14: STL closed, 58 × 53 × 121 mm, IoU 0.910, ΔE 18.7. Still short of the reference profile: the jaw
   underside and the chubby cheeks of the reference are not reached; ears remain small flaps.
