@@ -86,19 +86,24 @@ Scripts in `ai/` (generic, MIT); the generator itself is cloned at setup.
    Running downloaded model code may need the user's explicit approval in auto mode.
    Cloud alternatives from the method (Meshy, Hyper3D Rodin, Tripo API) need the user's paid API key
    (`request_credential`); Hunyuan3D needs a GPU and its licence excludes the EU, UK and South Korea.
-5. **Inspect** (`ai/inspect_mesh.py mesh ref.jpg out`): faces, loose parts, non-manifold / boundary edges, normals,
+5. **Inspect** (`ai/inspect_mesh.py mesh out --ref ref.jpg --samples 48 --res 640`): faces, loose parts, non-manifold / boundary edges, normals,
    size in mm; orientation found automatically (tallest axis up, then upright vs flipped by silhouette IoU: the OBJ
    importer already converts Y-up, a second turn put Thor upside down); `fit_view` over a full turn finds the
    reference azimuth; renders ref/front/fl/side/back/bl + `sheet.png`; `oriented.ply` for the next step.
 6. **Correct** (`ai/correct_mesh.py inspect_dir cut.png out`): drop loose parts < 1 %, fill holes, consistent
    normals (watertight); **project the photo** onto the faces that see the fitted camera (facing × visibility ×
    photo alpha; the camera silhouette box is mapped onto the photo's figure box, same height, centres aligned) and
-   blend with the vertex colours elsewhere; smart-UV + 2048 bake; export GLB (texture), STL in mm, .blend.
+   blend with the vertex colours elsewhere; `--smooth 4` volume-preserving Laplacian passes; `--finish rubber`
+   (default); smart-UV + 2048 bake; export GLB (texture), STL in mm, .blend.
+   **Finish = soft vinyl, never glass**: roughness 0.6, specular 0.35, no coat. Low roughness + coat + the generator's
+   fine ripples give a wet, glassy look (user: "like glass, it must be rubber"). Do not put sheen or subsurface in an
+   exported material: glTF drops subsurface, and sheen re-imports as weight 1.0 with a white tint (milky veil).
    This brings back what the generator blurs (eyes and their highlights, emblems, engraving) from the reference side.
 7. **Verify**: `ai/stl_check.py model.stl` (merge coincident vertices; 0 non-manifold, 0 boundary = printable). The
    GLB importer splits vertices at UV seams, so judge watertightness on the STL, not the GLB. Inspect the corrected
    GLB again (score + sheet) and compare face close-ups raw vs corrected vs reference.
-   Generation 3 (Thor): IoU 0.937 at the fitted camera (noise floor ~0.94), STL closed, 120 mm.
+   Generation 3 (Thor): IoU 0.938 at the fitted camera (noise floor ~0.94), ΔE 16.8, STL closed, 120 mm.
+   Full run, files and comparisons: `references/gen3-thor/` (`run.sh` replays it).
    Limits to report: soft geometry (eyes, smile, hair locks are shallow), invented back, projected texture only as
    sharp as the photo. Next fixes are sculpting on the mesh (eyes, smile, hair), not rebuilding it.
 
@@ -232,6 +237,9 @@ opposite of § 4b: **no cloth sim, no fuse, no fabric bump**; smooth subdivided 
 - Judge details on close-up views (`face`, `legs`), never on the full figure at 450 px.
 - A part that "sticks out oddly" is often placed **inside** another one (a raised knee behind the skirt pokes its
   kneecap through the cloth). Check positions against the surfaces around it before reshaping the part.
+- A figure that reads as **glass**: roughness too low, a clear coat, and surface ripples (generator meshes) each make a
+  sharp highlight. Raise roughness to ~0.6, drop the coat, smooth the ripples. Check exported materials after a GLB
+  round trip: sheen comes back at weight 1.0 (white veil), subsurface is lost.
 - `score.py` on a white product shot without cut-out: white parts (wings, shield rings) vanish into the background and
   the floor shadow counts as figure (IoU 0.64 of an image against itself). Use the rembg cut-out (default).
 - Workbench and EEVEE need a GPU/EGL that headless containers lack (`libEGL.so.1` missing): silhouettes use 1-sample
@@ -309,5 +317,9 @@ opposite of § 4b: **no cloth sim, no fuse, no fabric bump**; smooth subdivided 
   found by `fit_view` (90°), IoU 0.937, worst band the feet (-12.5 %).
 - Correction: 6 stray vertices dropped, 388 open edges filled → STL watertight; photo projected on 30 % of the
   vertices (the reference side) and baked to 2048 px: eyes, highlights, helmet bosses back. Face still soft in geometry.
+- Pass 2, finish (user: "like glass, make it soft like rubber, like the original"): 4 Laplacian passes + rubber
+  material (roughness 0.6, specular 0.35, no coat) → satin surface, ΔE 20.1 → 16.8, IoU unchanged 0.938, STL still
+  closed. A first try with sheen + subsurface came out milky after the GLB round trip (sheen re-imported at 1.0).
+- Reference: `references/gen3-thor/` (model, raw output, reports, renders, `run.sh`).
 - Found on the way: `export()` shipped the studio floor in generation 2's GLB/STL (fixed, models regenerated).
 

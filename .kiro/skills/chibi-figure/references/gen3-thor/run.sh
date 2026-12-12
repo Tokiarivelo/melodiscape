@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Generation 3 (Thor), exact pipeline. Run from .kiro/skills/chibi-figure; the reference photo is not in the repo.
+# Setup (TripoSR clone, ~/.venvs/tsr, ~/.venvs/bpy, network hosts): SKILL.md § 1 and § 2b.
+set -euo pipefail
+PHOTO=${1:?reference photo (jpg/png)}; OUT=${2:-/tmp/thor}
+mkdir -p "$OUT"
+# 1. cut-out (rembg, cached as <name>_cut.png next to the photo)
+~/.venvs/bpy/bin/python -c "import sys; sys.path.insert(0,'.'); import score; score.load_ref(sys.argv[1])" "$PHOTO"
+CUT="${PHOTO%.*}_cut.png"
+# 2. character sheet: references/gen3-thor/character.yaml (written by hand before generating)
+# 4. generate (raw files are never edited)
+TRIPOSR_DIR=${TRIPOSR_DIR:-~/src/TripoSR} ~/.venvs/tsr/bin/python ai/run_tripo.py "$CUT" "$OUT/gen" --res 256
+# 5. inspect: orientation, reference camera, report, sheet, oriented.ply
+~/.venvs/bpy/bin/python ai/inspect_mesh.py "$OUT/gen/raw.obj" "$OUT/inspect" --ref "$PHOTO" --samples 48 --res 640
+# 6. correct: repair, photo projection, smoothing, rubber finish, bake, export
+~/.venvs/bpy/bin/python ai/correct_mesh.py "$OUT/inspect" "$CUT" "$OUT/corrected" --finish rubber --smooth 4
+# 7. verify
+~/.venvs/bpy/bin/python ai/stl_check.py "$OUT/corrected/thor_120mm.stl"
+~/.venvs/bpy/bin/python ai/inspect_mesh.py "$OUT/corrected/thor.glb" "$OUT/inspect_corrected" --ref "$PHOTO" --samples 48 --res 640

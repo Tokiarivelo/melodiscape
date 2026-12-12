@@ -6,6 +6,8 @@
 2. project the reference image onto the faces that see the reference camera (sharp face, eyes, emblems), blended
    with the generator's vertex colours elsewhere (facing ratio x visibility x photo alpha)
 3. bake the blend into one texture on a smart-UV layout; export GLB (texture), STL (mm) and .blend
+Finish: --finish rubber (default: satin soft vinyl, roughness 0.6, specular 0.35, no coat, no sheen) and --smooth N
+volume-preserving Laplacian passes. Low roughness + coat + generator ripples read as glass.
 """
 import argparse
 import json
@@ -29,6 +31,9 @@ ap.add_argument("cut")
 ap.add_argument("out")
 ap.add_argument("--tex", type=int, default=2048)
 ap.add_argument("--height-mm", type=float, default=120.0)
+ap.add_argument("--finish", choices=("rubber", "gloss"), default="rubber",
+                help="rubber: satin soft-vinyl look of designer toys (default); gloss: lacquered")
+ap.add_argument("--smooth", type=int, default=4, help="volume-preserving Laplacian passes against generator ripples")
 a = ap.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:])
 os.makedirs(a.out, exist_ok=True)
 rep = json.load(open(os.path.join(a.inspect_dir, "report.json")))
@@ -64,6 +69,10 @@ holes_before = sum(1 for e in bm.edges if e.is_boundary)
 bmesh.ops.holes_fill(bm, edges=[e for e in bm.edges if e.is_boundary], sides=0)
 bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])
 bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+# generator ripples catch sharp highlights (the "glass" look): a few volume-preserving Laplacian passes
+for _ in range(a.smooth):
+    bmesh.ops.smooth_laplacian_vert(bm, verts=bm.verts, lambda_factor=0.35, lambda_border=0.0, use_x=True, use_y=True,
+                                    use_z=True, preserve_volume=True)
 nonman_after = sum(1 for e in bm.edges if not e.is_manifold)
 bm.to_mesh(me)
 bm.free()
@@ -146,8 +155,17 @@ nt.links.new(wn.outputs["Color"], mix.inputs["Factor"])
 nt.links.new(vc.outputs["Color"], mix.inputs[6])
 nt.links.new(tx.outputs["Color"], mix.inputs[7])
 nt.links.new(mix.outputs[2], pr.inputs["Base Color"])
-pr.inputs["Roughness"].default_value = 0.42
-pr.inputs["Coat Weight"].default_value = 0.25
+if a.finish == "rubber":
+    # soft vinyl / rubber: satin, weak specular, no varnish. No sheen and no subsurface: glTF does not carry
+    # subsurface, and KHR_materials_sheen comes back as Sheen Weight 1.0 with a white tint, a milky veil.
+    pr.inputs["Roughness"].default_value = 0.6
+    pr.inputs["Specular IOR Level"].default_value = 0.35
+    pr.inputs["Coat Weight"].default_value = 0.0
+    pr.inputs["Sheen Weight"].default_value = 0.0
+    pr.inputs["Subsurface Weight"].default_value = 0.0
+else:
+    pr.inputs["Roughness"].default_value = 0.42
+    pr.inputs["Coat Weight"].default_value = 0.25
 me.materials.clear()
 me.materials.append(m)
 
@@ -201,5 +219,5 @@ ob.scale = (1, 1, 1)
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(a.out, "thor.blend"))
 json.dump({"dropped_verts": len(drop), "filled_boundary_edges": holes_before, "non_manifold_after": nonman_after,
            "watertight": nonman_after == 0, "projection_share": round(float((w > 0.5).mean()), 3),
-           "height_mm": a.height_mm}, open(os.path.join(a.out, "correction.json"), "w"), indent=1)
+           "height_mm": a.height_mm, "finish": a.finish, "smooth_passes": a.smooth}, open(os.path.join(a.out, "correction.json"), "w"), indent=1)
 print("exported", flush=True)
