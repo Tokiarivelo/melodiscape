@@ -157,6 +157,12 @@ for name, d in (("front", -20), ("fl", 25), ("side", 70), ("back", 160), ("bl", 
                 ("profile_r", -90)):
     r = math.radians(az_ref + d)
     views[name] = (8.0 * math.sin(r), -8.0 * math.cos(r), 2.6)
+# level orthographic front and side, same scale: compare them with the reference views at one head height
+for name, d in (("front_o", 0), ("side_o", 90), ("side_or", -90)):
+    r = math.radians(az_ref + d)
+    views[name] = (8.0 * math.sin(r), -8.0 * math.cos(r), 1.7)
+    K.TARGETS[name] = (0, 0, 1.7)
+    K.ORTHO[name] = 4.3
 K.VIEWS.update(views)
 # oriented copy (Z up, feet at 0, 3.4 units tall) for the correction step; the raw file is never touched
 bpy.ops.object.select_all(action="DESELECT")

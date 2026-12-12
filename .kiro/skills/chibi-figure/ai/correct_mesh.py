@@ -90,6 +90,32 @@ ap.add_argument("--ear-build", action="store_true",
 ap.add_argument("--plinth", action="store_true",
                 help="replace the generator's lumpy base with a clean bevelled disc (same height and radius), fused "
                      "with the feet")
+ap.add_argument("--proj-ortho", action="store_true",
+                help="project the front photo with a level orthographic camera (the reference sheet is a flat front "
+                     "view): a height share on the photo is then the same share on the model, so the front features "
+                     "land on the same rows as the side profile. The fitted perspective camera looks from above and "
+                     "puts eyes, nose, mouth and chin too high")
+ap.add_argument("--symmetrize", type=int, default=0, metavar="PASSES",
+                help="with --profile: make the head mirror-symmetric about the face's centre plane (average each "
+                     "vertex with the mirror of its counterpart), so both side views follow the one reference profile "
+                     "and agree with the front; 2 passes")
+ap.add_argument("--chin-share", type=float, default=None, metavar="S",
+                help="chin height as a share of the figure from the top, measured on the level front render of the "
+                     "previous run (landmarks); overrides the camera estimate so the side profile is laid on the "
+                     "rows where the front face really is")
+ap.add_argument("--front-fit", type=float, default=None, metavar="NOSE_X",
+                help="with --profile: fit the hair cap's width, row by row above the eyes, to the front cut-out's "
+                     "silhouette (about column NOSE_X), each side on its own: the width axis of the front view, as "
+                     "the profile fit is the depth axis of the side view")
+ap.add_argument("--ear-flare", type=float, default=0.25,
+                help="--ear-build: how far the ear's back edge stands off the head, in ear half-widths (seen from the "
+                     "front a child's ears stick out: 0.5..0.8)")
+ap.add_argument("--fit-neck", action="store_true",
+                help="the back of the neck under the chin follows the profile as well (skin only; the collar stays)")
+ap.add_argument("--profile-anchor", default="eye", choices=["eye", "head"],
+                help="where the reference profile is pinned in depth: 'eye' keeps the model's eye-band front; "
+                     "'head' centres it on the whole head (front and back, eye to crown), so the head's depth follows "
+                     "the reference too. Use 'head' once the chin height is right (--chin-share)")
 ap.add_argument("--profile-max", type=float, default=0.15, help="largest move of the face side, share of the head height")
 ap.add_argument("--front-chin", type=float, default=None, help="pixel row of the chin in the cut-out (front view)")
 ap.add_argument("--profile-faces", choices=("left", "right"), default="left", help="where the face looks in --profile")
@@ -331,6 +357,8 @@ def skin_of(lab):
     return (lab[:, 0] > 28) & (lab[:, 0] < 85) & (ch > 14) & (ch < 48) & (hue > 38) & (hue < 78)
 
 
+# the photo is framed on the figure as generated: later steps (plinth squash, ears) move its extremes
+co_frame = np.array([v.co[:] for v in me.vertices])
 profile_log = None
 if a.profile:
     # ---- head side profile. Image-to-3D models see the face from the front only: depth is guessed, so noses come
@@ -342,8 +370,46 @@ if a.profile:
     fy = np.nonzero(cut_a.max(1) > 128)[0]
     co = np.array([v.co[:] for v in me.vertices])
     zmin, zmax = co[:, 2].min(), co[:, 2].max()
-    zchin = zmax - (a.front_chin - fy.min()) / (fy.max() - fy.min()) * (zmax - zmin)
-    head_h = zmax - zchin
+    zchin_share = zmax - (a.front_chin - fy.min()) / (fy.max() - fy.min()) * (zmax - zmin)
+    # the chin height from the reference camera, not from a share of the figure height: the photo is a perspective
+    # view from above, so its height shares are not the model's (the share put the chin 0.1 head low, and the whole
+    # side profile was fitted to the wrong rows). Map the cut-out onto the model through the fitted camera and take
+    # the front-most vertex seen at the chin pixel.
+    from bpy_extras.object_utils import world_to_camera_view as w2c
+    cam0 = bpy.data.objects.new("chincam", bpy.data.cameras.new("chincam"))
+    K.col.objects.link(cam0)
+    cam0.data.lens = 62
+    l0 = Vector(rep["ref_camera"])
+    cam0.location = l0
+    cam0.rotation_euler = (Vector((0, 0, 1.6)) - l0).to_track_quat("-Z", "Y").to_euler()
+    scene.camera = cam0
+    cutw, cuth = cut_a.shape[1], cut_a.shape[0]
+    scene.render.resolution_x, scene.render.resolution_y = cutw, cuth
+    bpy.context.view_layer.update()
+    uv0 = np.array([w2c(scene, cam0, Vector(c))[:] for c in co])
+    fx_ = np.nonzero(cut_a.max(0) > 128)[0]
+    s_ = (fy.max() - fy.min()) / ((uv0[:, 1].max() - uv0[:, 1].min()) * cuth)
+    pxu0 = (uv0[:, 0] - (uv0[:, 0].min() + uv0[:, 0].max()) / 2) * cutw * s_ + (fx_.min() + fx_.max()) / 2
+    pyu0 = fy.max() - (uv0[:, 1] - uv0[:, 1].min()) * cuth * s_
+    x_c = float(a.nose.split(",")[0]) if a.nose else (fx_.min() + fx_.max()) / 2
+    near = np.hypot(pxu0 - x_c, pyu0 - a.front_chin) < 4
+    if a.proj_ortho:
+        zchin = zchin_share                      # a level orthographic projection keeps height shares
+    elif near.sum() >= 3:
+        vis = np.flatnonzero(near)[np.argsort(uv0[near, 2])[:3]]        # the closest to the camera = what is seen
+        zchin = float(np.median(co[vis, 2]))
+    else:
+        zchin = zchin_share
+    bpy.data.objects.remove(cam0)
+    # curls are displaced after this fit and raise the hair surface by about this much: the rendered head top, the
+    # reference's hair top and a chin share measured on renders all include them
+    curl_out = 0.9 * a.curl_depth * (zmax - zmin) if a.curls else 0.0
+    ztop = zmax + curl_out
+    if a.chin_share is not None:
+        zchin = ztop - a.chin_share * (ztop - zmin)
+    print("chin height: %.3f from the camera (%.3f from the figure share, %+.0f %% of the head)" % (
+        zchin, zchin_share, 100 * (zchin - zchin_share) / (zmax - zchin)), flush=True)
+    head_h = ztop - zchin
     cam_xy = np.array(rep["ref_camera"][:2], float)
     fwd = np.r_[cam_xy / np.linalg.norm(cam_xy), 0.0]           # the face looks toward the reference camera
     side = np.cross([0, 0, 1.0], fwd)
@@ -368,7 +434,7 @@ if a.profile:
     mf = np.full(nb, np.nan); mb = np.full(nb, np.nan); rf = np.full(nb, np.nan); rb = np.full(nb, np.nan)
     for i in range(nb):
         sel = head & (co[:, 2] >= edges_z[i]) & (co[:, 2] < edges_z[i + 1])
-        row = int(round(rt + (zmax - zc[i]) / k))
+        row = int(round(rt + (ztop - zc[i]) / k))
         xs_ = np.nonzero(pm[np.clip(row, 0, pm.shape[0] - 1)])[0]
         if sel.sum() < 5 or len(xs_) == 0:
             continue
@@ -383,13 +449,22 @@ if a.profile:
         mb[i] = u[sel].min()
         rf[i], rb[i] = -xs_.min() * k, -xs_.max() * k             # face on the left: smaller x = more forward
     ok = ~np.isnan(mf) & ~np.isnan(rf)
+    if curl_out:
+        # hair rows: the curls will add curl_out outward, so fit the smooth cap that much inside the outline
+        z_e = ztop - (a.profile_eye - rt) * k if a.profile_eye is not None else zchin + 0.5 * head_h
+        rb = rb + curl_out * np.clip((zc - zchin + 0.02 * head_h) / (0.08 * head_h), 0, 1)   # nape hair too
+        rf = rf - curl_out * np.clip((zc - z_e - 0.15 * head_h) / (0.06 * head_h), 0, 1)
     # a row measured on a few stray vertices (a curl tip, the collar edge) is an outlier: median over 5 rows
     for arr in (mf, mb, rf, rb):
         arr[ok] = ndimage.median_filter(arr[ok], size=5, mode="nearest")
     # anchor: same mid-depth over the cranium rows (upper half), where both are hair-and-skull
-    if a.profile_eye is not None:
+    if a.profile_eye is not None and a.profile_anchor == "head":
+        z_eye_a = ztop - (a.profile_eye - rt) * k
+        band = ok & (zc > z_eye_a) & (zc < zmax - 0.1 * head_h)
+        shift = np.mean(((mf + mb) / 2)[band]) - np.mean(((rf + rb) / 2)[band])
+    elif a.profile_eye is not None:
         # anchor the front at the brow / eye band: a whole-face shift wrecks the projected photo
-        z_eye = zmax - (a.profile_eye - rt) * k
+        z_eye = ztop - (a.profile_eye - rt) * k
         band = ok & (zc > z_eye - 0.02 * head_h) & (zc < z_eye + 0.12 * head_h)
         shift = np.mean(mf[band]) - np.mean(rf[band])
     else:
@@ -401,7 +476,8 @@ if a.profile:
     dfr = np.clip(ndimage.gaussian_filter1d(dfr, 1.0), np.where(zc < zchin, -0.3, -a.profile_max) * head_h,
                   a.profile_max * head_h)
     dbk = ndimage.gaussian_filter1d(dbk, 1.5)
-    dbk = dbk * np.clip((zc - zchin) / (0.04 * head_h), 0, 1)      # the nape stays; the front carves the jaw
+    if not a.fit_neck:
+        dbk = dbk * np.clip((zc - zchin) / (0.04 * head_h), 0, 1)      # the nape stays; the front carves the jaw
     dfr = dfr * np.clip((zc - zlow) / (0.03 * head_h), 0, 1)
     mfi = np.interp(co[:, 2], zc[ok], mf[ok])
     mbi = np.interp(co[:, 2], zc[ok], mb[ok])
@@ -412,13 +488,16 @@ if a.profile:
     # the profile is the face's centre line; above the brow the outline is the hair cap, as wide as the head
     lat_w = a.profile_width
     if a.profile_eye is not None:
-        z_eye0 = zmax - (a.profile_eye - rt) * k
+        z_eye0 = ztop - (a.profile_eye - rt) * k
         lat_w = a.profile_width + (1.0 - a.profile_width) * np.clip((co[:, 2] - z_eye0 - 0.12 * head_h) / (0.1 * head_h), 0, 1)
     lat = np.exp(-((sx - np.median(sx[head])) / (lat_w * hw_half)) ** 2)
     inz = np.clip((co[:, 2] - zlow) / (0.02 * head_h), 0, 1)
     # under the chin the skin moves both ways; the collar only back (a collar standing up to the jaw hides the neck)
     inz = np.where(co[:, 2] < zchin, inz * skin_v, inz)
-    du = inz * (tf * lat * np.interp(co[:, 2], zc, dfr) + tb * np.interp(co[:, 2], zc, dbk))
+    # --fit-neck: the back of the neck follows the profile too, skin only (the collar stays)
+    wbk = np.where(co[:, 2] < zchin, skin_v * np.clip((co[:, 2] - zlow) / (0.04 * head_h), 0, 1), 1.0) \
+        if a.fit_neck else 1.0
+    du = inz * (tf * lat * np.interp(co[:, 2], zc, dfr) + wbk * tb * np.interp(co[:, 2], zc, dbk))
     du = np.clip(du, -0.3 * head_h, 0.3 * head_h)
     # a collar standing up in front of the neck (the reference shows neck skin there): push the cloth back to the
     # profile, rows under the chin only, never forward
@@ -438,11 +517,45 @@ if a.profile:
     if (dcl < 0).any():
         print("collar pushed back up to %.0f %% of the head height" % (-100 * dcl.min() / head_h), flush=True)
     co = co + fwd[None] * du[:, None]
+    if a.front_fit is not None and a.profile_eye is not None:
+        # front view, width axis: scale each hair row about the face centre so each side meets the cut-out outline
+        z_eye_f = ztop - (a.profile_eye - rt) * k
+        cut_px = (ztop - zchin) / (a.front_chin - fy.min())          # model units per cut-out pixel (head scale)
+        xcf = int(round(a.front_fit))
+        sxn = co @ side
+        nbf = 40
+        ze = np.linspace(z_eye_f, zmax, nbf + 1)
+        fl = np.full(nbf, np.nan); fr = np.full(nbf, np.nan)
+        hcap = co[:, 2] > z_eye_f - 0.02 * head_h
+        for i in range(nbf):
+            zc_ = 0.5 * (ze[i] + ze[i + 1])
+            y = int(round(fy.min() + (ztop - zc_) / cut_px))
+            rowa = cut_a[np.clip(y, 0, cut_a.shape[0] - 1)] > 128
+            if not rowa.any():
+                continue
+            xs_ = np.nonzero(rowa)[0]
+            wl, wr = (xcf - xs_.min()) * cut_px - curl_out, (xs_.max() - xcf) * cut_px - curl_out
+            sel = hcap & (co[:, 2] >= ze[i]) & (co[:, 2] < ze[i + 1])
+            if sel.sum() < 10:
+                continue
+            ml, mr = s_mid - sxn[sel].min(), sxn[sel].max() - s_mid
+            # which image side is which model side: the camera looks along -fwd, so image left = -side or +side
+            fl[i], fr[i] = wl / max(ml, 1e-6), wr / max(mr, 1e-6)
+        okf = ~np.isnan(fl)
+        if okf.sum() >= 5:
+            zcf = 0.5 * (ze[:-1] + ze[1:])
+            # one factor per row: the mean of both sides (the head is made symmetric, the photo is not quite)
+            ff = np.clip(ndimage.median_filter(((fl + fr) / 2)[okf], 5, mode="nearest"), 0.8, 1.2)
+            fz_ = np.interp(co[:, 2], zcf[okf], ff)
+            wz_ = np.clip((co[:, 2] - z_eye_f) / (0.08 * head_h), 0, 1)
+            fz_ = 1 + (fz_ - 1) * wz_
+            co = co + side[None] * ((sxn - s_mid) * (fz_ - 1))[:, None]
+            print("front fit: hair width x %.2f..%.2f above the eyes" % (ff.min(), ff.max()), flush=True)
     if a.fill_face and a.profile_eye is not None and a.ear:
         # chubby cheeks and a full jaw: row by row, front half of the head, skin only
         ex_, ey_, ew_, eh_ = [float(v) for v in a.ear.split(",")]
         c_u = -ex_ * k + shift                                       # the ear sits at the head's depth centre
-        z_eye = zmax - (a.profile_eye - rt) * k
+        z_eye = ztop - (a.profile_eye - rt) * k
         u_now, s_now = co @ fwd, co @ side - s_mid
         F_row = np.interp(co[:, 2], zc[ok], rf[ok])
         rows_w = np.zeros(len(co))
@@ -464,13 +577,13 @@ if a.profile:
             front_w = np.zeros(len(co), bool)
             under = np.zeros(len(co), bool)
             if a.fill_front is not None:
-                pxs = (zmax - zmin) / (fy.max() - fy.min())               # model units per cut-out pixel
-                z_ear_bot = zmax - (ey_ + eh_ / 2 - rt) * k
+                pxs = (ztop - zmin) / (fy.max() - fy.min())               # model units per cut-out pixel
+                z_ear_bot = ztop - (ey_ + eh_ / 2 - rt) * k
                 zr = np.linspace(zchin - 0.01 * head_h, z_ear_bot, 40)
                 wr_ = np.full(len(zr), np.nan)
                 xc = int(round(a.fill_front))
                 for j, zz in enumerate(zr):
-                    y = int(round(fy.min() + (zmax - zz) / pxs))
+                    y = int(round(fy.min() + (ztop - zz) / pxs))
                     rowa = cut_a[np.clip(y, 0, cut_a.shape[0] - 1)] > 128
                     if not rowa[xc]:
                         continue
@@ -548,6 +661,20 @@ if a.profile:
     jw = np.clip(1 - np.abs(co[:, 2] - (zchin - 0.08 * head_h)) / (0.07 * head_h), 0, 1) * jaw
     for _ in range(8 if a.fill_front is not None else 25):   # the front fill already shapes a round underside
         co = co + (jw[:, None] * 0.6) * (Aj @ co - co)
+    if a.symmetrize:
+        from scipy.spatial import cKDTree as _KD
+        hd = np.flatnonzero(co[:, 2] > zchin - 0.25 * head_h)
+        wz = np.clip((co[hd, 2] - (zchin - 0.25 * head_h)) / (0.08 * head_h), 0, 1)   # fades into the shoulders
+        for _ in range(a.symmetrize):
+            ph = co[hd]
+            mir = ph - 2 * ((ph @ side) - s_mid)[:, None] * side[None]
+            j = _KD(ph).query(mir)[1]
+            target = 0.5 * (ph + (ph[j] - 2 * ((ph[j] @ side) - s_mid)[:, None] * side[None]))
+            co[hd] = ph + wz[:, None] * (target - ph)
+        # a light relax: nearest-neighbour pairs on an uneven mesh leave a little grain
+        for _ in range(2):
+            co[hd] = co[hd] + (wz * 0.3)[:, None] * ((Aj @ co)[hd] - co[hd])
+        print("symmetrize: %d head vertices, %d passes about the face plane" % (len(hd), a.symmetrize), flush=True)
     me.vertices.foreach_set("co", co.astype(np.float32).ravel())
     me.update()
     # check sheet: profile curves (reference green, before grey, after red)
@@ -576,7 +703,7 @@ if a.profile:
         # rim, the concha hollow (in front of and below the centre, toward the ear canal) and the antihelix ridge,
         # along the vertex normals, then shade the hollows so they read on the print and in renders
         ex, ey, ew, eh = [float(v) for v in a.ear.split(",")]
-        eu, ez = -ex * k + shift, zmax - (ey - rt) * k
+        eu, ez = -ex * k + shift, ztop - (ey - rt) * k
         ru, rz = ew / 2 * k, eh / 2 * k
         nrm = np.array([v.normal[:] for v in me.vertices])
         s0 = np.median(sx[head])
@@ -691,7 +818,7 @@ if a.skin_even and a.profile:
     hue_s = np.degrees(np.arctan2(lab_s[:, 2], lab_s[:, 1]))
     hair_s = (lab_s[:, 0] < 30) & (chs < 18)
     cloth_s = hue_s > 82                                     # olive collar, not skin
-    z_top = zmax - (a.profile_eye - rt) * k if a.profile_eye is not None else zchin + 0.5 * head_h
+    z_top = ztop - (a.profile_eye - rt) * k if a.profile_eye is not None else zchin + 0.5 * head_h
     region = (co_s[:, 2] > zchin - 0.14 * head_h) & (co_s[:, 2] < z_top) & ~hair_s & ~cloth_s & \
         ((co_s @ fwd) > np.median(co_s[head] @ fwd))
     sk = skin_of(lab_s) & region
@@ -974,7 +1101,7 @@ if a.ear and a.ear_build and a.profile and ear_specs:
         edge = np.sqrt(np.clip((1 - RHO) / 0.09, 0, 1))
         H = T * np.clip(0.3 + 0.25 * np.sqrt(np.clip(1 - RHO ** 2, 0, 1)) + 0.7 * rim - 0.35 * scapha
                         + 0.4 * anti - 0.85 * conc + 0.45 * tragus + 0.25 * lobe, 0.04, None) * edge
-        H = H + 0.25 * ru * np.clip((X + 0.3) / 1.3, 0, 1) * edge          # the back edge stands off the head
+        H = H + a.ear_flare * ru * np.clip((X + 0.3) / 1.3, 0, 1) * edge     # the back edge stands off the head
         def P(x, y, h):
             return cen[None] + (x * ru)[:, None] * xb[None] + (y * rz)[:, None] * yu[None] + h[:, None] * n_e[None]
         top = P(X.ravel(), Y.ravel(), H.ravel())
@@ -1080,8 +1207,19 @@ cam = bpy.data.objects.new("refcam", bpy.data.cameras.new("refcam"))
 K.col.objects.link(cam)
 cam.data.lens = 62
 loc = Vector(rep["ref_camera"])
-cam.location = loc
-cam.rotation_euler = (Vector((0, 0, 1.6)) - loc).to_track_quat("-Z", "Y").to_euler()
+if a.proj_ortho:
+    zz_ = np.array([v.co.z for v in me.vertices])
+    zmid_ = (zz_.min() + zz_.max()) / 2
+    dxy = Vector((loc.x, loc.y, 0)).normalized()
+    loc = Vector((0, 0, zmid_)) + dxy * 40.0          # far and level: facing tests see parallel rays
+    cam.data.type = "ORTHO"
+    cam.data.ortho_scale = 1.6 * (zz_.max() - zz_.min())
+    cam.data.clip_end = 200
+    cam.location = loc
+    cam.rotation_euler = (Vector((0, 0, zmid_)) - loc).to_track_quat("-Z", "Y").to_euler()
+else:
+    cam.location = loc
+    cam.rotation_euler = (Vector((0, 0, 1.6)) - loc).to_track_quat("-Z", "Y").to_euler()
 scene.camera = cam
 scene.render.resolution_x, scene.render.resolution_y = RW, RH
 bpy.context.view_layer.update()
@@ -1093,13 +1231,17 @@ def cam_map():
     nor = np.array([v.normal[:] for v in me.vertices])
     uvc = np.array([world_to_camera_view(scene, cam, Vector(c))[:2] for c in co])     # 0..1, origin bottom-left
     # frame on the generated figure only: an added plinth or ear changes the box and shifts the photo
-    fig = np.ones(len(co), bool)
-    if me.attributes.get("added_part"):
-        ap_ = np.zeros(len(co), np.int32)
-        me.attributes["added_part"].data.foreach_get("value", ap_)
-        fig = ap_ == 0
-    cx0, cx1 = uvc[fig, 0].min(), uvc[fig, 0].max()
-    cy0, cy1 = uvc[fig, 1].min(), uvc[fig, 1].max()
+    # frame on the figure as generated (saved before any sculpt): an added plinth or ear, or the old base squashed
+    # into the plinth, changes the box and shifts the photo (features 8 % of the head too high)
+    sub = co_frame
+    if a.curls:
+        # the curls (displaced later) raise the hair top: the photo's hair top belongs at the curled top, as in the
+        # profile fit, else the whole face lands ~3 % of the head too low
+        top_v = sub[np.argmax(sub[:, 2])] + [0, 0, 0.9 * a.curl_depth * np.ptp(sub[:, 2])]
+        sub = np.vstack([sub, top_v[None]])
+    uvf = np.array([world_to_camera_view(scene, cam, Vector(c))[:2] for c in sub])
+    cx0, cx1 = uvf[:, 0].min(), uvf[:, 0].max()
+    cy0, cy1 = uvf[:, 1].min(), uvf[:, 1].max()
     # the photo is not framed like the camera: map the camera silhouette box onto the photo's figure box (same
     # height, centres aligned), the way score.py aligns them
     s = (py1 - py0) / ((cy1 - cy0) * RH)
@@ -1351,5 +1493,6 @@ json.dump({"dropped_verts": len(drop), "filled_boundary_edges": holes_before, "n
            "watertight": nonman_after == 0, "projection_share": round(float((w > 0.5).mean()), 3),
            "height_mm": a.height_mm, "finish": a.finish, "smooth_passes": a.smooth,
            "palette": palette_log, "cloth_hue": a.cloth_hue, "folds": a.folds, "fold_depth": a.fold_depth,
-           "cloth_share": round(fold_share, 3)}, open(os.path.join(a.out, "correction.json"), "w"), indent=1)
+           "cloth_share": round(fold_share, 3),
+           "chin_share_from_top": round(float((zmax - zchin) / (zmax - zmin)), 4) if a.profile else None}, open(os.path.join(a.out, "correction.json"), "w"), indent=1)
 print("exported", flush=True)

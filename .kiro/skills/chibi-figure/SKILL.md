@@ -198,6 +198,32 @@ Scripts in `ai/` (generic, MIT); the generator itself is cloned at setup.
    - Score the side view with `ai/score_profile.py INSPECT_DIR PROFILE TOP CHIN CHIN_SHARE` (head + neck IoU per
      band, `profile_match.png`), next to the front IoU of `inspect_mesh.py`. Stop when both plateau: the silhouettes
      sit at ~0.93 / ~0.91 and the residue is curl noise, the collar height and texture, not shape.
+   - **Reference board, both axes, every iteration** (the user's method, gen 6): `inspect_mesh.py` also renders level
+     orthographic `front_o`, `side_o`, `side_or` at one scale (same rows in all three). `ai/board.py INSPECT_DIR
+     OUT.png --ref-front CUT.png --profile PROFILE.png --profile-top ROW --nose-row ROW` lays out ref front | model
+     front | ref profile | model side | model other side (mirrored), all at one head height (hair top → chin), with
+     the reference's eye / nose / mouth / chin rows (vertical axis) and its hair and cheek half-widths (front) and
+     forehead, nose and chin depths from the back of the head (side) as vertical lines (horizontal axis). It prints
+     every deviation in head heights. Loop: board → fix the largest → board, on both sides at once (`--symmetrize`),
+     until all are under ~0.04. Gen 6 went from a 0.14 face set-back to: eye −0.009, mouth +0.014, hair −0.005,
+     cheeks +0.009, forehead −0.01, nose −0.01, chin +0.042. `score_profile.py` and a chin share guessed from the
+     figure are superseded by it.
+   - Board pitfalls: the chin is the side silhouette's fastest front recession (colour finds the red vest), the
+     figure is the largest alpha component (stray render pixels at the frame bottom gave a chin share of 0.32
+     instead of 0.365, and a face 12 % too shallow), lips are searched above a known chin.
+   - Fit options: `--chin-share S` (chin height as a share of the figure, curled top to bottom, measured on the board
+     renders), `--profile-anchor head` (the profile centred on the whole cranium, front and back, not on the eye
+     band), `--front-fit NOSE_X` (each hair row above the eyes scaled about the face centre to the cut-out's width),
+     `--symmetrize 2` (head mirrored about the face plane, both sides sculpted together), `--fit-neck` (the back of
+     the neck follows the profile, skin only), `--ear-flare 0.7` (the built ear's back edge stands off the head:
+     seen from the front a child's ears stick out; 0.25 hid them).
+   - Everything that changes the head after the fit must be paid for in the fit: the curls (`--curls`, displaced
+     later) raise the hair by ~0.9 × curl depth, so the fit maps the reference's hair top to the curled top and
+     fits the smooth cap that much inside the hair outline (front, back, widths), and the photo is framed on the
+     curled top too (else eyes and mouth land 3 % of the head low). The photo is framed on the vertices as generated
+     (`co_frame`, saved before any sculpt): pressing the old base into the plinth moved the lowest vertex and slid
+     the photo 8 % up the face. Level orthographic projection was tried and rejected: it smears the face onto the
+     neck; keep the fitted perspective camera.
    - Nose depth 0.004–0.006 on a toddler: the profile fit already brings the tip forward, a deeper button reads pointy.
    - `--seams 0.007`: groove + lifted cloth edge where skin, or hair at the nape, meets cloth (neck/collar, nape,
      wrists), body only.
@@ -494,3 +520,11 @@ opposite of § 4b: **no cloth sim, no fuse, no fabric bump**; smooth subdivided 
   `--ear-build --plinth`, cheek relax, seams off shadowed skin, old ear skin left in the hair repainted (v46): ears
   read as ears from every side, clean plinth with whole shoes, no face scratches; STL 58 × 55 × 121 mm, 4 closed
   shells, 0 non-manifold edges; side IoU 0.926, front 0.904. Left: a small dark speck under the right jaw.
+- Then "the side never matches: size front and side to one height, sculpt both together, board every time, on both
+  axes" (v47–v58): reference board with ortho views (above). Causes found in order: plinth press shifting the photo
+  (`co_frame`), chin taken from the figure share, stray render pixels faking the figure bottom, curls growing the head
+  after the fit (face 0.06–0.12 of the head too far back in profile while the internal fit plot matched), photo
+  framed on the uncurled top. v58 = `--chin-share 0.365 --front-fit 265 --symmetrize 2 --profile-anchor head
+  --fit-neck --ear-build --ear-flare 0.7`: every board deviation under 0.042 head heights, depth per row within 0.02
+  from crown to jaw, ears visible from the front; STL 55 × 55 × 121 mm, 0 non-manifold, 4 closed shells. Left: the
+  nape and back collar ~0.07 behind the reference (cloth is not moved), photo shadow smudges on the neck.

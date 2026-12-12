@@ -694,6 +694,8 @@ VIEWS = {
     "face": (0, -4.0, 2.5),   # close-up on the head
     "legs": (1.2, -4.4, 1.0),  # close-up on legs, boots and props
 }
+# views rendered with an orthographic camera (name -> ortho scale): front and side at one scale, no perspective
+ORTHO = {}
 TARGETS = {"face": (0, 0, 2.5), "legs": (0.1, 0, 0.42)}
 RIG = None
 
@@ -848,6 +850,9 @@ def render_views(out, views, samples=32, res=520, target_z=1.6):
         cam.location = loc
         cam.rotation_euler = (tgt - loc).to_track_quat("-Z", "Y").to_euler()
         cam_data.lens = 85 if v in TARGETS else 62
+        cam_data.type = "ORTHO" if v in ORTHO else "PERSP"
+        if v in ORTHO:
+            cam_data.ortho_scale = ORTHO[v]
         scene.render.filepath = os.path.join(out, v + ".png")
         bpy.ops.render.render(write_still=True)
         print("rendered", v, flush=True)
