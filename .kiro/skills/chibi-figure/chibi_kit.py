@@ -856,8 +856,8 @@ def render_views(out, views, samples=32, res=520, target_z=1.6):
 def export(out, name="chibi"):
     """GLB (colours), STL (printing; overlapping shells, slicers union them) and the .blend."""
     bpy.ops.object.select_all(action="DESELECT")
-    for o in col.objects:
-        o.select_set(o.type == "MESH")
+    for o in col.objects:   # never the studio floor / shadow catcher (generation 2 shipped a 60 x 60 slab)
+        o.select_set(o.type == "MESH" and not o.is_shadow_catcher and not o.name.startswith("floor"))
     bpy.ops.export_scene.gltf(filepath=os.path.join(out, name + ".glb"), use_selection=True, export_apply=True)
     bpy.ops.wm.stl_export(filepath=os.path.join(out, name + ".stl"), export_selected_objects=True, apply_modifiers=True)
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(out, name + ".blend"))
