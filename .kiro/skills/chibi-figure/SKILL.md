@@ -16,8 +16,9 @@ fixed it) and fold any new reusable lesson into §§ 2–5.** That log is how th
 
 - A chibi of a licensed character (comics, games, films) or a copy of a commercial sculpt is for the user's personal
   use: say so and build it in the scratchpad. Commit it only when the user asks to keep it as a reference: then it goes
-  to `references/gen<N>-<name>/` with a README stating the folder is not MIT, fan art, not for shipping. Never commit
-  third-party reference photos themselves. Original characters may be committed if asked.
+  to `references/gen<N>-<name>/` with a README stating the folder is not MIT, fan art, not for shipping. Third-party
+  reference photos are committed only when the user asks for them explicitly (generation 3 onward: the user asked to
+  commit everything, photos and generated files included, in `src/`). Original characters may be committed if asked.
 - Deliverables: renders, `comparison.png`, `chibi.glb` (colours), `chibi.stl` (printing), `chibi.blend`, the build
   script. Send them to the user; the scratchpad is not durable.
 
@@ -95,6 +96,19 @@ Scripts in `ai/` (generic, MIT); the generator itself is cloned at setup.
    photo alpha; the camera silhouette box is mapped onto the photo's figure box, same height, centres aligned) and
    blend with the vertex colours elsewhere; `--smooth 4` volume-preserving Laplacian passes; `--finish rubber`
    (default); smart-UV + 2048 bake; export GLB (texture), STL in mm, .blend.
+   **Colour and cloth** (generation 3, pass 3, user: "the cape and the colour are a bit dull"):
+   - `--palette 8` (default): generators wash colours out and drift hue (red cape → pink). k-means the photo's figure
+     pixels and the vertex colours in Lab (lightness at half weight), send each vertex cluster to the nearest photo
+     cluster, shift by the difference, soft-weighted and **smoothed over the mesh** (a per-vertex shift makes specks).
+   - `--cloth-hue <Lab hue deg>` (Thor's red cape: 35): cloth = hue within `--cloth-tol` 10° and chroma above
+     `--cloth-chroma` 30 (skin is hue ~53°, chroma 25-35: a wider window folds the face). Its colour is set to the
+     median of the photo's cloth pixels (keeping only the smooth light variation), then `--folds 11` vertical folds of
+     `--fold-depth 0.022` × height open towards the hem, displaced along **mesh-smoothed normals**, valleys darkened.
+   - `--cloth-smooth 20`: the cloth is ironed (Laplacian on the cloth only) before folding: a deep colour shows the
+     generator's marching-cubes dimples as a grid of dark specks.
+   - `--despeckle 2`: snap vertices whose offset from their neighbours, along the normal, is a 3σ outlier.
+   - After the bake every unbaked texel takes the nearest baked colour (gutter fill), so filtering never pulls black
+     into the many tiny smart-UV islands of a generated mesh.
    **Finish = soft vinyl, never glass**: roughness 0.6, specular 0.35, no coat. Low roughness + coat + the generator's
    fine ripples give a wet, glassy look (user: "like glass, it must be rubber"). Do not put sheen or subsurface in an
    exported material: glTF drops subsurface, and sheen re-imports as weight 1.0 with a white tint (milky veil).
@@ -237,6 +251,12 @@ opposite of § 4b: **no cloth sim, no fuse, no fabric bump**; smooth subdivided 
 - Judge details on close-up views (`face`, `legs`), never on the full figure at 450 px.
 - A part that "sticks out oddly" is often placed **inside** another one (a raised knee behind the skirt pokes its
   kneecap through the cloth). Check positions against the surfaces around it before reshaping the part.
+- **Dark specks in a grid** on a generated cloth (Thor's cape, pass 3): the marching-cubes dimples of the generator
+  (TripoSR grid 256), invisible on a pale colour, show once the cloth gets its deep colour. Not the texture (check
+  `*_baked.png`), not render noise (same at 512 samples), not flipped faces (54 of 125 k). Fix: `--cloth-smooth 20`
+  Laplacian passes on the cloth only, before the folds. Diagnose with one view at 48 and 512 samples and a texture zoom.
+- Never run two inspections into the same folder: the second flattens `<view>_rgba.png` again and the score drops
+  to nonsense (IoU 0.6 for an unchanged model).
 - A figure that reads as **glass**: roughness too low, a clear coat, and surface ripples (generator meshes) each make a
   sharp highlight. Raise roughness to ~0.6, drop the coat, smooth the ripples. Check exported materials after a GLB
   round trip: sheen comes back at weight 1.0 (white veil), subsurface is lost.
@@ -320,6 +340,11 @@ opposite of § 4b: **no cloth sim, no fuse, no fabric bump**; smooth subdivided 
 - Pass 2, finish (user: "like glass, make it soft like rubber, like the original"): 4 Laplacian passes + rubber
   material (roughness 0.6, specular 0.35, no coat) → satin surface, ΔE 20.1 → 16.8, IoU unchanged 0.938, STL still
   closed. A first try with sheen + subsurface came out milky after the GLB round trip (sheen re-imported at 1.0).
-- Reference: `references/gen3-thor/` (model, raw output, reports, renders, `run.sh`).
+- Pass 3, colour and cape (user: "improve the cape and the colour, a bit dull"): photo palette transfer (8 Lab
+  clusters), cape detected by hue (35°, ±10°, chroma > 30), given the photo's cloth red, ironed (20 passes) then
+  11 folds opening to the hem → deep red, visible folds, IoU 0.940, ΔE 16.8, STL closed. Dead ends on the way: colour
+  smoothing, despeckle, gutter fill and more samples did not remove the dark specks; ironing the cloth did.
+- Reference: `references/gen3-thor/` (photo, every pass under `gen/`, final `model/`, `run.sh`), committed with the
+  photos at the user's request.
 - Found on the way: `export()` shipped the studio floor in generation 2's GLB/STL (fixed, models regenerated).
 

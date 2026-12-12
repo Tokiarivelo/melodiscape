@@ -1,0 +1,49 @@
+{
+ "mesh": "gen/tripo_256/corrected_v3/thor.glb",
+ "vertices": 88943,
+ "faces": 124814,
+ "loose_parts": 3956,
+ "largest_part_share": 0.0588,
+ "small_parts_lt_1pct": 3941,
+ "non_manifold_edges": 47986,
+ "boundary_edges": 47986,
+ "inconsistent_normal_edges": 0,
+ "watertight": false,
+ "size_mm": [
+  72.2,
+  94.6,
+  120.0
+ ],
+ "has_vertex_colours": false,
+ "ref_camera": [
+  7.95,
+  -0.556,
+  2.297
+ ],
+ "ref_azimuth_deg": 86.0,
+ "silhouette_iou": 0.9395,
+ "mean_dE": 16.8,
+ "worst_bands": [
+  {
+   "band": 19,
+   "from_top_pct": 95,
+   "ref_w": 56.5,
+   "render_w": 47.0,
+   "diff": -9.5
+  },
+  {
+   "band": 18,
+   "from_top_pct": 90,
+   "ref_w": 72.5,
+   "render_w": 69.2,
+   "diff": -3.2
+  },
+  {
+   "band": 0,
+   "from_top_pct": 0,
+   "ref_w": 30.8,
+   "render_w": 33.8,
+   "diff": 3.0
+  }
+ ]
+}
