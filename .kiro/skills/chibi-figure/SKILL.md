@@ -19,6 +19,8 @@ fixed it) and fold any new reusable lesson into §§ 2–5.** That log is how th
   to `references/gen<N>-<name>/` with a README stating the folder is not MIT, fan art, not for shipping. Third-party
   reference photos are committed only when the user asks for them explicitly (generation 3 onward: the user asked to
   commit everything, photos and generated files included, in `src/`). Original characters may be committed if asked.
+- A chibi of the user or of any real private person: never commit the photo, the generated images or the model,
+  and never publish them in an artifact, unless the user asks for it explicitly. Send the files directly.
 - Deliverables: renders, `comparison.png`, `chibi.glb` (colours), `chibi.stl` (printing), `chibi.blend`, the build
   script. Send them to the user; the scratchpad is not durable.
 
@@ -75,6 +77,14 @@ Scripts in `ai/` (generic, MIT); the generator itself is cloned at setup.
    `x_ref.jpg` (prepared photo: the `--ref` of inspect and score), `x_ref_cut.png` (the name `score.load_ref` reuses)
    and `x_ref_check.png` (cut on magenta: look at it). It picks rembg OR background distance when the photo border is
    a plain background, plain rembg otherwise, and names the frame edges the figure touches (cut off: widen the crop).
+   Hole filling also closes the set seen between the legs (a white web in the 3D): `--holes 400` (default) reopens
+   enclosed background-coloured holes of 400 px or more below `--holes-from 0.45` of the height (above it, helmet
+   highlights look like a white set and were punched out). Checked: Thor 0.995 / Doom 0.973 vs the committed cuts,
+   the difference being the leg gap, now correctly open.
+   **Real photo of a person** (generation 5): do not feed the selfie itself. A real face reconstructs as a real head
+   with no chibi proportions, and a hand-drawn SVG cartoon loses the likeness. First have an image generator
+   (the user's ChatGPT / ImageGen) make a stylised chibi figurine on white from the photo, with a view sheet (face,
+   profile, back, 3/4); then cut the full-body figurine out of the sheet with `--crop` and run this path on it.
    Checked: it reproduces the Doom cut (IoU 0.996) and the Thor cut (0.994). Product images often have a fake checkerboard baked into
    the JPEG: rembg removes it; check the cut on magenta. **Dark studio backgrounds** (generation 4): rembg makes dark
    parts (shaded cape, steel reflecting the blue) half transparent. Use rembg OR Lab distance (> 14) to a per-row
@@ -376,3 +386,14 @@ opposite of § 4b: **no cloth sim, no fuse, no fabric bump**; smooth subdivided 
   in minutes; generation 1 had crisper armour and rivets. Limits: dents on the hidden cape back, soft rivets.
 - Reference: `references/gen4-doom-ai/` (photo, cut-outs, every file under `gen/`, `model/`, `run.sh`).
 - Showcase artifact sources (Thor and Doom pages): `references/artifact-chibi-photo/`.
+
+### Generation 5 — the user's own chibi from a selfie, AI generator path (private likeness, nothing committed), 2026-12-12
+- First tries straight from the selfie: a primitive-built vinyl 3D chibi and an SVG cartoon traced from the photo
+  (hair/skin masks, measured colours). Both looked like a generic chibi, not the user. Lesson in § 2b step 1.
+- The user then made a chibi figurine sheet with an image generator (white set, plinth, face / profile / back / 3/4).
+  Cut: `--crop 0,0,612,1286` (figurine only); the white gap between the legs was filled as figure → `--holes`.
+- Generation: TripoSR 37 s, 41 k vertices / 83 k faces; raw IoU 0.956 (upright vs 0.755 flipped).
+- Correction: defaults, no cloth (no cape): IoU 0.923, ΔE 23.7, STL closed, 55.9 × 55.2 × 120 mm. Likeness,
+  crossed arms, curls, cargo pockets and sneakers all came through; the back (unseen) is plausible but soft and the
+  plinth back is slightly tinted.
+- Nothing committed (private likeness); the code change is `cutout.py --holes`.

@@ -46,6 +46,10 @@ ap.add_argument("--de", type=float, default=14.0, help="Lab distance to the back
 ap.add_argument("--floor", type=float, default=0.8, help="below this share of the height, only rembg / keep-hue")
 ap.add_argument("--keep-hue", type=float, default=None, help="Lab hue (deg) of a cloth kept below the floor line")
 ap.add_argument("--keep-tol", type=float, default=25.0)
+ap.add_argument("--holes", type=int, default=400,
+                help="reopen enclosed background-coloured holes of at least this many px (gap between legs); 0: off")
+ap.add_argument("--holes-from", type=float, default=0.45,
+                help="only below this share of the height (highlights on a helmet look like a white set)")
 ap.add_argument("--open", type=int, default=9, help="opening size (px) removing strays thinner than it")
 a = ap.parse_args()
 os.makedirs(a.out, exist_ok=True)
@@ -118,11 +122,22 @@ if mode == "combined":
     m[int(a.floor * H):] = low[int(a.floor * H):]
 else:
     m = r > 128
+    dE = None
 m = ndimage.binary_opening(m, structure=np.ones((a.open, a.open)))
 lbl, n = ndimage.label(m)
 if n == 0:
     raise SystemExit("no figure found")
 m = ndimage.binary_fill_holes(lbl == 1 + np.argmax(ndimage.sum(m, lbl, range(1, n + 1))))
+if a.holes:
+    # fill_holes also fills the background seen between the legs or under a bent arm: reopen it where it is
+    # background-coloured (plain sets) or where rembg says background
+    bg = (dE < a.de * 0.5) if dE is not None else (r < 64)
+    bg[: int(a.holes_from * H)] = False
+    hl, nh = ndimage.label(m & ndimage.binary_opening(bg, structure=np.ones((5, 5))))
+    sizes = ndimage.sum(np.ones_like(m), hl, range(1, nh + 1))
+    reopened = np.isin(hl, 1 + np.flatnonzero(sizes >= a.holes))
+    m &= ~reopened
+    print("reopened %d px of enclosed background" % reopened.sum(), flush=True)
 alpha = np.where(ndimage.binary_erosion(m, iterations=2), 255, np.where(m, np.maximum(r, 160), 0)).astype(np.uint8)
 cut = Image.fromarray(np.dstack([rgb8, alpha]))
 cut.save(os.path.join(a.out, name + "_ref_cut.png"))
