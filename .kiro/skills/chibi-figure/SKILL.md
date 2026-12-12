@@ -171,6 +171,19 @@ Scripts in `ai/` (generic, MIT); the generator itself is cloned at setup.
      between the eyes and the chin out to a superellipse centred on the ear depth, as deep as the profile's face line;
      `--fill-jaw` keeps that share of the widest cheek down to the chin, with the jaw underside rising from the chin to
      a jaw corner under the ear. 0.9 already gives mumps from the front; 0.75–0.8 matches. Adds volume only.
+   - `--fill-front NOSE_X` (replaces `--fill-jaw`): below the ears, the half-width of each face row comes from the
+     front cut-out's silhouette and what is wider is pulled in, so the lower face matches the front view and the side
+     view at once (`--fill-jaw` alone gave a square jaw from the front); the chin underside is filled as an ellipse
+     quarter, shaded underside skin included, and the jaw relax drops to 8 passes (25 undid the fill).
+   - `--ear-move`: generators put ears too high. Finds the generator's ear (most lateral skin near the reference ear),
+     slides it with the side of the head to the reference place, rebuilds it as a smooth shell, relaxes the zone,
+     recolours it skin, then sculpts rim and concha. Keep `--ear-depth` at 0.28: 0.5 turns the shell spiky.
+   - `--skin-even 40`: averages the lower face and jaw-side skin and lifts baked shadows; `--proj-facing 0.35` keeps
+     the front photo off grazing faces (it smeared in streaks over the cheeks).
+   - Collar standing in front of the neck under the chin is pushed back to the profile (cloth only, never forward).
+   - Score the side view with `ai/score_profile.py INSPECT_DIR PROFILE TOP CHIN CHIN_SHARE` (head + neck IoU per
+     band, `profile_match.png`), next to the front IoU of `inspect_mesh.py`. Stop when both plateau: the silhouettes
+     sit at ~0.93 / ~0.91 and the residue is curl noise, the collar height and texture, not shape.
    - Nose depth 0.004–0.006 on a toddler: the profile fit already brings the tip forward, a deeper button reads pointy.
    - `--seams 0.007`: groove + lifted cloth edge where skin, or hair at the nape, meets cloth (neck/collar, nape,
      wrists), body only.
@@ -459,3 +472,7 @@ opposite of § 4b: **no cloth sim, no fuse, no fabric bump**; smooth subdivided 
 - Then (circled on both profiles): "too much carved away, nose too pointy" → `--fill-face 2.5 --fill-jaw 0.78`, nose
   depth 0.004 (v20): full cheeks and jaw corner under the ear, IoU 0.909, ΔE 18.7. Remaining: stretched dark texels
   on the new jaw side (the front photo projects at a grazing angle there).
+- Then "loop until front and side match": `--fill-front 265 --ear-move --skin-even 40 --proj-facing 0.35`, collar
+  pushed back (v35, 15 iterations scored with `score_profile.py`): side IoU 0.920 → 0.931, front 0.909 → 0.911,
+  ΔE 18.5; ear at the reference height, rounder jaw from the front, no streaks on the cheeks. Plateau: what is left
+  (crisp ear folds, neck shorter than the reference, collar high) needs a better generator or hand sculpting.

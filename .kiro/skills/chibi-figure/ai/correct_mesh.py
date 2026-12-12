@@ -70,6 +70,19 @@ ap.add_argument("--fill-jaw", type=float, default=0.0, metavar="SHARE",
                 help="with --fill-face: keep the lower face this share of the widest cheek row down to the chin, so the "
                      "jaw corner sits under the ear and the jaw line runs level from the chin (a toddler's full jaw, "
                      "not a chin on a long neck); 0.9 is a good start")
+ap.add_argument("--ear-move", action="store_true",
+                help="with --ear: find the generator's ear (the most lateral skin near the reference ear) and slide it, "
+                     "with the side of the head around it, to the reference ear's place (generators put ears too high)")
+ap.add_argument("--skin-even", type=int, default=0, metavar="PASSES",
+                help="with --profile: even out the skin colour of the lower face and jaw sides (the generator bakes "
+                     "shadows and smears there, stretched further by --fill-face); 40 is a good start")
+ap.add_argument("--fill-front", type=float, default=None, metavar="NOSE_X",
+                help="with --fill-face: below the ears, take each face row's half-width from the front cut-out's "
+                     "silhouette (the run of pixels through column NOSE_X) instead of the model, and pull in what is "
+                     "wider: the lower face then matches the front view and the side view at once")
+ap.add_argument("--proj-facing", type=float, default=0.15,
+                help="faces turned further from the reference camera than this (cosine) keep their vertex colours; "
+                     "raise to 0.35 when the photo smears in streaks over the sides of the face and jaw")
 ap.add_argument("--profile-max", type=float, default=0.15, help="largest move of the face side, share of the head height")
 ap.add_argument("--front-chin", type=float, default=None, help="pixel row of the chin in the cut-out (front view)")
 ap.add_argument("--profile-faces", choices=("left", "right"), default="left", help="where the face looks in --profile")
@@ -389,11 +402,34 @@ if a.profile:
     span_ok = ((mfi - cen) > 0.12 * head_h) & ((cen - mbi) > 0.12 * head_h)   # degenerate rows move nothing
     tf = np.clip((u - cen) / (mfi - cen + 1e-9), 0, 1) ** a.profile_power * span_ok
     tb = np.clip((u - cen) / (mbi - cen + 1e-9), 0, 1) ** 2 * span_ok
-    lat = np.exp(-((sx - np.median(sx[head])) / (a.profile_width * hw_half)) ** 2)   # the profile is the centre line
+    # the profile is the face's centre line; above the brow the outline is the hair cap, as wide as the head
+    lat_w = a.profile_width
+    if a.profile_eye is not None:
+        z_eye0 = zmax - (a.profile_eye - rt) * k
+        lat_w = a.profile_width + (1.0 - a.profile_width) * np.clip((co[:, 2] - z_eye0 - 0.12 * head_h) / (0.1 * head_h), 0, 1)
+    lat = np.exp(-((sx - np.median(sx[head])) / (lat_w * hw_half)) ** 2)
     inz = np.clip((co[:, 2] - zlow) / (0.02 * head_h), 0, 1)
-    inz = np.where(co[:, 2] < zchin, inz * skin_v, inz)         # under the chin only the skin moves, not the collar
+    # under the chin the skin moves both ways; the collar only back (a collar standing up to the jaw hides the neck)
+    inz = np.where(co[:, 2] < zchin, inz * skin_v, inz)
     du = inz * (tf * lat * np.interp(co[:, 2], zc, dfr) + tb * np.interp(co[:, 2], zc, dbk))
     du = np.clip(du, -0.3 * head_h, 0.3 * head_h)
+    # a collar standing up in front of the neck (the reference shows neck skin there): push the cloth back to the
+    # profile, rows under the chin only, never forward
+    dcl = np.zeros(nb)
+    for i in range(nb):
+        if not ok[i] or zc[i] >= zchin - 0.02 * head_h:
+            continue
+        sel = head & (co[:, 2] >= edges_z[i]) & (co[:, 2] < edges_z[i + 1]) & ~skin_v & \
+            (np.abs(sx - s_mid) < 0.5 * hw_half)
+        if sel.sum() >= 3:
+            dcl[i] = min(rf[i] - u[sel].max(), 0.0)
+    dcl = ndimage.gaussian_filter1d(dcl, 1.0)
+    dcl_v = np.interp(co[:, 2], zc, dcl)
+    u_front = np.interp(co[:, 2], zc, np.where(ok & (dcl < 0), np.nan_to_num(rf) - dcl, 1e3))
+    tcl = np.clip(1 - (u_front - u) / (0.08 * head_h), 0, 1) * ~skin_v * (co[:, 2] < zchin)
+    du = du + tcl * dcl_v
+    if (dcl < 0).any():
+        print("collar pushed back up to %.0f %% of the head height" % (-100 * dcl.min() / head_h), flush=True)
     co = co + fwd[None] * du[:, None]
     if a.fill_face and a.profile_eye is not None and a.ear:
         # chubby cheeks and a full jaw: row by row, front half of the head, skin only
@@ -403,7 +439,7 @@ if a.profile:
         u_now, s_now = co @ fwd, co @ side - s_mid
         F_row = np.interp(co[:, 2], zc[ok], rf[ok])
         rows_w = np.zeros(len(co))
-        zone_f = skin_v & (co[:, 2] < z_eye) & (co[:, 2] > zchin - 0.04 * head_h) & (u_now > c_u)
+        zone_f = skin_v & (co[:, 2] < z_eye) & (co[:, 2] > zchin - 0.08 * head_h) & (u_now > c_u)
         # model half-width of the face per row (front part only: ears and hair excluded by depth)
         Wr = np.full(nb, np.nan)
         for i in range(nb):
@@ -418,16 +454,62 @@ if a.profile:
             D = np.maximum(F_row - c_u, 1e-3)
             du_ = u_now - c_u
             z_bot = np.full(len(co), zchin - 0.04 * head_h)
-            if a.fill_jaw:
+            front_w = np.zeros(len(co), bool)
+            under = np.zeros(len(co), bool)
+            if a.fill_front is not None:
+                pxs = (zmax - zmin) / (fy.max() - fy.min())               # model units per cut-out pixel
+                z_ear_bot = zmax - (ey_ + eh_ / 2 - rt) * k
+                zr = np.linspace(zchin - 0.01 * head_h, z_ear_bot, 40)
+                wr_ = np.full(len(zr), np.nan)
+                xc = int(round(a.fill_front))
+                for j, zz in enumerate(zr):
+                    y = int(round(fy.min() + (zmax - zz) / pxs))
+                    rowa = cut_a[np.clip(y, 0, cut_a.shape[0] - 1)] > 128
+                    if not rowa[xc]:
+                        continue
+                    l_ = xc - np.argmin(rowa[xc::-1]) + 1 if not rowa[:xc + 1].all() else 0
+                    r_ = xc + np.argmin(rowa[xc:]) - 1 if not rowa[xc:].all() else len(rowa) - 1
+                    wr_[j] = (r_ - l_) / 2 * pxs
+                okr = ~np.isnan(wr_)
+                if okr.sum() >= 3:
+                    wfront = np.interp(co[:, 2], zr[okr], ndimage.median_filter(wr_[okr], 3, mode="nearest"))
+                    front_w = (co[:, 2] < z_ear_bot) & (co[:, 2] > zchin - 0.01 * head_h)
+                    rows_w = np.where(front_w, wfront, rows_w)
+                    # under the chin: a rounded underside (an ellipse quarter from the chin row down), not the neck
+                    F_chin = np.interp(zchin, zc[ok], rf[ok])
+                    W_chin = np.interp(zchin, zr[okr], wr_[okr])
+                    q = np.clip((zchin - co[:, 2]) / (0.07 * head_h), 0, 1)
+                    under = (co[:, 2] < zchin) & (q < 1)
+                    ell = np.sqrt(1 - q ** 2)
+                    D = np.where(under, np.maximum(D, (F_chin - c_u) * ell), D)
+                    rows_w = np.where(under, W_chin * (0.7 + 0.3 * ell), rows_w)
+                    z_bot = np.full(len(co), zchin - 0.08 * head_h)
+                    # the chin underside is in shadow on the source image: not skin by colour, but not hair or cloth
+                    lab_u = vert_lab()
+                    ch_u = np.hypot(lab_u[:, 1], lab_u[:, 2])
+                    hue_u = np.degrees(np.arctan2(lab_u[:, 2], lab_u[:, 1]))
+                    shade = under & ~((lab_u[:, 0] < 22) & (ch_u < 12)) & (hue_u > 20) & (hue_u < 80) & (u_now > c_u)
+                    zone_f = zone_f | shade
+                    print("fill front: %d chin-underside vertices (%d of them shaded skin)" % (
+                        int((under & zone_f).sum()), int((shade & ~skin_v).sum())), flush=True)
+                    print("fill front: face half-width %.3f..%.3f below the ears (model %.3f..%.3f)" % (
+                        np.nanmin(wr_), np.nanmax(wr_), np.nanmin(Wsm), np.nanmax(Wsm)), flush=True)
+            if a.fill_jaw and a.fill_front is None:
                 # the jaw keeps the cheek width down to the chin; its underside rises from the chin to the jaw corner
                 rows_w = np.maximum(rows_w, a.fill_jaw * Wsm.max())
-                z_bot = zchin - 0.03 * head_h + 0.08 * head_h * (1 - np.clip(du_ / D, 0, 1))
+                z_bot = zchin - 0.06 * head_h + 0.10 * head_h * (1 - np.clip(du_ / D, 0, 1))
             pe = a.fill_face
             t = (np.abs(s_now / rows_w) ** pe + np.abs(du_ / D) ** pe + 1e-12) ** (-1.0 / pe)
-            grow = np.clip(t - 1, 0, 0.6) * zone_f
+            # below the ears the front silhouette is known: what sticks out of it is pulled in too
+            grow = np.clip(t - 1, np.where(front_w, -0.3, 0.0), np.where(under, 3.0, 0.6)) * zone_f
             fz = np.clip((z_eye - co[:, 2]) / (0.06 * head_h), 0, 1) * \
                 np.clip((co[:, 2] - z_bot) / (0.04 * head_h), 0, 1)
             grow *= fz
+            if under.any():
+                uz = under & zone_f
+                print("chin underside: t median %.2f, fz median %.2f, grow max %.2f, du/D median %.2f, |s|/W median %.2f"
+                      % (np.median(t[uz]), np.median(fz[uz]), grow[uz].max(), np.median((du_ / D)[uz]),
+                         np.median(np.abs(s_now / rows_w)[uz])), flush=True)
             dvec = (fwd[None] * du_[:, None] + side[None] * s_now[:, None]) * (0.9 * grow)[:, None]
             evf = np.zeros(len(me.edges) * 2, np.int64)
             me.edges.foreach_get("vertices", evf)
@@ -450,9 +532,10 @@ if a.profile:
     Aj = sparse.coo_matrix((np.ones(len(evj) * 2), (np.r_[evj[:, 0], evj[:, 1]], np.r_[evj[:, 1], evj[:, 0]])),
                            (nvj, nvj)).tocsr()
     Aj = sparse.diags(1.0 / np.maximum(np.asarray(Aj.sum(1)).ravel(), 1)) @ Aj
-    jaw = skin_v & (co[:, 2] > zchin - 0.14 * head_h) & (co[:, 2] < zchin + 0.06 * head_h) & ((co @ fwd) > cen)
-    jw = np.clip(1 - np.abs(co[:, 2] - (zchin - 0.03 * head_h)) / (0.09 * head_h), 0, 1) * jaw
-    for _ in range(25):
+    # (kept below the chin line: relaxing across it lifts the chin underside)
+    jaw = skin_v & (co[:, 2] > zchin - 0.16 * head_h) & (co[:, 2] < zchin - 0.02 * head_h) & ((co @ fwd) > cen)
+    jw = np.clip(1 - np.abs(co[:, 2] - (zchin - 0.08 * head_h)) / (0.07 * head_h), 0, 1) * jaw
+    for _ in range(8 if a.fill_front is not None else 25):   # the front fill already shapes a round underside
         co = co + (jw[:, None] * 0.6) * (Aj @ co - co)
     me.vertices.foreach_set("co", co.astype(np.float32).ravel())
     me.update()
@@ -489,12 +572,32 @@ if a.profile:
         sx = co @ side
         moved = 0
         ear_w = np.zeros(len(co))
+        ear_cov = np.zeros(len(co))
         for sgn in (1.0, -1.0):
             du_, dz_ = (co @ fwd - eu) / ru, (co[:, 2] - ez) / rz
             r = np.hypot(du_, dz_)
             out = sgn * (nrm @ side) > 0.25
             # outermost layer only: the ear's own surface, not the head behind it
             zone = out & (r < 1.15) & (sgn * (sx - s0) > 0)
+            if a.ear_move:
+                # the generator's ear: the most lateral skin within ~2.5 ear radii of the reference ear
+                lat0 = sgn * (sx - s0)
+                win = skin_v & (sgn * (nrm @ side) > 0) & (np.abs(du_) < 2.5) & (np.abs(dz_) < 2.2) & (lat0 > 0)
+                if win.sum() > 30:
+                    p70, p99 = np.percentile(lat0[win], [70, 99])
+                    we = np.clip((lat0 - p70) / (p99 - p70 + 1e-9), 0, 1) ** 2 * win
+                    cu_src = (we * (co @ fwd)).sum() / we.sum()
+                    cz_src = (we * co[:, 2]).sum() / we.sum()
+                    dmove = np.array([eu - cu_src, ez - cz_src])
+                    rs = np.hypot((co @ fwd - cu_src) / ru, (co[:, 2] - cz_src) / rz)
+                    wm = np.clip((2.4 - rs) / 1.2, 0, 1) ** 2 * (sgn * (sx - s0) > 0.3 * hw_half)
+                    co = co + wm[:, None] * (fwd[None] * dmove[0] + np.array([0, 0, 1.0])[None] * dmove[1])
+                    sx = co @ side
+                    du_, dz_ = (co @ fwd - eu) / ru, (co[:, 2] - ez) / rz
+                    r = np.hypot(du_, dz_)
+                    zone = out & (r < 1.15) & (sgn * (sx - s0) > 0)
+                    print("ear %+d moved by (%.3f, %.3f) = %.0f %% of the head height" % (
+                        sgn, dmove[0], dmove[1], 100 * np.hypot(*dmove) / head_h), flush=True)
             if zone.sum() < 10:
                 continue
             # round the outline first: generators grow ears into upright points (elf ears). Measure the skull side
@@ -506,7 +609,23 @@ if a.profile:
                 allow = 0.55 * ru * np.sqrt(np.clip(1 - (r / 1.1) ** 2, 0, 1))
                 over = out & (r < 1.8) & (lat_out > base_s + allow)
                 pull = (lat_out - base_s - allow) * over
+                if a.ear_move:
+                    # a moved ear is a crumpled flap: rebuild it as a smooth shell (set, not only pulled in)
+                    shell = 0.6 * ru * np.clip(1 - (r / 1.05) ** 2, 0, 1) ** 0.35
+                    wsh = np.clip((1.35 - r) / 0.3, 0, 1) * out * (lat_out > base_s - 0.3 * ru)
+                    pull = np.where(wsh > 0, (lat_out - base_s - shell) * wsh, pull)
                 co = co - (sgn * pull)[:, None] * side[None]
+                if a.ear_move:
+                    # the flap and the hair dragged along with it are lumpy: relax the ear zone before sculpting it
+                    eve = np.zeros(len(me.edges) * 2, np.int64)
+                    me.edges.foreach_get("vertices", eve)
+                    eve = eve.reshape(-1, 2)
+                    Ae = sparse.coo_matrix((np.ones(len(eve) * 2), (np.r_[eve[:, 0], eve[:, 1]],
+                                            np.r_[eve[:, 1], eve[:, 0]])), (len(co), len(co))).tocsr()
+                    Ae = sparse.diags(1.0 / np.maximum(np.asarray(Ae.sum(1)).ravel(), 1)) @ Ae
+                    wr = np.clip((1.4 - r) / 0.3, 0, 1) * out * 0.7
+                    for _ in range(12):
+                        co = co + wr[:, None] * (Ae @ co - co)
                 sx = co @ side
                 print("ear %+d: %d vertices pulled into a round outline" % (sgn, int(over.sum())), flush=True)
             ang = np.arctan2(dz_, -du_)                      # 0 = toward the back of the head
@@ -518,16 +637,61 @@ if a.profile:
             prof_e = (rim + anti - 1.2 * concha) * fade * zone
             co = co + nrm * (a.ear_depth * 2 * ru * prof_e)[:, None]
             ear_w = np.maximum(ear_w, np.clip(-prof_e, 0, 1))
+            ear_cov = np.maximum(ear_cov, np.clip((1.1 - r) / 0.2, 0, 1) * (sgn * (sx - s0) > 0.3 * hw_half))
             moved += int((np.abs(prof_e) > 0.05).sum())
         me.vertices.foreach_set("co", co.astype(np.float32).ravel())
         at_e = [c for c in me.color_attributes if c.domain == "POINT"][0]
         buf = np.zeros(len(co) * 4, np.float32)
         at_e.data.foreach_get("color", buf)
         buf = buf.reshape(-1, 4)
-        buf[:, :3] *= (1 - 0.45 * ear_w)[:, None]            # a darker hollow (linear colour)
+        if a.ear_move:
+            # the ear is skin all over: a moved ear drags hair colour and the old hairline along
+            sk_col = np.median(buf[skin_v & (ear_cov == 0) & (co[:, 2] < ez) & (co[:, 2] > zchin), :3], axis=0)
+            buf[:, :3] = buf[:, :3] * (1 - ear_cov[:, None]) + sk_col[None] * ear_cov[:, None]
+        buf[:, :3] *= (1 - (0.3 if a.ear_move else 0.45) * ear_w)[:, None]   # a darker hollow (linear colour)
         at_e.data.foreach_set("color", buf.ravel())
         me.update()
         print("ears: %d vertices sculpted at profile (%.0f, %.0f)" % (moved, ex, ey), flush=True)
+
+if a.skin_even and a.profile:
+    # ---- even skin on the face sides and under the jaw: the front photo only covers what faces the camera; the
+    # rest keeps the generator's vertex colours, with baked shadows and smears. Average the skin there and lift
+    # what is far darker than the face's own skin tone
+    at_s = [c for c in me.color_attributes if c.domain == "POINT"][0]
+    cs = np.zeros(len(me.vertices) * 4, np.float32)
+    at_s.data.foreach_get("color", cs)
+    cs = cs.reshape(-1, 4)
+    co_s = np.array([v.co[:] for v in me.vertices])
+    lab_s = vert_lab()
+    chs = np.hypot(lab_s[:, 1], lab_s[:, 2])
+    hue_s = np.degrees(np.arctan2(lab_s[:, 2], lab_s[:, 1]))
+    hair_s = (lab_s[:, 0] < 30) & (chs < 18)
+    cloth_s = hue_s > 82                                     # olive collar, not skin
+    z_top = zmax - (a.profile_eye - rt) * k if a.profile_eye is not None else zchin + 0.5 * head_h
+    region = (co_s[:, 2] > zchin - 0.14 * head_h) & (co_s[:, 2] < z_top) & ~hair_s & ~cloth_s & \
+        ((co_s @ fwd) > np.median(co_s[head] @ fwd))
+    sk = skin_of(lab_s) & region
+    tone = np.median(cs[sk, :3], axis=0)
+    ev_s = np.zeros(len(me.edges) * 2, np.int64)
+    me.edges.foreach_get("vertices", ev_s)
+    ev_s = ev_s.reshape(-1, 2)
+    keep = region[ev_s[:, 0]] & region[ev_s[:, 1]]
+    ev_s = ev_s[keep]
+    As = sparse.coo_matrix((np.ones(len(ev_s) * 2), (np.r_[ev_s[:, 0], ev_s[:, 1]], np.r_[ev_s[:, 1], ev_s[:, 0]])),
+                           (len(cs), len(cs))).tocsr()
+    deg = np.asarray(As.sum(1)).ravel()
+    As = sparse.diags(1.0 / np.maximum(deg, 1)) @ As
+    lum = cs[:, :3] @ np.array([0.2126, 0.7152, 0.0722])
+    tl = tone @ np.array([0.2126, 0.7152, 0.0722])
+    c3 = cs[:, :3].copy()
+    dark = np.clip((0.6 * tl - lum) / (0.4 * tl), 0, 1) * region   # far darker than the skin tone: a baked shadow
+    c3 = c3 * (1 - dark[:, None]) + tone[None] * dark[:, None]
+    for _ in range(a.skin_even):
+        c3 = np.where((region & (deg > 0))[:, None], 0.5 * c3 + 0.5 * (As @ c3), c3)
+    cs[:, :3] = np.where(region[:, None], c3, cs[:, :3])
+    at_s.data.foreach_set("color", cs.ravel())
+    me.update()
+    print("skin even: %d vertices, %d shadows lifted" % (int(region.sum()), int((dark > 0.2).sum())), flush=True)
 
 if a.seams:
     # ---- skin / cloth seams: label skin by colour, subdivide around the boundary, groove it, lift the cloth lip
@@ -770,13 +934,13 @@ for i, (c, n) in enumerate(zip(co, nor)):
     dist = d.length
     d.normalize()
     facing = Vector(n).dot(d)
-    if facing <= 0.15:
+    if facing <= a.proj_facing:
         continue
     hit = tree.ray_cast(Vector(c) + d * 0.004, d, dist)
     if hit[0] is not None:
         continue
     xi, yi = int(np.clip(pxu[i], 0, RW - 1)), int(np.clip(pyu[i], 0, RH - 1))
-    w[i] = min(1.0, (facing - 0.15) / 0.35) * (alpha[yi, xi] / 255.0)
+    w[i] = min(1.0, (facing - a.proj_facing) / 0.35) * (alpha[yi, xi] / 255.0)
 print("projection covers %.0f %% of the vertices" % (100 * (w > 0.5).mean()), flush=True)
 
 # image-to-3D models flatten what sticks out toward the camera (a nose seen from the side is a ridge at best):
