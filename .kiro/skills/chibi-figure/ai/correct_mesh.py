@@ -6,7 +6,8 @@
 2. project the reference image onto the faces that see the reference camera (sharp face, eyes, emblems), blended
    with the generator's vertex colours elsewhere (facing ratio x visibility x photo alpha)
 3. bake the blend into one texture on a smart-UV layout; export GLB (texture), STL (mm) and .blend
-Finish: --finish rubber (default: satin soft vinyl, roughness 0.6, specular 0.35, no coat, no sheen) and --smooth N
+Finish: --finish rubber (default: satin soft vinyl, roughness 0.6, specular 0.35, no coat, no sheen), --finish figurine
+(matte painted figurine, roughness 0.8, specular 0.15) and --smooth N
 volume-preserving Laplacian passes. Low roughness + coat + generator ripples read as glass.
 Colour: --palette K transfers the photo's palette (Lab clusters) onto the washed-out generator colours.
 Cloth: --cloth-hue H (Lab hue of the cape) irons the cloth, gives it the photo's cloth colour and sculpts folds.
@@ -36,8 +37,8 @@ ap.add_argument("out")
 ap.add_argument("--name", default="chibi", help="output file stem (thor -> thor.glb, thor_120mm.stl)")
 ap.add_argument("--tex", type=int, default=2048)
 ap.add_argument("--height-mm", type=float, default=120.0)
-ap.add_argument("--finish", choices=("rubber", "gloss"), default="rubber",
-                help="rubber: satin soft-vinyl look of designer toys (default); gloss: lacquered")
+ap.add_argument("--finish", choices=("rubber", "figurine", "gloss"), default="rubber",
+                help="rubber: satin soft-vinyl look of designer toys (default); figurine: matte painted PVC/resin (roughness 0.8, specular 0.15; dark hair stays black instead of turning into grey glass); gloss: lacquered")
 ap.add_argument("--palette", type=int, default=8, help="photo palette clusters for the colour transfer (0: off)")
 ap.add_argument("--palette-strength", type=float, default=0.85)
 ap.add_argument("--cloth-hue", type=float, default=None, help="Lab hue (deg) of the cloth to fold, e.g. 35 for a red cape")
@@ -317,11 +318,11 @@ nt.links.new(wn.outputs["Color"], mix.inputs["Factor"])
 nt.links.new(vc.outputs["Color"], mix.inputs[6])
 nt.links.new(tx.outputs["Color"], mix.inputs[7])
 nt.links.new(mix.outputs[2], pr.inputs["Base Color"])
-if a.finish == "rubber":
+if a.finish in ("rubber", "figurine"):
     # soft vinyl / rubber: satin, weak specular, no varnish. No sheen and no subsurface: glTF does not carry
     # subsurface, and KHR_materials_sheen comes back as Sheen Weight 1.0 with a white tint, a milky veil.
-    pr.inputs["Roughness"].default_value = 0.6
-    pr.inputs["Specular IOR Level"].default_value = 0.35
+    pr.inputs["Roughness"].default_value = 0.6 if a.finish == "rubber" else 0.8
+    pr.inputs["Specular IOR Level"].default_value = 0.35 if a.finish == "rubber" else 0.15
     pr.inputs["Coat Weight"].default_value = 0.0
     pr.inputs["Sheen Weight"].default_value = 0.0
     pr.inputs["Subsurface Weight"].default_value = 0.0

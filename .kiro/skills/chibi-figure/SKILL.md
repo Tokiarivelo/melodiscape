@@ -139,6 +139,9 @@ Scripts in `ai/` (generic, MIT); the generator itself is cloned at setup.
    **Finish = soft vinyl, never glass**: roughness 0.6, specular 0.35, no coat. Low roughness + coat + the generator's
    fine ripples give a wet, glassy look (user: "like glass, it must be rubber"). Do not put sheen or subsurface in an
    exported material: glTF drops subsurface, and sheen re-imports as weight 1.0 with a white tint (milky veil).
+   Painted-figurine look with dark hair (generation 5): `--finish figurine` (roughness 0.8, specular 0.15); satin
+   specular turns black curls into grey glass. If renders look washed out next to the reference, compare median L of
+   texture / render / reference and lower the preview `inspect_mesh.py --exposure` (-0.6) rather than the texture.
    This brings back what the generator blurs (eyes and their highlights, emblems, engraving) from the reference side.
 7. **Verify**: `ai/stl_check.py model.stl` (merge coincident vertices; 0 non-manifold, 0 boundary = printable). The
    GLB importer splits vertices at UV seams, so judge watertightness on the STL, not the GLB. Inspect the corrected
@@ -387,7 +390,7 @@ opposite of § 4b: **no cloth sim, no fuse, no fabric bump**; smooth subdivided 
 - Reference: `references/gen4-doom-ai/` (photo, cut-outs, every file under `gen/`, `model/`, `run.sh`).
 - Showcase artifact sources (Thor and Doom pages): `references/artifact-chibi-photo/`.
 
-### Generation 5 — the user's own chibi from a selfie, AI generator path (private likeness, nothing committed), 2026-12-12
+### Generation 5 — the user's own chibi from a selfie, AI generator path (personal likeness, not MIT), 2026-12-12
 - First tries straight from the selfie: a primitive-built vinyl 3D chibi and an SVG cartoon traced from the photo
   (hair/skin masks, measured colours). Both looked like a generic chibi, not the user. Lesson in § 2b step 1.
 - The user then made a chibi figurine sheet with an image generator (white set, plinth, face / profile / back / 3/4).
@@ -396,4 +399,9 @@ opposite of § 4b: **no cloth sim, no fuse, no fabric bump**; smooth subdivided 
 - Correction: defaults, no cloth (no cape): IoU 0.923, ΔE 23.7, STL closed, 55.9 × 55.2 × 120 mm. Likeness,
   crossed arms, curls, cargo pockets and sneakers all came through; the back (unseen) is plausible but soft and the
   plinth back is slightly tinted.
-- Nothing committed (private likeness); the code change is `cutout.py --holes`.
+- v2, user: "darker like the references; hair and face look like glass, should be soft like real figurines". The
+  texture was dark already: the white studio washed renders out (median L 42 vs 26) and satin specular made black
+  curls grey glass → `--finish figurine` (roughness 0.8, specular 0.15) + preview `--exposure -0.6`: ΔE 23.8 → 19.4.
+  Rule: before touching colours, compare the median L of texture, render and reference to find which one is off.
+- Committed at the user's request: `references/gen5-jack-chibi/` (selfie, sheet, both failed tries, every AI
+  file, `run.sh`). Code change: `cutout.py --holes`; `inspect_mesh.py --exposure --roughness --specular` (finish preview).

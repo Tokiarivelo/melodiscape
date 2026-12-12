@@ -24,6 +24,9 @@ ap.add_argument("--ref", required=True)
 ap.add_argument("--height-mm", type=float, default=120.0)
 ap.add_argument("--samples", type=int, default=32)
 ap.add_argument("--res", type=int, default=560)
+ap.add_argument("--exposure", type=float, default=0.0, help="render exposure (white studio); negative = darker")
+ap.add_argument("--roughness", type=float, default=None, help="override the roughness of every material (finish preview)")
+ap.add_argument("--specular", type=float, default=None, help="override Specular IOR Level of every material")
 ap.add_argument("--rot-z", type=float, default=None, help="force the yaw (deg) instead of fitting it")
 a = ap.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:])
 os.makedirs(a.out, exist_ok=True)
@@ -113,6 +116,17 @@ for poly in me.polygons:
     poly.use_smooth = True
 
 K.studio_white()
+bpy.context.scene.view_settings.exposure = a.exposure
+for mt in bpy.data.materials:
+    pn = mt.node_tree.nodes.get("Principled BSDF") if mt.use_nodes else None
+    if pn is None:
+        continue
+    if a.roughness is not None:
+        pn.inputs["Roughness"].default_value = a.roughness
+        for l in list(pn.inputs["Roughness"].links):
+            mt.node_tree.links.remove(l)
+    if a.specular is not None:
+        pn.inputs["Specular IOR Level"].default_value = a.specular
 # ---- yaw: which way does the model face? fit_view over a full turn, keep the best silhouette
 def flip():
     """Turn the model upside down about its mid-height (importers disagree on the up axis)."""
