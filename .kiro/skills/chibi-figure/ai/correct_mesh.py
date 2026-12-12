@@ -62,6 +62,14 @@ ap.add_argument("--profile-power", type=float, default=2.0, help="how far into t
                 "(weight = depth share ** power; higher = only the outermost surface)")
 ap.add_argument("--profile-width", type=float, default=0.5, help="width of the front move across the face, share of "
                 "the head half-width (cheeks follow the lips and chin)")
+ap.add_argument("--fill-face", type=float, default=0.0, metavar="P",
+                help="refill the cheeks and jaw the generator carved away: each head row between the eyes and the chin "
+                     "is pushed out to a superellipse (exponent P, 2.5 = round and full) as wide as the model and as "
+                     "deep as the profile's face line, centred on the ear. Adds volume only. Needs --profile-eye, --ear")
+ap.add_argument("--fill-jaw", type=float, default=0.0, metavar="SHARE",
+                help="with --fill-face: keep the lower face this share of the widest cheek row down to the chin, so the "
+                     "jaw corner sits under the ear and the jaw line runs level from the chin (a toddler's full jaw, "
+                     "not a chin on a long neck); 0.9 is a good start")
 ap.add_argument("--profile-max", type=float, default=0.15, help="largest move of the face side, share of the head height")
 ap.add_argument("--front-chin", type=float, default=None, help="pixel row of the chin in the cut-out (front view)")
 ap.add_argument("--profile-faces", choices=("left", "right"), default="left", help="where the face looks in --profile")
@@ -387,6 +395,52 @@ if a.profile:
     du = inz * (tf * lat * np.interp(co[:, 2], zc, dfr) + tb * np.interp(co[:, 2], zc, dbk))
     du = np.clip(du, -0.3 * head_h, 0.3 * head_h)
     co = co + fwd[None] * du[:, None]
+    if a.fill_face and a.profile_eye is not None and a.ear:
+        # chubby cheeks and a full jaw: row by row, front half of the head, skin only
+        ex_, ey_, ew_, eh_ = [float(v) for v in a.ear.split(",")]
+        c_u = -ex_ * k + shift                                       # the ear sits at the head's depth centre
+        z_eye = zmax - (a.profile_eye - rt) * k
+        u_now, s_now = co @ fwd, co @ side - s_mid
+        F_row = np.interp(co[:, 2], zc[ok], rf[ok])
+        rows_w = np.zeros(len(co))
+        zone_f = skin_v & (co[:, 2] < z_eye) & (co[:, 2] > zchin - 0.04 * head_h) & (u_now > c_u)
+        # model half-width of the face per row (front part only: ears and hair excluded by depth)
+        Wr = np.full(nb, np.nan)
+        for i in range(nb):
+            sel = zone_f & (co[:, 2] >= edges_z[i]) & (co[:, 2] < edges_z[i + 1]) & \
+                (u_now > c_u + 0.25 * (np.interp(zc[i], zc[ok], rf[ok]) - c_u))
+            if sel.sum() >= 8:
+                Wr[i] = np.percentile(np.abs(s_now[sel]), 97)
+        okw = ~np.isnan(Wr)
+        if okw.sum() >= 3:
+            Wsm = ndimage.median_filter(Wr[okw], 5, mode="nearest")
+            rows_w = np.interp(co[:, 2], zc[okw], Wsm)
+            D = np.maximum(F_row - c_u, 1e-3)
+            du_ = u_now - c_u
+            z_bot = np.full(len(co), zchin - 0.04 * head_h)
+            if a.fill_jaw:
+                # the jaw keeps the cheek width down to the chin; its underside rises from the chin to the jaw corner
+                rows_w = np.maximum(rows_w, a.fill_jaw * Wsm.max())
+                z_bot = zchin - 0.03 * head_h + 0.08 * head_h * (1 - np.clip(du_ / D, 0, 1))
+            pe = a.fill_face
+            t = (np.abs(s_now / rows_w) ** pe + np.abs(du_ / D) ** pe + 1e-12) ** (-1.0 / pe)
+            grow = np.clip(t - 1, 0, 0.6) * zone_f
+            fz = np.clip((z_eye - co[:, 2]) / (0.06 * head_h), 0, 1) * \
+                np.clip((co[:, 2] - z_bot) / (0.04 * head_h), 0, 1)
+            grow *= fz
+            dvec = (fwd[None] * du_[:, None] + side[None] * s_now[:, None]) * (0.9 * grow)[:, None]
+            evf = np.zeros(len(me.edges) * 2, np.int64)
+            me.edges.foreach_get("vertices", evf)
+            evf = evf.reshape(-1, 2)
+            Af = sparse.coo_matrix((np.ones(len(evf) * 2), (np.r_[evf[:, 0], evf[:, 1]], np.r_[evf[:, 1], evf[:, 0]])),
+                                   (len(co), len(co))).tocsr()
+            Af = sparse.diags(1.0 / np.maximum(np.asarray(Af.sum(1)).ravel(), 1)) @ Af
+            for _ in range(6):
+                dvec = Af @ dvec
+            co = co + dvec
+            print("fill face: %d vertices pushed out, max %.3f (%.0f %% of the head height)" % (
+                int((np.linalg.norm(dvec, axis=1) > 0.002).sum()), np.linalg.norm(dvec, axis=1).max(),
+                100 * np.linalg.norm(dvec, axis=1).max() / head_h), flush=True)
     # round the jaw underside: carving leaves a flat shelf from the chin to the neck. Relax the skin there
     # (umbrella passes on the front half, from just below the chin line to a little above it)
     evj = np.zeros(len(me.edges) * 2, np.int64)

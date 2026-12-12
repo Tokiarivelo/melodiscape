@@ -166,6 +166,12 @@ Scripts in `ai/` (generic, MIT); the generator itself is cloned at setup.
      the neck, then relaxes that band so it is a curve, not a shelf. Rows are median-filtered and degenerate rows
      move nothing: one bad row once threw a spike out of the nose (`profile_fit.png` shows it as a horizontal line).
      `--chin` stops at `--front-chin`: a chin pad running below it reads as an Adam's apple.
+   - `--fill-face 2.5 --fill-jaw 0.78`: the profile fit only moves the centre line, so the cheeks and jaw stay as
+     carved as the generator left them (from the side: a chin on a long diagonal neck). Fill pushes every face row
+     between the eyes and the chin out to a superellipse centred on the ear depth, as deep as the profile's face line;
+     `--fill-jaw` keeps that share of the widest cheek down to the chin, with the jaw underside rising from the chin to
+     a jaw corner under the ear. 0.9 already gives mumps from the front; 0.75–0.8 matches. Adds volume only.
+   - Nose depth 0.004–0.006 on a toddler: the profile fit already brings the tip forward, a deeper button reads pointy.
    - `--seams 0.007`: groove + lifted cloth edge where skin, or hair at the nape, meets cloth (neck/collar, nape,
      wrists), body only.
    - `--curls 0.013 --curl-depth 0.011`: spiral curls with grooves on the hair (subdivided), hair colour evened out
@@ -450,3 +456,6 @@ opposite of § 4b: **no cloth sim, no fuse, no fabric bump**; smooth subdivided 
   skin only, jaw band relaxed, chin pad clipped at the chin line, seams also between nape hair and collar (v17).
 - Result v14: STL closed, 58 × 53 × 121 mm, IoU 0.910, ΔE 18.7. Still short of the reference profile: the jaw
   underside and the chubby cheeks of the reference are not reached; ears remain small flaps.
+- Then (circled on both profiles): "too much carved away, nose too pointy" → `--fill-face 2.5 --fill-jaw 0.78`, nose
+  depth 0.004 (v20): full cheeks and jaw corner under the ear, IoU 0.909, ΔE 18.7. Remaining: stretched dark texels
+  on the new jaw side (the front photo projects at a grazing angle there).
