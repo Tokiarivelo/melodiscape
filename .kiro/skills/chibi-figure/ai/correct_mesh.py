@@ -10,6 +10,8 @@ Finish: --finish rubber (default: satin soft vinyl, roughness 0.6, specular 0.35
 volume-preserving Laplacian passes. Low roughness + coat + generator ripples read as glass.
 Colour: --palette K transfers the photo's palette (Lab clusters) onto the washed-out generator colours.
 Cloth: --cloth-hue H (Lab hue of the cape) irons the cloth, gives it the photo's cloth colour and sculpts folds.
+A final cleanup merges touching sheets as the STL will and re-closes any non-manifold edge (always watertight).
+Outputs are named --name (thor -> thor.glb, thor_120mm.stl, thor.blend, thor_baked.png).
 """
 import argparse
 import json
@@ -31,6 +33,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument("inspect_dir")
 ap.add_argument("cut")
 ap.add_argument("out")
+ap.add_argument("--name", default="chibi", help="output file stem (thor -> thor.glb, thor_120mm.stl)")
 ap.add_argument("--tex", type=int, default=2048)
 ap.add_argument("--height-mm", type=float, default=120.0)
 ap.add_argument("--finish", choices=("rubber", "gloss"), default="rubber",
@@ -41,6 +44,7 @@ ap.add_argument("--cloth-hue", type=float, default=None, help="Lab hue (deg) of 
 ap.add_argument("--cloth-tol", type=float, default=10.0, help="hue tolerance (deg): full weight within it, none at twice")
 ap.add_argument("--cloth-chroma", type=float, default=30.0, help="minimum chroma of the cloth (skin is ~25-35)")
 ap.add_argument("--cloth-smooth", type=int, default=20, help="Laplacian passes on the cloth only, before the folds")
+ap.add_argument("--cloth-shade", type=float, default=0.3, help="share of the generator's baked shading kept on the cloth")
 ap.add_argument("--folds", type=int, default=11, help="folds per full turn around the body axis")
 ap.add_argument("--fold-depth", type=float, default=0.022, help="fold depth at the hem, share of the figure height")
 ap.add_argument("--despeckle", type=int, default=2, help="passes snapping outlier pits/spikes to their neighbours")
@@ -156,18 +160,21 @@ if a.palette:
 fold_share = 0.0
 if a.cloth_hue is not None:
     # cloth region by hue and chroma, smoothed over the mesh so the folds fade out instead of stepping
-    hue = np.degrees(np.arctan2(vlab[:, 2], vlab[:, 1]))
+    # detect on mesh-smoothed colours: the generator paints dark, greyish shadow patches on the hidden side that
+    # would fall out of the hue/chroma window and keep their dirty colour
+    det = mesh_smooth(vlab, 15)
+    hue = np.degrees(np.arctan2(det[:, 2], det[:, 1]))
     dh = np.abs((hue - a.cloth_hue + 180) % 360 - 180)
-    chroma = np.hypot(vlab[:, 1], vlab[:, 2])
+    chroma = np.hypot(det[:, 1], det[:, 2])
     cloth = np.clip((2 * a.cloth_tol - dh) / a.cloth_tol, 0, 1) * np.clip((chroma - a.cloth_chroma) / 10, 0, 1)
-    cloth = mesh_smooth(cloth, 6)
+    cloth = np.clip(1.5 * mesh_smooth(cloth, 6), 0, 1)
     # cloth colour: the photo's own cloth colour (median of its cloth pixels), keeping only the smooth variation of
     # the generator colours, so the hidden side gets the same deep colour and no specks
     ph = np.degrees(np.arctan2(plab[:, 2], plab[:, 1]))
     pc = (np.abs((ph - a.cloth_hue + 180) % 360 - 180) < a.cloth_tol) & (np.hypot(plab[:, 1], plab[:, 2]) > a.cloth_chroma)
     target = np.median(plab[pc], 0)
     soft = mesh_smooth(vlab, 10)
-    cl = target + np.c_[0.5 * (soft[:, 0] - np.average(soft[:, 0], weights=cloth + 1e-6)), np.zeros((nv, 2))]
+    cl = target + np.c_[a.cloth_shade * (soft[:, 0] - np.average(soft[:, 0], weights=cloth + 1e-6)), np.zeros((nv, 2))]
     vlab = vlab + (0.85 * cloth)[:, None] * (cl - vlab)
     print("cloth colour Lab", target.round(1), "from %d photo pixels" % pc.sum(), flush=True)
     co = np.array([v.co[:] for v in me.vertices])
@@ -210,9 +217,31 @@ for _ in range(a.despeckle):
 me.vertices.foreach_set("co", co.astype(np.float32).ravel())
 me.update()
 print("despeckle: %d vertex moves" % snapped, flush=True)
-
 vlin[:, :3] = srgb2lin(lab2rgb(vlab[None])[0])
 vattr.data.foreach_set("color", vlin.astype(np.float32).ravel())
+# moves can collapse slivers: dissolve degenerate faces, merge what touches, re-close, so the STL stays watertight
+bm = bmesh.new()
+bm.from_mesh(me)
+bmesh.ops.dissolve_degenerate(bm, dist=1e-5, edges=bm.edges)
+# merge what touches, as the STL will (ironed cloth can lie on the body): then cut out and re-close any edge that
+# ends up shared by more than two faces
+bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4)
+for _ in range(8):
+    bmesh.ops.holes_fill(bm, edges=[e for e in bm.edges if e.is_boundary], sides=0)
+    bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 3])
+    bad = {v for e in bm.edges if not e.is_manifold and not e.is_boundary for v in e.verts}
+    bad |= {v for v in bm.verts if not v.is_manifold and not v.is_boundary}
+    if not bad:
+        break
+    bmesh.ops.delete(bm, geom=list(bad), context="VERTS")
+bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+nonman_after = sum(1 for e in bm.edges if not e.is_manifold)
+bm.to_mesh(me)
+bm.free()
+me.update()
+print("after cleanup: %d vertices, non-manifold %d" % (len(me.vertices), nonman_after), flush=True)
+
 
 # ---------------------------------------------------------------- 2. projection of the reference photo
 ref = Image.open(a.cut).convert("RGBA")
@@ -311,7 +340,7 @@ bpy.ops.object.mode_set(mode="EDIT")
 bpy.ops.mesh.select_all(action="SELECT")
 bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.003)
 bpy.ops.object.mode_set(mode="OBJECT")
-baked = bpy.data.images.new("thor_baked", a.tex, a.tex)
+baked = bpy.data.images.new(a.name + "_baked", a.tex, a.tex)
 tb = nt.nodes.new("ShaderNodeTexImage")
 tb.image = baked
 for n in nt.nodes:
@@ -322,7 +351,7 @@ scene.render.engine = "CYCLES"
 scene.cycles.device = "CPU"
 scene.cycles.samples = 4
 bpy.ops.object.bake(type="DIFFUSE", pass_filter={"COLOR"}, margin=8, use_clear=True)
-baked.filepath_raw = os.path.join(a.out, "thor_baked.png")
+baked.filepath_raw = os.path.join(a.out, a.name + "_baked.png")
 baked.file_format = "PNG"
 baked.save()
 # fill every unbaked texel with the nearest baked colour: smart UV on a noisy mesh makes many tiny islands, and the
@@ -349,17 +378,17 @@ me.uv_layers.remove(me.uv_layers["proj"])
 for c in list(me.color_attributes):
     me.color_attributes.remove(c)
 bpy.data.objects.remove(cam)
-ob.name = "thor"
+ob.name = a.name
 
 bpy.ops.object.select_all(action="DESELECT")
 ob.select_set(True)
-bpy.ops.export_scene.gltf(filepath=os.path.join(a.out, "thor.glb"), use_selection=True, export_apply=True)
+bpy.ops.export_scene.gltf(filepath=os.path.join(a.out, a.name + ".glb"), use_selection=True, export_apply=True)
 mm = a.height_mm / 3.4
 ob.scale = (mm, mm, mm)
-bpy.ops.wm.stl_export(filepath=os.path.join(a.out, "thor_%dmm.stl" % a.height_mm), export_selected_objects=True,
+bpy.ops.wm.stl_export(filepath=os.path.join(a.out, "%s_%dmm.stl" % (a.name, a.height_mm)), export_selected_objects=True,
                       apply_modifiers=True)
 ob.scale = (1, 1, 1)
-bpy.ops.wm.save_as_mainfile(filepath=os.path.join(a.out, "thor.blend"))
+bpy.ops.wm.save_as_mainfile(filepath=os.path.join(a.out, a.name + ".blend"))
 json.dump({"dropped_verts": len(drop), "filled_boundary_edges": holes_before, "non_manifold_after": nonman_after,
            "watertight": nonman_after == 0, "projection_share": round(float((w > 0.5).mean()), 3),
            "height_mm": a.height_mm, "finish": a.finish, "smooth_passes": a.smooth,

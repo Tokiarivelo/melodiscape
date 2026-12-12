@@ -13,7 +13,7 @@ TRIPOSR_DIR=${TRIPOSR_DIR:-~/src/TripoSR} ~/.venvs/tsr/bin/python ai/run_tripo.p
 # 5. inspect: orientation, reference camera, report, sheet, oriented.ply
 ~/.venvs/bpy/bin/python ai/inspect_mesh.py "$OUT/gen/raw.obj" "$OUT/inspect" --ref "$PHOTO" --samples 48 --res 640
 # 6. correct: repair, smoothing, photo palette, cape ironed + folded (red, Lab hue 35), projection, rubber finish, bake
-~/.venvs/bpy/bin/python ai/correct_mesh.py "$OUT/inspect" "$CUT" "$OUT/corrected" --finish rubber --smooth 4 --cloth-hue 35
+~/.venvs/bpy/bin/python ai/correct_mesh.py "$OUT/inspect" "$CUT" "$OUT/corrected" --finish rubber --smooth 4 --cloth-hue 35 --name thor
 # 7. verify
 ~/.venvs/bpy/bin/python ai/stl_check.py "$OUT/corrected/thor_120mm.stl"
 ~/.venvs/bpy/bin/python ai/inspect_mesh.py "$OUT/corrected/thor.glb" "$OUT/inspect_corrected" --ref "$PHOTO" --samples 48 --res 640

@@ -72,7 +72,11 @@ image-to-3D model, then inspect and correct the mesh in Blender. Never fake a ge
 Scripts in `ai/` (generic, MIT); the generator itself is cloned at setup.
 
 1. **Photo**: cut the figure out (`score.load_ref` / rembg). Product images often have a fake checkerboard baked into
-   the JPEG: rembg removes it; check the cut on magenta.
+   the JPEG: rembg removes it; check the cut on magenta. **Dark studio backgrounds** (generation 4): rembg makes dark
+   parts (shaded cape, steel reflecting the blue) half transparent. Use rembg OR Lab distance (> 14) to a per-row
+   background estimated only from border pixels close to the background colour (a fist touching the edge spoils a
+   plain border median), 9×9 opening, largest component, fill holes; near the floor keep only rembg or the cloth
+   colour. Inpaint overlaid captions (bright, low-chroma letters, saturated dots) from their neighbours first.
 2. **Character sheet** (YAML: identity features, hair, helmet, outfit, props, pose, proportions, what to preserve,
    views available / missing), written before generating.
 3. **Multi-view sheet**: needs an image generator (none here). With one photo the generator invents back and sides:
@@ -106,6 +110,12 @@ Scripts in `ai/` (generic, MIT); the generator itself is cloned at setup.
      `--fold-depth 0.022` × height open towards the hem, displaced along **mesh-smoothed normals**, valleys darkened.
    - `--cloth-smooth 20`: the cloth is ironed (Laplacian on the cloth only) before folding: a deep colour shows the
      generator's marching-cubes dimples as a grid of dark specks.
+   - Cloth is detected on mesh-smoothed colours (dark shadow patches painted by the generator fall out of the window
+     otherwise), mask ×1.5. No skin on the figure (Doom): widen to `--cloth-tol 18 --cloth-chroma 15`.
+   - `--cloth-shade 0.3`: share of the generator's baked shading kept on the cloth.
+   - Final cleanup: merge touching sheets as the STL will (1e-4), cut out and re-close any edge with more than two
+     faces; ironed cloth lying on the body made 3 non-manifold edges on Doom.
+   - `--name doom`: output stem (doom.glb, doom_120mm.stl, doom.blend, doom_baked.png).
    - `--despeckle 2`: snap vertices whose offset from their neighbours, along the normal, is a 3σ outlier.
    - After the bake every unbaked texel takes the nearest baked colour (gutter fill), so filtering never pulls black
      into the many tiny smart-UV islands of a generated mesh.
@@ -348,3 +358,14 @@ opposite of § 4b: **no cloth sim, no fuse, no fabric bump**; smooth subdivided 
   photos at the user's request.
 - Found on the way: `export()` shipped the studio floor in generation 2's GLB/STL (fixed, models regenerated).
 
+### Generation 4 — hooded armoured villain (Dr. Doom) again, AI generator path (licensed character, not MIT), 2026-12-12
+- Input: a 2800 × 3500 product render on a dark navy set, with captions, a logo and two colour dots over the figure.
+- Cut-out: rembg alone lost the shaded cape and the left arm → rembg OR navy distance (§ 2b step 1); captions inpainted.
+- Generation: TripoSR, 87 s, 64 k vertices / 129 k faces, 378 open edges; raw IoU 0.952 (upright 0.946 vs 0.731).
+- Correction: `--cloth-hue 136 --cloth-tol 18 --cloth-chroma 15 --name doom`. First pass found 5 % cloth (window too
+  narrow for a dull green) → 36 %, then 40 % with detection on smoothed colours. STL had 3 non-manifold edges after
+  the cloth ironing → final cleanup, closed. Corrected IoU 0.944, ΔE 25.8 (dark set vs white renders).
+- Result vs generation 1 (hand-built from primitives): the AI path gets the silhouette, pose, pedestal, mask and eyes
+  in minutes; generation 1 had crisper armour and rivets. Limits: dents on the hidden cape back, soft rivets.
+- Reference: `references/gen4-doom-ai/` (photo, cut-outs, every file under `gen/`, `model/`, `run.sh`).
+- Showcase artifact sources (Thor and Doom pages): `references/artifact-chibi-photo/`.
