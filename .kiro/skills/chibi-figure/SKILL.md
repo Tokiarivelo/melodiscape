@@ -178,6 +178,20 @@ Scripts in `ai/` (generic, MIT); the generator itself is cloned at setup.
    - `--ear-move`: generators put ears too high. Finds the generator's ear (most lateral skin near the reference ear),
      slides it with the side of the head to the reference place, rebuilds it as a smooth shell, relaxes the zone,
      recolours it skin, then sculpts rim and concha. Keep `--ear-depth` at 0.28: 0.5 turns the shell spiky.
+   - `--ear-build` (with `--ear-move`): the generator's ear is flattened into the skull and a modelled ear is joined
+     there: a closed solid whose outer face is a height field over the ear oval (helix rim, scapha, antihelix,
+     concha, tragus, narrower lobe), the back edge standing off the head, sunk into the skull, skin coloured. Any
+     sculpt of the coarse generated mesh stays a crumpled pad, whatever the depth.
+   - `--plinth`: the generator's lumpy base becomes a bevelled disc (top = median of the base's upward faces, around
+     the feet). The old base is squashed inside it outside two shoe ellipses (one per trouser hem, reaching forward a
+     shoe length), so the shoes stay whole. Squash, not clamp: vertices clamped to one plane are welded by STL
+     readers into non-manifold edges.
+   - Added parts are joined, not boolean-unioned: the exact boolean scrambles point attributes (the pending sculpt
+     displacement split the face at the mouth; colours came out in wedges). They are tagged `added_part`, kept out of
+     the photo projection, and out of its framing box (a wider plinth shifted the photo and the mouth relief).
+     STL = one shell per part, each closed; slicers print the overlap as one volume.
+   - Filled cheeks are relaxed (10 passes) after the push: stretched, folded triangles render as dark tick marks.
+     Seams skip shadowed skin (hue 20–80°, chroma 8–35, L < 45): a groove there is a scratch across the jaw.
    - `--skin-even 40`: averages the lower face and jaw-side skin and lifts baked shadows; `--proj-facing 0.35` keeps
      the front photo off grazing faces (it smeared in streaks over the cheeks).
    - Collar standing in front of the neck under the chin is pushed back to the profile (cloth only, never forward).
@@ -476,3 +490,7 @@ opposite of § 4b: **no cloth sim, no fuse, no fabric bump**; smooth subdivided 
   pushed back (v35, 15 iterations scored with `score_profile.py`): side IoU 0.920 → 0.931, front 0.909 → 0.911,
   ΔE 18.5; ear at the reference height, rounder jaw from the front, no streaks on the cheeks. Plateau: what is left
   (crisp ear folds, neck shorter than the reference, collar high) needs a better generator or hand sculpting.
+- Then "ears crumpled, check everything": every view checked zoomed (head on 5 sides, feet, plinth, STL) →
+  `--ear-build --plinth`, cheek relax, seams off shadowed skin, old ear skin left in the hair repainted (v46): ears
+  read as ears from every side, clean plinth with whole shoes, no face scratches; STL 58 × 55 × 121 mm, 4 closed
+  shells, 0 non-manifold edges; side IoU 0.926, front 0.904. Left: a small dark speck under the right jaw.

@@ -83,6 +83,13 @@ ap.add_argument("--fill-front", type=float, default=None, metavar="NOSE_X",
 ap.add_argument("--proj-facing", type=float, default=0.15,
                 help="faces turned further from the reference camera than this (cosine) keep their vertex colours; "
                      "raise to 0.35 when the photo smears in streaks over the sides of the face and jaw")
+ap.add_argument("--ear-build", action="store_true",
+                help="with --ear: flatten the generator's ear into the skull and fuse a modelled ear there instead "
+                     "(helix rim, scapha, antihelix, concha, tragus, lobe). Sculpting a coarse generated mesh gives a "
+                     "crumpled pad; a modelled ear reads as an ear from every side")
+ap.add_argument("--plinth", action="store_true",
+                help="replace the generator's lumpy base with a clean bevelled disc (same height and radius), fused "
+                     "with the feet")
 ap.add_argument("--profile-max", type=float, default=0.15, help="largest move of the face side, share of the head height")
 ap.add_argument("--front-chin", type=float, default=None, help="pixel row of the chin in the cut-out (front view)")
 ap.add_argument("--profile-faces", choices=("left", "right"), default="left", help="where the face looks in --profile")
@@ -503,7 +510,7 @@ if a.profile:
             # below the ears the front silhouette is known: what sticks out of it is pulled in too
             grow = np.clip(t - 1, np.where(front_w, -0.3, 0.0), np.where(under, 3.0, 0.6)) * zone_f
             fz = np.clip((z_eye - co[:, 2]) / (0.06 * head_h), 0, 1) * \
-                np.clip((co[:, 2] - z_bot) / (0.04 * head_h), 0, 1)
+                np.clip((co[:, 2] - z_bot) / (0.07 * head_h), 0, 1) ** 0.7     # a wide fade: no shelf at the jaw
             grow *= fz
             if under.any():
                 uz = under & zone_f
@@ -520,6 +527,10 @@ if a.profile:
             for _ in range(6):
                 dvec = Af @ dvec
             co = co + dvec
+            # the push stretches and folds thin triangles (dark tick marks in renders): relax the filled skin
+            moved_f = (Af @ (np.linalg.norm(dvec, axis=1) > 1e-4).astype(float)) > 0
+            for _ in range(10):
+                co = co + (moved_f * 0.5)[:, None] * (Af @ co - co)
             print("fill face: %d vertices pushed out, max %.3f (%.0f %% of the head height)" % (
                 int((np.linalg.norm(dvec, axis=1) > 0.002).sum()), np.linalg.norm(dvec, axis=1).max(),
                 100 * np.linalg.norm(dvec, axis=1).max() / head_h), flush=True)
@@ -573,6 +584,7 @@ if a.profile:
         moved = 0
         ear_w = np.zeros(len(co))
         ear_cov = np.zeros(len(co))
+        ear_specs = []
         for sgn in (1.0, -1.0):
             du_, dz_ = (co @ fwd - eu) / ru, (co[:, 2] - ez) / rz
             r = np.hypot(du_, dz_)
@@ -611,7 +623,7 @@ if a.profile:
                 pull = (lat_out - base_s - allow) * over
                 if a.ear_move:
                     # a moved ear is a crumpled flap: rebuild it as a smooth shell (set, not only pulled in)
-                    shell = 0.6 * ru * np.clip(1 - (r / 1.05) ** 2, 0, 1) ** 0.35
+                    shell = (0.08 if a.ear_build else 0.6) * ru * np.clip(1 - (r / 1.05) ** 2, 0, 1) ** 0.35
                     wsh = np.clip((1.35 - r) / 0.3, 0, 1) * out * (lat_out > base_s - 0.3 * ru)
                     pull = np.where(wsh > 0, (lat_out - base_s - shell) * wsh, pull)
                 co = co - (sgn * pull)[:, None] * side[None]
@@ -628,13 +640,15 @@ if a.profile:
                         co = co + wr[:, None] * (Ae @ co - co)
                 sx = co @ side
                 print("ear %+d: %d vertices pulled into a round outline" % (sgn, int(over.sum())), flush=True)
+                if a.ear_build:
+                    ear_specs.append(dict(sgn=sgn, u=eu, z=ez, s=s0 + sgn * base_s, ru=ru, rz=rz))
             ang = np.arctan2(dz_, -du_)                      # 0 = toward the back of the head
             rim = np.exp(-((r - 0.82) / 0.13) ** 2)
             anti = 0.55 * np.exp(-((r - 0.5) / 0.1) ** 2) * (np.cos(ang - 0.6) > 0)   # upper back arc
             rc = np.hypot(du_ - 0.18, dz_ + 0.12) / 0.42                              # concha, front-low
             concha = np.exp(-rc ** 2)
             fade = np.clip((1.15 - r) / 0.25, 0, 1)
-            prof_e = (rim + anti - 1.2 * concha) * fade * zone
+            prof_e = (rim + anti - 1.2 * concha) * fade * zone * (0.0 if a.ear_build else 1.0)
             co = co + nrm * (a.ear_depth * 2 * ru * prof_e)[:, None]
             ear_w = np.maximum(ear_w, np.clip(-prof_e, 0, 1))
             ear_cov = np.maximum(ear_cov, np.clip((1.1 - r) / 0.2, 0, 1) * (sgn * (sx - s0) > 0.3 * hw_half))
@@ -648,6 +662,16 @@ if a.profile:
             # the ear is skin all over: a moved ear drags hair colour and the old hairline along
             sk_col = np.median(buf[skin_v & (ear_cov == 0) & (co[:, 2] < ez) & (co[:, 2] > zchin), :3], axis=0)
             buf[:, :3] = buf[:, :3] * (1 - ear_cov[:, None]) + sk_col[None] * ear_cov[:, None]
+            # the old ear's skin left in the hair above the new ear: paint it hair
+            lab_h = rgb2lab(lin2srgb(buf[:, :3])[None])[0]
+            hair_c = (lab_h[:, 0] < 30) & (np.hypot(lab_h[:, 1], lab_h[:, 2]) < 20) & (co[:, 2] > ez)
+            if hair_c.sum() > 20:
+                hcol = np.median(buf[hair_c, :3], axis=0)
+                r_e = np.hypot((co @ fwd - eu) / ru, (co[:, 2] - ez) / rz)
+                patch = skin_of(lab_h) & (r_e < 3.0) & (co[:, 2] > ez + 0.9 * rz) & (ear_cov == 0) & \
+                    (np.abs(co @ side - s0) > 0.5 * hw_half)
+                buf[patch, :3] = hcol
+                print("ears: %d skin vertices left in the hair repainted" % int(patch.sum()), flush=True)
         buf[:, :3] *= (1 - (0.3 if a.ear_move else 0.45) * ear_w)[:, None]   # a darker hollow (linear colour)
         at_e.data.foreach_set("color", buf.ravel())
         me.update()
@@ -701,7 +725,11 @@ if a.seams:
         zz = np.array([v.co.z for v in me.vertices])
         zc_ = zchin if a.profile else zz.min() + 0.6 * np.ptp(zz)
         nape = (lab[:, 0] < 30) & (np.hypot(lab[:, 1], lab[:, 2]) < 20) & (zz > zc_ - 0.08 * np.ptp(zz))
-        return skin_of(lab) | nape
+        # skin in shadow (under the jaw, behind the ear) is still skin: a groove there is a scratch across the face
+        ch_ = np.hypot(lab[:, 1], lab[:, 2])
+        hu_ = np.degrees(np.arctan2(lab[:, 2], lab[:, 1]))
+        shadow = (hu_ > 20) & (hu_ < 80) & (ch_ > 8) & (ch_ < 35) & (lab[:, 0] < 45)
+        return skin_of(lab) | nape | shadow
 
     def boundary(skin):
         ev = np.zeros(len(me.edges) * 2, np.int64)
@@ -870,6 +898,177 @@ if a.curls:
           cuts), flush=True)
 
 
+def fuse(parts, label):
+    """Join closed part solids into the figure. Not a boolean union: the exact boolean scrambles point attributes
+    (colours and the pending sculpt displacement: a face split at the mouth, a plinth in coloured wedges). Each part
+    is a closed solid sunk into the figure, so slicers print the overlap as one volume."""
+    bpy.ops.object.select_all(action="DESELECT")
+    for po in parts:
+        po.select_set(True)
+    ob.select_set(True)
+    bpy.context.view_layer.objects.active = ob
+    bpy.ops.object.join()
+    bmc = bmesh.new()
+    bmc.from_mesh(me)
+    nm = sum(1 for e in bmc.edges if not e.is_manifold)
+    bmc.free()
+    print("%s fused: %d vertices, non-manifold edges %d" % (label, len(me.vertices), nm), flush=True)
+
+
+def part_mesh(name, verts, faces, cols):
+    pm_ = bpy.data.meshes.new(name)
+    pm_.from_pydata([tuple(v) for v in verts], [], [tuple(f) for f in faces])
+    pm_.update()
+    c0 = [c for c in me.color_attributes if c.domain == "POINT"][0]
+    ca = pm_.color_attributes.new(c0.name, c0.data_type, "POINT")
+    ca.data.foreach_set("color", np.c_[cols, np.ones(len(cols))].astype(np.float32).ravel())
+    if me.attributes.get("pending_disp"):
+        pm_.attributes.new("pending_disp", "FLOAT_VECTOR", "POINT")
+    pm_.attributes.new("added_part", "INT", "POINT").data.foreach_set("value", np.ones(len(verts), np.int32))
+    po = bpy.data.objects.new(name, pm_)
+    ob.users_collection[0].objects.link(po)
+    po.matrix_world = ob.matrix_world.copy()
+    return po
+
+
+if a.ear and a.ear_build and a.profile and ear_specs:
+    # ---- modelled ears: a closed solid per ear, its outer face a height field over the ear's side-view oval
+    # (polar grid), its inner face sunk into the skull; fused by a boolean union
+    at_k = [c for c in me.color_attributes if c.domain == "POINT"][0]
+    ck = np.zeros(len(me.vertices) * 4, np.float32)
+    at_k.data.foreach_get("color", ck)
+    ck = ck.reshape(-1, 4)[:, :3]
+    cok = np.array([v.co[:] for v in me.vertices])
+    labk = vert_lab()
+    skk = skin_of(labk) & (cok[:, 2] < ear_specs[0]["z"]) & (cok[:, 2] > zchin)
+    tone_e = np.median(ck[skk], axis=0) if skk.sum() > 20 else np.array([0.45, 0.22, 0.12])
+    NR, NA = 26, 96
+    parts = []
+    for sp in ear_specs:
+        sgn, ru, rz = sp["sgn"], sp["ru"], sp["rz"]
+        tilt = math.radians(10)                     # faces a little forward
+        n_e = sgn * side * math.cos(tilt) + fwd * math.sin(tilt)
+        xb = -fwd - (-fwd @ n_e) * n_e
+        xb /= np.linalg.norm(xb)
+        yu = np.cross(n_e, xb)
+        if yu[2] < 0:
+            yu = -yu
+        lean = math.radians(12)                     # the top leans back
+        xb, yu = xb * math.cos(lean) - yu * math.sin(lean), yu * math.cos(lean) + xb * math.sin(lean)
+        cen = sp["u"] * fwd + sp["s"] * side + np.array([0, 0, sp["z"]])
+        T, sink = 0.42 * ru, 0.7 * ru
+        rho = np.linspace(0, 1, NR + 1)[1:]
+        th = np.linspace(0, 2 * np.pi, NA, endpoint=False)
+        RHO, TH = np.meshgrid(rho, th, indexing="ij")
+        X, Y = RHO * np.cos(TH), RHO * np.sin(TH)  # X toward the back, Y up
+        X = X * (1 - 0.22 * np.clip(-Y, 0, 1))      # the lobe is narrower than the top
+        deg = np.degrees(TH)
+        front_low = np.exp(-(((deg - 195 + 180) % 360 - 180) / 40) ** 2)     # where the ear joins the cheek
+        g = 1 - 0.9 * front_low
+        rim = np.exp(-((RHO - 0.86) / 0.085) ** 2) * g
+        scapha = np.exp(-((RHO - 0.69) / 0.065) ** 2) * g * (1 - np.exp(-(((deg - 270 + 180) % 360 - 180) / 30) ** 2))
+        anti = np.exp(-((RHO - 0.5) / 0.08) ** 2) * np.clip(np.cos(TH - 0.5), 0, 1) ** 0.7
+        conc = np.exp(-(np.hypot(X + 0.12, Y + 0.12) / 0.34) ** 2)
+        tragus = np.exp(-(np.hypot(X + 0.62, Y + 0.12) / 0.16) ** 2)
+        lobe = np.exp(-(np.hypot(X - 0.0, Y + 0.8) / 0.25) ** 2)
+        edge = np.sqrt(np.clip((1 - RHO) / 0.09, 0, 1))
+        H = T * np.clip(0.3 + 0.25 * np.sqrt(np.clip(1 - RHO ** 2, 0, 1)) + 0.7 * rim - 0.35 * scapha
+                        + 0.4 * anti - 0.85 * conc + 0.45 * tragus + 0.25 * lobe, 0.04, None) * edge
+        H = H + 0.25 * ru * np.clip((X + 0.3) / 1.3, 0, 1) * edge          # the back edge stands off the head
+        def P(x, y, h):
+            return cen[None] + (x * ru)[:, None] * xb[None] + (y * rz)[:, None] * yu[None] + h[:, None] * n_e[None]
+        top = P(X.ravel(), Y.ravel(), H.ravel())
+        bot = P(X.ravel(), Y.ravel(), np.full(X.size, -sink))
+        cT, cB = cen + n_e * H[0].mean(), cen - n_e * sink
+        verts = np.vstack([top, bot, cT[None], cB[None]])
+        nTB = X.size
+        iT, iB = nTB * 2, nTB * 2 + 1
+        idx = lambda i, j: i * NA + (j % NA)
+        faces = []
+        for j in range(NA):
+            faces.append((iT, idx(0, j), idx(0, j + 1)))
+            faces.append((iB, nTB + idx(0, j + 1), nTB + idx(0, j)))
+            for i in range(NR - 1):
+                faces.append((idx(i, j), idx(i + 1, j), idx(i + 1, j + 1), idx(i, j + 1)))
+                faces.append((nTB + idx(i, j), nTB + idx(i, j + 1), nTB + idx(i + 1, j + 1), nTB + idx(i + 1, j)))
+            i = NR - 1
+            faces.append((idx(i, j), nTB + idx(i, j), nTB + idx(i, j + 1), idx(i, j + 1)))
+        # winding: outward normals on the outer face for sgn +1; mirror flips them
+        if np.dot(np.cross(xb, yu), n_e) < 0:
+            faces = [f[::-1] for f in faces]
+        shade = np.clip(1 - 0.45 * conc.ravel() - 0.2 * scapha.ravel(), 0.4, 1)
+        cols = np.vstack([tone_e[None] * shade[:, None], np.repeat(tone_e[None] * 0.8, nTB + 2, 0)])
+        parts.append(part_mesh("ear%+d" % sgn, verts, faces, cols))
+    fuse(parts, "ears")
+
+if a.plinth:
+    # ---- clean plinth: a bevelled disc as tall and wide as the generator's base; the lumpy base is pressed inside it
+    cop = np.array([v.co[:] for v in me.vertices])
+    zp = cop[:, 2]
+    Hf, z0p = np.ptp(zp), zp.min()
+    low = zp < z0p + 0.12 * Hf
+    cxy = np.median(cop[low][:, :2], 0)
+    rp = np.hypot(*(cop[:, :2] - cxy).T)
+    Rb = np.percentile(rp[zp < z0p + 0.03 * Hf], 97)
+    nzp = np.array([v.normal.z for v in me.vertices])
+    ring_p = low & (rp > 0.7 * Rb) & (rp < 1.0 * Rb) & (nzp > 0.7)
+    z_top = z0p + np.median(zp[ring_p] - z0p)              # the top face of the base, around the feet
+    Rc = 1.01 * np.percentile(rp[zp < z_top], 99)
+    # the base's own lumps rise above its top face, as high as the shoes' toes. Keep the shoes: an ellipse per leg
+    # (found on the trouser hems), reaching forward a shoe length; press everything else that is low
+    fxy = fwd[:2] / np.linalg.norm(fwd[:2]) if a.profile else np.array([0.0, -1.0])
+    sxy = np.array([-fxy[1], fxy[0]])
+    legs = (zp > z_top + 0.07 * Hf) & (zp < z_top + 0.12 * Hf) & (rp < 0.9 * Rb)
+    in_shoe = np.zeros(len(cop), bool)
+    if legs.sum() > 40:
+        ls = (cop[legs][:, :2] - cxy) @ sxy
+        for half in (ls < np.median(ls), ls >= np.median(ls)):
+            pts = cop[legs][half][:, :2]
+            c_l = pts.mean(0)
+            r_l = np.percentile(np.linalg.norm(pts - c_l, axis=1), 90)
+            d_ = cop[:, :2] - (c_l + fxy * 0.45 * r_l)
+            in_shoe |= ((d_ @ fxy) / (1.75 * r_l)) ** 2 + ((d_ @ sxy) / (1.2 * r_l)) ** 2 < 1
+    press = (zp < z_top + 0.008 * Hf) | ((zp < z_top + 0.08 * Hf) & ~in_shoe)
+    sc_r = np.where(press & (rp > 0.97 * Rc), 0.97 * Rc / np.maximum(rp, 1e-9), 1.0)
+    cop[:, :2] = cxy + (cop[:, :2] - cxy) * sc_r[:, None]
+    # squash, not clamp: clamped vertices land on one plane and an STL reader welds them into non-manifold edges
+    cop[:, 2] = np.where(press, z_top - 0.003 * Hf - 0.05 * (z_top + 0.08 * Hf - zp), zp)
+    me.vertices.foreach_set("co", cop.astype(np.float32).ravel())
+    me.update()
+    at_p = [c for c in me.color_attributes if c.domain == "POINT"][0]
+    cp_ = np.zeros(len(me.vertices) * 4, np.float32)
+    at_p.data.foreach_get("color", cp_)
+    cp_ = cp_.reshape(-1, 4)[:, :3]
+    pl_col = np.median(cp_[ring_p], axis=0)
+    NAp, bev = 128, 0.012 * Hf
+    th = np.linspace(0, 2 * np.pi, NAp, endpoint=False)
+    prof_rz = [(0, z0p), (Rc - bev, z0p), (Rc, z0p + bev), (Rc, z_top - bev), (Rc - bev, z_top), (0, z_top)]
+    verts, faces = [], []
+    for rr, zz in prof_rz:
+        for t_ in th:
+            verts.append((cxy[0] + rr * math.cos(t_), cxy[1] + rr * math.sin(t_), zz))
+    L = len(prof_rz)
+    for i in range(L - 1):
+        for j in range(NAp):
+            faces.append((i * NAp + j, i * NAp + (j + 1) % NAp, (i + 1) * NAp + (j + 1) % NAp, (i + 1) * NAp + j))
+    verts = np.array(verts)
+    # collapse the two centre rings into single points
+    verts[:NAp] = [cxy[0], cxy[1], z0p]
+    verts[(L - 1) * NAp:] = [cxy[0], cxy[1], z_top]
+    pmo = part_mesh("plinth", verts, faces, np.repeat(pl_col[None], len(verts), 0))
+    bpy.context.view_layer.objects.active = pmo
+    bpy.ops.object.select_all(action="DESELECT")
+    pmo.select_set(True)
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.mesh.remove_doubles(threshold=1e-6)
+    bpy.ops.mesh.normals_make_consistent(inside=False)
+    bpy.ops.object.mode_set(mode="OBJECT")
+    print("plinth: radius %.3f, top %.3f (%.1f %% of the height)" % (Rc, z_top - z0p, 100 * (z_top - z0p) / Hf),
+          flush=True)
+    fuse([pmo], "plinth")
+
+
 # ---------------------------------------------------------------- 2. projection of the reference photo
 ref = Image.open(a.cut).convert("RGBA")
 RW, RH = ref.size
@@ -893,8 +1092,14 @@ def cam_map():
     co = np.array([v.co[:] for v in me.vertices])
     nor = np.array([v.normal[:] for v in me.vertices])
     uvc = np.array([world_to_camera_view(scene, cam, Vector(c))[:2] for c in co])     # 0..1, origin bottom-left
-    cx0, cx1 = uvc[:, 0].min(), uvc[:, 0].max()
-    cy0, cy1 = uvc[:, 1].min(), uvc[:, 1].max()
+    # frame on the generated figure only: an added plinth or ear changes the box and shifts the photo
+    fig = np.ones(len(co), bool)
+    if me.attributes.get("added_part"):
+        ap_ = np.zeros(len(co), np.int32)
+        me.attributes["added_part"].data.foreach_get("value", ap_)
+        fig = ap_ == 0
+    cx0, cx1 = uvc[fig, 0].min(), uvc[fig, 0].max()
+    cy0, cy1 = uvc[fig, 1].min(), uvc[fig, 1].max()
     # the photo is not framed like the camera: map the camera silhouette box onto the photo's figure box (same
     # height, centres aligned), the way score.py aligns them
     s = (py1 - py0) / ((cy1 - cy0) * RH)
@@ -941,6 +1146,10 @@ for i, (c, n) in enumerate(zip(co, nor)):
         continue
     xi, yi = int(np.clip(pxu[i], 0, RW - 1)), int(np.clip(pyu[i], 0, RH - 1))
     w[i] = min(1.0, (facing - a.proj_facing) / 0.35) * (alpha[yi, xi] / 255.0)
+if me.attributes.get("added_part"):
+    ap_w = np.zeros(len(co), np.int32)
+    me.attributes["added_part"].data.foreach_get("value", ap_w)
+    w[ap_w == 1] = 0.0                                         # modelled parts keep their own colour
 print("projection covers %.0f %% of the vertices" % (100 * (w > 0.5).mean()), flush=True)
 
 # image-to-3D models flatten what sticks out toward the camera (a nose seen from the side is a ridge at best):
@@ -1124,6 +1333,8 @@ nt.links.new(tb.outputs["Color"], pr.inputs["Base Color"])
 me.uv_layers.remove(me.uv_layers["proj"])
 for c in list(me.color_attributes):
     me.color_attributes.remove(c)
+if me.attributes.get("added_part"):
+    me.attributes.remove(me.attributes["added_part"])
 bpy.data.objects.remove(cam)
 ob.name = a.name
 
