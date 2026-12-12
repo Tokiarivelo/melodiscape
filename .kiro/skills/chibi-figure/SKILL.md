@@ -71,7 +71,11 @@ The user's method: do not build the figure from primitives as the final answer; 
 image-to-3D model, then inspect and correct the mesh in Blender. Never fake a generation: if no model ran, say so.
 Scripts in `ai/` (generic, MIT); the generator itself is cloned at setup.
 
-1. **Photo**: cut the figure out (`score.load_ref` / rembg). Product images often have a fake checkerboard baked into
+1. **Photo**: `ai/cutout.py photo.jpg out --name x [--crop x0,y0,x1,y1] [--erase box ...] [--keep-hue H]` writes
+   `x_ref.jpg` (prepared photo: the `--ref` of inspect and score), `x_ref_cut.png` (the name `score.load_ref` reuses)
+   and `x_ref_check.png` (cut on magenta: look at it). It picks rembg OR background distance when the photo border is
+   a plain background, plain rembg otherwise, and names the frame edges the figure touches (cut off: widen the crop).
+   Checked: it reproduces the Doom cut (IoU 0.996) and the Thor cut (0.994). Product images often have a fake checkerboard baked into
    the JPEG: rembg removes it; check the cut on magenta. **Dark studio backgrounds** (generation 4): rembg makes dark
    parts (shaded cape, steel reflecting the blue) half transparent. Use rembg OR Lab distance (> 14) to a per-row
    background estimated only from border pixels close to the background colour (a fist touching the edge spoils a
@@ -81,8 +85,11 @@ Scripts in `ai/` (generic, MIT); the generator itself is cloned at setup.
    views available / missing), written before generating.
 3. **Multi-view sheet**: needs an image generator (none here). With one photo the generator invents back and sides:
    say so.
-4. **Generate** with TripoSR (MIT, runs on CPU in ~35 s, 125 k faces, vertex colours):
-   `TRIPOSR_DIR=<clone> ~/.venvs/tsr/bin/python ai/run_tripo.py cut.png gen/tripo --res 256`. Keep `raw.*` untouched.
+4. **Generate** with TripoSR (MIT, runs on CPU in 35-90 s, 125 k faces, vertex colours):
+   `TRIPOSR_DIR=<clone> ~/.venvs/tsr/bin/python ai/run_tripo.py cut.png gen/tripo --res 256 [--device auto]`. Keep
+   `raw.*` untouched. `--device auto` takes CUDA if this torch build has it, then Apple MPS, then CPU; `cuda` fails
+   clearly on a CPU-only torch (install torch with CUDA from the pytorch.org selector instead of the `/whl/cpu`
+   index). The `run.sh` files pass `DEVICE` through (`DEVICE=cuda bash run.sh ...`).
    Setup: `git clone https://github.com/VAST-AI-Research/TripoSR`; `uv venv -p 3.12 ~/.venvs/tsr`; torch + torchvision
    from `--index-url https://download.pytorch.org/whl/cpu`; `omegaconf einops "transformers<4.50" trimesh "rembg[cpu]"
    huggingface-hub imageio xatlas scikit-image`; torchmcubes from git with `--no-build-isolation` after installing

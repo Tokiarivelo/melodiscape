@@ -4,12 +4,12 @@
 set -euo pipefail
 PHOTO=${1:?reference photo (jpg/png)}; OUT=${2:-/tmp/thor}
 mkdir -p "$OUT"
-# 1. cut-out (rembg, cached as <name>_cut.png next to the photo)
-~/.venvs/bpy/bin/python -c "import sys; sys.path.insert(0,'.'); import score; score.load_ref(sys.argv[1])" "$PHOTO"
-CUT="${PHOTO%.*}_cut.png"
+# 1. cut-out (white background: rembg OR distance to the white; no caption, no crop)
+~/.venvs/bpy/bin/python ai/cutout.py "$PHOTO" "$OUT/src" --name thor
+CUT="$OUT/src/thor_ref_cut.png"; PHOTO="$OUT/src/thor_ref.jpg"
 # 2. character sheet: references/gen3-thor/character.yaml (written by hand before generating)
 # 4. generate (raw files are never edited)
-TRIPOSR_DIR=${TRIPOSR_DIR:-~/src/TripoSR} ~/.venvs/tsr/bin/python ai/run_tripo.py "$CUT" "$OUT/gen" --res 256
+TRIPOSR_DIR=${TRIPOSR_DIR:-~/src/TripoSR} ~/.venvs/tsr/bin/python ai/run_tripo.py "$CUT" "$OUT/gen" --res 256 --device ${DEVICE:-auto}
 # 5. inspect: orientation, reference camera, report, sheet, oriented.ply
 ~/.venvs/bpy/bin/python ai/inspect_mesh.py "$OUT/gen/raw.obj" "$OUT/inspect" --ref "$PHOTO" --samples 48 --res 640
 # 6. correct: repair, smoothing, photo palette, cape ironed + folded (red, Lab hue 35), projection, rubber finish, bake
