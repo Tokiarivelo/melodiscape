@@ -85,6 +85,13 @@ Scripts in `ai/` (generic, MIT); the generator itself is cloned at setup.
    with no chibi proportions, and a hand-drawn SVG cartoon loses the likeness. First have an image generator
    (the user's ChatGPT / ImageGen) make a stylised chibi figurine on white from the photo, with a view sheet (face,
    profile, back, 3/4); then cut the full-body figurine out of the sheet with `--crop` and run this path on it.
+   **No image generator at hand** (generation 6): `ai/gen_figurine.py` runs one on CPU (venv `~/.venvs/sd`: torch
+   CPU, diffusers 0.31, transformers 4.46, peft; DreamShaper 8 + LCM-LoRA + IP-Adapter Plus Face, ~45 s an image
+   on 4 cores). Text alone gives a pale, generic child in the wrong clothes: build a chibi collage of the photo
+   (rembg cut, head scaled up, torso scaled down, drawn trousers, shoes, black base, on white) and run img2img on it
+   (`--init collage.png --strength 0.5 --ip 0.7 --steps 8`), with the skin tone in the prompt and "pale skin" in the
+   negative. Four seeds a round, pick by eye. Views of a sheet are not consistent with this model: generate the
+   figurine only.
    Checked: it reproduces the Doom cut (IoU 0.996) and the Thor cut (0.994). Product images often have a fake checkerboard baked into
    the JPEG: rembg removes it; check the cut on magenta. **Dark studio backgrounds** (generation 4): rembg makes dark
    parts (shaded cape, steel reflecting the blue) half transparent. Use rembg OR Lab distance (> 14) to a per-row
