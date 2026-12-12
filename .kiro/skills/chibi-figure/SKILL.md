@@ -64,6 +64,44 @@ Final: `--samples 96 --res 800 --export` (3–6 min for six views: run it in the
 7. **Final** render + export (add the `legs` close-up), sheet + score of each reference view, send files, then
    update § 7 of this skill with the scores per round.
 
+## 2b. AI generator path (user's method, generation 3): generate, inspect, correct, export
+
+The user's method: do not build the figure from primitives as the final answer; reconstruct it with a specialised
+image-to-3D model, then inspect and correct the mesh in Blender. Never fake a generation: if no model ran, say so.
+Scripts in `ai/` (generic, MIT); the generator itself is cloned at setup.
+
+1. **Photo**: cut the figure out (`score.load_ref` / rembg). Product images often have a fake checkerboard baked into
+   the JPEG: rembg removes it; check the cut on magenta.
+2. **Character sheet** (YAML: identity features, hair, helmet, outfit, props, pose, proportions, what to preserve,
+   views available / missing), written before generating.
+3. **Multi-view sheet**: needs an image generator (none here). With one photo the generator invents back and sides:
+   say so.
+4. **Generate** with TripoSR (MIT, runs on CPU in ~35 s, 125 k faces, vertex colours):
+   `TRIPOSR_DIR=<clone> ~/.venvs/tsr/bin/python ai/run_tripo.py cut.png gen/tripo --res 256`. Keep `raw.*` untouched.
+   Setup: `git clone https://github.com/VAST-AI-Research/TripoSR`; `uv venv -p 3.12 ~/.venvs/tsr`; torch + torchvision
+   from `--index-url https://download.pytorch.org/whl/cpu`; `omegaconf einops "transformers<4.50" trimesh "rembg[cpu]"
+   huggingface-hub imageio xatlas scikit-image`; torchmcubes from git with `--no-build-isolation` after installing
+   `scikit-build-core cmake ninja pybind11`. Network: huggingface.co, us.aws.cdn.hf.co (weights, Xet CDN),
+   download.pytorch.org and download-r2.pytorch.org (a personal environment for the repository, not the Default).
+   Running downloaded model code may need the user's explicit approval in auto mode.
+   Cloud alternatives from the method (Meshy, Hyper3D Rodin, Tripo API) need the user's paid API key
+   (`request_credential`); Hunyuan3D needs a GPU and its licence excludes the EU, UK and South Korea.
+5. **Inspect** (`ai/inspect_mesh.py mesh ref.jpg out`): faces, loose parts, non-manifold / boundary edges, normals,
+   size in mm; orientation found automatically (tallest axis up, then upright vs flipped by silhouette IoU: the OBJ
+   importer already converts Y-up, a second turn put Thor upside down); `fit_view` over a full turn finds the
+   reference azimuth; renders ref/front/fl/side/back/bl + `sheet.png`; `oriented.ply` for the next step.
+6. **Correct** (`ai/correct_mesh.py inspect_dir cut.png out`): drop loose parts < 1 %, fill holes, consistent
+   normals (watertight); **project the photo** onto the faces that see the fitted camera (facing × visibility ×
+   photo alpha; the camera silhouette box is mapped onto the photo's figure box, same height, centres aligned) and
+   blend with the vertex colours elsewhere; smart-UV + 2048 bake; export GLB (texture), STL in mm, .blend.
+   This brings back what the generator blurs (eyes and their highlights, emblems, engraving) from the reference side.
+7. **Verify**: `ai/stl_check.py model.stl` (merge coincident vertices; 0 non-manifold, 0 boundary = printable). The
+   GLB importer splits vertices at UV seams, so judge watertightness on the STL, not the GLB. Inspect the corrected
+   GLB again (score + sheet) and compare face close-ups raw vs corrected vs reference.
+   Generation 3 (Thor): IoU 0.937 at the fitted camera (noise floor ~0.94), STL closed, 120 mm.
+   Limits to report: soft geometry (eyes, smile, hair locks are shallow), invented back, projected texture only as
+   sharp as the photo. Next fixes are sculpting on the mesh (eyes, smile, hair), not rebuilding it.
+
 ## 3. Proportions and coordinates
 
 - Z up, figure faces -Y, base top at z = 0, image-left = -X. Figure about 3.4 high without the plinth.
@@ -260,4 +298,16 @@ opposite of § 4b: **no cloth sim, no fuse, no fabric bump**; smooth subdivided 
 - Pass 5 (user: "the ears are not right, nor the fit of the mask with the rest of the face"): radial wedge for the
   face opening (even rim, edge over the ears), real ears, eye windows cut through the skin.
 - Files: `references/gen2-captain/` (final, history of each version, scores of the loop when the image is on disk).
+
+### Generation 3 — winged-helmet hammer hero (Thor), AI generator path (licensed character, not MIT), 2026-12-12
+- Input: one 3/4 front render, 400 × 500, fake checkerboard in the JPEG; the user's method document (generate with a
+  specialised image-to-3D model, inspect and correct in Blender, never fake a generation).
+- Environment: personal "melodiscape" environment created with Hugging Face, PyTorch CPU hosts (two hosts found only
+  on first refusal: download-r2.pytorch.org, us.aws.cdn.hf.co). Running TripoSR needed the user's approval.
+- Generation: TripoSR on CPU, 35 s, 62 k vertices / 125 k faces, 2 parts, 388 open edges, vertex colours.
+- Inspection: first sheet upside down (double axis conversion) → automatic upright/flipped choice; reference azimuth
+  found by `fit_view` (90°), IoU 0.937, worst band the feet (-12.5 %).
+- Correction: 6 stray vertices dropped, 388 open edges filled → STL watertight; photo projected on 30 % of the
+  vertices (the reference side) and baked to 2048 px: eyes, highlights, helmet bosses back. Face still soft in geometry.
+- Found on the way: `export()` shipped the studio floor in generation 2's GLB/STL (fixed, models regenerated).
 
