@@ -49,6 +49,43 @@ ap.add_argument("--cloth-shade", type=float, default=0.3, help="share of the gen
 ap.add_argument("--folds", type=int, default=11, help="folds per full turn around the body axis")
 ap.add_argument("--fold-depth", type=float, default=0.022, help="fold depth at the hem, share of the figure height")
 ap.add_argument("--despeckle", type=int, default=2, help="passes snapping outlier pits/spikes to their neighbours")
+ap.add_argument("--bump", action="append", default=[], metavar="X,Y,DEPTH,RADIUS",
+                help="raise a relief the generator flattened (nose, lips): X,Y in pixels of the cut-out, DEPTH and "
+                     "RADIUS as shares of the figure height (nose: 0.014,0.022). Pushed toward the reference camera, "
+                     "so the photo projection stays registered. Repeatable")
+ap.add_argument("--profile", default=None, help="side view of the head (a sheet's profile panel, on white): the head "
+                "is reshaped so its side silhouette (skull, forehead, nose, lips, chin) follows it")
+ap.add_argument("--profile-rows", default=None, help="TOP,CHIN pixel rows of the hair top and the chin in --profile")
+ap.add_argument("--profile-eye", type=float, default=None, help="pixel row of the eye in --profile: the face is "
+                "anchored at the brow/eye depth (the generator gets that right), so only nose, lips, chin and skull move")
+ap.add_argument("--profile-power", type=float, default=2.0, help="how far into the face the front move reaches "
+                "(weight = depth share ** power; higher = only the outermost surface)")
+ap.add_argument("--profile-width", type=float, default=0.5, help="width of the front move across the face, share of "
+                "the head half-width (cheeks follow the lips and chin)")
+ap.add_argument("--profile-max", type=float, default=0.15, help="largest move of the face side, share of the head height")
+ap.add_argument("--front-chin", type=float, default=None, help="pixel row of the chin in the cut-out (front view)")
+ap.add_argument("--profile-faces", choices=("left", "right"), default="left", help="where the face looks in --profile")
+ap.add_argument("--ear", default=None, metavar="X,Y,W,H", help="ear box in --profile pixels (centre, size): sculpt "
+                "both ears (helix rim, concha hollow, antihelix) where the generator left a smooth bump")
+ap.add_argument("--ear-depth", type=float, default=0.28, help="relief of the ear sculpt, share of the ear width")
+ap.add_argument("--seams", type=float, default=0.0, metavar="DEPTH",
+                help="carve where skin meets cloth (neck/collar, wrists/cuffs) and lift the cloth edge: groove depth "
+                     "as a share of the figure height (0.004). The generator fuses them into one smooth surface")
+ap.add_argument("--curls", type=float, default=0.0, metavar="RADIUS",
+                help="sculpt curly hair: curl radius as a share of the figure height (0.016 for a toddler's curls; "
+                     "0: off). The generator gives hair as one smooth, glued block with curls only painted on")
+ap.add_argument("--curl-depth", type=float, default=0.008, help="curl relief, share of the figure height")
+ap.add_argument("--hair-l", type=float, default=30.0, help="Lab L below which a dark, low-chroma vertex is hair")
+ap.add_argument("--nose", default=None, metavar="X,Y,LEN,DEPTH",
+                help="sculpt a nose: tip at X,Y (cut-out pixels), bridge LEN pixels long up to between the eyes, tip "
+                     "standing DEPTH (share of the figure height, ~0.02 for a chibi) out of the face: ridge, round "
+                     "tip, nostril wings and the undercut back to the lip. The mesh is refined there first")
+ap.add_argument("--mouth", default=None, metavar="X,Y,W,DEPTH",
+                help="sculpt the lips seen from the side: mouth centre X,Y (cut-out pixels), mouth width W pixels, "
+                     "lip relief DEPTH (share of the figure height, ~0.01): upper lip, pouting lower lip, the mouth "
+                     "line and the groove under the lower lip")
+ap.add_argument("--chin", default=None, metavar="X,Y,DEPTH", help="round chin: centre of the chin pad X,Y (cut-out "
+                "pixels), relief DEPTH (share of the figure height). Sized from --mouth W")
 ap.add_argument("--smooth", type=int, default=4, help="volume-preserving Laplacian passes against generator ripples")
 a = ap.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:])
 os.makedirs(a.out, exist_ok=True)
@@ -244,6 +281,339 @@ me.update()
 print("after cleanup: %d vertices, non-manifold %d" % (len(me.vertices), nonman_after), flush=True)
 
 
+def defer_disp(vec):
+    """Store a sculpt displacement, applied after the UV unwrap: unwrapping the sculpted curls and grooves directly
+    cuts thousands of tiny islands whose margins starve the texture (a smeared face)."""
+    at = me.attributes.get("pending_disp") or me.attributes.new("pending_disp", "FLOAT_VECTOR", "POINT")
+    buf = np.zeros(len(me.vertices) * 3, np.float32)
+    at.data.foreach_get("vector", buf)
+    at.data.foreach_set("vector", (buf.reshape(-1, 3) + vec).astype(np.float32).ravel())
+
+
+profile_log = None
+if a.profile:
+    # ---- head side profile. Image-to-3D models see the face from the front only: depth is guessed, so noses come
+    # out flat and skulls oval. Fit the head's side silhouette, row by row, to a real side view: for each height,
+    # move the front-most and back-most parts to the profile's extents, fading toward the head's centre line.
+    from scipy import ndimage
+    from PIL import ImageDraw
+    cut_a = np.asarray(Image.open(a.cut).convert("RGBA"))[..., 3]
+    fy = np.nonzero(cut_a.max(1) > 128)[0]
+    co = np.array([v.co[:] for v in me.vertices])
+    zmin, zmax = co[:, 2].min(), co[:, 2].max()
+    zchin = zmax - (a.front_chin - fy.min()) / (fy.max() - fy.min()) * (zmax - zmin)
+    head_h = zmax - zchin
+    cam_xy = np.array(rep["ref_camera"][:2], float)
+    fwd = np.r_[cam_xy / np.linalg.norm(cam_xy), 0.0]           # the face looks toward the reference camera
+    side = np.cross([0, 0, 1.0], fwd)
+    u, sx = co @ fwd, co @ side
+    pr = np.asarray(Image.open(a.profile).convert("RGB")).astype(float) / 255
+    pm = np.linalg.norm(rgb2lab(pr) - [100, 0, 0], axis=2) > 10
+    pm = ndimage.binary_opening(pm, np.ones((3, 3)))
+    lb, n = ndimage.label(pm)
+    pm = ndimage.binary_fill_holes(lb == 1 + np.argmax(ndimage.sum(pm, lb, range(1, n + 1))))
+    if a.profile_faces == "right":
+        pm = pm[:, ::-1]
+    rt, rc = [float(v) for v in a.profile_rows.split(",")]
+    k = head_h / (rc - rt)                                      # model units per profile pixel
+    nb = 80
+    edges_z = np.linspace(zchin, zmax, nb + 1)
+    zc = (edges_z[:-1] + edges_z[1:]) / 2
+    head = co[:, 2] > zchin - 0.02 * head_h
+    s_mid = np.median(sx[head])
+    hw_half = np.percentile(np.abs(sx[head] - s_mid), 98)
+    mf = np.full(nb, np.nan); mb = np.full(nb, np.nan); rf = np.full(nb, np.nan); rb = np.full(nb, np.nan)
+    for i in range(nb):
+        sel = head & (co[:, 2] >= edges_z[i]) & (co[:, 2] < edges_z[i + 1])
+        row = int(round(rt + (zmax - zc[i]) / k))
+        xs_ = np.nonzero(pm[np.clip(row, 0, pm.shape[0] - 1)])[0]
+        if sel.sum() < 5 or len(xs_) == 0:
+            continue
+        # the profile's front line is the face's centre line (nose, lips, chin): measure the model there too, else
+        # wide flat cheeks hide a missing nose and chin
+        mid = sel & (np.abs(sx - s_mid) < 0.15 * hw_half)
+        mf[i] = u[mid].max() if mid.sum() >= 3 else u[sel].max()
+        mb[i] = u[sel].min()
+        rf[i], rb[i] = -xs_.min() * k, -xs_.max() * k             # face on the left: smaller x = more forward
+    ok = ~np.isnan(mf) & ~np.isnan(rf)
+    # anchor: same mid-depth over the cranium rows (upper half), where both are hair-and-skull
+    if a.profile_eye is not None:
+        # anchor the front at the brow / eye band: a whole-face shift wrecks the projected photo
+        z_eye = zmax - (a.profile_eye - rt) * k
+        band = ok & (zc > z_eye - 0.02 * head_h) & (zc < z_eye + 0.12 * head_h)
+        shift = np.mean(mf[band]) - np.mean(rf[band])
+    else:
+        cran = ok & (zc > zchin + 0.5 * head_h)
+        shift = np.mean(((mf + mb) / 2)[cran]) - np.mean(((rf + rb) / 2)[cran])
+    rf, rb = rf + shift, rb + shift
+    dfr = np.where(ok, rf - mf, 0.0)
+    dbk = np.where(ok, rb - mb, 0.0)
+    dfr = np.clip(ndimage.gaussian_filter1d(dfr, 1.0), -a.profile_max * head_h, a.profile_max * head_h)
+    dbk = ndimage.gaussian_filter1d(dbk, 1.5)
+    fade = np.clip((zc - (zchin - 0.05 * head_h)) / (0.05 * head_h), 0, 1)   # the chin moves, the neck does not
+    dfr, dbk = dfr * fade, dbk * fade
+    mfi = np.interp(co[:, 2], zc[ok], mf[ok])
+    mbi = np.interp(co[:, 2], zc[ok], mb[ok])
+    cen = (mfi + mbi) / 2
+    tf = np.clip((u - cen) / (mfi - cen + 1e-9), 0, 1) ** a.profile_power
+    tb = np.clip((u - cen) / (mbi - cen + 1e-9), 0, 1) ** 2
+    lat = np.exp(-((sx - np.median(sx[head])) / (a.profile_width * hw_half)) ** 2)   # the profile is the centre line
+    inz = np.clip((co[:, 2] - (zchin - 0.08 * head_h)) / (0.04 * head_h), 0, 1)
+    du = inz * (tf * lat * np.interp(co[:, 2], zc, dfr) + tb * np.interp(co[:, 2], zc, dbk))
+    co = co + fwd[None] * du[:, None]
+    me.vertices.foreach_set("co", co.astype(np.float32).ravel())
+    me.update()
+    # check sheet: profile curves (reference green, before grey, after red)
+    u2 = co @ fwd
+    af = np.full(nb, np.nan); ab = np.full(nb, np.nan)
+    for i in range(nb):
+        sel = head & (co[:, 2] >= edges_z[i]) & (co[:, 2] < edges_z[i + 1])
+        if sel.sum() >= 5:
+            mid = sel & (np.abs(co @ side - s_mid) < 0.15 * hw_half)
+            af[i], ab[i] = (u2[mid].max() if mid.sum() >= 3 else u2[sel].max()), u2[sel].min()
+    sc = 400 / head_h
+    img_p = Image.new("RGB", (520, 460), "white")
+    dr = ImageDraw.Draw(img_p)
+    ox = 260 - sc * np.nanmean((rf + rb) / 2)
+    for curve_f, curve_b, colr in ((rf, rb, (40, 160, 60)), (mf, mb, (150, 150, 150)), (af, ab, (210, 40, 40))):
+        for cv in (curve_f, curve_b):
+            pts = [(ox + sc * cv[i], 430 - sc * (zc[i] - zchin)) for i in range(nb) if not np.isnan(cv[i])]
+            dr.line(pts, fill=colr, width=3)
+    img_p.save(os.path.join(a.out, "profile_fit.png"))
+    profile_log = {"rows": int(ok.sum()), "max_front_move": round(float(np.abs(dfr).max() / head_h), 3),
+                   "max_back_move": round(float(np.abs(dbk).max() / head_h), 3)}
+    print("profile fit: %s (shares of the head height); check %s" % (profile_log, "profile_fit.png"), flush=True)
+
+    if a.ear:
+        # ---- ears: the generator leaves a smooth bump. Sculpt, in the ear's own side-view ellipse, a raised helix
+        # rim, the concha hollow (in front of and below the centre, toward the ear canal) and the antihelix ridge,
+        # along the vertex normals, then shade the hollows so they read on the print and in renders
+        ex, ey, ew, eh = [float(v) for v in a.ear.split(",")]
+        eu, ez = -ex * k + shift, zmax - (ey - rt) * k
+        ru, rz = ew / 2 * k, eh / 2 * k
+        nrm = np.array([v.normal[:] for v in me.vertices])
+        s0 = np.median(sx[head])
+        sx = co @ side
+        moved = 0
+        ear_w = np.zeros(len(co))
+        for sgn in (1.0, -1.0):
+            du_, dz_ = (co @ fwd - eu) / ru, (co[:, 2] - ez) / rz
+            r = np.hypot(du_, dz_)
+            out = sgn * (nrm @ side) > 0.25
+            # outermost layer only: the ear's own surface, not the head behind it
+            zone = out & (r < 1.15) & (sgn * (sx - s0) > 0)
+            if zone.sum() < 10:
+                continue
+            # round the outline first: generators grow ears into upright points (elf ears). Measure the skull side
+            # just around the ear, and pull in whatever stands out more than a rounded ear allows
+            lat_out = sgn * (sx - s0)
+            ring_ = out & (r > 1.3) & (r < 1.8) & (lat_out > 0)
+            if ring_.sum() > 10:
+                base_s = np.percentile(lat_out[ring_], 60)
+                allow = 0.55 * ru * np.sqrt(np.clip(1 - (r / 1.1) ** 2, 0, 1))
+                over = out & (r < 1.8) & (lat_out > base_s + allow)
+                pull = (lat_out - base_s - allow) * over
+                co = co - (sgn * pull)[:, None] * side[None]
+                sx = co @ side
+                print("ear %+d: %d vertices pulled into a round outline" % (sgn, int(over.sum())), flush=True)
+            ang = np.arctan2(dz_, -du_)                      # 0 = toward the back of the head
+            rim = np.exp(-((r - 0.82) / 0.13) ** 2)
+            anti = 0.55 * np.exp(-((r - 0.5) / 0.1) ** 2) * (np.cos(ang - 0.6) > 0)   # upper back arc
+            rc = np.hypot(du_ - 0.18, dz_ + 0.12) / 0.42                              # concha, front-low
+            concha = np.exp(-rc ** 2)
+            fade = np.clip((1.15 - r) / 0.25, 0, 1)
+            prof_e = (rim + anti - 1.2 * concha) * fade * zone
+            co = co + nrm * (a.ear_depth * 2 * ru * prof_e)[:, None]
+            ear_w = np.maximum(ear_w, np.clip(-prof_e, 0, 1))
+            moved += int((np.abs(prof_e) > 0.05).sum())
+        me.vertices.foreach_set("co", co.astype(np.float32).ravel())
+        at_e = [c for c in me.color_attributes if c.domain == "POINT"][0]
+        buf = np.zeros(len(co) * 4, np.float32)
+        at_e.data.foreach_get("color", buf)
+        buf = buf.reshape(-1, 4)
+        buf[:, :3] *= (1 - 0.45 * ear_w)[:, None]            # a darker hollow (linear colour)
+        at_e.data.foreach_set("color", buf.ravel())
+        me.update()
+        print("ears: %d vertices sculpted at profile (%.0f, %.0f)" % (moved, ex, ey), flush=True)
+
+if a.seams:
+    # ---- skin / cloth seams: label skin by colour, subdivide around the boundary, groove it, lift the cloth lip
+    def skin_lab():
+        at = [c for c in me.color_attributes if c.domain == "POINT"][0]
+        buf = np.zeros(len(me.vertices) * 4, np.float32)
+        at.data.foreach_get("color", buf)
+        lab = rgb2lab(lin2srgb(buf.reshape(-1, 4)[:, :3])[None])[0]
+        ch = np.hypot(lab[:, 1], lab[:, 2])
+        hue = np.degrees(np.arctan2(lab[:, 2], lab[:, 1]))
+        return (lab[:, 0] > 28) & (lab[:, 0] < 85) & (ch > 14) & (ch < 48) & (hue > 38) & (hue < 78)
+
+    def boundary(skin):
+        ev = np.zeros(len(me.edges) * 2, np.int64)
+        me.edges.foreach_get("vertices", ev)
+        ev = ev.reshape(-1, 2)
+        cross = skin[ev[:, 0]] != skin[ev[:, 1]]
+        b = np.zeros(len(skin), bool)
+        b[ev[cross].ravel()] = True
+        # body only: on the face, skin meets eyes, brows and lips, which must not be grooved
+        zz = np.array([v.co.z for v in me.vertices])
+        zlim = zchin if a.profile else zz.min() + 0.6 * np.ptp(zz)
+        b &= zz < zlim
+        return b, ev
+
+    skin = skin_lab()
+    # tidy the label: drop specks (a few vertices) by majority over neighbours
+    bnd, ev = boundary(skin)
+    nv = len(skin)
+    A = sparse.coo_matrix((np.ones(len(ev) * 2), (np.r_[ev[:, 0], ev[:, 1]], np.r_[ev[:, 1], ev[:, 0]])), (nv, nv)).tocsr()
+    A = sparse.diags(1.0 / np.maximum(np.asarray(A.sum(1)).ravel(), 1)) @ (A + sparse.identity(nv, format="csr"))
+    sm = skin.astype(float)
+    for _ in range(3):
+        sm = A @ sm
+    skin = sm > 0.5
+    height = np.ptp(np.array([v.co.z for v in me.vertices]))
+    width = 2.5 * a.seams * height
+    co = np.array([v.co[:] for v in me.vertices])
+    bnd, ev = boundary(skin)
+    near = cKDTree(co[bnd]).query(co)[0] < 3 * width
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bm.verts.ensure_lookup_table()
+    sel = [e for e in bm.edges if near[e.verts[0].index] and near[e.verts[1].index]]
+    mean_e = np.mean([e.calc_length() for e in sel]) if sel else 0
+    cuts = int(np.clip(round(mean_e / width) - 1, 0, 3))
+    if cuts:
+        bmesh.ops.subdivide_edges(bm, edges=sel, cuts=cuts, use_grid_fill=True)
+        bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 3])
+    bm.to_mesh(me)
+    bm.free()
+    me.update()
+    skin = skin_lab()
+    bnd, ev = boundary(skin)
+    nv = len(skin)
+    A = sparse.coo_matrix((np.ones(len(ev) * 2), (np.r_[ev[:, 0], ev[:, 1]], np.r_[ev[:, 1], ev[:, 0]])), (nv, nv)).tocsr()
+    A = sparse.diags(1.0 / np.maximum(np.asarray(A.sum(1)).ravel(), 1)) @ (A + sparse.identity(nv, format="csr"))
+    sm = skin.astype(float)
+    for _ in range(3):
+        sm = A @ sm
+    skin = sm > 0.5
+    bnd, ev = boundary(skin)
+    co = np.array([v.co[:] for v in me.vertices])
+    nrm = np.array([v.normal[:] for v in me.vertices])
+    dist = cKDTree(co[bnd]).query(co)[0]
+    groove = np.exp(-(dist / width) ** 2)
+    lip = (~skin) * np.exp(-((dist - 1.6 * width) / (1.2 * width)) ** 2)     # the cloth edge stands proud
+    disp = a.seams * height * (0.8 * lip - groove)
+    defer_disp(nrm * disp[:, None])
+    at_s = [c for c in me.color_attributes if c.domain == "POINT"][0]
+    buf = np.zeros(nv * 4, np.float32)
+    at_s.data.foreach_get("color", buf)
+    buf = buf.reshape(-1, 4)
+    buf[:, :3] *= (1 - 0.35 * groove)[:, None]                           # the groove reads in shadow
+    at_s.data.foreach_set("color", buf.ravel())
+    me.update()
+    print("seams: %d boundary vertices, groove width %.3f, %d cuts" % (int(bnd.sum()), width, cuts), flush=True)
+
+if a.curls:
+    # ---- curly hair: subdivide the hair, then sculpt spiral curls with grooves between them, and shade the grooves
+    def vcols():
+        at = [c for c in me.color_attributes if c.domain == "POINT"][0]
+        buf = np.zeros(len(me.vertices) * 4, np.float32)
+        at.data.foreach_get("color", buf)
+        return at, buf.reshape(-1, 4)
+
+    def hair_mask():
+        at, lin = vcols()
+        lab = rgb2lab(lin2srgb(lin[:, :3])[None])[0]
+        zz = np.array([v.co.z for v in me.vertices])
+        z0, z1 = zz.min(), zz.max()
+        dark = (lab[:, 0] < a.hair_l) & (np.hypot(lab[:, 1], lab[:, 2]) < 20) & (zz > z0 + 0.55 * (z1 - z0))
+        # keep the big dark patches only: pupils, brows and lashes are dark too
+        from scipy.sparse.csgraph import connected_components
+        ev = np.zeros(len(me.edges) * 2, np.int64)
+        me.edges.foreach_get("vertices", ev)
+        ev = ev.reshape(-1, 2)
+        ev = ev[dark[ev[:, 0]] & dark[ev[:, 1]]]
+        g = sparse.coo_matrix((np.ones(len(ev)), (ev[:, 0], ev[:, 1])), (len(dark), len(dark)))
+        _, lbl = connected_components(g, directed=False)
+        sizes = np.bincount(lbl[dark], minlength=lbl.max() + 1)
+        dark &= sizes[lbl] > 0.1 * dark.sum()
+        return at, lin, lab, dark, z1 - z0
+
+    at, lin, lab, dark, height = hair_mask()
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bm.verts.ensure_lookup_table()
+    hv = set(np.flatnonzero(dark).tolist())
+    faces = [f for f in bm.faces if sum(v.index in hv for v in f.verts) >= 2]
+    edges = list({e for f in faces for e in f.edges})
+    mean_edge = np.mean([e.calc_length() for e in edges]) if edges else 0
+    cuts = int(np.clip(round(mean_edge / (a.curls * height / 3.0)), 0, 3))
+    if cuts:
+        bmesh.ops.subdivide_edges(bm, edges=edges, cuts=cuts, use_grid_fill=True)
+        bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 3])
+    bm.to_mesh(me)
+    bm.free()
+    me.update()
+    at, lin, lab, dark, height = hair_mask()
+    nv = len(me.vertices)
+    ev = np.zeros(len(me.edges) * 2, np.int64)
+    me.edges.foreach_get("vertices", ev)
+    ev = ev.reshape(-1, 2)
+    A = sparse.coo_matrix((np.ones(len(ev) * 2), (np.r_[ev[:, 0], ev[:, 1]], np.r_[ev[:, 1], ev[:, 0]])), (nv, nv)).tocsr()
+    A = A + sparse.identity(nv, format="csr")
+    A = sparse.diags(1.0 / np.asarray(A.sum(1)).ravel()) @ A
+    hw = dark.astype(float)
+    for _ in range(4):
+        hw = A @ hw                                     # soft edge at the hairline
+    co = np.array([v.co[:] for v in me.vertices])
+    nrm = np.array([v.normal[:] for v in me.vertices])
+    r = a.curls * height
+    # curl centres: greedy Poisson-disc over the hair vertices, random order, spacing 1.7 r
+    rng = np.random.default_rng(7)
+    cand = rng.permutation(np.flatnonzero(hw > 0.5))
+    centres = []
+    tree_c = None
+    for i in cand:
+        if centres and len(centres) % 64 == 0:
+            tree_c = cKDTree(co[centres])
+        if tree_c is not None and tree_c.query(co[i])[0] < 1.7 * r:
+            continue
+        if any(np.linalg.norm(co[i] - co[j]) < 1.7 * r for j in centres[-64 - len(centres) % 64:]):
+            continue
+        centres.append(i)
+    centres = np.array(centres)
+    dist, near = cKDTree(co[centres]).query(co, k=1)
+    c_co, c_n = co[centres][near], nrm[centres][near]
+    off = co - c_co
+    off -= (off * c_n).sum(1, keepdims=True) * c_n          # in the curl's tangent plane
+    t1 = np.cross(c_n, np.where(np.abs(c_n[:, 2:3]) < 0.9, [[0, 0, 1]], [[1, 0, 0]]))
+    t1 /= np.linalg.norm(t1, axis=1, keepdims=True) + 1e-9
+    t2 = np.cross(c_n, t1)
+    phase = rng.uniform(0, 2 * np.pi, len(centres))[near]
+    th = (np.arctan2((off * t2).sum(1), (off * t1).sum(1)) + phase) % (2 * np.pi)
+    d = np.linalg.norm(off, axis=1) / r
+    ring_r = 0.25 + 0.55 * th / (2 * np.pi)                # a spiral: the ring opens as it turns
+    ring = np.exp(-((d - ring_r) / 0.17) ** 2)
+    dome = np.clip(1 - d ** 2, 0, 1)
+    prof = 0.35 * dome + 0.9 * ring - 0.8 * np.clip(d - 0.8, 0, 1)    # grooves between curls
+    defer_disp(nrm * (a.curl_depth * height * prof * hw)[:, None])
+    # the generator's painted blobs fight the sculpted curls: even the hair colour out first (mesh-smoothed)
+    base = lab.copy()
+    for _ in range(25):
+        base = A @ base
+    lab = lab + hw[:, None] * (base - lab)
+    # colour: darker grooves, a soft sheen on the curl tops (what makes strands read at print size)
+    lab[:, 0] += hw * (10.0 * ring - 8.0 * np.clip(d - 0.7, 0, 0.3) / 0.3 - 3.0)
+    lab[:, 0] = np.clip(lab[:, 0], 2, 100)
+    # baked specular streaks of the source image make curls look wet and glued: cap the hair lightness
+    lab[:, 0] = np.where(hw > 0, (1 - hw) * lab[:, 0] + hw * np.minimum(lab[:, 0], 34.0), lab[:, 0])
+    lin[:, :3] = srgb2lin(lab2rgb(lab[None])[0])
+    at.data.foreach_set("color", lin.astype(np.float32).ravel())
+    me.update()
+    print("curls: %d curls of radius %.3f on %d hair vertices (%d cuts)" % (len(centres), r, int((hw > 0.5).sum()),
+          cuts), flush=True)
+
+
 # ---------------------------------------------------------------- 2. projection of the reference photo
 ref = Image.open(a.cut).convert("RGBA")
 RW, RH = ref.size
@@ -261,16 +631,44 @@ scene.camera = cam
 scene.render.resolution_x, scene.render.resolution_y = RW, RH
 bpy.context.view_layer.update()
 
-co = np.array([v.co[:] for v in me.vertices])
-nor = np.array([v.normal[:] for v in me.vertices])
-uvc = np.array([world_to_camera_view(scene, cam, Vector(c))[:2] for c in co])     # 0..1, origin bottom-left
-cx0, cx1 = uvc[:, 0].min(), uvc[:, 0].max()
-cy0, cy1 = uvc[:, 1].min(), uvc[:, 1].max()
-# the photo is not framed like the camera: map the camera silhouette box onto the photo's figure box (same height,
-# centres aligned), the way score.py aligns them
-s = (py1 - py0) / ((cy1 - cy0) * RH)
-pxu = ((uvc[:, 0] - (cx0 + cx1) / 2) * RW * s + (px0 + px1) / 2)                      # photo pixels
-pyu = (py1 - (uvc[:, 1] - cy0) * RH * s)
+
+
+def cam_map():
+    co = np.array([v.co[:] for v in me.vertices])
+    nor = np.array([v.normal[:] for v in me.vertices])
+    uvc = np.array([world_to_camera_view(scene, cam, Vector(c))[:2] for c in co])     # 0..1, origin bottom-left
+    cx0, cx1 = uvc[:, 0].min(), uvc[:, 0].max()
+    cy0, cy1 = uvc[:, 1].min(), uvc[:, 1].max()
+    # the photo is not framed like the camera: map the camera silhouette box onto the photo's figure box (same
+    # height, centres aligned), the way score.py aligns them
+    s = (py1 - py0) / ((cy1 - cy0) * RH)
+    pxu = ((uvc[:, 0] - (cx0 + cx1) / 2) * RW * s + (px0 + px1) / 2)                      # photo pixels
+    pyu = (py1 - (uvc[:, 1] - cy0) * RH * s)
+    return co, nor, pxu, pyu
+
+
+co, nor, pxu, pyu = cam_map()
+feats = []
+if a.nose:
+    nxp, nyp, nlen, _ = [float(v) for v in a.nose.split(",")]
+    feats.append((nxp, nyp - 0.3 * nlen, 1.6 * nlen))
+if a.mouth:
+    mxp, myp, mw, _ = [float(v) for v in a.mouth.split(",")]
+    feats.append((mxp, myp + 0.3 * mw, 1.2 * mw))
+if feats:
+    # refine the face around the features first: a nose tip or a lip edge needs vertices close together
+    facing_cam = ((np.array(loc) - co) * nor).sum(1) > 0
+    near_n = facing_cam & np.any([np.hypot(pxu - fx, pyu - fy_) < fr for fx, fy_, fr in feats], axis=0)
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bm.verts.ensure_lookup_table()
+    sel = [e for e in bm.edges if near_n[e.verts[0].index] and near_n[e.verts[1].index]]
+    bmesh.ops.subdivide_edges(bm, edges=sel, cuts=2, use_grid_fill=True)
+    bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 3])
+    bm.to_mesh(me)
+    bm.free()
+    me.update()
+    co, nor, pxu, pyu = cam_map()
 proj_uv = np.stack([pxu / RW, 1 - pyu / RH], 1)
 
 tree = BVHTree.FromObject(ob, bpy.context.evaluated_depsgraph_get())
@@ -289,6 +687,74 @@ for i, (c, n) in enumerate(zip(co, nor)):
     w[i] = min(1.0, (facing - 0.15) / 0.35) * (alpha[yi, xi] / 255.0)
 print("projection covers %.0f %% of the vertices" % (100 * (w > 0.5).mean()), flush=True)
 
+# image-to-3D models flatten what sticks out toward the camera (a nose seen from the side is a ridge at best):
+# push the seen vertices around a photo point back toward the camera, along their own ray, with a smooth falloff
+if a.bump:
+    height = co[:, 2].max() - co[:, 2].min()
+    seen = np.clip(w / 0.5, 0, 1)
+    for b in a.bump:
+        bx, by, depth, rad = [float(v) for v in b.split(",")]
+        dshare = np.hypot(pxu - bx, pyu - by) / (py1 - py0)
+        fall = np.exp(-(dshare / rad) ** 2 * 2.0) * seen
+        ray = np.array(loc) - co
+        ray /= np.linalg.norm(ray, axis=1, keepdims=True)
+        co = co + ray * (depth * height * fall)[:, None]
+        print("bump at (%.0f, %.0f): %d vertices moved, max %.3f" % (bx, by, (fall > 0.05).sum(),
+              depth * height * fall.max()), flush=True)
+    me.vertices.foreach_set("co", co.astype(np.float32).ravel())
+    me.update()
+
+if a.nose:
+    # nose seen from the front at (x, y) photo pixels; t runs 0 between the eyes .. 1 at the tip, > 1 under it
+    nxp, nyp, nlen, ndepth = [float(v) for v in a.nose.split(",")]
+    height = co[:, 2].max() - co[:, 2].min()
+    seen = np.clip(w / 0.5, 0, 1)
+    t = (pyu - (nyp - nlen)) / nlen
+    dx = np.abs(pxu - nxp)
+    half = nlen * (0.18 + 0.26 * np.clip(t, 0, 1))
+    across = np.clip(1 - (dx / half) ** 2, 0, 1) ** 2
+    along = np.where(t <= 1, 0.1 + 0.9 * np.clip(t, 0, 1) ** 2.4, np.exp(-((t - 1) / 0.22) ** 2))   # low bridge
+    along = np.where(t < 0, np.exp(-(t / 0.15) ** 2) * 0.15, along)
+    ridge = along * across
+    tip = 0.4 * np.exp(-(np.hypot(dx, pyu - nyp) / (0.3 * nlen)) ** 2)        # a round button tip
+    wings = 0.4 * np.exp(-(np.hypot(dx - 0.5 * nlen, pyu - (nyp + 0.1 * nlen)) / (0.2 * nlen)) ** 2)
+    holes = -0.2 * np.exp(-(np.hypot(dx - 0.17 * nlen, pyu - (nyp + 0.2 * nlen)) / (0.08 * nlen)) ** 2)
+    shape = np.maximum(ridge + tip, wings) + holes
+    ray = np.array(loc) - co
+    ray /= np.linalg.norm(ray, axis=1, keepdims=True)
+    co = co + ray * (ndepth * height * shape * seen)[:, None]
+    me.vertices.foreach_set("co", co.astype(np.float32).ravel())
+    me.update()
+    print("nose: tip (%.0f, %.0f), %d vertices moved, tip out %.3f" % (nxp, nyp, int((shape * seen > 0.05).sum()),
+          ndepth * height * (shape * seen).max()), flush=True)
+
+if a.mouth or a.chin:
+    # lips and chin: generators press them into the face plane. Relief toward the camera, as for the nose
+    height = co[:, 2].max() - co[:, 2].min()
+    seen = np.clip(w / 0.5, 0, 1)
+    shape = np.zeros(len(co))
+    mxp, myp, mw, mdepth = [float(v) for v in (a.mouth or "0,0,40,0").split(",")]
+    if a.mouth:
+        def ell(cx_, cy_, hx, hy):
+            return np.clip(1 - ((pxu - cx_) / hx) ** 2 - ((pyu - cy_) / hy) ** 2, 0, 1) ** 1.5
+        upper = 0.75 * ell(mxp, myp - 0.1 * mw, 0.5 * mw, 0.13 * mw)
+        lower = 1.0 * ell(mxp, myp + 0.13 * mw, 0.42 * mw, 0.15 * mw)        # the pout
+        line = -0.35 * np.exp(-((pyu - myp) / (0.025 * mw)) ** 2) * (np.abs(pxu - mxp) < 0.48 * mw)
+        sulcus = -0.3 * np.exp(-((pyu - (myp + 0.33 * mw)) / (0.06 * mw)) ** 2) * np.exp(-((pxu - mxp) / (0.35 * mw)) ** 2)
+        shape += np.maximum(upper, lower) + line + sulcus
+    if a.chin:
+        cxp, cyp, cdepth = [float(v) for v in a.chin.split(",")]
+        ball = np.exp(-(np.hypot((pxu - cxp) / 1.2, pyu - cyp) / (0.38 * mw)) ** 2)
+        shape += (cdepth / max(mdepth, 1e-6) if a.mouth else 1.0) * ball
+        mdepth = mdepth if a.mouth else cdepth
+    ray = np.array(loc) - co
+    ray /= np.linalg.norm(ray, axis=1, keepdims=True)
+    co = co + ray * (mdepth * height * shape * seen)[:, None]
+    me.vertices.foreach_set("co", co.astype(np.float32).ravel())
+    me.update()
+    print("mouth/chin: %d vertices moved, max out %.3f" % (int((np.abs(shape) * seen > 0.05).sum()),
+          mdepth * height * (shape * seen).max()), flush=True)
+
 proj = me.uv_layers.new(name="proj")
 loop_v = np.empty(len(me.loops), dtype=np.int64)
 me.loops.foreach_get("vertex_index", loop_v)
@@ -297,7 +763,20 @@ wa = me.color_attributes.new("projw", "FLOAT_COLOR", "POINT")
 wa.data.foreach_set("color", np.repeat(w[:, None], 4, 1).astype(np.float32).ravel())
 vcol_name = [c.name for c in me.color_attributes if c.name != "projw"][0]
 
-img = bpy.data.images.load(os.path.abspath(a.cut))
+proj_src = os.path.abspath(a.cut)
+if a.curls and a.front_chin:
+    # the source image's hair highlights are white streaks once projected on sculpted curls: cap the lightness of
+    # the low-chroma pixels above the hairline band (top half of the head) before projecting
+    ph = np.asarray(Image.open(a.cut).convert("RGBA")).astype(float)
+    lab_p = rgb2lab(ph[..., :3] / 255)
+    rows = np.arange(ph.shape[0])[:, None]
+    top_h = py0 + 0.5 * (a.front_chin - py0)
+    capm = (np.hypot(lab_p[..., 1], lab_p[..., 2]) < 18) & (rows < top_h) & (lab_p[..., 0] > 34)
+    lab_p[..., 0] = np.where(capm, 34 + 0.15 * (lab_p[..., 0] - 34), lab_p[..., 0])
+    ph[..., :3] = np.clip(lab2rgb(lab_p) * 255, 0, 255)
+    proj_src = os.path.join(a.out, "_proj_src.png")
+    Image.fromarray(ph.astype(np.uint8)).save(proj_src)
+img = bpy.data.images.load(proj_src)
 m = bpy.data.materials.new("projected")
 m.use_nodes = True
 nt = m.node_tree
@@ -341,6 +820,15 @@ bpy.ops.object.mode_set(mode="EDIT")
 bpy.ops.mesh.select_all(action="SELECT")
 bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.003)
 bpy.ops.object.mode_set(mode="OBJECT")
+if me.attributes.get("pending_disp"):
+    pd = np.zeros(len(me.vertices) * 3, np.float32)
+    me.attributes["pending_disp"].data.foreach_get("vector", pd)
+    cb = np.zeros(len(me.vertices) * 3, np.float32)
+    me.vertices.foreach_get("co", cb)
+    me.vertices.foreach_set("co", cb + pd)
+    me.attributes.remove(me.attributes["pending_disp"])
+    me.update()
+    print("sculpt displacement applied after the unwrap (max %.3f)" % np.abs(pd).max(), flush=True)
 baked = bpy.data.images.new(a.name + "_baked", a.tex, a.tex)
 tb = nt.nodes.new("ShaderNodeTexImage")
 tb.image = baked

@@ -153,7 +153,8 @@ loc, iou = K.fit_view(a.ref, target=(0, 0, 1.6), dist=8.0, az=range(int(az_ref) 
 az_ref = math.degrees(math.atan2(loc[0], -loc[1]))
 # the "front" of the model = reference azimuth minus the reference's own 3/4 turn is unknown: views relative to ref
 views = {"ref": loc}
-for name, d in (("front", -20), ("fl", 25), ("side", 70), ("back", 160), ("bl", -130)):
+for name, d in (("front", -20), ("fl", 25), ("side", 70), ("back", 160), ("bl", -130), ("profile_l", 90),
+                ("profile_r", -90)):
     r = math.radians(az_ref + d)
     views[name] = (8.0 * math.sin(r), -8.0 * math.cos(r), 2.6)
 K.VIEWS.update(views)

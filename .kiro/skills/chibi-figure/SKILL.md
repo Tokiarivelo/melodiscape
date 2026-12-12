@@ -149,6 +149,24 @@ Scripts in `ai/` (generic, MIT); the generator itself is cloned at setup.
    Painted-figurine look with dark hair (generation 5): `--finish figurine` (roughness 0.8, specular 0.15); satin
    specular turns black curls into grey glass. If renders look washed out next to the reference, compare median L of
    texture / render / reference and lower the preview `inspect_mesh.py --exposure` (-0.6) rather than the texture.
+   **Sculpt what the generator flattens** (generation 6; it sees only the front, so depth is guessed). Judge it on
+   the true side views `profile_l` / `profile_r` (90°) that `inspect_mesh.py` renders, next to the sheet's profile:
+   - `--profile panel.png --profile-rows TOP,CHIN --profile-eye ROW --front-chin ROW`: side silhouette of the head
+     fitted row by row to the sheet's profile (skull back, forehead, face line); front anchored at the brow/eye
+     band, measured on the face's centre line (wide cheeks hide a flat nose otherwise), moves capped
+     (`--profile-max 0.15`), spread across the face by `--profile-width`. Check `profile_fit.png`.
+   - `--nose X,Y,LEN,DEPTH` (button nose: low bridge, round tip, wings, undercut), `--mouth X,Y,W,DEPTH` (upper lip,
+     pouting lower lip, mouth line, groove under the lip), `--chin X,Y,DEPTH` (round pad). Landmarks in cut-out
+     pixels; relief pushed toward the reference camera so the projected photo stays registered; the mesh is refined
+     around them first. Typical: nose 0.012, mouth 0.01, chin 0.012 (figure-height shares). A ridge-and-tip nose on a
+     flat face reads as a beak: lips and chin must come forward too.
+   - `--ear X,Y,W,H` (profile pixels): pulls the generator's pointed ear into a round outline, then sculpts helix rim,
+     concha hollow and antihelix, and shades the hollow.
+   - `--seams 0.004`: groove + lifted cloth edge where skin meets cloth (neck/collar, wrists), body only.
+   - `--curls 0.013 --curl-depth 0.011`: spiral curls with grooves on the hair (subdivided), hair colour evened out
+     and lightness capped (the source image's highlights read as wet, glued hair), also on the projected photo.
+   Sculpt displacements are applied after the UV unwrap: unwrapping sculpted curls first cuts thousands of tiny
+   islands whose margins starve the texture (the face came out smeared).
    This brings back what the generator blurs (eyes and their highlights, emblems, engraving) from the reference side.
 7. **Verify**: `ai/stl_check.py model.stl` (merge coincident vertices; 0 non-manifold, 0 boundary = printable). The
    GLB importer splits vertices at UV seams, so judge watertightness on the STL, not the GLB. Inspect the corrected
@@ -412,3 +430,16 @@ opposite of § 4b: **no cloth sim, no fuse, no fabric bump**; smooth subdivided 
   Rule: before touching colours, compare the median L of texture, render and reference to find which one is off.
 - Committed at the user's request: `references/gen5-jack-chibi/` (selfie, sheet, both failed tries, every AI
   file, `run.sh`). Code change: `cutout.py --holes`; `inspect_mesh.py --exposure --roughness --specular` (finish preview).
+
+### Generation 6 — the user as a toddler, from an old blurred photo (personal likeness, not MIT), 2026-12-12
+- Photo: an old print, blurred and cropped at the waist. Open-source sheet attempt (`ai/gen_figurine.py`, CPU):
+  text alone gave a pale generic child; img2img on a chibi collage of the photo (`--strength 0.5 --ip 0.7`) gave a
+  real chibi with the right outfit. The user's ChatGPT sheet was better still (consistent 4 views) and was used.
+- TripoSR 67 s on the ChatGPT figurine, raw IoU 0.938. Vest back came out pink → `--cloth-hue 40 --cloth-tol 8
+  --cloth-chroma 45 --fold-depth 0` (red ironed and recoloured, no folds).
+- User feedback, in order: hair "glued, one block" → `--curls`; nose flat from the side → `--nose`, then the whole
+  profile → `--profile`; ears → `--ear`; neck fused with the collar → `--seams`; face smeared → sculpt after the
+  unwrap; nose a beak, lips and chin flat → `--mouth`, `--chin`, profile measured on the centre line.
+  Lesson: judge depth only on a true 90° profile next to the reference profile, never on the 70° "side" view.
+- Result v14: STL closed, 58 × 53 × 121 mm, IoU 0.910, ΔE 18.7. Still short of the reference profile: the jaw
+  underside and the chubby cheeks of the reference are not reached; ears remain small flaps.
