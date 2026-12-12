@@ -1,5 +1,5 @@
 {
- "mesh": "/tmp/claude-0/s/023582044540/scratchpad/thor/gen/tripo_256/raw.obj",
+ "mesh": "raw.obj",
  "vertices": 62405,
  "faces": 124628,
  "loose_parts": 2,

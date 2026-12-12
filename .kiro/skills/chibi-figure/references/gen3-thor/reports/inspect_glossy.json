@@ -1,5 +1,5 @@
 {
- "mesh": "/tmp/claude-0/s/023582044540/scratchpad/thor/gen/tripo_256/corrected/thor.glb",
+ "mesh": "corrected/thor.glb",
  "vertices": 88147,
  "faces": 124814,
  "loose_parts": 3473,
