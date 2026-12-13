@@ -101,7 +101,8 @@ Scripts in `ai/` (generic, MIT); the generator itself is cloned at setup.
 2. **Character sheet** (YAML: identity features, hair, helmet, outfit, props, pose, proportions, what to preserve,
    views available / missing), written before generating.
 3. **Multi-view sheet**: needs an image generator (none here). With one photo the generator invents back and sides:
-   say so.
+   say so. With a sheet (face / profile / back / 3/4 panels), the profile drives the head's depth (step 6) and the
+   profile and back panels texture the sides and back (step 6, "A view sheet's other panels as texture").
 4. **Generate** with TripoSR (MIT, runs on CPU in 35-90 s, 125 k faces, vertex colours):
    `TRIPOSR_DIR=<clone> ~/.venvs/tsr/bin/python ai/run_tripo.py cut.png gen/tripo --res 256 [--device auto]`. Keep
    `raw.*` untouched. `--device auto` takes CUDA if this torch build has it, then Apple MPS, then CPU; `cuda` fails
@@ -232,6 +233,40 @@ Scripts in `ai/` (generic, MIT); the generator itself is cloned at setup.
    Sculpt displacements are applied after the UV unwrap: unwrapping sculpted curls first cuts thousands of tiny
    islands whose margins starve the texture (the face came out smeared).
    This brings back what the generator blurs (eyes and their highlights, emblems, engraving) from the reference side.
+   **A view sheet's other panels as texture** (generation 7). The front photo only grazes the cheeks, jaw, ears and
+   side hair (stretched streaks), and the back keeps the generator's guess. Cut each panel on white (`cutout.py
+   --height 0`, composited on white, label pill rows cleared), then:
+   - `--proj-profile`: the `--profile` panel is projected orthographically along the side axis onto both sides of
+     the head (mirrored), registered by the profile fit itself (column = (shift - u) / k, row = rt + (ztop - z) / k).
+   - `--proj-back back.png`: the back panel, registered on the head outline seen from behind (scale and top row
+     searched, curls included; gen 7: scale 1.02 of the profile's, outline error 4 % of the half-width).
+   - Every view is blended by facing (weight × facing⁴: the most frontal view wins), mixed with the vertex colours by
+     the best weight, each view a UV map + weight attribute + image in the bake material.
+   - **Classes must match** (hair, skin, red cloth, olive cloth, cream; per panel pixel and per vertex, in Lab): a
+     panel's skin projected onto the model's side hair made orange patches at the temples. Panel hair includes
+     light grey-brown highlights (chroma < 14), whose lightness is capped as on the front photo.
+   - `--proj-max-rows SIDE,BACK` (the label pill, the panel's cut edge): masks fade out over the 30 rows above it,
+     else a seam line crosses the cloth. `--proj-free-rows SIDE,BACK`: below these panel rows (under the chin, under
+     the back hair) any vertex takes the panel's colour: the generator paints the collar beige and the sleeves
+     smeared, so class matching left them as they were. Only where the compare sheet shows the panel's body lines up.
+   - `--proj-ears` (with `--ear-build`): the profile panel paints the modelled ears too; the ears take the photo's
+     skin tone anyway (the generator's skin made them pale plastic add-ons).
+   - `--taper-front NOSE_X`: last shape step, each row of the lower face below the ears is scaled about the face plane
+     to the front cut-out's half-width (gen 7: cheeks +0.052 → +0.008 head heights; the fills left them wide).
+   - `--neck-skin`: under the chin the profile's silhouette front is the shirt collar, standing 0.1 head heights
+     ahead of the neck; the neck skin is fitted to the profile's skin front instead.
+   - `--fit-torso`: a profile panel that shows the chest also sets how far the head sits forward of the torso, which
+     the generator guesses from the front view. The chest rows' mid-depth offset moves the head and neck along the
+     face axis (fading out down the neck) and the panel registration follows, so the side panel's collar and vest
+     land on the model's (gen 7: torso 0.063 head heights behind the head's place: a craned head, and the collar
+     projected that far off read as olive smears on the neck).
+   - Leave `--seams` off when the side panel paints the collar: on a generator's blurry neck the skin / cloth label
+     is ragged and its groove drew a torn dark line around the collar (gen 7).
+   - Check with `ai/sheet_compare.py MODEL.glb OUT --rot-z AZ --chin-share S --panel face=face.png,0,TOP,CHIN
+     --panel profile=profile.png,90,TOP,CHIN --panel back=back.png,180,TOP,CHIN --panel threeq=threeq.png,35,TOP,CHIN`:
+     the model rendered at each panel's angle, framed like the panel (same hair-top and chin rows, the head centred
+     on the panel's head column), side by side. Measure the profile rows on both images (front column per row,
+     relative to the chin pad) rather than judging by eye.
 7. **Verify**: `ai/stl_check.py model.stl` (merge coincident vertices; 0 non-manifold, 0 boundary = printable). The
    GLB importer splits vertices at UV seams, so judge watertightness on the STL, not the GLB. Inspect the corrected
    GLB again (score + sheet) and compare face close-ups raw vs corrected vs reference.
@@ -376,6 +411,11 @@ opposite of § 4b: **no cloth sim, no fuse, no fabric bump**; smooth subdivided 
   Laplacian passes on the cloth only, before the folds. Diagnose with one view at 48 and 512 samples and a texture zoom.
 - Never run two inspections into the same folder: the second flattens `<view>_rgba.png` again and the score drops
   to nonsense (IoU 0.6 for an unchanged model).
+- Inspect a corrected model with `--rot-z <ref_azimuth_deg of the raw inspection>`: a symmetrised head has the same
+  silhouette from the back, `fit_view` took the back for the reference view (gen 7: azimuth -74 instead of 90) and
+  the whole board compared the back of the head with the face.
+- Renders on the white studio at exposure -0.6 put the skin ~10 L above the reference panel (73 vs 64): final
+  renders and compare sheets at -1.0; the texture is right (it is the photo).
 - A figure that reads as **glass**: roughness too low, a clear coat, and surface ripples (generator meshes) each make a
   sharp highlight. Raise roughness to ~0.6, drop the coat, smooth the ripples. Check exported materials after a GLB
   round trip: sheen comes back at weight 1.0 (white veil), subsurface is lost.

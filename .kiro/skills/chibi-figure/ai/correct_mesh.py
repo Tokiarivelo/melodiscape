@@ -83,6 +83,29 @@ ap.add_argument("--fill-front", type=float, default=None, metavar="NOSE_X",
 ap.add_argument("--proj-facing", type=float, default=0.15,
                 help="faces turned further from the reference camera than this (cosine) keep their vertex colours; "
                      "raise to 0.35 when the photo smears in streaks over the sides of the face and jaw")
+ap.add_argument("--neck-skin", action="store_true",
+                help="with --profile: under the chin, fit the neck skin to the profile's skin front (the neck line), "
+                     "not to its silhouette, whose front there is the shirt collar standing forward of the neck")
+ap.add_argument("--taper-front", type=float, default=None, metavar="NOSE_X",
+                help="with --profile: last shape step, pull each row of the lower face (below the ears) in to the front "
+                     "cut-out's half-width (the run of pixels through column NOSE_X), a lateral scale about the face "
+                     "plane that leaves the side profile as it is. The fills leave the cheeks and jaw wide")
+ap.add_argument("--proj-profile", action="store_true",
+                help="with --profile: also project the profile panel's colours onto both sides of the head (mirrored), "
+                     "registered by the profile fit. The front photo only grazes the cheeks, jaw, ears and side hair "
+                     "(stretched streaks); hair and skin only, never onto cloth")
+ap.add_argument("--proj-back", default=None, metavar="PANEL.png",
+                help="project a back view of the head (a sheet's back panel, on white) onto the back of the head and "
+                     "the nape, registered on the head outline (scale and height searched); hair and skin only")
+ap.add_argument("--proj-max-rows", default=None, metavar="SIDE,BACK",
+                help="lowest panel rows used by --proj-profile / --proj-back (above a label pill or the cut edge)")
+ap.add_argument("--proj-free-rows", default=None, metavar="SIDE,BACK",
+                help="panel rows below which --proj-profile / --proj-back paint whatever class the model has there "
+                     "(collar, vest, sleeves: the generator paints them beige or smeared, so class matching leaves "
+                     "them as they are). Use when the panel's body lines up with the model's (check the compare sheet)")
+ap.add_argument("--proj-ears", action="store_true",
+                help="with --proj-profile and --ear-build: the profile panel also paints the modelled ears (they are "
+                     "built where the panel's ear is)")
 ap.add_argument("--ear-build", action="store_true",
                 help="with --ear: flatten the generator's ear into the skull and fuse a modelled ear there instead "
                      "(helix rim, scapha, antihelix, concha, tragus, lobe). Sculpting a coarse generated mesh gives a "
@@ -110,6 +133,10 @@ ap.add_argument("--front-fit", type=float, default=None, metavar="NOSE_X",
 ap.add_argument("--ear-flare", type=float, default=0.25,
                 help="--ear-build: how far the ear's back edge stands off the head, in ear half-widths (seen from the "
                      "front a child's ears stick out: 0.5..0.8)")
+ap.add_argument("--fit-torso", action="store_true",
+                help="with --profile: a profile panel that shows the chest too sets how far the head sits forward of the "
+                     "torso (a generator guesses that depth from the front view): the head and neck move along the face "
+                     "axis by the chest rows' offset, fading out down the neck")
 ap.add_argument("--fit-neck", action="store_true",
                 help="the back of the neck under the chin follows the profile as well (skin only; the collar stays)")
 ap.add_argument("--profile-anchor", default="eye", choices=["eye", "head"],
@@ -419,8 +446,16 @@ if a.profile:
     pm = ndimage.binary_opening(pm, np.ones((3, 3)))
     lb, n = ndimage.label(pm)
     pm = ndimage.binary_fill_holes(lb == 1 + np.argmax(ndimage.sum(pm, lb, range(1, n + 1))))
+    # the profile's skin (the neck): under the chin the silhouette's front is the shirt collar, standing forward of
+    # the neck. Fitting the neck skin to it gave a throat sloping from the chin to the collar (gen 7)
+    lab_pr = rgb2lab(pr)
+    ch_pr = np.hypot(lab_pr[..., 1], lab_pr[..., 2])
+    hu_pr = np.degrees(np.arctan2(lab_pr[..., 2], lab_pr[..., 1]))
+    pskin = pm & (lab_pr[..., 0] > 25) & (ch_pr > 12) & (ch_pr <= 62) & (hu_pr > 28) & (hu_pr <= 70)
+    pskin = ndimage.binary_opening(pskin, np.ones((3, 3)))
     if a.profile_faces == "right":
         pm = pm[:, ::-1]
+        pskin = pskin[:, ::-1]
     rt, rc = [float(v) for v in a.profile_rows.split(",")]
     k = head_h / (rc - rt)                                      # model units per profile pixel
     nb = 80
@@ -432,6 +467,7 @@ if a.profile:
     s_mid = np.median(sx[head])
     hw_half = np.percentile(np.abs(sx[head] - s_mid), 98)
     mf = np.full(nb, np.nan); mb = np.full(nb, np.nan); rf = np.full(nb, np.nan); rb = np.full(nb, np.nan)
+    rfs = np.full(nb, np.nan)                                   # front of the skin, rows under the chin
     for i in range(nb):
         sel = head & (co[:, 2] >= edges_z[i]) & (co[:, 2] < edges_z[i + 1])
         row = int(round(rt + (ztop - zc[i]) / k))
@@ -448,6 +484,10 @@ if a.profile:
         mf[i] = u[mid].max() if mid.sum() >= 3 else u[sel].max()
         mb[i] = u[sel].min()
         rf[i], rb[i] = -xs_.min() * k, -xs_.max() * k             # face on the left: smaller x = more forward
+        if a.neck_skin and zc[i] < zchin:
+            sk_ = np.nonzero(pskin[np.clip(row, 0, pm.shape[0] - 1)])[0]
+            if len(sk_):
+                rfs[i] = -sk_.min() * k
     ok = ~np.isnan(mf) & ~np.isnan(rf)
     if curl_out:
         # hair rows: the curls will add curl_out outward, so fit the smooth cap that much inside the outline
@@ -471,7 +511,23 @@ if a.profile:
         cran = ok & (zc > zchin + 0.5 * head_h)
         shift = np.mean(((mf + mb) / 2)[cran]) - np.mean(((rf + rb) / 2)[cran])
     rf, rb = rf + shift, rb + shift
-    dfr = np.where(ok, rf - mf, 0.0)
+    if a.neck_skin:
+        # skin rows under the chin: the neck line; rows where the collar hides the neck keep the last neck depth
+        rfs = rfs + shift
+        for i in range(nb - 2, -1, -1):
+            if zc[i] < zchin and np.isnan(rfs[i]):
+                rfs[i] = rfs[i + 1]
+        n_neck = int(((zc < zchin) & ~np.isnan(rfs) & ok).sum())
+        rf_skin = np.where((zc < zchin) & ~np.isnan(rfs), rfs, rf)
+        print("neck: %d rows under the chin fitted to the profile's skin (collar front %.3f ahead of the neck)" % (
+            n_neck, float(np.nanmax(np.where(zc < zchin, rf - rf_skin, np.nan)) / head_h) if n_neck else 0.0),
+            flush=True)
+    else:
+        rf_skin = rf
+    # the panel <-> model mapping, for --proj-profile / --proj-back: column = (shift - u) / k, row = rt + (ztop - z) / k
+    pmap = {"k": k, "shift": shift, "rt": rt, "ztop": ztop, "zchin": zchin, "head_h": head_h, "fwd": fwd,
+            "side": side, "s_mid": float(s_mid), "flip": a.profile_faces == "right", "curl_out": curl_out}
+    dfr = np.where(ok, rf_skin - mf, 0.0)
     dbk = np.where(ok, rb - mb, 0.0)
     dfr = np.clip(ndimage.gaussian_filter1d(dfr, 1.0), np.where(zc < zchin, -0.3, -a.profile_max) * head_h,
                   a.profile_max * head_h)
@@ -675,6 +731,34 @@ if a.profile:
         for _ in range(2):
             co[hd] = co[hd] + (wz * 0.3)[:, None] * ((Aj @ co)[hd] - co[hd])
         print("symmetrize: %d head vertices, %d passes about the face plane" % (len(hd), a.symmetrize), flush=True)
+    if a.fit_torso:
+        # the panel's chest rows against the model's (both silhouettes, arms included): their mid-depth offset is how
+        # far the head sits forward of the torso compared with the reference (gen 7: 0.11 of the head height, a
+        # forward-craned head, and the side panel's collar and vest projected that far off). Move the head and neck
+        # by it, fading out down the neck; then one registration maps the panel onto both head and torso
+        ut = co @ fwd
+        d_f, d_b = [], []
+        for zz in np.linspace(zchin - 0.15 * head_h, zchin - 0.45 * head_h, 21):
+            row = int(round(rt + (ztop - zz) / k))
+            if row < 0 or row >= pm.shape[0] - 3:
+                continue
+            xs_ = np.nonzero(pm[row])[0]
+            sel = np.abs(co[:, 2] - zz) < 0.01 * head_h
+            if len(xs_) < 2 or not pm[row + 3].any() or sel.sum() < 20:   # rows above a cleared panel bottom only
+                continue
+            d_f.append(shift - xs_.min() * k - ut[sel].max())
+            d_b.append(shift - xs_.max() * k - ut[sel].min())
+        if len(d_f) >= 3:
+            d_t = float(np.median(np.r_[d_f, d_b]))
+            wt = np.clip((co[:, 2] - (zchin - 0.15 * head_h)) / (0.15 * head_h), 0, 1)
+            wt = wt * wt * (3 - 2 * wt)                          # the whole head moves; the shoulders stay
+            co = co - fwd[None] * (d_t * wt)[:, None]
+            shift, rf, rb = shift - d_t, rf - d_t, rb - d_t
+            mf, mb = mf - d_t, mb - d_t                          # the check plot: "before" in the moved frame
+            pmap["shift"] = shift
+            print("fit torso: %d chest rows, torso %.3f behind the head's place (front %.3f, back %.3f of the head "
+                  "height): head moved %s" % (len(d_f), d_t / head_h, np.median(d_f) / head_h,
+                                              np.median(d_b) / head_h, "back" if d_t > 0 else "forward"), flush=True)
     me.vertices.foreach_set("co", co.astype(np.float32).ravel())
     me.update()
     # check sheet: profile curves (reference green, before grey, after red)
@@ -1069,6 +1153,19 @@ if a.ear and a.ear_build and a.profile and ear_specs:
     labk = vert_lab()
     skk = skin_of(labk) & (cok[:, 2] < ear_specs[0]["z"]) & (cok[:, 2] > zchin)
     tone_e = np.median(ck[skk], axis=0) if skk.sum() > 20 else np.array([0.45, 0.22, 0.12])
+    # the face around the ears is the projected photo: the ears take the photo's skin, not the generator's (paler,
+    # yellower: the ears read as plastic add-ons, gen 7)
+    ph_ = np.asarray(Image.open(a.cut).convert("RGBA")).astype(float) / 255
+    ys_ph = np.nonzero(ph_[..., 3].max(1) > 0.5)[0]
+    lab_ph = rgb2lab(ph_[..., :3])
+    ch_ph = np.hypot(lab_ph[..., 1], lab_ph[..., 2])
+    hu_ph = np.degrees(np.arctan2(lab_ph[..., 2], lab_ph[..., 1]))
+    rows_ph = np.arange(ph_.shape[0])[:, None]
+    skin_ph = (ph_[..., 3] > 0.5) & (lab_ph[..., 0] > 35) & (lab_ph[..., 0] < 85) & (ch_ph > 18) & (ch_ph < 62) & \
+        (hu_ph > 38) & (hu_ph < 66) & (rows_ph < ys_ph.min() + 0.4 * (ys_ph.max() - ys_ph.min()))
+    if skin_ph.sum() > 200:
+        tone_e = srgb2lin(np.median(ph_[..., :3][skin_ph], axis=0))
+        print("ears: photo skin tone %s (linear)" % np.round(tone_e, 3), flush=True)
     NR, NA = 26, 96
     parts = []
     for sp in ear_specs:
@@ -1194,6 +1291,63 @@ if a.plinth:
     print("plinth: radius %.3f, top %.3f (%.1f %% of the height)" % (Rc, z_top - z0p, 100 * (z_top - z0p) / Hf),
           flush=True)
     fuse([pmo], "plinth")
+
+if a.taper_front is not None and a.profile:
+    # ---- the lower face seen from the front: below the ears, each row's half-width is pulled in to the front
+    # cut-out's (the run of pixels through column NOSE_X). The fills, the ear move and the generator leave the cheeks
+    # and jaw wide (gen 7: +0.05 head heights at the mouth row). A lateral scale per row about the face plane: the
+    # side profile does not change. Rows where the cut-out run includes the ears are wider than the model: no move.
+    from scipy import ndimage
+    co = np.array([v.co[:] for v in me.vertices])
+    ap_t = np.zeros(len(co), np.int32)
+    if me.attributes.get("added_part"):
+        me.attributes["added_part"].data.foreach_get("value", ap_t)
+    u_t, s_t = co @ fwd, co @ side - s_mid
+    if a.ear:
+        c_ut = -float(a.ear.split(",")[0]) * k + shift            # the ear sits at the head's depth centre
+    else:
+        c_ut = float(np.median(u_t[co[:, 2] > zchin]))
+    pxs_t = (ztop - zmin) / (fy.max() - fy.min())                # model units per cut-out pixel
+    z_lo, z_hi = zchin - 0.06 * head_h, zchin + 0.35 * head_h
+    zt = np.linspace(z_lo, z_hi, 60)
+    hb = 0.5 * (zt[1] - zt[0]) * 1.5
+    xc_t = int(round(a.taper_front))
+    zone_t = (ap_t == 0) & (co[:, 2] > z_lo - 0.05 * head_h) & (co[:, 2] < z_hi + 0.05 * head_h) & \
+        (u_t > c_ut - 0.3 * head_h)
+    tgt, mdl = np.full(len(zt), np.nan), np.full(len(zt), np.nan)
+    for j, zz in enumerate(zt):
+        y = int(round(fy.min() + (ztop - zz) / pxs_t))
+        rowa = cut_a[np.clip(y, 0, cut_a.shape[0] - 1)] > 128
+        if rowa[xc_t]:
+            l_ = xc_t - np.argmin(rowa[xc_t::-1]) + 1 if not rowa[:xc_t + 1].all() else 0
+            r_ = xc_t + np.argmin(rowa[xc_t:]) - 1 if not rowa[xc_t:].all() else len(rowa) - 1
+            tgt[j] = (r_ - l_) / 2 * pxs_t
+        sel = zone_t & (np.abs(co[:, 2] - zz) < hb) & (u_t > c_ut - 0.1 * head_h)
+        if sel.sum() >= 8:
+            mdl[j] = np.percentile(np.abs(s_t[sel]), 99)
+    okt = ~np.isnan(tgt) & ~np.isnan(mdl)
+    ratio = np.where(okt, np.clip(tgt / np.where(okt, mdl, 1.0), 0.7, 1.0), 1.0)
+    ratio = ndimage.gaussian_filter1d(ratio, 1.5)
+    ratio[:2], ratio[-3:] = 1.0, 1.0
+    ratio = ndimage.gaussian_filter1d(ratio, 1.0)
+    r_v = np.interp(co[:, 2], zt, ratio, left=1.0, right=1.0)
+    wu = np.clip((u_t - (c_ut - 0.3 * head_h)) / (0.2 * head_h), 0, 1) * zone_t
+    s_new = s_t * (1 - wu * (1 - r_v))
+    co = co + side[None] * (s_new - s_t)[:, None]
+    evt = np.zeros(len(me.edges) * 2, np.int64)
+    me.edges.foreach_get("vertices", evt)
+    evt = evt.reshape(-1, 2)
+    At = sparse.coo_matrix((np.ones(len(evt) * 2), (np.r_[evt[:, 0], evt[:, 1]], np.r_[evt[:, 1], evt[:, 0]])),
+                           (len(co), len(co))).tocsr()
+    At = sparse.diags(1.0 / np.maximum(np.asarray(At.sum(1)).ravel(), 1)) @ At
+    moved_t = (At @ (np.abs(s_new - s_t) > 1e-4).astype(float)) > 0
+    for _ in range(4):                                           # relax the stretched triangles a little
+        co = co + (moved_t * 0.4)[:, None] * (At @ co - co)
+    me.vertices.foreach_set("co", co.astype(np.float32).ravel())
+    me.update()
+    rr = ratio[okt] if okt.any() else np.ones(1)
+    print("taper front: rows pulled in to %.2f..%.2f of their width (%d vertices moved)" % (
+        rr.min(), rr.max(), int((np.abs(s_new - s_t) > 1e-3).sum())), flush=True)
 
 
 # ---------------------------------------------------------------- 2. projection of the reference photo
@@ -1364,13 +1518,204 @@ if a.mouth or a.chin:
     print("mouth/chin: %d vertices moved, max out %.3f" % (int((np.abs(shape) * seen > 0.05).sum()),
           mdepth * height * (shape * seen).max()), flush=True)
 
+# ---------------------------------------------------------------- 2b. side and back panels of a view sheet
+# The front photo only grazes the sides of the head: the cheeks, jaw, ears and side hair come out as stretched
+# streaks, and the back of the head keeps the generator's guess. A view sheet shows them: each panel is projected
+# orthographically along its own axis onto the head surfaces that face it and see it (ray cast), on hair and skin
+# only (on both sides: a vertex of hair or skin, a panel pixel of hair or skin), then all views are blended by facing
+# (the most frontal view wins: weight x facing^4) and the result is mixed with the vertex colours by the best weight.
+extra = []                                               # (uv layer, image path, weight, facing, uv)
+if a.profile and (a.proj_profile or a.proj_back):
+    from scipy import ndimage
+    me.update()
+    co = np.array([v.co[:] for v in me.vertices])
+    nor = np.array([v.normal[:] for v in me.vertices])
+    tree2 = BVHTree.FromObject(ob, bpy.context.evaluated_depsgraph_get())
+    ap_w2 = np.zeros(len(co), np.int32)
+    if me.attributes.get("added_part"):
+        me.attributes["added_part"].data.foreach_get("value", ap_w2)
+    def classes(lab, hair_l, light_hair=False):
+        """0 none, 1 hair, 2 skin, 3 red cloth, 4 olive / khaki cloth, 5 cream: a panel pixel only paints a vertex
+        of the same class (skin onto hair made orange patches at the temples, gen 7)"""
+        L_, ch_ = lab[..., 0], np.hypot(lab[..., 1], lab[..., 2])
+        hu_ = np.degrees(np.arctan2(lab[..., 2], lab[..., 1]))
+        cl = np.zeros(L_.shape, np.int8)
+        cl[(L_ > 75) & (ch_ < 15)] = 5
+        cl[(hu_ > 70) & (hu_ < 115) & (ch_ > 6) & (ch_ < 45) & (L_ > 30)] = 4
+        cl[(L_ > 25) & (L_ < 88) & (ch_ > 12) & (ch_ <= 62) & (hu_ > 28) & (hu_ <= 70)] = 2
+        cl[((ch_ > 62) & (hu_ > 10) & (hu_ < 50) & (L_ < 72)) | ((L_ < 45) & (ch_ > 40) & (hu_ > 12) & (hu_ < 45))] = 3
+        hair = (L_ < hair_l) & (ch_ < 22) & ~((hu_ > 70) & (ch_ > 10))
+        if light_hair:                                   # photo highlights on curls: light but nearly grey
+            hair |= (L_ < 75) & (ch_ < 14) & ~((hu_ > 70) & (ch_ > 8))
+        cl[hair] = 1
+        return cl
+
+    cls_v = classes(vert_lab(), a.hair_l + 10)
+    PM = pmap
+    head_v = (cls_v > 0) & (ap_w2 == 0)
+    mrows = [float(v) for v in a.proj_max_rows.split(",")] if a.proj_max_rows else [None, None]
+    frows = [float(v) for v in a.proj_free_rows.split(",")] if a.proj_free_rows else [None, None]
+
+    def panel_prep(path, max_row, keep_light=None):
+        """panel colours with the hair highlights capped (as on the front photo) and a soft hair-and-skin mask"""
+        im = np.asarray(Image.open(path).convert("RGB")).astype(float) / 255
+        lab = rgb2lab(im)
+        L_, ch_ = lab[..., 0], np.hypot(lab[..., 1], lab[..., 2])
+        hu_ = np.degrees(np.arctan2(lab[..., 2], lab[..., 1]))
+        fig = np.linalg.norm(lab - [100, 0, 0], axis=2) > 10
+        fig = ndimage.binary_opening(fig, np.ones((3, 3)))
+        lb_, n_ = ndimage.label(fig)
+        fig = ndimage.binary_fill_holes(lb_ == 1 + np.argmax(ndimage.sum(fig, lb_, range(1, n_ + 1))))
+        if max_row is not None:
+            fig[int(max_row):] = False
+        cl = classes(lab, 42, light_hair=True)
+        inner = ndimage.binary_erosion(fig, np.ones((5, 5)))
+        ramp = np.ones(fig.shape)
+        if max_row is not None:                          # fade out above the cut: no seam line across the cloth
+            rows_ = np.arange(fig.shape[0])[:, None]
+            ramp = np.clip((max_row - rows_) / 30.0, 0, 1) * np.ones((1, fig.shape[1]))
+        okf = {0: ndimage.gaussian_filter(inner.astype(float), 1.5) * inner * ramp}
+        for c_ in range(1, 6):
+            m_ = ndimage.binary_opening(fig & (cl == c_), np.ones((3, 3)))
+            okf[c_] = ndimage.gaussian_filter(m_.astype(float), 1.5) * inner * ramp
+        capm = fig & (ch_ < 18) & (L_ > 34) & (cl == 1)
+        if keep_light is not None:
+            capm &= ~keep_light
+        lab[..., 0] = np.where(capm, 34 + 0.15 * (L_ - 34), L_)
+        return np.clip(lab2rgb(lab) * 255, 0, 255).astype(np.uint8), okf, fig
+
+    def project_axis(dirs, px, py, okm, free_row=None, also=None):
+        """weight and facing of an orthographic projection along each direction in dirs (toward the camera);
+        okm: soft mask per class, a vertex reads the mask of its own class (below free_row: any class, okm[0])"""
+        Hh, Ww = okm[1].shape
+        wv, fv = np.zeros(len(co)), np.zeros(len(co))
+        free = (py >= free_row) & (ap_w2 == 0) if free_row is not None else np.zeros(len(co), bool)
+        cand_v = head_v | free
+        if also is not None:
+            cand_v = cand_v | also
+        for dvec in dirs:
+            facing = nor @ dvec
+            dv = Vector(dvec.tolist())
+            for i in np.flatnonzero((facing > a.proj_facing) & cand_v):
+                if not (0 <= px[i] < Ww and 0 <= py[i] < Hh):
+                    continue
+                c = Vector(co[i])
+                if tree2.ray_cast(c + dv * 0.004, dv, 50.0)[0] is not None:
+                    continue
+                ci = 0 if free[i] else cls_v[i]
+                if ci == 0 and not free[i]:
+                    continue
+                wv[i] = min(1.0, (facing[i] - a.proj_facing) / 0.35) * okm[ci][int(py[i]), int(px[i])]
+                fv[i] = facing[i]
+        return wv, fv
+
+    if a.proj_profile:
+        rt_, rc_ = [float(v) for v in a.profile_rows.split(",")]
+        side_max = mrows[0] if mrows[0] is not None else rc_ + 0.03 * (rc_ - rt_)
+        pim0 = np.asarray(Image.open(a.profile).convert("RGB"))
+        keep = np.zeros(pim0.shape[:2], bool)                  # the white of the eye is not a hair highlight
+        if a.profile_eye is not None:
+            ey = int(a.profile_eye)
+            eh = int(0.07 * (rc_ - rt_))
+            ex1 = int(float(a.ear.split(",")[0]) - float(a.ear.split(",")[2])) if a.ear else pim0.shape[1] // 3
+            if a.profile_faces == "right":
+                keep[max(0, ey - eh):ey + eh, pim0.shape[1] - ex1:] = True
+            else:
+                keep[max(0, ey - eh):ey + eh, :ex1] = True
+        img_s, ok_s, _ = panel_prep(a.profile, side_max, keep)
+        Hs, Ws = ok_s[1].shape
+        xs_ = (PM["shift"] - co @ PM["fwd"]) / PM["k"]
+        if PM["flip"]:
+            xs_ = Ws - 1 - xs_
+        ys_ = PM["rt"] + (PM["ztop"] - co[:, 2]) / PM["k"]
+        ears_v = None
+        if a.proj_ears and me.attributes.get("added_part"):
+            ears_v = (ap_w2 == 1) & (co[:, 2] > PM["zchin"]) & (cls_v == 2)    # the modelled ears, not the plinth
+        wv, fv = project_axis([PM["side"], -PM["side"]], xs_, ys_, ok_s, frows[0], ears_v)
+        pth = os.path.join(a.out, "_proj_side.png")
+        Image.fromarray(img_s).save(pth)
+        extra.append(("proj_side", pth, wv, fv, np.stack([xs_ / Ws, 1 - ys_ / Hs], 1)))
+        print("profile panel projected on %d vertices (both sides)" % int((wv > 0.5).sum()), flush=True)
+
+    if a.proj_back:
+        img_b, ok_b, fig_b = panel_prep(a.proj_back, mrows[1])
+        Hb, Wb = ok_b[1].shape
+        s_ = co @ PM["side"]
+        z_ = co[:, 2]
+        # model outline seen from behind, per height: half-width about the face plane, curls included (they are
+        # displaced later, outward, on the hair)
+        zb = np.linspace(PM["zchin"], PM["ztop"] - PM["curl_out"], 91)
+        zcb = (zb[:-1] + zb[1:]) / 2
+        hw_m = np.full(len(zcb), np.nan)
+        for j in range(len(zcb)):
+            sel = (z_ >= zb[j]) & (z_ < zb[j + 1]) & (ap_w2 == 0)
+            if sel.sum() > 5:
+                hw_m[j] = np.abs(s_[sel] - PM["s_mid"]).max() + PM["curl_out"]
+        zcb = np.r_[zcb, PM["ztop"]]
+        hw_m = np.r_[hw_m, 0.0]
+        rows_b = np.nonzero(fig_b.any(1))[0]
+        hw_p = np.full(Hb, np.nan)
+        cx_p = np.full(Hb, np.nan)
+        for y in rows_b:
+            xx = np.nonzero(fig_b[y])[0]
+            hw_p[y], cx_p[y] = (xx.max() - xx.min()) / 2, (xx.max() + xx.min()) / 2
+        top_b = rows_b.min()
+        best = (np.inf, PM["k"], top_b)
+        for kb in PM["k"] * np.linspace(0.8, 1.25, 46):
+            for ty in np.arange(top_b - 20, top_b + 21, 1.0):
+                yy = np.round(ty + (PM["ztop"] - zcb) / kb).astype(int)
+                okr = ~np.isnan(hw_m) & (yy >= 0) & (yy < Hb)
+                okr[okr] &= ~np.isnan(hw_p[yy[okr]])
+                if okr.sum() < 0.6 * len(zcb):
+                    continue
+                cost = np.mean(np.abs(hw_p[yy[okr]] - hw_m[okr] / kb)) / (np.nanmax(hw_m) / kb)
+                cost += 0.5 * (1 - okr.mean())
+                if cost < best[0]:
+                    best = (cost, kb, ty)
+        cost_b, kb, ty = best
+        yy = np.round(ty + (PM["ztop"] - zcb) / kb).astype(int)
+        okr = (yy >= 0) & (yy < Hb)
+        cxb = float(np.nanmedian(cx_p[yy[okr]]))
+        xb_ = cxb - (s_ - PM["s_mid"]) / kb                     # from behind, the figure's right is the image right
+        yb_ = ty + (PM["ztop"] - z_) / kb
+        wv, fv = project_axis([-PM["fwd"]], xb_, yb_, ok_b, frows[1])
+        pth = os.path.join(a.out, "_proj_back.png")
+        Image.fromarray(img_b).save(pth)
+        extra.append(("proj_back", pth, wv, fv, np.stack([xb_ / Wb, 1 - yb_ / Hb], 1)))
+        print("back panel: scale %.3f of the profile's, top row %.0f (panel %d), outline error %.3f of the half-width; "
+              "projected on %d vertices" % (kb / PM["k"], ty, top_b, cost_b, int((wv > 0.5).sum())), flush=True)
+
+    # blend: the most frontal view wins; the vertex colours keep what no view covers
+    dvf = np.array(loc) - co
+    dvf /= np.linalg.norm(dvf, axis=1, keepdims=True)
+    raws = [w] + [e[2] for e in extra]
+    facs = [np.clip((nor * dvf).sum(1), 0, 1)] + [e[3] for e in extra]
+    qs = [r * f ** 4 for r, f in zip(raws, facs)]
+    Wc, Qs = np.max(raws, axis=0), np.sum(qs, axis=0)
+    den = 1 - Wc
+    factors = []
+    for qk in qs:
+        om = np.where(Qs > 1e-9, Wc * qk / np.maximum(Qs, 1e-9), 0.0)
+        den = den + om
+        factors.append(np.where(den > 1e-9, om / np.maximum(den, 1e-9), 0.0))
+    w_mix = factors[0]
+    print("view blend: front %.0f %%, %s of the vertices" % (100 * (factors[0] > 0.5).mean(), ", ".join(
+        "%s %.0f %%" % (e[0], 100 * (f > 0.5).mean()) for e, f in zip(extra, factors[1:]))), flush=True)
+else:
+    w_mix = w
+
 proj = me.uv_layers.new(name="proj")
 loop_v = np.empty(len(me.loops), dtype=np.int64)
 me.loops.foreach_get("vertex_index", loop_v)
 proj.data.foreach_set("uv", proj_uv[loop_v].astype(np.float32).ravel())
 wa = me.color_attributes.new("projw", "FLOAT_COLOR", "POINT")
-wa.data.foreach_set("color", np.repeat(w[:, None], 4, 1).astype(np.float32).ravel())
-vcol_name = [c.name for c in me.color_attributes if c.name != "projw"][0]
+wa.data.foreach_set("color", np.repeat(w_mix[:, None], 4, 1).astype(np.float32).ravel())
+for (nm_, _, _, _, uv_), f_ in zip(extra, factors[1:] if extra else []):
+    lay_ = me.uv_layers.new(name=nm_)
+    lay_.data.foreach_set("uv", uv_[loop_v].astype(np.float32).ravel())
+    wa_ = me.color_attributes.new(nm_ + "_w", "FLOAT_COLOR", "POINT")
+    wa_.data.foreach_set("color", np.repeat(f_[:, None], 4, 1).astype(np.float32).ravel())
+vcol_name = [c.name for c in me.color_attributes if c.name != "projw" and not c.name.endswith("_w")][0]
 
 proj_src = os.path.abspath(a.cut)
 if a.curls and a.front_chin:
@@ -1405,7 +1750,23 @@ mix.data_type = "RGBA"
 nt.links.new(wn.outputs["Color"], mix.inputs["Factor"])
 nt.links.new(vc.outputs["Color"], mix.inputs[6])
 nt.links.new(tx.outputs["Color"], mix.inputs[7])
-nt.links.new(mix.outputs[2], pr.inputs["Base Color"])
+last_mix = mix
+for nm_, pth_, _, _, _ in extra:                            # side / back panels, mixed in by their own factors
+    uvx = nt.nodes.new("ShaderNodeUVMap")
+    uvx.uv_map = nm_
+    txx = nt.nodes.new("ShaderNodeTexImage")
+    txx.image = bpy.data.images.load(pth_)
+    txx.extension = "EXTEND"
+    nt.links.new(uvx.outputs["UV"], txx.inputs["Vector"])
+    wx = nt.nodes.new("ShaderNodeVertexColor")
+    wx.layer_name = nm_ + "_w"
+    mx = nt.nodes.new("ShaderNodeMix")
+    mx.data_type = "RGBA"
+    nt.links.new(wx.outputs["Color"], mx.inputs["Factor"])
+    nt.links.new(last_mix.outputs[2], mx.inputs[6])
+    nt.links.new(txx.outputs["Color"], mx.inputs[7])
+    last_mix = mx
+nt.links.new(last_mix.outputs[2], pr.inputs["Base Color"])
 if a.finish in ("rubber", "figurine"):
     # soft vinyl / rubber: satin, weak specular, no varnish. No sheen and no subsurface: glTF does not carry
     # subsurface, and KHR_materials_sheen comes back as Sheen Weight 1.0 with a white tint, a milky veil.
@@ -1473,6 +1834,9 @@ uvb.uv_map = "bake"
 nt.links.new(uvb.outputs["UV"], tb.inputs["Vector"])
 nt.links.new(tb.outputs["Color"], pr.inputs["Base Color"])
 me.uv_layers.remove(me.uv_layers["proj"])
+for nm_ in ("proj_side", "proj_back"):
+    if me.uv_layers.get(nm_):
+        me.uv_layers.remove(me.uv_layers[nm_])
 for c in list(me.color_attributes):
     me.color_attributes.remove(c)
 if me.attributes.get("added_part"):
