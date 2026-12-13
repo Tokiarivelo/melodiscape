@@ -262,6 +262,18 @@ Scripts in `ai/` (generic, MIT); the generator itself is cloned at setup.
      projected that far off read as olive smears on the neck).
    - Leave `--seams` off when the side panel paints the collar: on a generator's blurry neck the skin / cloth label
      is ragged and its groove drew a torn dark line around the collar (gen 7).
+   - `--profile-final` (with `--profile-eye`): after the face sculpts, the face's centre line is fitted to the panel
+     once more at the panel's own resolution (0.004 head-height steps, from under the eye to the chin; falloff 0.11
+     across, 0.12 into the depth; ears untouched). The first fit, on the generator's coarse mesh with a 5-row median,
+     keeps the nose tip but fills the dip under the nose and the groove under the lower lip (gen 7 feedback: "nose
+     flattened, lips too triangular"; residual after it 0.003 head heights). Drop `--chin` with it: the chin ball,
+     placed on the front photo, pushed the chin 0.03 out and filled the groove under the lip.
+   - `--front-rows PR:FR,...`: the face sheet's drawings do not agree on heights (gen 7: nose and lips 0.01-0.02 head
+     heights lower on the front figure than on the profile panel). Pairs of matching rows, profile panel : front
+     cut-out (nose tip, nose base, upper lip, lip line, lower lip, under the lip, chin) re-map the front photo, and
+     the `--nose` / `--mouth` sculpts placed in its pixels, onto the profile's rows: without it the lips came out
+     skin-coloured in profile, painted below their relief. Leave the eye out: it moves the painted eyes in the front
+     view (board eye 0.005 → 0.015).
    - Check with `ai/sheet_compare.py MODEL.glb OUT --rot-z AZ --chin-share S --panel face=face.png,0,TOP,CHIN
      --panel profile=profile.png,90,TOP,CHIN --panel back=back.png,180,TOP,CHIN --panel threeq=threeq.png,35,TOP,CHIN`:
      the model rendered at each panel's angle, framed like the panel (same hair-top and chin rows, the head centred
@@ -424,6 +436,9 @@ opposite of § 4b: **no cloth sim, no fuse, no fabric bump**; smooth subdivided 
   not help; next try: paint the neck rows with the photo's skin tone before the projections).
 - A pattern cut by a panel's bottom edge (the tips of a vest's intarsia) projects as stray flecks: stop the panel
   above the pattern (`--proj-max-rows`).
+- The board samples three profile rows (forehead, nose, chin): a flat nose and a beak of lips pass it (gen 7, worst
+  0.03). Draw the panel's outline on the profile render (a green line, panel and render at the same framing) and
+  print the front column row by row from the eye to the chin before calling the side done.
 - A figure that reads as **glass**: roughness too low, a clear coat, and surface ripples (generator meshes) each make a
   sharp highlight. Raise roughness to ~0.6, drop the coat, smooth the ripples. Check exported materials after a GLB
   round trip: sheen comes back at weight 1.0 (white veil), subsurface is lost.
