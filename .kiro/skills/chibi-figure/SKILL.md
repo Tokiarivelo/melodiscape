@@ -416,6 +416,12 @@ opposite of § 4b: **no cloth sim, no fuse, no fabric bump**; smooth subdivided 
   the whole board compared the back of the head with the face.
 - Renders on the white studio at exposure -0.6 put the skin ~10 L above the reference panel (73 vs 64): final
   renders and compare sheets at -1.0; the texture is right (it is the photo).
+- A neck that "slopes from the chin to the collar" in profile while the profile fit plot matches: measure the front
+  and back columns per row on the panel and on the render, relative to the chin pad. Every chest row off by the same
+  amount = the head sits too far forward of the torso (gen 7: 0.11 head heights) → `--fit-torso`, not a neck sculpt.
+- Projected panel shadows: the dark line where a drawn collar meets the neck, projected onto a neck that slopes more
+  than the drawing's, reads as a ragged dark band (gen 7, not fixed; next try: free rows starting below the collar's
+  top edge).
 - A figure that reads as **glass**: roughness too low, a clear coat, and surface ripples (generator meshes) each make a
   sharp highlight. Raise roughness to ~0.6, drop the coat, smooth the ripples. Check exported materials after a GLB
   round trip: sheen comes back at weight 1.0 (white veil), subsurface is lost.
@@ -568,3 +574,30 @@ opposite of § 4b: **no cloth sim, no fuse, no fabric bump**; smooth subdivided 
   --fit-neck --ear-build --ear-flare 0.7`: every board deviation under 0.042 head heights, depth per row within 0.02
   from crown to jaw, ears visible from the front; STL 55 × 55 × 121 mm, 0 non-manifold, 4 closed shells. Left: the
   nape and back collar ~0.07 behind the reference (cloth is not moved), photo shadow smudges on the neck.
+
+### Generation 7 — a curly-haired toddler from a view sheet (personal likeness, not MIT), 2026-12-13
+- Input: one sheet image, a full-body figurine (front) beside face, profile, back and 3/4 head panels. Front cut-out
+  from the figure (`cutout.py --crop`), each panel cut on white with its label pill rows cleared; panel hair-top and
+  chin rows measured on zoomed crops (`landmarks.rows` fails on head-only panels). The model download needs
+  huggingface.co and download.pytorch.org reachable from the session.
+- TripoSR 39 s on CPU, 41.7 k vertices; flipped (IoU 0.940 flipped vs 0.728 upright), ref IoU 0.912, ΔE 27.6.
+- v1, gen 6's options (`--cloth-hue 37`, `--profile`, `--ear-build`, `--fill-face 2.5 --fill-front`, `--curls`,
+  `--seams`, `--plinth`, `--front-fit`, `--symmetrize 2`, `--profile-anchor head --fit-neck`): STL closed 55 × 55 ×
+  121 mm, IoU 0.881, ΔE 23.2, board worst 0.052 (lower face too wide). Its inspection fitted the back of the
+  symmetrised head (azimuth -74): `--rot-z 90` on every corrected inspection from then on.
+- v2 `--proj-profile --proj-back`: the side and back panels textured the head (back registered at scale 1.04, outline
+  error 5 %), but the profile's skin painted orange patches on the model's temple hair → class matching (v3).
+  `--taper-front 263`: cheek +0.052 → +0.008. Worst 0.035.
+- v3–v6, the sheet compare (`sheet_compare.py`) showed a sloping neck, a beige smeared back collar, pale low ears:
+  `--neck-skin` (little change), `--proj-free-rows`, `--proj-ears` with the photo's skin tone, no `--fill-front`
+  (the throat right under the chin then matched: 0.221 vs 0.236 head heights behind the chin pad).
+- v7: rows measured on both profiles: the whole chest sat 0.10–0.13 head heights behind the reference, relative to
+  the chin → `--fit-torso` (0.063 in the head-registered frame; chest rows now within 0.05 in front, 0.03 behind),
+  `--seams` off (its groove drew a torn dark line around the collar), `--ear-flare 0.65` (ears stood out too far
+  from the back), back free row below the hairline. Board worst 0.026 (eye 0.001, mouth 0.026, cheek 0.003, nose
+  0.0, chin 0.022), IoU 0.880, ΔE 24.2; STL closed, 0 non-manifold, 57.7 × 55.2 × 121 mm (the head now overhangs
+  the round base a little), 286 k faces.
+- Left: the chin underside is rounder and ~0.02 lower than the drawing's flat one; a ragged dark line where the
+  collar meets the neck (the panel's collar shadow, see § 5); the nape hairline ends ~0.05 above the panel's; below
+  the back panel, the legs and shoes are the generator's guess; curls are darker, blockier bumps than the drawn
+  spirals; skin slightly more saturated than the drawing.
