@@ -1,0 +1,8 @@
+{
+ "dropped_verts": 6,
+ "filled_boundary_edges": 388,
+ "non_manifold_after": 0,
+ "watertight": true,
+ "projection_share": 0.296,
+ "height_mm": 120.0
+}

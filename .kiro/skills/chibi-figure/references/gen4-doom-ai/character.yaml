@@ -1,0 +1,31 @@
+# Step 2 of the method: character sheet, written before generating
+name: hooded armoured villain chibi (Dr. Doom)
+source: one front 3/4 product render, 2800 x 3500, dark navy studio background, overlaid text and logo (removed)
+style: designer-toy chibi, sculpted resin look, satin paint
+proportions:
+  head_to_body: 1:1.6 (head + hood about 40 % of the height)
+  stance: right foot raised on a small machine pedestal, left fist down, right fist up at the chest
+identity_features:
+  - steel face mask with riveted brow plates, angry slanted eye slots, orange irises
+  - triangular nose plate, grille mouth with vertical slats, square chin plate
+  - riveted band over the forehead
+hood_and_cape:
+  colour: mid green (Lab hue ~130), matte cloth
+  hood: deep, shadowed opening, soft folds on top
+  cape: down to the ankles behind, falls on the left side
+outfit:
+  tunic: green, short skirt, soft folds
+  belt: brown leather, gold ornate square buckle
+  collar: two gold discs joined by a gold rope
+  armour: steel pauldrons, layered arm rings, gauntlets with articulated fingers, knee cops, segmented greaves, sabatons
+props:
+  pedestal: dark bronze cylinder with grooves under the right foot
+preserve:
+  - the angry eye shape and orange eyes
+  - mask rivets and grille mouth
+  - green against steel, gold accents
+views:
+  available: front 3/4 (slightly from the left)
+  missing: sides, back (invented by the generator)
+colours_for_correction:
+  cloth_hue_lab: about 130 (green); cloth = hood + cape + tunic

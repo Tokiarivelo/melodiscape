@@ -1,0 +1,49 @@
+{
+ "mesh": "gen/tripo_256/corrected/doom.glb",
+ "vertices": 83813,
+ "faces": 128514,
+ "loose_parts": 2746,
+ "largest_part_share": 0.0695,
+ "small_parts_lt_1pct": 2727,
+ "non_manifold_edges": 35516,
+ "boundary_edges": 35516,
+ "inconsistent_normal_edges": 0,
+ "watertight": false,
+ "size_mm": [
+  74.3,
+  76.5,
+  120.0
+ ],
+ "has_vertex_colours": false,
+ "ref_camera": [
+  7.95,
+  0.556,
+  2.297
+ ],
+ "ref_azimuth_deg": 94.0,
+ "silhouette_iou": 0.9435,
+ "mean_dE": 25.8,
+ "worst_bands": [
+  {
+   "band": 9,
+   "from_top_pct": 45,
+   "ref_w": 46.2,
+   "render_w": 43.2,
+   "diff": -3.0
+  },
+  {
+   "band": 17,
+   "from_top_pct": 85,
+   "ref_w": 43.2,
+   "render_w": 40.5,
+   "diff": -2.8
+  },
+  {
+   "band": 12,
+   "from_top_pct": 60,
+   "ref_w": 46.2,
+   "render_w": 48.8,
+   "diff": 2.5
+  }
+ ]
+}

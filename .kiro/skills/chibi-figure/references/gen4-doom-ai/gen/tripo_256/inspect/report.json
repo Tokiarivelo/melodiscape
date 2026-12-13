@@ -1,0 +1,49 @@
+{
+ "mesh": "gen/tripo_256/raw.obj",
+ "vertices": 64415,
+ "faces": 128644,
+ "loose_parts": 5,
+ "largest_part_share": 0.9993,
+ "small_parts_lt_1pct": 4,
+ "non_manifold_edges": 378,
+ "boundary_edges": 378,
+ "inconsistent_normal_edges": 0,
+ "watertight": false,
+ "size_mm": [
+  75.0,
+  75.2,
+  120.0
+ ],
+ "has_vertex_colours": true,
+ "ref_camera": [
+  7.97,
+  -0.0,
+  2.297
+ ],
+ "ref_azimuth_deg": 90.0,
+ "silhouette_iou": 0.952,
+ "mean_dE": 27.1,
+ "worst_bands": [
+  {
+   "band": 9,
+   "from_top_pct": 45,
+   "ref_w": 46.2,
+   "render_w": 42.5,
+   "diff": -3.8
+  },
+  {
+   "band": 3,
+   "from_top_pct": 15,
+   "ref_w": 37.0,
+   "render_w": 36.0,
+   "diff": -1.0
+  },
+  {
+   "band": 4,
+   "from_top_pct": 20,
+   "ref_w": 41.0,
+   "render_w": 40.0,
+   "diff": -1.0
+  }
+ ]
+}

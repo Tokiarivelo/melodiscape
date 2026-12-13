@@ -1,0 +1,2 @@
+gen/tripo_256/inspect_v3 ref iou 0.940 dE 16.8 worst bands 95%:-9.5 90%:-3.2 0%:+3.0
+STL faces 124752, non-manifold 0, boundary 0, size mm 71.9 x 94.2 x 119.6, volume ok True

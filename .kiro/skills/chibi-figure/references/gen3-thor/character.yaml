@@ -1,0 +1,41 @@
+# Step 2 of the method: character sheet, written before any generation (from the single reference image).
+character:
+  name: thor-chibi (fan art, personal use)
+  style: cute premium chibi collectible, glossy vinyl, smooth sculpt
+  source: one 3/4 front product-style render (400x500), fake checkerboard baked into the JPEG
+  identity_features:
+    face_shape: round, wide, soft chin, baby cheeks, skin peach (approx sRGB 240,200,175)
+    eyes: very large round, deep blue-grey iris, black pupil, strong white highlight, slightly wide apart
+    eyebrows: thin, light brown, arched, just under the helmet rim
+    nose: tiny button
+    mouth: small closed smile, slightly to the right of centre
+  hair:
+    style: shoulder-length, falling straight from under the helmet on both sides, slight outward flick
+    color: golden blond (approx sRGB 220,170,90) with darker roots
+  helmet:
+    shape: rounded steel cap covering forehead and skull, central ridge, raised rim over the brow
+    details: two round bosses on the sides, decorative engraved swirls, two dark grey swept-back wings
+    color: brushed silver (approx sRGB 170,170,175) with darker engraving
+  outfit:
+    top: dark grey armoured tunic with quilted scale texture, four round silver discs on the chest (2 rows of 2)
+    straps: brown leather crossed straps over the chest
+    belt: wide dark belt with silver round buckle discs
+    skirt: pleated dark leather strips (pteruges) to mid-thigh
+    arms: dark sleeves, silver bracer on each forearm, skin hands
+    bottom: dark grey trousers
+    shoes: brown leather boots with folded cuffs, wrapped straps
+    cape: red (approx sRGB 190,50,30), from the shoulders to the heels, flowing to the figure's left
+  props:
+    - "hammer: rectangular grey stone-metal head with bevelled edges, short wrapped handle, held low in the right hand"
+  pose: standing, slight 3/4 turn to the figure's left, right arm down holding the hammer, left arm bent, fist
+  proportions:
+    head_to_total_height: about 0.40 (helmet wings excluded)
+    body_style: compact, short legs, big boots
+  preserve:
+    - huge blue eyes and smile
+    - winged silver helmet with central ridge and side bosses
+    - blond hair falling from the helmet
+    - four chest discs, crossed straps, red cape
+    - hammer held low
+  views_available: [three_quarter_front]
+  views_missing: [front, profile, back]   # step 3 not possible here: the generator invents them
