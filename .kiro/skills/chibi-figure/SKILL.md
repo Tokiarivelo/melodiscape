@@ -420,8 +420,10 @@ opposite of § 4b: **no cloth sim, no fuse, no fabric bump**; smooth subdivided 
   and back columns per row on the panel and on the render, relative to the chin pad. Every chest row off by the same
   amount = the head sits too far forward of the torso (gen 7: 0.11 head heights) → `--fit-torso`, not a neck sculpt.
 - Projected panel shadows: the dark line where a drawn collar meets the neck, projected onto a neck that slopes more
-  than the drawing's, reads as a ragged dark band (gen 7, not fixed; next try: free rows starting below the collar's
-  top edge).
+  than the drawing's, reads as a ragged dark band (gen 7, not fixed: free rows from below the collar's top edge did
+  not help; next try: paint the neck rows with the photo's skin tone before the projections).
+- A pattern cut by a panel's bottom edge (the tips of a vest's intarsia) projects as stray flecks: stop the panel
+  above the pattern (`--proj-max-rows`).
 - A figure that reads as **glass**: roughness too low, a clear coat, and surface ripples (generator meshes) each make a
   sharp highlight. Raise roughness to ~0.6, drop the coat, smooth the ripples. Check exported materials after a GLB
   round trip: sheen comes back at weight 1.0 (white veil), subsurface is lost.
@@ -597,6 +599,9 @@ opposite of § 4b: **no cloth sim, no fuse, no fabric bump**; smooth subdivided 
   from the back), back free row below the hairline. Board worst 0.026 (eye 0.001, mouth 0.026, cheek 0.003, nose
   0.0, chin 0.022), IoU 0.880, ΔE 24.2; STL closed, 0 non-manifold, 57.7 × 55.2 × 121 mm (the head now overhangs
   the round base a little), 286 k faces.
+- v8 (delivered): back panel cut above the vest pattern's tips (`--proj-max-rows 455,436`): cut by the panel's
+  edge, the tips of the back intarsia had read as two cream flecks mid-back. Side free row 375 instead of 360 did not
+  remove the collar line. Same shape and scores as v7.
 - Left: the chin underside is rounder and ~0.02 lower than the drawing's flat one; a ragged dark line where the
   collar meets the neck (the panel's collar shadow, see § 5); the nape hairline ends ~0.05 above the panel's; below
   the back panel, the legs and shoes are the generator's guess; curls are darker, blockier bumps than the drawn
