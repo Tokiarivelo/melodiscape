@@ -133,6 +133,12 @@ ap.add_argument("--front-fit", type=float, default=None, metavar="NOSE_X",
 ap.add_argument("--ear-flare", type=float, default=0.25,
                 help="--ear-build: how far the ear's back edge stands off the head, in ear half-widths (seen from the "
                      "front a child's ears stick out: 0.5..0.8)")
+ap.add_argument("--profile-final", action="store_true",
+                help="with --profile and --profile-eye: after every face sculpt (--nose, --mouth, --chin), fit the face's "
+                     "centre line once more to the profile panel, row by row at the panel's resolution, from the eye "
+                     "to the chin: the first fit runs on the coarse mesh and is smoothed over ~5 rows, which fills the "
+                     "dip under the nose and the groove under the lower lip; sculpts placed from the front photo can "
+                     "sit off the profile's rows")
 ap.add_argument("--fit-torso", action="store_true",
                 help="with --profile: a profile panel that shows the chest too sets how far the head sits forward of the "
                      "torso (a generator guesses that depth from the front view): the head and neck move along the face "
@@ -1517,6 +1523,91 @@ if a.mouth or a.chin:
     me.update()
     print("mouth/chin: %d vertices moved, max out %.3f" % (int((np.abs(shape) * seen > 0.05).sum()),
           mdepth * height * (shape * seen).max()), flush=True)
+
+# ---------------------------------------------------------------- 2a. final profile line (--profile-final)
+# The profile fit ran on the generator's coarse mesh with a 5-row median and a smoothed move: it keeps the nose tip
+# but fills the dip under the nose and the groove under the lower lip, and the sculpts above (placed on the front
+# photo, whose nose and mouth can sit 0.02-0.03 head heights lower than the profile panel's) push the lips and chin
+# out (gen 7: "nose flattened, lips too triangular"). Now that the face is refined, fit its centre line to the panel
+# again, at the panel's own row resolution, from the brow to the chin.
+if a.profile and a.profile_final and a.profile_eye is not None:
+    from scipy import ndimage
+    PF = pmap
+    prf = np.asarray(Image.open(a.profile).convert("RGB")).astype(float) / 255
+    pmf = np.linalg.norm(rgb2lab(prf) - [100, 0, 0], axis=2) > 10
+    pmf = ndimage.binary_opening(pmf, np.ones((3, 3)))
+    lbf, nlf = ndimage.label(pmf)
+    pmf = ndimage.binary_fill_holes(lbf == 1 + np.argmax(ndimage.sum(pmf, lbf, range(1, nlf + 1))))
+    if PF["flip"]:
+        pmf = pmf[:, ::-1]
+    kf, hf, rtf, ztf, zcf = PF["k"], PF["head_h"], float(a.profile_rows.split(",")[0]), PF["ztop"], PF["zchin"]
+    z_eye_f = ztf - (a.profile_eye - rtf) * kf
+    z_hi, z_lo = z_eye_f - 0.02 * hf, zcf + 0.005 * hf            # from just under the eye to the chin's underside
+    me.update()
+    co = np.array([v.co[:] for v in me.vertices])
+    apf = np.zeros(len(co), np.int32)
+    if me.attributes.get("added_part"):
+        me.attributes["added_part"].data.foreach_get("value", apf)
+    face_f = apf == 0                                            # the ears are modelled parts: they stay
+    step = 0.004 * hf
+    zg = np.arange(z_lo - 0.03 * hf, z_hi + 0.03 * hf, step)
+    # the panel's front line on that grid (one panel row is ~0.003 of the head height)
+    tgt = np.full(len(zg), np.nan)
+    for j, zz in enumerate(zg):
+        row = int(round(rtf + (ztf - zz) / kf))
+        xs_ = np.nonzero(pmf[np.clip(row, 0, pmf.shape[0] - 1)])[0]
+        if len(xs_):
+            tgt[j] = PF["shift"] - xs_.min() * kf
+    wz_g = np.clip((zg - (z_lo - 0.03 * hf)) / (0.03 * hf), 0, 1) * np.clip(((z_hi + 0.03 * hf) - zg) / (0.03 * hf), 0, 1)
+    moved_tot = np.zeros(len(co))
+    for it in range(4):
+        uf_, sf_ = co @ PF["fwd"], co @ PF["side"] - PF["s_mid"]
+        strip = face_f & (np.abs(sf_) < 0.04 * hf)
+        cur = np.full(len(zg), np.nan)
+        for j, zz in enumerate(zg):
+            sel = strip & (np.abs(co[:, 2] - zz) < 0.6 * step)
+            if sel.sum() >= 2:
+                cur[j] = uf_[sel].max()
+        okg = ~np.isnan(cur) & ~np.isnan(tgt)
+        if okg.sum() < 10:
+            break
+        dl = np.zeros(len(zg))
+        dl[okg] = np.clip(tgt[okg] - cur[okg], -0.08 * hf, 0.08 * hf)
+        dl = ndimage.gaussian_filter1d(dl, 1.0) * wz_g
+        front_z = np.interp(co[:, 2], zg[okg], cur[okg])
+        # the move: full on the centre line at the front, fading across the face (lips and philtrum are ~0.25 of
+        # the head wide) and into the depth (cheeks and jaw behind the front line keep their shape)
+        w_lat = np.exp(-(sf_ / (0.11 * hf)) ** 2)
+        w_dep = np.clip(1 - (front_z - uf_) / (0.12 * hf), 0, 1) ** 2
+        du = np.interp(co[:, 2], zg, dl) * w_lat * w_dep * face_f
+        co = co + PF["fwd"][None] * du[:, None]
+        moved_tot += np.abs(du)
+        if it == 0:
+            print("profile final: centre line off the panel by up to %.3f of the head height (%d rows)" % (
+                np.abs(dl).max() / hf, int(okg.sum())), flush=True)
+    # a light relax of what moved, along the surface only (the silhouette stays): folded slivers shade as dark ticks
+    evf2 = np.zeros(len(me.edges) * 2, np.int64)
+    me.edges.foreach_get("vertices", evf2)
+    evf2 = evf2.reshape(-1, 2)
+    Af2 = sparse.coo_matrix((np.ones(len(evf2) * 2), (np.r_[evf2[:, 0], evf2[:, 1]], np.r_[evf2[:, 1], evf2[:, 0]])),
+                            (len(co), len(co))).tocsr()
+    Af2 = sparse.diags(1.0 / np.maximum(np.asarray(Af2.sum(1)).ravel(), 1)) @ Af2
+    mv = np.clip(moved_tot / (0.01 * hf), 0, 1) * 0.3
+    for _ in range(2):
+        lap = Af2 @ co - co
+        lap -= (lap @ PF["fwd"])[:, None] * PF["fwd"][None]      # slide across, never out of the silhouette
+        co = co + mv[:, None] * lap
+    me.vertices.foreach_set("co", co.astype(np.float32).ravel())
+    me.update()
+    uf_ = co @ PF["fwd"]
+    res = []
+    for j, zz in enumerate(zg):
+        sel = face_f & (np.abs(co @ PF["side"] - PF["s_mid"]) < 0.04 * hf) & (np.abs(co[:, 2] - zz) < 0.6 * step)
+        if sel.sum() >= 2 and not np.isnan(tgt[j]) and wz_g[j] >= 1:
+            res.append(abs(tgt[j] - uf_[sel].max()))
+    print("profile final: %d vertices moved, residual median %.3f, max %.3f of the head height" % (
+        int((moved_tot > 1e-4 * hf).sum()), np.median(res) / hf if res else -1, np.max(res) / hf if res else -1),
+        flush=True)
 
 # ---------------------------------------------------------------- 2b. side and back panels of a view sheet
 # The front photo only grazes the sides of the head: the cheeks, jaw, ears and side hair come out as stretched
