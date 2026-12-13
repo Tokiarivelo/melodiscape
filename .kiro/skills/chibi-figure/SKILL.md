@@ -614,10 +614,19 @@ opposite of § 4b: **no cloth sim, no fuse, no fabric bump**; smooth subdivided 
   from the back), back free row below the hairline. Board worst 0.026 (eye 0.001, mouth 0.026, cheek 0.003, nose
   0.0, chin 0.022), IoU 0.880, ΔE 24.2; STL closed, 0 non-manifold, 57.7 × 55.2 × 121 mm (the head now overhangs
   the round base a little), 286 k faces.
-- v8 (delivered): back panel cut above the vest pattern's tips (`--proj-max-rows 455,436`): cut by the panel's
+- v8 (first delivery): back panel cut above the vest pattern's tips (`--proj-max-rows 455,436`): cut by the panel's
   edge, the tips of the back intarsia had read as two cream flecks mid-back. Side free row 375 instead of 360 did not
   remove the collar line. Same shape and scores as v7.
-- Left: the chin underside is rounder and ~0.02 lower than the drawing's flat one; a ragged dark line where the
+- Then (user, on the compare sheet): "the side view is not right: nose flattened, lips too triangular". The panel's
+  outline drawn on the render: the nose tip in place, everything under it 0.03-0.06 head heights too far forward
+  (dip under the nose and groove under the lower lip filled; the nose sculpt, lip pout and chin ball placed on the
+  front photo, whose nose and lips sit 0.01-0.02 lower than the profile's). The board had passed it (worst 0.03).
+  v9: `--profile-final`, no `--chin`, `--mouth` depth 0.005, nose sculpt on the photo's tip: silhouette within
+  0.004, board worst 0.021 (chin 0.022 → -0.005), but the lips came out skin-coloured in profile. v10:
+  `--front-rows`: pink lips on the relief, board mouth 0.021 → 0.011, but its eye pair moved the painted eyes (eye
+  0.005 → 0.015). v11 (delivered) without the eye pair: board worst 0.013 (eye 0.005, mouth 0.011, nose -0.003,
+  chin -0.005); STL closed, 0 non-manifold, 57.7 × 55.2 × 121 mm, 284 k faces.
+- Left: the chin's underside ends 0.01-0.02 lower than the drawing's flat one; a ragged dark line where the
   collar meets the neck (the panel's collar shadow, see § 5); the nape hairline ends ~0.05 above the panel's; below
   the back panel, the legs and shoes are the generator's guess; curls are darker, blockier bumps than the drawn
   spirals; skin slightly more saturated than the drawing.
