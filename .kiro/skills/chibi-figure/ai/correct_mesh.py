@@ -133,6 +133,13 @@ ap.add_argument("--front-fit", type=float, default=None, metavar="NOSE_X",
 ap.add_argument("--ear-flare", type=float, default=0.25,
                 help="--ear-build: how far the ear's back edge stands off the head, in ear half-widths (seen from the "
                      "front a child's ears stick out: 0.5..0.8)")
+ap.add_argument("--front-rows", default=None, metavar="PR:FR,...",
+                help="with --profile: the front photo and the profile panel are two drawings and can put the nose and "
+                     "lips at different heights (gen 7: 0.02-0.03 of the head height lower on the front). Pairs of "
+                     "matching rows, profile panel row : front cut-out row (eye, nose tip, nose base, lips, chin): "
+                     "the front photo is re-mapped vertically between them (no shift 0.1 head heights beyond the "
+                     "end pairs), so its painted features, and the --nose / --mouth / --chin sculpts placed in its "
+                     "pixels, land on the relief fitted to the profile")
 ap.add_argument("--profile-final", action="store_true",
                 help="with --profile and --profile-eye: after every face sculpt (--nose, --mouth, --chin), fit the face's "
                      "centre line once more to the profile panel, row by row at the panel's resolution, from the eye "
@@ -1407,10 +1414,29 @@ def cam_map():
     s = (py1 - py0) / ((cy1 - cy0) * RH)
     pxu = ((uvc[:, 0] - (cx0 + cx1) / 2) * RW * s + (px0 + px1) / 2)                      # photo pixels
     pyu = (py1 - (uvc[:, 1] - cy0) * RH * s)
+    if a.front_rows and a.profile:
+        # --front-rows: each vertex's profile panel row (its height on the relief fitted to the profile) says
+        # which photo row it should show; the camera puts photo rows linearly in height
+        pr_, fr_ = np.array([[float(x) for x in q.split(":")] for q in a.front_rows.split(",")]).T
+        order = np.argsort(pr_)
+        pr_, fr_ = pr_[order], fr_[order]
+        rows_v = pmap["rt"] + (pmap["ztop"] - co[:, 2]) / pmap["k"]
+        lin = np.polyfit(co[:, 2], pyu, 1)                               # photo row of a height, here
+        d_ = fr_ - np.polyval(lin, pmap["ztop"] - (pr_ - pmap["rt"]) * pmap["k"])
+        span = 0.1 * pmap["head_h"] / pmap["k"]                          # 0.1 head heights, in panel rows
+        taper = np.clip(1 - np.maximum(pr_[0] - rows_v, rows_v - pr_[-1]) / span, 0, 1)
+        pyu = pyu + np.interp(rows_v, pr_, d_) * taper
+        if not getattr(cam_map, "told", False):
+            cam_map.told = True
+            print("front rows: photo shifts %s px at profile rows %s" % (
+                ", ".join("%+.1f" % v for v in d_), ", ".join("%.0f" % v for v in pr_)), flush=True)
     return co, nor, pxu, pyu
 
 
 co, nor, pxu, pyu = cam_map()
+if a.front_rows and a.profile:
+    print("front rows: photo re-mapped on %d profile rows (%s)" % (len(a.front_rows.split(",")), a.front_rows),
+          flush=True)
 feats = []
 if a.nose:
     nxp, nyp, nlen, _ = [float(v) for v in a.nose.split(",")]
