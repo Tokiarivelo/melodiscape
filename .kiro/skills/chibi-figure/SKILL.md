@@ -101,7 +101,8 @@ Scripts in `ai/` (generic, MIT); the generator itself is cloned at setup.
 2. **Character sheet** (YAML: identity features, hair, helmet, outfit, props, pose, proportions, what to preserve,
    views available / missing), written before generating.
 3. **Multi-view sheet**: needs an image generator (none here). With one photo the generator invents back and sides:
-   say so.
+   say so. With a sheet (face / profile / back / 3/4 panels), the profile drives the head's depth (step 6) and the
+   profile and back panels texture the sides and back (step 6, "A view sheet's other panels as texture").
 4. **Generate** with TripoSR (MIT, runs on CPU in 35-90 s, 125 k faces, vertex colours):
    `TRIPOSR_DIR=<clone> ~/.venvs/tsr/bin/python ai/run_tripo.py cut.png gen/tripo --res 256 [--device auto]`. Keep
    `raw.*` untouched. `--device auto` takes CUDA if this torch build has it, then Apple MPS, then CPU; `cuda` fails
@@ -232,6 +233,52 @@ Scripts in `ai/` (generic, MIT); the generator itself is cloned at setup.
    Sculpt displacements are applied after the UV unwrap: unwrapping sculpted curls first cuts thousands of tiny
    islands whose margins starve the texture (the face came out smeared).
    This brings back what the generator blurs (eyes and their highlights, emblems, engraving) from the reference side.
+   **A view sheet's other panels as texture** (generation 7). The front photo only grazes the cheeks, jaw, ears and
+   side hair (stretched streaks), and the back keeps the generator's guess. Cut each panel on white (`cutout.py
+   --height 0`, composited on white, label pill rows cleared), then:
+   - `--proj-profile`: the `--profile` panel is projected orthographically along the side axis onto both sides of
+     the head (mirrored), registered by the profile fit itself (column = (shift - u) / k, row = rt + (ztop - z) / k).
+   - `--proj-back back.png`: the back panel, registered on the head outline seen from behind (scale and top row
+     searched, curls included; gen 7: scale 1.02 of the profile's, outline error 4 % of the half-width).
+   - Every view is blended by facing (weight × facing⁴: the most frontal view wins), mixed with the vertex colours by
+     the best weight, each view a UV map + weight attribute + image in the bake material.
+   - **Classes must match** (hair, skin, red cloth, olive cloth, cream; per panel pixel and per vertex, in Lab): a
+     panel's skin projected onto the model's side hair made orange patches at the temples. Panel hair includes
+     light grey-brown highlights (chroma < 14), whose lightness is capped as on the front photo.
+   - `--proj-max-rows SIDE,BACK` (the label pill, the panel's cut edge): masks fade out over the 30 rows above it,
+     else a seam line crosses the cloth. `--proj-free-rows SIDE,BACK`: below these panel rows (under the chin, under
+     the back hair) any vertex takes the panel's colour: the generator paints the collar beige and the sleeves
+     smeared, so class matching left them as they were. Only where the compare sheet shows the panel's body lines up.
+   - `--proj-ears` (with `--ear-build`): the profile panel paints the modelled ears too; the ears take the photo's
+     skin tone anyway (the generator's skin made them pale plastic add-ons).
+   - `--taper-front NOSE_X`: last shape step, each row of the lower face below the ears is scaled about the face plane
+     to the front cut-out's half-width (gen 7: cheeks +0.052 → +0.008 head heights; the fills left them wide).
+   - `--neck-skin`: under the chin the profile's silhouette front is the shirt collar, standing 0.1 head heights
+     ahead of the neck; the neck skin is fitted to the profile's skin front instead.
+   - `--fit-torso`: a profile panel that shows the chest also sets how far the head sits forward of the torso, which
+     the generator guesses from the front view. The chest rows' mid-depth offset moves the head and neck along the
+     face axis (fading out down the neck) and the panel registration follows, so the side panel's collar and vest
+     land on the model's (gen 7: torso 0.063 head heights behind the head's place: a craned head, and the collar
+     projected that far off read as olive smears on the neck).
+   - Leave `--seams` off when the side panel paints the collar: on a generator's blurry neck the skin / cloth label
+     is ragged and its groove drew a torn dark line around the collar (gen 7).
+   - `--profile-final` (with `--profile-eye`): after the face sculpts, the face's centre line is fitted to the panel
+     once more at the panel's own resolution (0.004 head-height steps, from under the eye to the chin; falloff 0.11
+     across, 0.12 into the depth; ears untouched). The first fit, on the generator's coarse mesh with a 5-row median,
+     keeps the nose tip but fills the dip under the nose and the groove under the lower lip (gen 7 feedback: "nose
+     flattened, lips too triangular"; residual after it 0.003 head heights). Drop `--chin` with it: the chin ball,
+     placed on the front photo, pushed the chin 0.03 out and filled the groove under the lip.
+   - `--front-rows PR:FR,...`: the face sheet's drawings do not agree on heights (gen 7: nose and lips 0.01-0.02 head
+     heights lower on the front figure than on the profile panel). Pairs of matching rows, profile panel : front
+     cut-out (nose tip, nose base, upper lip, lip line, lower lip, under the lip, chin) re-map the front photo, and
+     the `--nose` / `--mouth` sculpts placed in its pixels, onto the profile's rows: without it the lips came out
+     skin-coloured in profile, painted below their relief. Leave the eye out: it moves the painted eyes in the front
+     view (board eye 0.005 → 0.015).
+   - Check with `ai/sheet_compare.py MODEL.glb OUT --rot-z AZ --chin-share S --panel face=face.png,0,TOP,CHIN
+     --panel profile=profile.png,90,TOP,CHIN --panel back=back.png,180,TOP,CHIN --panel threeq=threeq.png,35,TOP,CHIN`:
+     the model rendered at each panel's angle, framed like the panel (same hair-top and chin rows, the head centred
+     on the panel's head column), side by side. Measure the profile rows on both images (front column per row,
+     relative to the chin pad) rather than judging by eye.
 7. **Verify**: `ai/stl_check.py model.stl` (merge coincident vertices; 0 non-manifold, 0 boundary = printable). The
    GLB importer splits vertices at UV seams, so judge watertightness on the STL, not the GLB. Inspect the corrected
    GLB again (score + sheet) and compare face close-ups raw vs corrected vs reference.
@@ -376,6 +423,22 @@ opposite of § 4b: **no cloth sim, no fuse, no fabric bump**; smooth subdivided 
   Laplacian passes on the cloth only, before the folds. Diagnose with one view at 48 and 512 samples and a texture zoom.
 - Never run two inspections into the same folder: the second flattens `<view>_rgba.png` again and the score drops
   to nonsense (IoU 0.6 for an unchanged model).
+- Inspect a corrected model with `--rot-z <ref_azimuth_deg of the raw inspection>`: a symmetrised head has the same
+  silhouette from the back, `fit_view` took the back for the reference view (gen 7: azimuth -74 instead of 90) and
+  the whole board compared the back of the head with the face.
+- Renders on the white studio at exposure -0.6 put the skin ~10 L above the reference panel (73 vs 64): final
+  renders and compare sheets at -1.0; the texture is right (it is the photo).
+- A neck that "slopes from the chin to the collar" in profile while the profile fit plot matches: measure the front
+  and back columns per row on the panel and on the render, relative to the chin pad. Every chest row off by the same
+  amount = the head sits too far forward of the torso (gen 7: 0.11 head heights) → `--fit-torso`, not a neck sculpt.
+- Projected panel shadows: the dark line where a drawn collar meets the neck, projected onto a neck that slopes more
+  than the drawing's, reads as a ragged dark band (gen 7, not fixed: free rows from below the collar's top edge did
+  not help; next try: paint the neck rows with the photo's skin tone before the projections).
+- A pattern cut by a panel's bottom edge (the tips of a vest's intarsia) projects as stray flecks: stop the panel
+  above the pattern (`--proj-max-rows`).
+- The board samples three profile rows (forehead, nose, chin): a flat nose and a beak of lips pass it (gen 7, worst
+  0.03). Draw the panel's outline on the profile render (a green line, panel and render at the same framing) and
+  print the front column row by row from the eye to the chin before calling the side done.
 - A figure that reads as **glass**: roughness too low, a clear coat, and surface ripples (generator meshes) each make a
   sharp highlight. Raise roughness to ~0.6, drop the coat, smooth the ripples. Check exported materials after a GLB
   round trip: sheen comes back at weight 1.0 (white veil), subsurface is lost.
@@ -528,3 +591,42 @@ opposite of § 4b: **no cloth sim, no fuse, no fabric bump**; smooth subdivided 
   --fit-neck --ear-build --ear-flare 0.7`: every board deviation under 0.042 head heights, depth per row within 0.02
   from crown to jaw, ears visible from the front; STL 55 × 55 × 121 mm, 0 non-manifold, 4 closed shells. Left: the
   nape and back collar ~0.07 behind the reference (cloth is not moved), photo shadow smudges on the neck.
+
+### Generation 7 — a curly-haired toddler from a view sheet (personal likeness, not MIT), 2026-12-13
+- Input: one sheet image, a full-body figurine (front) beside face, profile, back and 3/4 head panels. Front cut-out
+  from the figure (`cutout.py --crop`), each panel cut on white with its label pill rows cleared; panel hair-top and
+  chin rows measured on zoomed crops (`landmarks.rows` fails on head-only panels). The model download needs
+  huggingface.co and download.pytorch.org reachable from the session.
+- TripoSR 39 s on CPU, 41.7 k vertices; flipped (IoU 0.940 flipped vs 0.728 upright), ref IoU 0.912, ΔE 27.6.
+- v1, gen 6's options (`--cloth-hue 37`, `--profile`, `--ear-build`, `--fill-face 2.5 --fill-front`, `--curls`,
+  `--seams`, `--plinth`, `--front-fit`, `--symmetrize 2`, `--profile-anchor head --fit-neck`): STL closed 55 × 55 ×
+  121 mm, IoU 0.881, ΔE 23.2, board worst 0.052 (lower face too wide). Its inspection fitted the back of the
+  symmetrised head (azimuth -74): `--rot-z 90` on every corrected inspection from then on.
+- v2 `--proj-profile --proj-back`: the side and back panels textured the head (back registered at scale 1.04, outline
+  error 5 %), but the profile's skin painted orange patches on the model's temple hair → class matching (v3).
+  `--taper-front 263`: cheek +0.052 → +0.008. Worst 0.035.
+- v3–v6, the sheet compare (`sheet_compare.py`) showed a sloping neck, a beige smeared back collar, pale low ears:
+  `--neck-skin` (little change), `--proj-free-rows`, `--proj-ears` with the photo's skin tone, no `--fill-front`
+  (the throat right under the chin then matched: 0.221 vs 0.236 head heights behind the chin pad).
+- v7: rows measured on both profiles: the whole chest sat 0.10–0.13 head heights behind the reference, relative to
+  the chin → `--fit-torso` (0.063 in the head-registered frame; chest rows now within 0.05 in front, 0.03 behind),
+  `--seams` off (its groove drew a torn dark line around the collar), `--ear-flare 0.65` (ears stood out too far
+  from the back), back free row below the hairline. Board worst 0.026 (eye 0.001, mouth 0.026, cheek 0.003, nose
+  0.0, chin 0.022), IoU 0.880, ΔE 24.2; STL closed, 0 non-manifold, 57.7 × 55.2 × 121 mm (the head now overhangs
+  the round base a little), 286 k faces.
+- v8 (first delivery): back panel cut above the vest pattern's tips (`--proj-max-rows 455,436`): cut by the panel's
+  edge, the tips of the back intarsia had read as two cream flecks mid-back. Side free row 375 instead of 360 did not
+  remove the collar line. Same shape and scores as v7.
+- Then (user, on the compare sheet): "the side view is not right: nose flattened, lips too triangular". The panel's
+  outline drawn on the render: the nose tip in place, everything under it 0.03-0.06 head heights too far forward
+  (dip under the nose and groove under the lower lip filled; the nose sculpt, lip pout and chin ball placed on the
+  front photo, whose nose and lips sit 0.01-0.02 lower than the profile's). The board had passed it (worst 0.03).
+  v9: `--profile-final`, no `--chin`, `--mouth` depth 0.005, nose sculpt on the photo's tip: silhouette within
+  0.004, board worst 0.021 (chin 0.022 → -0.005), but the lips came out skin-coloured in profile. v10:
+  `--front-rows`: pink lips on the relief, board mouth 0.021 → 0.011, but its eye pair moved the painted eyes (eye
+  0.005 → 0.015). v11 (delivered) without the eye pair: board worst 0.013 (eye 0.005, mouth 0.011, nose -0.003,
+  chin -0.005); STL closed, 0 non-manifold, 57.7 × 55.2 × 121 mm, 284 k faces.
+- Left: the chin's underside ends 0.01-0.02 lower than the drawing's flat one; a ragged dark line where the
+  collar meets the neck (the panel's collar shadow, see § 5); the nape hairline ends ~0.05 above the panel's; below
+  the back panel, the legs and shoes are the generator's guess; curls are darker, blockier bumps than the drawn
+  spirals; skin slightly more saturated than the drawing.
