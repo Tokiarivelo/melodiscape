@@ -1,0 +1,194 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "music-world.chibi-gallery.v1",
+  "$comment": "GENERATED — do not edit. Source: apps/api/music_world/schemas (run `make schemas`).",
+  "$defs": {
+    "ChibiGeneration": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "number": {
+          "minimum": 1,
+          "title": "Number",
+          "type": "integer"
+        },
+        "title": {
+          "maxLength": 120,
+          "title": "Title",
+          "type": "string"
+        },
+        "date": {
+          "description": "As written in the generation log, e.g. 2026-12-14.",
+          "maxLength": 40,
+          "title": "Date",
+          "type": "string"
+        },
+        "method": {
+          "maxLength": 120,
+          "title": "Method",
+          "type": "string"
+        },
+        "rights": {
+          "description": "Licence or privacy note; render as text.",
+          "maxLength": 200,
+          "title": "Rights",
+          "type": "string"
+        },
+        "summary": {
+          "default": "",
+          "maxLength": 1200,
+          "title": "Summary",
+          "type": "string"
+        },
+        "filesAvailable": {
+          "description": "False when the generation's files are not on this server.",
+          "title": "Filesavailable",
+          "type": "boolean"
+        },
+        "versions": {
+          "items": {
+            "$ref": "#/$defs/ChibiVersion"
+          },
+          "title": "Versions",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "number",
+        "title",
+        "date",
+        "method",
+        "rights",
+        "filesAvailable",
+        "versions"
+      ],
+      "title": "ChibiGeneration",
+      "type": "object"
+    },
+    "ChibiImage": {
+      "additionalProperties": false,
+      "properties": {
+        "url": {
+          "description": "Served by `GET /api/admin/chibi/{generation}/{version}/{file}` (moderators only).",
+          "title": "Url",
+          "type": "string"
+        },
+        "caption": {
+          "maxLength": 120,
+          "title": "Caption",
+          "type": "string"
+        }
+      },
+      "required": [
+        "url",
+        "caption"
+      ],
+      "title": "ChibiImage",
+      "type": "object"
+    },
+    "ChibiMetric": {
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "maxLength": 80,
+          "title": "Label",
+          "type": "string"
+        },
+        "value": {
+          "maxLength": 80,
+          "title": "Value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "value"
+      ],
+      "title": "ChibiMetric",
+      "type": "object"
+    },
+    "ChibiVersion": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "label": {
+          "maxLength": 80,
+          "title": "Label",
+          "type": "string"
+        },
+        "note": {
+          "default": "",
+          "maxLength": 600,
+          "title": "Note",
+          "type": "string"
+        },
+        "modelUrl": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "GLB of this version; null when only images were kept.",
+          "title": "Modelurl"
+        },
+        "yaw": {
+          "default": 0,
+          "description": "Turn (degrees about the up axis) that puts the face in front.",
+          "maximum": 180,
+          "minimum": -180,
+          "title": "Yaw",
+          "type": "integer"
+        },
+        "images": {
+          "items": {
+            "$ref": "#/$defs/ChibiImage"
+          },
+          "title": "Images",
+          "type": "array"
+        },
+        "metrics": {
+          "items": {
+            "$ref": "#/$defs/ChibiMetric"
+          },
+          "title": "Metrics",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "modelUrl",
+        "images",
+        "metrics"
+      ],
+      "title": "ChibiVersion",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Every generation, oldest first.",
+  "properties": {
+    "generations": {
+      "items": {
+        "$ref": "#/$defs/ChibiGeneration"
+      },
+      "title": "Generations",
+      "type": "array"
+    }
+  },
+  "required": [
+    "generations"
+  ],
+  "title": "ChibiGallery",
+  "type": "object"
+}

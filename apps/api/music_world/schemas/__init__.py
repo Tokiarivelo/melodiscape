@@ -11,6 +11,7 @@ from music_world.schemas import (
     account,
     analysis,
     build,
+    chibi_gallery,
     director,
     edits,
     forge,
@@ -24,6 +25,7 @@ from music_world.schemas import (
 from music_world.schemas.account import AuthSession
 from music_world.schemas.analysis import AnalysisResult
 from music_world.schemas.build import BuildObject
+from music_world.schemas.chibi_gallery import ChibiGallery
 from music_world.schemas.director import DirectorProviders, DirectorResult, LayoutResult
 from music_world.schemas.edits import LayoutEdits
 from music_world.schemas.forge import ForgedObjectList, ForgePlan
@@ -37,6 +39,7 @@ from music_world.schemas.template import WorldTemplate
 EXPORTED: dict[str, type[BaseModel]] = {
     analysis.SCHEMA_ID: AnalysisResult,
     build.SCHEMA_ID: BuildObject,
+    chibi_gallery.SCHEMA_ID: ChibiGallery,
     director.PROVIDERS_SCHEMA_ID: DirectorProviders,
     director.RESULT_SCHEMA_ID: DirectorResult,
     director.LAYOUT_SCHEMA_ID: LayoutResult,
@@ -61,6 +64,7 @@ __all__ = [
     "AnalysisResult",
     "AuthSession",
     "BuildObject",
+    "ChibiGallery",
     "DependencyChecks",
     "DirectorProviders",
     "DirectorResult",

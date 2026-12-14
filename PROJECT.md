@@ -5,7 +5,7 @@
 > **Contexte :** projet développé avec **Kiro** pour le hackathon **Kiroween 2026** (catégorie visée : **Frankenstein**).
 > Soumission avant le **4 décembre 2026, 14:00 PT**. Les documents Kiro (`.kiro/`) sont en anglais, comme l'exigent les règles.
 
-Dernière mise à jour : 9 décembre 2026.
+Dernière mise à jour : 14 décembre 2026.
 
 ---
 
@@ -345,7 +345,7 @@ Source de vérité : modèles pydantic dans `apps/api/music_world/schemas/`, enr
 `make schemas` produit `packages/schemas/*.schema.json` puis les types TS + validateurs zod dans
 `apps/web/src/templates/generated/`. Schémas exportés : `music-world.analysis.v1`, `music-world.director-providers.v1`,
 `music-world.director-result.v1`, `music-world.health.v1`, `music-world.job.v1`,
-`music-world.job-accepted.v1`, `music-world.moderation-queue.v1`, `music-world.project.v1`, `music-world.project-created.v1`, `music-world.session.v1`,
+`music-world.job-accepted.v1`, `music-world.chibi-gallery.v1`, `music-world.moderation-queue.v1`, `music-world.project.v1`, `music-world.project-created.v1`, `music-world.session.v1`,
 `music-world.store-template.v1`, `music-world.store-template-page.v1`, `music-world.template.v1`,
 `music-world.layout-result.v1` (disposition : `stored`, `edited` ; `LayoutStep.district` `core | mid | edge`).
 Le schéma de forme (`music-world.shape.v1`, dans le template) a un bloc optionnel `model` pour les modèles 3D créés (§ 6).

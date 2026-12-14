@@ -4,6 +4,7 @@ import secrets
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
+from pathlib import Path
 
 import structlog
 from arq.connections import ArqRedis
@@ -30,6 +31,8 @@ from music_world.analysis.application.use_cases.analysis_cache import AnalysisCa
 from music_world.analysis.application.use_cases.get_project_analysis import GetProjectAnalysis
 from music_world.analysis.infrastructure.project_audio_source import ProjectsAudioSource
 from music_world.analysis.infrastructure.sqlalchemy_analysis_repository import SqlAlchemyAnalysisRepository
+from music_world.chibi_gallery.application.use_cases import GetGalleryFile, ListGenerations
+from music_world.chibi_gallery.infrastructure.filesystem_store import FilesystemGalleryStore
 from music_world.director.application.ports import LayoutStore, LLMProvider, ProjectAnalyses, ProjectOwners
 from music_world.director.application.use_cases.direct_layout import DirectDemoLayout, DirectLayout
 from music_world.director.application.use_cases.generate_world import (
@@ -332,6 +335,20 @@ def build_models(
     )
 
 
+def build_chibi_gallery(settings: Settings) -> "ChibiGalleryServices | None":
+    """None (every route 404) when no gallery folder is configured."""
+    if not settings.chibi_gallery_dir:
+        return None
+    store = FilesystemGalleryStore(Path(settings.chibi_gallery_dir))
+    return ChibiGalleryServices(list_generations=ListGenerations(store), get_file=GetGalleryFile(store))
+
+
+@dataclass
+class ChibiGalleryServices:
+    list_generations: ListGenerations
+    get_file: GetGalleryFile
+
+
 @dataclass
 class ModelServices:
     import_model: ImportModel
@@ -405,6 +422,7 @@ class Container:
     save_project_edits: SaveProjectEdits
     upload_limiter: RateLimiter = field(default_factory=lambda: SlidingWindowLimiter(20, 3600.0))
     forge: ForgeServices = field(default_factory=build_forge)
+    chibi_gallery: "ChibiGalleryServices | None" = None
     engine: AsyncEngine | None = None
     redis: ArqRedis | None = None
     handlers: dict[str, JobHandler] = field(default_factory=dict)
@@ -576,6 +594,7 @@ def build_container(settings: Settings, *, with_analysis: bool = False, light_on
         check_project_access=CheckProjectAccess(projects),
         get_project_edits=GetProjectEdits(projects),
         save_project_edits=SaveProjectEdits(projects),
+        chibi_gallery=build_chibi_gallery(settings),
         engine=engine,
         redis=redis,
         handlers=handlers,

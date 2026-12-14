@@ -7,6 +7,7 @@ from fastapi import FastAPI
 
 from music_world.accounts.interfaces import http as accounts_http
 from music_world.analysis.interfaces import http as analysis_http
+from music_world.chibi_gallery.interfaces import http as chibi_gallery_http
 from music_world.director.interfaces import http as director_http
 from music_world.forge.interfaces import http as forge_http
 from music_world.models.domain.limits import MAX_FILE_BYTES
@@ -72,6 +73,7 @@ def create_app(
     app.include_router(moderation_http.router)
     app.include_router(models_http.router)
     app.include_router(forge_http.router)
+    app.include_router(chibi_gallery_http.router)
     if settings.app_env == "development":
         app.include_router(jobs_http.demo_router)
     return app
