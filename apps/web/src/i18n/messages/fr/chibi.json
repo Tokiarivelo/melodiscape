@@ -22,5 +22,7 @@
   "download": "Télécharger le GLB",
   "errors.NOT_FOUND": "Cette page n'existe pas.",
   "errors.NETWORK": "Le serveur est injoignable. Réessayez.",
-  "errors.UNKNOWN": "Une erreur est survenue. Réessayez."
+  "errors.UNKNOWN": "Une erreur est survenue. Réessayez.",
+  "signInNeeded": "Cette page est réservée aux modérateurs. Connectez-vous avec un compte modérateur, puis ouvrez Chibi dans le menu.",
+  "signIn": "Se connecter"
 }

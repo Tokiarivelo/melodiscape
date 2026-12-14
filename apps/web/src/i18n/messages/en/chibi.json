@@ -22,5 +22,7 @@
   "download": "Download the GLB",
   "errors.NOT_FOUND": "This page does not exist.",
   "errors.NETWORK": "The server could not be reached. Try again.",
-  "errors.UNKNOWN": "Something went wrong. Try again."
+  "errors.UNKNOWN": "Something went wrong. Try again.",
+  "signInNeeded": "This page is for moderators. Sign in with a moderator account, then open Chibi from the menu.",
+  "signIn": "Sign in"
 }
