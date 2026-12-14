@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@/lib/api-error';
+import type { SessionApi } from '@/features/auth';
 import type { ChibiGalleryApi, Generation } from '../api/chibi-gallery.api';
 import { ChibiGalleryPage } from './ChibiGalleryPage';
 
@@ -38,12 +39,20 @@ function generation(number: number, over: Partial<Generation> = {}): Generation 
   };
 }
 
+const session = (signedIn: boolean, moderator = signedIn): SessionApi => ({
+  getSession: vi.fn(async () =>
+    signedIn ? { user: { id: 'u1', email: 'mod@example.com', displayName: 'Mod' }, moderator: moderator || null } : { user: null, moderator: null },
+  ),
+  signOut: vi.fn(async () => undefined),
+});
+const MOD = session(true);
+
 const fakeApi = (generations: Generation[]): ChibiGalleryApi => ({ load: vi.fn(async () => ({ generations })) });
 
 describe('ChibiGalleryPage', () => {
   it('opens the latest generation and version, shows text as text and loads its model', async () => {
     const old = generation(7, { filesAvailable: false, versions: [] });
-    const { container } = render(<ChibiGalleryPage api={fakeApi([old, generation(8)])} />);
+    const { container } = render(<ChibiGalleryPage api={fakeApi([old, generation(8)])} sessionApi={MOD} />);
     expect(await screen.findByRole('heading', { name: 'Generation 8 — Figure <b>8</b>' })).toBeTruthy();
     expect(container.querySelector('h2 b')).toBeNull();
     expect(screen.getByText('0.891')).toBeTruthy();
@@ -54,7 +63,7 @@ describe('ChibiGalleryPage', () => {
   });
 
   it('switches version, view and generation', async () => {
-    render(<ChibiGalleryPage api={fakeApi([generation(7, { filesAvailable: false, versions: [] }), generation(8)])} />);
+    render(<ChibiGalleryPage api={fakeApi([generation(7, { filesAvailable: false, versions: [] }), generation(8)])} sessionApi={MOD} />);
     fireEvent.click(await screen.findByRole('radio', { name: 'Raw' }));
     await waitFor(() => expect(viewer.show).toHaveBeenCalledWith('/api/admin/chibi/gen8/raw/raw.glb', 0));
     fireEvent.click(screen.getByRole('radio', { name: 'Back' }));
@@ -63,9 +72,17 @@ describe('ChibiGalleryPage', () => {
     expect(await screen.findByText(/not on this server/)).toBeTruthy();
   });
 
-  it('shows the API error (404 for a non-moderator) as an alert', async () => {
+  it('shows the API error (404) to a signed-in non-moderator, with no sign-in link', async () => {
     const api: ChibiGalleryApi = { load: vi.fn(async () => Promise.reject(new ApiError('NOT_FOUND', 404))) };
-    render(<ChibiGalleryPage api={api} />);
+    render(<ChibiGalleryPage api={api} sessionApi={session(true, false)} />);
     expect((await screen.findByRole('alert')).textContent).toBe('This page does not exist.');
+    expect(screen.queryByRole('link', { name: 'Sign in' })).toBeNull();
+  });
+
+  it('points a signed-out visitor to the sign-in page', async () => {
+    const api: ChibiGalleryApi = { load: vi.fn(async () => Promise.reject(new ApiError('NOT_FOUND', 404))) };
+    render(<ChibiGalleryPage api={api} sessionApi={session(false)} />);
+    expect((await screen.findByRole('link', { name: 'Sign in' })).getAttribute('href')).toBe('/sign-in');
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 });

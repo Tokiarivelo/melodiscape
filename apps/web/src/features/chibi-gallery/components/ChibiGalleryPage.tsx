@@ -1,7 +1,9 @@
 'use client';
 
+import Link from 'next/link';
 import { useCallback, useState } from 'react';
-import { Badge, FOCUS_RING, Panel, PanelHeader, Segmented, Skeleton } from '@/components/ui';
+import { AUTH_ROUTES, useSession, type SessionApi } from '@/features/auth';
+import { Badge, buttonClassName, FOCUS_RING, Panel, PanelHeader, Segmented, Skeleton } from '@/components/ui';
 import { useT } from '@/i18n';
 import type { ChibiSide } from '@/xr/chibi-viewer';
 import type { ChibiGalleryApi, Generation, GenerationVersion } from '../api/chibi-gallery.api';
@@ -12,6 +14,7 @@ import { ChibiStage } from './ChibiStage';
 interface ChibiGalleryPageProps {
   /** Injected in tests. */
   api?: ChibiGalleryApi;
+  sessionApi?: SessionApi;
 }
 
 const ROW =
@@ -22,9 +25,12 @@ const ROW =
  * the 3D model on a studio stage with fixed views, its scores and notes, and the comparison images.
  * Everything comes from `/api/admin/chibi`, which answers 404 to anyone who is not a moderator.
  */
-export function ChibiGalleryPage({ api }: ChibiGalleryPageProps) {
+export function ChibiGalleryPage({ api, sessionApi }: ChibiGalleryPageProps) {
   const t = useT('chibi');
   const gallery = useChibiGallery(api);
+  const session = useSession(sessionApi);
+  // Signed out: the API's 404 would read as a dead page, so point to the sign-in page instead.
+  const signedOut = session.status === 'ready' && !session.user && gallery.status === 'error';
   const [chosen, setChosen] = useState<string | null>(null);
   const generation = gallery.generations.find((g) => g.id === chosen) ?? gallery.generations.at(-1) ?? null;
 
@@ -42,7 +48,15 @@ export function ChibiGalleryPage({ api }: ChibiGalleryPageProps) {
           <Skeleton className="h-[420px]" />
         </div>
       )}
-      {gallery.status === 'error' && (
+      {signedOut && (
+        <div className="flex flex-col items-start gap-3">
+          <p>{t('signInNeeded')}</p>
+          <Link className={buttonClassName({ variant: 'primary' })} href={AUTH_ROUTES.signIn}>
+            {t('signIn')}
+          </Link>
+        </div>
+      )}
+      {gallery.status === 'error' && !signedOut && (
         <p className="text-[var(--mw-danger)]" role="alert">
           {t.error(gallery.errorKey ?? 'UNKNOWN')}
         </p>
