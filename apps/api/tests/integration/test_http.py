@@ -23,6 +23,7 @@ from music_world.shared.container import (
     Container,
     RepositoryProjectOwners,
     build_accounts,
+    build_chibi_gallery,
     build_director,
     build_models,
     build_templates,
@@ -92,6 +93,7 @@ def make_container(
             settings, InMemoryStoreTemplateRepository(), store, InMemoryReportRepository(), InMemoryModerationAudit()
         ),
         models=build_models(InMemoryModelRepository(), store),
+        chibi_gallery=build_chibi_gallery(settings),
         upload_limiter=SlidingWindowLimiter(settings.upload_rate_limit_per_hour, 3600.0),
         check_project_access=CheckProjectAccess(projects),
         get_project_edits=GetProjectEdits(projects),

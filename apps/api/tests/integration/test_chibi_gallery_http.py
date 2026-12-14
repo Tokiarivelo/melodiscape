@@ -1,0 +1,93 @@
+"""`/api/admin/chibi`: moderators only (404 otherwise), manifest-listed files only, private caching."""
+
+import json
+from pathlib import Path
+
+from music_world.schemas.chibi_gallery import ChibiGallery
+from tests.integration.test_accounts_http import _app, _client, sign_in
+from tests.integration.test_http import LifespanManager
+
+MOD = "mod@example.com"
+GLB = b"glTF\x02\x00\x00\x00"
+
+
+def _gallery(root: Path) -> Path:
+    gen = root / "gen8-boy"
+    (gen / "v2").mkdir(parents=True)
+    (gen / "v2" / "boy.glb").write_bytes(GLB)
+    (gen / "v2" / "compare.png").write_bytes(b"\x89PNG")
+    (gen / "v2" / "secret.png").write_bytes(b"\x89PNG")  # on disk but not listed: never served
+    manifest = {
+        "number": 8,
+        "title": "Curly-haired toddler",
+        "date": "2026-12-14",
+        "method": "TripoSR + Blender correction",
+        "rights": "Private likeness",
+        "versions": [
+            {
+                "id": "v2",
+                "label": "v2 delivered",
+                "model": "boy.glb",
+                "yaw": -90,
+                "images": [{"file": "compare.png", "caption": "Sheet vs model"}, {"file": "gone.png", "caption": "x"}],
+                "metrics": [{"label": "IoU", "value": "0.891"}],
+            }
+        ],
+    }
+    (gen / "manifest.json").write_text(json.dumps(manifest))
+    lost = root / "gen7-lost"
+    lost.mkdir()
+    (lost / "manifest.json").write_text(json.dumps({"number": 7, "title": "Files elsewhere", "versions": []}))
+    (root / "broken").mkdir()
+    (root / "broken" / "manifest.json").write_text("{not json")
+    return root
+
+
+async def test_routes_are_404_for_anyone_but_a_moderator(tmp_path: Path) -> None:
+    root = _gallery(tmp_path)
+    paths = ["/api/admin/chibi", "/api/admin/chibi/gen8-boy/v2/boy.glb"]
+    results = []
+    async with _client(_app(chibi_gallery_dir=str(root))) as c, LifespanManager(c):  # no moderator configured
+        await sign_in(c, MOD)
+        results += [(await c.get(p)).status_code for p in paths]
+    app = _app(moderator_emails=MOD, chibi_gallery_dir=str(root))
+    async with _client(app) as anon, _client(app) as ada, LifespanManager(anon):
+        await sign_in(ada)
+        for client in (anon, ada):
+            results += [(await client.get(p)).status_code for p in paths]
+    assert set(results) == {404}
+
+
+async def test_moderator_lists_generations_and_gets_listed_files_only(tmp_path: Path) -> None:
+    root = _gallery(tmp_path)
+    app = _app(moderator_emails=MOD, chibi_gallery_dir=str(root))
+    async with _client(app) as mod, LifespanManager(mod):
+        await sign_in(mod, MOD)
+        listed = await mod.get("/api/admin/chibi")
+        model = await mod.get("/api/admin/chibi/gen8-boy/v2/boy.glb")
+        unlisted = await mod.get("/api/admin/chibi/gen8-boy/v2/secret.png")
+        manifest = await mod.get("/api/admin/chibi/gen8-boy/v2/manifest.json")
+        escape = await mod.get("/api/admin/chibi/gen8-boy/v2/..%2F..%2Fmanifest.json")
+        hidden = await mod.get("/api/admin/chibi/gen8-boy/v2/.boy.glb")
+    gallery = ChibiGallery.model_validate(listed.json())
+    assert [g.number for g in gallery.generations] == [7, 8]  # the broken manifest is skipped
+    lost, boy = gallery.generations
+    assert (lost.files_available, boy.files_available) == (False, True)
+    version = boy.versions[0]
+    assert version.model_url == "/api/admin/chibi/gen8-boy/v2/boy.glb" and version.yaw == -90
+    assert [i.caption for i in version.images] == ["Sheet vs model"]  # a missing file is dropped
+    assert (model.status_code, model.content, model.headers["content-type"]) == (200, GLB, "model/gltf-binary")
+    assert model.headers["cache-control"] == "private, no-store"
+    assert {unlisted.status_code, manifest.status_code, escape.status_code, hidden.status_code} == {404}
+
+
+async def test_no_gallery_folder_means_404_even_for_a_moderator(tmp_path: Path) -> None:
+    for folder in ("", str(tmp_path / "missing")):
+        app = _app(moderator_emails=MOD, chibi_gallery_dir=folder)
+        async with _client(app) as mod, LifespanManager(mod):
+            await sign_in(mod, MOD)
+            listed = await mod.get("/api/admin/chibi")
+        if folder:
+            assert listed.json() == {"generations": []}
+        else:
+            assert listed.status_code == 404

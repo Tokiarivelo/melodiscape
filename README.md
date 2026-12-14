@@ -212,6 +212,9 @@ Model imports: `BLENDER_BIN` (path of headless Blender, empty = GLB only) enable
 People listed in `MODERATOR_EMAILS` (comma-separated, empty by default) get a **Moderation** link and the page
 `/moderation`: the hidden templates with their report reasons, each to **Restore** (published again, reports
 forgotten) or **Remove** (deleted). Everyone else gets a 404, and every decision is written to an audit table.
+Moderators also get **Chibi** (`/chibi`): every chibi figurine generation with its versions, 3D model, scores and
+comparison sheets, read from the private folder `CHIBI_GALLERY_DIR` (`python3 scripts/chibi/build_gallery.py
+--private <dir>` fills it; never committed, never in the image). Everyone else gets a 404 there too.
 
 ```bash
 curl -k https://localhost/api/templates?limit=5          # {"items":[…],"nextCursor":…}

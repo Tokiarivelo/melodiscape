@@ -1,0 +1,61 @@
+"""Generations and versions of the chibi gallery, and the file names it may serve."""
+
+import re
+from dataclasses import dataclass
+
+# One path segment: letters, digits, dot, dash, underscore; no leading dot (no `..`, no hidden file).
+_SEGMENT = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$")
+SERVED_TYPES: dict[str, str] = {
+    ".glb": "model/gltf-binary",
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".webp": "image/webp",
+}
+
+
+def is_safe_segment(name: str) -> bool:
+    """True for a single file or folder name the gallery may serve (never a path, never `..`)."""
+    return bool(_SEGMENT.fullmatch(name)) and ".." not in name
+
+
+def media_type(name: str) -> str | None:
+    """The served content type, or None for an extension the gallery never serves."""
+    dot = name.rfind(".")
+    return SERVED_TYPES.get(name[dot:].lower()) if dot > 0 else None
+
+
+@dataclass(frozen=True)
+class Metric:
+    label: str
+    value: str
+
+
+@dataclass(frozen=True)
+class Image:
+    file: str
+    caption: str
+
+
+@dataclass(frozen=True)
+class Version:
+    id: str
+    label: str
+    note: str
+    model: str | None
+    yaw: int
+    images: tuple[Image, ...]
+    metrics: tuple[Metric, ...]
+
+
+@dataclass(frozen=True)
+class Generation:
+    id: str
+    number: int
+    title: str
+    date: str
+    method: str
+    rights: str
+    summary: str
+    files_available: bool
+    versions: tuple[Version, ...]

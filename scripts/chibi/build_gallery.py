@@ -1,0 +1,192 @@
+"""Build the moderators' chibi gallery folder (`CHIBI_GALLERY_DIR`, default `apps/api/.data/chibi-gallery`).
+
+Each generation of the chibi-figure skill log becomes `<out>/<generation>/manifest.json` plus its files, by version
+(the format `chibi_gallery.infrastructure.filesystem_store` reads). Committed generations come from
+`.kiro/skills/chibi-figure/references/`; private ones (personal likenesses, never committed) from `--private DIR`,
+whose layout is `<DIR>/<generation>/<version>/<file>`. A generation whose files are nowhere still gets its log entry.
+
+    python3 scripts/chibi/build_gallery.py [--out apps/api/.data/chibi-gallery] [--private ~/chibi-private]
+
+The output folder is git-ignored (`.data/`) and never goes into an image or `apps/web/public`.
+"""
+
+import argparse
+import json
+import shutil
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+REFS = ROOT / ".kiro/skills/chibi-figure/references"
+LICENSED = "Licensed character: personal use only, not MIT, never shipped"
+PRIVATE = "Private likeness: never committed, never published"
+
+
+def v(vid, label, note="", model=None, images=(), metrics=(), yaw=0, root="refs"):
+    """A version: `model` and each image are (source path, caption); sources are relative to `root`."""
+    return {"id": vid, "label": label, "note": note, "model": model, "images": list(images),
+            "metrics": [{"label": k, "value": val} for k, val in metrics], "yaw": yaw, "root": root}
+
+
+GENERATIONS = [
+    {
+        "id": "gen1-doom", "number": 1, "title": "Hooded armoured villain", "date": "2026-12-10/11",
+        "method": "Hand-built in Blender from primitives, then a sculpt pass", "rights": LICENSED,
+        "summary": "Four product renders and a photo of the real mask. Block-out, then an angular mask, deeper folds, "
+                   "the machine block, and a final sculpt fusing the figure into one volume.",
+        "versions": [
+            v("v1", "Pass 1, block-out", "Head size, hood cutter and limb thickness settled.",
+              images=[("gen1-doom/history/v1/comparison.png", "Reference vs render")]),
+            v("v2", "Pass 2, mask and folds", "Faceted mask, cloth folds, rebuilt machine block.",
+              images=[("gen1-doom/history/v2/comparison.png", "Reference vs render")]),
+            v("final", "Pass 3, sculpt (final)", "Cloth drape, one fused volume, rebuilt legs and boots. The GLB keeps only "
+              "some material colours (the procedural shading was not exported): the renders show the real look.",
+              model="gen1-doom/model/chibi.glb", images=[("gen1-doom/renders/comparison.png", "Reference vs render")]),
+        ],
+    },
+    {
+        "id": "gen2-captain", "number": 2, "title": "Star-spangled shield hero", "date": "2026-12-11",
+        "method": "Smooth vinyl chibi built from primitives, then fused", "rights": LICENSED,
+        "summary": "One 3/4 product shot. Back, side and close-ups extrapolated. Fused into one volume after the "
+                   "'loose parts' feedback, then the mask, face and ears were reworked.",
+        "versions": [
+            v("v1", "Pass 1–2", images=[("gen2-captain/history/v1/front.png", "Front"),
+                                        ("gen2-captain/history/v1/ref.png", "Reference angle")]),
+            v("v2", "Pass 3, fused", images=[("gen2-captain/history/v2/sheet.png", "Every angle")]),
+            v("final", "Pass 5 (final)", "Radial face opening, real ears, eye windows cut through the skin.",
+              model="gen2-captain/model/chibi.glb",
+              images=[("gen2-captain/renders/sheet.png", "Every angle"), ("gen2-captain/renders/face.png", "Face")]),
+        ],
+    },
+    {
+        "id": "gen3-thor", "number": 3, "title": "Winged-helmet hammer hero", "date": "2026-12-12",
+        "method": "AI path: TripoSR on CPU, then Blender correction", "rights": LICENSED,
+        "summary": "First generation with the image-to-3D method: generate, inspect, correct. Rubber finish, then "
+                   "photo palette transfer and ironed, folded cape.",
+        "versions": [
+            v("raw", "Raw TripoSR", "The raw GLB is Z-up and lies on its back: see the renders.",
+              images=[("gen3-thor/gen/tripo_256/inspect/sheet.png", "Every angle")],
+              metrics=[("IoU", "0.937"), ("Time", "35 s CPU")]),
+            v("v1", "Corrected", model="gen3-thor/gen/tripo_256/corrected/thor.glb",
+              images=[("gen3-thor/gen/tripo_256/inspect_corrected/sheet.png", "Every angle")], yaw=-90),
+            v("v2", "Rubber finish", model="gen3-thor/gen/tripo_256/corrected_rubber/thor.glb",
+              images=[("gen3-thor/gen/tripo_256/inspect_rubber/sheet.png", "Every angle"),
+                      ("gen3-thor/gen/tripo_256/glass_vs_rubber.png", "Glass vs rubber")],
+              metrics=[("IoU", "0.938"), ("ΔE", "16.8")], yaw=-90),
+            v("final", "Colour and cape (final)", model="gen3-thor/model/thor.glb",
+              images=[("gen3-thor/gen/tripo_256/inspect_v3/sheet.png", "Every angle"),
+                      ("gen3-thor/gen/tripo_256/cape_back_rubber_vs_v3.png", "Cape before / after")],
+              metrics=[("IoU", "0.940"), ("ΔE", "16.8"), ("STL", "closed")], yaw=-90),
+        ],
+    },
+    {
+        "id": "gen4-doom-ai", "number": 4, "title": "Hooded armoured villain, AI path", "date": "2026-12-12",
+        "method": "AI path: TripoSR on CPU, then Blender correction", "rights": LICENSED,
+        "summary": "Same character as generation 1, from one product render on a dark set: silhouette, pose, "
+                   "pedestal and mask in minutes; softer rivets than the hand-built one.",
+        "versions": [
+            v("raw", "Raw TripoSR", "The raw GLB is Z-up and lies on its back: see the renders.",
+              images=[("gen4-doom-ai/gen/tripo_256/inspect/sheet.png", "Every angle")],
+              metrics=[("IoU", "0.952"), ("Time", "87 s CPU")]),
+            v("final", "Corrected (final)", model="gen4-doom-ai/model/doom.glb",
+              images=[("gen4-doom-ai/gen/tripo_256/inspect_corrected/sheet.png", "Every angle")],
+              metrics=[("IoU", "0.944"), ("ΔE", "25.8"), ("STL", "closed")], yaw=-100),
+        ],
+    },
+    {
+        "id": "gen5-self", "number": 5, "title": "The user's own chibi, from a selfie", "date": "2026-12-12",
+        "method": "Primitive and SVG tries, then the AI path on an image-generator sheet", "rights": PRIVATE,
+        "summary": "Straight from the selfie both tries looked generic. A figurine sheet made with an image generator "
+                   "then went through TripoSR and the correction, with a painted-figurine finish in v2.",
+        "versions": [
+            v("try1", "Try 1, vinyl primitives", model="gen5-jack-chibi/try1-vinyl-primitives/final/me_chibi.glb",
+              images=[("gen5-jack-chibi/try1-vinyl-primitives/final/turnaround.png", "Turnaround")]),
+            v("raw", "Raw TripoSR", "The raw GLB is Z-up and lies on its back: see the renders.",
+              images=[("gen5-jack-chibi/ai/inspect/sheet.png", "Every angle")], metrics=[("IoU", "0.956")]),
+            v("v1", "Corrected", model="gen5-jack-chibi/ai/corrected/me_chibi.glb",
+              images=[("gen5-jack-chibi/ai/views.png", "Views"), ("gen5-jack-chibi/ai/headcmp.png", "Head")],
+              metrics=[("IoU", "0.923"), ("ΔE", "23.7")], yaw=-45),
+            v("v2", "Figurine finish (final)", model="gen5-jack-chibi/ai/corrected_v2/me_chibi.glb",
+              images=[("gen5-jack-chibi/ai/views_v2.png", "Views"), ("gen5-jack-chibi/ai/headcmp_v2.png", "Head")],
+              metrics=[("ΔE", "19.4"), ("STL", "closed")], yaw=-45),
+        ],
+    },
+    {
+        "id": "gen6-toddler", "number": 6, "title": "The user as a toddler, from an old photo", "date": "2026-12-12",
+        "method": "AI path with profile fitting, ears, plinth and the reference board", "rights": PRIVATE,
+        "summary": "58 versions in a cloud session: curls, profile fit, built ears, plinth, then the reference board "
+                   "on both axes. Final: every board deviation under 0.042 head heights. Files stayed in that session.",
+        "versions": [],
+    },
+    {
+        "id": "gen7-sheet", "number": 7, "title": "A curly-haired toddler from a view sheet", "date": "2026-12-13",
+        "method": "AI path, profile and back panels projected as texture", "rights": PRIVATE,
+        "summary": "11 versions in a cloud session: side and back panels as texture, torso fit, final profile fit, "
+                   "front rows re-mapped. Board worst 0.013, STL closed. Files stayed in that session.",
+        "versions": [],
+    },
+    {
+        "id": "gen8-sheet", "number": 8, "title": "A curly-haired toddler, local CPU replay", "date": "2026-12-14",
+        "method": "Generation 7's recipe replayed on this machine (TripoSR on CPU)", "rights": PRIVATE,
+        "summary": "Same kind of sheet as generation 7. v1 replays its options; the skin's saturation fell inside the "
+                   "red vest's colour window, which v2 tightens.",
+        "versions": [
+            v("raw", "Raw TripoSR", model="raw/boy.glb", images=[("raw/turnaround.png", "Every angle")],
+              metrics=[("IoU", "0.903"), ("ΔE", "27.7"), ("Time", "574 s CPU")], yaw=-90, root="private"),
+            v("v1", "v1, generation 7 recipe", "Red patches on the temples and cheeks (skin inside the cloth window).",
+              model="v1/boy.glb",
+              images=[("v1/compare.png", "Sheet vs model, 4 angles"), ("v1/turnaround.png", "Every angle")],
+              metrics=[("IoU", "0.888"), ("ΔE", "25.5"), ("STL", "closed")], yaw=-90, root="private"),
+            v("v2", "v2, delivered", "Cloth window tightened: --cloth-tol 6 --cloth-chroma 60.", model="v2/boy.glb",
+              images=[("v2/compare.png", "Sheet vs model, 4 angles"), ("v2/turnaround.png", "Every angle")],
+              metrics=[("IoU", "0.891"), ("ΔE", "22.7"), ("STL", "closed, 59 × 55 × 121 mm")], yaw=-90,
+              root="private"),
+        ],
+    },
+]
+
+
+def build(out: Path, private: Path | None) -> None:
+    out.mkdir(parents=True, exist_ok=True)
+    for gen in GENERATIONS:
+        gen_dir = out / gen["id"]
+        if gen_dir.exists():
+            shutil.rmtree(gen_dir)
+        gen_dir.mkdir()
+        versions, copied = [], 0
+        for ver in gen["versions"]:
+            base = REFS if ver["root"] == "refs" else (private / gen["id"] if private else None)
+            folder = gen_dir / ver["id"]
+            folder.mkdir()
+
+            def take(src: str, index: int) -> str | None:
+                nonlocal copied
+                source = base / src if base else None
+                if source is None or not source.is_file():
+                    print(f"  missing {gen['id']}/{ver['id']}: {src}", file=sys.stderr)
+                    return None
+                name = f"{index:02d}-{source.name}"
+                shutil.copyfile(source, folder / name)
+                copied += 1
+                return name
+
+            model = take(ver["model"], 0) if ver["model"] else None
+            images = [{"file": n, "caption": cap} for i, (src, cap) in enumerate(ver["images"], 1) if (n := take(src, i))]
+            versions.append({k: val for k, val in ver.items() if k != "root"} | {"model": model, "images": images})
+        manifest = {k: val for k, val in gen.items() if k != "id"} | {"versions": versions}
+        (gen_dir / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
+        print(f"{gen['id']}: {len(versions)} versions, {copied} files")
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=(__doc__ or "").split("\n\n")[0])
+    ap.add_argument("--out", type=Path, default=ROOT / "apps/api/.data/chibi-gallery")
+    ap.add_argument("--private", type=Path, default=None, help="private generations: <DIR>/<generation>/<version>/")
+    args = ap.parse_args()
+    if ROOT / "apps/web/public" in [args.out, *args.out.parents]:
+        sys.exit("refused: the gallery never goes under apps/web/public")
+    build(args.out, args.private)
+
+
+if __name__ == "__main__":
+    main()

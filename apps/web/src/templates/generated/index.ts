@@ -2,6 +2,7 @@
 
 export * from './analysis-v1';
 export * from './build-v1';
+export * from './chibi-gallery-v1';
 export * from './director-providers-v1';
 export * from './director-result-v1';
 export * from './edits-v1';
