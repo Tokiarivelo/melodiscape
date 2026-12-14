@@ -137,6 +137,9 @@ Scripts in `ai/` (generic, MIT); the generator itself is cloned at setup.
      generator's marching-cubes dimples as a grid of dark specks.
    - Cloth is detected on mesh-smoothed colours (dark shadow patches painted by the generator fall out of the window
      otherwise), mask ×1.5. No skin on the figure (Doom): widen to `--cloth-tol 18 --cloth-chroma 15`.
+   - **Measure skin and cloth in Lab before choosing the window** (generation 8): weight falls to zero only at twice
+     `--cloth-tol`, so hue 37 ± 10 still reaches hue 57. Saturated warm skin (hue 49-56, chroma 37-52) then turns red
+     at the temples and cheeks. A red vest at chroma ~84 needs `--cloth-tol 6 --cloth-chroma 60`.
    - `--cloth-shade 0.3`: share of the generator's baked shading kept on the cloth.
    - Final cleanup: merge touching sheets as the STL will (1e-4), cut out and re-close any edge with more than two
      faces; ironed cloth lying on the body made 3 non-manifold edges on Doom.
@@ -630,3 +633,17 @@ opposite of § 4b: **no cloth sim, no fuse, no fabric bump**; smooth subdivided 
   collar meets the neck (the panel's collar shadow, see § 5); the nape hairline ends ~0.05 above the panel's; below
   the back panel, the legs and shoes are the generator's guess; curls are darker, blockier bumps than the drawn
   spirals; skin slightly more saturated than the drawing.
+
+### Generation 8 — a curly-haired toddler from a view sheet, local CPU replay (personal likeness, not MIT), 2026-12-14
+- Input: one sheet (full-body figurine plus face, profile, back and 3/4 head panels with label pills). Panels were cut
+  above their pills, so there were no pill rows to clear (`cutout.py --crop ... --height 0`). Landmarks were read on
+  zoomed, gridded crops.
+- Local setup on Linux (8 cores, 15 GB, no usable GPU): TripoSR venv plus 1.6 GB of weights. TripoSR took 574 s on CPU
+  (CPU busy and swapping; gen 7: 39 s), producing 42 k vertices. Raw IoU 0.903, ΔE 27.7. `inspect_mesh.py` took 5.5 min.
+- v1: gen 7's v11 options replayed unchanged (`--profile-final`, `--front-rows`, `--fit-torso`, `--proj-profile
+  --proj-back`, `--ear-build`, `--curls`, `--plinth`). Correction took 22 s. Shape and profile were right, but red
+  patches showed on the temples and cheeks: the skin sat inside the soft edge of the cloth window (see § 2b).
+- v2 (delivered): `--cloth-hue 36 --cloth-tol 6 --cloth-chroma 60` removed the patches. IoU 0.891, ΔE 22.7. STL
+  closed, with 0 non-manifold edges; 59.4 × 55.5 × 121 mm; 188 k faces.
+- Left: a dark line where the jaw meets the collar, a smeared nape and back collar, ears paler than the panel, and curls
+  that read as blockier bumps than the drawn spirals.
