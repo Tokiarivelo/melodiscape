@@ -647,3 +647,89 @@ repository:
 - Skills `start` and `handoff` loaded automatically; no spec task was free for an agent.
 - `scipy` had been added after the 2026-12-08 audit, so `pip-audit` (101 pinned API packages, torch excluded) and
   `pnpm audit --prod` were re-run: no known vulnerabilities. Recorded in `docs/security-review.md`.
+
+## 2026-12-11 — 18-music-forge phase 14 (faces, spray can, encore)
+
+- Skills used: `blender-3d-models`, `start`; new skill `forge-figurine` (`.kiro/skills/forge-figurine/SKILL.md`, listed in
+  `rules.md`): proportion and clothing data, attachment rules, sway, encore tables, judging steps.
+- Steering messages handled live: a spray can that paints the figure instead of an automatic colouring, and a dance /
+  powers encore per figurine while the music goes on.
+- A detachment checker (`scripts/blender/check_figurine.py`, `make forge-check`) found floating lips, nose, whistle, sword,
+  feet and spikes that the previews had not shown; all fixed. Browser shots through Playwright (`apps/web/scripts/forge-shot.mjs`).
+- Faces rebuilt as one sculpted and painted skin surface after comparing with 24 downloaded reference models; each
+  round was judged on head close-ups (a band across the cheeks was traced to its cause by removing one feature).
+
+## 2026-12-11 — Private chibi reference rebuild workflow
+
+- Skills used: `start`, `blender-3d-models`, `forge-figurine`, `design-system` and `xr-verify`.
+- Added the generic `chibi-reference-rebuild` skill and registered it in `rules.md`: rights/storage gate, normalized
+  front/rear measurements, rebuild threshold, silhouette-first geometry order, hood/cape/mask recipes, multi-view
+  iteration, local-only viewer checks and completion gates.
+- The private generator and GLB remain under the git-ignored `docs/reference/` tree. Three front/3q/rear preview rounds
+  replaced the spherical hood, protruding eyes, tube folds, flat tunic and overlapping hand pose with measured cloth,
+  inset mask panels, one connected cape, a readable open gauntlet and bounded base details.
+- The workflow explicitly separates private studies from product figurines; protected names, costumes and likenesses
+  never enter the original forge cast or public assets.
+- The skill was refined after a fourth render pass exposed two framing traps: base pipes projected below the plinth and
+  a belt pushed too far forward hid its buckle. Both are now explicit checks.
+
+## 2026-12-11 — Private hood and face correction
+
+- Searched and reviewed external Blender skills before global installation. Added `chibi-style`, `character-artist`,
+  `blender-sculpting`, `reference-to-3d`, `reference-analysis-validator`, `orthographic-registration` and
+  `contour-to-mesh`; no downloaded code or model entered the repository.
+- Applied their silhouette-first guidance only to the ignored private study: separate hood contours, a flatter layered
+  face and a shallower eight-station rear shell. A dark crown-crease experiment was rejected during visual review.
+- Validation found all 208 parts attached. The desktop and 390×844 mobile viewer passed without console warnings or
+  horizontal overflow after five navigation cycles. Exact overlay and IoU remain blocked until reference image files
+  are provided outside chat.
+
+## 2026-12-11 — Private hood and face reconstruction passes
+
+- Reworked the ignored private study through nine additional corrective passes: open cowl instead of a closed tube,
+  a shorter rear shell, shallower mask layers, narrower centre lock and nose, then an integrated chin root.
+- Every pass produced front, three-quarter, true-profile and rear-three-quarter Blender captures; final app capture
+  used `forge-shot.mjs`. The attachment check passes at 208 parts in 28 clusters.
+- The user requested exact photo matching and a final commit/push. Exact scoring remains impossible without source image
+  files: the chat images cannot be registered, masked or overlaid. Only generic session documentation is committed and
+  pushed; all private assets remain ignored.
+
+## 2026-12-10 — Private v14 chibi rebuild (Claude Code)
+
+- Loaded `chibi-reference-rebuild`; reference images saved privately, so front comparisons now use the real source.
+- Found a helper pitfall: `Builder.torus(axis="Z")` draws a vertical hoop; the private generator uses its own ring.
+- Full silhouette-first rebuild over six render passes; attachment check and local viewer capture pass. Private assets
+  stay ignored; only this log and the handoff are committed.
+
+## 2026-12-10 — Private v15 face and folds; 3D skills updated (Claude Code)
+
+- Owner feedback pass: face re-measured in face fractions, cloth folds on hood, chaperon, cape and tunic.
+- Skills updated: `chibi-reference-rebuild` (save chat images privately, profile-slab and torus-axis rebuild triggers,
+  closed hood shell, folds table, face fractions, two new quality gates), `blender-3d-models` (torus axis limit),
+  `forge-figurine` (thick sheet cloth over pleat tubes). Found six product `torus(axis="Z")` calls, left for approval.
+
+## 2026-12-10 — Private v16 face details (Claude Code)
+
+- Owner feedback on brows, nose, eyes, cheeks and forehead. Head close-up renders compared with a same-size crop of the
+  source; seven features redrawn as rounded plates. `chibi-reference-rebuild` gained the face close-up checklist,
+  the pillow-plate rule and the z-fighting and edge limits.
+
+## 2026-12-10 — Private v17 skull-like jaw (Claude Code)
+
+- Owner sent a full-size helmet photo as a structure reference. Mask lower face rebuilt with separate jaw plates,
+  seams and rivet lines. `chibi-reference-rebuild` now separates structure references from proportion references and
+  documents the skull plate map for armoured masks.
+
+## 2026-12-11 — Private v18 sculpt pass and PBR (Claude Code)
+
+- The primitive blockout had plateaued. A headless sculpt pass now runs over it:
+  - voxel remesh per material;
+  - Taubin smoothing;
+  - brushes as vertex maths, because Sculpt Mode crashes headless;
+  - colour transfer;
+  - PBR materials.
+- Recorded in `chibi-reference-rebuild` § 8b and `blender-3d-models` § 5d.
+- Lessons:
+  - thin cloth needs flat colour after remesh;
+  - metal needs an environment map;
+  - the attachment check misreads fused islands.

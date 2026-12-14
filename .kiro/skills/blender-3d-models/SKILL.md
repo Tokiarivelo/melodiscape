@@ -80,7 +80,9 @@ Blender is **Z-up**; the exporter turns +Z into +Y and +Y into -Z. Conventions: 
 +X**, base near z = 0, centred on x and y (the app re-centres with `fitModel`, scale 1 = longest horizontal side).
 Cars are the exception (`forward: 'z'`, nose toward -Y).
 
-- `Builder` (`build_models.py`): one bmesh, `sphere`, `cylinder` (tapered), `box` (bevel), `torus`, then
+- `Builder` (`build_models.py`): one bmesh, `sphere`, `cylinder` (tapered, any axis), `box` (bevel), `torus` (axis = the hole's
+  axis: `Y` upright wheel, `X` upright facing X, `Z` flat belt/cuff ring; any other value falls back to `Y`; for a tilted
+  ring build your own ring around an arbitrary axis), then
   `finish(name, budget, ao_strength, flat_bottom)` welds, orients normals, triangulates, bakes AO into the colours,
   decimates to the budget and returns the object.
 - `ell(b, centre, radii, color, rot=(rx,ry,rz), seg, rings, amp, seed)`: rotated ellipsoid with seeded noise. Fins, flippers,
@@ -151,6 +153,13 @@ suckers, scutes, ribs, pleats).
   makes flat models black: check a flat model (manta, starfish, shell) on the preview.
 - The preview shows raw vertex colours with studio light, darker than the app's lit result: judge hue and contrast, not
   brightness.
+
+## 5d. Headless sculpt pass (organic finish over a blockout)
+
+Sculpt Mode crashes in background Blender. To soften an assembled model, voxel-remesh it per material, smooth it with
+Taubin, then apply scripted brushes: crease, inflate and grab along BVH-projected paths, moving vertices along their
+normals with a smooth falloff. Transfer colours from the blockout by nearest face. On thin sheets, paint a flat colour
+instead, because the nearest face can be the inner side. The pipeline is in `chibi-reference-rebuild` § 8b.
 
 ## 5c. Colour contract and shader rules (authored buildings, `city-materials.ts` `authoredBuildingMaterial`)
 

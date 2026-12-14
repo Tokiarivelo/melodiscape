@@ -18,6 +18,7 @@ import {
   MeshStandardMaterial,
   PerspectiveCamera,
   Scene,
+  Vector2,
   Vector3,
   WebGLRenderer,
   type ShaderMaterial,
@@ -42,7 +43,10 @@ import { createChipsView, type ChipsView } from './chips-view';
 import { readHands, scaleLimits, startHandling, stepHandling, type FrameLike, type HandlingState } from './handling';
 import { DESKTOP_PLACEMENT, tabletopPlacement, type ForgeFamilyKind, type TabletopPlacement } from './tabletop';
 import { createMesher, type Mesher } from './mesher';
-import { createPaintMaterial, paintFront, type PaintUniforms } from './paint-material';
+import { createPaintMaterial, paintFront, SWAY_ENCORE, SWAY_IDLE, type PaintUniforms } from './paint-material';
+import { createPowers } from './powers';
+import { performanceAt, performerFromModelUrl, turnShareOf, type PerformerId } from '@/engine/forge/performance';
+import { buildColorMap, createSprayCan, sweepOf, type ColorMap, type SprayCan } from './spray-can';
 import { STONE_LOOK, createSculptMaterial, disposeSculptMaterial, setCarve } from './sculpt-material';
 
 /** Height of the block on the stage, scene units (the pedestal top is at y = 0). */
@@ -193,9 +197,25 @@ export function createForgeStage(container: HTMLElement, quality: RenderQuality)
   };
   // Carve space: the baked field's model units, scaled and centred on the pedestal.
   const carveRoot = new Group();
-  figure.add(carveRoot);
+  // The performer carries the figure's encore (hops, twirls, leans) about the centre of its base.
+  const performer = new Group();
+  figure.add(performer);
+  performer.add(carveRoot);
+  const powers = createPowers();
+  stageRoot.add(powers.root);
+  let performerId: PerformerId | null = null;
   let chipsView: ChipsView | null = null;
-  let model: { root: Group; uniforms: PaintUniforms; dispose(): void } | null = null;
+  let model: {
+    root: Group;
+    uniforms: PaintUniforms;
+    spray: SprayCan;
+    colors: ColorMap;
+    minY: number;
+    height: number;
+    center: { x: number; y: number };
+    radius: number;
+    dispose(): void;
+  } | null = null;
   let making = 0;
   let build: BuildView | null = null;
   let buildObject: Build | null = null;
@@ -233,7 +253,7 @@ export function createForgeStage(container: HTMLElement, quality: RenderQuality)
       buildObject = null;
     }
     if (model) {
-      carveRoot.remove(model.root);
+      carveRoot.remove(model.root, model.spray.root);
       model.dispose();
       model = null;
     }
@@ -265,6 +285,7 @@ export function createForgeStage(container: HTMLElement, quality: RenderQuality)
   return {
     setMaking(field, tl, modelUrl = null) {
       clearSculpt();
+      performerId = performerFromModelUrl(modelUrl);
       const mine = making;
       if (modelUrl) {
         void loader.loadAsync(modelUrl).then((gltf) => {
@@ -274,16 +295,30 @@ export function createForgeStage(container: HTMLElement, quality: RenderQuality)
             if ((o as Mesh).isMesh) meshes.push(o as Mesh);
           });
           const { block } = field.meta;
-          const { material, uniforms } = createPaintMaterial(block.min[1], block.max[1] - block.min[1], STONE_LOOK.stone);
+          const center = { x: (block.min[0] + block.max[0]) / 2, y: (block.min[2] + block.max[2]) / 2 };
+          const minY = block.min[1];
+          const height = block.max[1] - block.min[1];
+          const radius = Math.max(block.max[0] - block.min[0], block.max[2] - block.min[2]) / 2;
+          const { material, uniforms } = createPaintMaterial(minY, height, STONE_LOOK.stone, new Vector2(center.x, center.y));
+          const colors = buildColorMap(meshes[0]!.geometry, minY, height, center);
+          const spray = createSprayCan();
+          carveRoot.add(spray.root);
           for (const m of meshes) m.material = material;
           gltf.scene.visible = false;
           carveRoot.add(gltf.scene);
           model = {
             root: gltf.scene,
             uniforms,
+            spray,
+            colors,
+            minY,
+            height,
+            center,
+            radius: radius + 0.0,
             dispose: () => {
               for (const m of meshes) m.geometry.dispose();
               material.dispose();
+              spray.dispose();
             },
           };
         });
@@ -311,6 +346,7 @@ export function createForgeStage(container: HTMLElement, quality: RenderQuality)
     },
     setBuild(object, tl, analysis, mechanics) {
       clearSculpt();
+      performerId = null;
       timeline = tl;
       build = createBuildView(object, tl, analysis, mechanics);
       buildObject = object;
@@ -326,7 +362,7 @@ export function createForgeStage(container: HTMLElement, quality: RenderQuality)
       figure.visible = build !== null || blockVisible(state);
       figure.position.y = build ? 0 : blockLift(state);
       build?.update(t);
-      const lights = stageLighting(state);
+      const lights = stageLighting(state, turnShareOf(timeline));
       rim.intensity = RIM_INTENSITY * lights.rim;
       under.intensity = UNDER_INTENSITY * lights.under;
       figure.rotation.y = lights.turn;
@@ -334,8 +370,20 @@ export function createForgeStage(container: HTMLElement, quality: RenderQuality)
       if (model) {
         model.root.visible = handOver;
         model.uniforms.uPaint.value = paintFront(state.paint);
+        model.uniforms.uSweep.value = sweepOf(state.paint);
+        model.spray.update(handOver ? state.paint : 0, model.colors, model.minY, model.height, model.center, model.radius);
         model.uniforms.uGlow.value = lights.glow;
+        model.uniforms.uSwayT.value = t;
       }
+      // The encore: once the turntable is done and while the song goes on, the figure performs and sends its powers.
+      const encore = model && performerId && handOver ? performanceAt(performerId, timeline, t) : null;
+      const pose = encore?.pose;
+      performer.position.y = pose?.lift ?? 0;
+      performer.rotation.set(pose?.pitch ?? 0, pose?.yaw ?? 0, pose?.roll ?? 0, 'YXZ');
+      const squash = pose?.squash ?? 1;
+      performer.scale.set(1 / Math.sqrt(squash), squash, 1 / Math.sqrt(squash));
+      powers.update(performerId, encore);
+      if (model) model.uniforms.uSwayAmp.value = SWAY_IDLE + (SWAY_ENCORE - SWAY_IDLE) * (encore?.envelope ?? 0);
       if (sculpt) {
         sculpt.mesh.visible = tier === 'high' && !handOver;
         net.visible = tier === 'low' && !handOver;
@@ -431,6 +479,7 @@ export function createForgeStage(container: HTMLElement, quality: RenderQuality)
       clearSculpt();
       net.geometry.dispose();
       netMaterial.dispose();
+      powers.dispose();
       pedestal.geometry.dispose();
       pedestalMaterial.dispose();
       renderer.dispose();

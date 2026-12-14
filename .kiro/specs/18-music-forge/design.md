@@ -253,3 +253,54 @@ Detail `D = d` (since `c ≤ d`). Regions are k-means clusters of surface sample
   loud slow minor songs (`forge-v4`).
 - Budget 18 000 triangles (was 14 000); GLBs 0.46–0.71 MB (were 0.17–0.28 MB), fields re-baked at 96 voxels.
 - Seen: Blender previews (front, three-quarter). Not seen: `/forge` with the GPU paint stage and lights.
+
+### Phase 14 (`phase-F14-forge-faces`)
+
+- Faces are numbers, not meshes copied from a reference: `FaceStyle` (skin, iris, brow, lips, smile, brow tilt, lid,
+  jaw, brow ridge…) drives `toy_face`, so each character differs while sharing a toy-like, readable head. Owner's
+  reference images were used for the *level of finish* only (big eyes, smooth head, clear expression), never copied.
+- Brow tilt: negative = stern (inner ends down), positive = hopeful. Eyes sit about 0.06 head-widths below the head centre.
+- Seen: Blender head close-ups and front / three-quarter previews. Not seen: the `/forge` paint stage and lights, a phone.
+  Lyra and the Warden still hit the 18 000-triangle cap (decimation); hair and torso of Lyra are the next candidates for polish.
+
+### Phase 14b: the spray can paints the figure (owner request 2026-12-11)
+
+- The paint stage no longer colours the model by itself: a spray can (`xr/forge/spray-can.ts`) circles it
+  (`SPRAY_TURNS` = 5 over the stage) and climbs from the base. The shader (`paint-material.ts`, `uSweep`) paints a point
+  once the can has passed in front of it, so the result is a pure function of the paint progress (seek-safe, monotonic).
+- The can, its label and its mist take the colour of the part in front of the nozzle: `buildColorMap` averages the
+  model's vertex colours per height band and angle sector (48 × 16).
+- Seen: Lyra Strand at 0:33 and 0:37 in Chromium (Vulkan). Not seen: Quest, the other four figures, low tier.
+
+### Phase 14c: attachments, sway, encore (owner requests 2026-12-11)
+
+- `scripts/blender/check_figurine.py` (`make forge-check`) groups the mesh islands into clusters that touch; every figurine
+  must be one cluster. It found, and the build now fixes: lips, nose and chin floating off the face (`front_at`), the warden's
+  sword, bassbreaker's feet, echo's whistle and nose, the regent's spikes and filigree. Long hair of Lyra is now strands
+  rooted on the skull. Known false positive: the inner rings of Bassbreaker's woofer (buried in its dome).
+- Loose cloth and hair carry a `_SWAY` vertex weight (0 pinned, 1 free): capes, hair, the fox tail, the regent's robe. The
+  paint material moves them with `uSwayT` (audio clock) × weight² × `uSwayAmp`.
+- Encore (`engine/forge/performance.ts`, `xr/forge/powers.ts`): after the Reveal turntable (6 s, or half of a short stage),
+  while the music goes on, each figure dances and sends its power (table in the `forge-figurine` skill). Pure functions of
+  `t`; `lighting.ts` turns the figure over `turnShareOf(timeline)` of the Reveal stage.
+- Seen: Lyra Strand at 0:53 and 0:55 (rings, twirl, hair). Not seen in the app: the other four encores, VR tabletop (no sway or
+  encore there), the low tier.
+
+### Phase 14d: sculpted faces (owner request 2026-12-11)
+
+- The face is no longer built from ellipsoids stuck on a ball: `forge_face.py` builds one dense skin surface with
+  sculpted and painted features (see the `forge-figurine` skill § 4). Lyra Strand and the Iron Warden (painted beard)
+  use it; the figurines' triangle budget is 40 000 (was 18 000) so the head is not decimated.
+- References downloaded outside the repository (`docs/reference/figurines/`, git-ignored, `SOURCES.md`): 24 CC BY 4.0
+  chibi and cartoon GLB (vinish.dev) and the CC0 KayKit Adventurers pack. Studied only.
+- Seen: head close-ups and the app (Lumière stage, Chromium). Not seen: Quest, phone, the Regent's and Echo's faces
+  (unchanged).
+
+### Phase 14e: chibi reference rebuild workflow (owner request 2026-12-11)
+
+- The generic `chibi-reference-rebuild` skill records a complete front/rear matching workflow: rights and storage gate,
+  normalized measurements, criteria for rebuilding instead of patching, silhouette-first geometry order, connected hood
+  and cape grids, inset face/mask details, hand-pose axes, multi-view iteration and attachment/local-viewer completion gates.
+- Private character studies remain git-ignored and local-only. The tracked skill contains no protected name, likeness,
+  costume, image or exact private measurement; product figurines remain original under requirement 4.1.
+- Seen: four Blender front/3q/rear iteration rounds and local Chromium at 1280×800 and 390×844. Not seen: Quest.

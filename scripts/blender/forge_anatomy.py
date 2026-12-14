@@ -7,6 +7,7 @@ seeded only, so every build gives the same file. Proportions follow a collectibl
 from __future__ import annotations
 
 import math
+from contextlib import contextmanager
 
 import bmesh
 from mathutils import Vector, noise
@@ -15,6 +16,37 @@ from build_models import Builder
 from build_ocean import chain, ell
 
 TAU = math.pi * 2
+
+
+@contextmanager
+def swaying(b: Builder, ref: float, span: float, origin=None, power: float = 1.0):
+    """Marks everything built inside the block as loose cloth or hair that sways in the forge (spec 18).
+
+    The weight of a vertex is 0 where it is pinned and 1 at the free end: `(ref - z) / span` for a hanging part (cape,
+    hair, hem), or the distance to `origin` over `span` for a part that grows away from a root (a tail). It is stored
+    per vertex (`_sway`, exported in the GLB) and read by the paint shader, which moves the vertex with the music.
+    Coordinates are the ones of the build, before `collectible` warps them: call `apply_sway` just before it.
+    """
+    if b.bm.verts.layers.float.get("_sway") is None:
+        b.bm.verts.layers.float.new("_sway")  # first: adding a layer later would invalidate the vertices recorded below
+    before = set(b.bm.verts)
+    yield
+    groups = b.__dict__.setdefault("sway_groups", [])
+    groups.append(([v for v in b.bm.verts if v not in before], ref, span, origin, power))
+
+
+def apply_sway(b: Builder) -> None:
+    """Writes the `_sway` vertex weights of every `swaying` block into the mesh (before `collectible` and `finish`)."""
+    layer = b.bm.verts.layers.float.get("_sway")
+    if layer is None:
+        return
+    for verts, ref, span, origin, power in b.__dict__.get("sway_groups", []):
+        for v in verts:
+            if not v.is_valid:
+                continue
+            d = (Vector(origin) - v.co).length if origin is not None else ref - v.co.z
+            w = min(1.0, max(0.0, d / span)) ** power
+            v[layer] = max(v[layer], w)
 
 
 def vloft(b: Builder, stations, color, seg=20, amp=0.0, seed=0.0, power=2.0):

@@ -136,3 +136,24 @@ One task = one commit (`18-music-forge: <n> <summary>`). One phase = one branch,
   - _Requirements: 2.1, 2.5, 4.1, 4.2_
 - [x] 13.2 Docs, handoff, PR
   - _Requirements: 4.1_
+
+## Phase 14 — Faces and anatomy of the figurines (`phase-F14-forge-faces`, owner request 2026-12-11)
+
+- [x] 14.1 Stylised collectible faces (`scripts/blender/forge_face.py`: `FaceStyle` + `toy_face`, big eyes with catch-lights,
+  lids, tilted brows, small nose, lips, cheeks, ears; `scripts/blender/head_shot.py` for head close-ups). Lyra Strand and
+  the Iron Warden get a real face (the warden: bearded veteran under the hood), the Regent's mask is sculpted (brow arcs,
+  cheekbones, nose, jaw, green tear tracks), Echo gets a tapered muzzle and bigger eyes. Original designs, no likeness
+  of any existing character. Re-baked with `make forge-figurines`.
+  - _Requirements: 2.1, 4.1_
+- [x] 14.2 Spray can for the paint stage (`spray-can.ts`, spiral sweep in `paint-material.ts`, colour per part); sculpt shader
+  fix for three 0.185.
+- [x] 14.3 Nothing floats (`check_figurine.py`, `make forge-check`, hair strands rooted on the skull, face from `front_at`),
+  swaying capes, hair and tails (`_SWAY`), encore dance and powers per figurine (`performance.ts`, `powers.ts`), skill
+  `forge-figurine`
+  - _Requirements: 2.1, 4.1_
+- [x] 14.4 Sculpted and painted faces (`forge_face.py`: one skin surface, features as bumps and dents, painted brows, lips,
+  lash lines, freckles, beard), references downloaded outside the repository, budget 40 000 triangles
+  - _Requirements: 2.1, 4.1_
+- [x] 14.5 Reusable chibi reference rebuild skill (`chibi-reference-rebuild`): private/original rights gate, normalized
+  front/rear measurements, silhouette-first hood/cape/mask workflow, multi-view iteration, attachment and local-viewer gates
+  - _Requirements: 2.1, 4.1_

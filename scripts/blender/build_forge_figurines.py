@@ -24,10 +24,11 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build_models as bm  # noqa: E402
 from build_models import Builder, bpy, tint  # noqa: E402
 from build_ocean import chain, ell, lin  # noqa: E402
-from forge_anatomy import collectible, hand, limb, plate, pleats, vloft  # noqa: E402
+from forge_face import FaceStyle, toy_face  # noqa: E402
+from forge_anatomy import apply_sway, collectible, hand, limb, plate, pleats, swaying, vloft  # noqa: E402
 from mathutils import Vector  # noqa: E402
 
-BUDGET = 18000
+BUDGET = 40000
 FRONT = -1.0  # Blender -y is three.js +z: the figure faces the camera
 
 
@@ -41,6 +42,7 @@ def iron_warden() -> bpy.types.Object:
     eye slits, breathing grille), and a heavy teal cape falling in folds to the heels.
     """
     b = Builder()
+    b.smooth_ao = True
     leather = lin("#3b2a20")
     steel = lin("#b4bcc6")
     dark_steel = lin("#6c7480")
@@ -116,23 +118,18 @@ def iron_warden() -> bpy.types.Object:
     b.box((0, 0.17 * F, 0.44), (0.17, 0.022, 0.018), bronze, bevel=0.006)
     for side in (-1, 1):
         ell(b, (0.088 * side, 0.17 * F, 0.44), (0.014, 0.014, 0.014), bronze, seg=10, rings=6)
-    b.cylinder((0, 0.17 * F, 0.45), (0, 0.17 * F, 0.6), 0.014, 0.014, leather, seg=12)
+    b.cylinder((0, 0.17 * F, 0.43), (0, 0.17 * F, 0.6), 0.016, 0.016, leather, seg=12)
     ell(b, (0, 0.17 * F, 0.615), (0.022, 0.018, 0.024), bronze, seg=14, rings=8)
     ell(b, (0, 0.188 * F, 0.615), (0.009, 0.004, 0.009), amber, seg=8, rings=5)
 
     # Mantle, neck, head, bronze mask, hood.
     vloft(b, [(0.75, 0.15, 0.1, 0, 0.012), (0.79, 0.185, 0.122, 0, 0.012), (0.83, 0.13, 0.1, 0, 0.014), (0.855, 0.07, 0.065, 0, 0.012)], cloth, seg=26, amp=0.006, seed=9)
     limb(b, [(0, 0.004, 0.82), (0, 0.006, 0.86)], [0.036, 0.034], hose, seg=12)
-    ell(b, (0, 0.006, 0.905), (0.058, 0.066, 0.074), hose, seg=20, rings=14)
-    ell(b, (0, 0.04 * F, 0.9), (0.054, 0.04, 0.066), bronze, seg=22, rings=14)  # mask
-    ell(b, (0, 0.074 * F, 0.928), (0.05, 0.012, 0.014), bronze_dark, rot=(0.1, 0, 0), seg=14, rings=6)  # brow
-    ell(b, (0, 0.083 * F, 0.9), (0.009, 0.012, 0.028), bronze, rot=(-0.15, 0, 0), seg=10, rings=6)  # nose
-    for side in (-1, 1):
-        ell(b, (0.03 * side, 0.068 * F, 0.888), (0.018, 0.01, 0.014), bronze, rot=(0, 0, 0.3 * side), seg=10, rings=6)  # cheekbone
-        b.box((0.022 * side, 0.078 * F, 0.912), (0.026, 0.006, 0.007), amber, bevel=0.002)  # eye slit
-    for k in range(3):
-        b.box(((k - 1) * 0.012, 0.07 * F, 0.86), (0.003, 0.006, 0.012), bronze_dark, bevel=0.001)  # breathing vents
-    ell(b, (0, 0.065 * F, 0.852), (0.028, 0.012, 0.012), bronze, seg=12, rings=6)  # chin
+    skin = lin("#c99a74")
+    beard = lin("#6d5c4c")
+    toy_face(b, (0, 0.036 * F, 0.895), 0.05, FaceStyle(skin=skin, iris=lin("#4d7a96"), brow=lin("#463a30"), lips=lin("#a85a52"), lash=lin("#2a1e18"),
+                                                      smile=-0.25, brow_tilt=-0.7, brow_height=-0.3, eye_size=1.0, lid=0.5, nose=1.25, jaw=1.3, brow_ridge=0.8, beard=beard), F)
+    vloft(b, [(0.925, 0.05, 0.05, 0, 0.03 * F), (0.955, 0.052, 0.054, 0, 0.034 * F), (0.975, 0.045, 0.047, 0, 0.034 * F), (0.99, 0.025, 0.027, 0, 0.034 * F), (0.996, 0.0, 0.0, 0, 0.034 * F)], lin("#7a6a58"), seg=28, amp=0.003, seed=31)  # cropped hair
     vloft(b, [(0.8, 0.12, 0.1, 0, 0.03), (0.84, 0.092, 0.09, 0, 0.024), (0.88, 0.09, 0.094, 0, 0.022), (0.93, 0.088, 0.092, 0, 0.026), (0.965, 0.072, 0.078, 0, 0.036), (0.99, 0.04, 0.046, 0, 0.065), (1.0, 0.0, 0.0, 0, 0.1)], cloth, seg=28, amp=0.006, seed=7)
     for side in (-1, 1):  # hood sides falling past the cheeks
         ell(b, (0.07 * side, 0.03 * F, 0.86), (0.03, 0.045, 0.07), cloth, rot=(0.2, 0, 0.15 * side), seg=14, rings=8, amp=0.05, seed=12 + side)
@@ -141,9 +138,11 @@ def iron_warden() -> bpy.types.Object:
     # Cape: heavy folds from the shoulders to the heels.
     top = [(-0.15, 0.06, 0.79), (-0.07, 0.095, 0.8), (0.0, 0.1, 0.8), (0.07, 0.095, 0.8), (0.15, 0.06, 0.79)]
     bottom = [(-0.26, 0.12, 0.04), (-0.13, 0.2, 0.035), (0.0, 0.23, 0.03), (0.13, 0.2, 0.035), (0.26, 0.12, 0.04)]
-    pleats(b, top, bottom, 11, 0.022, 0.034, cloth, seed=2.0)
-    pleats(b, [(x * 0.9, y - 0.01, z) for x, y, z in top], [(x * 0.92, y - 0.02, z + 0.02) for x, y, z in bottom], 7, 0.02, 0.03, cloth_dark, seed=5.0)
+    with swaying(b, 0.8, 0.7, power=1.4):
+        pleats(b, top, bottom, 11, 0.022, 0.034, cloth, seed=2.0)
+        pleats(b, [(x * 0.9, y - 0.01, z) for x, y, z in top], [(x * 0.92, y - 0.02, z + 0.02) for x, y, z in bottom], 7, 0.02, 0.03, cloth_dark, seed=5.0)
 
+    apply_sway(b)
     collectible(b, neck=0.835)
     return b.finish("iron_warden", BUDGET, ao_strength=0.3)
 
@@ -184,6 +183,7 @@ def lyra_strand() -> bpy.types.Object:
     five glowing strings) that her right hand plucks.
     """
     b = Builder()
+    b.smooth_ao = True
     boot = lin("#5a3a2e")
     suede = lin("#6e4a3a")
     legs = lin("#e6d8bf")
@@ -215,8 +215,9 @@ def lyra_strand() -> bpy.types.Object:
         ell(b, ((k - 2) * 0.05, 0.1 * F if abs(k - 2) < 2 else 0.08 * F, 0.4), (0.012, 0.01, 0.04), tunic_dark, seg=8, rings=5)  # skirt folds
 
     # Cape on the shoulders.
-    vloft(b, [(0.64, 0.14, 0.09, 0, 0.03), (0.7, 0.16, 0.1, 0, 0.022), (0.75, 0.13, 0.08, 0, 0.012), (0.78, 0.06, 0.045, 0, 0.01)], cape, seg=26, amp=0.005, seed=4)
-    pleats(b, [(-0.12, 0.07, 0.74), (0.0, 0.09, 0.75), (0.12, 0.07, 0.74)], [(-0.15, 0.1, 0.52), (0.0, 0.13, 0.5), (0.15, 0.1, 0.52)], 7, 0.016, 0.024, cape, seed=3.0)
+    vloft(b, [(0.64, 0.125, 0.085, 0, 0.03), (0.7, 0.14, 0.092, 0, 0.022), (0.75, 0.115, 0.075, 0, 0.012), (0.78, 0.055, 0.042, 0, 0.01)], cape, seg=26, amp=0.005, seed=4)
+    with swaying(b, 0.74, 0.26, power=1.2):
+        pleats(b, [(-0.12, 0.07, 0.74), (0.0, 0.09, 0.75), (0.12, 0.07, 0.74)], [(-0.15, 0.1, 0.52), (0.0, 0.13, 0.5), (0.15, 0.1, 0.52)], 7, 0.016, 0.024, cape, seed=3.0)
     ell(b, (0, 0.062 * F, 0.765), (0.016, 0.01, 0.016), cyan, seg=10, rings=6)  # clasp
 
     # Arms: left holds the lyre before the hip, right plucks its strings.
@@ -245,15 +246,23 @@ def lyra_strand() -> bpy.types.Object:
         b.cylinder((x, sy, sz - 0.055), (x, sy, sz + 0.09), 0.0025, 0.0025, cyan, seg=5)
 
     # Neck, head, face, hair.
-    limb(b, [(0, 0.004, 0.77), (0, 0.006, 0.82)], [0.028, 0.026], skin, seg=12)
-    face(b, (0, 0.004, 0.875), (0.052, 0.06, 0.068), skin, lin("#1a1410"), lin("#3e7a4a"), hair_dark, lin("#c0605a"), F, blush=lin("#e8a28c"))
-    for side in (-1, 1):  # freckles on the cheeks
-        for k in range(3):
-            ell(b, (0.026 * side + (k - 1) * 0.006 * side, 0.058 * F, 0.862 + 0.004 * (k % 2)), (0.0012, 0.0008, 0.0012), lin("#c08660"), seg=6, rings=4)
-    vloft(b, [(0.9, 0.062, 0.068, 0, 0.006), (0.925, 0.064, 0.07, 0, 0.006), (0.945, 0.056, 0.062, 0, 0.008), (0.958, 0.036, 0.04, 0, 0.01), (0.964, 0.0, 0.0, 0, 0.01)], hair, seg=28, amp=0.004, seed=21)  # cap
-    vloft(b, [(0.79, 0.062, 0.045, 0, 0.04), (0.83, 0.068, 0.055, 0, 0.032), (0.87, 0.068, 0.058, 0, 0.026), (0.91, 0.064, 0.06, 0, 0.022)], hair_dark, seg=26, amp=0.005, seed=24)  # back hair
-    ell(b, (0.008, 0.056 * F, 0.935), (0.058, 0.02, 0.022), hair, rot=(0.25, 0.0, -0.18), seg=20, rings=10, amp=0.06, seed=26)  # swept fringe
-    ell(b, (0.034, 0.058 * F, 0.917), (0.024, 0.014, 0.018), hair_dark, rot=(0.2, 0.0, -0.5), seg=12, rings=6, amp=0.08, seed=27)
+    limb(b, [(0, 0.004, 0.77), (0, 0.006, 0.84)], [0.03, 0.026], skin, seg=14)
+    ell(b, (0, 0.03 * F, 0.775), (0.05, 0.03, 0.022), skin, seg=14, rings=6)  # collarbones
+    toy_face(b, (0, 0.004, 0.89), 0.05, FaceStyle(skin=skin, iris=lin("#2f8f5a"), brow=lin("#6a2a14"), lips=lin("#d0607a"), blush=lin("#f0a090"),
+                                                    smile=0.6, open_mouth=0.0, brow_tilt=0.25, brow_height=0.3, eye_size=1.1, lid=0.25, nose=0.8, freckles=0.9), F)
+    vloft(b, [(0.925, 0.056, 0.06, 0, 0.012), (0.945, 0.058, 0.063, 0, 0.008), (0.965, 0.053, 0.058, 0, 0.004), (0.982, 0.038, 0.043, 0, 0.0), (0.994, 0.016, 0.02, 0, 0.0), (1.0, 0.0, 0.0, 0, 0.0)], hair, seg=32, amp=0.003, seed=21)  # cap
+    vloft(b, [(0.875, 0.05, 0.044, 0, 0.02), (0.915, 0.055, 0.05, 0, 0.016), (0.945, 0.055, 0.056, 0, 0.012)], hair_dark, seg=26, amp=0.003, seed=22)  # nape and back of the skull under the cap
+    for k in range(17):  # long hair: strands rooted on the skull, flowing back and down over the shoulders (swaying)
+        th = math.radians(-100 + k * 200 / 16)  # 0 = straight behind the head; never wraps round to the face
+        sx_, cy_ = math.sin(th), math.cos(th)
+        flare = 1.0 + 0.1 * abs(cy_)
+        pts = [(0.05 * sx_ * 0.95, 0.004 + 0.05 * cy_ * 0.95, 0.925), (0.056 * sx_ * flare, 0.004 + 0.056 * cy_ * flare, 0.895),
+               (0.062 * sx_ * flare, 0.004 + 0.06 * cy_ * flare + 0.006, 0.84), (0.064 * sx_ * flare, 0.004 + 0.056 * cy_ * flare + 0.012, 0.77 - 0.012 * abs(sx_))]
+        with swaying(b, 0.93, 0.18):
+            chain(b, pts, 0.0125, 0.007, hair if k % 2 else hair_dark, seg=8)
+    ell(b, (-0.006, 0.045 * F, 0.955), (0.058, 0.02, 0.034), hair, rot=(0.35, 0.0, -0.16), seg=20, rings=10, amp=0.05, seed=26)  # swept fringe
+    ell(b, (0.032, 0.046 * F, 0.95), (0.02, 0.012, 0.024), hair_dark, rot=(0.1, 0.0, -0.3), seg=12, rings=6, amp=0.06, seed=27)
+    ell(b, (-0.036, 0.047 * F, 0.95), (0.018, 0.012, 0.022), hair, rot=(0.1, 0.0, 0.3), seg=12, rings=6, amp=0.06, seed=28)
     for side in (-1, 1):
         for k in range(4):  # locks over the ears to the shoulders
             chain(b, [(0.055 * side, 0.01 * F + k * 0.012, 0.9), (0.066 * side, 0.005 + k * 0.012, 0.84), (0.06 * side, 0.012 + k * 0.012, 0.79)], 0.012, 0.006, hair if k % 2 else hair_dark, seg=6)
@@ -264,6 +273,7 @@ def lyra_strand() -> bpy.types.Object:
     b.torus((0.074, 0.05 * F, 0.55), 0.016, 0.005, cyan, axis="Z", seg=14, ring=4)
     chain(b, [(0.074, 0.05 * F, 0.545), (0.078, 0.052 * F, 0.51)], 0.012, 0.004, hair, seg=8)
 
+    apply_sway(b)
     collectible(b, neck=0.8)
     return b.finish("lyra_strand", BUDGET, ao_strength=0.25)
 
@@ -277,6 +287,7 @@ def bassbreaker() -> bpy.types.Object:
     holes, jointed arms with ribbed hoses, three-finger fists, a domed head with a cyan visor, studio headphones.
     """
     b = Builder()
+    b.smooth_ao = True
     wood = lin("#6a4026")
     wood_dark = lin("#4c2c18")
     charcoal = lin("#2a2d34")
@@ -294,7 +305,7 @@ def bassbreaker() -> bpy.types.Object:
         b.box((x, 0.1 * F, 0.035), (0.14, 0.04, 0.06), steel, bevel=0.012)  # toe plate
         for k in range(2):
             ell(b, (x + (k - 0.5) * 0.08, 0.122 * F, 0.04), (0.008, 0.005, 0.008), chrome, seg=6, rings=4)
-        b.box((x, 0.0, 0.17), (0.11, 0.11, 0.16), charcoal, bevel=0.02)  # shin housing
+        b.box((x, 0.0, 0.15), (0.11, 0.11, 0.2), charcoal, bevel=0.02)  # shin housing, standing in the foot
         for k in (-1, 1):
             b.cylinder((x + 0.035 * k, 0.06 * F, 0.09), (x + 0.035 * k, 0.06 * F, 0.25), 0.012, 0.012, chrome, seg=10)  # pistons
             b.cylinder((x + 0.035 * k, 0.06 * F, 0.17), (x + 0.035 * k, 0.06 * F, 0.27), 0.017, 0.017, steel, seg=10)
@@ -367,6 +378,7 @@ def echo_fox() -> bpy.types.Object:
     a long bushy tail with a white tip, a green scarf with a knotted tail, a leather satchel on a strap, a glowing whistle.
     """
     b = Builder()
+    b.smooth_ao = True
     fur = lin("#cf5f22")
     fur_light = lin("#e07a35")
     cream = lin("#f1e4cf")
@@ -415,33 +427,35 @@ def echo_fox() -> bpy.types.Object:
             hand(b, wr, (0, F * 0.3, -1), (0, F * 1.0, 0), (-1, 0, 0), black, scale=0.85, curl=0.7)
         else:
             hand(b, wr, (0.5, F * 0.5, 0.7), (-0.5, F * 0.5, 0), (0, 0, 1), black, scale=0.85, curl=1.0)
-    b.cylinder((-0.03, 0.14 * F, 0.74), (0.0, 0.2 * F, 0.79), 0.008, 0.007, amber, seg=8)  # whistle at the muzzle
+    b.cylinder((-0.035, 0.11 * F, 0.72), (0.0, 0.128 * F, 0.8), 0.009, 0.008, amber, seg=8)  # whistle from the paw to the muzzle
 
     # Tail: long, bushy, white tip, sweeping behind and to one side.
     tail = [(0.0, 0.07, 0.47), (0.06, 0.15, 0.41), (0.14, 0.21, 0.34), (0.22, 0.23, 0.27), (0.29, 0.2, 0.23), (0.33, 0.15, 0.22)]
     radii = [0.03, 0.055, 0.072, 0.07, 0.055, 0.034]
-    limb(b, tail[:5], radii[:5], fur, seg=18)
-    limb(b, tail[4:], radii[4:], cream, seg=18)
-    for i in range(1, 5):  # fur tufts along the brush
-        tx, ty, tz = tail[i]
-        ell(b, (tx, ty + 0.01, tz + radii[i] * 0.6), (radii[i] * 0.5, radii[i] * 0.4, radii[i] * 0.35), fur_light, seg=10, rings=6, amp=0.2, seed=50 + i)
-    ell(b, (0.345, 0.13, 0.22), (0.028, 0.026, 0.026), cream, seg=10, rings=6, amp=0.2, seed=49)
+    with swaying(b, 0.0, 0.42, origin=tail[0], power=1.3):
+        limb(b, tail[:5], radii[:5], fur, seg=18)
+        limb(b, tail[4:], radii[4:], cream, seg=18)
+        for i in range(1, 5):  # fur tufts along the brush
+            tx, ty, tz = tail[i]
+            ell(b, (tx, ty + 0.01, tz + radii[i] * 0.25), (radii[i] * 0.55, radii[i] * 0.45, radii[i] * 0.4), fur_light, seg=10, rings=6, amp=0.2, seed=50 + i)
+        ell(b, (0.345, 0.13, 0.22), (0.028, 0.026, 0.026), cream, seg=10, rings=6, amp=0.2, seed=49)
 
     # Head: skull, long muzzle, cheeks, eyes, ears.
     limb(b, [(0, 0.015, 0.75), (0, 0.0, 0.8)], [0.045, 0.042], fur, seg=12)
     ell(b, (0, 0.0, 0.85), (0.07, 0.07, 0.062), fur, seg=22, rings=14)
-    ell(b, (0, 0.085 * F, 0.825), (0.032, 0.06, 0.03), fur, rot=(0.12, 0, 0), seg=16, rings=10)  # muzzle bridge
-    ell(b, (0, 0.085 * F, 0.81), (0.03, 0.058, 0.022), cream, rot=(0.12, 0, 0), seg=16, rings=10)  # muzzle underside
-    ell(b, (0, 0.142 * F, 0.826), (0.013, 0.01, 0.01), black, seg=10, rings=6)  # nose
+    chain(b, [(0, 0.04 * F, 0.83), (0, 0.128 * F, 0.822)], 0.036, 0.014, fur, seg=18)  # tapering muzzle
+    chain(b, [(0, 0.05 * F, 0.806), (0, 0.124 * F, 0.806)], 0.028, 0.011, cream, seg=14)  # lighter underside
+    ell(b, (0, 0.06 * F, 0.846), (0.024, 0.03, 0.016), fur_light, rot=(-0.2, 0, 0), seg=12, rings=6)  # stop between the eyes
+    ell(b, (0, 0.134 * F, 0.823), (0.017, 0.015, 0.014), black, seg=10, rings=6)  # nose
     chain(b, [(0.0, 0.13 * F, 0.8), (0.022, 0.09 * F, 0.802), (0.04, 0.05 * F, 0.81)], 0.003, 0.003, black, seg=5)
     chain(b, [(0.0, 0.13 * F, 0.8), (-0.022, 0.09 * F, 0.802), (-0.04, 0.05 * F, 0.81)], 0.003, 0.003, black, seg=5)
     for side in (-1, 1):
         ell(b, (0.055 * side, 0.02 * F, 0.818), (0.026, 0.026, 0.022), cream, seg=12, rings=8, amp=0.12, seed=60 + side)  # cheek ruff
         ell(b, (0.07 * side, 0.005 * F, 0.81), (0.016, 0.014, 0.02), cream, rot=(0, 0.6 * side, 0), seg=8, rings=5, amp=0.15, seed=62 + side)
         ex = 0.03 * side
-        ell(b, (ex, 0.058 * F, 0.86), (0.02, 0.012, 0.014), eye, rot=(0, 0, -0.3 * side), seg=14, rings=8)
-        ell(b, (ex, 0.066 * F, 0.86), (0.007, 0.006, 0.011), lin("#120c08"), seg=10, rings=6)
-        ell(b, (ex - 0.005 * side, 0.07 * F, 0.865), (0.003, 0.002, 0.003), lin("#fbfaf6"), seg=6, rings=4)
+        ell(b, (ex, 0.058 * F, 0.86), (0.023, 0.013, 0.018), eye, rot=(0, 0, -0.3 * side), seg=14, rings=8)
+        ell(b, (ex, 0.067 * F, 0.86), (0.008, 0.006, 0.014), lin("#120c08"), seg=10, rings=6)
+        ell(b, (ex - 0.006 * side, 0.072 * F, 0.866), (0.005, 0.003, 0.005), lin("#fbfaf6"), seg=6, rings=4)
         ell(b, (ex, 0.06 * F, 0.871), (0.022, 0.008, 0.006), black, rot=(0, 0, -0.3 * side), seg=10, rings=4)  # dark lid line
         chain(b, [(ex + 0.012 * side, 0.058 * F, 0.852), (ex + 0.008 * side, 0.08 * F, 0.83)], 0.003, 0.002, black, seg=5)  # tear mark
         base = Vector((0.04 * side, 0.005, 0.895))
@@ -449,6 +463,7 @@ def echo_fox() -> bpy.types.Object:
         vloft(b, [(0.89, 0.034, 0.016, base.x, base.y), (0.94, 0.028, 0.013, base.x * 1.3, 0.01), (0.985, 0.012, 0.007, tip.x * 0.96, 0.018), (1.0, 0.0, 0.0, tip.x, 0.02)], lambda p, n: black if p.z > 0.955 else fur, seg=14)
         ell(b, (base.x * 1.2, 0.006 * F, 0.935), (0.016, 0.005, 0.034), cream, rot=(0, 0.35 * side, 0), seg=10, rings=6, amp=0.1, seed=70 + side)  # inner ear fur
 
+    apply_sway(b)
     collectible(b, neck=0.78)
     return b.finish("echo_fox", BUDGET, ao_strength=0.25)
 
@@ -463,6 +478,7 @@ def hollow_regent() -> bpy.types.Object:
     hand on a tall staff crowned by a hooked headpiece holding a green crystal.
     """
     b = Builder()
+    b.smooth_ao = True
     robe = lin("#221626")
     robe_dark = lin("#160e19")
     verdigris = lin("#3f9c86")
@@ -476,13 +492,14 @@ def hollow_regent() -> bpy.types.Object:
     F = FRONT
 
     # Robe to the floor, verdigris hem, front slit with an underrobe.
-    vloft(b, [(0.0, 0.2, 0.17, 0, 0.01), (0.05, 0.19, 0.16, 0, 0.008), (0.2, 0.16, 0.13, 0, 0.004), (0.35, 0.13, 0.1, 0, 0), (0.48, 0.11, 0.08, 0, 0), (0.56, 0.105, 0.074, 0, 0)], robe, seg=32, amp=0.006, seed=2)
-    vloft(b, [(0.0, 0.205, 0.175, 0, 0.01), (0.022, 0.203, 0.173, 0, 0.01)], verdigris, seg=32)
-    vloft(b, [(0.005, 0.05, 0.012, 0, 0.165 * F), (0.25, 0.04, 0.012, 0, 0.13 * F), (0.48, 0.03, 0.012, 0, 0.085 * F)], plate_c, seg=12, power=3.0)
-    for k in range(7):  # robe folds
-        a = math.pi * (0.15 + 0.7 * k / 6)
-        x, y = math.cos(a) * 0.17, math.sin(a) * 0.14
-        chain(b, [(x * 0.62, y * 0.62, 0.45), (x * 0.85, y * 0.85, 0.2), (x * 1.08, y * 1.08, 0.02)], 0.012, 0.024, robe_dark, seg=8)
+    with swaying(b, 0.5, 0.5, power=1.6):
+        vloft(b, [(0.0, 0.2, 0.17, 0, 0.01), (0.05, 0.19, 0.16, 0, 0.008), (0.2, 0.16, 0.13, 0, 0.004), (0.35, 0.13, 0.1, 0, 0), (0.48, 0.11, 0.08, 0, 0), (0.56, 0.105, 0.074, 0, 0)], robe, seg=32, amp=0.006, seed=2)
+        vloft(b, [(0.0, 0.205, 0.175, 0, 0.01), (0.022, 0.203, 0.173, 0, 0.01)], verdigris, seg=32)
+        vloft(b, [(0.005, 0.05, 0.012, 0, 0.165 * F), (0.25, 0.04, 0.012, 0, 0.13 * F), (0.48, 0.03, 0.012, 0, 0.085 * F)], plate_c, seg=12, power=3.0)
+        for k in range(7):  # robe folds
+            a = math.pi * (0.15 + 0.7 * k / 6)
+            x, y = math.cos(a) * 0.17, math.sin(a) * 0.14
+            chain(b, [(x * 0.62, y * 0.62, 0.45), (x * 0.85, y * 0.85, 0.2), (x * 1.08, y * 1.08, 0.02)], 0.012, 0.024, robe_dark, seg=8)
 
     # Belt, torso plate, gorget, emblem.
     vloft(b, [(0.53, 0.112, 0.08, 0, 0), (0.57, 0.114, 0.082, 0, 0)], gold, seg=26)
@@ -490,7 +507,7 @@ def hollow_regent() -> bpy.types.Object:
     for k in range(3):
         vloft(b, [(0.79 + 0.012 * k, 0.1 - 0.015 * k, 0.075 - 0.01 * k, 0, 0.004), (0.8 + 0.012 * k, 0.098 - 0.015 * k, 0.074 - 0.01 * k, 0, 0.004)], gold if k == 1 else plate_light, seg=22)  # gorget lames
     for side in (-1, 1):  # filigree arcs
-        chain(b, [(0.03 * side, 0.094 * F, 0.6), (0.09 * side, 0.088 * F, 0.66), (0.1 * side, 0.09 * F, 0.74)], 0.004, 0.003, gold, seg=6)
+        chain(b, [(0.03 * side, 0.086 * F, 0.6), (0.09 * side, 0.082 * F, 0.66), (0.1 * side, 0.084 * F, 0.74)], 0.005, 0.004, gold, seg=6)
     chain(b, [(0.0, 0.103 * F, 0.66), (0.0, 0.107 * F, 0.74), (0.02, 0.106 * F, 0.765), (0.03, 0.104 * F, 0.745), (0.012, 0.104 * F, 0.725)], 0.007, 0.005, gold, seg=8)  # clef stem and curl
     chain(b, [(0.0, 0.105 * F, 0.66), (-0.022, 0.104 * F, 0.675), (-0.015, 0.104 * F, 0.7)], 0.006, 0.004, gold, seg=8)
     b.box((0.012, 0.109 * F, 0.7), (0.02, 0.006, 0.004), robe_dark, bevel=0.001)  # the break in the clef
@@ -501,7 +518,7 @@ def hollow_regent() -> bpy.types.Object:
         for k in range(3):
             plate(b, (sh.x + 0.014 * side, 0.0, sh.z + 0.004 - 0.024 * k), (0.07 - 0.006 * k, 0.066 - 0.004 * k, 0.026), plate_light if k == 0 else (verdigris if k == 2 else plate_c), rot=(0, 0.5 * side, 0), seg=18)
         for k in range(3):  # spikes along the pauldron's ridge, pointing out
-            chain(b, [(sh.x + (0.03 + 0.02 * k) * side, (k - 1) * 0.03, sh.z + 0.012 - 0.006 * k), (sh.x + (0.075 + 0.02 * k) * side, (k - 1) * 0.04, sh.z + 0.026 - 0.006 * k)], 0.011, 0.0015, gold, seg=8)
+            chain(b, [(sh.x + (0.012 + 0.02 * k) * side, (k - 1) * 0.03, sh.z + 0.012 - 0.006 * k), (sh.x + (0.075 + 0.02 * k) * side, (k - 1) * 0.04, sh.z + 0.026 - 0.006 * k)], 0.011, 0.0015, gold, seg=8)
     # Left arm raised, palm up with the orb.
     sh, el, wr = Vector((-0.15, 0.0, 0.76)), Vector((-0.22, 0.04 * F, 0.64)), Vector((-0.2, 0.15 * F, 0.66))
     limb(b, [sh, el, wr], [0.042, 0.034, 0.028], robe, seg=14)
@@ -523,8 +540,15 @@ def hollow_regent() -> bpy.types.Object:
     for k in range(9):  # crescent eye-band, rising toward the temples
         t = (k - 4) / 4
         ell(b, (t * 0.04, (0.078 - 0.012 * t * t) * F, 0.912 + 0.008 * t * t), (0.007, 0.005, 0.005 + 0.002 * (1 - abs(t))), green, seg=8, rings=5)
-    ell(b, (0, 0.078 * F, 0.886), (0.01, 0.008, 0.02), porcelain_dark, seg=10, rings=6)  # nose line
-    ell(b, (0, 0.07 * F, 0.858), (0.03, 0.012, 0.014), porcelain, seg=12, rings=6)  # chin
+    ell(b, (0, 0.04 * F, 0.872), (0.044, 0.04, 0.036), porcelain, seg=20, rings=10)  # jaw, narrower than the cheeks
+    ell(b, (0, 0.072 * F, 0.858), (0.026, 0.014, 0.016), porcelain, seg=12, rings=6)  # chin
+    ell(b, (0, 0.082 * F, 0.894), (0.008, 0.008, 0.024), porcelain, rot=(-0.12, 0, 0), seg=10, rings=6)  # nose bridge
+    ell(b, (0, 0.088 * F, 0.872), (0.011, 0.01, 0.011), porcelain, seg=10, rings=6)  # nose tip
+    for side in (-1, 1):
+        ell(b, (0.034 * side, 0.066 * F, 0.886), (0.02, 0.012, 0.014), porcelain, rot=(0, 0, 0.35 * side), seg=12, rings=6)  # cheekbone
+        chain(b, [(0.05 * side, 0.066 * F, 0.926), (0.03 * side, 0.078 * F, 0.932), (0.008 * side, 0.082 * F, 0.926)], 0.006, 0.005, porcelain_dark, seg=6)  # brow arc
+        chain(b, [(0.03 * side, 0.078 * F, 0.904), (0.034 * side, 0.082 * F, 0.886), (0.03 * side, 0.08 * F, 0.866)], 0.0022, 0.0014, green, seg=5)  # tear track of green fire
+    chain(b, [(-0.018, 0.078 * F, 0.855), (0.0, 0.082 * F, 0.851), (0.018, 0.078 * F, 0.855)], 0.0025, 0.0025, porcelain_dark, seg=5)  # closed lips, a faint line
     chain(b, [(-0.026, 0.072 * F, 0.95), (-0.03, 0.08 * F, 0.92), (-0.022, 0.08 * F, 0.895), (-0.03, 0.074 * F, 0.87), (-0.024, 0.066 * F, 0.85)], 0.0022, 0.0018, gold, seg=5)  # mended crack
     for k in range(5):  # spire crown on the brow
         t = (k - 2) / 2
@@ -536,6 +560,7 @@ def hollow_regent() -> bpy.types.Object:
         ell(b, (0.066 * side, 0.03 * F, 0.86), (0.02, 0.034, 0.06), robe, rot=(0.2, 0, 0.15 * side), seg=14, rings=8, amp=0.05, seed=12 + side)
     b.torus((0, 0.058 * F, 0.9), 0.072, 0.007, verdigris, axis="Y", seg=28, ring=6)  # hood edge
 
+    apply_sway(b)
     collectible(b, neck=0.835)
     # Built after the warp, in final coordinates, so they stay straight: the staff and the orb of green fire.
     k, wide = 0.58 / 0.835, 1.22

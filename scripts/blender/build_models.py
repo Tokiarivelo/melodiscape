@@ -120,7 +120,8 @@ class Builder:
         return verts
 
     def torus(self, center, major, minor, color, axis="Y", seg=14, ring=5):
-        # A torus lying in the XZ plane (wheel turning around Y), built as a lathe of a small circle.
+        # A torus as a lathe of a small circle. axis is the hole's axis: "Y" lies in the XZ plane (a wheel turning around Y),
+        # "X" in the YZ plane, "Z" flat in the XY plane (a belt, cuff or hose ring around an upright part).
         verts = []
         for i in range(seg):
             a = 2 * math.pi * i / seg
@@ -137,7 +138,7 @@ class Builder:
                 v01 = verts[i * ring + (j + 1) % ring]
                 f = self.bm.faces.new((v00, v10, v11, v01))
                 self._paint([f], color)
-        bmesh.ops.transform(self.bm, matrix=Matrix.Translation(center) @ (Matrix.Rotation(math.pi / 2, 4, "Z") if axis == "X" else Matrix.Identity(4)), verts=verts)
+        bmesh.ops.transform(self.bm, matrix=Matrix.Translation(center) @ {"X": Matrix.Rotation(math.pi / 2, 4, "Z"), "Z": Matrix.Rotation(math.pi / 2, 4, "X")}.get(axis, Matrix.Identity(4)), verts=verts)
         return verts
 
     def finish(self, name: str, budget: int, ao_strength: float = 0.45, flat_bottom: float | None = None):
@@ -145,6 +146,8 @@ class Builder:
         bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)  # weld first: normals are then oriented as one surface
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
         bmesh.ops.triangulate(bm, faces=bm.faces[:])
+        bm.normal_update()
+        smooth_ao = getattr(self, "smooth_ao", False)  # figurines: occlusion from smooth vertex normals, no ring banding on dense skin
         zs = [v.co.z for v in bm.verts]
         zmin, zmax = min(zs), max(zs)
         span = max(1e-6, zmax - zmin)
@@ -155,7 +158,7 @@ class Builder:
             role = self.parts[f[self.part_layer] - 1][1] if f[self.part_layer] > 0 else None
             for loop in f.loops:
                 h = (loop.vert.co.z - zmin) / span
-                up = max(0.0, f.normal.z)
+                up = max(0.0, loop.vert.normal.z if smooth_ao else f.normal.z)
                 shade = (1.0 - ao_strength) + ao_strength * (0.55 * h + 0.45 * up)
                 c = (1.0, 1.0, 1.0, 1.0) if role else loop[self.layer]
                 loop[self.layer] = (c[0] * shade, c[1] * shade, c[2] * shade, 1.0)
@@ -750,6 +753,7 @@ def export(obj, out_dir: str) -> tuple[int, int]:
         export_normals=True,
         export_materials="EXPORT" if parted else "NONE",
         export_vertex_color="ACTIVE",
+        export_attributes=True,  # custom `_name` attributes (the forge `_sway` weights)
         export_active_vertex_color_when_no_material=True,
         export_cameras=False,
         export_lights=False,
