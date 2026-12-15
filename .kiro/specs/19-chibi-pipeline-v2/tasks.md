@@ -10,13 +10,13 @@ One task = one commit (`19-chibi-pipeline-v2: <n> <summary>`). One phase = one b
   - _Requirements: 1.1, 1.2_
 - [x] 1.2 `ai/qa_views.py` (8 views + reference views) and `pipeline/regress.py` (history, regressions), tests
   - _Requirements: 4.1–4.4_
-- [ ] 1.3 TripoSR baseline on Doom (front + rear references) scored with the new QA; SKILL.md and README updated
+- [x] 1.3 TripoSR baseline on Doom (front + rear references) scored with the new QA; SKILL.md § 2c updated
   - _Requirements: 2.2, 5.1_
 
 ## Phase G3 — Engine bench (`phase-G3-chibi-engine-bench`)
 
 - [ ] 2.1 Engine adapter interface and TripoSR adapter
-- [ ] 2.2 Multi-view engine on a free route (owner picks: Hugging Face Space, Colab, or freed disk for CPU)
+- [ ] 2.2 Multi-view engine on a free route: official `tencent/Hunyuan3D-2mv` Hugging Face Space (ZeroGPU), owner approval before sending images
 - [ ] 2.3 Bench report: TripoSR vs multi-view on Doom, side by side, owner verdict; Tripo API only if it fails
 - [ ] 2.4 Head generated alone and joined under the collar
 
