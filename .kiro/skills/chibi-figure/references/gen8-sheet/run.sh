@@ -16,6 +16,11 @@ $PY ai/cutout.py $R/src/sheet.png "$OUT/src" --name back --crop 624,612,957,1087
 $PY ai/cutout.py $R/src/sheet.png "$OUT/src" --name threeq --crop 975,615,1295,1087 --height 0
 S="$OUT/src"
 
+# 1b. grid sheet (every generation): the panels at one head height on one set of landmark lines, rows measured
+$PY ai/grid_sheet.py "$OUT/grid" --panel face="$S/face_ref.jpg" --panel profile="$S/profile_ref.jpg" \
+  --panel face_figurine="$S/boy_ref.jpg@8,376" --panel threeq="$S/threeq_ref.jpg@3,340" \
+  --panel back="$S/back_ref.jpg@3,340" --height 500
+
 # 2. raw shape: committed, or regenerated
 if [ "${FRESH:-0}" = 1 ]; then
   TRIPOSR_DIR=${TRIPOSR_DIR:-~/src/TripoSR} ~/.venvs/tsr/bin/python ai/run_tripo.py "$S/boy_ref_cut.png" "$OUT/gen" \
@@ -40,7 +45,8 @@ $PY ai/correct_mesh.py "$OUT/inspect_raw" "$S/boy_ref_cut.png" "$OUT/v4" --name 
   --taper-panel "$S/face_ref_cut.png@3,340" --taper-max 1.2 --pf-sigma 4 --pf-band 1.5 \
   --part-smooth face=16,jaw=24,neck=10,body=4 "$@"
 
-# 4. checks: printable STL, the sheet's panels next to the model, every angle
+# 4. checks: printable STL, the sheet's panels next to the model, every angle; then the board on both axes:
+#    axis_board.py "$S/face_ref.jpg" "$OUT/v4/cmp/face.png" 3 340 OUT.png (the face panel's measured rows are 2,356)
 $PY ai/stl_check.py "$OUT/v4/boy_120mm.stl"
 $PY ai/sheet_compare.py "$OUT/v4/boy.glb" "$OUT/v4/cmp" --rot-z 90 --chin-share 0.374 \
   --panel face="$S/face_ref.jpg",0,3,340 --panel profile="$S/profile_ref.jpg",90,8,340 \

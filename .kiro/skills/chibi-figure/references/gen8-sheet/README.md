@@ -128,3 +128,23 @@ moves no vertex more than 0.023 head heights.
 - The ears are paler than the panel; the curls are bumps rather than the drawn spirals.
 - The real fix for all of these is a multi-view shape (pipeline v2, Hunyuan3D-2mv) from a sheet with a profile.
   Sending this child's sheet to a cloud engine needs the owner's approval.
+
+## 6. After v4: both axes, the grid sheet (2026-12-15)
+
+Owner, on v4: the chin is wrong, the cheek and the collar are fused, the ears differ; "you compared along X, never
+along Y". Then, from the side, the lips, the chin (a sawtooth under it) and the eye.
+
+- **Panel rows were wrong.** The face panel's chin is at row 356 (hair top 2); v1–v4 used 340, so `--taper-panel` gave
+  the jaw the cheeks' width and every front comparison read the face "0.06 head heights too high". The profile's rows
+  (8, 340) were right. Measured now by `ai/grid_sheet.py` and `ai/axis_board.py`.
+- **The panels disagree.** Eye at 0.662 of the head (face panel), 0.643 (profile), 0.655 (full-body figurine); mouth
+  0.900 / 0.890 / 0.901; ears 0.624–0.808 (face) vs 0.610–0.795 (figurine). `grid_sheet.png` shows each.
+- **Where the defects come from** (grey clay renders at the panels' framing): the raw TripoSR mesh has a round chin
+  and no neck, the chin sitting on the collar; the sawtooth under the chin is made by `--profile-final`, which pulls
+  the chin's underside forward to the profile's front line.
+- Tried and not kept: `--carve-lower` (neck from the front, but a hollow under the ears), a Y fit of the chin's
+  underside (a hanging tongue), a forward-facing-normal weight in `--profile-final` (smaller fin, still there).
+- **Next**: the head box-modelled on a cage fitted to the grid sheet on both axes, as in the tutorials (§ 3), with the
+  eyes and mouth as projected texture and the subdivision last; the body stays the generator's.
+
+Grid sheet of this generation (private likeness, not committed): `~/chibi-private/gen8-sheet/grille/`.

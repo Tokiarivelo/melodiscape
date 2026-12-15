@@ -83,5 +83,44 @@ class Smoothing(unittest.TestCase):
         self.assertEqual(top, 12)
 
 
+class LowerHeadCarve(unittest.TestCase):
+    def test_hold_last_keeps_the_neck_size_under_a_collar(self):
+        np.testing.assert_allclose(F.hold_last([np.nan, 3.0, np.nan, 2.0, np.nan]), [np.nan, 3, 3, 2, 2])
+
+    def test_half_widths_skip_rows_where_a_collar_hides_the_neck(self):
+        comp = np.zeros((4, 20), bool)
+        comp[0, 5:15] = True                      # face row, ends on background
+        comp[1, 8:12] = True                      # visible neck between two collar points
+        hidden = np.zeros_like(comp)
+        hidden[1, 6:8] = hidden[1, 12:14] = True
+        w = F.skin_half_widths(comp, [0, 1, 2], 10, hidden=hidden)
+        self.assertAlmostEqual(w[0], 5.0)
+        self.assertTrue(np.isnan(w[1]) and np.isnan(w[2]))
+
+    def test_fronts_are_the_first_skin_column(self):
+        comp = np.zeros((3, 10), bool)
+        comp[1, 4:] = True
+        f = F.skin_fronts(comp, [0, 1])
+        self.assertTrue(np.isnan(f[0]))
+        self.assertEqual(f[1], 4)
+
+    def test_carve_factor_brings_points_inside_and_leaves_inside_ones(self):
+        f = F.carve_factor([0.5, 2.0, 0.0], [0.5, 0.0, 3.0], 1.0, 1.0, 2.0)
+        self.assertEqual(f[0], 1.0)
+        self.assertAlmostEqual(f[1], 0.5)
+        self.assertAlmostEqual(f[2], 1 / 3)
+        # behind the axis only the width counts
+        self.assertEqual(F.carve_factor([0.5], [-5.0], 1.0, 1.0)[0], 1.0)
+
+    def test_skin_component_joins_shadowed_skin_and_fills_the_eyes(self):
+        k = np.zeros((40, 40), np.uint8)
+        k[5:20, 8:32] = 2                         # face
+        k[10:13, 14:17] = 1                       # an eye: dark hole
+        shade = np.zeros((40, 40), bool)
+        shade[20:30, 15:25] = True                # neck in shadow
+        c = F.skin_component(k, (15, 20), shade=shade)
+        self.assertTrue(c[11, 15] and c[27, 20])
+        self.assertFalse(F.skin_component(k, (15, 20))[27, 20])
+
 if __name__ == "__main__":
     unittest.main()
