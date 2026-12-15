@@ -1,0 +1,32 @@
+# Tasks — 19 chibi pipeline v2
+
+One task = one commit (`19-chibi-pipeline-v2: <n> <summary>`). One phase = one branch, one PR merged to `main`.
+
+## Phase G2 — Spec, identity lock, multi-view QA (`phase-G2-chibi-pipeline-v2`)
+
+- [x] 0.1 Spec (requirements, design, tasks), decision 009 (audit and engine comparison)
+  - _Requirements: 2.4, 5.1_
+- [ ] 1.1 `pipeline/identity.schema.json`, `pipeline/identity.py`, Doom identity, tests
+  - _Requirements: 1.1, 1.2_
+- [ ] 1.2 `ai/qa_views.py` (8 views + reference views) and `pipeline/regress.py` (history, regressions), tests
+  - _Requirements: 4.1–4.4_
+- [ ] 1.3 TripoSR baseline on Doom (front + rear references) scored with the new QA; SKILL.md and README updated
+  - _Requirements: 2.2, 5.1_
+
+## Phase G3 — Engine bench (`phase-G3-chibi-engine-bench`)
+
+- [ ] 2.1 Engine adapter interface and TripoSR adapter
+- [ ] 2.2 Multi-view engine on a free route (owner picks: Hugging Face Space, Colab, or freed disk for CPU)
+- [ ] 2.3 Bench report: TripoSR vs multi-view on Doom, side by side, owner verdict; Tripo API only if it fails
+- [ ] 2.4 Head generated alone and joined under the collar
+
+## Phase G4 — Blender modules (`phase-G4-chibi-modules`)
+
+- [ ] 3.1 Region masks and the "no vertex outside its mask" test
+- [ ] 3.2 Curls module (instanced spiral locks on the skull)
+- [ ] 3.3 Ear template module
+- [ ] 3.4 Eyes, clothing, shoes, materials, assembly modules
+
+## Phase G5 — New sheet and personal character (local only)
+
+- [ ] 4.1 Run the chosen pipeline on the owner's new sheet; nothing personal is committed
