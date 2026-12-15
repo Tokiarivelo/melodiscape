@@ -193,6 +193,10 @@ What did not work (bench 2, kept so nobody tries it again):
 - Add the run to `scripts/chibi/build_gallery.py`, then `python3 scripts/chibi/build_gallery.py`. Sources go under
   `references/` or the git-ignored study folder `docs/reference/figurines/copies/`. The API reads
   `apps/api/chibi-gallery/` live.
+- Check which folder the running API reads: `CHIBI_GALLERY_DIR` of the uvicorn process (`tr '\0' '\n' <
+  /proc/<pid>/environ | grep CHIBI`). On the owner's laptop it is `apps/api/.data/chibi-gallery` (a local copy that
+  also holds private generations), not the committed folder: copy the new generation folder there too, or `/chibi`
+  silently falls back to the latest generation it knows (2026-12-15: links to bench 1 opened gen 8).
 - Each figurine's id is `<generation id>/<version id>`. Link to it with
   `/chibi?gen=<generation>&version=<version>&view=front|three-quarter|side|back`.
 - Append the run to `SKILL.md` § 7 (bench or generation entry): input, steps, numbers, what failed and what fixed

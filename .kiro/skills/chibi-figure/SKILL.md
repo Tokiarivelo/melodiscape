@@ -353,6 +353,9 @@ Fix the input, not the output. The § 2b path stays until the new one wins on se
    on the page; link to one with `/chibi?gen=<generation id>&version=<version id>&view=front|three-quarter|side|back`
    (the page keeps the address in step with every selection; "Copy link" copies it).
 
+Gallery pitfall: the local API may read another `CHIBI_GALLERY_DIR` (owner's laptop: `apps/api/.data/chibi-gallery`); copy
+new generations there too, else `/chibi?gen=<new>` falls back to the latest it knows (`METHOD.md` § 4.7).
+
 Pitfalls of v2 (bench 2): with front + back only, ~2/3 of the vertices are seen by no photo (sides): ask for a
 profile. Fill by mesh diffusion or by same-facing neighbours carries the armour's grey onto the cape: use the prior.
 A cross-view check against another view diffused over the mesh strips real parts (the front lost its armour).
