@@ -290,6 +290,43 @@ Scripts in `ai/` (generic, MIT); the generator itself is cloned at setup.
    Limits to report: soft geometry (eyes, smile, hair locks are shallow), invented back, projected texture only as
    sharp as the photo. Next fixes are sculpting on the mesh (eyes, smile, hair), not rebuilding it.
 
+## 2c. Pipeline v2 (spec 19, decision 009): identity, multi-view engine, multi-angle QA
+
+Why: eight generations on TripoSR plateaued. It sees one view at 256³ for the whole body, so 46 of the 58
+`correct_mesh.py` options compensate for missing input (30 for the single view, 9 for the grid, 7 for drawn lighting).
+Fix the input, not the output. The § 2b path stays until the new one wins on several characters.
+
+1. **Identity first**: `references/<gen>/character_identity.json`, checked by `python pipeline/identity.py FILE --root
+   <repo>` (schema `pipeline/identity.schema.json`). A value is filled only with a `source` naming a reference id or
+   `measured:<what>`, otherwise `null`. Personal likenesses are never committable. A part becomes `validated` or
+   `locked` only with `verdict_by` (a person, never a metric); `identity.locked_parts()` lists what corrections
+   must not touch. Example: `references/gen4-doom-ai/character_identity.json`.
+2. **Reference sheet to ask for** (image generator prompt): one character, 4 orthographic views (front, left profile
+   at 90°, back, front 3/4) side by side at one scale, crown and chin on the same rows in every view, flat even light
+   with no cast shadows and no rim light, plain white background, neutral pose with the arms a little away from the
+   body and the legs apart, no captions or labels over the figure; plus a head-only front and profile at least 1024 px
+   tall. Shadows drawn into a sheet became the collar line of generations 7 and 8; labels became stray flecks.
+3. **Engine**: multi-view, chosen by a bench (§ 7, bench entries). Local: only TripoSR fits this laptop (GTX 960M
+   2 GB, 6 GB free disk; Hunyuan3D-2mv turbo checkpoint alone is 4.93 GB; TRELLIS needs CUDA). Free remote route:
+   the official `tencent/Hunyuan3D-2mv` Hugging Face Space (ZeroGPU), owner's approval needed before sending images.
+   Paid fallback: Tripo multiview API (owner's key). Hunyuan3D licence excludes the EU, UK and South Korea (allowed
+   for this owner).
+4. **Multi-angle QA** after every model or correction: `ai/qa_views.py MODEL OUT --front-az DEG --ref ID=CUT@AZ ...`
+   renders front, both 3/4, both profiles, back, top and a face close-up, fits a camera to every reference
+   within ±`--search` of its guessed azimuth and scores it (IoU, width per band, ΔE): `qa.json` + `sheet.png`
+   (rows: 8 views, then reference | render | diff). Input is upright (`inspect_mesh.py`'s `oriented.ply`) or
+   `--normalize`d. ~9 min for 4 references on this laptop.
+5. **Regressions**: `python pipeline/regress.py BEFORE/qa.json AFTER/qa.json --history history.jsonl --label v2
+   [--verdict "..."]` flags any reference view whose IoU drops > 0.01, ΔE rises > 2 or a band moves > 3 points
+   away from the reference (first guesses, to calibrate), exit 1 on a regression. History lines keep automatic
+   metrics and the owner's verdict apart.
+6. Tests: `~/.venvs/bpy/bin/python -m unittest discover tests` (from this folder).
+
+QA pitfalls: small dark product renders (201 px, navy set) lose the dark steel legs and the bronze base whatever the
+cut-out mode (`combined` keeps the most); a reference without its base scores low against a model with one, the same
+for every engine, so compare engines, not absolute values. Back views of a cloaked figure fit ambiguously: a fitted
+azimuth or elevation at the edge of the search window is not a measurement.
+
 ## 3. Proportions and coordinates
 
 - Z up, figure faces -Y, base top at z = 0, image-left = -X. Figure about 3.4 high without the plinth.
@@ -647,3 +684,13 @@ opposite of § 4b: **no cloth sim, no fuse, no fabric bump**; smooth subdivided 
   closed, with 0 non-manifold edges; 59.4 × 55.5 × 121 mm; 188 k faces.
 - Left: a dark line where the jaw meets the collar, a smeared nape and back collar, ears paler than the panel, and curls
   that read as blockier bumps than the drawn spirals.
+
+### Bench 0 — TripoSR baseline for spec 19 (Doom, licensed character, not MIT), 2026-12-15
+- Model: generation 4's raw TripoSR mesh (`references/gen4-doom-ai/gen/tripo_256/inspect/oriented.ply`, one front
+  3/4 view in). References: the front product render (in the repo) and three private 201 px renders (front 3/4,
+  back 3/4, back) cut with `cutout.py --crop 0,0,201,232 --keep-hue 136` (`--mode combined` for the backs).
+- `qa_views.py --front-az 110 --search 40`: front_hi az -20 IoU 0.951 ΔE 18.9; front_lo az -10 IoU 0.811 ΔE 21.5;
+  rear 3/4 az 100 (window edge) IoU 0.837 ΔE 24.8; rear az -160 (elevation at the window edge) IoU 0.882 ΔE 20.0.
+- Seen on the sheet: the hood's back is a smooth dome without the drooping peak, the cape back has no folds, the
+  face close-up is smeared, the pedestal is a lump. These are what the multi-view engine must beat.
+

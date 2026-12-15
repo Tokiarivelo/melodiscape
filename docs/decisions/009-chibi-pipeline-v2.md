@@ -1,0 +1,28 @@
+# 009. Chibi pipeline v2: multi-view reconstruction, identity lock, modular corrections
+**Date:** 2026-12-15 · **Status:** Accepted
+## Context
+Eight chibi generations used TripoSR (one view, marching cubes at 256³ over the whole body) and `ai/correct_mesh.py`
+(1,979 lines, 58 options run in one fixed order, no tests). 46 of the options compensate for missing input: 30 for
+the single view (profile, fill, taper, torso and neck fits, panel projections), 9 for the grid resolution (curls,
+ears, cloth ironing, despeckle), 7 for lighting drawn into the references (skin evening, palette, hair lightness).
+Since generation 6 the same defects remain: dark collar line, nape and back collar, curls as bumps, flat pale ears,
+guessed legs and shoes. Automatic metrics passed defects a person saw (IoU noise floor ~0.94; the board samples three
+profile rows).
+## Decision
+- Fix the input, not the output: a multi-view engine receives front, side and back views; the head may be generated
+  alone at the same grid for 3–4× the detail.
+- Engines are adapters, chosen by a bench on the same references and QA. Candidates, from their documentation
+  (2026-12-15): Tripo multiview API (2–4 labelled views, front required, credits), TRELLIS image-large
+  (`run_multi_image`, MIT, CUDA), Hunyuan3D-2mv (front/left/back/right, Tencent community licence excluding the EU,
+  the UK and South Korea; allowed for this owner), Meshy multi-image (1–4 images, credits). TRELLIS.2 documents a
+  single image only: a candidate for heads, not for multi-view.
+- This laptop (GTX 960M 2 GB, 15 GB RAM, 6 GB free disk) runs only TripoSR; Hunyuan3D-2mv's turbo checkpoint alone
+  is 4.93 GB. Multi-view runs go to a free remote route first; the Tripo key only if that fails (owner).
+- `character_identity.json` (JSON Schema) is the shared reference; parts are locked after the owner's verdict.
+- Corrections become Blender modules with region masks; QA renders 8 views plus every reference view and flags
+  regressions against the previous run.
+- The existing scripts stay until the new path wins on several reference characters.
+## Consequences
+Generations depend on a remote GPU or API for the reconstruction step. Reference sheets must be orthographic, at one
+scale, with flat lighting. Personal likeness data stays out of the repository; the versioned bench uses the licensed
+Thor and Doom references already committed at the owner's request.

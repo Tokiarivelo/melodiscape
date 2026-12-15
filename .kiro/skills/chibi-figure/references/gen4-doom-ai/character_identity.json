@@ -1,0 +1,65 @@
+{
+  "schema": "chibi-figure/character_identity.v1",
+  "character_id": "doom-hooded-villain",
+  "name": "Hooded armoured villain (Dr. Doom), bench character of spec 19",
+  "rights": {"kind": "licensed", "commit_allowed": true,
+             "notes": "Fan art of a licensed character, committed at the owner's request as a modelling reference; not MIT, never shipped. The product renders other than front_hi stay private (docs/reference, ignored)."},
+  "style": "sculpted_resin",
+  "outputs": ["print", "render"],
+  "references": [
+    {"id": "front_hi", "file": ".kiro/skills/chibi-figure/references/gen4-doom-ai/src/doom_full.jpg", "in_repo": true, "view": "front_threeq_right",
+     "azimuth_deg": null, "size_px": [2800, 3500], "lighting": "studio_shadows",
+     "notes": "Product render on a dark navy set; captions, logo and colour dots over the figure (cutout.py --erase)"},
+    {"id": "front_lo", "file": "docs/reference/figurines/copies/refs/front-lo.jpg", "in_repo": false, "view": "front_threeq_right",
+     "azimuth_deg": null, "size_px": [201, 251], "lighting": "studio_shadows"},
+    {"id": "rear_threeq", "file": "docs/reference/figurines/copies/refs/rear3q.jpg", "in_repo": false, "view": "back_threeq_left",
+     "azimuth_deg": null, "size_px": [201, 251], "lighting": "studio_shadows"},
+    {"id": "rear", "file": "docs/reference/figurines/copies/refs/rear.jpg", "in_repo": false, "view": "back",
+     "azimuth_deg": null, "size_px": [201, 251], "lighting": "studio_shadows",
+     "notes": "Turned a little from a true back view; 201 px tall only"},
+    {"id": "mask_photo", "file": "docs/reference/figurines/copies/refs/mask-real.jpg", "in_repo": false, "view": "detail",
+     "azimuth_deg": null, "size_px": [900, 900], "lighting": "unknown", "notes": "Real mask prop, not chibi proportions"}
+  ],
+  "proportions": {"head_share": 0.4, "figure_height_mm": 120,
+                  "pose": "right foot raised on a small machine pedestal, left fist down, right fist up at the chest",
+                  "source": ["front_hi", "measured:gen4 character sheet, head plus hood over figure height"]},
+  "face": {"shape": "steel mask, flat front, cheek planes turned back, square chin plate",
+           "eyes": "angry slanted eye slots, orange irises",
+           "nose": "triangular nose plate", "mouth": "grille with vertical slats",
+           "ears": null,
+           "features": ["riveted brow plates", "riveted band over the forehead"],
+           "source": ["front_hi"]},
+  "hair": null,
+  "headwear": {"name": "hood", "description": "deep green hood, shadowed opening, soft folds on top, peak drooping back",
+               "colours": ["cloth_green"], "source": ["front_hi", "rear", "rear_threeq"]},
+  "clothing": [
+    {"name": "cape", "description": "down to the ankles behind, falls on the figure's left side",
+     "colours": ["cloth_green"], "source": ["rear", "rear_threeq", "front_hi"]},
+    {"name": "tunic", "description": "short skirt, soft folds", "colours": ["cloth_green"], "source": ["front_hi"]},
+    {"name": "belt", "description": "leather belt, ornate square buckle", "colours": ["belt_brown", "gold"],
+     "source": ["front_hi"]},
+    {"name": "armour", "description": "steel pauldrons, layered arm rings, gauntlets, knee cops, segmented greaves, sabatons",
+     "colours": ["steel"], "source": ["front_hi", "rear_threeq"]}
+  ],
+  "accessories": [
+    {"name": "collar", "description": "two gold discs joined by a gold rope", "colours": ["gold"], "source": ["front_hi"]}
+  ],
+  "props": [
+    {"name": "pedestal", "description": "dark bronze grooved machine block under the right foot, on a round base",
+     "colours": [], "source": ["front_hi", "rear_threeq"]}
+  ],
+  "colours": {
+    "cloth_green": {"hex": "#59824d", "lab_hue_deg": 136, "lab_chroma": 34, "source": ["measured:front_hi cut-out median"]},
+    "steel": {"hex": "#848181", "lab_hue_deg": null, "lab_chroma": 1, "source": ["measured:front_hi cut-out median"]},
+    "gold": {"hex": "#c18e1a", "lab_hue_deg": 82, "lab_chroma": 63, "source": ["measured:front_hi cut-out median"]},
+    "belt_brown": {"hex": "#644435", "lab_hue_deg": 51, "lab_chroma": 17, "source": ["measured:front_hi cut-out median"]},
+    "eye_orange": {"hex": "#8d4a0a", "lab_hue_deg": 63, "lab_chroma": 49, "source": ["measured:front_hi cut-out median"]}
+  },
+  "parts": [
+    {"name": "face", "state": "todo"}, {"name": "eyes", "state": "todo"}, {"name": "headwear", "state": "todo"},
+    {"name": "clothing", "state": "todo"}, {"name": "arms", "state": "todo"}, {"name": "hands", "state": "todo"},
+    {"name": "legs", "state": "todo"}, {"name": "shoes", "state": "todo"}, {"name": "props", "state": "todo"},
+    {"name": "base", "state": "todo"}, {"name": "materials", "state": "todo"}
+  ],
+  "preserve": ["the angry eye shape and orange eyes", "mask rivets and grille mouth", "green against steel, gold accents"]
+}
