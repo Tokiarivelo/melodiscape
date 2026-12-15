@@ -10,7 +10,8 @@ Each generation of the chibi-figure skill log becomes `<out>/<generation>/manife
 
 The folder is committed and ships in the API image, so the gallery works on every checkout and server. A generation
 whose sources are not on this machine is left as it is in the folder (its committed files stay); a generation with no
-files at all still gets its log entry. Private generations are git-ignored in the folder (see `.gitignore`).
+files at all still gets its log entry. Private generations are committed too, at the owner's request (2026-12-15: the gallery ships to production for
+moderators); their sources stay out of git (`--private`).
 
     python3 scripts/chibi/build_gallery.py [--out apps/api/chibi-gallery] [--private ~/chibi-private] [--forge DIR]
         [--mirror DIR ...] [--no-mirror]
@@ -165,6 +166,16 @@ GENERATIONS = [
               images=[("v2/compare.png", "Sheet vs model, 4 angles"), ("v2/turnaround.png", "Every angle")],
               metrics=[("IoU", "0.891"), ("ΔE", "22.7"), ("STL", "closed, 59 × 55 × 121 mm")], yaw=-90,
               root="private"),
+            v("v3", "v3, pipeline v2 colouring test", "The raw TripoSR shape coloured by paint_views.py from the "
+              "figurine and the face, profile and back panels (partial views registered above the chest, one view per "
+              "point, facing power 5). Colours land in place on every side, but on the generator's flat face the "
+              "painted eyes and mouth stay blurred: below v2, which sculpts nose, lips and ears. Lesson: projected "
+              "colour needs the face relief first (v1 face modules or a multi-view shape).",
+              model="v3/boy.glb",
+              images=[("v3/compare.png", "Panels vs model: face, 3/4, profile, back"),
+                      ("v3/turnaround.png", "Every angle")],
+              metrics=[("IoU", "0.897"), ("ΔE", "20.4"), ("Raw ΔE", "19.8"), ("STL", "closed, 56.5 × 53.4 × 120 mm")],
+              yaw=-86, root="private"),
         ],
     },
     {

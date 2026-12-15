@@ -171,6 +171,14 @@ Views take the relative azimuth and elevation that the shape QA fitted (`qa.json
    vinyl finish (roughness 0.6, specular 0.35, no coat). Outputs: `<name>.glb`, `<name>_120mm.stl`,
    `<name>.blend`, `paint.json` (registration, coverage, conflicts per view).
 
+**Sheets with head panels** (generation 8, v3). Give a panel cut at the chest as a partial view: `--view
+face=FACE_CUT@0@0@0.55` (or `--ref face=FACE_CUT@0@0.55` in `generate.py`): only the model above 0.55 of its
+height is matched to the panel, and the QA does not score it. Several views of one point: only those within
+`--winner 0.75` of the best (weight × photo resolution) count, so the close-up panel wins the face and two drawings
+are never averaged (doubled eyes and mouth otherwise). Leave the 3/4 panel out of the face (its switch with the face
+panel mid-cheek stretched an eye) and raise `--power` to 5 (`--paint-opt power=5`). Projected colour does not make a
+face: on TripoSR's flat face the eyes and mouth stay blurred. Sculpt the face first, or use a multi-view shape.
+
 What did not work (bench 2, kept so nobody tries it again):
 
 | Tried | Result |
@@ -209,6 +217,7 @@ What did not work (bench 2, kept so nobody tries it again):
 |---|---|---|---|---|
 | bench 0 | TripoSR 256, 1 view, vertex colours | 0.951 / 0.811 / 0.837 / 0.882 | 18.9 / 20.0 | smooth dome hood, flat cape, smeared face |
 | bench 1 | Hunyuan3D-2mv front + back, shape only | 0.927 / 0.803 / 0.838 / 0.892 | n/a | hood peak, cape folds, crisp mask; a small hole in the cape back |
+| gen 8 v3 | TripoSR raw + `paint_views.py` (figurine, face, profile, back panels) | 0.897 (raw 0.908) | 20.4 (raw 19.8) | colours in place on every side; face blurred, below the v1 path's v2 (sculpted face) |
 | bench 2 | bench 1 + `paint_views.py` (front, rear, TripoSR prior) | 0.928 / 0.805 / 0.832 / 0.893 | 17.5 / 19.7 (front lo 23.3, rear 3/4 26.3) | painted mask, gold, belt and armour; thin streaks on the right cape side; STL closed |
 
 ## 6. Limits and next steps

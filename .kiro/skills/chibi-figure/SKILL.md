@@ -731,6 +731,15 @@ opposite of § 4b: **no cloth sim, no fuse, no fabric bump**; smooth subdivided 
 - Left: a dark line where the jaw meets the collar, a smeared nape and back collar, ears paler than the panel, and curls
   that read as blockier bumps than the drawn spirals.
 
+- v3, 2026-12-15, pipeline v2 colouring test (owner: "test gen8-sheet"): `generate.py --engine-raw` on the raw
+  TripoSR mesh (nothing sent out: a private likeness), front az 86, IoU 0.908. `paint_views.py` with the figurine and
+  the face, profile, back and 3/4 panels as partial views (`@0.55`): all registered (IoU 0.85-0.94, profile +97).
+  First paint: doubled eyes and mouth (two drawings averaged) → `--winner` (one view per point, resolution decides).
+  Then an eye stretched where the 3/4 panel took over from the face panel → 3/4 left out, `--power 5`. Result: IoU
+  0.897, ΔE 20.4 (raw 19.8), STL closed 56.5 × 53.4 × 120 mm. Colours right on every side, face still blurred: below
+  v2. Lesson: colour projection needs the face relief first. Gallery: `gen8-sheet/v3`.
+- The gallery files of this generation are committed at the owner's request (production gallery for moderators).
+
 ### Bench 0 — TripoSR baseline for spec 19 (Doom, licensed character, not MIT), 2026-12-15
 - Model: generation 4's raw TripoSR mesh (`references/gen4-doom-ai/gen/tripo_256/inspect/oriented.ply`, one front
   3/4 view in). References: the front product render (in the repo) and three private 201 px renders (front 3/4,

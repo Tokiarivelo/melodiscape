@@ -1,18 +1,22 @@
 """Colour an untextured multi-view shape from its reference photos (spec 19, phase G3 colouring; bpy).
 
 ~/.venvs/bpy/bin/python pipeline/modules/paint_views.py MODEL OUT --front-az DEG
-    --view ID=CUT.png@REL_AZ@EL [--view …] [--search-az 6] [--search-el 6] [--name doom] [--tex 2048]
+    --view ID=CUT.png@REL_AZ@EL[@TOP] [--view …] [--search-az 6] [--search-el 6] [--name doom] [--tex 2048]
     [--power 3] [--erode 3] [--finish rubber|figurine] [--height-mm 120]
 
 MODEL is upright (Z up, feet at z = 0, 3.4 high: `ai/inspect_mesh.py`'s `oriented.ply`); REL_AZ / EL are the
 reference's camera relative to the figure's front, as `ai/qa_views.py` fitted them (`qa.json`, `views.ref_*`), on
-the same rig (target z 1.6, distance 8, lens 62).
+the same rig (target z 1.6, distance 8, lens 62). TOP (optional, 0-1) marks a partial view, such as a sheet's head
+panel cut at the chest: only the model above TOP × its height is matched to the photo (the panel's lower edge is a
+frame cut, not an outline), and parts below it project outside the photo, so they are not painted by it.
 
 1. Register each photo: around the given camera (±search, 2° then 1°), the model's silhouette is rasterised and the
    photo's figure matched by scale (0.8-1.2) and offset with an FFT cross-correlation of the masks; best IoU wins.
    A cut-out that lost part of the figure (Doom's rear lost its legs) still registers: the shift search slides it
    to where it fits. `check_<id>.png` shows the photo with the registered model outline.
 2. Weight per vertex and view: visible from the camera (ray cast) × facing^power × inside the photo's eroded alpha.
+   Where several views see a vertex, only those within `--winner` of the best (weight × photo resolution) count:
+   two drawings of a sheet never agree exactly, and their average doubles the eyes and mouth.
 3. Each view becomes a UV map + weight attribute + image; vertices no view sees take a colour diffused over the
    mesh from the seen ones (fill attribute). Blend = Σ wᵢ·photoᵢ + w_fill·fill, weights normalised per vertex.
 4. Smart UV, bake to one texture (gutter filled), soft vinyl finish; export `<name>.glb`, `<name>_<mm>mm.stl`,
@@ -37,10 +41,22 @@ TARGET_Z, DIST, LENS, SENSOR = 1.6, 8.0, 62.0, 36.0
 WORK_H = 360            # registration raster height (px)
 
 
+def _is_number(text):
+    try:
+        float(text)
+        return True
+    except ValueError:
+        return False
+
+
 def parse_view(text):
+    """`ID=PATH@REL_AZ@EL[@TOP]` → (id, path, rel_az, el, top); top 0 = whole figure."""
     ident, rest = text.split("=", 1)
+    parts = rest.rsplit("@", 3)
+    if len(parts) == 4 and all(map(_is_number, parts[1:])):
+        return ident, parts[0], float(parts[1]), float(parts[2]), float(parts[3])
     path, az, el = rest.rsplit("@", 2)
-    return ident, path, float(az), float(el)
+    return ident, path, float(az), float(el), 0.0
 
 
 def cam_frame(az_deg, el_deg):
@@ -234,6 +250,24 @@ def palette_snap(colours, palette_from, weights, k=8, softness=6.0, stats_from=N
     return np.clip(lab2rgb((w @ centres)[None])[0], 0, 1), centres
 
 
+def winner_weights(weights, scales, keep):
+    """Per vertex, only the views close to the best one count: score = weight × photo scale (px per unit, so a
+    close-up panel beats the full figure on the face), views under `keep` × the best score fade out over the band
+    below it. Averaging two drawings that do not agree exactly gives doubled eyes and mouths (gen 8, pipeline v2)."""
+    score = weights * np.asarray(scales, float)[None, :]
+    best = score.max(1, keepdims=True)
+    ratio = np.where(best > 0, score / np.maximum(best, 1e-12), 0)
+    lo = max(0.0, 2 * keep - 1)
+    return weights * np.clip((ratio - lo) / max(keep - lo, 1e-6), 0, 1)
+
+
+def winner_blend(views, keep, blend):
+    w = winner_weights(np.stack([v[4] for v in views], 1), [v[8] for v in views], keep)
+    for j, v in enumerate(views):
+        v[4] = w[:, j]
+    return blend(views)
+
+
 def normal_fill(co, nor, colours, known, k=32, radius=0.25, min_dot=0.3):
     """Colour of the unseen vertices from the nearest seen ones that face the same way (3D distance x normal
     agreement). Diffusing along the mesh crossed from the armour into the cape (grey smears on Doom's unseen cape
@@ -289,6 +323,8 @@ def main():
                          "misregistration of a few px there puts one part's colour on its neighbour")
     ap.add_argument("--conflict", type=float, default=25.0,
                     help="with --prior: ΔE above which the prior's part wins over a photo on grazing surfaces (0: off)")
+    ap.add_argument("--winner", type=float, default=0.75,
+                    help="keep only views scoring at least this share of the best one per vertex (0 = blend all)")
     ap.add_argument("--grazing", type=float, default=0.6, help="facing (cos) below which a surface counts as grazing")
     ap.add_argument("--fill-weight", type=float, default=0.03, help="weight of the diffused fill where views are weak")
     ap.add_argument("--prior", default="", help="PLY@FRONT_AZ: a coloured mesh of the same figure (TripoSR's "
@@ -316,10 +352,11 @@ def main():
     print(f"model: {n} vertices, {len(me.polygons)} faces", flush=True)
 
     views, report = [], {"model": os.path.abspath(a.model), "front_az": a.front_az, "views": {}}
-    for ident, path, rel_az, el in map(parse_view, a.view):
+    for ident, path, rel_az, el, top in map(parse_view, a.view):
         photo = np.asarray(Image.open(path).convert("RGBA"))
         alpha = photo[..., 3] > 127
-        iou, az, el_, s, ox, oy = register(co, alpha, a.front_az + rel_az, el, a.search_az, a.search_el)
+        part = co[:, 2] >= top * co[:, 2].max() if top > 0 else np.ones(n, bool)
+        iou, az, el_, s, ox, oy = register(co[part], alpha, a.front_az + rel_az, el, a.search_az, a.search_el)
         frame = cam_frame(az, el_)
         xy, depth = project(co, frame)
         px, py = xy[:, 0] * s + ox, xy[:, 1] * s + oy
@@ -348,16 +385,17 @@ def main():
         src = os.path.join(a.out, f"src_{ident}.png")
         Image.fromarray(filled).save(src)
         colour = filled[yi, xi].astype(float) / 255
-        views.append([ident, src, px / w, 1 - py / h, wv, colour, edge_d, facing])
+        views.append([ident, src, px / w, 1 - py / h, wv, colour, edge_d, facing, s])
         rel_fit = (az - a.front_az + 180) % 360 - 180
         report["views"][ident] = {"file": os.path.abspath(path), "rel_az": round(rel_fit, 1), "el": round(el_, 1),
+                                  "top": top,
                                   "registration_iou": round(iou, 4), "scale_px": round(s, 2),
                                   "visible_share": round(float(vis.mean()), 3),
                                   "painted_share": round(float((wv > 0.05).mean()), 3)}
         print(f"{ident}: rel az {rel_fit:+.0f} el {el_:.0f} registration IoU {iou:.3f}, "
               f"painted {100 * (wv > 0.05).mean():.0f} % of the vertices", flush=True)
         # check image: the photo with the registered model outline in green
-        m = raster(np.stack([px, py], 1), (h, w), dilate=1)
+        m = raster(np.stack([px, py], 1)[part], (h, w), dilate=1)
         edge = m & ~ndimage.binary_erosion(m, iterations=2)
         chk = photo[..., :3].copy()
         chk[alpha == 0] = 255
@@ -398,6 +436,9 @@ def main():
                 print(f"{v[0]}: {drop.sum()} grazing vertices dropped (prior disagrees, ΔE > {a.conflict})", flush=True)
             W, total, known_col = blend(views)
             seen = total > 0.05
+    if a.winner > 0 and len(views) > 1:
+        W, total, known_col = winner_blend(views, a.winner, blend)
+        seen = total > 0.05
     if a.debug:
         np.savez(os.path.join(a.out, "debug.npz"), co=co, nor=nor, W=W, C=np.stack([v[5] for v in views], 1))
     if snapped is not None:

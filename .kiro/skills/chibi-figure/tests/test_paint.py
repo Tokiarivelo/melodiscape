@@ -31,7 +31,25 @@ class Registration(unittest.TestCase):
         self.assertAlmostEqual(z[0], P.DIST)
 
     def test_parse_view(self):
-        self.assertEqual(P.parse_view("rear=a@b.png@-170@18"), ("rear", "a@b.png", -170.0, 18.0))
+        self.assertEqual(P.parse_view("rear=a@b.png@-170@18"), ("rear", "a@b.png", -170.0, 18.0, 0.0))
+        self.assertEqual(P.parse_view("face=f.png@0@0@0.55"), ("face", "f.png", 0.0, 0.0, 0.55))
+
+
+class Winner(unittest.TestCase):
+    def test_sharper_close_view_wins_ties(self):
+        w = np.array([[0.9, 0.9], [0.9, 0.0], [0.2, 0.9]])
+        out = P.winner_weights(w, [1.0, 3.0], 0.75)          # view 1 is a close-up (3× the pixels)
+        self.assertEqual(out[0, 0], 0.0)                       # tie on the face: the close-up alone
+        self.assertAlmostEqual(out[0, 1], 0.9)
+        self.assertAlmostEqual(out[1, 0], 0.9)                 # only view 0 sees it: kept
+        self.assertEqual(out[2, 0], 0.0)
+
+    def test_band_blends_near_ties(self):
+        w = np.array([[1.0, 0.7]])
+        out = P.winner_weights(w, [1.0, 1.0], 0.6)             # ratio 0.7: inside the band [0.2, 0.6] → kept fully
+        self.assertAlmostEqual(out[0, 1], 0.7)
+        out = P.winner_weights(w, [1.0, 1.0], 0.8)             # band [0.6, 0.8]: half weight
+        self.assertAlmostEqual(out[0, 1], 0.35)
 
 
 class Prior(unittest.TestCase):
