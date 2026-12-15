@@ -24,5 +24,8 @@
   "errors.NETWORK": "The server could not be reached. Try again.",
   "errors.UNKNOWN": "Something went wrong. Try again.",
   "signInNeeded": "This page is for moderators. Sign in with a moderator account, then open Chibi from the menu.",
-  "signIn": "Sign in"
+  "signIn": "Sign in",
+  "idLabel": "ID",
+  "copyLink": "Copy link",
+  "linkCopied": "Link copied."
 }

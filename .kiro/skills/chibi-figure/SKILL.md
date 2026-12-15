@@ -339,6 +339,9 @@ Fix the input, not the output. The § 2b path stays until the new one wins on se
    `docs/reference/figurines/copies/`), then `python3 scripts/chibi/build_gallery.py` (writes
    `apps/api/chibi-gallery/`, read live by the API). Untextured engine output: render grey clay (white on the white
    studio shows nothing).
+   Each figurine has an id, `<generation id>/<version id>` (the gallery entry's `id` and the version's `id`), shown
+   on the page; link to one with `/chibi?gen=<generation id>&version=<version id>&view=front|three-quarter|side|back`
+   (the page keeps the address in step with every selection; "Copy link" copies it).
 
 QA pitfalls: small dark product renders (201 px, navy set) lose the dark steel legs and the bronze base whatever the
 cut-out mode (`combined` keeps the most); a reference without its base scores low against a model with one, the same

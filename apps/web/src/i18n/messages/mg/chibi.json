@@ -24,5 +24,8 @@
   "errors.NETWORK": "Tsy tratra ny mpizara. Andramo indray.",
   "errors.UNKNOWN": "Nisy olana. Andramo indray.",
   "signInNeeded": "Ho an'ny mpandrindra ity pejy ity. Midira amin'ny kaonty mpandrindra, dia sokafy ny Chibi ao amin'ny menio.",
-  "signIn": "Hiditra"
+  "signIn": "Hiditra",
+  "idLabel": "ID",
+  "copyLink": "Adikao ny rohy",
+  "linkCopied": "Voadika ny rohy."
 }
