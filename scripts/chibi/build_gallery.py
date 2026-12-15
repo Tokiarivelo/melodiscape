@@ -10,15 +10,24 @@ Each generation of the chibi-figure skill log becomes `<out>/<generation>/manife
 
 The folder is committed and ships in the API image, so the gallery works on every checkout and server. A generation
 whose sources are not on this machine is left as it is in the folder (its committed files stay); a generation with no
-files at all still gets its log entry. Private generations are git-ignored in the folder (see `.gitignore`).
+files at all still gets its log entry. Private generations are committed too, at the owner's request (2026-12-15: the gallery ships to production for
+moderators); their sources stay out of git (`--private`).
 
     python3 scripts/chibi/build_gallery.py [--out apps/api/chibi-gallery] [--private ~/chibi-private] [--forge DIR]
+        [--mirror DIR ...] [--no-mirror]
+
+Every generation rebuilt here is also copied into each folder an API on this machine actually reads (`--mirror`, plus
+`CHIBI_GALLERY_DIR` from the environment, from `apps/api/.env` and from every running `music_world` API process,
+relative paths taken from `apps/api` or the process's own folder). A mirror only gains or replaces the rebuilt
+generations (never one holding more files than the rebuilt copy): what only it holds is never deleted. `--private` defaults to `CHIBI_PRIVATE_DIR`,
+else `~/chibi-private` when it exists.
 
 Never under `apps/web/public`: the files are served to moderators only, by the API.
 """
 
 import argparse
 import json
+import os
 import shutil
 import sys
 from pathlib import Path
@@ -157,6 +166,26 @@ GENERATIONS = [
               images=[("v2/compare.png", "Sheet vs model, 4 angles"), ("v2/turnaround.png", "Every angle")],
               metrics=[("IoU", "0.891"), ("ΔE", "22.7"), ("STL", "closed, 59 × 55 × 121 mm")], yaw=-90,
               root="private"),
+            v("v3", "v3, pipeline v2 colouring test", "The raw TripoSR shape coloured by paint_views.py from the "
+              "figurine and the face, profile and back panels (partial views registered above the chest, one view per "
+              "point, facing power 5). Colours land in place on every side, but on the generator's flat face the "
+              "painted eyes and mouth stay blurred: below v2, which sculpts nose, lips and ears. Lesson: projected "
+              "colour needs the face relief first (v1 face modules or a multi-view shape).",
+              model="v3/boy.glb",
+              images=[("v3/compare.png", "Panels vs model: face, 3/4, profile, back"),
+                      ("v3/turnaround.png", "Every angle")],
+              metrics=[("IoU", "0.897"), ("ΔE", "20.4"), ("Raw ΔE", "19.8"), ("STL", "closed, 56.5 × 53.4 × 120 mm")],
+              yaw=-86, root="private"),
+            v("v4", "v4, face fixed", "Owner: a hollow between the cheek and the chin, and stripes across the face. "
+              "The jaw was tapered to the full-body figurine, drawn 15-28 % narrower than the face panel: "
+              "--taper-panel takes the face panel's widths (and may widen below the ears). The final profile fit "
+              "moved height bands one row at a time: smoothed over 4 rows on a 3-vertex front line. Then a Taubin "
+              "pass per body part (face 16, jaw 24, neck 10, body 4; hair, ears and plinth untouched). Recipe and "
+              "files: .kiro/skills/chibi-figure/references/gen8-sheet/.",
+              model="v4/boy.glb",
+              images=[("v4/compare.png", "Panels vs model: face, profile, 3/4"),
+                      ("v4/turnaround.png", "Every angle")],
+              metrics=[("IoU", "0.894"), ("ΔE", "22.8"), ("STL", "closed, 59 × 55 × 121 mm")], yaw=-90, root="private"),
         ],
     },
     {
@@ -178,12 +207,116 @@ GENERATIONS = [
               model="hollow-regent/model.glb", metrics=[("Triangles", "15 318")], root="forge"),
         ],
     },
+    {
+        "id": "bench1-doom-engines", "number": 10, "title": "Engine bench on the hooded villain", "date": "2026-12-15",
+        "method": "Spec 19 bench: TripoSR vs Hunyuan3D-2mv, same references, same QA", "rights": LICENSED,
+        "summary": "Generation 4's references fed to two engines and scored by qa_views.py at each reference's own "
+                   "angle. TripoSR sees one view; Hunyuan3D-2mv (official Hugging Face Space, free GPU) sees the "
+                   "front and the back. Hunyuan's shape is untextured, so only silhouettes and relief compare.",
+        "versions": [
+            v("compare", "Side by side (grey clay)", "Top row TripoSR, bottom row Hunyuan3D-2mv, same angles: front, "
+              "3/4, profile, rear 3/4, back, other profile, head. Hunyuan brings back the hood's drooping peak, the "
+              "cape folds at the back and a crisper mask; it left a small hole in the back of the cape.",
+              images=[("bench1-engines/compare/clay_compare.png", "TripoSR (top) vs Hunyuan3D-2mv (bottom)")],
+              root="study"),
+            v("triposr", "TripoSR 256, one view (baseline)", "Single front view, CPU.",
+              images=[("bench1-engines/triposr/clay.png", "Grey clay, 7 angles"),
+                      ("bench1-engines/triposr/qa_sheet.png", "QA: standard views and every reference view")],
+              metrics=[("IoU front", "0.951"), ("IoU front lo", "0.811"), ("IoU rear 3/4", "0.837"),
+                       ("IoU rear", "0.882")], root="study"),
+            v("hunyuan2mv", "Hunyuan3D-2mv, front + back", "Official tencent/Hunyuan3D-2mv Space, turbo, 5 steps, "
+              "octree 384, seed 1234; 1.76 M faces reduced to 200 k. Shape only: the Space's textured endpoint "
+              "failed. ΔE is not meaningful until it is coloured.",
+              model="bench1-engines/hunyuan2mv/hunyuan2mv_shape.glb",
+              images=[("bench1-engines/hunyuan2mv/clay.png", "Grey clay, 7 angles"),
+                      ("bench1-engines/hunyuan2mv/input_views.png", "The two views sent, at one scale"),
+                      ("bench1-engines/hunyuan2mv/qa_sheet.png", "QA: standard views and every reference view")],
+              metrics=[("IoU front", "0.927"), ("IoU front lo", "0.803"), ("IoU rear 3/4", "0.838"),
+                       ("IoU rear", "0.892"), ("GPU time", "3.4 s")], yaw=-16, root="study"),
+            v("painted", "Hunyuan3D-2mv, coloured (bench 2)", "The owner's engine, coloured by paint_views.py: the "
+              "front and back photos projected at the cameras the QA fitted, surfaces no photo sees (two thirds: "
+              "no profile view) named by the aligned TripoSR mesh and shaded from the photos' palette. Left: thin "
+              "light streaks on the cape's right side and dark ones on its back edge. STL closed, 73 × 66 × 120 mm.",
+              model="bench1-engines/painted/doom_hy_painted.glb",
+              images=[("bench1-engines/painted/painted_7views.png", "Coloured, 7 angles"),
+                      ("bench1-engines/painted/registration.png", "Photos with the registered model outline"),
+                      ("bench1-engines/painted/qa_sheet.png", "QA: standard views and every reference view")],
+              metrics=[("IoU front", "0.928"), ("IoU rear", "0.893"), ("ΔE front", "17.5"), ("ΔE rear", "19.7"),
+                       ("ΔE rear 3/4", "26.3"), ("Unseen by the photos", "68 %")], yaw=-16, root="study"),
+        ],
+    },
 ]
 
 
-def build(out: Path, private: Path | None, forge: Path | None) -> None:
+def _env_value(text: str, key: str) -> str | None:
+    """Value of `key` in dotenv text (last one wins); only that key is looked at."""
+    value = None
+    for line in text.splitlines():
+        line = line.strip()
+        if line.startswith("export "):
+            line = line[7:].lstrip()
+        if line.startswith(key + "="):
+            value = line[len(key) + 1:].split(" #")[0].strip().strip("'\"")
+    return value
+
+
+def api_gallery_dirs(api_dir: Path = ROOT / "apps/api", proc: Path = Path("/proc")) -> list[Path]:
+    """Every gallery folder an API on this machine reads: environment, `apps/api/.env`, running API processes."""
+    found: list[Path] = []
+
+    def add(value: str | None, base: Path) -> None:
+        if value:
+            path = Path(os.path.expanduser(value))
+            path = (path if path.is_absolute() else base / path).resolve()
+            if path not in found:
+                found.append(path)
+
+    add(os.environ.get("CHIBI_GALLERY_DIR"), api_dir)
+    env_file = api_dir / ".env"
+    if env_file.is_file():
+        add(_env_value(env_file.read_text(encoding="utf-8", errors="replace"), "CHIBI_GALLERY_DIR"), api_dir)
+    if proc.is_dir():
+        for pid in proc.iterdir():
+            if not pid.name.isdigit():
+                continue
+            try:
+                if b"music_world" not in (pid / "cmdline").read_bytes():
+                    continue
+                env = (pid / "environ").read_bytes().decode(errors="replace").replace("\0", "\n")
+                add(_env_value(env, "CHIBI_GALLERY_DIR"), (pid / "cwd").resolve())
+            except OSError:
+                continue
+    return found
+
+
+def mirror(out: Path, generation_ids: list[str], targets: list[Path]) -> None:
+    """Copy the rebuilt generations into each other gallery folder; nothing else there is touched."""
+    for target in targets:
+        if target == out or ROOT / "apps/web/public" in [target, *target.parents]:
+            continue
+        target.mkdir(parents=True, exist_ok=True)
+        done = 0
+        for gid in generation_ids:
+            dst = target / gid
+            if dst.exists():
+                if _file_count(dst) > _file_count(out / gid):
+                    print(f"  {target.name}/{gid}: kept (it holds more files than the rebuilt one)", file=sys.stderr)
+                    continue
+                shutil.rmtree(dst)
+            shutil.copytree(out / gid, dst)
+            done += 1
+        print(f"mirrored {done} generation(s) to {target}")
+
+
+def _file_count(folder: Path) -> int:
+    return sum(1 for f in folder.rglob("*") if f.is_file())
+
+
+def build(out: Path, private: Path | None, forge: Path | None) -> list[str]:
+    """Rebuild every generation whose sources are here; returns their ids."""
     roots = {"refs": REFS, "study": STUDY if STUDY.is_dir() else None, "forge": forge}
     out.mkdir(parents=True, exist_ok=True)
+    rebuilt: list[str] = []
     for gen in GENERATIONS:
         gen_dir = out / gen["id"]
         bases = {ver["id"]: roots.get(ver["root"]) if ver["root"] != "private" else (private / gen["id"] if private
@@ -217,18 +350,26 @@ def build(out: Path, private: Path | None, forge: Path | None) -> None:
         manifest = {k: val for k, val in gen.items() if k != "id"} | {"versions": versions}
         (gen_dir / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
         print(f"{gen['id']}: {len(versions)} versions, {copied} files")
+        rebuilt.append(gen["id"])
+    return rebuilt
 
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=(__doc__ or "").split("\n\n")[0])
     ap.add_argument("--out", type=Path, default=ROOT / "apps/api/chibi-gallery")
-    ap.add_argument("--private", type=Path, default=None, help="private generations: <DIR>/<generation>/<version>/")
+    default_private = os.environ.get("CHIBI_PRIVATE_DIR") or (
+        str(Path.home() / "chibi-private") if (Path.home() / "chibi-private").is_dir() else None)
+    ap.add_argument("--private", type=Path, default=default_private,
+                    help="private generations: <DIR>/<generation>/<version>/ (default CHIBI_PRIVATE_DIR or ~/chibi-private)")
     ap.add_argument("--forge", type=Path, default=None, help="output folder of build_forge_figurines.py --out")
+    ap.add_argument("--mirror", type=Path, action="append", default=[], help="another gallery folder to keep in step")
+    ap.add_argument("--no-mirror", action="store_true", help="write only --out")
     args = ap.parse_args()
     out = args.out.resolve()
     if ROOT / "apps/web/public" in [out, *out.parents]:
         sys.exit("refused: the gallery never goes under apps/web/public")
-    build(out, args.private, args.forge)
+    mirrors = [] if args.no_mirror else [*api_gallery_dirs(), *(m.resolve() for m in args.mirror)]
+    mirror(out, build(out, args.private, args.forge), mirrors)
 
 
 if __name__ == "__main__":

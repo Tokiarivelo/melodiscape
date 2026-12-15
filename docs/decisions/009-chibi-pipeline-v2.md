@@ -26,3 +26,12 @@ profile rows).
 Generations depend on a remote GPU or API for the reconstruction step. Reference sheets must be orthographic, at one
 scale, with flat lighting. Personal likeness data stays out of the repository; the versioned bench uses the licensed
 Thor and Doom references already committed at the owner's request.
+
+Bench 1 (2026-12-15, Doom, front + back views): the free route works. The official `tencent/Hunyuan3D-2mv` Space
+returned a shape in 3.4 s of GPU (minutes in the queue), with the hood peak, the cape folds and a sharper mask that
+TripoSR misses; silhouette IoU is level (front 0.927 vs 0.951, back 0.892 vs 0.882). Its textured endpoint fails, so
+colour is our job (photo projection). Engine choice waits for the owner's verdict and a second character.
+
+Owner verdict (2026-12-15): Hunyuan3D-2mv through the Space is the engine. Colour is projected from the reference
+photos at the cameras the QA fits (`paint_views.py`); surfaces no photo sees take their part from the TripoSR mesh
+(aligned by ICP) and their shade from the photos. Method guide: `.kiro/skills/chibi-figure/METHOD.md`.

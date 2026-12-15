@@ -57,7 +57,7 @@ nothing; a missing one costs a rework. Do not wait for `/<name>`; the slash form
 | `xr-verify` | Verifying any XR change in IWER and on a Quest, perf budget |
 | `deploy-ovh` | Deploying to the OVHcloud instance |
 | `review-change` | Reviewing a change before commit or PR |
-| `chibi-figure` | Generating a chibi figure / figurine / printable mini from reference images (Blender); update its generation log after each one |
+| `chibi-figure` | Generating a chibi figure / figurine / printable mini from reference images (Blender). Default path: pipeline v2, step by step in its `METHOD.md` (`pipeline/generate.py`). Update its generation log after each one |
 
 ## Custom agents (`.kiro/agents/`)
 

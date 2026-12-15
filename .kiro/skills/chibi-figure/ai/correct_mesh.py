@@ -29,6 +29,8 @@ from mathutils import Vector  # noqa: E402
 from mathutils.bvhtree import BVHTree  # noqa: E402
 from PIL import Image  # noqa: E402
 import chibi_kit as K  # noqa: E402
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import face_shape as FS  # noqa: E402
 
 ap = argparse.ArgumentParser()
 ap.add_argument("inspect_dir")
@@ -90,6 +92,22 @@ ap.add_argument("--taper-front", type=float, default=None, metavar="NOSE_X",
                 help="with --profile: last shape step, pull each row of the lower face (below the ears) in to the front "
                      "cut-out's half-width (the run of pixels through column NOSE_X), a lateral scale about the face "
                      "plane that leaves the side profile as it is. The fills leave the cheeks and jaw wide")
+ap.add_argument("--taper-panel", default=None, metavar="PANEL.png@TOP,CHIN",
+                help="with --taper-front: take the lower face's half-width from this head-only front panel (hair-top "
+                     "and chin rows) instead of the full-body cut-out, whose small face can be drawn narrower (gen 8: "
+                     "jaw 15-28 %% narrower than the face panel, a hollow between cheek and chin)")
+ap.add_argument("--taper-max", type=float, default=1.0,
+                help="largest widening of a lower-face row by --taper-front, below the ears only (1.0: shrink only)")
+ap.add_argument("--pf-sigma", type=float, default=1.0,
+                help="--profile-final: smoothing of the per-row move, in rows of 0.004 head heights. 1 left horizontal "
+                     "stripes across the face on a coarse mesh (gen 8); 4 removes them and keeps the lips")
+ap.add_argument("--pf-band", type=float, default=0.6,
+                help="--profile-final: half-height of the vertex band measured per row, in rows; the front line is the "
+                     "mean of the 3 furthest vertices of the band (0.6: the furthest of a thin slice, as before)")
+ap.add_argument("--part-smooth", default=None, metavar="PART=PASSES,...",
+                help="last shape step, Taubin smoothing (no shrinking) per body part: face (skin in front of the ears, "
+                     "brow to chin), jaw (sides and underside of the lower face), neck, body (cloth below the collar). "
+                     "Hair (curls), ears and plinth (modelled parts) never move. e.g. face=8,jaw=12,neck=6,body=3")
 ap.add_argument("--proj-profile", action="store_true",
                 help="with --profile: also project the profile panel's colours onto both sides of the head (mirrored), "
                      "registered by the profile fit. The front photo only grazes the cheeks, jaw, ears and side hair "
@@ -1328,19 +1346,30 @@ if a.taper_front is not None and a.profile:
     zone_t = (ap_t == 0) & (co[:, 2] > z_lo - 0.05 * head_h) & (co[:, 2] < z_hi + 0.05 * head_h) & \
         (u_t > c_ut - 0.3 * head_h)
     tgt, mdl = np.full(len(zt), np.nan), np.full(len(zt), np.nan)
+    if a.taper_panel:
+        tp_path, tp_rows = a.taper_panel.rsplit("@", 1)
+        tp_top, tp_chin = [float(v) for v in tp_rows.split(",")]
+        tp_a = np.asarray(Image.open(tp_path).convert("RGBA"))[..., 3] > 128
+        tgt = FS.panel_half_widths(tp_a, tp_top, tp_chin, (ztop - zt) / head_h) * head_h
     for j, zz in enumerate(zt):
-        y = int(round(fy.min() + (ztop - zz) / pxs_t))
-        rowa = cut_a[np.clip(y, 0, cut_a.shape[0] - 1)] > 128
-        if rowa[xc_t]:
-            l_ = xc_t - np.argmin(rowa[xc_t::-1]) + 1 if not rowa[:xc_t + 1].all() else 0
-            r_ = xc_t + np.argmin(rowa[xc_t:]) - 1 if not rowa[xc_t:].all() else len(rowa) - 1
-            tgt[j] = (r_ - l_) / 2 * pxs_t
+        if not a.taper_panel:
+            y = int(round(fy.min() + (ztop - zz) / pxs_t))
+            rowa = cut_a[np.clip(y, 0, cut_a.shape[0] - 1)] > 128
+            if rowa[xc_t]:
+                l_ = xc_t - np.argmin(rowa[xc_t::-1]) + 1 if not rowa[:xc_t + 1].all() else 0
+                r_ = xc_t + np.argmin(rowa[xc_t:]) - 1 if not rowa[xc_t:].all() else len(rowa) - 1
+                tgt[j] = (r_ - l_) / 2 * pxs_t
         sel = zone_t & (np.abs(co[:, 2] - zz) < hb) & (u_t > c_ut - 0.1 * head_h)
         if sel.sum() >= 8:
             mdl[j] = np.percentile(np.abs(s_t[sel]), 99)
     okt = ~np.isnan(tgt) & ~np.isnan(mdl)
-    ratio = np.where(okt, np.clip(tgt / np.where(okt, mdl, 1.0), 0.7, 1.0), 1.0)
-    ratio = ndimage.gaussian_filter1d(ratio, 1.5)
+    # widening only below the ears: in the ears' rows the panel's run includes them, the model's does not
+    if a.ear:
+        ey_, eh_ = float(a.ear.split(",")[1]), float(a.ear.split(",")[3])
+        z_ear_bot = ztop - (ey_ + 0.5 * eh_ - rt) * k
+    else:
+        z_ear_bot = zchin + 0.2 * head_h
+    ratio = FS.taper_ratio(tgt, mdl, zt < z_ear_bot - 0.03 * head_h, lo=0.7, hi=max(1.0, a.taper_max), sigma=1.5)
     ratio[:2], ratio[-3:] = 1.0, 1.0
     ratio = ndimage.gaussian_filter1d(ratio, 1.0)
     r_v = np.interp(co[:, 2], zt, ratio, left=1.0, right=1.0)
@@ -1359,7 +1388,7 @@ if a.taper_front is not None and a.profile:
     me.vertices.foreach_set("co", co.astype(np.float32).ravel())
     me.update()
     rr = ratio[okt] if okt.any() else np.ones(1)
-    print("taper front: rows pulled in to %.2f..%.2f of their width (%d vertices moved)" % (
+    print("taper front: rows scaled to %.2f..%.2f of their width (%d vertices moved)" % (
         rr.min(), rr.max(), int((np.abs(s_new - s_t) > 1e-3).sum())), flush=True)
 
 
@@ -1589,17 +1618,20 @@ if a.profile and a.profile_final and a.profile_eye is not None:
     for it in range(4):
         uf_, sf_ = co @ PF["fwd"], co @ PF["side"] - PF["s_mid"]
         strip = face_f & (np.abs(sf_) < 0.04 * hf)
-        cur = np.full(len(zg), np.nan)
-        for j, zz in enumerate(zg):
-            sel = strip & (np.abs(co[:, 2] - zz) < 0.6 * step)
-            if sel.sum() >= 2:
-                cur[j] = uf_[sel].max()
+        if a.pf_band > 0.6:
+            cur = FS.robust_front(uf_[strip], co[strip, 2], zg, a.pf_band * step, top_n=3)
+        else:
+            cur = np.full(len(zg), np.nan)
+            for j, zz in enumerate(zg):
+                sel = strip & (np.abs(co[:, 2] - zz) < 0.6 * step)
+                if sel.sum() >= 2:
+                    cur[j] = uf_[sel].max()
         okg = ~np.isnan(cur) & ~np.isnan(tgt)
         if okg.sum() < 10:
             break
         dl = np.zeros(len(zg))
         dl[okg] = np.clip(tgt[okg] - cur[okg], -0.08 * hf, 0.08 * hf)
-        dl = ndimage.gaussian_filter1d(dl, 1.0) * wz_g
+        dl = ndimage.gaussian_filter1d(dl, a.pf_sigma) * wz_g
         front_z = np.interp(co[:, 2], zg[okg], cur[okg])
         # the move: full on the centre line at the front, fading across the face (lips and philtrum are ~0.25 of
         # the head wide) and into the depth (cheeks and jaw behind the front line keep their shape)
@@ -1634,6 +1666,57 @@ if a.profile and a.profile_final and a.profile_eye is not None:
     print("profile final: %d vertices moved, residual median %.3f, max %.3f of the head height" % (
         int((moved_tot > 1e-4 * hf).sum()), np.median(res) / hf if res else -1, np.max(res) / hf if res else -1),
         flush=True)
+
+# ---------------------------------------------------------------- 2a'. smoothing per body part (--part-smooth)
+# The row-by-row fits above (profile, fills, taper, final line) move whole height bands: on a coarse generated mesh
+# the bands show as horizontal stripes and creases. Box modellers avoid them by building each part from a coarse cage
+# and subdividing it last; the equivalent here is a Taubin low-pass with its own strength per part (Taubin keeps the
+# volume, unlike plain Laplacian passes). Curled hair, the modelled ears and the plinth never move.
+if a.part_smooth and a.profile:
+    PS = pmap
+    strengths = {kv.split("=")[0].strip(): float(kv.split("=")[1]) for kv in a.part_smooth.split(",") if "=" in kv}
+    me.update()
+    co = np.array([v.co[:] for v in me.vertices])
+    n_ = len(co)
+    aps = np.zeros(n_, np.int32)
+    if me.attributes.get("added_part"):
+        me.attributes["added_part"].data.foreach_get("value", aps)
+    lab_s = vert_lab()
+    hair_s = (lab_s[:, 0] < a.hair_l + 8) & (np.hypot(lab_s[:, 1], lab_s[:, 2]) < 22)
+    skin_s = skin_of(lab_s)
+    free = (aps == 0) & ~hair_s
+    hh_s, zc_s, zt_s = PS["head_h"], PS["zchin"], PS["ztop"]
+    u_s, s_s = co @ PS["fwd"], co @ PS["side"] - PS["s_mid"]
+    z_s = co[:, 2]
+    head_u = float(np.median(u_s[(z_s > zc_s) & (z_s < zt_s)]))  # the head's depth centre (about the ears)
+    z_eye_s = zt_s - (a.profile_eye - PS["rt"]) * PS["k"] if a.profile_eye is not None else zc_s + 0.45 * hh_s
+
+    def band(z0, z1, ramp=0.04):
+        r = ramp * hh_s
+        return np.clip((z_s - z0) / r + 1, 0, 1) * np.clip((z1 - z_s) / r + 1, 0, 1)
+
+    front = np.clip((u_s - head_u) / (0.08 * hh_s) + 0.5, 0, 1)
+    masks = {
+        "face": band(zc_s, z_eye_s + 0.04 * hh_s) * front * (np.abs(s_s) < 0.3 * hh_s),
+        "jaw": band(zc_s - 0.1 * hh_s, zc_s + 0.3 * hh_s) * np.clip((u_s - head_u) / (0.1 * hh_s) + 1, 0, 1),
+        "neck": band(zc_s - 0.28 * hh_s, zc_s - 0.02 * hh_s) * skin_s,
+        "body": band(z_s.min() - 1, zc_s - 0.22 * hh_s) * ~skin_s,
+    }
+    masks = {kk: m_ * free for kk, m_ in masks.items()}
+    passes_s, top_s = FS.part_weights(masks, strengths, n_)
+    if top_s > 0:
+        evs = np.zeros(len(me.edges) * 2, np.int64)
+        me.edges.foreach_get("vertices", evs)
+        evs = evs.reshape(-1, 2)
+        As = sparse.coo_matrix((np.ones(len(evs) * 2), (np.r_[evs[:, 0], evs[:, 1]], np.r_[evs[:, 1], evs[:, 0]])),
+                               (n_, n_)).tocsr()
+        As = sparse.diags(1.0 / np.maximum(np.asarray(As.sum(1)).ravel(), 1)) @ As
+        co2 = FS.taubin(co, As, passes_s / top_s, int(round(top_s)))
+        me.vertices.foreach_set("co", co2.astype(np.float32).ravel())
+        me.update()
+        print("part smooth: " + ", ".join("%s %d vertices (%g passes)" % (kk, int((m_ > 0.5).sum()), strengths.get(kk, 0))
+                                          for kk, m_ in masks.items()) +
+              "; moved up to %.4f of the head height" % (np.linalg.norm(co2 - co, axis=1).max() / hh_s), flush=True)
 
 # ---------------------------------------------------------------- 2b. side and back panels of a view sheet
 # The front photo only grazes the sides of the head: the cheeks, jaw, ears and side hair come out as stretched

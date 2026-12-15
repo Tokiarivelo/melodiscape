@@ -24,5 +24,8 @@
   "errors.NETWORK": "Le serveur est injoignable. Réessayez.",
   "errors.UNKNOWN": "Une erreur est survenue. Réessayez.",
   "signInNeeded": "Cette page est réservée aux modérateurs. Connectez-vous avec un compte modérateur, puis ouvrez Chibi dans le menu.",
-  "signIn": "Se connecter"
+  "signIn": "Se connecter",
+  "idLabel": "ID",
+  "copyLink": "Copier le lien",
+  "linkCopied": "Lien copié."
 }

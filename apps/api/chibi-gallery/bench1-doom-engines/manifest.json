@@ -1,0 +1,149 @@
+{
+  "number": 10,
+  "title": "Engine bench on the hooded villain",
+  "date": "2026-12-15",
+  "method": "Spec 19 bench: TripoSR vs Hunyuan3D-2mv, same references, same QA",
+  "rights": "Licensed character: personal use only, not MIT, never shipped",
+  "summary": "Generation 4's references fed to two engines and scored by qa_views.py at each reference's own angle. TripoSR sees one view; Hunyuan3D-2mv (official Hugging Face Space, free GPU) sees the front and the back. Hunyuan's shape is untextured, so only silhouettes and relief compare.",
+  "versions": [
+    {
+      "id": "compare",
+      "label": "Side by side (grey clay)",
+      "note": "Top row TripoSR, bottom row Hunyuan3D-2mv, same angles: front, 3/4, profile, rear 3/4, back, other profile, head. Hunyuan brings back the hood's drooping peak, the cape folds at the back and a crisper mask; it left a small hole in the back of the cape.",
+      "model": null,
+      "images": [
+        {
+          "file": "01-clay_compare.png",
+          "caption": "TripoSR (top) vs Hunyuan3D-2mv (bottom)"
+        }
+      ],
+      "metrics": [],
+      "yaw": 0
+    },
+    {
+      "id": "triposr",
+      "label": "TripoSR 256, one view (baseline)",
+      "note": "Single front view, CPU.",
+      "model": null,
+      "images": [
+        {
+          "file": "01-clay.png",
+          "caption": "Grey clay, 7 angles"
+        },
+        {
+          "file": "02-qa_sheet.png",
+          "caption": "QA: standard views and every reference view"
+        }
+      ],
+      "metrics": [
+        {
+          "label": "IoU front",
+          "value": "0.951"
+        },
+        {
+          "label": "IoU front lo",
+          "value": "0.811"
+        },
+        {
+          "label": "IoU rear 3/4",
+          "value": "0.837"
+        },
+        {
+          "label": "IoU rear",
+          "value": "0.882"
+        }
+      ],
+      "yaw": 0
+    },
+    {
+      "id": "hunyuan2mv",
+      "label": "Hunyuan3D-2mv, front + back",
+      "note": "Official tencent/Hunyuan3D-2mv Space, turbo, 5 steps, octree 384, seed 1234; 1.76 M faces reduced to 200 k. Shape only: the Space's textured endpoint failed. ΔE is not meaningful until it is coloured.",
+      "model": "00-hunyuan2mv_shape.glb",
+      "images": [
+        {
+          "file": "01-clay.png",
+          "caption": "Grey clay, 7 angles"
+        },
+        {
+          "file": "02-input_views.png",
+          "caption": "The two views sent, at one scale"
+        },
+        {
+          "file": "03-qa_sheet.png",
+          "caption": "QA: standard views and every reference view"
+        }
+      ],
+      "metrics": [
+        {
+          "label": "IoU front",
+          "value": "0.927"
+        },
+        {
+          "label": "IoU front lo",
+          "value": "0.803"
+        },
+        {
+          "label": "IoU rear 3/4",
+          "value": "0.838"
+        },
+        {
+          "label": "IoU rear",
+          "value": "0.892"
+        },
+        {
+          "label": "GPU time",
+          "value": "3.4 s"
+        }
+      ],
+      "yaw": -16
+    },
+    {
+      "id": "painted",
+      "label": "Hunyuan3D-2mv, coloured (bench 2)",
+      "note": "The owner's engine, coloured by paint_views.py: the front and back photos projected at the cameras the QA fitted, surfaces no photo sees (two thirds: no profile view) named by the aligned TripoSR mesh and shaded from the photos' palette. Left: thin light streaks on the cape's right side and dark ones on its back edge. STL closed, 73 × 66 × 120 mm.",
+      "model": "00-doom_hy_painted.glb",
+      "images": [
+        {
+          "file": "01-painted_7views.png",
+          "caption": "Coloured, 7 angles"
+        },
+        {
+          "file": "02-registration.png",
+          "caption": "Photos with the registered model outline"
+        },
+        {
+          "file": "03-qa_sheet.png",
+          "caption": "QA: standard views and every reference view"
+        }
+      ],
+      "metrics": [
+        {
+          "label": "IoU front",
+          "value": "0.928"
+        },
+        {
+          "label": "IoU rear",
+          "value": "0.893"
+        },
+        {
+          "label": "ΔE front",
+          "value": "17.5"
+        },
+        {
+          "label": "ΔE rear",
+          "value": "19.7"
+        },
+        {
+          "label": "ΔE rear 3/4",
+          "value": "26.3"
+        },
+        {
+          "label": "Unseen by the photos",
+          "value": "68 %"
+        }
+      ],
+      "yaw": -16
+    }
+  ]
+}

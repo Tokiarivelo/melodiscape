@@ -733,3 +733,15 @@ repository:
   - thin cloth needs flat colour after remesh;
   - metal needs an environment map;
   - the attachment check misreads fused islands.
+
+## 2026-12-15 — Spec 19 phase G3: engine bench, gallery ids, colour, method (Claude Code)
+
+- Tasks 2.1–2.3 and 2.5–2.7 of `19-chibi-pipeline-v2`:
+  - engine adapters, with Hunyuan3D-2mv through its Space chosen by the owner;
+  - `/chibi` ids and URL selection;
+  - `paint_views.py` colour projection with a TripoSR prior;
+  - `generate.py` one-command pipeline and `METHOD.md`.
+- Steering: the `chibi-figure` row of `rules.md` now points to `METHOD.md`.
+- Tests that caught bugs:
+  - the palette-snap test showed washed-out prior colours landing on the grey, fixed by matching the Lab distribution first;
+  - a silent `import bpy` hang was traced to a dead GVFS mount (pitfall in the handoff and SKILL.md).

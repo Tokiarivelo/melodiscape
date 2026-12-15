@@ -57,6 +57,3 @@ infra/backups/
 
 # PICO bundle manifest, written after `next build` (apps/web/scripts/pico-bundle-manifest.mjs)
 apps/web/public/pico-bundle.txt
-
-# Chibi gallery: generation 8 is a private likeness, kept out of git until its owner agrees (manifest stays).
-apps/api/chibi-gallery/gen8-sheet/*/

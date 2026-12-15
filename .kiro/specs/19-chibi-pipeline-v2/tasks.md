@@ -15,10 +15,16 @@ One task = one commit (`19-chibi-pipeline-v2: <n> <summary>`). One phase = one b
 
 ## Phase G3 — Engine bench (`phase-G3-chibi-engine-bench`)
 
-- [ ] 2.1 Engine adapter interface and TripoSR adapter
-- [ ] 2.2 Multi-view engine on a free route: official `tencent/Hunyuan3D-2mv` Hugging Face Space (ZeroGPU), owner approval before sending images
-- [ ] 2.3 Bench report: TripoSR vs multi-view on Doom, side by side, owner verdict; Tripo API only if it fails
+- [x] 2.1 Engine adapter interface and TripoSR adapter
+- [x] 2.2 Multi-view engine on a free route: official `tencent/Hunyuan3D-2mv` Hugging Face Space (ZeroGPU), owner approval before sending images
+- [x] 2.3 Bench report: TripoSR vs multi-view on Doom, side by side, owner verdict; Tripo API only if it fails (owner chose Hunyuan3D-2mv, 2026-12-15)
 - [ ] 2.4 Head generated alone and joined under the collar
+- [x] 2.5 Gallery: every figurine shows its id (`<generation>/<version>`) and the selection lives in the address (`/chibi?gen=&version=&view=`), owner request
+- [x] 2.6 Colour the multi-view shape from the reference photos (`pipeline/modules/paint_views.py`): registration, visibility, prior for unseen surfaces, bake, export
+- [x] 2.7 One-command pipeline (`pipeline/generate.py`) and the method guide (`METHOD.md`), owner request
+- [x] 2.8 Gallery builder writes where the API reads: mirrors rebuilt generations into every local `CHIBI_GALLERY_DIR` (environment, `apps/api/.env`, running API), private sources from `~/chibi-private`, owner request
+- [x] 2.9 Sheet head panels as partial views (`@TOP`), one view per point (`--winner`), `generate.py --engine-raw` / `--paint-opt`; tested on generation 8 (v3 in the gallery), owner request
+- [x] 2.10 Generation 8 v4: face fixes (`--taper-panel`, `--pf-sigma`/`--pf-band`, `--part-smooth` per body part, `ai/face_shape.py` + tests), box-modelling and animation lessons from two tutorials and the files to regenerate (`references/gen8-sheet/`), owner request
 
 ## Phase G4 — Blender modules (`phase-G4-chibi-modules`)
 

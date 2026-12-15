@@ -11,6 +11,7 @@ vi.mock('@/xr/chibi-viewer', () => ({ createChibiViewer: () => viewer }));
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  window.history.replaceState(null, '', '/');
 });
 
 function generation(number: number, over: Partial<Generation> = {}): Generation {
@@ -84,5 +85,32 @@ describe('ChibiGalleryPage', () => {
     render(<ChibiGalleryPage api={api} sessionApi={session(false)} />);
     expect((await screen.findByRole('link', { name: 'Sign in' })).getAttribute('href')).toBe('/sign-in');
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('shows each figurine id and keeps every selection in the address', async () => {
+    window.history.replaceState(null, '', '/chibi');
+    render(<ChibiGalleryPage api={fakeApi([generation(7), generation(8)])} sessionApi={MOD} />);
+    expect((await screen.findByText('gen8/v2')).getAttribute('data-chibi-id')).toBe('gen8/v2');
+    expect(screen.getByText('gen7')).toBeTruthy();
+    await waitFor(() => expect(window.location.search).toBe('?gen=gen8&version=v2&view=front'));
+    fireEvent.click(screen.getByRole('radio', { name: 'Raw' }));
+    await waitFor(() => expect(window.location.search).toBe('?gen=gen8&version=raw&view=front'));
+    fireEvent.click(screen.getByRole('radio', { name: 'Back' }));
+    await waitFor(() => expect(window.location.search).toBe('?gen=gen8&version=raw&view=back'));
+    fireEvent.click(screen.getByRole('button', { name: /Figure <b>7<\/b>/ }));
+    await waitFor(() => expect(window.location.search).toBe('?gen=gen7&version=v2&view=back'));
+  });
+
+  it('opens the generation, version and view named in the address, and falls back on unknown ids', async () => {
+    window.history.replaceState(null, '', '/chibi?gen=gen7&version=raw&view=side');
+    render(<ChibiGalleryPage api={fakeApi([generation(7), generation(8)])} sessionApi={MOD} />);
+    expect(await screen.findByRole('heading', { name: 'Generation 7 — Figure <b>7</b>' })).toBeTruthy();
+    await waitFor(() => expect(viewer.show).toHaveBeenCalledWith('/api/admin/chibi/gen7/raw/raw.glb', 0));
+    await waitFor(() => expect(viewer.setSide).toHaveBeenCalledWith('side'));
+    cleanup();
+    window.history.replaceState(null, '', '/chibi?gen=nope&version=nope');
+    render(<ChibiGalleryPage api={fakeApi([generation(7), generation(8)])} sessionApi={MOD} />);
+    expect(await screen.findByRole('heading', { name: 'Generation 8 — Figure <b>8</b>' })).toBeTruthy();
+    await waitFor(() => expect(window.location.search).toBe('?gen=gen8&version=v2&view=front'));
   });
 });

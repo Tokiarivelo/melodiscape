@@ -1,14 +1,20 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { AUTH_ROUTES, useSession, type SessionApi } from '@/features/auth';
-import { Badge, buttonClassName, FOCUS_RING, Panel, PanelHeader, Segmented, Skeleton } from '@/components/ui';
+import { Badge, Button, buttonClassName, FOCUS_RING, Panel, PanelHeader, Segmented, Skeleton } from '@/components/ui';
 import { useT } from '@/i18n';
 import type { ChibiSide } from '@/xr/chibi-viewer';
 import type { ChibiGalleryApi, Generation, GenerationVersion } from '../api/chibi-gallery.api';
 import { CHIBI_SIDES } from '../consts/chibi-gallery.consts';
 import { useChibiGallery } from '../hooks/use-chibi-gallery';
+import {
+  readSelectionFromUrl,
+  selectionLink,
+  writeSelectionToUrl,
+  type ChibiSelection,
+} from '../lib/selection-url';
 import { ChibiStage } from './ChibiStage';
 
 interface ChibiGalleryPageProps {
@@ -24,6 +30,8 @@ const ROW =
  * Moderators' gallery of the chibi figurine generations: a list of generations, then for the chosen one its versions,
  * the 3D model on a studio stage with fixed views, its scores and notes, and the comparison images.
  * Everything comes from `/api/admin/chibi`, which answers 404 to anyone who is not a moderator.
+ * The selection lives in the address (`?gen=<generation id>&version=<version id>&view=<side>`, see `lib/selection-url`):
+ * a link opens the same figurine at the same view; an unknown id falls back to the latest generation or version.
  */
 export function ChibiGalleryPage({ api, sessionApi }: ChibiGalleryPageProps) {
   const t = useT('chibi');
@@ -31,8 +39,19 @@ export function ChibiGalleryPage({ api, sessionApi }: ChibiGalleryPageProps) {
   const session = useSession(sessionApi);
   // Signed out: the API's 404 would read as a dead page, so point to the sign-in page instead.
   const signedOut = session.status === 'ready' && !session.user && gallery.status === 'error';
-  const [chosen, setChosen] = useState<string | null>(null);
-  const generation = gallery.generations.find((g) => g.id === chosen) ?? gallery.generations.at(-1) ?? null;
+  const [selection, setSelection] = useState<ChibiSelection>(readSelectionFromUrl);
+  const generation =
+    gallery.generations.find((g) => g.id === selection.generation) ?? gallery.generations.at(-1) ?? null;
+  const version = generation?.versions.find((v) => v.id === selection.version) ?? generation?.versions.at(-1) ?? null;
+  const side: ChibiSide = selection.side ?? 'front';
+  const resolved: ChibiSelection = { generation: generation?.id ?? null, version: version?.id ?? null, side };
+
+  // The address always names what is shown (ids resolved, defaults written), once the gallery is loaded.
+  useEffect(() => {
+    if (resolved.generation) writeSelectionToUrl(resolved);
+  }, [resolved.generation, resolved.version, resolved.side]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const choose = (patch: Partial<ChibiSelection>) => setSelection({ ...resolved, ...patch });
 
   return (
     <div className="flex flex-col gap-4">
@@ -68,16 +87,21 @@ export function ChibiGalleryPage({ api, sessionApi }: ChibiGalleryPageProps) {
           <Panel header={<PanelHeader title={t('generations')} />} label={t('generations')}>
             <ul className="flex flex-col gap-1 p-2">
               {gallery.generations.map((g) => (
-                <li key={g.id}>
+                <li id={`chibi-${g.id}`} key={g.id}>
                   <button
                     aria-current={g.id === generation.id ? 'true' : undefined}
                     className={`${ROW} ${g.id === generation.id ? 'bg-[var(--mw-surface-2)] text-[var(--mw-primary-text)]' : ''}`}
-                    onClick={() => setChosen(g.id)}
+                    onClick={() => choose({ generation: g.id, version: null })}
                     type="button"
                   >
                     <span className="font-mono tabular-nums text-[var(--mw-text-muted)]">{g.number}</span>
-                    <span className="min-w-0 flex-1 truncate" title={g.title}>
-                      {g.title}
+                    <span className="flex min-w-0 flex-1 flex-col">
+                      <span className="truncate" title={g.title}>
+                        {g.title}
+                      </span>
+                      <span className="truncate font-mono text-xs text-[var(--mw-text-muted)]" title={g.id}>
+                        {g.id}
+                      </span>
                     </span>
                     {!g.filesAvailable && <Badge>{t('noFiles')}</Badge>}
                   </button>
@@ -85,18 +109,30 @@ export function ChibiGalleryPage({ api, sessionApi }: ChibiGalleryPageProps) {
               ))}
             </ul>
           </Panel>
-          <GenerationView generation={generation} key={generation.id} />
+          <GenerationView
+            generation={generation}
+            onSide={(s) => choose({ side: s })}
+            onVersion={(v) => choose({ version: v })}
+            side={side}
+            version={version}
+          />
         </div>
       )}
     </div>
   );
 }
 
-function GenerationView({ generation }: { generation: Generation }) {
+interface GenerationViewProps {
+  generation: Generation;
+  version: GenerationVersion | null;
+  side: ChibiSide;
+  onVersion(id: string): void;
+  onSide(side: ChibiSide): void;
+}
+
+function GenerationView({ generation, version, side, onVersion, onSide }: GenerationViewProps) {
   const t = useT('chibi');
   const versions = generation.versions;
-  const [versionId, setVersionId] = useState(versions.at(-1)?.id ?? '');
-  const version = versions.find((v) => v.id === versionId) ?? versions.at(-1) ?? null;
 
   return (
     <section aria-labelledby="chibi-generation" className="flex min-w-0 flex-col gap-4">
@@ -110,6 +146,7 @@ function GenerationView({ generation }: { generation: Generation }) {
           <span>{generation.method}</span>
           <Badge tone="danger">{generation.rights}</Badge>
         </p>
+        <ChibiId generation={generation.id} side={side} version={version?.id ?? null} />
         {generation.summary && <p className="text-sm">{generation.summary}</p>}
       </div>
 
@@ -119,20 +156,25 @@ function GenerationView({ generation }: { generation: Generation }) {
         <div className="max-w-full overflow-x-auto">
           <Segmented
             label={t('versions')}
-            onChange={setVersionId}
+            onChange={onVersion}
             options={versions.map((v) => ({ value: v.id, label: v.label }))}
             value={version?.id ?? ''}
           />
         </div>
       )}
-      {version && <VersionView version={version} key={`${generation.id}/${version.id}`} />}
+      {version && <VersionView key={`${generation.id}/${version.id}`} onSide={onSide} side={side} version={version} />}
     </section>
   );
 }
 
-function VersionView({ version }: { version: GenerationVersion }) {
+interface VersionViewProps {
+  version: GenerationVersion;
+  side: ChibiSide;
+  onSide(side: ChibiSide): void;
+}
+
+function VersionView({ version, side, onSide }: VersionViewProps) {
   const t = useT('chibi');
-  const [side, setSide] = useState<ChibiSide>('front');
   const [triangles, setTriangles] = useState<number | null>(null);
   const onTriangles = useCallback((count: number | null) => setTriangles(count), []);
   const metrics = [
@@ -150,7 +192,7 @@ function VersionView({ version }: { version: GenerationVersion }) {
                 <span className="px-1 text-sm font-medium">{t('model')}</span>
                 <Segmented
                   label={t('views')}
-                  onChange={setSide}
+                  onChange={onSide}
                   options={CHIBI_SIDES.map((s) => ({ value: s, label: t(`side.${s}`) }))}
                   value={side}
                 />
@@ -200,5 +242,32 @@ function VersionView({ version }: { version: GenerationVersion }) {
         </figure>
       ))}
     </div>
+  );
+}
+
+/** The figurine's id (`<generation>/<version>`, the address's `gen` and `version`) and a button copying its link. */
+function ChibiId({ generation, version, side }: ChibiSelection & { generation: string }) {
+  const t = useT('chibi');
+  const [copied, setCopied] = useState(false);
+  const id = version ? `${generation}/${version}` : generation;
+  const copy = () => {
+    void navigator.clipboard?.writeText(selectionLink({ generation, version, side })).then(
+      () => setCopied(true),
+      () => setCopied(false),
+    );
+  };
+  return (
+    <p className="flex flex-wrap items-center gap-2 text-xs">
+      <span className="text-[var(--mw-text-muted)]">{t('idLabel')}</span>
+      <code className="rounded-[var(--mw-r-sm)] bg-[var(--mw-surface-2)] px-2 py-0.5 font-mono" data-chibi-id={id}>
+        {id}
+      </code>
+      <Button className="max-sm:h-10" onClick={copy} size="sm" variant="ghost">
+        {t('copyLink')}
+      </Button>
+      <span aria-live="polite" className="text-[var(--mw-text-muted)]">
+        {copied ? t('linkCopied') : ''}
+      </span>
+    </p>
   );
 }

@@ -1,6 +1,6 @@
 ---
 name: chibi-figure
-description: Generate a chibi 3D figure (big head, small chunky body, base) from reference images with headless Blender (bpy 5) — proportions, head and mask built from faceted armour plates, hoods and capes with sculpted folds, props and plinth, studio renders from every reference angle, scored refinement loop (camera fitted to each reference, silhouette IoU, width per band, colour per cell) until it matches, sculpted-resin or smooth-vinyl style, one fused volume, GLB / STL / .blend export — and keep the generation log up to date so every new chibi starts from what was learned. Use whenever the user asks for a chibi, a figurine, a 3D printable mini or a stylised character model from photos. Invoke automatically when this applies, without being asked, whatever the agent.
+description: Generate a chibi 3D figure (big head, small chunky body, base) from reference images — default path pipeline v2 (METHOD.md; pipeline/generate.py: Hunyuan3D-2mv multi-view engine, colour projected from every photo with a TripoSR prior, multi-angle QA and regression history), with headless Blender (bpy 5) — proportions, head and mask built from faceted armour plates, hoods and capes with sculpted folds, props and plinth, studio renders from every reference angle, scored refinement loop (camera fitted to each reference, silhouette IoU, width per band, colour per cell) until it matches, sculpted-resin or smooth-vinyl style, one fused volume, GLB / STL / .blend export — and keep the generation log up to date so every new chibi starts from what was learned. Use whenever the user asks for a chibi, a figurine, a 3D printable mini or a stylised character model from photos. Invoke automatically when this applies, without being asked, whatever the agent.
 ---
 
 # Chibi figures from reference images
@@ -271,6 +271,16 @@ Scripts in `ai/` (generic, MIT); the generator itself is cloned at setup.
      keeps the nose tip but fills the dip under the nose and the groove under the lower lip (gen 7 feedback: "nose
      flattened, lips too triangular"; residual after it 0.003 head heights). Drop `--chin` with it: the chin ball,
      placed on the front photo, pushed the chin 0.03 out and filled the groove under the lip.
+   - **Row-by-row fits leave stripes and creases** (gen 8: "a hollow in the face, between cheek and chin"). Judge the
+     face with the texture off (ray-cast front and raking light) and leave one option out at a time. Then:
+     `--pf-sigma 4 --pf-band 1.5` (the final profile fit smoothed over 4 rows, its front line the mean of the 3
+     furthest vertices of a band: one slice of a coarse mesh holds 2-3 vertices and jumps row to row);
+     `--taper-panel FACE.png@TOP,CHIN --taper-max 1.2` (the lower face tapered to the head-only face panel, never to
+     a full-body figurine whose small face can be drawn 15-28 % narrower; rows below the ears may widen);
+     `--part-smooth face=16,jaw=24,neck=10,body=4` (last shape step, Taubin per body part; hair, ears and plinth
+     never move). Helpers and tests: `ai/face_shape.py`, `tests/test_face_shape.py`. Box-modelling lessons per
+     part (cage + subdivision, 16 faces round the neck, 10 per leg, eyes as a PNG) and the Mixamo animation test:
+     `references/gen8-sheet/README.md`.
    - `--front-rows PR:FR,...`: the face sheet's drawings do not agree on heights (gen 7: nose and lips 0.01-0.02 head
      heights lower on the front figure than on the profile panel). Pairs of matching rows, profile panel : front
      cut-out (nose tip, nose base, upper lip, lip line, lower lip, under the lip, chin) re-map the front photo, and
@@ -290,7 +300,12 @@ Scripts in `ai/` (generic, MIT); the generator itself is cloned at setup.
    Limits to report: soft geometry (eyes, smile, hair locks are shallow), invented back, projected texture only as
    sharp as the photo. Next fixes are sculpting on the mesh (eyes, smile, hair), not rebuilding it.
 
-## 2c. Pipeline v2 (spec 19, decision 009): identity, multi-view engine, multi-angle QA
+## 2c. Pipeline v2 (spec 19, decision 009): identity, multi-view engine, projected colour, multi-angle QA
+
+**Default path since 2026-12-15 (owner's choice): Hunyuan3D-2mv + `pipeline/modules/paint_views.py`.** The full
+step-by-step guide, with commands, what each step checks, numbers and what failed, is `METHOD.md` (this folder).
+One command runs it all: `python pipeline/generate.py OUT --approved --ref ID=CUT@AZ … --engine-view front=ID
+--engine-view back=ID --paint ID,ID [--prior TRIPOSR.ply@AZ] --name N [--dry-run]` (resumable, `run.json`).
 
 Why: eight generations on TripoSR plateaued. It sees one view at 256³ for the whole body, so 46 of the 58
 `correct_mesh.py` options compensate for missing input (30 for the single view, 9 for the grid, 7 for drawn lighting).
@@ -306,11 +321,24 @@ Fix the input, not the output. The § 2b path stays until the new one wins on se
    with no cast shadows and no rim light, plain white background, neutral pose with the arms a little away from the
    body and the legs apart, no captions or labels over the figure; plus a head-only front and profile at least 1024 px
    tall. Shadows drawn into a sheet became the collar line of generations 7 and 8; labels became stray flecks.
-3. **Engine**: multi-view, chosen by a bench (§ 7, bench entries). Local: only TripoSR fits this laptop (GTX 960M
-   2 GB, 6 GB free disk; Hunyuan3D-2mv turbo checkpoint alone is 4.93 GB; TRELLIS needs CUDA). Free remote route:
-   the official `tencent/Hunyuan3D-2mv` Hugging Face Space (ZeroGPU), owner's approval needed before sending images.
-   Paid fallback: Tripo multiview API (owner's key). Hunyuan3D licence excludes the EU, UK and South Korea (allowed
-   for this owner).
+3. **Engine**: multi-view, chosen by a bench (§ 7, bench entries). Every engine is an adapter behind one call
+   (`pipeline/engines/`): `python pipeline/engines/run.py ENGINE OUT --view front=CUT.png [--view back=CUT.png]
+   [--approved] [--decimate 200000] [-- adapter options]` writes `OUT/views/` (what the engine saw), `OUT/raw.glb`
+   (never edited), `OUT/engine.json` (model, views, scales, parameters, timings) and `raw_<N>.glb` if asked.
+   Each adapter runs in its own venv (`TSR_PYTHON` ~/.venvs/tsr, `HF_PYTHON` ~/.venvs/hf: `uv venv -p 3.12
+   ~/.venvs/hf && uv pip install -p ~/.venvs/hf/bin/python gradio_client pillow numpy`, `BPY_PYTHON` for the
+   decimation). Engines: `triposr` (local, front only) and `hunyuan2mv-space`.
+   - Local: only TripoSR fits this laptop (GTX 960M 2 GB, 6 GB free disk; Hunyuan3D-2mv turbo checkpoint alone is
+     4.93 GB; TRELLIS needs CUDA).
+   - Free remote route: `hunyuan2mv-space`, the official `tencent/Hunyuan3D-2mv` Hugging Face Space (ZeroGPU,
+     anonymous quota). It refuses to run without `--approved`: the owner approves sending each character's images.
+     Shape only (its `/generation_all` textured endpoint fails: "Unknown format for load: ply"); 3.4 s of GPU, up to
+     4 min in the queue; a first call can fail on the queue, run it again. 1.76 M faces: always `--decimate 200000`.
+   - Views at one scale (`pipeline/engines/prep.py`): the front fills the canvas, other views get the same top row
+     and the same height (`--scale-by height`) or the same width over the top 30 % (`top-width`, for a view whose cut
+     lost the legs and base: Doom's rear came out 25 % too big by height). Look at `views/` before trusting a run.
+   - Paid fallback: Tripo multiview API (owner's key). Hunyuan3D licence excludes the EU, UK and South Korea (allowed
+     for this owner).
 4. **Multi-angle QA** after every model or correction: `ai/qa_views.py MODEL OUT --front-az DEG --ref ID=CUT@AZ ...`
    renders front, both 3/4, both profiles, back, top and a face close-up, fits a camera to every reference
    within ±`--search` of its guessed azimuth and scores it (IoU, width per band, ΔE): `qa.json` + `sheet.png`
@@ -320,12 +348,40 @@ Fix the input, not the output. The § 2b path stays until the new one wins on se
    [--verdict "..."]` flags any reference view whose IoU drops > 0.01, ΔE rises > 2 or a band moves > 3 points
    away from the reference (first guesses, to calibrate), exit 1 on a regression. History lines keep automatic
    metrics and the owner's verdict apart.
-6. Tests: `~/.venvs/bpy/bin/python -m unittest discover tests` (from this folder).
+6. **Colour** (`pipeline/modules/paint_views.py`, details in `METHOD.md` § 4.5): each photo registered on the model
+   (silhouette FFT correlation around the QA-fitted camera), projected where visible, facing and away from its
+   outline; transparent photo pixels pre-filled; unseen surfaces from a full-turn prior (TripoSR's `oriented.ply`,
+   ICP-aligned, colour distribution matched then snapped to the photo palette); grazing photo colour dropped where
+   the prior names another part. Bake 2048, GLB / STL / blend, `paint.json`, `check_<id>.png`.
+7. Tests: `~/.venvs/bpy/bin/python -m unittest discover tests` (from this folder).
+8. **Gallery**: every bench and generation goes to the moderators' `/chibi` page: add it to
+   `scripts/chibi/build_gallery.py` (sources under `references/` or the git-ignored study folder
+   `docs/reference/figurines/copies/`), then `python3 scripts/chibi/build_gallery.py` (writes
+   `apps/api/chibi-gallery/`, read live by the API). Untextured engine output: render grey clay (white on the white
+   studio shows nothing).
+   Each figurine has an id, `<generation id>/<version id>` (the gallery entry's `id` and the version's `id`), shown
+   on the page; link to one with `/chibi?gen=<generation id>&version=<version id>&view=front|three-quarter|side|back`
+   (the page keeps the address in step with every selection; "Copy link" copies it).
+
+Gallery folders: the local API may read another `CHIBI_GALLERY_DIR` (owner's laptop: `apps/api/.data/chibi-gallery`).
+`build_gallery.py` finds every folder an API reads (environment, `apps/api/.env`, running API processes) and copies
+the rebuilt generations there; check its `mirrored … to …` line. Private sources default to `~/chibi-private`.
+
+Pitfalls of v2 (bench 2): with front + back only, ~2/3 of the vertices are seen by no photo (sides): ask for a
+profile. Fill by mesh diffusion or by same-facing neighbours carries the armour's grey onto the cape: use the prior.
+A cross-view check against another view diffused over the mesh strips real parts (the front lost its armour).
+Generator colours are washed out: snapped as they are, a dull green lands on the grey; match the distribution first.
+If `import bpy` hangs with no output, Blender is listing a dead GVFS network mount (`/run/user/<uid>/gvfs`): run
+with `XDG_RUNTIME_DIR=<an empty 700 folder>`.
 
 QA pitfalls: small dark product renders (201 px, navy set) lose the dark steel legs and the bronze base whatever the
 cut-out mode (`combined` keeps the most); a reference without its base scores low against a model with one, the same
 for every engine, so compare engines, not absolute values. Back views of a cloaked figure fit ambiguously: a fitted
-azimuth or elevation at the edge of the search window is not a measurement.
+azimuth or elevation at the edge of the search window is not a measurement. An untextured model (Hunyuan via the
+Space) scores ΔE ~60 on every view and `regress.py` flags them all: compare its IoU only, and judge relief (hood
+peak, folds, face) on grey clay renders at the same angles. Silhouette IoU does not see relief: TripoSR, fitted to
+the one view it saw, keeps the best front IoU while its back is a smooth dome. A flat-shaded GLB export splits every
+vertex (3 a face; `inspect_mesh.py` then reports each triangle as a loose part): shade smooth or weld first.
 
 ## 3. Proportions and coordinates
 
@@ -685,6 +741,25 @@ opposite of § 4b: **no cloth sim, no fuse, no fabric bump**; smooth subdivided 
 - Left: a dark line where the jaw meets the collar, a smeared nape and back collar, ears paler than the panel, and curls
   that read as blockier bumps than the drawn spirals.
 
+- v3, 2026-12-15, pipeline v2 colouring test (owner: "test gen8-sheet"): `generate.py --engine-raw` on the raw
+  TripoSR mesh (nothing sent out: a private likeness), front az 86, IoU 0.908. `paint_views.py` with the figurine and
+  the face, profile, back and 3/4 panels as partial views (`@0.55`): all registered (IoU 0.85-0.94, profile +97).
+  First paint: doubled eyes and mouth (two drawings averaged) → `--winner` (one view per point, resolution decides).
+  Then an eye stretched where the 3/4 panel took over from the face panel → 3/4 left out, `--power 5`. Result: IoU
+  0.897, ΔE 20.4 (raw 19.8), STL closed 56.5 × 53.4 × 120 mm. Colours right on every side, face still blurred: below
+  v2. Lesson: colour projection needs the face relief first. Gallery: `gen8-sheet/v3`.
+- The gallery files of this generation are committed at the owner's request (production gallery for moderators).
+- v4, 2026-12-15 (owner, on v2's front view: "a hollow between the cheek and the chin"; with two box-modelling
+  tutorial videos to follow). Diagnosis on the shaded shape: stripes from `--profile-final` (one-row smoothing of a
+  2-3 vertex front line, 4 iterations), and the jaw tapered to the full-body figurine, 15-28 % narrower than the face
+  panel. Fixes: `--pf-sigma 4 --pf-band 1.5`, `--taper-panel face_ref_cut.png@3,340 --taper-max 1.2`, `--part-smooth
+  face=16,jaw=24,neck=10,body=4`. Round cheeks down to the chin, nose and lips kept; IoU 0.894, ΔE 22.8 (v2 0.891,
+  22.7), STL closed, 0 non-manifold, 59 × 55 × 121 mm. A voxel cage +
+  Catmull-Clark (the tutorials' method) also removed the stripes but resamples the mesh and its labels; not kept.
+  Left: the collar's colour smeared under the chin, the neck in profile. Everything to regenerate (sheet, raw mesh,
+  `run.sh`, the method of both videos part by part, the animation): `references/gen8-sheet/`, committed at the
+  owner's request.
+
 ### Bench 0 — TripoSR baseline for spec 19 (Doom, licensed character, not MIT), 2026-12-15
 - Model: generation 4's raw TripoSR mesh (`references/gen4-doom-ai/gen/tripo_256/inspect/oriented.ply`, one front
   3/4 view in). References: the front product render (in the repo) and three private 201 px renders (front 3/4,
@@ -693,4 +768,44 @@ opposite of § 4b: **no cloth sim, no fuse, no fabric bump**; smooth subdivided 
   rear 3/4 az 100 (window edge) IoU 0.837 ΔE 24.8; rear az -160 (elevation at the window edge) IoU 0.882 ΔE 20.0.
 - Seen on the sheet: the hood's back is a smooth dome without the drooping peak, the cape back has no folds, the
   face close-up is smeared, the pedestal is a lump. These are what the multi-view engine must beat.
+
+### Bench 1 — TripoSR vs Hunyuan3D-2mv on Doom (licensed character, not MIT), 2026-12-15
+- Owner approved sending the Doom references to the official `tencent/Hunyuan3D-2mv` Space. Views sent: the front
+  product render and the private 201 px back render (front 3/4 and rear 3/4 renders are not orthogonal views, so
+  not sent as left/right). The back cut lost the legs and base: scaled by hood width (`--scale-by top-width`).
+- `/generation_all` (textured) failed in the Space ("Unknown format for load: ply"); `/shape_generation` returned
+  1.76 M faces (turbo, 5 steps, octree 384, seed 1234), 3.4 s of GPU; the adapter run took 238 s (queue), its first
+  try failed on the Space side. Reduced to 200 k faces, inspected: fitted front az -4 (front-az 16), size 73 × 66 ×
+  120 mm.
+- `qa_views.py --front-az 16 --search 40`, IoU against TripoSR's: front_hi 0.927 (0.951), front_lo 0.803 (0.811),
+  rear 3/4 0.838 (0.837), rear 0.892 (0.882). ΔE ~60: untextured, not comparable.
+- Grey clay at 7 angles (`/chibi`, bench 1): Hunyuan has the hood's drooping peak, deep cape folds on the back,
+  a sharper mask and fists, a cleaner pedestal; TripoSR has a smooth dome hood and a flat cape. Hunyuan defect: a
+  small hole in the cape's back. Next: colour the Hunyuan shape (project the front and back photos, then the
+  palette), then the owner's verdict per part.
+
+### Bench 2 — colouring the Hunyuan3D-2mv shape (Doom, licensed character, not MIT), 2026-12-15
+- Owner's verdict on bench 1: Hunyuan3D-2mv is the engine; next, its colour. New module `pipeline/modules/
+  paint_views.py`, then `pipeline/generate.py` (one command) and `METHOD.md` (the method, at the owner's request).
+- Input: bench 1's shape (`oriented.ply`, front-az 16), the front product render and the 201 px rear render at the
+  cameras the shape QA fitted (-20@6, -170@18); prior: generation 4's TripoSR `oriented.ply` (front-az 110).
+- Rounds (renders at 7 angles each, `/chibi` bench 1, version "painted"):
+  1. projection + mesh diffusion for unseen surfaces: right where seen, but grey and pink smears on the cape's right
+     side: the cut-out's transparent RGB sampled between vertices, and 65 % of the vertices seen by no photo.
+  2. transparent pixels pre-filled with the nearest figure colour, weight ramped over 2 % of the figure height from
+     the photo outline: smears smaller.
+  3. cross-view check (drop a photo's colour near its outline where the other views, diffused, disagree): the back
+     view diffused is green everywhere, so the front lost its armour (16 622 vertices). Reverted.
+  4. coverage map (red front, blue rear, green unseen): the cape's right side is unseen; the diffusion pulled the
+     armour's grey across the mesh. Fill from same-facing nearest seen vertices: worse (the shoulder plates face the
+     same way).
+  5. TripoSR prior (ICP median 0.053 units): parts right on every side, armour grey on the left arm and leg.
+  6. photo dropped on grazing surfaces where it contradicts the prior (arm in front of the cape): big smear gone,
+     grey specks on the hood (dull prior green snapped to the palette's grey).
+  7. prior distribution matched to the photos' (Reinhard, per Lab channel) before snapping: hood clean (delivered).
+- QA (same settings as bench 0): IoU front 0.928, front lo 0.805, rear 3/4 0.832, rear 0.893; ΔE 17.5 / 23.3 /
+  26.3 / 19.7 (TripoSR: 18.9 / 21.5 / 24.8 / 20.0). STL closed, 0 non-manifold, 73 × 66 × 120 mm, 200 k faces.
+- Left: thin light streaks on the cape's right side and dark ones on its back edge; ~68 % of the surface coloured
+  by the prior, as no profile photo exists. The owner's new orthographic sheet with a profile is the next gain.
+- Machine pitfall found: `import bpy` hung on a dead GVFS mount; `XDG_RUNTIME_DIR` set to an empty folder fixes it.
 

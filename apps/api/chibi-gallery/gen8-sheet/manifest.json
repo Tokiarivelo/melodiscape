@@ -94,6 +94,72 @@
         }
       ],
       "yaw": -90
+    },
+    {
+      "id": "v3",
+      "label": "v3, pipeline v2 colouring test",
+      "note": "The raw TripoSR shape coloured by paint_views.py from the figurine and the face, profile and back panels (partial views registered above the chest, one view per point, facing power 5). Colours land in place on every side, but on the generator's flat face the painted eyes and mouth stay blurred: below v2, which sculpts nose, lips and ears. Lesson: projected colour needs the face relief first (v1 face modules or a multi-view shape).",
+      "model": "00-boy.glb",
+      "images": [
+        {
+          "file": "01-compare.png",
+          "caption": "Panels vs model: face, 3/4, profile, back"
+        },
+        {
+          "file": "02-turnaround.png",
+          "caption": "Every angle"
+        }
+      ],
+      "metrics": [
+        {
+          "label": "IoU",
+          "value": "0.897"
+        },
+        {
+          "label": "ΔE",
+          "value": "20.4"
+        },
+        {
+          "label": "Raw ΔE",
+          "value": "19.8"
+        },
+        {
+          "label": "STL",
+          "value": "closed, 56.5 × 53.4 × 120 mm"
+        }
+      ],
+      "yaw": -86
+    },
+    {
+      "id": "v4",
+      "label": "v4, face fixed",
+      "note": "Owner: a hollow between the cheek and the chin, and stripes across the face. The jaw was tapered to the full-body figurine, drawn 15-28 % narrower than the face panel: --taper-panel takes the face panel's widths (and may widen below the ears). The final profile fit moved height bands one row at a time: smoothed over 4 rows on a 3-vertex front line. Then a Taubin pass per body part (face 16, jaw 24, neck 10, body 4; hair, ears and plinth untouched). Recipe and files: .kiro/skills/chibi-figure/references/gen8-sheet/.",
+      "model": "00-boy.glb",
+      "images": [
+        {
+          "file": "01-compare.png",
+          "caption": "Panels vs model: face, profile, 3/4"
+        },
+        {
+          "file": "02-turnaround.png",
+          "caption": "Every angle"
+        }
+      ],
+      "metrics": [
+        {
+          "label": "IoU",
+          "value": "0.894"
+        },
+        {
+          "label": "ΔE",
+          "value": "22.8"
+        },
+        {
+          "label": "STL",
+          "value": "closed, 59 × 55 × 121 mm"
+        }
+      ],
+      "yaw": -90
     }
   ]
 }
