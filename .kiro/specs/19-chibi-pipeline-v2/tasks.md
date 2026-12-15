@@ -8,7 +8,7 @@ One task = one commit (`19-chibi-pipeline-v2: <n> <summary>`). One phase = one b
   - _Requirements: 2.4, 5.1_
 - [x] 1.1 `pipeline/identity.schema.json`, `pipeline/identity.py`, Doom identity, tests
   - _Requirements: 1.1, 1.2_
-- [ ] 1.2 `ai/qa_views.py` (8 views + reference views) and `pipeline/regress.py` (history, regressions), tests
+- [x] 1.2 `ai/qa_views.py` (8 views + reference views) and `pipeline/regress.py` (history, regressions), tests
   - _Requirements: 4.1–4.4_
 - [ ] 1.3 TripoSR baseline on Doom (front + rear references) scored with the new QA; SKILL.md and README updated
   - _Requirements: 2.2, 5.1_

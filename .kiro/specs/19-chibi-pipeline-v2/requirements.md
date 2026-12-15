@@ -40,5 +40,5 @@ regression set uses licensed references already committed at the owner's request
 
 ## 5. Documentation
 
-5.1 The skill (`SKILL.md`) and the folder README describe architecture, setup, engines, costs, limits, the generation
+5.1 The skill (`SKILL.md` § 2c) describes architecture, setup, engines, costs, limits, the generation
 and the validation procedure, updated in the same commit as each change.
