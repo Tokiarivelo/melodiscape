@@ -1,0 +1,61 @@
+{
+  "number": 1,
+  "title": "Hooded armoured villain",
+  "date": "2026-12-10/11",
+  "method": "Hand-built in Blender from primitives, then a sculpt pass",
+  "rights": "Licensed character: personal use only, not MIT, never shipped",
+  "summary": "Four product renders and a photo of the real mask. Block-out, then an angular mask, deeper folds, the machine block, and a final sculpt fusing the figure into one volume.",
+  "versions": [
+    {
+      "id": "v1",
+      "label": "Pass 1, block-out",
+      "note": "Head size, hood cutter and limb thickness settled.",
+      "model": null,
+      "images": [
+        {
+          "file": "01-comparison.png",
+          "caption": "Reference vs render"
+        }
+      ],
+      "metrics": [],
+      "yaw": 0
+    },
+    {
+      "id": "v2",
+      "label": "Pass 2, mask and folds",
+      "note": "Faceted mask, cloth folds, rebuilt machine block.",
+      "model": null,
+      "images": [
+        {
+          "file": "01-comparison.png",
+          "caption": "Reference vs render"
+        }
+      ],
+      "metrics": [],
+      "yaw": 0
+    },
+    {
+      "id": "final",
+      "label": "Pass 3, sculpt (final)",
+      "note": "Cloth drape, one fused volume, rebuilt legs and boots. The GLB keeps only some material colours (the procedural shading was not exported): the renders show the real look.",
+      "model": "00-chibi.glb",
+      "images": [
+        {
+          "file": "01-comparison.png",
+          "caption": "Reference vs render"
+        }
+      ],
+      "metrics": [],
+      "yaw": 0
+    },
+    {
+      "id": "study",
+      "label": "Reference rebuild study (latest)",
+      "note": "Rebuilt from the front, rear and three-quarter views with the chibi-reference-rebuild method: lofted hood, one-sheet cape, plate-map mask, then a sculpt pass.",
+      "model": "00-ref-copy-doctor-doom.glb",
+      "images": [],
+      "metrics": [],
+      "yaw": 0
+    }
+  ]
+}

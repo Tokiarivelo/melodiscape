@@ -1,0 +1,105 @@
+{
+  "number": 3,
+  "title": "Winged-helmet hammer hero",
+  "date": "2026-12-12",
+  "method": "AI path: TripoSR on CPU, then Blender correction",
+  "rights": "Licensed character: personal use only, not MIT, never shipped",
+  "summary": "First generation with the image-to-3D method: generate, inspect, correct. Rubber finish, then photo palette transfer and ironed, folded cape.",
+  "versions": [
+    {
+      "id": "raw",
+      "label": "Raw TripoSR",
+      "note": "The raw GLB is Z-up and lies on its back: see the renders.",
+      "model": null,
+      "images": [
+        {
+          "file": "01-sheet.png",
+          "caption": "Every angle"
+        }
+      ],
+      "metrics": [
+        {
+          "label": "IoU",
+          "value": "0.937"
+        },
+        {
+          "label": "Time",
+          "value": "35 s CPU"
+        }
+      ],
+      "yaw": 0
+    },
+    {
+      "id": "v1",
+      "label": "Corrected",
+      "note": "",
+      "model": "00-thor.glb",
+      "images": [
+        {
+          "file": "01-sheet.png",
+          "caption": "Every angle"
+        }
+      ],
+      "metrics": [],
+      "yaw": -90
+    },
+    {
+      "id": "v2",
+      "label": "Rubber finish",
+      "note": "",
+      "model": "00-thor.glb",
+      "images": [
+        {
+          "file": "01-sheet.png",
+          "caption": "Every angle"
+        },
+        {
+          "file": "02-glass_vs_rubber.png",
+          "caption": "Glass vs rubber"
+        }
+      ],
+      "metrics": [
+        {
+          "label": "IoU",
+          "value": "0.938"
+        },
+        {
+          "label": "ΔE",
+          "value": "16.8"
+        }
+      ],
+      "yaw": -90
+    },
+    {
+      "id": "final",
+      "label": "Colour and cape (final)",
+      "note": "",
+      "model": "00-thor.glb",
+      "images": [
+        {
+          "file": "01-sheet.png",
+          "caption": "Every angle"
+        },
+        {
+          "file": "02-cape_back_rubber_vs_v3.png",
+          "caption": "Cape before / after"
+        }
+      ],
+      "metrics": [
+        {
+          "label": "IoU",
+          "value": "0.940"
+        },
+        {
+          "label": "ΔE",
+          "value": "16.8"
+        },
+        {
+          "label": "STL",
+          "value": "closed"
+        }
+      ],
+      "yaw": -90
+    }
+  ]
+}

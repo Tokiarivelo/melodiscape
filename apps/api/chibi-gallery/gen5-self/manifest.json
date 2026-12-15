@@ -1,0 +1,115 @@
+{
+  "number": 5,
+  "title": "The user's own chibi, from a selfie",
+  "date": "2026-12-12",
+  "method": "Primitive and SVG tries, then the AI path on an image-generator sheet",
+  "rights": "Private likeness: moderators only, never published",
+  "summary": "Straight from the selfie both tries looked generic. A figurine sheet made with an image generator then went through TripoSR and the correction, with a painted-figurine finish in v2.",
+  "versions": [
+    {
+      "id": "try1",
+      "label": "Try 1, vinyl primitives",
+      "note": "",
+      "model": "00-me_chibi.glb",
+      "images": [
+        {
+          "file": "01-turnaround.png",
+          "caption": "Turnaround"
+        }
+      ],
+      "metrics": [],
+      "yaw": 0
+    },
+    {
+      "id": "try2",
+      "label": "Try 2, 2D cartoon (SVG)",
+      "note": "Traced from the selfie's segmentation: still generic, no 3D model.",
+      "model": null,
+      "images": [
+        {
+          "file": "01-chibi_2d.png",
+          "caption": "Cartoon"
+        },
+        {
+          "file": "02-cmp.png",
+          "caption": "Selfie vs cartoon"
+        }
+      ],
+      "metrics": [],
+      "yaw": 0
+    },
+    {
+      "id": "raw",
+      "label": "Raw TripoSR",
+      "note": "The raw GLB is Z-up and lies on its back: see the renders.",
+      "model": null,
+      "images": [
+        {
+          "file": "01-sheet.png",
+          "caption": "Every angle"
+        }
+      ],
+      "metrics": [
+        {
+          "label": "IoU",
+          "value": "0.956"
+        }
+      ],
+      "yaw": 0
+    },
+    {
+      "id": "v1",
+      "label": "Corrected",
+      "note": "",
+      "model": "00-me_chibi.glb",
+      "images": [
+        {
+          "file": "01-views.png",
+          "caption": "Views"
+        },
+        {
+          "file": "02-headcmp.png",
+          "caption": "Head"
+        }
+      ],
+      "metrics": [
+        {
+          "label": "IoU",
+          "value": "0.923"
+        },
+        {
+          "label": "ΔE",
+          "value": "23.7"
+        }
+      ],
+      "yaw": -45
+    },
+    {
+      "id": "v2",
+      "label": "Figurine finish (final)",
+      "note": "",
+      "model": "00-me_chibi.glb",
+      "images": [
+        {
+          "file": "01-views_v2.png",
+          "caption": "Views"
+        },
+        {
+          "file": "02-headcmp_v2.png",
+          "caption": "Head"
+        }
+      ],
+      "metrics": [
+        {
+          "label": "ΔE",
+          "value": "19.4"
+        },
+        {
+          "label": "STL",
+          "value": "closed"
+        }
+      ],
+      "yaw": -45
+    }
+  ]
+}
