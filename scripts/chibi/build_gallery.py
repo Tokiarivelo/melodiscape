@@ -178,6 +178,34 @@ GENERATIONS = [
               model="hollow-regent/model.glb", metrics=[("Triangles", "15 318")], root="forge"),
         ],
     },
+    {
+        "id": "bench1-doom-engines", "number": 10, "title": "Engine bench on the hooded villain", "date": "2026-12-15",
+        "method": "Spec 19 bench: TripoSR vs Hunyuan3D-2mv, same references, same QA", "rights": LICENSED,
+        "summary": "Generation 4's references fed to two engines and scored by qa_views.py at each reference's own "
+                   "angle. TripoSR sees one view; Hunyuan3D-2mv (official Hugging Face Space, free GPU) sees the "
+                   "front and the back. Hunyuan's shape is untextured, so only silhouettes and relief compare.",
+        "versions": [
+            v("compare", "Side by side (grey clay)", "Top row TripoSR, bottom row Hunyuan3D-2mv, same angles: front, "
+              "3/4, profile, rear 3/4, back, other profile, head. Hunyuan brings back the hood's drooping peak, the "
+              "cape folds at the back and a crisper mask; it left a small hole in the back of the cape.",
+              images=[("bench1-engines/compare/clay_compare.png", "TripoSR (top) vs Hunyuan3D-2mv (bottom)")],
+              root="study"),
+            v("triposr", "TripoSR 256, one view (baseline)", "Single front view, CPU.",
+              images=[("bench1-engines/triposr/clay.png", "Grey clay, 7 angles"),
+                      ("bench1-engines/triposr/qa_sheet.png", "QA: standard views and every reference view")],
+              metrics=[("IoU front", "0.951"), ("IoU front lo", "0.811"), ("IoU rear 3/4", "0.837"),
+                       ("IoU rear", "0.882")], root="study"),
+            v("hunyuan2mv", "Hunyuan3D-2mv, front + back", "Official tencent/Hunyuan3D-2mv Space, turbo, 5 steps, "
+              "octree 384, seed 1234; 1.76 M faces reduced to 200 k. Shape only: the Space's textured endpoint "
+              "failed. ΔE is not meaningful until it is coloured.",
+              model="bench1-engines/hunyuan2mv/hunyuan2mv_shape.glb",
+              images=[("bench1-engines/hunyuan2mv/clay.png", "Grey clay, 7 angles"),
+                      ("bench1-engines/hunyuan2mv/input_views.png", "The two views sent, at one scale"),
+                      ("bench1-engines/hunyuan2mv/qa_sheet.png", "QA: standard views and every reference view")],
+              metrics=[("IoU front", "0.927"), ("IoU front lo", "0.803"), ("IoU rear 3/4", "0.838"),
+                       ("IoU rear", "0.892"), ("GPU time", "3.4 s")], yaw=-16, root="study"),
+        ],
+    },
 ]
 
 

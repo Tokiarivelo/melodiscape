@@ -10,6 +10,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(
 from PIL import Image  # noqa: E402
 
 import base  # noqa: E402
+import hunyuan_space  # noqa: E402
 import prep  # noqa: E402
 import run  # noqa: E402
 
@@ -81,6 +82,20 @@ class Prepare(unittest.TestCase):
     def test_front_required(self):
         with self.assertRaises(ValueError):
             prep.prepare({"back": figure(10, 10, 5)})
+
+
+class SpaceOutput(unittest.TestCase):
+    def test_update_dict_and_plain_path(self):
+        self.assertEqual(hunyuan_space.remote_path([{"value": "/tmp/g/x.glb", "__type__": "update"}]), "/tmp/g/x.glb")
+        self.assertEqual(hunyuan_space.remote_path(["/tmp/g/y.glb", "", {}]), "/tmp/g/y.glb")
+
+    def test_bad_output(self):
+        with self.assertRaises(ValueError):
+            hunyuan_space.remote_path([{"value": None}])
+
+    def test_file_urls(self):
+        self.assertTrue(all(u.startswith("https://tencent-hunyuan3d-2mv.hf.space/") and u.endswith("=/tmp/x.glb")
+                            for u in hunyuan_space.file_urls("/tmp/x.glb")))
 
 
 if __name__ == "__main__":

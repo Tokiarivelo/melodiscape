@@ -306,11 +306,24 @@ Fix the input, not the output. The § 2b path stays until the new one wins on se
    with no cast shadows and no rim light, plain white background, neutral pose with the arms a little away from the
    body and the legs apart, no captions or labels over the figure; plus a head-only front and profile at least 1024 px
    tall. Shadows drawn into a sheet became the collar line of generations 7 and 8; labels became stray flecks.
-3. **Engine**: multi-view, chosen by a bench (§ 7, bench entries). Local: only TripoSR fits this laptop (GTX 960M
-   2 GB, 6 GB free disk; Hunyuan3D-2mv turbo checkpoint alone is 4.93 GB; TRELLIS needs CUDA). Free remote route:
-   the official `tencent/Hunyuan3D-2mv` Hugging Face Space (ZeroGPU), owner's approval needed before sending images.
-   Paid fallback: Tripo multiview API (owner's key). Hunyuan3D licence excludes the EU, UK and South Korea (allowed
-   for this owner).
+3. **Engine**: multi-view, chosen by a bench (§ 7, bench entries). Every engine is an adapter behind one call
+   (`pipeline/engines/`): `python pipeline/engines/run.py ENGINE OUT --view front=CUT.png [--view back=CUT.png]
+   [--approved] [--decimate 200000] [-- adapter options]` writes `OUT/views/` (what the engine saw), `OUT/raw.glb`
+   (never edited), `OUT/engine.json` (model, views, scales, parameters, timings) and `raw_<N>.glb` if asked.
+   Each adapter runs in its own venv (`TSR_PYTHON` ~/.venvs/tsr, `HF_PYTHON` ~/.venvs/hf: `uv venv -p 3.12
+   ~/.venvs/hf && uv pip install -p ~/.venvs/hf/bin/python gradio_client pillow numpy`, `BPY_PYTHON` for the
+   decimation). Engines: `triposr` (local, front only) and `hunyuan2mv-space`.
+   - Local: only TripoSR fits this laptop (GTX 960M 2 GB, 6 GB free disk; Hunyuan3D-2mv turbo checkpoint alone is
+     4.93 GB; TRELLIS needs CUDA).
+   - Free remote route: `hunyuan2mv-space`, the official `tencent/Hunyuan3D-2mv` Hugging Face Space (ZeroGPU,
+     anonymous quota). It refuses to run without `--approved`: the owner approves sending each character's images.
+     Shape only (its `/generation_all` textured endpoint fails: "Unknown format for load: ply"); 3.4 s of GPU, up to
+     4 min in the queue; a first call can fail on the queue, run it again. 1.76 M faces: always `--decimate 200000`.
+   - Views at one scale (`pipeline/engines/prep.py`): the front fills the canvas, other views get the same top row
+     and the same height (`--scale-by height`) or the same width over the top 30 % (`top-width`, for a view whose cut
+     lost the legs and base: Doom's rear came out 25 % too big by height). Look at `views/` before trusting a run.
+   - Paid fallback: Tripo multiview API (owner's key). Hunyuan3D licence excludes the EU, UK and South Korea (allowed
+     for this owner).
 4. **Multi-angle QA** after every model or correction: `ai/qa_views.py MODEL OUT --front-az DEG --ref ID=CUT@AZ ...`
    renders front, both 3/4, both profiles, back, top and a face close-up, fits a camera to every reference
    within ±`--search` of its guessed azimuth and scores it (IoU, width per band, ΔE): `qa.json` + `sheet.png`
@@ -321,11 +334,20 @@ Fix the input, not the output. The § 2b path stays until the new one wins on se
    away from the reference (first guesses, to calibrate), exit 1 on a regression. History lines keep automatic
    metrics and the owner's verdict apart.
 6. Tests: `~/.venvs/bpy/bin/python -m unittest discover tests` (from this folder).
+7. **Gallery**: every bench and generation goes to the moderators' `/chibi` page: add it to
+   `scripts/chibi/build_gallery.py` (sources under `references/` or the git-ignored study folder
+   `docs/reference/figurines/copies/`), then `python3 scripts/chibi/build_gallery.py` (writes
+   `apps/api/chibi-gallery/`, read live by the API). Untextured engine output: render grey clay (white on the white
+   studio shows nothing).
 
 QA pitfalls: small dark product renders (201 px, navy set) lose the dark steel legs and the bronze base whatever the
 cut-out mode (`combined` keeps the most); a reference without its base scores low against a model with one, the same
 for every engine, so compare engines, not absolute values. Back views of a cloaked figure fit ambiguously: a fitted
-azimuth or elevation at the edge of the search window is not a measurement.
+azimuth or elevation at the edge of the search window is not a measurement. An untextured model (Hunyuan via the
+Space) scores ΔE ~60 on every view and `regress.py` flags them all: compare its IoU only, and judge relief (hood
+peak, folds, face) on grey clay renders at the same angles. Silhouette IoU does not see relief: TripoSR, fitted to
+the one view it saw, keeps the best front IoU while its back is a smooth dome. A flat-shaded GLB export splits every
+vertex (3 a face; `inspect_mesh.py` then reports each triangle as a loose part): shade smooth or weld first.
 
 ## 3. Proportions and coordinates
 
@@ -694,3 +716,17 @@ opposite of § 4b: **no cloth sim, no fuse, no fabric bump**; smooth subdivided 
 - Seen on the sheet: the hood's back is a smooth dome without the drooping peak, the cape back has no folds, the
   face close-up is smeared, the pedestal is a lump. These are what the multi-view engine must beat.
 
+### Bench 1 — TripoSR vs Hunyuan3D-2mv on Doom (licensed character, not MIT), 2026-12-15
+- Owner approved sending the Doom references to the official `tencent/Hunyuan3D-2mv` Space. Views sent: the front
+  product render and the private 201 px back render (front 3/4 and rear 3/4 renders are not orthogonal views, so
+  not sent as left/right). The back cut lost the legs and base: scaled by hood width (`--scale-by top-width`).
+- `/generation_all` (textured) failed in the Space ("Unknown format for load: ply"); `/shape_generation` returned
+  1.76 M faces (turbo, 5 steps, octree 384, seed 1234), 3.4 s of GPU; the adapter run took 238 s (queue), its first
+  try failed on the Space side. Reduced to 200 k faces, inspected: fitted front az -4 (front-az 16), size 73 × 66 ×
+  120 mm.
+- `qa_views.py --front-az 16 --search 40`, IoU against TripoSR's: front_hi 0.927 (0.951), front_lo 0.803 (0.811),
+  rear 3/4 0.838 (0.837), rear 0.892 (0.882). ΔE ~60: untextured, not comparable.
+- Grey clay at 7 angles (`/chibi`, bench 1): Hunyuan has the hood's drooping peak, deep cape folds on the back,
+  a sharper mask and fists, a cleaner pedestal; TripoSR has a smooth dome hood and a flat cape. Hunyuan defect: a
+  small hole in the cape's back. Next: colour the Hunyuan shape (project the front and back photos, then the
+  palette), then the owner's verdict per part.

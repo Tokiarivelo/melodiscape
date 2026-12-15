@@ -10,7 +10,9 @@
     identity.schema.json   JSON Schema of character_identity.json (req. 1)
     identity.py            load + validate (jsonschema), CLI
     regress.py             compare two qa.json, flag regressions, append history.jsonl (req. 4.3–4.4)
-    engines/               one adapter per engine (req. 2), added by the bench tasks
+    engines/               one adapter per engine (req. 2): base.py (registry, view check), run.py (stdlib
+                           orchestrator, approval gate), prep.py (views at one scale), decimate.py, triposr.py,
+                           hunyuan_space.py; each adapter runs in its own venv and writes views/, raw.glb, engine.json
     modules/               Blender correction modules with region masks (req. 3), phase G4
   tests/                   unittest, run with ~/.venvs/bpy/bin/python -m unittest
   references/<gen>/character_identity.json
@@ -26,7 +28,7 @@ modules → `ai/qa_views.py` → `pipeline/regress.py` against the previous run 
 | Engine | Multi-view | Licence | Where it runs |
 |---|---|---|---|
 | TripoSR | no | MIT | local CPU (baseline) |
-| Hunyuan3D-2mv | yes (front, left, back, right) | Tencent Hunyuan 3D 2.0 Community (excludes EU, UK, South Korea) | GPU ≥ 6 GB for shape; not this laptop (2 GB GPU, 6 GB free disk) |
+| Hunyuan3D-2mv | yes (front, left, back, right) | Tencent Hunyuan 3D 2.0 Community (excludes EU, UK, South Korea) | GPU ≥ 6 GB for shape; not this laptop (2 GB GPU, 6 GB free disk); official HF Space (ZeroGPU), shape only |
 | TRELLIS image-large | yes (`run_multi_image`) | MIT | CUDA GPU (16 GB+) |
 | Tripo multiview API | yes (2–4 views, front required) | commercial service | cloud, owner's key |
 
