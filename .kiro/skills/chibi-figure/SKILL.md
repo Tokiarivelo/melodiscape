@@ -1,6 +1,6 @@
 ---
 name: chibi-figure
-description: Generate a chibi 3D figure (big head, small chunky body, base) from reference images with headless Blender (bpy 5) — proportions, head and mask built from faceted armour plates, hoods and capes with sculpted folds, props and plinth, studio renders from every reference angle, scored refinement loop (camera fitted to each reference, silhouette IoU, width per band, colour per cell) until it matches, sculpted-resin or smooth-vinyl style, one fused volume, GLB / STL / .blend export — and keep the generation log up to date so every new chibi starts from what was learned. Use whenever the user asks for a chibi, a figurine, a 3D printable mini or a stylised character model from photos. Invoke automatically when this applies, without being asked, whatever the agent.
+description: Generate a chibi 3D figure (big head, small chunky body, base) from reference images — default path pipeline v2 (METHOD.md; pipeline/generate.py: Hunyuan3D-2mv multi-view engine, colour projected from every photo with a TripoSR prior, multi-angle QA and regression history), with headless Blender (bpy 5) — proportions, head and mask built from faceted armour plates, hoods and capes with sculpted folds, props and plinth, studio renders from every reference angle, scored refinement loop (camera fitted to each reference, silhouette IoU, width per band, colour per cell) until it matches, sculpted-resin or smooth-vinyl style, one fused volume, GLB / STL / .blend export — and keep the generation log up to date so every new chibi starts from what was learned. Use whenever the user asks for a chibi, a figurine, a 3D printable mini or a stylised character model from photos. Invoke automatically when this applies, without being asked, whatever the agent.
 ---
 
 # Chibi figures from reference images
@@ -290,7 +290,12 @@ Scripts in `ai/` (generic, MIT); the generator itself is cloned at setup.
    Limits to report: soft geometry (eyes, smile, hair locks are shallow), invented back, projected texture only as
    sharp as the photo. Next fixes are sculpting on the mesh (eyes, smile, hair), not rebuilding it.
 
-## 2c. Pipeline v2 (spec 19, decision 009): identity, multi-view engine, multi-angle QA
+## 2c. Pipeline v2 (spec 19, decision 009): identity, multi-view engine, projected colour, multi-angle QA
+
+**Default path since 2026-12-15 (owner's choice): Hunyuan3D-2mv + `pipeline/modules/paint_views.py`.** The full
+step-by-step guide, with commands, what each step checks, numbers and what failed, is `METHOD.md` (this folder).
+One command runs it all: `python pipeline/generate.py OUT --approved --ref ID=CUT@AZ … --engine-view front=ID
+--engine-view back=ID --paint ID,ID [--prior TRIPOSR.ply@AZ] --name N [--dry-run]` (resumable, `run.json`).
 
 Why: eight generations on TripoSR plateaued. It sees one view at 256³ for the whole body, so 46 of the 58
 `correct_mesh.py` options compensate for missing input (30 for the single view, 9 for the grid, 7 for drawn lighting).
@@ -333,8 +338,13 @@ Fix the input, not the output. The § 2b path stays until the new one wins on se
    [--verdict "..."]` flags any reference view whose IoU drops > 0.01, ΔE rises > 2 or a band moves > 3 points
    away from the reference (first guesses, to calibrate), exit 1 on a regression. History lines keep automatic
    metrics and the owner's verdict apart.
-6. Tests: `~/.venvs/bpy/bin/python -m unittest discover tests` (from this folder).
-7. **Gallery**: every bench and generation goes to the moderators' `/chibi` page: add it to
+6. **Colour** (`pipeline/modules/paint_views.py`, details in `METHOD.md` § 4.5): each photo registered on the model
+   (silhouette FFT correlation around the QA-fitted camera), projected where visible, facing and away from its
+   outline; transparent photo pixels pre-filled; unseen surfaces from a full-turn prior (TripoSR's `oriented.ply`,
+   ICP-aligned, colour distribution matched then snapped to the photo palette); grazing photo colour dropped where
+   the prior names another part. Bake 2048, GLB / STL / blend, `paint.json`, `check_<id>.png`.
+7. Tests: `~/.venvs/bpy/bin/python -m unittest discover tests` (from this folder).
+8. **Gallery**: every bench and generation goes to the moderators' `/chibi` page: add it to
    `scripts/chibi/build_gallery.py` (sources under `references/` or the git-ignored study folder
    `docs/reference/figurines/copies/`), then `python3 scripts/chibi/build_gallery.py` (writes
    `apps/api/chibi-gallery/`, read live by the API). Untextured engine output: render grey clay (white on the white
@@ -342,6 +352,13 @@ Fix the input, not the output. The § 2b path stays until the new one wins on se
    Each figurine has an id, `<generation id>/<version id>` (the gallery entry's `id` and the version's `id`), shown
    on the page; link to one with `/chibi?gen=<generation id>&version=<version id>&view=front|three-quarter|side|back`
    (the page keeps the address in step with every selection; "Copy link" copies it).
+
+Pitfalls of v2 (bench 2): with front + back only, ~2/3 of the vertices are seen by no photo (sides): ask for a
+profile. Fill by mesh diffusion or by same-facing neighbours carries the armour's grey onto the cape: use the prior.
+A cross-view check against another view diffused over the mesh strips real parts (the front lost its armour).
+Generator colours are washed out: snapped as they are, a dull green lands on the grey; match the distribution first.
+If `import bpy` hangs with no output, Blender is listing a dead GVFS network mount (`/run/user/<uid>/gvfs`): run
+with `XDG_RUNTIME_DIR=<an empty 700 folder>`.
 
 QA pitfalls: small dark product renders (201 px, navy set) lose the dark steel legs and the bronze base whatever the
 cut-out mode (`combined` keeps the most); a reference without its base scores low against a model with one, the same
@@ -733,3 +750,29 @@ opposite of § 4b: **no cloth sim, no fuse, no fabric bump**; smooth subdivided 
   a sharper mask and fists, a cleaner pedestal; TripoSR has a smooth dome hood and a flat cape. Hunyuan defect: a
   small hole in the cape's back. Next: colour the Hunyuan shape (project the front and back photos, then the
   palette), then the owner's verdict per part.
+
+### Bench 2 — colouring the Hunyuan3D-2mv shape (Doom, licensed character, not MIT), 2026-12-15
+- Owner's verdict on bench 1: Hunyuan3D-2mv is the engine; next, its colour. New module `pipeline/modules/
+  paint_views.py`, then `pipeline/generate.py` (one command) and `METHOD.md` (the method, at the owner's request).
+- Input: bench 1's shape (`oriented.ply`, front-az 16), the front product render and the 201 px rear render at the
+  cameras the shape QA fitted (-20@6, -170@18); prior: generation 4's TripoSR `oriented.ply` (front-az 110).
+- Rounds (renders at 7 angles each, `/chibi` bench 1, version "painted"):
+  1. projection + mesh diffusion for unseen surfaces: right where seen, but grey and pink smears on the cape's right
+     side: the cut-out's transparent RGB sampled between vertices, and 65 % of the vertices seen by no photo.
+  2. transparent pixels pre-filled with the nearest figure colour, weight ramped over 2 % of the figure height from
+     the photo outline: smears smaller.
+  3. cross-view check (drop a photo's colour near its outline where the other views, diffused, disagree): the back
+     view diffused is green everywhere, so the front lost its armour (16 622 vertices). Reverted.
+  4. coverage map (red front, blue rear, green unseen): the cape's right side is unseen; the diffusion pulled the
+     armour's grey across the mesh. Fill from same-facing nearest seen vertices: worse (the shoulder plates face the
+     same way).
+  5. TripoSR prior (ICP median 0.053 units): parts right on every side, armour grey on the left arm and leg.
+  6. photo dropped on grazing surfaces where it contradicts the prior (arm in front of the cape): big smear gone,
+     grey specks on the hood (dull prior green snapped to the palette's grey).
+  7. prior distribution matched to the photos' (Reinhard, per Lab channel) before snapping: hood clean (delivered).
+- QA (same settings as bench 0): IoU front 0.928, front lo 0.805, rear 3/4 0.832, rear 0.893; ΔE 17.5 / 23.3 /
+  26.3 / 19.7 (TripoSR: 18.9 / 21.5 / 24.8 / 20.0). STL closed, 0 non-manifold, 73 × 66 × 120 mm, 200 k faces.
+- Left: thin light streaks on the cape's right side and dark ones on its back edge; ~68 % of the surface coloured
+  by the prior, as no profile photo exists. The owner's new orthographic sheet with a profile is the next gain.
+- Machine pitfall found: `import bpy` hung on a dead GVFS mount; `XDG_RUNTIME_DIR` set to an empty folder fixes it.
+

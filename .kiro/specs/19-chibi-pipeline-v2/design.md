@@ -13,7 +13,10 @@
     engines/               one adapter per engine (req. 2): base.py (registry, view check), run.py (stdlib
                            orchestrator, approval gate), prep.py (views at one scale), decimate.py, triposr.py,
                            hunyuan_space.py; each adapter runs in its own venv and writes views/, raw.glb, engine.json
-    modules/               Blender correction modules with region masks (req. 3), phase G4
+    generate.py            one command: engine → decimate → orient → shape QA → paint → final QA → regression
+    modules/               Blender modules: paint_views.py (colour from the photos, phase G3); correction modules
+                           with region masks (req. 3), phase G4
+  METHOD.md                step-by-step method guide (setup, commands, checks, numbers, what failed)
   tests/                   unittest, run with ~/.venvs/bpy/bin/python -m unittest
   references/<gen>/character_identity.json
 ```
@@ -21,7 +24,9 @@
 ## Flow
 
 identity → reference cut-outs (`ai/cutout.py`) → engine adapter (cloud or local) → `ai/inspect_mesh.py` (orient) →
-modules → `ai/qa_views.py` → `pipeline/regress.py` against the previous run → owner verdict per part → lock.
+`ai/qa_views.py` (shape, fits each reference camera) → `paint_views.py` (colour at those cameras, TripoSR prior for
+unseen surfaces) → modules → `ai/qa_views.py` → `pipeline/regress.py` against the previous run → owner verdict per
+part → lock. `pipeline/generate.py` chains the steps up to the regression.
 
 ## Engines (decision 009)
 
