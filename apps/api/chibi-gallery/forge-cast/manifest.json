@@ -1,0 +1,80 @@
+{
+  "number": 9,
+  "title": "Forge cast: five original figurines",
+  "date": "2026-12-10/11",
+  "method": "Hand-built in Blender from primitives (spec 18, build_forge_figurines.py)",
+  "rights": "Original Melodiscape character (MIT)",
+  "summary": "The collectible cast of the forge, original characters sculpted by the music: a hooded knight, a bard, a speaker-cabinet guardian, a fox scout and a masked sovereign. Under the 40 000-triangle budget.",
+  "versions": [
+    {
+      "id": "iron-warden",
+      "label": "Iron Warden",
+      "note": "Hooded knight resting both hands on a planted longsword.",
+      "model": "00-model.glb",
+      "images": [],
+      "metrics": [
+        {
+          "label": "Triangles",
+          "value": "37 886"
+        }
+      ],
+      "yaw": 0
+    },
+    {
+      "id": "lyra-strand",
+      "label": "Lyra Strand",
+      "note": "Young bard playing her lyre-shield.",
+      "model": "00-model.glb",
+      "images": [],
+      "metrics": [
+        {
+          "label": "Triangles",
+          "value": "33 650"
+        }
+      ],
+      "yaw": 0
+    },
+    {
+      "id": "bassbreaker",
+      "label": "Bassbreaker",
+      "note": "Stocky guardian machine built from studio speaker cabinets.",
+      "model": "00-model.glb",
+      "images": [],
+      "metrics": [
+        {
+          "label": "Triangles",
+          "value": "12 540"
+        }
+      ],
+      "yaw": 0
+    },
+    {
+      "id": "echo-fox",
+      "label": "Echo",
+      "note": "Red fox scout on digitigrade legs, whistle in paw.",
+      "model": "00-model.glb",
+      "images": [],
+      "metrics": [
+        {
+          "label": "Triangles",
+          "value": "12 496"
+        }
+      ],
+      "yaw": 0
+    },
+    {
+      "id": "hollow-regent",
+      "label": "The Hollow Regent",
+      "note": "Masked sovereign who steals the music as green fire.",
+      "model": "00-model.glb",
+      "images": [],
+      "metrics": [
+        {
+          "label": "Triangles",
+          "value": "15 318"
+        }
+      ],
+      "yaw": 0
+    }
+  ]
+}

@@ -1,13 +1,20 @@
-"""Build the moderators' chibi gallery folder (`CHIBI_GALLERY_DIR`, default `apps/api/.data/chibi-gallery`).
+"""Build the moderators' chibi gallery folder (`CHIBI_GALLERY_DIR`, default `apps/api/chibi-gallery`).
 
 Each generation of the chibi-figure skill log becomes `<out>/<generation>/manifest.json` plus its files, by version
-(the format `chibi_gallery.infrastructure.filesystem_store` reads). Committed generations come from
-`.kiro/skills/chibi-figure/references/`; private ones (personal likenesses, never committed) from `--private DIR`,
-whose layout is `<DIR>/<generation>/<version>/<file>`. A generation whose files are nowhere still gets its log entry.
+(the format `chibi_gallery.infrastructure.filesystem_store` reads). Sources, by version `root`:
 
-    python3 scripts/chibi/build_gallery.py [--out apps/api/.data/chibi-gallery] [--private ~/chibi-private]
+- `refs`: `.kiro/skills/chibi-figure/references/` (committed);
+- `study`: `docs/reference/figurines/copies/` (git-ignored reference-rebuild study, this machine only);
+- `forge`: `--forge DIR`, the output of `scripts/blender/build_forge_figurines.py --out DIR`;
+- `private`: `--private DIR`, laid out `<DIR>/<generation>/<version>/<file>` (personal likenesses).
 
-The output folder is git-ignored (`.data/`) and never goes into an image or `apps/web/public`.
+The folder is committed and ships in the API image, so the gallery works on every checkout and server. A generation
+whose sources are not on this machine is left as it is in the folder (its committed files stay); a generation with no
+files at all still gets its log entry. Private generations are git-ignored in the folder (see `.gitignore`).
+
+    python3 scripts/chibi/build_gallery.py [--out apps/api/chibi-gallery] [--private ~/chibi-private] [--forge DIR]
+
+Never under `apps/web/public`: the files are served to moderators only, by the API.
 """
 
 import argparse
@@ -18,8 +25,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 REFS = ROOT / ".kiro/skills/chibi-figure/references"
+STUDY = ROOT / "docs/reference/figurines/copies"
 LICENSED = "Licensed character: personal use only, not MIT, never shipped"
-PRIVATE = "Private likeness: never committed, never published"
+PRIVATE = "Private likeness: moderators only, never published"
+ORIGINAL = "Original Melodiscape character (MIT)"
 
 
 def v(vid, label, note="", model=None, images=(), metrics=(), yaw=0, root="refs"):
@@ -42,6 +51,10 @@ GENERATIONS = [
             v("final", "Pass 3, sculpt (final)", "Cloth drape, one fused volume, rebuilt legs and boots. The GLB keeps only "
               "some material colours (the procedural shading was not exported): the renders show the real look.",
               model="gen1-doom/model/chibi.glb", images=[("gen1-doom/renders/comparison.png", "Reference vs render")]),
+            v("study", "Reference rebuild study (latest)", "Rebuilt from the front, rear and three-quarter "
+              "views with the chibi-reference-rebuild method: lofted hood, one-sheet cape, "
+              "plate-map mask, then a sculpt pass.",
+              model="ref-copy-doctor-doom.glb", root="study"),
         ],
     },
     {
@@ -101,6 +114,9 @@ GENERATIONS = [
         "versions": [
             v("try1", "Try 1, vinyl primitives", model="gen5-jack-chibi/try1-vinyl-primitives/final/me_chibi.glb",
               images=[("gen5-jack-chibi/try1-vinyl-primitives/final/turnaround.png", "Turnaround")]),
+            v("try2", "Try 2, 2D cartoon (SVG)", "Traced from the selfie's segmentation: still generic, no 3D model.",
+              images=[("gen5-jack-chibi/try2-cartoon-2d/cartoon/chibi_2d.png", "Cartoon"),
+                      ("gen5-jack-chibi/try2-cartoon-2d/cartoon/cmp.png", "Selfie vs cartoon")]),
             v("raw", "Raw TripoSR", "The raw GLB is Z-up and lies on its back: see the renders.",
               images=[("gen5-jack-chibi/ai/inspect/sheet.png", "Every angle")], metrics=[("IoU", "0.956")]),
             v("v1", "Corrected", model="gen5-jack-chibi/ai/corrected/me_chibi.glb",
@@ -143,19 +159,44 @@ GENERATIONS = [
               root="private"),
         ],
     },
+    {
+        "id": "forge-cast", "number": 9, "title": "Forge cast: five original figurines", "date": "2026-12-10/11",
+        "method": "Hand-built in Blender from primitives (spec 18, build_forge_figurines.py)", "rights": ORIGINAL,
+        "summary": "The collectible cast of the forge, original characters sculpted by the music: a hooded "
+                   "knight, a bard, a speaker-cabinet guardian, a fox scout and a masked sovereign. "
+                   "Under the 40 000-triangle budget.",
+        "versions": [
+            v("iron-warden", "Iron Warden", "Hooded knight resting both hands on a planted longsword.",
+              model="iron-warden/model.glb", metrics=[("Triangles", "37 886")], root="forge"),
+            v("lyra-strand", "Lyra Strand", "Young bard playing her lyre-shield.",
+              model="lyra-strand/model.glb", metrics=[("Triangles", "33 650")], root="forge"),
+            v("bassbreaker", "Bassbreaker", "Stocky guardian machine built from studio speaker cabinets.",
+              model="bassbreaker/model.glb", metrics=[("Triangles", "12 540")], root="forge"),
+            v("echo-fox", "Echo", "Red fox scout on digitigrade legs, whistle in paw.",
+              model="echo-fox/model.glb", metrics=[("Triangles", "12 496")], root="forge"),
+            v("hollow-regent", "The Hollow Regent", "Masked sovereign who steals the music as green fire.",
+              model="hollow-regent/model.glb", metrics=[("Triangles", "15 318")], root="forge"),
+        ],
+    },
 ]
 
 
-def build(out: Path, private: Path | None) -> None:
+def build(out: Path, private: Path | None, forge: Path | None) -> None:
+    roots = {"refs": REFS, "study": STUDY if STUDY.is_dir() else None, "forge": forge}
     out.mkdir(parents=True, exist_ok=True)
     for gen in GENERATIONS:
         gen_dir = out / gen["id"]
+        bases = {ver["id"]: roots.get(ver["root"]) if ver["root"] != "private" else (private / gen["id"] if private
+                 else None) for ver in gen["versions"]}
+        if gen_dir.exists() and any(b is None for b in bases.values()):
+            print(f"{gen['id']}: kept as it is (sources not on this machine)")
+            continue
         if gen_dir.exists():
             shutil.rmtree(gen_dir)
         gen_dir.mkdir()
         versions, copied = [], 0
         for ver in gen["versions"]:
-            base = REFS if ver["root"] == "refs" else (private / gen["id"] if private else None)
+            base = bases[ver["id"]]
             folder = gen_dir / ver["id"]
             folder.mkdir()
 
@@ -180,12 +221,14 @@ def build(out: Path, private: Path | None) -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=(__doc__ or "").split("\n\n")[0])
-    ap.add_argument("--out", type=Path, default=ROOT / "apps/api/.data/chibi-gallery")
+    ap.add_argument("--out", type=Path, default=ROOT / "apps/api/chibi-gallery")
     ap.add_argument("--private", type=Path, default=None, help="private generations: <DIR>/<generation>/<version>/")
+    ap.add_argument("--forge", type=Path, default=None, help="output folder of build_forge_figurines.py --out")
     args = ap.parse_args()
-    if ROOT / "apps/web/public" in [args.out, *args.out.parents]:
+    out = args.out.resolve()
+    if ROOT / "apps/web/public" in [out, *out.parents]:
         sys.exit("refused: the gallery never goes under apps/web/public")
-    build(args.out, args.private)
+    build(out, args.private, args.forge)
 
 
 if __name__ == "__main__":

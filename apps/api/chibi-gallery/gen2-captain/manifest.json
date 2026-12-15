@@ -1,0 +1,60 @@
+{
+  "number": 2,
+  "title": "Star-spangled shield hero",
+  "date": "2026-12-11",
+  "method": "Smooth vinyl chibi built from primitives, then fused",
+  "rights": "Licensed character: personal use only, not MIT, never shipped",
+  "summary": "One 3/4 product shot. Back, side and close-ups extrapolated. Fused into one volume after the 'loose parts' feedback, then the mask, face and ears were reworked.",
+  "versions": [
+    {
+      "id": "v1",
+      "label": "Pass 1–2",
+      "note": "",
+      "model": null,
+      "images": [
+        {
+          "file": "01-front.png",
+          "caption": "Front"
+        },
+        {
+          "file": "02-ref.png",
+          "caption": "Reference angle"
+        }
+      ],
+      "metrics": [],
+      "yaw": 0
+    },
+    {
+      "id": "v2",
+      "label": "Pass 3, fused",
+      "note": "",
+      "model": null,
+      "images": [
+        {
+          "file": "01-sheet.png",
+          "caption": "Every angle"
+        }
+      ],
+      "metrics": [],
+      "yaw": 0
+    },
+    {
+      "id": "final",
+      "label": "Pass 5 (final)",
+      "note": "Radial face opening, real ears, eye windows cut through the skin.",
+      "model": "00-chibi.glb",
+      "images": [
+        {
+          "file": "01-sheet.png",
+          "caption": "Every angle"
+        },
+        {
+          "file": "02-face.png",
+          "caption": "Face"
+        }
+      ],
+      "metrics": [],
+      "yaw": 0
+    }
+  ]
+}

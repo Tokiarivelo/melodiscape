@@ -55,7 +55,7 @@ Repository → Settings → Environments → `production` (create it once) → *
 | `AWS_REGION`, `BEDROCK_MODEL_ID`, `BEDROCK_SHAPE_MODEL_ID` | variables | Claude on Bedrock |
 | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_SESSION_TOKEN`, `AWS_BEARER_TOKEN_BEDROCK` | secrets | Bedrock credentials |
 | `MODERATOR_EMAILS` | variable | comma-separated e-mails allowed on `/moderation` |
-| `CHIBI_GALLERY_DIR` | variable | moderators' chibi gallery folder on the data volume (default `/data/chibi-gallery`) |
+| `CHIBI_GALLERY_DIR` | variable | moderators' chibi gallery folder inside the API image (default `/app/chibi-gallery`) |
 | `META_*_MODEL`, `META_SPEND_CAP_USD`, `DIRECTOR_*`, `*_RATE_LIMIT_PER_HOUR`, `LOG_LEVEL`, `API_DOCS`, … | variables | tuning; the `.env.example` default applies if unset |
 
 **Cloudflare R2 (object storage).** The code has no R2-specific variable: R2 is used through the five generic `S3_*`

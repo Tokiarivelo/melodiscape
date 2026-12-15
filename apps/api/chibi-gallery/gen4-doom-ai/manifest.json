@@ -1,0 +1,60 @@
+{
+  "number": 4,
+  "title": "Hooded armoured villain, AI path",
+  "date": "2026-12-12",
+  "method": "AI path: TripoSR on CPU, then Blender correction",
+  "rights": "Licensed character: personal use only, not MIT, never shipped",
+  "summary": "Same character as generation 1, from one product render on a dark set: silhouette, pose, pedestal and mask in minutes; softer rivets than the hand-built one.",
+  "versions": [
+    {
+      "id": "raw",
+      "label": "Raw TripoSR",
+      "note": "The raw GLB is Z-up and lies on its back: see the renders.",
+      "model": null,
+      "images": [
+        {
+          "file": "01-sheet.png",
+          "caption": "Every angle"
+        }
+      ],
+      "metrics": [
+        {
+          "label": "IoU",
+          "value": "0.952"
+        },
+        {
+          "label": "Time",
+          "value": "87 s CPU"
+        }
+      ],
+      "yaw": 0
+    },
+    {
+      "id": "final",
+      "label": "Corrected (final)",
+      "note": "",
+      "model": "00-doom.glb",
+      "images": [
+        {
+          "file": "01-sheet.png",
+          "caption": "Every angle"
+        }
+      ],
+      "metrics": [
+        {
+          "label": "IoU",
+          "value": "0.944"
+        },
+        {
+          "label": "ΔE",
+          "value": "25.8"
+        },
+        {
+          "label": "STL",
+          "value": "closed"
+        }
+      ],
+      "yaw": -100
+    }
+  ]
+}

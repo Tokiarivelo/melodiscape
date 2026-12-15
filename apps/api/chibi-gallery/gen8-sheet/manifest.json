@@ -1,0 +1,99 @@
+{
+  "number": 8,
+  "title": "A curly-haired toddler, local CPU replay",
+  "date": "2026-12-14",
+  "method": "Generation 7's recipe replayed on this machine (TripoSR on CPU)",
+  "rights": "Private likeness: moderators only, never published",
+  "summary": "Same kind of sheet as generation 7. v1 replays its options; the skin's saturation fell inside the red vest's colour window, which v2 tightens.",
+  "versions": [
+    {
+      "id": "raw",
+      "label": "Raw TripoSR",
+      "note": "",
+      "model": "00-boy.glb",
+      "images": [
+        {
+          "file": "01-turnaround.png",
+          "caption": "Every angle"
+        }
+      ],
+      "metrics": [
+        {
+          "label": "IoU",
+          "value": "0.903"
+        },
+        {
+          "label": "ΔE",
+          "value": "27.7"
+        },
+        {
+          "label": "Time",
+          "value": "574 s CPU"
+        }
+      ],
+      "yaw": -90
+    },
+    {
+      "id": "v1",
+      "label": "v1, generation 7 recipe",
+      "note": "Red patches on the temples and cheeks (skin inside the cloth window).",
+      "model": "00-boy.glb",
+      "images": [
+        {
+          "file": "01-compare.png",
+          "caption": "Sheet vs model, 4 angles"
+        },
+        {
+          "file": "02-turnaround.png",
+          "caption": "Every angle"
+        }
+      ],
+      "metrics": [
+        {
+          "label": "IoU",
+          "value": "0.888"
+        },
+        {
+          "label": "ΔE",
+          "value": "25.5"
+        },
+        {
+          "label": "STL",
+          "value": "closed"
+        }
+      ],
+      "yaw": -90
+    },
+    {
+      "id": "v2",
+      "label": "v2, delivered",
+      "note": "Cloth window tightened: --cloth-tol 6 --cloth-chroma 60.",
+      "model": "00-boy.glb",
+      "images": [
+        {
+          "file": "01-compare.png",
+          "caption": "Sheet vs model, 4 angles"
+        },
+        {
+          "file": "02-turnaround.png",
+          "caption": "Every angle"
+        }
+      ],
+      "metrics": [
+        {
+          "label": "IoU",
+          "value": "0.891"
+        },
+        {
+          "label": "ΔE",
+          "value": "22.7"
+        },
+        {
+          "label": "STL",
+          "value": "closed, 59 × 55 × 121 mm"
+        }
+      ],
+      "yaw": -90
+    }
+  ]
+}

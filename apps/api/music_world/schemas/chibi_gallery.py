@@ -1,7 +1,7 @@
 """`GET /api/admin/chibi`: the chibi figurine generations, for moderators only.
 
-The files live in a git-ignored directory on the server (`CHIBI_GALLERY_DIR`), never in the repository, the image or
-`apps/web/public`: some generations are private likenesses.
+The files live in `CHIBI_GALLERY_DIR` (committed at `apps/api/chibi-gallery`, shipped in the API image), never in
+`apps/web/public`: some generations are private likenesses, served to moderators only.
 """
 
 from pydantic import ConfigDict, Field

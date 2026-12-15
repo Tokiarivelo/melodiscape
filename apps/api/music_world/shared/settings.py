@@ -78,9 +78,10 @@ class Settings(BaseSettings):
     template_report_hide_threshold: int = 3
     # Comma-separated e-mails allowed to review reported templates (10-template-moderation). Empty = feature off.
     moderator_emails: str = ""
-    # Private folder of chibi figurine generations shown to moderators (`/api/admin/chibi`); empty = feature off.
-    # Never inside the repository, the image or `apps/web/public` (some generations are private likenesses).
-    chibi_gallery_dir: str = ".data/chibi-gallery"
+    # Folder of chibi figurine generations shown to moderators (`/api/admin/chibi`); empty = feature off.
+    # Committed at `apps/api/chibi-gallery` (relative to the API folder; `/app/chibi-gallery` in the image).
+    # Never under `apps/web/public`: the files are served to moderators only.
+    chibi_gallery_dir: str = "chibi-gallery"
     upload_rate_limit_per_hour: int = 20
     # Analysis jobs a signed-in user may have queued or running at once (0 = no cap); 429 TOO_MANY_JOBS above.
     analysis_max_active_per_user: int = 2
