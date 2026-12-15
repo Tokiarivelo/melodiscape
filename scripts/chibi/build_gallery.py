@@ -13,12 +13,20 @@ whose sources are not on this machine is left as it is in the folder (its commit
 files at all still gets its log entry. Private generations are git-ignored in the folder (see `.gitignore`).
 
     python3 scripts/chibi/build_gallery.py [--out apps/api/chibi-gallery] [--private ~/chibi-private] [--forge DIR]
+        [--mirror DIR ...] [--no-mirror]
+
+Every generation rebuilt here is also copied into each folder an API on this machine actually reads (`--mirror`, plus
+`CHIBI_GALLERY_DIR` from the environment, from `apps/api/.env` and from every running `music_world` API process,
+relative paths taken from `apps/api` or the process's own folder). A mirror only gains or replaces the rebuilt
+generations (never one holding more files than the rebuilt copy): what only it holds is never deleted. `--private` defaults to `CHIBI_PRIVATE_DIR`,
+else `~/chibi-private` when it exists.
 
 Never under `apps/web/public`: the files are served to moderators only, by the API.
 """
 
 import argparse
 import json
+import os
 import shutil
 import sys
 from pathlib import Path
@@ -219,9 +227,75 @@ GENERATIONS = [
 ]
 
 
-def build(out: Path, private: Path | None, forge: Path | None) -> None:
+def _env_value(text: str, key: str) -> str | None:
+    """Value of `key` in dotenv text (last one wins); only that key is looked at."""
+    value = None
+    for line in text.splitlines():
+        line = line.strip()
+        if line.startswith("export "):
+            line = line[7:].lstrip()
+        if line.startswith(key + "="):
+            value = line[len(key) + 1:].split(" #")[0].strip().strip("'\"")
+    return value
+
+
+def api_gallery_dirs(api_dir: Path = ROOT / "apps/api", proc: Path = Path("/proc")) -> list[Path]:
+    """Every gallery folder an API on this machine reads: environment, `apps/api/.env`, running API processes."""
+    found: list[Path] = []
+
+    def add(value: str | None, base: Path) -> None:
+        if value:
+            path = Path(os.path.expanduser(value))
+            path = (path if path.is_absolute() else base / path).resolve()
+            if path not in found:
+                found.append(path)
+
+    add(os.environ.get("CHIBI_GALLERY_DIR"), api_dir)
+    env_file = api_dir / ".env"
+    if env_file.is_file():
+        add(_env_value(env_file.read_text(encoding="utf-8", errors="replace"), "CHIBI_GALLERY_DIR"), api_dir)
+    if proc.is_dir():
+        for pid in proc.iterdir():
+            if not pid.name.isdigit():
+                continue
+            try:
+                if b"music_world" not in (pid / "cmdline").read_bytes():
+                    continue
+                env = (pid / "environ").read_bytes().decode(errors="replace").replace("\0", "\n")
+                add(_env_value(env, "CHIBI_GALLERY_DIR"), (pid / "cwd").resolve())
+            except OSError:
+                continue
+    return found
+
+
+def mirror(out: Path, generation_ids: list[str], targets: list[Path]) -> None:
+    """Copy the rebuilt generations into each other gallery folder; nothing else there is touched."""
+    for target in targets:
+        if target == out or ROOT / "apps/web/public" in [target, *target.parents]:
+            continue
+        target.mkdir(parents=True, exist_ok=True)
+        done = 0
+        for gid in generation_ids:
+            dst = target / gid
+            if dst.exists():
+                if _file_count(dst) > _file_count(out / gid):
+                    print(f"  {target.name}/{gid}: kept (it holds more files than the rebuilt one)", file=sys.stderr)
+                    continue
+                shutil.rmtree(dst)
+            shutil.copytree(out / gid, dst)
+            done += 1
+        print(f"mirrored {done} generation(s) to {target}")
+
+
+def _file_count(folder: Path) -> int:
+    return sum(1 for f in folder.rglob("*") if f.is_file())
+
+
+def build(out: Path, private: Path | None, forge: Path | None) -> list[str]:
+    """Rebuild every generation whose sources are here; returns their ids."""
     roots = {"refs": REFS, "study": STUDY if STUDY.is_dir() else None, "forge": forge}
     out.mkdir(parents=True, exist_ok=True)
+    rebuilt: list[str] = []
     for gen in GENERATIONS:
         gen_dir = out / gen["id"]
         bases = {ver["id"]: roots.get(ver["root"]) if ver["root"] != "private" else (private / gen["id"] if private
@@ -255,18 +329,26 @@ def build(out: Path, private: Path | None, forge: Path | None) -> None:
         manifest = {k: val for k, val in gen.items() if k != "id"} | {"versions": versions}
         (gen_dir / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
         print(f"{gen['id']}: {len(versions)} versions, {copied} files")
+        rebuilt.append(gen["id"])
+    return rebuilt
 
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=(__doc__ or "").split("\n\n")[0])
     ap.add_argument("--out", type=Path, default=ROOT / "apps/api/chibi-gallery")
-    ap.add_argument("--private", type=Path, default=None, help="private generations: <DIR>/<generation>/<version>/")
+    default_private = os.environ.get("CHIBI_PRIVATE_DIR") or (
+        str(Path.home() / "chibi-private") if (Path.home() / "chibi-private").is_dir() else None)
+    ap.add_argument("--private", type=Path, default=default_private,
+                    help="private generations: <DIR>/<generation>/<version>/ (default CHIBI_PRIVATE_DIR or ~/chibi-private)")
     ap.add_argument("--forge", type=Path, default=None, help="output folder of build_forge_figurines.py --out")
+    ap.add_argument("--mirror", type=Path, action="append", default=[], help="another gallery folder to keep in step")
+    ap.add_argument("--no-mirror", action="store_true", help="write only --out")
     args = ap.parse_args()
     out = args.out.resolve()
     if ROOT / "apps/web/public" in [out, *out.parents]:
         sys.exit("refused: the gallery never goes under apps/web/public")
-    build(out, args.private, args.forge)
+    mirrors = [] if args.no_mirror else [*api_gallery_dirs(), *(m.resolve() for m in args.mirror)]
+    mirror(out, build(out, args.private, args.forge), mirrors)
 
 
 if __name__ == "__main__":

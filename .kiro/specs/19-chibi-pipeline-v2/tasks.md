@@ -22,6 +22,7 @@ One task = one commit (`19-chibi-pipeline-v2: <n> <summary>`). One phase = one b
 - [x] 2.5 Gallery: every figurine shows its id (`<generation>/<version>`) and the selection lives in the address (`/chibi?gen=&version=&view=`), owner request
 - [x] 2.6 Colour the multi-view shape from the reference photos (`pipeline/modules/paint_views.py`): registration, visibility, prior for unseen surfaces, bake, export
 - [x] 2.7 One-command pipeline (`pipeline/generate.py`) and the method guide (`METHOD.md`), owner request
+- [x] 2.8 Gallery builder writes where the API reads: mirrors rebuilt generations into every local `CHIBI_GALLERY_DIR` (environment, `apps/api/.env`, running API), private sources from `~/chibi-private`, owner request
 
 ## Phase G4 — Blender modules (`phase-G4-chibi-modules`)
 
