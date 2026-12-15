@@ -204,6 +204,16 @@ GENERATIONS = [
                       ("bench1-engines/hunyuan2mv/qa_sheet.png", "QA: standard views and every reference view")],
               metrics=[("IoU front", "0.927"), ("IoU front lo", "0.803"), ("IoU rear 3/4", "0.838"),
                        ("IoU rear", "0.892"), ("GPU time", "3.4 s")], yaw=-16, root="study"),
+            v("painted", "Hunyuan3D-2mv, coloured (bench 2)", "The owner's engine, coloured by paint_views.py: the "
+              "front and back photos projected at the cameras the QA fitted, surfaces no photo sees (two thirds: "
+              "no profile view) named by the aligned TripoSR mesh and shaded from the photos' palette. Left: thin "
+              "light streaks on the cape's right side and dark ones on its back edge. STL closed, 73 × 66 × 120 mm.",
+              model="bench1-engines/painted/doom_hy_painted.glb",
+              images=[("bench1-engines/painted/painted_7views.png", "Coloured, 7 angles"),
+                      ("bench1-engines/painted/registration.png", "Photos with the registered model outline"),
+                      ("bench1-engines/painted/qa_sheet.png", "QA: standard views and every reference view")],
+              metrics=[("IoU front", "0.928"), ("IoU rear", "0.893"), ("ΔE front", "17.5"), ("ΔE rear", "19.7"),
+                       ("ΔE rear 3/4", "26.3"), ("Unseen by the photos", "68 %")], yaw=-16, root="study"),
         ],
     },
 ]

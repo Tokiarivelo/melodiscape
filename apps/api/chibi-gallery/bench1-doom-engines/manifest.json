@@ -97,6 +97,53 @@
         }
       ],
       "yaw": -16
+    },
+    {
+      "id": "painted",
+      "label": "Hunyuan3D-2mv, coloured (bench 2)",
+      "note": "The owner's engine, coloured by paint_views.py: the front and back photos projected at the cameras the QA fitted, surfaces no photo sees (two thirds: no profile view) named by the aligned TripoSR mesh and shaded from the photos' palette. Left: thin light streaks on the cape's right side and dark ones on its back edge. STL closed, 73 × 66 × 120 mm.",
+      "model": "00-doom_hy_painted.glb",
+      "images": [
+        {
+          "file": "01-painted_7views.png",
+          "caption": "Coloured, 7 angles"
+        },
+        {
+          "file": "02-registration.png",
+          "caption": "Photos with the registered model outline"
+        },
+        {
+          "file": "03-qa_sheet.png",
+          "caption": "QA: standard views and every reference view"
+        }
+      ],
+      "metrics": [
+        {
+          "label": "IoU front",
+          "value": "0.928"
+        },
+        {
+          "label": "IoU rear",
+          "value": "0.893"
+        },
+        {
+          "label": "ΔE front",
+          "value": "17.5"
+        },
+        {
+          "label": "ΔE rear",
+          "value": "19.7"
+        },
+        {
+          "label": "ΔE rear 3/4",
+          "value": "26.3"
+        },
+        {
+          "label": "Unseen by the photos",
+          "value": "68 %"
+        }
+      ],
+      "yaw": -16
     }
   ]
 }
