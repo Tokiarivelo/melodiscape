@@ -129,6 +129,37 @@
         }
       ],
       "yaw": -86
+    },
+    {
+      "id": "v4",
+      "label": "v4, face fixed",
+      "note": "Owner: a hollow between the cheek and the chin, and stripes across the face. The jaw was tapered to the full-body figurine, drawn 15-28 % narrower than the face panel: --taper-panel takes the face panel's widths (and may widen below the ears). The final profile fit moved height bands one row at a time: smoothed over 4 rows on a 3-vertex front line. Then a Taubin pass per body part (face 16, jaw 24, neck 10, body 4; hair, ears and plinth untouched). Recipe and files: .kiro/skills/chibi-figure/references/gen8-sheet/.",
+      "model": "00-boy.glb",
+      "images": [
+        {
+          "file": "01-compare.png",
+          "caption": "Panels vs model: face, profile, 3/4"
+        },
+        {
+          "file": "02-turnaround.png",
+          "caption": "Every angle"
+        }
+      ],
+      "metrics": [
+        {
+          "label": "IoU",
+          "value": "0.894"
+        },
+        {
+          "label": "ΔE",
+          "value": "22.8"
+        },
+        {
+          "label": "STL",
+          "value": "closed, 59 × 55 × 121 mm"
+        }
+      ],
+      "yaw": -90
     }
   ]
 }

@@ -176,6 +176,16 @@ GENERATIONS = [
                       ("v3/turnaround.png", "Every angle")],
               metrics=[("IoU", "0.897"), ("ΔE", "20.4"), ("Raw ΔE", "19.8"), ("STL", "closed, 56.5 × 53.4 × 120 mm")],
               yaw=-86, root="private"),
+            v("v4", "v4, face fixed", "Owner: a hollow between the cheek and the chin, and stripes across the face. "
+              "The jaw was tapered to the full-body figurine, drawn 15-28 % narrower than the face panel: "
+              "--taper-panel takes the face panel's widths (and may widen below the ears). The final profile fit "
+              "moved height bands one row at a time: smoothed over 4 rows on a 3-vertex front line. Then a Taubin "
+              "pass per body part (face 16, jaw 24, neck 10, body 4; hair, ears and plinth untouched). Recipe and "
+              "files: .kiro/skills/chibi-figure/references/gen8-sheet/.",
+              model="v4/boy.glb",
+              images=[("v4/compare.png", "Panels vs model: face, profile, 3/4"),
+                      ("v4/turnaround.png", "Every angle")],
+              metrics=[("IoU", "0.894"), ("ΔE", "22.8"), ("STL", "closed, 59 × 55 × 121 mm")], yaw=-90, root="private"),
         ],
     },
     {

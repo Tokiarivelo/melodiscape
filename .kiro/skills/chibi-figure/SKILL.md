@@ -271,6 +271,16 @@ Scripts in `ai/` (generic, MIT); the generator itself is cloned at setup.
      keeps the nose tip but fills the dip under the nose and the groove under the lower lip (gen 7 feedback: "nose
      flattened, lips too triangular"; residual after it 0.003 head heights). Drop `--chin` with it: the chin ball,
      placed on the front photo, pushed the chin 0.03 out and filled the groove under the lip.
+   - **Row-by-row fits leave stripes and creases** (gen 8: "a hollow in the face, between cheek and chin"). Judge the
+     face with the texture off (ray-cast front and raking light) and leave one option out at a time. Then:
+     `--pf-sigma 4 --pf-band 1.5` (the final profile fit smoothed over 4 rows, its front line the mean of the 3
+     furthest vertices of a band: one slice of a coarse mesh holds 2-3 vertices and jumps row to row);
+     `--taper-panel FACE.png@TOP,CHIN --taper-max 1.2` (the lower face tapered to the head-only face panel, never to
+     a full-body figurine whose small face can be drawn 15-28 % narrower; rows below the ears may widen);
+     `--part-smooth face=16,jaw=24,neck=10,body=4` (last shape step, Taubin per body part; hair, ears and plinth
+     never move). Helpers and tests: `ai/face_shape.py`, `tests/test_face_shape.py`. Box-modelling lessons per
+     part (cage + subdivision, 16 faces round the neck, 10 per leg, eyes as a PNG) and the Mixamo animation test:
+     `references/gen8-sheet/README.md`.
    - `--front-rows PR:FR,...`: the face sheet's drawings do not agree on heights (gen 7: nose and lips 0.01-0.02 head
      heights lower on the front figure than on the profile panel). Pairs of matching rows, profile panel : front
      cut-out (nose tip, nose base, upper lip, lip line, lower lip, under the lip, chin) re-map the front photo, and
@@ -739,6 +749,16 @@ opposite of § 4b: **no cloth sim, no fuse, no fabric bump**; smooth subdivided 
   0.897, ΔE 20.4 (raw 19.8), STL closed 56.5 × 53.4 × 120 mm. Colours right on every side, face still blurred: below
   v2. Lesson: colour projection needs the face relief first. Gallery: `gen8-sheet/v3`.
 - The gallery files of this generation are committed at the owner's request (production gallery for moderators).
+- v4, 2026-12-15 (owner, on v2's front view: "a hollow between the cheek and the chin"; with two box-modelling
+  tutorial videos to follow). Diagnosis on the shaded shape: stripes from `--profile-final` (one-row smoothing of a
+  2-3 vertex front line, 4 iterations), and the jaw tapered to the full-body figurine, 15-28 % narrower than the face
+  panel. Fixes: `--pf-sigma 4 --pf-band 1.5`, `--taper-panel face_ref_cut.png@3,340 --taper-max 1.2`, `--part-smooth
+  face=16,jaw=24,neck=10,body=4`. Round cheeks down to the chin, nose and lips kept; IoU 0.894, ΔE 22.8 (v2 0.891,
+  22.7), STL closed, 0 non-manifold, 59 × 55 × 121 mm. A voxel cage +
+  Catmull-Clark (the tutorials' method) also removed the stripes but resamples the mesh and its labels; not kept.
+  Left: the collar's colour smeared under the chin, the neck in profile. Everything to regenerate (sheet, raw mesh,
+  `run.sh`, the method of both videos part by part, the animation): `references/gen8-sheet/`, committed at the
+  owner's request.
 
 ### Bench 0 — TripoSR baseline for spec 19 (Doom, licensed character, not MIT), 2026-12-15
 - Model: generation 4's raw TripoSR mesh (`references/gen4-doom-ai/gen/tripo_256/inspect/oriented.ply`, one front

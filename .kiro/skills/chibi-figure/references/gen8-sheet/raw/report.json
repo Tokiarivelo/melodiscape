@@ -1,0 +1,49 @@
+{
+ "mesh": "raw TripoSR mesh, vertices welded (not committed)",
+ "vertices": 251182,
+ "faces": 84008,
+ "loose_parts": 83587,
+ "largest_part_share": 0.0,
+ "small_parts_lt_1pct": 83587,
+ "non_manifold_edges": 251182,
+ "boundary_edges": 251182,
+ "inconsistent_normal_edges": 0,
+ "watertight": false,
+ "size_mm": [
+  56.5,
+  53.4,
+  120.0
+ ],
+ "has_vertex_colours": true,
+ "ref_camera": [
+  7.97,
+  -0.0,
+  2.297
+ ],
+ "ref_azimuth_deg": 90.0,
+ "silhouette_iou": 0.9031,
+ "mean_dE": 27.1,
+ "worst_bands": [
+  {
+   "band": 17,
+   "from_top_pct": 85,
+   "ref_w": 27.8,
+   "render_w": 41.0,
+   "diff": 13.2
+  },
+  {
+   "band": 19,
+   "from_top_pct": 95,
+   "ref_w": 44.0,
+   "render_w": 35.8,
+   "diff": -8.2
+  },
+  {
+   "band": 14,
+   "from_top_pct": 70,
+   "ref_w": 27.5,
+   "render_w": 21.5,
+   "diff": -6.0
+  }
+ ]
+}

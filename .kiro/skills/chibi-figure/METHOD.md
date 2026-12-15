@@ -222,6 +222,11 @@ What did not work (bench 2, kept so nobody tries it again):
 
 ## 6. Limits and next steps
 
+- Box-modelling lessons (two tutorial videos) and per-body-part optimisation: `references/gen8-sheet/README.md` § 3-4.
+  The v1 corrections there (`--taper-panel`, `--pf-sigma`, `--part-smooth`) are the first per-part steps that the
+  phase G4 modules will take over with region masks. A shape to animate (Mixamo or Blender rig) needs an A/T-pose
+  sheet, a plinth apart and ~20 k faces.
+
 - With front + back only, two thirds of the surface is seen by no photo. **The orthographic sheet with a profile
   (§ 2.2) is the next big gain**: it gives the engine its side view and the painter its side colours.
 - The shape still carries generator defects (the hole in the cape back, a lumpy hem). Phase G4 turns the v1
