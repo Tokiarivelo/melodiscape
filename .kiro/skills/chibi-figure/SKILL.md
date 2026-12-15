@@ -38,6 +38,14 @@ Final: `--samples 96 --res 800 --export` (3–6 min for six views: run it in the
 0. **References on disk.** Every reference image must be a file (`/root/.claude/uploads/<session>/`, or saved by the
    user). An image pasted inline may never reach the disk: look for it first, and if it is missing say so and ask for
    the file; without it the loop below falls back to judging by eye (generation 2 lost its score that way).
+0b. **Grid sheet first, every generation (owner's rule, generation 8)**: `ai/grid_sheet.py OUT --panel face=FACE.png
+   --panel profile=PROFILE.png [--panel NAME=PATH@TOP,CHIN ...]` scales every head panel to one head height (hair top
+   to chin) and draws one set of landmark lines (hairline, ear top and bottom, eye, mouth, chin, collar) across all of
+   them, with a centre axis per panel and a tick wherever a panel's own landmark is off the grid (`grid.json`: rows
+   in pixels and head shares per panel). Face and profile panels are measured, never guessed: generation 8's face
+   panel had its chin at row 356, given as 340 for two versions, and every jaw fit used the cheeks' width at the chin.
+   Use the measured TOP,CHIN rows everywhere after (`sheet_compare.py`, `--taper-panel`, `--profile-rows`).
+   Send the grid sheet to the owner: it is how they place and check every feature of the face and body.
 1. **Read the references**: list every view given (front, 3/4, back, 3/4 back, detail photos such as a mask or a
    prop). Choose the **style**: sculpted resin (§ 4b: folds, fabric, plinth) or smooth vinyl toy (§ 4c: glossy, white
    shot). Write the parts list (head, face, clothing, armour, hands, legs, props, base) with colours and materials.
@@ -291,7 +299,15 @@ Scripts in `ai/` (generic, MIT); the generator itself is cloned at setup.
      --panel profile=profile.png,90,TOP,CHIN --panel back=back.png,180,TOP,CHIN --panel threeq=threeq.png,35,TOP,CHIN`:
      the model rendered at each panel's angle, framed like the panel (same hair-top and chin rows, the head centred
      on the panel's head column), side by side. Measure the profile rows on both images (front column per row,
-     relative to the chin pad) rather than judging by eye.
+     relative to the chin pad) rather than judging by eye. `--clay`: grey clay, no texture, to judge the shape alone
+     (the projected photo hides a missing neck and a fin under the chin).
+   - **Compare on both axes, every iteration** (owner, generation 8: "you compared along X, never along Y"):
+     `ai/axis_board.py PANEL.png RENDER.png TOP CHIN OUT.png [--view profile]` on `sheet_compare.py`'s renders. X:
+     width per row (front), front column per row (profile). Y: per column the jaw contour (last face-skin row), the
+     collar top and the visible neck between them, the rows of the hairline, eyes, mouth, chin and ears (front); the
+     chin's underside per column behind the nose tip, the eye row and its depth behind the nose (profile). It
+     prints the panel's measured TOP and CHIN and warns when the given ones are off. Widths alone passed a jaw
+     running straight into the collar, a chin 0.04 head heights short and ears pulled down by the cheek.
 7. **Verify**: `ai/stl_check.py model.stl` (merge coincident vertices; 0 non-manifold, 0 boundary = printable). The
    GLB importer splits vertices at UV seams, so judge watertightness on the STL, not the GLB. Inspect the corrected
    GLB again (score + sheet) and compare face close-ups raw vs corrected vs reference.
@@ -759,6 +775,16 @@ opposite of § 4b: **no cloth sim, no fuse, no fabric bump**; smooth subdivided 
   Left: the collar's colour smeared under the chin, the neck in profile. Everything to regenerate (sheet, raw mesh,
   `run.sh`, the method of both videos part by part, the animation): `references/gen8-sheet/`, committed at the
   owner's request.
+- v5 attempt, 2026-12-15 (owner, on v4: "the chin is wrong, the cheek and the collar are fused, the ears differ, the
+  cheek pulls them down; you compared along X, never along Y"; then "lips and chin wrong from the side, the eye
+  too"). Built `axis_board.py` (both axes), `sheet_compare.py --clay`, `grid_sheet.py`. Found: the face panel's chin
+  at row 356, not 340 (fixed rows: features no longer "0.06 too high"); the raw TripoSR mesh has a round chin but no
+  neck (chin on the collar); the fin under the chin is made by `--profile-final` pulling the chin's underside forward
+  (gone without it; a forward-facing-normal weight shrinks it but does not remove it); `--carve-lower` (both panels'
+  skin outlines, a superellipse per row) gave a neck from the front but a hollow under the ears, and a Y fit of the
+  chin's underside made a hanging tongue. Not delivered: owner, "still a sawtooth, a big hollow after the ears".
+  Conclusion: row-by-row fits on a coarse single-view mesh have reached their limit for the head. Next: the head
+  box-modelled on a cage fitted to the grid sheet on both axes (the tutorials' method), the body kept.
 
 ### Bench 0 — TripoSR baseline for spec 19 (Doom, licensed character, not MIT), 2026-12-15
 - Model: generation 4's raw TripoSR mesh (`references/gen4-doom-ai/gen/tripo_256/inspect/oriented.ply`, one front

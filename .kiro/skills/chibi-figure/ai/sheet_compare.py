@@ -3,7 +3,7 @@ panel's angle, framed like the panel (its hair-top and chin rows on the same row
 
 ~/.venvs/bpy/bin/python sheet_compare.py MODEL.glb OUT_DIR --rot-z 90 --chin-share 0.37 \
     --panel face=face.png,0,7,340 --panel profile=profile.png,90,12,347 --panel back=back.png,180,7,340 \
-    [--panel threeq=threeq.png,35,9,345] [--exposure -0.6] [--res 2]
+    [--panel threeq=threeq.png,35,9,345] [--exposure -0.6] [--res 2] [--clay]
 --rot-z: the model's face azimuth (inspect_mesh.py's ref azimuth; 0 = facing -Y, 90 = facing +X).
 --panel NAME=PATH,AZ,TOP,CHIN: a panel on white, the view azimuth from the face (90 = the figure's left side, seen
   with the face on the image left; 180 = the back), and its hair-top and chin rows (estimate them on the back view).
@@ -30,6 +30,7 @@ ap.add_argument("--panel", action="append", required=True)
 ap.add_argument("--exposure", type=float, default=-0.6)
 ap.add_argument("--samples", type=int, default=48)
 ap.add_argument("--res", type=float, default=1.5, help="render size as a multiple of the panel size")
+ap.add_argument("--clay", action="store_true", help="grey clay, no texture: judge the shape alone")
 a = ap.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:])
 os.makedirs(a.out, exist_ok=True)
 
@@ -37,6 +38,15 @@ K.new_scene()
 scene = bpy.context.scene
 bpy.ops.import_scene.gltf(filepath=a.model)
 obs = [o for o in scene.objects if o.type == "MESH"]
+if a.clay:
+    clay = bpy.data.materials.new("clay")
+    clay.use_nodes = True
+    bsdf = clay.node_tree.nodes["Principled BSDF"]
+    bsdf.inputs["Base Color"].default_value = (0.3, 0.3, 0.3, 1)
+    bsdf.inputs["Roughness"].default_value = 0.7
+    for o in obs:
+        o.data.materials.clear()
+        o.data.materials.append(clay)
 zs = [(o.matrix_world @ v.co).z for o in obs for v in o.data.vertices]
 zmax, zmin = max(zs), min(zs)
 zchin = zmax - a.chin_share * (zmax - zmin)

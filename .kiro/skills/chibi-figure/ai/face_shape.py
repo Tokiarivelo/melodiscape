@@ -98,3 +98,82 @@ def part_weights(masks, strengths, n):
         passes = np.maximum(passes, np.asarray(m, float) * strengths.get(part, 0))
     top = passes.max() if len(passes) else 0
     return passes, top
+
+
+def skin_component(k, seed, skin=2, lips=3, lips_until=None, shade=None):
+    """The skin region of a classified panel (face_axes.classify) holding `seed` (row, col): skin plus the lips
+    (red, only above row `lips_until`: below it red is the vest), plus the `shade` mask (shadowed skin), holes (eyes,
+    nostrils) filled."""
+    from scipy import ndimage as ndi
+    m = k == skin
+    if shade is not None:
+        m |= shade                       # skin in shadow (under the chin), read as dark by the classes
+    if lips_until is not None:
+        m |= (k == lips) & (np.arange(k.shape[0])[:, None] < lips_until)
+    lab, _ = ndi.label(ndi.binary_opening(m, iterations=1))
+    lv = lab[int(seed[0]), int(seed[1])]
+    if lv == 0:
+        return np.zeros_like(m)
+    return ndi.binary_fill_holes(lab == lv)
+
+
+def hold_last(v):
+    """NaN rows take the last valid value above them (rows ordered top to bottom): where a collar hides the neck,
+    the neck keeps its last measured width or depth."""
+    v = np.array(v, float)
+    last = np.nan
+    for i in range(len(v)):
+        if np.isnan(v[i]):
+            v[i] = last
+        else:
+            last = v[i]
+    return v
+
+
+def skin_half_widths(comp, rows, cx, hidden=None):
+    """Half-width of the skin run through column cx at each panel row (NaN where cx is not skin): the mean of its
+    left and right extents. NaN too where the run ends on a `hidden` pixel (a collar in front of the neck: the
+    visible skin is narrower than the neck)."""
+    out = np.full(len(rows), np.nan)
+    H, W = comp.shape
+    c = int(round(cx))
+    for i, r in enumerate(rows):
+        r = int(round(r))
+        if not (0 <= r < H) or not comp[r, c]:
+            continue
+        row = comp[r]
+        left = c - np.argmin(row[c::-1]) + 1 if not row[:c + 1].all() else 0     # first skin column
+        right = c + np.argmin(row[c:]) if not row[c:].all() else W               # one past the last
+        if hidden is not None and (hidden[r, max(left - 2, 0):left].any() or hidden[r, right:right + 2].any()):
+            continue
+        out[i] = (right - left) / 2.0
+    return out
+
+
+def skin_fronts(comp, rows):
+    """First skin column of each panel row (the face on the image left), NaN where the row has no skin."""
+    out = np.full(len(rows), np.nan)
+    for i, r in enumerate(rows):
+        r = int(round(r))
+        if 0 <= r < comp.shape[0]:
+            xs = np.flatnonzero(comp[r])
+            if len(xs):
+                out[i] = xs[0]
+    return out
+
+
+def carve_factor(s, du, A, B, p=2.5):
+    """Scale toward the axis that brings a point inside the half superellipse |s/A|^p + (du/B)^p <= 1 (front half,
+    du > 0; behind the axis only the width counts). 1 for points already inside."""
+    s, du = np.abs(np.asarray(s, float)), np.asarray(du, float)
+    r = np.where(du > 0, ((s / A) ** p + (np.maximum(du, 0) / B) ** p) ** (1.0 / p), s / A)
+    return np.where(r > 1, 1.0 / np.maximum(r, 1e-9), 1.0)
+
+
+def shaded_skin(lab):
+    """Skin in shadow: skin hue (35-70 deg) and chroma (>= 25) at any lightness above 12. The shadow under a chin is
+    too dark for the skin class and split the neck from the face (the neck then took the chin tip's width)."""
+    L, a, b = lab[..., 0], lab[..., 1], lab[..., 2]
+    C = np.hypot(a, b)
+    h = np.degrees(np.arctan2(b, a))
+    return (L > 12) & (C >= 25) & (h >= 35) & (h < 70)

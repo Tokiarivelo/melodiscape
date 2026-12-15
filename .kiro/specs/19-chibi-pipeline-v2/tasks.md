@@ -25,6 +25,8 @@ One task = one commit (`19-chibi-pipeline-v2: <n> <summary>`). One phase = one b
 - [x] 2.8 Gallery builder writes where the API reads: mirrors rebuilt generations into every local `CHIBI_GALLERY_DIR` (environment, `apps/api/.env`, running API), private sources from `~/chibi-private`, owner request
 - [x] 2.9 Sheet head panels as partial views (`@TOP`), one view per point (`--winner`), `generate.py --engine-raw` / `--paint-opt`; tested on generation 8 (v3 in the gallery), owner request
 - [x] 2.10 Generation 8 v4: face fixes (`--taper-panel`, `--pf-sigma`/`--pf-band`, `--part-smooth` per body part, `ai/face_shape.py` + tests), box-modelling and animation lessons from two tutorials and the files to regenerate (`references/gen8-sheet/`), owner request
+- [x] 2.11 Both-axes check (`ai/axis_board.py`, `ai/face_axes.py`), grey clay compare (`sheet_compare.py --clay`), grid sheet for every generation (`ai/grid_sheet.py`), panel rows measured; `--carve-lower` kept as an option (not in any recipe), owner request
+- [ ] 2.12 Head box-modelled on a cage fitted to the grid sheet on both axes, joined to the generated body, owner request
 
 ## Phase G4 — Blender modules (`phase-G4-chibi-modules`)
 

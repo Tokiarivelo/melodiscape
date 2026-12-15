@@ -104,6 +104,14 @@ ap.add_argument("--pf-sigma", type=float, default=1.0,
 ap.add_argument("--pf-band", type=float, default=0.6,
                 help="--profile-final: half-height of the vertex band measured per row, in rows; the front line is the "
                      "mean of the 3 furthest vertices of the band (0.6: the furthest of a thin slice, as before)")
+ap.add_argument("--carve-lower", default=None, metavar="FACE.png@TOP,CHIN",
+                help="with --profile: below the ears, the lower face and the neck are carved inside the skin outline of "
+                     "the face panel (width per row) and of the profile panel (front per row) at once; a jaw running "
+                     "straight into the collar, a fin under the chin and cheeks fused with the collar go. FACE.png is "
+                     "the face panel on white, TOP,CHIN its MEASURED hair-top and chin rows (axis_board.py prints them)")
+ap.add_argument("--pf-facing", action="store_true",
+                help="--profile-final moves only surfaces facing forward (shrinks the fin it pulls under the chin)")
+ap.add_argument("--carve-power", type=float, default=2.5, help="cross-section shape of --carve-lower (2 = ellipse)")
 ap.add_argument("--part-smooth", default=None, metavar="PART=PASSES,...",
                 help="last shape step, Taubin smoothing (no shrinking) per body part: face (skin in front of the ears, "
                      "brow to chin), jaw (sides and underside of the lower face), neck, body (cloth below the collar). "
@@ -1637,7 +1645,14 @@ if a.profile and a.profile_final and a.profile_eye is not None:
         # the head wide) and into the depth (cheeks and jaw behind the front line keep their shape)
         w_lat = np.exp(-(sf_ / (0.11 * hf)) ** 2)
         w_dep = np.clip(1 - (front_z - uf_) / (0.12 * hf), 0, 1) ** 2
-        du = np.interp(co[:, 2], zg, dl) * w_lat * w_dep * face_f
+        # only surfaces that face forward follow the front line: pulled forward, the chin's underside folded into a
+        # thin fin below the chin (gen 8 v4, seen on the clay profile)
+        if a.pf_facing:
+            me.vertices.foreach_set("co", co.astype(np.float32).ravel())
+            me.update()
+            nrm_f = np.array([v.normal[:] for v in me.vertices])
+        w_fwd = np.clip((nrm_f @ PF["fwd"] - 0.15) / 0.35, 0, 1) if a.pf_facing else 1.0
+        du = np.interp(co[:, 2], zg, dl) * w_lat * w_dep * face_f * w_fwd
         co = co + PF["fwd"][None] * du[:, None]
         moved_tot += np.abs(du)
         if it == 0:
@@ -1666,6 +1681,119 @@ if a.profile and a.profile_final and a.profile_eye is not None:
     print("profile final: %d vertices moved, residual median %.3f, max %.3f of the head height" % (
         int((moved_tot > 1e-4 * hf).sum()), np.median(res) / hf if res else -1, np.max(res) / hf if res else -1),
         flush=True)
+
+# ---------------------------------------------------------------- 2a''. lower head carved on both axes (--carve-lower)
+# Widths per row (the X axis) left the jaw running straight down into the collar, and a thin fin under the chin (the
+# row fits push the last vertices of each row to the panel's line). The panels say more: seen from the front the skin
+# narrows from the jaw to a neck, seen from the side the chin's underside rises to the neck. Every vertex between the
+# ears' bottom and the panel's collar is brought inside both skin outlines at once: a half superellipse per row, the
+# face panel's half-width across, the profile panel's skin front in depth (centred on the head's depth centre).
+# Shrink only; the moves are diffused over the mesh so the jaw's underside is a curve, not a shelf.
+if a.carve_lower and a.profile:
+    import face_axes as FA
+    from scipy import ndimage
+    PC = pmap
+    cl_path, cl_rows = a.carve_lower.rsplit("@", 1)
+    cl_top, cl_chin = [float(v) for v in cl_rows.split(",")]
+    me.update()
+    co = np.array([v.co[:] for v in me.vertices])
+    n_ = len(co)
+    apc = np.zeros(n_, np.int32)
+    if me.attributes.get("added_part"):
+        me.attributes["added_part"].data.foreach_get("value", apc)
+    lab_c = vert_lab()
+    hair_c = (lab_c[:, 0] < a.hair_l + 8) & (np.hypot(lab_c[:, 1], lab_c[:, 2]) < 22)
+    skin_c = skin_of(lab_c)
+    hh_c, zc_c, zt_c = PC["head_h"], PC["zchin"], PC["ztop"]
+    u_c, s_c, z_c = co @ PC["fwd"], co @ PC["side"] - PC["s_mid"], co[:, 2]
+    head_uc = float(np.median(u_c[(z_c > zc_c) & (z_c < zt_c)]))
+    # the face panel: skin component, its rows as head shares
+    fp = np.asarray(Image.open(cl_path).convert("RGB")).astype(float) / 255
+    kf = FA.classify(rgb2lab(fp))
+    lf = rgb2lab(fp)[..., 0]
+    mf_ = FA.measure_face(kf, lf, cl_top, cl_chin)
+    comp_f = FS.skin_component(kf, (mf_["eye"] + 0.15 * (cl_chin - cl_top), mf_["cx"]),
+                               lips_until=(mf_["mouth"] or cl_chin) + 0.06 * (cl_chin - cl_top),
+                               shade=FS.shaded_skin(rgb2lab(fp)))
+    # the profile panel (already flipped to face left with the fit): its skin component
+    lab_p = rgb2lab(pr if not PC["flip"] else pr[:, ::-1])
+    kp = FA.classify(lab_p)
+    rows_nose = int(round(PC["rt"] + (zt_c - (zc_c + 0.25 * hh_c)) / PC["k"]))
+    fr_p = np.flatnonzero(kp[rows_nose] == FA.SKIN)
+    comp_p = FS.skin_component(kp, (rows_nose, fr_p[0] + 3 if len(fr_p) else kp.shape[1] // 3),
+                               lips_until=PC["rt"] + (zt_c - (zc_c + 0.05 * hh_c)) / PC["k"],
+                               shade=FS.shaded_skin(lab_p))
+    if a.ear:
+        ey_c, eh_c = float(a.ear.split(",")[1]), float(a.ear.split(",")[3])
+        z_hi_c = zt_c - (ey_c + 0.5 * eh_c - PC["rt"]) * PC["k"]
+    else:
+        z_hi_c = zc_c + 0.2 * hh_c
+    z_lo_c = zc_c - 0.3 * hh_c                                   # moved to the panel's collar top below
+    zg = np.linspace(z_hi_c, z_lo_c, 90)                         # top to bottom
+    sh = (zt_c - zg) / hh_c                                      # head shares
+    fpx = cl_chin - cl_top
+    A_ = FS.skin_half_widths(comp_f, cl_top + sh * fpx, mf_["cx"],
+                             hidden=np.isin(kf, (FA.RED, FA.CLOTH, FA.HAIR))) * hh_c / fpx
+    fr_ = FS.skin_fronts(comp_p, PC["rt"] + (zt_c - zg) / PC["k"])
+    F_ = PC["shift"] - fr_ * PC["k"]                             # model u of the profile's skin front
+    # rows where the collar hides the neck keep the last neck size; the collar's top row on the face panel
+    collar_row = next((float(r) for r in range(int(cl_chin), kf.shape[0])
+                       if kf[r, int(mf_["cx"])] in (FA.RED, FA.CLOTH)), float(kf.shape[0]))
+    z_collar = zt_c - (collar_row - cl_top) / fpx * hh_c
+    A_, F_ = FS.hold_last(A_), FS.hold_last(F_)
+    z_lo_c = max(z_lo_c, z_collar - 0.02 * hh_c)                 # the collar and the chest keep their shape
+    A_ = ndimage.gaussian_filter1d(A_, 1.5, mode="nearest")
+    F_ = ndimage.gaussian_filter1d(F_, 1.5, mode="nearest")
+    B_ = np.maximum(F_ - head_uc, 0.05 * hh_c)
+    # zg decreases: interpolate on the reversed grid
+    A_v = np.interp(z_c, zg[::-1], A_[::-1])
+    B_v = np.interp(z_c, zg[::-1], B_[::-1])
+    # the collar rises beside the neck (a V at the centre): cloth is carved only above its highest row
+    col_rows = [c for c in mf_["collar"] if c is not None]
+    z_collar_hi = zt_c - (min(col_rows) - cl_top) / fpx * hh_c if col_rows else z_collar
+    # dark vertices in front of the ears are baked shadow under the jaw, not hair: carved too (the fin under the
+    # chin was painted dark and escaped); behind the head's depth centre dark is the nape hair, kept
+    hair_c &= u_c < head_uc
+    zone = (apc == 0) & ~hair_c & (z_c < z_hi_c + 0.02 * hh_c) & (z_c > z_lo_c) & (skin_c | (z_c > z_collar_hi))
+    w_c = np.clip((z_hi_c - z_c) / (0.06 * hh_c), 0, 1) * np.clip((z_c - z_lo_c) / (0.03 * hh_c), 0, 1) * zone
+    du_c = u_c - head_uc
+    if os.environ.get("CARVE_DEBUG"):
+        for zz, a_, b_ in list(zip(zg, A_, B_))[::6]:
+            sel_ = zone & (np.abs(z_c - zz) < 0.01 * hh_c)
+            print("  carve row %.3f: target half-width %.3f front %.3f | model %.3f %.3f (%d vertices)" % (
+                (zt_c - zz) / hh_c, a_ / hh_c, b_ / hh_c,
+                np.abs(s_c[sel_]).max() / hh_c if sel_.any() else np.nan,
+                du_c[sel_].max() / hh_c if sel_.any() else np.nan, int(sel_.sum())), flush=True)
+    evc = np.zeros(len(me.edges) * 2, np.int64)
+    me.edges.foreach_get("vertices", evc)
+    evc = evc.reshape(-1, 2)
+    Ac = sparse.coo_matrix((np.ones(len(evc) * 2), (np.r_[evc[:, 0], evc[:, 1]], np.r_[evc[:, 1], evc[:, 0]])),
+                           (n_, n_)).tocsr()
+    Ac = sparse.diags(1.0 / np.maximum(np.asarray(Ac.sum(1)).ravel(), 1)) @ Ac
+    co0 = co.copy()
+
+    def carve(c):
+        u_, s_ = c @ PC["fwd"] - head_uc, c @ PC["side"] - PC["s_mid"]
+        z_ = c[:, 2]
+        A_z = np.interp(z_, zg[::-1], A_[::-1])
+        B_z = np.interp(z_, zg[::-1], B_[::-1])
+        f = 1 - w_c * (1 - FS.carve_factor(s_, u_, A_z, B_z, a.carve_power))
+        return c + PC["side"][None] * (s_ * (f - 1))[:, None] + \
+            PC["fwd"][None] * np.where(u_ > 0, u_ * (f - 1), 0.0)[:, None]
+
+    # carve, relax, carve again: the result lies inside both outlines and its underside is a curve, not a shelf
+    relax_w = 0.5 * np.clip(Ac @ (w_c > 0).astype(float) * 2, 0, 1) * (apc == 0)
+    for _ in range(5):
+        co = carve(co)
+        for _ in range(3):
+            co = co + relax_w[:, None] * (Ac @ co - co)
+    co = carve(co)
+    moved_c = np.linalg.norm(co - co0, axis=1) > 1e-4
+    big = np.linalg.norm(co - co0, axis=1).max() / hh_c
+    me.vertices.foreach_set("co", co.astype(np.float32).ravel())
+    me.update()
+    print("carve lower: %d vertices moved, up to %.3f head heights; neck half-width %.3f, collar at share %.3f" % (
+        int(moved_c.sum()), big, float(np.nanmin(A_)) / hh_c, (zt_c - z_collar) / hh_c), flush=True)
 
 # ---------------------------------------------------------------- 2a'. smoothing per body part (--part-smooth)
 # The row-by-row fits above (profile, fills, taper, final line) move whole height bands: on a coarse generated mesh
