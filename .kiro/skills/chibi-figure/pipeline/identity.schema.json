@@ -1,0 +1,94 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "chibi-figure/character_identity.v1",
+  "title": "Chibi character identity",
+  "description": "Shared reference of one chibi figurine. A value is filled only from a measurement or a named reference view (its 'source'); otherwise it stays null.",
+  "type": "object",
+  "required": ["schema", "character_id", "rights", "style", "outputs", "references", "proportions", "face", "hair", "clothing", "accessories", "colours", "parts"],
+  "additionalProperties": false,
+  "$defs": {
+    "source": {"type": "array", "items": {"type": "string"}, "minItems": 1,
+               "description": "Reference ids (references[].id) or 'measured:<what>' the values come from"},
+    "nstr": {"type": ["string", "null"]},
+    "colour": {
+      "type": "object", "required": ["hex", "source"], "additionalProperties": false,
+      "properties": {"hex": {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"},
+                     "lab_hue_deg": {"type": ["number", "null"], "minimum": 0, "maximum": 360},
+                     "lab_chroma": {"type": ["number", "null"], "minimum": 0},
+                     "source": {"$ref": "#/$defs/source"}}
+    },
+    "item": {
+      "type": "object", "required": ["name", "source"], "additionalProperties": false,
+      "properties": {"name": {"type": "string"}, "description": {"$ref": "#/$defs/nstr"},
+                     "colours": {"type": "array", "items": {"type": "string"}},
+                     "source": {"$ref": "#/$defs/source"}}
+    }
+  },
+  "properties": {
+    "schema": {"const": "chibi-figure/character_identity.v1"},
+    "character_id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$"},
+    "name": {"type": "string"},
+    "rights": {
+      "type": "object", "required": ["kind", "commit_allowed"], "additionalProperties": false,
+      "properties": {"kind": {"enum": ["original", "licensed", "personal"]},
+                     "commit_allowed": {"type": "boolean"}, "notes": {"type": "string"}}
+    },
+    "style": {"enum": ["sculpted_resin", "smooth_vinyl", "painted_figurine"]},
+    "outputs": {"type": "array", "items": {"enum": ["print", "render"]}, "minItems": 1, "uniqueItems": true},
+    "references": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object", "required": ["id", "file", "view", "in_repo"], "additionalProperties": false,
+        "properties": {
+          "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_-]*$"},
+          "file": {"type": "string", "description": "Path relative to the repository root"},
+          "in_repo": {"type": "boolean", "description": "false = private, ignored by git"},
+          "view": {"enum": ["front", "left", "right", "back", "front_threeq_left", "front_threeq_right",
+                            "back_threeq_left", "back_threeq_right", "top", "face_closeup", "detail"]},
+          "azimuth_deg": {"type": ["number", "null"],
+                          "description": "Camera azimuth relative to the front view, positive toward the figure's left; fitted by qa_views, never guessed"},
+          "size_px": {"type": ["array", "null"], "items": {"type": "integer"}, "minItems": 2, "maxItems": 2},
+          "lighting": {"enum": ["flat", "studio_shadows", "unknown"]},
+          "notes": {"type": "string"}
+        }
+      }
+    },
+    "proportions": {
+      "type": "object", "required": ["head_share", "pose", "source"], "additionalProperties": false,
+      "properties": {"head_share": {"type": ["number", "null"], "exclusiveMinimum": 0, "maximum": 0.8,
+                                    "description": "head (hood/hair included) height / figure height without base"},
+                     "figure_height_mm": {"type": ["number", "null"], "exclusiveMinimum": 0},
+                     "pose": {"type": "string"}, "source": {"$ref": "#/$defs/source"}}
+    },
+    "face": {
+      "type": "object", "required": ["features", "source"], "additionalProperties": false,
+      "properties": {"shape": {"$ref": "#/$defs/nstr"}, "eyes": {"$ref": "#/$defs/nstr"},
+                     "nose": {"$ref": "#/$defs/nstr"}, "mouth": {"$ref": "#/$defs/nstr"},
+                     "ears": {"$ref": "#/$defs/nstr"},
+                     "features": {"type": "array", "items": {"type": "string"}},
+                     "source": {"$ref": "#/$defs/source"}}
+    },
+    "hair": {
+      "type": ["object", "null"], "required": ["colour", "style", "curl_type", "source"], "additionalProperties": false,
+      "properties": {"colour": {"$ref": "#/$defs/nstr"}, "style": {"$ref": "#/$defs/nstr"},
+                     "curl_type": {"$ref": "#/$defs/nstr"}, "source": {"$ref": "#/$defs/source"}}
+    },
+    "headwear": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/item"}]},
+    "clothing": {"type": "array", "items": {"$ref": "#/$defs/item"}},
+    "accessories": {"type": "array", "items": {"$ref": "#/$defs/item"}},
+    "props": {"type": "array", "items": {"$ref": "#/$defs/item"}},
+    "colours": {"type": "object", "additionalProperties": {"$ref": "#/$defs/colour"}},
+    "parts": {
+      "type": "array",
+      "items": {
+        "type": "object", "required": ["name", "state"], "additionalProperties": false,
+        "properties": {"name": {"enum": ["face", "eyes", "ears", "hair", "headwear", "neck", "torso", "clothing",
+                                         "arms", "hands", "legs", "shoes", "props", "base", "materials"]},
+                       "state": {"enum": ["todo", "to_fix", "validated", "locked"]},
+                       "verdict_by": {"$ref": "#/$defs/nstr"}, "verdict_at": {"$ref": "#/$defs/nstr"},
+                       "notes": {"type": "string"}}
+      }
+    },
+    "preserve": {"type": "array", "items": {"type": "string"}}
+  }
+}

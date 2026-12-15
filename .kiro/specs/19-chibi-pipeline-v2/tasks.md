@@ -6,7 +6,7 @@ One task = one commit (`19-chibi-pipeline-v2: <n> <summary>`). One phase = one b
 
 - [x] 0.1 Spec (requirements, design, tasks), decision 009 (audit and engine comparison)
   - _Requirements: 2.4, 5.1_
-- [ ] 1.1 `pipeline/identity.schema.json`, `pipeline/identity.py`, Doom identity, tests
+- [x] 1.1 `pipeline/identity.schema.json`, `pipeline/identity.py`, Doom identity, tests
   - _Requirements: 1.1, 1.2_
 - [ ] 1.2 `ai/qa_views.py` (8 views + reference views) and `pipeline/regress.py` (history, regressions), tests
   - _Requirements: 4.1–4.4_
