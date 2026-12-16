@@ -24,8 +24,10 @@ Code: `ai/parts/hair.py` (`measure`, `line`, `cover`, `thickness`, `split`). Bui
    end on), height `CURL_AMP` 0.026 (the reference's curls stand 0.02-0.03 proud), mean about 0, added to the outer
    surface of the **hair itself** (|hair margin| < 0.045, scaled by the local thickness / 0.05, at least 0.3: on the
    outer head only, the thin side hair in front of the ear stayed smooth and met the curls at a step), faded out over
-   0.06 head above the hairline in front, 0.015 on the sides (the side hair's lower edge breaks into curls). The side
-   hair's thickness ramps over 0.14 head (0.08 in front and behind): a shorter ramp stood as a square shelf. Gen 8 tries: 0.014 with a
+   0.025 head above the hairline in front (over 0.06 the fringe's edge was a smooth headband), 0.015 on the sides.
+   Where the hair is thin (< 0.045) only the curls' domes are kept, not their dips (they punched holes to the skull).
+   The side hair starts 0.018 thick at its edge (0.008 is thinner than a voxel: not meshed, the skull painted dark
+   stood smooth in front of the ear under a ledge) and ramps over 0.11 head (0.08 in front and behind). Gen 8 tries: 0.014 with a
    Worley crease = a smooth helmet whose outline never broke; domes falling to the Voronoi edge = cobblestones. The
    grooves and creases are darkened (x0.62) in the colour: the photo's curls do not line up with the sculpted ones.
 

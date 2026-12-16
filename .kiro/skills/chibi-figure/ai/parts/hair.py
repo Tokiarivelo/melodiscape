@@ -151,9 +151,9 @@ def curls(g, X, Y, s, amp=None, cell=None):
     ring = 0.5 + 0.5 * np.cos(2 * np.pi * f1 / (0.3 * cell) - th)    # the strand wound round the centre
     r = amp * (dome * (0.7 + 0.3 * ring) - 0.5)               # mean about 0 over a cell
     lh = line(g, X, Y, front=g.hair["line_front"], s=s)
-    # faded out over 0.06 head above the hairline in front (the fringe's edge on the forehead), only 0.015 on the
-    # sides: the side hair's lower edge breaks into curls instead of a smooth square shelf beside the temples
-    fade = np.interp(_azimuth(X, Y), [0, 40, 70, 120, 150, 180], [0.06, 0.06, 0.015, 0.015, 0.03, 0.03])
+    # faded out over 0.025 head above the hairline in front (over 0.06 the fringe's edge was a smooth band, a
+    # headband round the forehead), 0.015 on the sides: the hair's edge breaks into curls, not a smooth shelf
+    fade = np.interp(_azimuth(X, Y), [0, 40, 70, 120, 150, 180], [0.025, 0.025, 0.015, 0.015, 0.03, 0.03])
     return (r.reshape(X.shape)) * smoothstep((lh - s) / fade)
 
 
@@ -191,17 +191,25 @@ def split(g, m_outer, X, Y, s, m_skin=None, curl=True):
     full = np.interp(th, [0, 90, 180], [g.hair["t_front"], g.hair["t_side"], g.hair["t_back"]])
     # far from the edge the cap grows away (it bound where the cranium sits deep: the hair's surface switched between
     # the outer head and skull + T, two almost parallel surfaces, and drew rings above the ear and a ledge on top)
-    # on the sides (the side hair beside the temples, 0.1 thick) the thickness ramps over 0.14 head: over 0.08 its
-    # underside stood as a square shelf at the eye row in front view (square sideburns)
-    ramp = np.interp(th, [0, 45, 70, 120, 150, 180], [0.08, 0.08, 0.14, 0.14, 0.08, 0.08])
-    T = 0.008 + (full + 0.02 - 0.008) * smoothstep((lh - s) / ramp) + 0.5 * np.maximum(lh - s - ramp, 0)
+    # on the sides (the side hair beside the temples, 0.1 thick) the hair starts 0.018 thick at its edge and ramps over
+    # 0.11 head: from 0.008 (thinner than a voxel, not meshed) the side hair in front of the ear was the skull painted
+    # dark, smooth, under a ledge where the hair became thick enough; over 0.08 its underside stood as a square shelf
+    ramp = np.interp(th, [0, 45, 70, 120, 150, 180], [0.08, 0.08, 0.11, 0.11, 0.08, 0.08])
+    t0 = np.interp(th, [0, 45, 70, 120, 150, 180], [0.008, 0.008, 0.018, 0.018, 0.012, 0.012])
+    T = t0 + (full + 0.02 - t0) * smoothstep((lh - s) / ramp) + 0.5 * np.maximum(lh - s - ramp, 0)
     m_hair = np.minimum(m_hair, T + m_skull)
     if curl:
         # the curls on the hair's own surface (outer head or thin edge alike), scaled down where the hair is thin:
         # put on the outer head only, the thin side hair in front of the ear stayed smooth and met the curls at a step
         near = np.abs(m_hair) < 0.045
         if near.any():
-            k = np.clip(T[near] / 0.05, 0.3, 1.0) if np.ndim(T) else 1.0
+            Tn = T[near] if np.ndim(T) else np.full(int(near.sum()), float(T))
+            k = np.clip(Tn / 0.05, 0.3, 1.0)
+            rel = curls(g, X[near], Y[near], s)
+            # where the hair is thin (the fringe's edge) only the curls' domes, not their dips: the dips punched holes
+            # through it to the skull
+            w = np.clip((Tn - 0.015) / 0.03, 0, 1)
+            rel = w * rel + (1 - w) * np.maximum(rel, 0)
             m_hair = m_hair.copy()
-            m_hair[near] = m_hair[near] + curls(g, X[near], Y[near], s) * k
+            m_hair[near] = m_hair[near] + rel * k
     return m_skull, m_hair
