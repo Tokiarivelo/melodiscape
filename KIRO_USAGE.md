@@ -803,3 +803,7 @@ repository:
 ### 2026-12-16 — spec 19 task 2.21 (Claude Code)
 - Chibi gen 8: temples and nape fixed (skin narrow behind the ear, curved nape, nape colours blended, curls on the
   hair's own surface). No hook fired; 74 tests OK, validate-architecture OK, row check 0 rows.
+
+### 2026-12-16 — spec 19 task 2.22 (Claude Code)
+- Chibi gen 8: side hair and fringe edge (side hair meshed from its edge, curls to the fringe's edge without holes).
+  No hook fired; 74 tests OK, validate-architecture OK, row check 0 rows.
