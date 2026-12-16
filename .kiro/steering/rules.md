@@ -58,12 +58,12 @@ nothing; a missing one costs a rework. Do not wait for `/<name>`; the slash form
 | `deploy-ovh` | Deploying to the OVHcloud instance |
 | `review-change` | Reviewing a change before commit or PR |
 | `chibi-figure` | Generating a chibi figure / figurine / printable mini from reference images (Blender). Default path: pipeline v2, step by step in its `METHOD.md` (`pipeline/generate.py`). Update its generation log after each one |
-| `chibi-skull` | Chibi head part: bare skull (cranium imagined under the hair, face, jaw, neck) on the grid sheet; helmet heads, ledges at the brow |
+| `chibi-skull` | Chibi head part: bare skull (cranium imagined under the hair, face, jaw, neck) on the grid sheet, lower face outline to a round chin, face panel's rows; helmet heads, ledges at the brow, jowl corners |
 | `chibi-hair` | Chibi head part: hair as its own shell on the skull (hairline all around, thickness by azimuth, thinning edge) |
 | `chibi-hairline` | Chibi head part: where the hair ends all around (face panel column by column, profile hair mask), temples narrowed in front of the side hair, colour by class, bare-scalp check; skin in the hair, flaps at the temples |
 | `chibi-ears` | Chibi head part: ears from the profile outline, standing off the head to the face panel's width |
 | `chibi-eyes` | Chibi head part: eyes measured on the face panel, socket and eyeball relief |
-| `chibi-mouth` | Chibi head part: lips as wide as drawn, profile pout across them only, mouth-line groove |
+| `chibi-mouth` | Chibi head part: lip line on both panels, lips as their own volume over the skin chord, lip outline from colour, vermilion roll, mouth-line groove and corner pits on a refined mesh |
 | `chibi-torso` | Chibi body part: trunk from the full-figure panel (width per row, depth from the profile's chest, sloped shoulders) |
 | `chibi-arm` | Chibi body part: arms as round-cone chains from inside the shoulder to the wrist |
 | `chibi-hand` | Chibi body part: palm and five chunky fingers from the hand's blob |

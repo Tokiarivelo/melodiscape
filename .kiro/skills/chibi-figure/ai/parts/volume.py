@@ -53,6 +53,52 @@ def to_mesh(grid, occ, taubin=30, blur=1.0):
     return verts, faces, nrm
 
 
+def front_warp(g):
+    """Height warp profile shares -> face shares (s -> s'), smooth and monotone (PCHIP through the hair top, eye, mouth
+    and chin knots, slope 1 outside): every part is built on the profile's rows (the profile gives the depth), then its
+    vertices move to the face panel's rows, so the front view matches the face panel row for row. The two panels can
+    disagree (generation 8: mouth 0.870 on the profile, 0.892 on the face): unwarped, the lower face was 0.02 too long
+    and so too narrow at each height (the cheek-to-chin line read straight)."""
+    from scipy.interpolate import PchipInterpolator
+    kp, kf = list(g.knots_p), list(g.knots_f)
+    f = PchipInterpolator([-0.5] + kp + [1.5], [-0.5] + kf + [1.5])
+    return lambda s: f(np.asarray(s, float))
+
+
+def refine(verts, faces, region, levels=1):
+    """Conforming refinement: every face with a vertex in region(verts) (a bool per vertex) is split 1-to-4 at its
+    edges' midpoints; a neighbour with one split edge is cut in two, one with two is split 1-to-4 as well (red-green):
+    no T-junction, a closed mesh stays closed and keeps its winding. Midpoints lie on the flat faces: displace them."""
+    verts, faces = np.asarray(verts, float), np.asarray(faces, np.int64)
+    for _ in range(levels):
+        fsel = region(verts)[faces].any(1)
+        nf = len(faces)
+        e = np.sort(np.concatenate([faces[:, [0, 1]], faces[:, [1, 2]], faces[:, [2, 0]]]), axis=1)
+        ue, inv = np.unique(e, axis=0, return_inverse=True)
+        inv = np.asarray(inv).ravel().reshape(3, nf).T          # per face: edges (0,1), (1,2), (2,0)
+        split = np.zeros(len(ue), bool)
+        split[inv[fsel].ravel()] = True
+        while True:
+            two = split[inv].sum(1) == 2
+            if not two.any():
+                break
+            split[inv[two].ravel()] = True
+        mid = -np.ones(len(ue), np.int64)
+        mid[split] = len(verts) + np.arange(int(split.sum()))
+        verts = np.vstack([verts, (verts[ue[split, 0]] + verts[ue[split, 1]]) / 2])
+        cnt = split[inv].sum(1)
+        out = [faces[cnt == 0]]
+        a, b, c = faces[cnt == 3].T
+        ab, bc, ca = mid[inv[cnt == 3]].T
+        out += [np.c_[a, ab, ca], np.c_[ab, b, bc], np.c_[ca, bc, c], np.c_[ab, bc, ca]]
+        f1, k = faces[cnt == 1], np.argmax(split[inv[cnt == 1]], 1)
+        i = np.arange(len(f1))
+        p, q, r, m = f1[i, k], f1[i, (k + 1) % 3], f1[i, (k + 2) % 3], mid[inv[cnt == 1]][i, k]
+        out += [np.c_[p, m, r], np.c_[m, q, r]]
+        faces = np.vstack(out)
+    return verts, faces
+
+
 def smooth_normals(verts, faces, nrm, iters=80):
     """Normals averaged over the mesh (80 passes: about 0.045 head at res 200), for choosing which panel paints a
     point: a small crease (the temple's narrowing) flipped the choice back and forth and drew seams in the colour."""

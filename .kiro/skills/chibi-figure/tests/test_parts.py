@@ -7,7 +7,8 @@ from types import SimpleNamespace
 import numpy as np
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "ai"))
-from parts import sdf, fingers, hair, plinth, figure, volume  # noqa: E402
+from parts import sdf, fingers, hair, plinth, figure, volume, sheet, mouth  # noqa: E402
+from parts.util import FA  # noqa: E402
 
 
 def grid(n=41, r=1.0):
@@ -146,6 +147,68 @@ class VolumeTest(unittest.TestCase):
         e = np.sort(np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]), axis=1)
         _, counts = np.unique(e, axis=0, return_counts=True)
         self.assertTrue(np.all(counts == 2))
+
+    def _ball(self):
+        G = volume.Grid(30, lo=(-0.5, -0.5), z0=-0.5, z1=0.5)
+        occ = G.empty()
+        for k, z in enumerate(G.zs):
+            occ[:, :, k] = G.occ(0.3 - np.sqrt(G.X ** 2 + G.Y ** 2 + z * z))
+        v, f, _ = volume.to_mesh(G, occ, taubin=5)
+        return v, f
+
+    def test_refine_stays_closed_and_splits_the_region_only(self):
+        v, f = self._ball()
+        v2, f2 = volume.refine(v, f, lambda p: p[:, 0] > 0.2, levels=2)
+        e = np.sort(np.concatenate([f2[:, [0, 1]], f2[:, [1, 2]], f2[:, [2, 0]]]), axis=1)
+        _, counts = np.unique(e, axis=0, return_counts=True)
+        self.assertTrue(np.all(counts == 2))                       # closed, no T-junction
+        self.assertGreater(len(f2), len(f) * 1.1)
+        far = lambda vv, ff: int((vv[ff].mean(1)[:, 0] < -0.1).sum())   # noqa: E731
+        self.assertEqual(far(v2, f2), far(v, f))                   # untouched away from the region
+        n0, n2 = volume.normals(v, f), volume.normals(v2, f2)
+        self.assertGreater(np.mean(np.sum(n2 * v2, axis=1) > 0), 0.99)   # winding kept
+        self.assertGreater(np.mean(np.sum(n0 * v, axis=1) > 0), 0.99)
+
+    def test_front_warp_hits_the_knots_and_is_monotone(self):
+        g = SimpleNamespace(knots_p=[0.0, 0.64, 0.87, 1.0], knots_f=[0.0, 0.66, 0.892, 1.0])
+        w = volume.front_warp(g)
+        np.testing.assert_allclose(w(g.knots_p), g.knots_f, atol=1e-9)
+        s = np.linspace(-0.3, 1.3, 400)
+        self.assertTrue(np.all(np.diff(w(s)) > 0))
+
+
+class LowerFaceTest(unittest.TestCase):
+    def test_round_chin_from_a_drawn_face(self):
+        """A U-shaped face (ellipse) on white: measured rows follow it, the chin closes round to 0 at the chin."""
+        H, Wd, cx, top, chin = 400, 400, 200.0, 20.0, 380.0
+        fk = np.full((H, Wd), FA.BG)
+        rr, cc = np.mgrid[0:H, 0:Wd]
+        face = ((cc - cx) / 120.0) ** 2 + ((rr - 200.0) / 180.0) ** 2 <= 1
+        fk[face] = FA.SKIN
+        fm = face.copy()
+        low, side_w = sheet.lower_face(fm, fk, cx, chin - top, top, chin, 0.6)
+        r = int(top + 0.8 * (chin - top))
+        true = 120.0 * np.sqrt(1 - ((r - 200.0) / 180.0) ** 2) / (chin - top)
+        self.assertAlmostEqual(low[r], true, delta=0.01)
+        rs = sorted(low)
+        self.assertLess(low[rs[-1]], 0.02)                       # reaches the chin
+        w = np.array([low[k] for k in rs])
+        self.assertTrue(np.all(np.diff(w) <= 1e-6))              # narrows all the way down
+        near = [low[k] for k in rs if (k - top) / (chin - top) > 0.95]
+        self.assertGreater(max(near), 0.08)                      # a broad round chin, not a V
+        self.assertGreater(side_w, low[r])
+
+
+class MouthTest(unittest.TestCase):
+    def test_profile_line_is_the_dent_between_the_lips(self):
+        """Profile facing left: two lip bumps around rows 100 and 120, the dent at 110; the landmark sits low (118)."""
+        H, Wd = 200, 200
+        front = np.full(H, 60.0)
+        rows = np.arange(H)
+        front -= 8 * np.exp(-((rows - 100) / 5.0) ** 2) + 6 * np.exp(-((rows - 120) / 5.0) ** 2)
+        pm = np.arange(Wd)[None, :] >= front[:, None]
+        r = mouth.profile_line(pm, {"mouth": 118.0}, 200.0)
+        self.assertAlmostEqual(r, 110, delta=2)
 
 
 if __name__ == "__main__":
