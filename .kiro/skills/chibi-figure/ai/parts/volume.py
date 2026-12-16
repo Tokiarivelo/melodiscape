@@ -76,24 +76,61 @@ def _sample(img, m, rr, cc):
     return out, ok_ & er[r0, c0] & er[r0 + 1, c0 + 1]
 
 
-def project(g, verts, nrm, side_power=6, front_gain=2.0):
+def _class_at(k, rr, cc):
+    r = np.clip(np.round(rr).astype(int), 0, k.shape[0] - 1)
+    c = np.clip(np.round(cc).astype(int), 0, k.shape[1] - 1)
+    return k[r, c]
+
+
+def project(g, verts, nrm, side_power=6, front_gain=2.0, want=None, fallback=None, free_front=False):
+    """Colour per vertex from the panels, each weighted by how squarely it sees the vertex. want: a class (FA.HAIR,
+    FA.SKIN) or a tuple of classes; a panel's sample counts only where the panel shows that class there, so a part
+    never takes another part's colour (the profile's temple skin on the hair, the hair's edge on an ear). Vertices no
+    panel paints with the right class take `fallback` (the class's median colour). free_front: the face panel is not
+    filtered (the skull's face: eyes and brows are dark like hair but belong to it)."""
+    from .util import classes
     sv = 1 - verts[:, 2]
-    cF, vF = _sample(g.fr, g.fm, g.f_top + g.p2f(sv) * g.fhh, g.cx + verts[:, 1] * g.fhh)
-    cP, vP = _sample(g.pr, g.pm, g.p_top + sv * g.phh, g.pcol(verts[:, 0]))
+    rF, cF_ = g.f_top + g.p2f(sv) * g.fhh, g.cx + verts[:, 1] * g.fhh
+    rP, cP_ = g.p_top + sv * g.phh, g.pcol(verts[:, 0])
+    cF, vF = _sample(g.fr, g.fm, rF, cF_)
+    cP, vP = _sample(g.pr, g.pm, rP, cP_)
     cols = [cF, cP]
     wts = [front_gain * np.clip(nrm[:, 0], 0, None) ** 6 * vF, np.abs(nrm[:, 1]) ** side_power * vP]
+    kinds = [(g.fk, rF, cF_), (g.pk, rP, cP_)]
     if g.back:
-        cB, vB = _sample(g.br, g.bm, g.b_top + sv * g.bhh, g.bcx - verts[:, 1] * g.bhh)
+        rB, cB_ = g.b_top + sv * g.bhh, g.bcx - verts[:, 1] * g.bhh
+        cB, vB = _sample(g.br, g.bm, rB, cB_)
         cols.append(cB)
         wts.append(np.clip(-nrm[:, 0], 0, None) ** 6 * vB)
+        if not hasattr(g, "bk"):
+            g.bk = classes(g.br)[0]
+        kinds.append((g.bk, rB, cB_))
+    if want is not None:
+        wanted = np.atleast_1d(want)
+        wts = [w if (i == 0 and free_front) else w * np.isin(_class_at(k, r, c), wanted)
+               for i, (w, (k, r, c)) in enumerate(zip(wts, kinds))]
     wsum = sum(wts)
     col = sum(c * w[:, None] for c, w in zip(cols, wts)) / np.maximum(wsum, 1e-6)[:, None]
     weak = wsum < 0.02
-    if weak.any() and (~weak).any():
+    if want is not None and fallback is not None:
+        # no panel shows the wanted class squarely: the class colour, blended in as the weight fades
+        a = np.clip(wsum / 0.05, 0, 1)[:, None]
+        col = col * a + np.asarray(fallback, float)[None, :] * (1 - a)
+    elif weak.any() and (~weak).any():
         from scipy.spatial import cKDTree
         _, j = cKDTree(verts[~weak]).query(verts[weak])
         col[weak] = col[~weak][j]
     return np.clip(col, 0, 255)
+
+
+def class_tone(g, cls):
+    """Median colour of a class on the face panel (the profile panel if the face shows none)."""
+    cls = np.atleast_1d(cls)
+    for img, k, m in ((g.fr, g.fk, g.fm), (g.pr, g.pk, g.pm)):
+        sel = np.isin(k, cls) & m
+        if sel.any():
+            return np.median(img[sel], axis=0)
+    return np.array([128.0, 128.0, 128.0])
 
 
 def skin_tone(g):

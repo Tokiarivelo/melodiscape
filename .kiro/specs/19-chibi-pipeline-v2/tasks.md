@@ -28,6 +28,7 @@ One task = one commit (`19-chibi-pipeline-v2: <n> <summary>`). One phase = one b
 - [x] 2.11 Both-axes check (`ai/axis_board.py`, `ai/face_axes.py`), grey clay compare (`sheet_compare.py --clay`), grid sheet for every generation (`ai/grid_sheet.py`), panel rows measured; `--carve-lower` kept as an option (not in any recipe), owner request
 - [x] 2.12 Head modelled on the grid sheet on both axes, part by part (`ai/parts/`, `build_head.py`): skull imagined under the hair, hair as its own shell, ears, eyes, mouth, collar; one specialist skill per part; `join_head.py` puts it on a generated body, owner request
 - [x] 2.13 Body modelled part by part from the full-figure panel (`build_body.py`: torso, arms, hands, fingers, legs, shoes, clothes, plinth; `front_check.png`), export (`export_parts.py`) and printable STL, specialist skills, `tests/test_parts.py`, owner request
+- [x] 2.14 Hairline all around from both panels (`ai/parts/hairline.py`: face panel column by column, profile hair mask, temples narrowed in front of the side hair), colour by class per part, bare-scalp and ear checks in `head.json`, ears rebuilt (rounded outline, rim, antihelix, concha, lobe), skill `chibi-hairline`, owner request
 
 ## Phase G4 — Blender modules (`phase-G4-chibi-modules`)
 

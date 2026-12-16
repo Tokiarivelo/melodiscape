@@ -876,3 +876,18 @@ opposite of § 4b: **no cloth sim, no fuse, no fabric bump**; smooth subdivided 
   `~/Téléchargements/chibi-boy-gen8/parties-v1/`.
 - Left: the face is flat in clay (photo carries it), a small V ledge where the fringe ends, the shirt collar a flat
   slab at the shoulders, curls painted not modelled, body depth a ratio (no body profile panel).
+
+### Generation 8, parts v2 — hairline and ears (personal likeness), 2026-12-16
+- Owner, on the parts v1 front view: "the head is not even right: skin in the hair, the ears are not right; we need
+  code and skills for that" → `ai/parts/hairline.py` and skill `chibi-hairline`; `chibi-ears` and `chibi-hair` updated.
+- Causes, in order: the hairline was azimuth knots (a cap), so the side of the head above the ears was skull, painted
+  skin by the profile; the temple skin was as wide as the side hair (the face panel's hair outline), so the profile's
+  temple skin landed on wide sides; the hair took the profile's skin and the skull the panels' hair (no class rule).
+- Rounds (p11-p20): front hairline column by column (V gone); temple narrowing per row (terraces) → smoothed, from the
+  side hair's edge (the fringe is not the side hairline); side hairline = the profile's HAIR class (holes, a bald window
+  at the temple) → non-skin component from the head's top; hair edge a 0.02 cliff → skull dip faded in, 0.008 minimum;
+  colour by class (hair only hair, ears only skin, skull no panel hair outside the hairline). Ears: blob's straight
+  front edge rounded by its ellipse, thinner tragus side, helix rim, antihelix, deeper concha, lobe hugging the head.
+- Checks now in `head.json`: bare scalp share 0.106 (old probe) → 0.001; ear profile IoU 0.997, ear width 0.395 vs
+  0.384. Left: the two panels place the ear 0.02-0.04 apart in height (profile kept); thin skin streak at the fringe's
+  top corners; curls still painted, not modelled.

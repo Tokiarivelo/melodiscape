@@ -24,6 +24,13 @@ Code: `ai/parts/hair.py` (`measure`, `line`, `cover`, `thickness`, `split`). Bui
 Clay front: no horizontal step at the forehead; back: hair down to the nape, no bald band; side: the hair's edge
 follows over the ear and down behind it.
 
+## Hairline all around (`ai/parts/hairline.py`, skill `chibi-hairline`)
+The hairline is measured, not drawn by azimuth knots: in front the face panel's hairline column by column, on the
+sides the profile panel's own hair mask (signed distance), behind the nape; `hair.line(..., s=s)` blends them by
+azimuth. The head's temples are narrowed in front of the side hair (`hairline.temples`). Load `chibi-hairline`.
+The hair's edge thins to nothing: the skull dips under the hair (t_min 0.022) only 0.06 above the hairline, and a
+hair shell thinner than 0.008 is dropped (0.012 left a cliff round the face).
+
 ## Pitfalls seen (gen 8)
 - A hair cut at a flat skin line made a cap brim; a V at the centre came from interpolating the front line to 30°.
 - The skull clipped to the outer surface behind the ear left a 0.004 shell: bald back. Keep the hair's thickness.
