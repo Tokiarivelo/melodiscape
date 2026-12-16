@@ -10,31 +10,31 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 1. Repository state
 
-- Branch `phase-G3-chibi-temples-nape` (from `main` after PR #89): spec 19 task 2.21 and gallery parts v9; pushed and
+- Branch `phase-G3-chibi-hair-edges` (from `main` after PR #90): spec 19 task 2.22 and gallery parts v10; pushed and
   merged to `main` at the end of this session.
 - Not ours, left uncommitted: `apps/web/src/app/oauth/complete/route.ts`, `infra/.env.example`,
   `infra/docker-compose.yml` and the untracked local reference viewer under
   `apps/web/src/{app/(bare)/forge/reference,app/dev-reference,features/forge-reference,xr/forge/reference-viewer.ts}`.
 - Tests 2026-12-16: chibi skill `~/.venvs/bpy/bin/python -m unittest discover tests` (from
   `.kiro/skills/chibi-figure`) 72 OK; `scripts/agents/validate-architecture.sh` OK.
-- Running: web on :3001 (`/chibi?gen=gen8-sheet&version=parts-v9`), API on :8000.
-- Owner's files (private likeness, never committed): `~/Téléchargements/chibi-boy-gen8/parties-v9/`.
+- Running: web on :3001 (`/chibi?gen=gen8-sheet&version=parts-v10`), API on :8000.
+- Owner's files (private likeness, never committed): `~/Téléchargements/chibi-boy-gen8/parties-v10/`.
 
-## 2. Last session (2026-12-16, Claude Code, spec 19 task 2.21: temples and nape)
+## 2. Last session (2026-12-16, Claude Code, spec 19 task 2.22: side hair and fringe edge)
 
-- Owner: "continue" after v8 (left: square sideburns, the nape's light strip).
-- The skull alone showed the causes: skin at the hair's width behind the ear (fins above the ears in front view), the
-  nape's plane cut (a flat tab). Fixed in `skull.outer` (outer head only keeps W behind the ear; nape cut - 2.5 Y²).
-- Nape colours blended over the mesh (`volume.smooth_colours`); curls on the hair's own surface, side ramp 0.14.
-- Row check 0 rows; 74 tests OK; STL closed; gallery parts v9; owner files `~/Téléchargements/chibi-boy-gen8/parties-v9/`.
-- Lesson: render the skull alone at every step (`run.sh` does: `OUT/skull_sheet.png`).
+- Owner: "continue with what is left" after v9 (side hair ledge at the eye row, fringe in profile).
+- New sheets in the scratch workspace: face and profile, photo and render framed alike (`face_sheet.sh`,
+  `profile_sheet.sh` pattern, see chibi-figure § 7).
+- Cause: the side hair in front of the ear started 0.008 thick (under a voxel, not meshed): the skull painted dark
+  under a ledge. Now 0.018 at the edge, ramp 0.11 (`hair.split`). Fringe: curls fade over 0.025, only domes where thin.
+- Row check 0 rows; 74 tests OK; STL closed; gallery parts v10; owner files `~/Téléchargements/chibi-boy-gen8/parties-v10/`.
 
 ## 3. Next actions
 
-1. **Human** — look at `/chibi?gen=gen8-sheet&version=parts-v9` or `~/Téléchargements/chibi-boy-gen8/parties-v9/`
-   (avant_apres.png, tous_les_angles.png) and pick what to fix next.
-1b. **Agent** — left: the side hair's underside reads as a ledge at the eye row in clay (right in amount: the photo's
-   outline is hair there); the fringe a thick mass in profile. A second character, to test the method. `ai/parts/`.
+1. **Human** — look at `/chibi?gen=gen8-sheet&version=parts-v10` or `~/Téléchargements/chibi-boy-gen8/parties-v10/`
+   (avant_apres_profil.png, tous_les_angles.png) and pick what to fix next.
+1b. **Agent** — left: the fringe's thin edge smoother than the curls above it; a second character to test the method
+   beyond gen 8 (needs a reference sheet from the owner). Code: `ai/parts/`.
 2. **Agent** — part improvements left (chibi-figure SKILL.md § 7): lid-crease line past the outer eye corner, curls
    as round bubbles (spiral locks), shirt collar a flat slab at the shoulders, body depth a ratio (ask for a body
    profile panel), lower lip's underside shadow a little strong. Code: `.kiro/skills/chibi-figure/ai/parts/`.
@@ -45,7 +45,7 @@ Read docs/handoff.md and continue with the next actions.
 
 | Task | Owner | Status | Note |
 |---|---|---|---|
-| Chibi parts v9 verdict (temples, nape) | Human | todo | files in § 3 |
+| Chibi parts v10 verdict (hair edges) | Human | todo | files in § 3 |
 | 19-chibi-pipeline-v2 2.4 | — | todo | head alone; superseded by 2.12? |
 | Chibi bench 2 verdict + new sheet | Human | todo | gallery link in § 3 |
 | 18-music-forge 14.5 | Kiro | done | Generic rebuild skill committed; private study remains ignored |
@@ -78,7 +78,7 @@ Read docs/handoff.md and continue with the next actions.
 
 | Spec | Status | Next task | Section to read |
 |---|---|---|---|
-| 19-chibi-pipeline-v2 | 0–1, 2.1–2.3, 2.5–2.21 done | 2.4, part improvements | tasks.md; chibi-figure SKILL.md § 2d |
+| 19-chibi-pipeline-v2 | 0–1, 2.1–2.3, 2.5–2.22 done | 2.4, part improvements | tasks.md; chibi-figure SKILL.md § 2d |
 | 18-music-forge | phases 0–14.5 done | human visual/Quest checks | design.md § phases 11–14e |
 | 16-pico-port | 1.1–1.2, 2.1–2.7 done | 1.3, then 3.1 | tasks.md § P3; design.md § Headset tier cuts |
 | 01-foundation | 1–5, 6.1 done | 6.2 / 7, credentials | design.md § Infra |

@@ -1004,3 +1004,12 @@ opposite of § 4b: **no cloth sim, no fuse, no fabric bump**; smooth subdivided 
   hair there, so it is right in amount, but its underside reads as a ledge in clay).
 - Checks: 74 tests OK, validate-architecture OK, STL closed 51.6 x 51.6 x 120 mm, body IoU 0.892.
 
+### Generation 8, side hair and fringe edge (personal likeness), 2026-12-16
+- Owner: "continue with what is left" (the side hair's ledge at the eye row, the fringe in profile).
+- A profile sheet (photo and render framed alike) showed it: the side hair in front of the ear started 0.008 thick,
+  under a voxel, so it was not meshed; the skull painted dark stood smooth under a ledge. Now 0.018 at the edge,
+  ramp 0.11. Fringe: curls faded over 0.025 (not 0.06: a smooth headband), only domes where the hair is thin (dips
+  punched holes).
+- Left: the fringe's thin edge stays smoother than the curls above it.
+- Checks: 74 tests OK, validate-architecture OK, row check 0 rows, STL closed 51.6 x 51.6 x 120 mm, body IoU 0.892.
+

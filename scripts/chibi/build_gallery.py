@@ -269,6 +269,17 @@ GENERATIONS = [
                       ("parts-v9/turnaround.png", "Every angle")],
               metrics=[("Rows off the photo", "0"), ("Body IoU", "0.892"), ("STL", "closed, 51.6 × 51.6 × 120 mm")],
               root="private"),
+            v("parts-v10", "Parts v10, side hair and fringe edge", "Owner: continue with what is left. The side "
+              "hair in front of the ear was too thin to be meshed (the skull painted dark, under a ledge): it now starts "
+              "0.018 thick and tapers; the curls reach the fringe's edge without punching holes. Model lightened to "
+              "214 k faces.",
+              model="parts-v10/boy.glb",
+              images=[("parts-v10/before_after.png", "Profile: reference | colour | clay, v9 (top) vs v10 (bottom)"),
+                      ("parts-v10/angles.png", "Every close view, colour and clay"),
+                      ("parts-v10/head.png", "Head: panels, colour, clay"),
+                      ("parts-v10/turnaround.png", "Every angle")],
+              metrics=[("Rows off the photo", "0"), ("Body IoU", "0.892"), ("STL", "closed, 51.6 × 51.6 × 120 mm")],
+              root="private"),
         ],
     },
     {
