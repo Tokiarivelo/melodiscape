@@ -10,7 +10,9 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 1. Repository state
 
-- `main` after PR #79 (spec 19 task 2.14); this handoff on `phase-G3-chibi-hairline-handoff`.
+- `main` after PR #81 (spec 19 task 2.15); this handoff on `phase-G3-chibi-head-opt-handoff`.
+- Uncommitted on purpose: `scripts/chibi/build_gallery.py` and `apps/api/chibi-gallery/gen8-sheet/` (gen 8 parts v2/v3
+  for /chibi): commit only if the owner confirms (private likeness; earlier gen 8 versions are committed).
   Since the last handoff, PRs #73–#77 (gallery, v4 face fixes + tag v1.4.0, both-axes check and grid sheet, part
   modellers) were all merged.
 - Not ours, left uncommitted: `infra/.env.example` (owner's real moderator e-mails) and the untracked local reference
@@ -20,23 +22,25 @@ Read docs/handoff.md and continue with the next actions.
 - Generation 8 work files are in the session scratchpad only; the owner's copies (private likeness, never committed)
   are in `~/Téléchargements/chibi-boy-gen8/` (`grille/`, `parties-v1/`).
 
-## 2. Last session (2026-12-16, Claude Code, spec 19 task 2.14: hairline and ears)
+## 2. Last session (2026-12-16, Claude Code, spec 19 task 2.15: head optimisation)
 
-- Owner on parts v1: "skin in the hair, the ears are not right; we need code and skills for that".
-- `ai/parts/hairline.py` + skill `chibi-hairline`: front hairline column by column (face panel), side hairline =
-  the profile's hair mask, temples narrowed in front of the side hair (they carried skin wedges), bare-scalp check.
-- Colour by class per part (`volume.project(want=…)`): hair only hair pixels, ears only skin, skull no panel hair
-  outside the hairline. Hair edge thins to nothing (was a 0.02 cliff).
-- Ears: outline rounded by its ellipse (straight front edge was a wall), rim, antihelix, concha, lobe hugging the head.
-- Checks in `head.json`: bare scalp 0.001, ear profile IoU 0.997, ear width 0.395 vs 0.384. Tests 68 OK. PR #79.
-- Files for the owner (private): `~/Téléchargements/chibi-boy-gen8/parties-v2/`.
+- Owner: "optimise the head generation, it is still not right". Judged in clay and on a shaded depth map of the
+  skull field; every fix in chibi-figure SKILL.md § 7 ("Generation 8, head optimisation") and the part skills.
+- Skin head (`skull.outer(skin=True)`) narrowed under the side hair only: no flaps beside the eyes, no holes at the
+  fringe corners; forehead skin under the fringe (`g.plane_skin`): no hollow forehead.
+- Slice margin = superellipse radius (no rings on the side); face base opens nose+lips (0.24): no ear-to-ear band;
+  crown smoothed as squares; occiput sloped into the neck; profile hair outline no longer a hairline.
+- Checks: bare scalp 0.0001, ear IoU 0.997, 68 tests OK, full STL closed. PR #81 merged.
+- Owner files: `~/Téléchargements/chibi-boy-gen8/parties-v3/` (before/after clay and colour). Artifact updated.
+- /chibi: parts v2 and v3 added to `scripts/chibi/build_gallery.py` and rebuilt locally (served by the local API);
+  committing the gallery files was refused by the auto-mode check (child's likeness): left uncommitted on purpose.
 
 ## 3. Next actions
 
-1. **Human** — look at `~/Téléchargements/chibi-boy-gen8/parties-v2/` (tete_cheveux_oreilles.png, sheet.png,
-   boy.glb) and say which part to improve next.
-2. **Agent** — part improvements left (chibi-figure SKILL.md § 7, last entry): face relief flat in clay, V ledge at
-   the fringe's end, shirt collar a flat slab at the shoulders, curls painted not modelled (a `chibi-hair` curl pass),
+1. **Human** — look at `~/Téléchargements/chibi-boy-gen8/parties-v3/` (avant_apres_argile.png, tete_gros_plans.png)
+   and say which part to improve next; say whether the /chibi gallery files may be committed.
+2. **Agent** — part improvements left (chibi-figure SKILL.md § 7, last entry): diagonal line eye-corner→ear top (end of the
+   temple narrowing), light band on the cheek at the jaw in profile colour, shirt collar a flat slab at the shoulders, curls painted not modelled (a `chibi-hair` curl pass),
    body depth a ratio (ask for a body profile panel). Code: `.kiro/skills/chibi-figure/ai/parts/`.
 3. **Agent** — spec 19 task 2.4 (head generated alone) is superseded in practice by 2.12; decide with the owner.
 4. **Human** — spec 18 checks, PICO 1.3 / 3.1, release (OVH, video, Devpost) as before.

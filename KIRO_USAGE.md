@@ -763,3 +763,10 @@ repository:
 - Steering: skill `chibi-hairline` added to the `rules.md` table.
 - Checks that caught bugs: the bare-scalp check (0.106 with the first probe, 0.001 after), the ear checks in `head.json`;
   a slice debug showed the profile's HAIR class leaving holes in the curls (a bald window at the temple).
+
+## 2026-12-16 — Claude Code, spec 19 task 2.15 (head optimisation)
+
+- Task 2.15 done: skin head under the side hair, forehead skin, superellipse-radius margin, face base, crown, occiput.
+- Skills updated: chibi-skull, chibi-hairline, chibi-hair, chibi-eyes, chibi-mouth, chibi-figure § 7.
+- What caught the bugs: a shaded depth map of the skull field (no mesher) showed the ear-to-ear band and the hollow
+  forehead; clay renders of the hair alone showed the rings came from the hair, not the skull.
