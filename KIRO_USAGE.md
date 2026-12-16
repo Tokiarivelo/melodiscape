@@ -811,3 +811,7 @@ repository:
 ### 2026-12-16 — spec 19 task 2.23 (Claude Code)
 - Chibi gen 8: forehead no longer leans into the fringe, neck root fills the pocket under the ear. No hook fired;
   74 tests OK, validate-architecture OK, row check 0 rows.
+
+### 2026-12-16 — spec 19 tasks 2.24-2.25 (Claude Code)
+- Chibi gen 8: skin colour (back exposure, soft class maps, ear backs, neck) and the body (shoulder slab removed,
+  arms, hands with fingers, shoes). No hook fired; 76 tests OK, validate-architecture OK, row check 0 rows.
