@@ -18,7 +18,11 @@ neck above the collar's front row).
 - Colours by class (vest: red and cream knit pattern from the panel; sleeves: olive; trousers: dark), the part's
   median colour where the panel does not see it (back).
 
-- Shirt collar around the neck (`collar.py`): it hugs the neck's ellipse 0.006 head away, and opens in front in a V
+- The trunk shows only in the vest's V neck: it is painted as the shirt (as skin it read as a bare chest).
+- Shirt collar around the neck (`collar.py`), no further than 0.12 head round the neck and 0.12 under the collar's
+  front row: at the face panel's cloth width (shoulders with the arms) and cut flat at the head grid's bottom it was a
+  slab across the shoulders over the body's vest (a line across the chest, an oval on the back).
+  It hugs the neck's ellipse 0.006 head away, and opens in front in a V
   that widens over 0.08 head from the collar's front row up. A straight slot as wide as the neck + 0.015 left dark
   vertical gaps beside the neck from the front.
 

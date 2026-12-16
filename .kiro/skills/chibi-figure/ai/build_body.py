@@ -23,7 +23,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from parts import figure, torso, arm, hand, leg, foot, clothes, plinth, volume  # noqa: E402
 from parts.util import FA, write_ply  # noqa: E402
 
-CLASSES = {"trunk": (FA.SKIN,), "arm_l": (FA.SKIN,), "arm_r": (FA.SKIN,), "hand_l": (FA.SKIN,),
+# the trunk shows only in the vest's V neck: the shirt there (as skin it read as a bare chest)
+CLASSES = {"trunk": (FA.CLOTH,), "arm_l": (FA.SKIN,), "arm_r": (FA.SKIN,), "hand_l": (FA.SKIN,),
            "hand_r": (FA.SKIN,), "leg_l": (FA.SKIN,), "leg_r": (FA.SKIN,), "vest": (FA.RED, FA.BG),
            "sleeves": (FA.CLOTH,), "trousers": (FA.HAIR,), "shoe_l": (FA.HAIR, FA.BG), "shoe_r": (FA.HAIR, FA.BG),
            "sole_l": (FA.BG, FA.CLOTH), "sole_r": (FA.BG, FA.CLOTH), "plinth": (FA.HAIR,)}
@@ -123,6 +124,12 @@ def main():
             torso.prepare(f, depth=a.depth, xc=a.xc)
             print("trunk from the profile's chest at z %.2f: centre %.3f, depth/width %.2f" % (z_low, a.xc, a.depth))
     arms = [arm.measure(f, s, a.xc) for s in (0, 1)]
+    # both arms equally thick (the panel shows one wider where its sleeve is rolled or turned): radii averaged row by
+    # row, each arm's centre line kept
+    nr = min(len(arms[0]["radii"]), len(arms[1]["radii"]))
+    for j in range(nr):
+        r_ = 0.5 * (arms[0]["radii"][j] + arms[1]["radii"][j])
+        arms[0]["radii"][j] = arms[1]["radii"][j] = r_
     hands = [hand.measure(f, s, a.xc) for s in (0, 1)]
     legs = [leg.measure(f, s, a.xc) for s in (0, 1)]
     shoes = [foot.measure(f, s, a.xc) for s in (0, 1)]
@@ -145,17 +152,37 @@ def main():
         for i in (0, 1):
             s = lr(i)
             occ["arm_" + s][:, :, kz] = G.occ(arm.margin(arms[i], X, Y, z, inset=0.015))
-            occ["hand_" + s][:, :, kz] = G.occ(hand.margin(hands[i], X, Y, z, curl=a.curl))
             occ["leg_" + s][:, :, kz] = G.occ(leg.margin(legs[i], X, Y, z, inset=0.015))
             occ["shoe_" + s][:, :, kz] = G.occ(foot.margin(shoes[i], X, Y, z))
             occ["sole_" + s][:, :, kz] = G.occ(foot.margin(shoes[i], X, Y, z, part="sole"))
             sl = np.maximum(sl, clothes.sleeves(f, X, Y, z, arms[i]))
         occ["sleeves"][:, :, kz] = G.occ(sl)
 
-    front_check(f, G, occ, os.path.join(a.out, "front_check.png"))
+    # the hands on their own grid, 3x finer: on the figure's grid a finger is 2 voxels thick and the blur fused the
+    # fingers into a mitten
+    hand_grids = {}
+    for i in (0, 1):
+        if hands[i] is None:
+            continue
+        x0, y0, x1, y1, hz0, hz1 = hand.box(hands[i])
+        HG = volume.Grid(a.res * 3, lo=(x0, y0), hi=(x1, y1), z0=hz0, z1=hz1)
+        ho = HG.empty()
+        for kz, z in enumerate(HG.zs):
+            ho[:, :, kz] = HG.occ(hand.margin(hands[i], HG.X, HG.Y, z, curl=a.curl))
+        hand_grids["hand_" + lr(i)] = HG
+        occ["hand_" + lr(i)] = ho
+
+    chk = {k: v for k, v in occ.items() if k not in hand_grids}
+    for i in (0, 1):                                  # the silhouette check on the figure's grid: the hands there too
+        if hands[i] is not None:
+            ch = G.empty()
+            for kz, z in enumerate(G.zs):
+                ch[:, :, kz] = G.occ(hand.margin(hands[i], G.X, G.Y, z, curl=a.curl))
+            chk["hand_" + lr(i)] = ch
+    front_check(f, G, chk, os.path.join(a.out, "front_check.png"))
     allv, allf, allc, off, stats = [], [], [], 0, {}
     for name, o in occ.items():
-        v, fc, nrm = volume.to_mesh(G, o, taubin=20)
+        v, fc, nrm = volume.to_mesh(hand_grids.get(name, G), o, taubin=20)
         if v is None:
             continue
         key = name if name in CLASSES else name

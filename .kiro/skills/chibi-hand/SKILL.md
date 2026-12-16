@@ -12,9 +12,14 @@ Code: `ai/parts/hand.py` (`measure`, `margin`), fingers `ai/parts/fingers.py` (s
    length (wrist to fingertips).
 2. Palm: superellipsoid (n 2.6) over the upper 55 %: 1.25 x half-width front to back, 0.75 across (the hand hangs
    palm toward the body: from the front its width is the hand's side).
-3. Four fingers from the palm's lower edge, spread front to back, lengths 0.85 / 1 / 0.95 / 0.8, radius 0.3 x
-   half-width x 1.25, curled `--curl` 35° toward the body; thumb from the palm's front edge, lower, 0.55 x finger
-   length, thicker, pointing down and forward. Smooth union 0.012.
+3. Four fingers from the palm's lower edge, spread front to back (axes 0.62 x half-width apart), lengths 0.85 / 1 /
+   0.95 / 0.8 of 0.85 x the rest of the hand, radius 0.24 x half-width x 1.25, curled `--curl` 35° toward the body;
+   thumb from the palm's front edge, lower, 0.55 x finger length, thicker, pointing down and forward. Fingers join
+   the palm by a smooth union 0.006 (0.012 filled the gaps).
+3b. Wrist: a round cone from 0.045 head inside the cuff into the palm (0.62 -> 0.8 x half-width): the arm under the
+   sleeve is inset and thin, and the hand hung from it by a neck, a separation under the cuff.
+3c. Meshed on its own grid, 3x finer than the figure's (`hand.box`, `volume.Grid(hi=...)`): on the figure's grid a
+   finger is 2 voxels thick and the mesher's blur fused the fingers into a mitten.
 4. Colour: skin (the panel where it faces the camera and is skin).
 
 ## Checks
@@ -22,7 +27,9 @@ Close-up of the hand (front and side): fingers read as fingers on the front side
 (0.9 mm at 120 mm) or it will not print.
 
 ## Pitfalls seen (gen 8)
-Finger radius 0.22 x half-width read as claws; 0.3 reads as a chibi hand.
+Finger radius 0.22 x half-width read as claws; 0.3 reads as a chibi hand, but only with the fingers apart: at
+0.375 x half-width (0.3 x 1.25) against 0.5 between axes they overlapped into a mitten. Now 0.3 x half-width
+(0.24 x 1.25) against 0.62.
 
 ## Frame and contract (every part skill)
 

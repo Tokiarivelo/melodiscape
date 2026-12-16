@@ -10,8 +10,11 @@ Code: `ai/parts/foot.py` (`measure`, `margin`).
 ## Method
 Shoe rows: ankle to soles (the plinth's top: a third of the way down its visible top ellipse). Width = the widest leg
 run there; length = 1.45 x width (1.9 made flat slabs); toe forward by 0.2 of the length; the upper goes 0.05 head up
-under the trouser hem. Upper: rounded box (radius 0.4 x height) cut by a plane rising from the toe (0.7 of the
-height) to the ankle; sole: a slab 0.18 of the height, 4-6 % wider (a rim). The plinth top is 0.008 above the soles:
+under the trouser hem. Upper: the sole's outline seen from above (superellipse n 2.4: round toe and heel; a rounded
+box read as a sausage with flat ends) under a top rising from a low toe box (0.5 of the upper's height) to the
+instep (0.75), softened 0.03, sunk into the sole; plus an ankle collar of the leg's radius at the ankle row x 0.85
+(at the shoe's width the upper stood out of the trousers as a ball above each shoe). Sole: the same outline 5 %
+wider, 0.22 of the height (a white rim). The plinth top is 0.008 above the soles:
 nothing floats.
 Colour: the front panel (dark upper, white stripes) where it faces it; the base colour is the part's first class (a
 mix of dark and white gave grey shoes from behind).

@@ -14,7 +14,10 @@ Code: `ai/parts/torso.py` (`prepare`, `margin`); measures `ai/parts/figure.py`.
    profile panel: centre and depth/width, gen 8: centre 0.059, 0.75) and centre `xc`.
 3. Slices: superellipse n 2.4 (a soft box). Top 0.03 above the collar row, shoulders a quarter circle over 0.13 head
    down from the neck's half-width 0.13; bottom closed under the crotch over 0.08.
-4. The measured width is the garment's outer surface: the trunk (skin) is inset 0.015 and the vest/shirt is the
+4. Above the armpit (0.34 head under the collar) the width is capped by the chest's (median 0.34-0.46 under the
+   collar): there the run is the vest's straps over the tops of the arms, and taken as the trunk it stood as a flat
+   slab over the shoulders, the arms hanging under it. The arm makes the shoulder's outer round (`chibi-arm`).
+5. The measured width is the garment's outer surface: the trunk (skin) is inset 0.015 and the vest/shirt is the
    clothes part (`chibi-clothes`).
 
 ## Checks

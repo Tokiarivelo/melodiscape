@@ -39,6 +39,7 @@ One task = one commit (`19-chibi-pipeline-v2: <n> <summary>`). One phase = one b
 - [x] 2.22 Side hair and fringe edge: side hair 0.018 thick at its edge (meshed, no painted skull under a ledge), curls faded over 0.025 at the fringe, only domes where the hair is thin; skill chibi-hair, owner request
 - [x] 2.23 Forehead and neck root: the skin's centre front above the bare forehead no longer takes the fringe's ridge (the forehead leaned into the hair), the neck's top flares under the ear (a deep pocket behind the jaw); skill chibi-skull, owner request
 - [x] 2.24 Skin colour and jaw outline: back panel exposure matched to the profile, soft class maps, plain ear backs, skin-only neck sides, lower face widths rounded (cheek-to-chin corner); skills chibi-skull, chibi-ears, owner request
+- [x] 2.25 Body: shoulders, hands, feet: the head build's collar reduced to the shirt collar (it was a slab across the shoulders), the trunk capped at the chest's width above the armpit, upper arms at full radius with a lower shoulder ball, both arms alike; hands on a 3x finer grid with fingers apart and a wrist; shoes with a round sole outline, toe box, ankle collar and a white rim; shirt in the vest's V; skills chibi-torso, chibi-arm, chibi-hand, chibi-foot, chibi-clothes, owner request
 
 ## Phase G4 — Blender modules (`phase-G4-chibi-modules`)
 

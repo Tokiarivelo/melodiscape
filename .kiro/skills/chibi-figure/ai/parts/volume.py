@@ -9,10 +9,13 @@ import numpy as np
 
 
 class Grid:
-    def __init__(self, res, lo=(-0.62, -0.62), z0=-0.34, z1=1.04):
+    def __init__(self, res, lo=(-0.62, -0.62), z0=-0.34, z1=1.04, hi=None):
+        """hi: the box's upper corner (x, y); centred on the axis (-lo) when not given. A box off the axis is a
+        local grid, finer than the figure's, for a small part (a hand: fingers 2 voxels thick fused into a mitten)."""
         self.R = res
-        self.xs = np.arange(lo[0], -lo[0], 1.0 / res)
-        self.ys = np.arange(lo[1], -lo[1], 1.0 / res)
+        hi = (-lo[0], -lo[1]) if hi is None else hi
+        self.xs = np.arange(lo[0], hi[0], 1.0 / res)
+        self.ys = np.arange(lo[1], hi[1], 1.0 / res)
         self.zs = np.arange(z0, z1, 1.0 / res)
         self.X, self.Y = np.meshgrid(self.xs, self.ys, indexing="ij")
 

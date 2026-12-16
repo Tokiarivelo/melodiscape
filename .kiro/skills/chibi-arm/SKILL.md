@@ -12,6 +12,12 @@ Per side: rows where the arm leaves the trunk (a run beyond the trunk's width, o
 the sleeve's cuff + 0.03 head (the wrist); centre and half-width smoothed, sampled every 0.06 head; depth centre = the
 trunk's. The shoulder joint starts inside the trunk (y pulled in by 0.6 x the radius, z half the shoulder slope down)
 so the arm grows out of it. Radius = the sleeve's (measured); the arm itself is inset 0.015 (`build_body.py`).
+Upper arm under the vest's strap: the panel shows only the strip outside the strap (0.01-0.03 head), so above the
+elbow the radius is at least the upper arm's (`arm.upper_radius`: 75th percentile of the upper half, both arms
+averaged), its outer edge kept where the panel has it; the shoulder ball sits 0.25 x radius above the first
+point, 0.4 x radius toward the neck, its top meeting the trunk's sloping shoulder (higher, it stood above the
+shoulders as two knobs). Both arms' radii are averaged row by row (one sleeve read wider on the panel). A
+thin stalk under the shoulder read as a separation between the arm and the body.
 Chibi rule: chunky, short; no visible elbow unless the panel shows a bend.
 
 ## Checks
