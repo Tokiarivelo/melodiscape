@@ -18,7 +18,11 @@ Code: `ai/parts/hair.py` (`measure`, `line`, `cover`, `thickness`, `split`). Bui
    brow; the fringe overhang below it is dropped), only where it is thicker than 0.012 (a thinner shell meshes as a
    ragged fringe; the photo paints the skull there).
 2. The hair thins to 0.012 at its edge and reaches its full thickness 0.08 head above it: no shelf.
-3. Colour: the panels projected on the hair mesh (front x2, sides, back); curls stay painted (relief: next task).
+3. Colour: the panels projected on the hair mesh (front x2, sides, back).
+4. Curls are sculpted (`hair.curls`): one curl per cell of a jittered lattice (cell 0.07 head, fixed seed), each a
+   mound with a spiral groove round its centre, creased where it meets its neighbours (Worley F2 - F1), amplitude
+   0.014, added to the outer surface only (|margin| < 0.03) and faded out over 0.06 head above the hairline. The
+   grooves and creases are darkened (x0.62) in the colour: the photo's curls do not line up with the sculpted ones.
 
 ## Checks
 Clay front: no horizontal step at the forehead; back: hair down to the nape, no bald band; side: the hair's edge
@@ -37,6 +41,9 @@ hair shell thinner than 0.008 is dropped (0.012 left a cliff round the face).
 - The edge-thinning cap (hair <= skull + T) must stop binding away from the edge (T grows 0.5 per head beyond 0.08):
   where the cranium sits deep, the hair's surface switched between the outer head and skull + T, two almost
   parallel surfaces, and drew rings above the ear and a ledge on the crown.
+
+- Painted curls on a smooth cap read as a helmet with a print in clay. Sculpt them; keep them out of the hairline
+  band or the fringe's edge turns ragged.
 
 ## Frame and contract (every part skill)
 

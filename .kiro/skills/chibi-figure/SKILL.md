@@ -913,3 +913,18 @@ opposite of § 4b: **no cloth sim, no fuse, no fabric bump**; smooth subdivided 
   51.6 x 51.6 x 120 mm. Left: a faint diagonal line from the eye's outer corner to the ear top (end of the temple
   narrowing), a light band across the cheek at the jaw in profile colour, the collar standing off the neck, curls
   painted.
+
+### Generation 8, head fixes after the optimisation (personal likeness), 2026-12-16
+- Owner: fix what was left: the diagonal line from the eye corner to the ear, the light band on the cheek in profile,
+  the collar standing off the neck, painted curls.
+- Diagonal line: not geometry. A panel-share map (each panel painted pure red, green, blue through the real
+  `volume.project`) showed the face panel painting the wedge's place, so the wedge was the profile's drawn eye, which
+  sits further back than the face panel's. Weight tricks (profile off around the eye ellipse, face panel forced)
+  drew the zone's outline or let temple hair in; erasing the eye from the profile panel worked (`chibi-eyes`).
+  First try erased it after the panels were sampled: check the order when a colour fix "does nothing".
+- Cheek band: the face width per row had a kink where the ear's cheek bridge ends (flat 0.325, then -0.05 in 0.03
+  head): smoothed over 0.03 head in the face rows (`sheet.py`); panel choice by normals averaged over the mesh
+  (`volume.smooth_normals`, 80 passes), so a crease no longer flips the painting panel.
+- Collar: hugs the neck, V opening in front (`chibi-clothes`). Curls: sculpted (`chibi-hair`).
+- Checks: 68 tests OK; full figure STL in the delivery entry of the handoff.
+

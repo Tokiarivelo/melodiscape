@@ -30,6 +30,7 @@ One task = one commit (`19-chibi-pipeline-v2: <n> <summary>`). One phase = one b
 - [x] 2.13 Body modelled part by part from the full-figure panel (`build_body.py`: torso, arms, hands, fingers, legs, shoes, clothes, plinth; `front_check.png`), export (`export_parts.py`) and printable STL, specialist skills, `tests/test_parts.py`, owner request
 - [x] 2.14 Hairline all around from both panels (`ai/parts/hairline.py`: face panel column by column, profile hair mask, temples narrowed in front of the side hair), colour by class per part, bare-scalp and ear checks in `head.json`, ears rebuilt (rounded outline, rim, antihelix, concha, lobe), skill `chibi-hairline`, owner request
 - [x] 2.15 Head optimisation (`ai/parts/skull.py`, `sheet.py`, `hair.py`, `hairline.py`): separate skin head narrowed in front of the side hair, forehead skin under the fringe, superellipse-radius margin, nose and lips off the face base, crown smoothed as squares, occiput sloped into the neck, hair outline not a hairline, softer eyes, panel weights; skills chibi-skull, chibi-hairline, chibi-hair, owner request
+- [x] 2.16 Head fixes: profile's drawn eye erased (no pale wedge from the eye to the ear), face width kink at the ear's bottom smoothed and panel choice by mesh-averaged normals (no cheek band), collar hugging the neck with a front V, sculpted curls (`hair.curls`); skills chibi-eyes, chibi-hair, chibi-clothes, owner request
 
 ## Phase G4 — Blender modules (`phase-G4-chibi-modules`)
 
