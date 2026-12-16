@@ -280,6 +280,16 @@ GENERATIONS = [
                       ("parts-v10/turnaround.png", "Every angle")],
               metrics=[("Rows off the photo", "0"), ("Body IoU", "0.892"), ("STL", "closed, 51.6 × 51.6 × 120 mm")],
               root="private"),
+            v("parts-v11", "Parts v11, forehead and neck root", "Owner: the forehead sloped into the hair and a big "
+              "hollow sat between the jaw and the nape. The forehead's skin no longer follows the fringe's outline; the "
+              "neck's top widens under the ear and meets the head. Model lightened to 214 k faces.",
+              model="parts-v11/boy.glb",
+              images=[("parts-v11/before_after.png", "Forehead and under the ear: v10 (top) vs v11 (bottom)"),
+                      ("parts-v11/angles.png", "Every close view, colour and clay"),
+                      ("parts-v11/head.png", "Head: panels, colour, clay"),
+                      ("parts-v11/turnaround.png", "Every angle")],
+              metrics=[("Rows off the photo", "0"), ("Body IoU", "0.892"), ("STL", "closed, 51.6 × 51.6 × 120 mm")],
+              root="private"),
         ],
     },
     {

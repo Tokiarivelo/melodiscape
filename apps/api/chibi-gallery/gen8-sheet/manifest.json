@@ -491,6 +491,45 @@
         }
       ],
       "yaw": 0
+    },
+    {
+      "id": "parts-v11",
+      "label": "Parts v11, forehead and neck root",
+      "note": "Owner: the forehead sloped into the hair and a big hollow sat between the jaw and the nape. The forehead's skin no longer follows the fringe's outline; the neck's top widens under the ear and meets the head. Model lightened to 214 k faces.",
+      "model": "00-boy.glb",
+      "images": [
+        {
+          "file": "01-before_after.png",
+          "caption": "Forehead and under the ear: v10 (top) vs v11 (bottom)"
+        },
+        {
+          "file": "02-angles.png",
+          "caption": "Every close view, colour and clay"
+        },
+        {
+          "file": "03-head.png",
+          "caption": "Head: panels, colour, clay"
+        },
+        {
+          "file": "04-turnaround.png",
+          "caption": "Every angle"
+        }
+      ],
+      "metrics": [
+        {
+          "label": "Rows off the photo",
+          "value": "0"
+        },
+        {
+          "label": "Body IoU",
+          "value": "0.892"
+        },
+        {
+          "label": "STL",
+          "value": "closed, 51.6 × 51.6 × 120 mm"
+        }
+      ],
+      "yaw": 0
     }
   ]
 }
