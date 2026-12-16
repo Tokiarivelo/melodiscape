@@ -44,6 +44,13 @@ Code: `ai/parts/skull.py` (outer head surface, neck), `ai/parts/hair.py` (`crani
    g.Wf = W - temple_d smoothed over 0.05 head (never more than 0.015 inside it), from 0.02 under the side hair's edge
    to the chin; the widest point keeps W, so the front outline does not move. Applied to the outer head too, or the
    hair fills the gap as a slab over a hollow at the temples.
+1e. **Skin under the side hair's edge** (`skull.skin_width`, g.Wsk, g.Tskin): the face panel's outline at the eye
+   rows is the side hair over the ear's top (gen 8: 0.38), but the hair ends above (hairline side 0.594), so that
+   width came out as skin: a shelf from the eyes to the ears in front view. Measure the photo's skin run through the
+   centre (hair excluded, eyes filled; 0.285 at the eyes) from s 0.45 to the ear's top, then a line to the cheek band;
+   in front of the ear's front (blended over 0.12 head) the slice takes that width, behind it keeps W (the ear's top
+   stays tucked under the hair, no white notch); the face's front half is capped at the same run. The ears' root sits
+   on g.Wsk.
 2. **Neck** (`skull.neck`): an elliptic cylinder from the throat to the nape skin, half-width `g.neck_w`; it ends
    0.02 head above the collar's bottom (two caps on one plane weld into non-manifold edges).
 3. **Cranium imagined under the hair** (`hair.cranium`): a superellipsoid (n 2.3): front = the face's front at the
@@ -81,6 +88,8 @@ the brow or the temples, no flaps beside the ears, the face unchanged from the o
   mesh; plot W, W - temple_d and the nose's sigma per row. Gen 8: the temple narrowing faded out while W was still
   the width with hair (a band at the eyes), and the nose's gaussian at sigma 0.075 pushed the cheeks 0.007 forward at
   0.1 from the centre line (a band at the nose's rows): nose sigma 0.045 over its rows.
+- A shelf from the eyes to the ears in front view: compare the model's slice width per row with the photo's skin run
+  (not the outline, which holds the hair). Narrowed behind the ear too, the ear's top stood free (a white notch).
 - A face width capped at the cheek's width up to the side hair opened a gap under the hair's edge; a smoothed width
   right up to it broke the side hair into flaps and left the painted temple hair off the skin. Start it 0.02 lower.
 

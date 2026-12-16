@@ -45,6 +45,7 @@ def main():
     hairline.temples(g)
     eyes.measure(g)
     mouth.measure(g)
+    print("skin width under the side hair: max change %.3f head" % skull.skin_width(g))
     if a.face_sig > 0:
         print("face width: max change %.3f head" % skull.face_width(g, sig=a.face_sig))
 

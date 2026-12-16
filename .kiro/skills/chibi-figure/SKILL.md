@@ -961,3 +961,12 @@ opposite of § 4b: **no cloth sim, no fuse, no fabric bump**; smooth subdivided 
   starts lower on the forehead than in the reference; back, the ears are flat slabs and a square tab shows at the nape.
 - Checks: 72 tests OK, validate-architecture OK, STL closed 51.6 x 51.6 x 120 mm, body IoU 0.892.
 
+### Generation 8, shelf from the eyes to the ears removed (personal likeness), 2026-12-16
+- Owner: a bump runs from the eyes to the ears in front view; why is no generation a perfect match?
+- Measured: at the eye rows the photo's skin is 0.285 wide (half), the model 0.34-0.37: the face panel's outline there
+  is the side hair over the ear's top, the hairline ends above it, so it came out as skin. Now `skull.skin_width`
+  (`chibi-skull` 1e): the photo's skin run in front of the ear, W behind it; the face's front half capped at that run.
+- Lesson: every width read from a photo outline must say what it holds (hair, ears, skin). Compare per row with the
+  photo's skin run before judging a render; the clay render shows shelves the colour hides.
+- Checks: 72 tests OK, validate-architecture OK, STL closed 51.6 x 51.6 x 120 mm, body IoU 0.892.
+
