@@ -69,6 +69,10 @@ if [[ "$DRY_RUN" == "1" ]]; then
 fi
 
 if [[ -n "$DEPLOY_ENV_FILE" ]]; then
+  # Validate before the upload: a bad env file (a development one pushed to the GitHub environment) must not replace
+  # the server's working infra/.env. The server checks again after the checkout.
+  bash "$(dirname "${BASH_SOURCE[0]}")/scripts/check-env.sh" "$DEPLOY_ENV_FILE" \
+    || { echo "deploy: $DEPLOY_ENV_FILE is not a valid production env: nothing uploaded, nothing deployed" >&2; exit 1; }
   # Atomic upload: the server keeps its current infra/.env if the transfer fails. Mode 600, values never printed.
   ssh -o BatchMode=yes "$DEPLOY_HOST" "umask 077 && cat > '$DEPLOY_DIR/infra/.env.new' && mv '$DEPLOY_DIR/infra/.env.new' '$DEPLOY_DIR/infra/.env'" <"$DEPLOY_ENV_FILE"
   echo "deploy: infra/.env updated on $DEPLOY_HOST from $DEPLOY_ENV_FILE"
