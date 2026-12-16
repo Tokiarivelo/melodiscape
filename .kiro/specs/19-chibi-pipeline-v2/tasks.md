@@ -37,6 +37,7 @@ One task = one commit (`19-chibi-pipeline-v2: <n> <summary>`). One phase = one b
 - [x] 2.20 Every angle fixed and an automatic row check: curls as round domes with a ring groove, the ears' back a bridged cup, the neck smoothly united (no box at the nape), temple skin narrowed under the side hair, the profile's erased eye Laplace-filled; `skull.check_rows` (visible skin width vs the photo, horizontal bands) in head.json; method choice in chibi-figure § 2d; skills chibi-hair, chibi-ears, chibi-skull, chibi-eyes, owner request
 - [x] 2.21 Temples and nape: the skin narrow behind the ear (no fins), the nape's cut curved and its colours blended (`volume.smooth_colours`), curls on the hair's own surface with a longer side ramp; skills chibi-hair, chibi-skull, owner request
 - [x] 2.22 Side hair and fringe edge: side hair 0.018 thick at its edge (meshed, no painted skull under a ledge), curls faded over 0.025 at the fringe, only domes where the hair is thin; skill chibi-hair, owner request
+- [x] 2.23 Forehead and neck root: the skin's centre front above the bare forehead no longer takes the fringe's ridge (the forehead leaned into the hair), the neck's top flares under the ear (a deep pocket behind the jaw); skill chibi-skull, owner request
 
 ## Phase G4 — Blender modules (`phase-G4-chibi-modules`)
 

@@ -11,6 +11,11 @@ import numpy as np
 from .sheet import sample_rows
 
 
+def smoothstep(x):
+    x = np.clip(x, 0.0, 1.0)
+    return x * x * (3 - 2 * x)
+
+
 def skin_width(g, margin=0.005, fade=0.03):
     """The head's whole width under the side hair's edge, down to the cheek band (g.Wsk).
 
@@ -130,6 +135,20 @@ def outer(g, X, Y, s, z, n=2.4, skin=False):
     sig = float(sample_rows(g, g.ridge_sig, z))
     if w <= 0.01 or p_ <= b_:
         return m
+    skin_top = g.hair.get("skin_top") if (skin and getattr(g, "hair", None)) else None
+    if skin_top is not None and s < skin_top:
+        # above the profile's bare forehead the centre ridge (profile front - plane) is the fringe, not skin: added to
+        # the skin, the forehead leaned forward into the hair by 0.02 head. The skin's centre front continues the bare
+        # forehead's slope at its top and curves back (radius 0.3 head)
+        zt = z - (skin_top - s)
+        f0 = float(sample_rows(g, np.nan_to_num(plane, nan=0.0), zt)) + float(sample_rows(g, g.ridge, zt))
+        f1 = (float(sample_rows(g, np.nan_to_num(plane, nan=0.0), zt + 0.03))
+              + float(sample_rows(g, g.ridge, zt + 0.03)))
+        d = skin_top - s
+        cap = f0 + max((f0 - f1) / 0.03, 0.0) * d - d * d / 0.6
+        excess = max(p_ + rd - cap, 0.0)
+        rd_cut = min(excess, max(rd, 0.0))
+        rd, p_ = rd - rd_cut, p_ - (excess - rd_cut)
     c_ = min(max(c_, b_ + 0.02), p_ - 0.02)
     # the slice as a superellipse radius r (r = 1 on the surface), front half deep to the profile's front plus the
     # ridge on the centre line, back half to the profile's back: the same surface as c + (front - c) x prof(|y| / w),
@@ -170,8 +189,12 @@ def neck(g, X, Y, s, z):
     ncx, nd = (nb_ + nf_) / 2, max((nf_ - nb_) / 2, 0.02)
     # the top 0.06 head rounds off as a dome (inside the skull): a flat top cap stood behind the nape as a box
     top = max(0.0, (g.s_ja - 0.05 + 0.06) - s) / 0.06
-    rn = np.sqrt(((X - ncx) / nd) ** 2 + (Y / g.neck_w) ** 2 + top ** 2)
-    return (1 - rn) * min(nd, g.neck_w)
+    # the top flares across (behind the ear, under the head, to 0.18 head, from 0.11 head under the jaw's top): at the throat's width up to the head, the
+    # neck left a deep pocket behind the jaw and under the ear (the jaw's back edge, the head's underside, the neck)
+    t = smoothstep((g.s_ja + 0.11 - s) / 0.09)
+    wy = g.neck_w + (max(0.18, g.neck_w) - g.neck_w) * t
+    rn = np.sqrt(((X - ncx) / nd) ** 2 + (Y / wy) ** 2 + top ** 2)
+    return (1 - rn) * min(nd, wy)
 
 
 def check_rows(g, n=2.4, step=0.01, tol_w=0.015, tol_band=0.004):

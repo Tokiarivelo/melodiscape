@@ -807,3 +807,7 @@ repository:
 ### 2026-12-16 — spec 19 task 2.22 (Claude Code)
 - Chibi gen 8: side hair and fringe edge (side hair meshed from its edge, curls to the fringe's edge without holes).
   No hook fired; 74 tests OK, validate-architecture OK, row check 0 rows.
+
+### 2026-12-16 — spec 19 task 2.23 (Claude Code)
+- Chibi gen 8: forehead no longer leans into the fringe, neck root fills the pocket under the ear. No hook fired;
+  74 tests OK, validate-architecture OK, row check 0 rows.
