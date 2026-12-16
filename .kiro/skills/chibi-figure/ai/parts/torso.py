@@ -20,6 +20,15 @@ def prepare(f, depth=0.72, xc=-0.02, cap=0.13, neck=0.13):
     w[sel] = np.where(np.isfinite(hip[sel]), hip[sel], np.nan)
     ok = np.isfinite(w) & (rows >= f.collar)
     first, last = rows[ok].min(), rows[ok].max()
+    # above the armpit the vest's straps cover the top of the arms: that run is trunk + arm, and taken as the trunk it
+    # stood as a flat slab over the arms (a shelf at the shoulders, the arms hanging under it). The trunk there is no
+    # wider than the chest just under the armpit; the arm makes the shoulder's outer round
+    z_rows = f.z(rows)
+    chest_band = ok & (z_rows < f.z(f.collar) - 0.34) & (z_rows > f.z(f.collar) - 0.46)
+    if chest_band.sum() > 3:
+        chest = float(np.nanmedian(w[chest_band]))
+        top = ok & (z_rows >= f.z(f.collar) - 0.34)
+        w[top] = np.minimum(w[top], chest)
     w = smooth1(np.where(ok, w, np.nan), 0.04 * f.hh)
     zs = f.z(rows)
     f.trunk = {"z": zs, "w": w, "z_top": float(f.z(f.collar)) + 0.03, "z_bot": float(f.z(last)), "depth": depth,

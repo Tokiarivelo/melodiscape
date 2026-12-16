@@ -10,27 +10,29 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 1. Repository state
 
-- Branch `phase-G3-chibi-forehead-neck` (from `main` after PR #91): spec 19 task 2.23 and gallery parts v11; pushed and
+- Branch `phase-G3-chibi-skin-body` (from `main` after PR #92): spec 19 tasks 2.24-2.25 and gallery parts v12; pushed and
   merged to `main` at the end of this session.
 - Not ours, left uncommitted: `apps/web/src/app/oauth/complete/route.ts`, `infra/.env.example`,
   `infra/docker-compose.yml` and the untracked local reference viewer under
   `apps/web/src/{app/(bare)/forge/reference,app/dev-reference,features/forge-reference,xr/forge/reference-viewer.ts}`.
 - Tests 2026-12-16: chibi skill `~/.venvs/bpy/bin/python -m unittest discover tests` (from
   `.kiro/skills/chibi-figure`) 72 OK; `scripts/agents/validate-architecture.sh` OK.
-- Running: web on :3001 (`/chibi?gen=gen8-sheet&version=parts-v11`), API on :8000.
-- Owner's files (private likeness, never committed): `~/Téléchargements/chibi-boy-gen8/parties-v11/`.
+- Running: web on :3001 (`/chibi?gen=gen8-sheet&version=parts-v12`), API on :8000.
+- Owner's files (private likeness, never committed): `~/Téléchargements/chibi-boy-gen8/parties-v12/`.
 
-## 2. Last session (2026-12-16, Claude Code, spec 19 task 2.23: forehead and neck root)
+## 2. Last session (2026-12-16, Claude Code, spec 19 tasks 2.24-2.25: skin colour, body)
 
-- Owner: the forehead slopes up into the hair; a big hollow between the jaw and the nape.
-- Measured on slices (`skull.outer`, `hair.split`, `skull.neck` at fixed Y): skin centre front 0.444 -> 0.464 under the
-  fringe (the profile ridge is hair there); under the ear the neck (0.09 wide) never met the head's underside.
-- Fixed in `skull.outer` (skin front capped above `hair.skin_top`) and `skull.neck` (top flares to 0.18 head).
-- Row check 0 rows; 74 tests OK; STL closed; gallery parts v11; owner files `~/Téléchargements/chibi-boy-gen8/parties-v11/`.
+- Owner: stains by the ears and on the nape, a cheek-to-chin flaw; then a separation at the shoulders and hands.
+- 2.24: back panel exposure matched (`volume.match_back`), soft class maps, plain ear backs, skin-only neck sides,
+  `skull.round_jaw`; the band check skips columns at the outline.
+- 2.25: the head's collar was a slab across the shoulders (now the shirt collar); trunk capped above the armpit; upper
+  arm full radius; hands on their own 3x grid (fingers, wrist); real shoes; the V shows the shirt.
+- Close views by region in the scratch workspace (`render_head.py --ear --flat --body --hands --feet`).
+- Row check 0 rows; 76 tests OK; STL closed; body IoU 0.888; gallery parts v12; owner files `parties-v12/`.
 
 ## 3. Next actions
 
-1. **Human** — look at `/chibi?gen=gen8-sheet&version=parts-v11` or `~/Téléchargements/chibi-boy-gen8/parties-v11/`
+1. **Human** — look at `/chibi?gen=gen8-sheet&version=parts-v12` or `~/Téléchargements/chibi-boy-gen8/parties-v12/`
    (avant_apres.png, tous_les_angles.png) and pick what to fix next.
 1b. **Agent** — left: the fringe's thin edge smoother than the curls above it; a second character to test the method
    beyond gen 8 (needs a reference sheet from the owner). Code: `ai/parts/`.
@@ -44,7 +46,7 @@ Read docs/handoff.md and continue with the next actions.
 
 | Task | Owner | Status | Note |
 |---|---|---|---|
-| Chibi parts v11 verdict (forehead, neck) | Human | todo | files in § 3 |
+| Chibi parts v12 verdict (colour, body) | Human | todo | files in § 3 |
 | 19-chibi-pipeline-v2 2.4 | — | todo | head alone; superseded by 2.12? |
 | Chibi bench 2 verdict + new sheet | Human | todo | gallery link in § 3 |
 | 18-music-forge 14.5 | Kiro | done | Generic rebuild skill committed; private study remains ignored |
@@ -77,7 +79,7 @@ Read docs/handoff.md and continue with the next actions.
 
 | Spec | Status | Next task | Section to read |
 |---|---|---|---|
-| 19-chibi-pipeline-v2 | 0–1, 2.1–2.3, 2.5–2.23 done | 2.4, part improvements | tasks.md; chibi-figure SKILL.md § 2d |
+| 19-chibi-pipeline-v2 | 0–1, 2.1–2.3, 2.5–2.25 done | 2.4, part improvements | tasks.md; chibi-figure SKILL.md § 2d |
 | 18-music-forge | phases 0–14.5 done | human visual/Quest checks | design.md § phases 11–14e |
 | 16-pico-port | 1.1–1.2, 2.1–2.7 done | 1.3, then 3.1 | tasks.md § P3; design.md § Headset tier cuts |
 | 01-foundation | 1–5, 6.1 done | 6.2 / 7, credentials | design.md § Infra |

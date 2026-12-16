@@ -8,6 +8,13 @@ description: Model chibi ears from the profile panel's ear outline, standing off
 Code: `ai/parts/ears.py` (`margin`); measures in `ai/parts/sheet.py` (profile ear blob `g.ear_m`, signed distance
 `g.ear_sd`, front/back columns, face-panel ear width `g.ear_out`).
 
+## Colour
+
+- The panels' class maps are sampled soft (`volume._wanted_at`, blurred 1.5 px): a binary pixel test drew jagged dark
+  outlines along the ear's folds.
+- The ear's back (facing the head or behind) takes the ear's own plain skin (`volume.ear_backs`): the profile paints
+  through the ear and put the front's folds on its back.
+
 ## Method
 1. Outline = the ear's skin blob on the profile (skin behind the cheek, in the ear rows), **rounded by its moment
    ellipse x 1.08**: the blob's front edge is the straight line where the detection stopped on the cheek, and kept as

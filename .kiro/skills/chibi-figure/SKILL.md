@@ -1020,3 +1020,21 @@ opposite of § 4b: **no cloth sim, no fuse, no fabric bump**; smooth subdivided 
   never reached it. Skin front capped by the bare forehead's continuation; neck top flared to 0.18.
 - Checks: 74 tests OK, validate-architecture OK, row check 0 rows, STL closed 51.6 x 51.6 x 120 mm, body IoU 0.892.
 
+### Generation 8, skin colour and jaw outline (personal likeness), 2026-12-16
+- Owner: colour stains on the jaw by the ears and on the nape; a small flaw between cheek and chin; check every mm.
+- New close views (`--ear`, `--flat` = vertex colours alone) found: the back photo's skin 0.79 as bright (dark stains
+  wherever it paints) -> `volume.match_back` gain on its non-hair pixels; jagged ear outlines from the binary class
+  test -> soft class maps; ear backs painted with the front's folds -> plain skin; the neck beige-green from the back
+  photo's collar -> skin only; the cheek-to-chin corner copied from the photo's outline -> `skull.round_jaw`.
+- Checks: tests OK, validate-architecture OK, row check 0 rows (band 0.0024).
+
+### Generation 8, body: shoulders, hands, feet (personal likeness), 2026-12-16
+- Owner: a separation at the hands and the shoulders; optimise the body, clothes, arms and feet.
+- Close views per region (`--body`, `--hands`, `--feet`, six angles, colour and clay) found: the head build's collar
+  taken to the shoulders' cloth width and cut flat (a slab, the arms hanging under it); the vest's straps measured as
+  trunk; the upper arm a stalk (only the strip outside the strap is visible); fingers 2 voxels thick fused into a
+  mitten; shoes as rounded boxes whose upper stood out of the trousers as balls.
+- Fixed in `collar.py`, `torso.prepare`, `arm.measure`, `hand.py` (own 3x grid), `foot.py`; the V shows the shirt.
+- Checks: 76 tests OK, validate-architecture OK, row check 0 rows, STL closed 51.6 x 51.6 x 120 mm, body IoU 0.888
+  (0.892 before: the slab filled the shoulders' outline; the arms now alike).
+

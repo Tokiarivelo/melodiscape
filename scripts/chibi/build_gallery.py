@@ -290,6 +290,18 @@ GENERATIONS = [
                       ("parts-v11/turnaround.png", "Every angle")],
               metrics=[("Rows off the photo", "0"), ("Body IoU", "0.892"), ("STL", "closed, 51.6 × 51.6 × 120 mm")],
               root="private"),
+            v("parts-v12", "Parts v12, skin colour and body", "Owner: stains by the ears and on the nape, a flaw "
+              "between cheek and chin, a separation at the shoulders and hands. Back photo matched to the profile's "
+              "exposure, soft colour masks, cheek-to-chin rounded; the shoulder slab removed, arms full from the "
+              "shoulder, hands with fingers and a wrist, real shoes. Model lightened to 214 k faces.",
+              model="parts-v12/boy.glb",
+              images=[("parts-v12/before_after.png", "v11 (top) vs v12 (middle); hand, feet, ear: v11 | v12"),
+                      ("parts-v12/body.png", "Body, hands, feet from six angles"),
+                      ("parts-v12/ears_nape.png", "Ears, jaw and nape, colour"),
+                      ("parts-v12/head.png", "Head: panels, colour, clay"),
+                      ("parts-v12/turnaround.png", "Every angle")],
+              metrics=[("Rows off the photo", "0"), ("Body IoU", "0.888"), ("STL", "closed, 51.6 × 51.6 × 120 mm")],
+              root="private"),
         ],
     },
     {

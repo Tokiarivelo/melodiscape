@@ -48,6 +48,7 @@ def main():
     print("skin width under the side hair: max change %.3f head" % skull.skin_width(g))
     if a.face_sig > 0:
         print("face width: max change %.3f head" % skull.face_width(g, sig=a.face_sig))
+    print("lower face rounded: max change %.3f head" % skull.round_jaw(g))
 
     G = volume.Grid(a.res, z0=1 - a.neck_to - 0.02)
     occ = {k: G.empty() for k in ("skull", "hair", "ears", "collar")}
@@ -113,10 +114,19 @@ def main():
         else:
             col = volume.project(g, v, nrm)
         if name == "ears":
+            col = volume.ear_backs(v, f, nrm, col)
             checks.update(ears.check(g, G, o))
         if name == "skull":                      # the bald scalp deep under the hair: skin, not the hair's photo
             H = hair.cover(g, v[:, 0], v[:, 1], 1 - v[:, 2], hair_line=True, inset=0.05) if "hair" not in a.no else np.zeros(len(v))
             col = col * (1 - H[:, None]) + tone * H[:, None]
+        if name == "skull":
+            # the neck's sides and back under the jaw: skin only (the back panel's collar sits higher than the
+            # model's and painted the neck beige-green); the throat in front keeps the face panel
+            az = np.degrees(np.arctan2(np.abs(v[:, 1]), v[:, 0]))
+            nk = np.clip(((1 - v[:, 2]) - g.s_ja) / 0.04, 0, 1) * np.clip((az - 50) / 30, 0, 1)
+            if (nk > 0).any():
+                cs = volume.project(g, v, nrm, want=FA.SKIN, fallback=tone)
+                col = col * (1 - nk[:, None]) + cs * nk[:, None]
         if name == "skull":
             # the nape (behind the jaw, under the hair's back edge, down the neck): one panel's colour blended into
             # the other's over the mesh

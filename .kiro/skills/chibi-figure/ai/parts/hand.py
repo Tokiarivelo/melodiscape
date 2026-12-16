@@ -27,6 +27,11 @@ def measure(f, side, xc):
             "x": xc + 0.02, "sgn": sgn}
 
 
+def box(h, pad=0.1):
+    """The hand's bounding box (x0, y0, x1, y1, z0, z1) with a margin, for its own finer grid."""
+    return (h["x"] - pad - 0.05, h["y"] - pad, h["x"] + pad + 0.05, h["y"] + pad, h["z_bot"] - 0.05, h["z_top"] + 0.08)
+
+
 def margin(h, X, Y, z, curl=35):
     if h is None or z > h["z_top"] + 0.03 or z < h["z_bot"] - 0.03:
         return np.full(X.shape, -1.0)
@@ -35,15 +40,22 @@ def margin(h, X, Y, z, curl=35):
     pc = (h["x"], h["y"], h["z_top"] - palm_len / 2)
     pr = (1.25 * hw, 0.75 * hw, palm_len / 2)                 # wide front to back, thin across, from the front
     m = ellipsoid(X, Y, z, pc, pr, n=2.6)
-    fl = L - palm_len + 0.02
-    fr = 0.3 * hw * 1.25
+    # the wrist: from inside the cuff into the palm (the arm under the sleeve is inset and thin: the hand hung from
+    # it by a neck, a separation under the cuff)
+    from .sdf import chain
+    wt = (h["x"], h["y"], h["z_top"] + 0.045)
+    m = smooth_union(m, chain(X, Y, z, [wt, (pc[0], pc[1], pc[2] + 0.3 * pr[2])], [0.62 * hw, 0.8 * hw], k=0.01),
+                     0.015)
+    fl = 0.85 * (L - palm_len + 0.02)                        # chibi: short fingers (full length read spidery)
+    # chunky but apart: radius 0.27 hw against 0.62 hw between finger axes (at 0.375 hw they overlapped into a mitten)
+    fr = 0.24 * hw * 1.25
     zb = pc[2] - pr[2] * 0.85
     inward = (0, -h["sgn"], 0)
-    for i, off in enumerate((-0.75, -0.25, 0.25, 0.75)):
-        base = (pc[0] + off * pr[0] * 0.8, h["y"], zb)
+    for i, off in enumerate((-0.78, -0.26, 0.26, 0.78)):
+        base = (pc[0] + off * pr[0] * 0.95, h["y"], zb)
         length = fl * (0.85, 1.0, 0.95, 0.8)[i]
         m = smooth_union(m, FG.margin(X, Y, z, base, (0, -0.25 * h["sgn"], -1), (1, 0, 0) if h["sgn"] > 0 else
-                                      (-1, 0, 0), length, fr, curl=curl), 0.012)
+                                      (-1, 0, 0), length, fr, curl=curl), 0.006)
     tb = (pc[0] + pr[0] * 0.9, h["y"] - 0.2 * hw * h["sgn"], pc[2] - 0.1 * pr[2])
     m = smooth_union(m, FG.margin(X, Y, z, tb, (0.55, -0.3 * h["sgn"], -0.8), inward, 0.55 * fl, fr * 1.2,
                                   curl=20), 0.012)

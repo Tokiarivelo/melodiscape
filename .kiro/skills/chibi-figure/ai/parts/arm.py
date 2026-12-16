@@ -12,6 +12,16 @@ from .sdf import chain
 from .util import smooth1
 
 
+def upper_radius(f, side):
+    """The upper arm's radius (head units): the 75th percentile of the arm's half-width over its upper half, the
+    strip under the vest's strap excluded by the percentile."""
+    rows = f.arms[side]["rows"]
+    wrist = (f.arms[side]["cuff"] or rows.max())
+    rows = rows[rows <= wrist]
+    up = rows[: max(3, len(rows) // 2)]
+    return float(np.nanpercentile(f.arm_w[up, side], 75)) / f.hh
+
+
 def measure(f, side, xc, step=0.06):
     a = f.arms[side]
     rows = a["rows"]
@@ -25,8 +35,22 @@ def measure(f, side, xc, step=0.06):
     radii = [float(np.interp(-zz, -zs, rw)) / f.hh for zz in out_z]
     t = f.trunk
     sgn = 1 if pts[0][1] > 0 else -1
-    sh = (xc, sgn * (t["w_top"] - 0.6 * radii[0]), t["z_top"] - 0.5 * t["cap"])
-    return {"pts": [sh] + pts, "radii": [radii[0] * 1.05] + radii, "sleeve_end": float(f.z(a["cuff"])) if a["cuff"]
+    # the upper arm under the vest's strap: the panel shows only the strip outside the strap (0.01-0.03 head), and the
+    # arm started as a thin stalk under the shoulder (a separation). Above the elbow the radius is at least the upper
+    # arm's, the outer edge kept where the panel has it
+    n_up = max(2, len(radii) // 2)
+    # both arms alike (the panel shows one arm wider than the other where the strap covers them differently)
+    r_u = float(np.nanmean([upper_radius(f, 0), upper_radius(f, 1)]))
+    for i in range(n_up):
+        if radii[i] < r_u:
+            outer = abs(pts[i][1]) + radii[i]
+            pts[i] = (pts[i][0], sgn * (outer - r_u), pts[i][2])
+            radii[i] = r_u
+    # the shoulder ball: the deltoid's round, just above the first arm point and drawn in toward the neck, so its top
+    # meets the trunk's sloping shoulder (at 0.6 of the shoulder slope it stood above the shoulders as two knobs)
+    z_sh = pts[0][2] + 0.25 * r_u
+    sh = (xc, sgn * (abs(pts[0][1]) - 0.4 * r_u), z_sh)
+    return {"pts": [sh] + pts, "radii": [r_u * 1.0] + radii, "sleeve_end": float(f.z(a["cuff"])) if a["cuff"]
             else None}
 
 

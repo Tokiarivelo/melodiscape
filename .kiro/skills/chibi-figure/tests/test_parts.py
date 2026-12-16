@@ -233,6 +233,30 @@ class MouthTest(unittest.TestCase):
         self.assertAlmostEqual(r, 110, delta=2)
 
 
+class SkinColourTest(unittest.TestCase):
+    def test_soft_class_map_has_no_pixel_step(self):
+        k = np.zeros((40, 40), int)
+        k[:, 20:] = FA.SKIN
+        cc = np.linspace(14, 26, 49)
+        v = volume._wanted_at(k, FA.SKIN, np.full_like(cc, 20.0), cc)
+        self.assertLess(float(np.abs(np.diff(v)).max()), 0.2)
+        self.assertAlmostEqual(float(v[0]), 0.0, places=2)
+        self.assertAlmostEqual(float(v[-1]), 1.0, places=2)
+
+    def test_ear_back_takes_plain_skin(self):
+        n = 200
+        rng = np.random.default_rng(0)
+        verts = np.c_[rng.normal(size=n) * 0.01, np.full(n, 0.3), rng.normal(size=n) * 0.01]
+        nrm = np.zeros((n, 3))
+        nrm[: n // 2, 1] = 1.0                       # facing out
+        nrm[n // 2:, 1] = -1.0                       # facing the head
+        col = np.full((n, 3), 180.0)
+        col[n // 2:] = rng.uniform(0, 255, (n - n // 2, 3))
+        faces = np.c_[np.arange(n - 2), np.arange(1, n - 1), np.arange(2, n)]
+        out = volume.ear_backs(verts, faces, nrm, col)
+        self.assertLess(float(out[n // 2 + 5:].std(0).max()), 5.0)
+
+
 if __name__ == "__main__":
     unittest.main()
 
