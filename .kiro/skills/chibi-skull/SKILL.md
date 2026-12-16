@@ -79,6 +79,11 @@ Above the profile's bare forehead (`hair.skin_top`) the skin's centre front does
 - plane): there it is the fringe, and the forehead leaned forward into the hair. It continues the bare forehead's
 slope at its top and curves back (radius 0.3 head). The neck's top flares across to 0.18 head over the 0.09 head
 from 0.11 under the jaw's top: at the throat's width it left a deep pocket behind the jaw, under the ear.
+The lower face's widths are smoothed over 0.02 head from 0.70 to 0.93 (`skull.round_jaw`): the face panel's outline
+stays straight under the cheekbone to the earlobe's row and turns there at a corner, which the model copied between
+the cheek and the chin. The band check skips columns at the outline (beyond 0.9 of the row's width): there it
+measures the silhouette turning away. The neck's sides and back under the jaw take skin only (the back panel's
+collar sat higher than the model's and painted the neck beige-green).
 Render the skull alone (`OUT/parts/skull.ply`), clay and colour, front / side / 3-4 / back: a smooth dome, no step at
 the brow or the temples, no flaps beside the ears, the face unchanged from the outer head.
 

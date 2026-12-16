@@ -100,6 +100,36 @@ def face_width(g, sig=0.05, s0=0.4, s1=0.93):
     return float(np.max(g.W - g.Wf))
 
 
+def round_jaw(g, s0=0.70, sig=0.02):
+    """The lower face's widths (W, Wsk, Wsk_skin, Wf, Tskin) smoothed over `sig` head from s0 down: the face panel's
+    outline stays straight under the cheekbone to the earlobe's row and turns there at a corner (the lobe meets the
+    cheek), and the model copied the corner between the cheek and the chin. Returns the largest change."""
+    from scipy.ndimage import gaussian_filter1d
+    ds = float(np.median(np.diff(g.S)))
+    # faded out again toward the chin (from 0.93 to 0.97): the chin's tip keeps its width (a filter over its steep end
+    # widened it into a flat bottom)
+    t = smoothstep((g.S - s0) / 0.04) * smoothstep((0.97 - g.S) / 0.04)
+    big = 0.0
+    for name in ("W", "Wsk", "Wsk_skin", "Wf", "Tskin"):
+        a = getattr(g, name, None)
+        if a is None:
+            continue
+        a = np.asarray(a, float)
+        ok = np.isfinite(a)
+        if ok.sum() < 5:
+            continue
+        # only the rows from s0 down feed the filter (above it the ears widen the outline)
+        a2 = a.copy()
+        i0 = int(np.argmax(ok & (g.S >= s0)))
+        a2[g.S < s0] = a[i0]
+        b = a.copy()
+        b[ok] = gaussian_filter1d(a2[ok], sig / ds, mode="nearest")
+        new = np.where(ok, a + (np.nan_to_num(b) - np.nan_to_num(a)) * t, a)
+        big = max(big, float(np.nanmax(np.abs(np.where(ok, new - a, 0.0)))))
+        setattr(g, name, new)
+    return big
+
+
 def outer(g, X, Y, s, z, n=2.4, skin=False):
     """Margin of the head surface over skin and hair (s <= 1), -1 elsewhere. skin: the head under the side hair, as
     narrow at the temples as the face panel's temple skin (hairline.temples) in front of the side hair, widening behind
@@ -238,7 +268,9 @@ def check_rows(g, n=2.4, step=0.01, tol_w=0.015, tol_band=0.004):
     win = int(round(0.08 / step)) | 1
     from scipy.signal import savgol_filter         # a local quadratic: the face's own curvature is not a band
     for k in range(fr.shape[1]):
-        okf = np.isfinite(fr[:, k]) & (ss < 0.9)   # under 0.9 the chin's underside, not a front
+        # under 0.9 the chin's underside, not a front; and only where the column is inside the face (0.9 of the
+        # row's width): at the outline the column measures the silhouette turning away, not a band
+        okf = np.isfinite(fr[:, k]) & (ss < 0.9) & (fracs[k] * r_med < 0.9 * rw)
         if okf.sum() > win:
             b = np.zeros(len(ss))
             b[okf] = fr[okf, k] - savgol_filter(fr[okf, k], win, 2)

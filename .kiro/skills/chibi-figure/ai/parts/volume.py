@@ -137,6 +137,61 @@ def _sample(img, m, rr, cc):
     return out, ok_ & er[r0, c0] & er[r0 + 1, c0 + 1]
 
 
+_SOFT = {}
+
+
+def _wanted_at(k, wanted, rr, cc, sig=1.5):
+    """How much the panel shows a wanted class at (rr, cc), 0..1, from the class map blurred over `sig` pixels and
+    sampled bilinearly: a binary pixel test switched panels on the pixel grid and drew jagged dark outlines (inside the
+    ears, along the hair's edge)."""
+    from scipy.ndimage import gaussian_filter
+    key = (id(k), tuple(int(x) for x in np.atleast_1d(wanted)), sig)
+    if key not in _SOFT:
+        _SOFT[key] = gaussian_filter(np.isin(k, wanted).astype(float), sig)
+    s = _SOFT[key]
+    H, Wd = s.shape
+    r0 = np.clip(np.floor(rr).astype(int), 0, H - 2)
+    c0 = np.clip(np.floor(cc).astype(int), 0, Wd - 2)
+    fr_, fc_ = np.clip(rr - r0, 0, 1), np.clip(cc - c0, 0, 1)
+    v = (s[r0, c0] * (1 - fr_) * (1 - fc_) + s[r0 + 1, c0] * fr_ * (1 - fc_) + s[r0, c0 + 1] * (1 - fr_) * fc_
+         + s[r0 + 1, c0 + 1] * fr_ * fc_)
+    return np.clip((v - 0.2) / 0.6, 0, 1)
+
+
+def match_back(g):
+    """The back panel's skin brought to the profile's exposure (once, in g.br): photographed in shadow, its skin was
+    0.79 as bright, and wherever it painted the neck, the nape or the jaw under the ear it left dark stains. A gain per
+    channel (profile skin median / back skin median) on everything that is not hair, faded over 3 pixels."""
+    if getattr(g, "_mb_done", False) or not getattr(g, "back", False):
+        return
+    from scipy.ndimage import gaussian_filter
+    from .util import classes, FA
+    kb, kp = classes(g.br)[0], classes(g.pr)[0]
+    sb, sp = (kb == FA.SKIN) & g.bm, (kp == FA.SKIN) & g.pm
+    if sb.sum() > 200 and sp.sum() > 200:
+        gain = np.median(g.pr[sp][:, :3].astype(float), 0) / np.maximum(np.median(g.br[sb][:, :3].astype(float), 0), 1)
+        gain = np.clip(gain, 0.7, 1.5)
+        a = gaussian_filter((kb != FA.HAIR).astype(float), 3.0)[..., None]
+        img = g.br.astype(float)
+        img[..., :3] = img[..., :3] * (1 + (gain[None, None, :] - 1) * a)
+        g.br = np.clip(img, 0, 255).astype(g.br.dtype)
+        g.back_gain = [round(float(x), 3) for x in gain]
+    g._mb_done = True
+
+
+def ear_backs(verts, faces, nrm, col):
+    """The ear's back (facing the head) and its rim from behind: the ear's own skin, plain. The profile panel paints
+    through the ear, so its back took the front's folds and creases mirrored, dark lines seen from behind."""
+    out = nrm[:, 1] * np.sign(verts[:, 1] + 1e-9)
+    front = out > 0.5
+    if front.sum() < 10:
+        return col
+    skin = np.median(col[front], 0) * 0.93
+    b = np.clip((0.55 - out) / 0.4, 0, 1)
+    c = col * (1 - b[:, None]) + skin[None, :] * b[:, None]
+    return smooth_colours(verts, faces, c, b > 0.05, iters=12)
+
+
 def _class_at(k, rr, cc):
     r = np.clip(np.round(rr).astype(int), 0, k.shape[0] - 1)
     c = np.clip(np.round(cc).astype(int), 0, k.shape[1] - 1)
@@ -153,6 +208,7 @@ def project(g, verts, nrm, side_power=6, front_gain=1.0, want=None, fallback=Non
     # the profile's drawn eye sits further back than the face panel's: seen from the front it landed beside the
     # real eye as a pale wedge toward the ear. It is painted over with the skin around it (once, in g.pr)
     erase_profile_eye(g)
+    match_back(g)
     sv = 1 - verts[:, 2]
     rF, cF_ = g.f_top + g.p2f(sv) * g.fhh, g.cx + verts[:, 1] * g.fhh
     rP, cP_ = g.p_top + sv * g.phh, g.pcol(verts[:, 0])
@@ -171,7 +227,7 @@ def project(g, verts, nrm, side_power=6, front_gain=1.0, want=None, fallback=Non
         kinds.append((g.bk, rB, cB_))
     if want is not None:
         wanted = np.atleast_1d(want)
-        wts = [w if (i == 0 and free_front) else w * np.isin(_class_at(k, r, c), wanted)
+        wts = [w if (i == 0 and free_front) else w * _wanted_at(k, wanted, r, c)
                for i, (w, (k, r, c)) in enumerate(zip(wts, kinds))]
     wsum = sum(wts)
     # the blend: each panel's share squared, so one drawing wins over most of the surface (two drawings averaged

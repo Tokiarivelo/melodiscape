@@ -38,6 +38,7 @@ One task = one commit (`19-chibi-pipeline-v2: <n> <summary>`). One phase = one b
 - [x] 2.21 Temples and nape: the skin narrow behind the ear (no fins), the nape's cut curved and its colours blended (`volume.smooth_colours`), curls on the hair's own surface with a longer side ramp; skills chibi-hair, chibi-skull, owner request
 - [x] 2.22 Side hair and fringe edge: side hair 0.018 thick at its edge (meshed, no painted skull under a ledge), curls faded over 0.025 at the fringe, only domes where the hair is thin; skill chibi-hair, owner request
 - [x] 2.23 Forehead and neck root: the skin's centre front above the bare forehead no longer takes the fringe's ridge (the forehead leaned into the hair), the neck's top flares under the ear (a deep pocket behind the jaw); skill chibi-skull, owner request
+- [x] 2.24 Skin colour and jaw outline: back panel exposure matched to the profile, soft class maps, plain ear backs, skin-only neck sides, lower face widths rounded (cheek-to-chin corner); skills chibi-skull, chibi-ears, owner request
 
 ## Phase G4 — Blender modules (`phase-G4-chibi-modules`)
 
