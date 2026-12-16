@@ -247,6 +247,18 @@ GENERATIONS = [
                       ("parts-v7/head.png", "Head: panels, colour, clay"),
                       ("parts-v7/turnaround.png", "Every angle")],
               metrics=[("Body IoU", "0.892"), ("STL", "closed, 51.6 × 51.6 × 120 mm")], root="private"),
+            v("parts-v8", "Parts v8, every angle and a row check", "Owner: fix what is still wrong. Curls as round "
+              "domes with a ring groove (no smooth helmet), the back of the ears a cup bridged to the head, the neck "
+              "smoothly united (no box at the nape), the temple skin narrowed under the side hair, the profile's "
+              "erased eye filled without a light band. An automatic row check compares the visible skin with the "
+              "photo before any render: 0 rows off (22 in v5). Model lightened to 214 k faces.",
+              model="parts-v8/boy.glb",
+              images=[("parts-v8/before_after.png", "Reference | v7 colour | v8 colour | v8 clay: front, profile, back"),
+                      ("parts-v8/angles.png", "Every close view, colour and clay"),
+                      ("parts-v8/head.png", "Head: panels, colour, clay"),
+                      ("parts-v8/turnaround.png", "Every angle")],
+              metrics=[("Rows off the photo", "0"), ("Body IoU", "0.892"), ("STL", "closed, 51.6 × 51.6 × 120 mm")],
+              root="private"),
         ],
     },
     {
