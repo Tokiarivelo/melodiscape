@@ -32,6 +32,8 @@ def main():
     ap.add_argument("--ear-flare", type=float, default=1.0)
     ap.add_argument("--taubin", type=int, default=30)
     ap.add_argument("--no", nargs="*", default=[], help="parts to leave out: hair ears eyes mouth collar")
+    ap.add_argument("--face-sig", type=float, default=0.05,
+                    help="row smoothing of the face skin's width (head units; 0: the row widths as measured)")
     ap.add_argument("--profile-rows", action="store_true",
                     help="keep the profile panel's heights (default: warp every part onto the face panel's rows)")
     a = ap.parse_args()
@@ -43,6 +45,8 @@ def main():
     hairline.temples(g)
     eyes.measure(g)
     mouth.measure(g)
+    if a.face_sig > 0:
+        print("face width: max change %.3f head" % skull.face_width(g, sig=a.face_sig))
 
     G = volume.Grid(a.res, z0=1 - a.neck_to - 0.02)
     occ = {k: G.empty() for k in ("skull", "hair", "ears", "collar")}

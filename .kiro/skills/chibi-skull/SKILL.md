@@ -1,6 +1,6 @@
 ---
 name: chibi-skull
-description: Model the bare skull of a chibi head (cranium, face, jaw, neck) on the grid sheet, imagined under the hair, before any hair is laid on it; the lower face's front outline (cheek to a round chin) measured on the face panel. Use when a chibi head looks like a helmet, the cheek-to-chin line is straight or has a jowl corner under the ear, a V chin, has a ledge at the hairline or brow, a pointed or egg-shaped crown, a jowl box or chin flange, or when hair must become a separate part. Invoke automatically when this applies, without being asked, whatever the agent.
+description: Model the bare skull of a chibi head (cranium, face, jaw, neck) on the grid sheet, imagined under the hair, before any hair is laid on it; the lower face's front outline (cheek to a round chin) measured on the face panel. Use when a chibi head looks like a helmet, the cheek-to-chin line is straight or has a jowl corner under the ear, a V chin, has a ledge at the hairline or brow, a pointed or egg-shaped crown, a jowl box or chin flange, horizontal bosses between the cheek and the face, or when hair must become a separate part. Invoke automatically when this applies, without being asked, whatever the agent.
 ---
 
 # Chibi skull modeller
@@ -38,6 +38,12 @@ Code: `ai/parts/skull.py` (outer head surface, neck), `ai/parts/hair.py` (`crani
    vertices move to the face panel's rows (PCHIP through hair top, eye, mouth, chin): the two panels disagree (gen 8:
    mouth 0.870 on the profile, 0.892 on the face), and unwarped the lower face was 0.02 too long and too narrow at
    each height in front view. `--profile-rows` keeps the profile's heights.
+1d. **Face width** (`skull.face_width`, `--face-sig`): W is the head's width with the hair and the ears bridged; the
+   skin in front of the side hair is W - temple_d. Their sum is not a face: gen 8 went 0.25 (brow) -> 0.35 (eyes) ->
+   0.29 (cheeks), a horizontal boss across the face. Each slice's front half (from 0.6 of the way to the front) takes
+   g.Wf = W - temple_d smoothed over 0.05 head (never more than 0.015 inside it), from 0.02 under the side hair's edge
+   to the chin; the widest point keeps W, so the front outline does not move. Applied to the outer head too, or the
+   hair fills the gap as a slab over a hollow at the temples.
 2. **Neck** (`skull.neck`): an elliptic cylinder from the throat to the nape skin, half-width `g.neck_w`; it ends
    0.02 head above the collar's bottom (two caps on one plane weld into non-manifold edges).
 3. **Cranium imagined under the hair** (`hair.cranium`): a superellipsoid (n 2.3): front = the face's front at the
@@ -71,6 +77,12 @@ the brow or the temples, no flaps beside the ears, the face unchanged from the o
   the silhouette per row before judging a shape; the "kink" was the band above the lobe, not the outline below it.
 - A hard switch in a per-row smoothing (ridge sigma at s 0.6, the lips' sigma band) draws a line across the face:
   blend every per-row change over 0.03-0.14 head.
+- Horizontal bands on the face: read a shaded depth map of the skin field (front, per row and column) before the
+  mesh; plot W, W - temple_d and the nose's sigma per row. Gen 8: the temple narrowing faded out while W was still
+  the width with hair (a band at the eyes), and the nose's gaussian at sigma 0.075 pushed the cheeks 0.007 forward at
+  0.1 from the centre line (a band at the nose's rows): nose sigma 0.045 over its rows.
+- A face width capped at the cheek's width up to the side hair opened a gap under the hair's edge; a smoothed width
+  right up to it broke the side hair into flaps and left the painted temple hair off the skin. Start it 0.02 lower.
 
 ## Frame and contract (every part skill)
 

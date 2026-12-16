@@ -946,3 +946,18 @@ opposite of § 4b: **no cloth sim, no fuse, no fabric bump**; smooth subdivided 
   Tries: cross-section power 0.6 = a box; a width switch at the lips' top = a crease across the upper lip.
 - Checks: 72 tests OK, validate-architecture OK, full figure STL closed 51.6 x 51.6 x 120 mm, body IoU 0.892.
 
+### Generation 8, bosses between cheek and face removed (personal likeness), 2026-12-16
+- Owner: "bosses between the cheek and the face"; then: review, angle by angle, what is wrong.
+- A shaded depth map of the skin field showed two horizontal bands across the face. (1) At the eyes: the skin's width
+  in front of the side hair (W - temple_d) went 0.25 -> 0.35 -> 0.29, because the temple narrowing faded out while W
+  was still the width with hair and ears. Now `skull.face_width`: the front half of each slice takes the smoothed face
+  width (outer head too), the widest point keeps W. (2) At the nose: the nose's gaussian (sigma 0.075) pushed the
+  cheeks forward; sigma 0.045 over the nose's rows (`chibi-skull` 1d and pitfalls).
+- Tries: a correction table (creases at the sides); a cap at the cheek's width (gap under the side hair); the skin
+  alone narrowed (the hair a slab over a hollow at the temples); the width up to the side hair (flaps, temple hair off
+  the skin).
+- Still wrong, by angle: front, the hairline is a step (the fringe's thickness) and the temple hair a wedge; 3/4, the
+  side hair's edge is a hard seam at the temple; profile, faint horizontal streaks on the cheek's colour, the hair
+  starts lower on the forehead than in the reference; back, the ears are flat slabs and a square tab shows at the nape.
+- Checks: 72 tests OK, validate-architecture OK, STL closed 51.6 x 51.6 x 120 mm, body IoU 0.892.
+
