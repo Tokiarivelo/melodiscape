@@ -14,6 +14,9 @@ Code: `ai/parts/ears.py` (`margin`); measures in `ai/parts/sheet.py` (profile ea
   outlines along the ear's folds.
 - The ear's back (facing the head or behind) takes the ear's own plain skin (`volume.ear_backs`): the profile paints
   through the ear and put the front's folds on its back.
+- Neck and nape (skull, `build_head.py`): one skin all round, the throat's own colour (face panel, de-lit), faded in
+  over 0.05 head under the jaw line and from the hair's back edge; the back and profile panels painted the nape
+  greyer than the throat, a band like cement from the hair down the neck.
 
 ## Method
 1. Outline = the ear's skin blob on the profile (skin behind the cheek, in the ear rows), **rounded by its moment

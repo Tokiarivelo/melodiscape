@@ -26,7 +26,7 @@ from parts.util import FA, write_ply  # noqa: E402
 # the trunk shows only in the vest's V neck: the shirt there (as skin it read as a bare chest)
 CLASSES = {"trunk": (FA.CLOTH,), "arm_l": (FA.SKIN,), "arm_r": (FA.SKIN,), "hand_l": (FA.SKIN,),
            "hand_r": (FA.SKIN,), "leg_l": (FA.SKIN,), "leg_r": (FA.SKIN,), "vest": (FA.RED, FA.BG),
-           "sleeves": (FA.CLOTH,), "trousers": (FA.HAIR,), "shoe_l": (FA.HAIR, FA.BG), "shoe_r": (FA.HAIR, FA.BG),
+           "sleeves": (FA.CLOTH,), "collar": (FA.CLOTH,), "trousers": (FA.HAIR,), "shoe_l": (FA.HAIR, FA.BG), "shoe_r": (FA.HAIR, FA.BG),
            "sole_l": (FA.BG, FA.CLOTH), "sole_r": (FA.BG, FA.CLOTH), "plinth": (FA.HAIR,)}
 
 
@@ -167,9 +167,14 @@ def main():
     f.plinth["x0"] = float(np.mean([s["x"] for s in shoes if s])) - 0.05
     lr = lambda i: "r" if i == 0 else "l"                          # noqa: E731  image left = the figure's right
 
+    nk = None                                       # the shirt collar sits on the head build's neck
+    if a.head and os.path.exists(os.path.join(a.head, "head.json")):
+        nk = json.load(open(os.path.join(a.head, "head.json"))).get("collar_neck")
     z0, z1 = f.plinth["z_bot"] - 0.03, f.trunk["z_top"] + 0.05
+    if nk:
+        z1 = max(z1, nk["z_c"] + 0.07)
     G = volume.Grid(a.res, lo=(-0.75, -0.9), z0=z0, z1=z1)
-    names = ["trunk", "vest", "sleeves", "trousers", "plinth"] + [p + "_" + lr(i) for p in
+    names = ["trunk", "vest", "sleeves", "trousers", "plinth"] + (["collar"] if nk else []) + [p + "_" + lr(i) for p in
                                                                    ("arm", "hand", "leg", "shoe", "sole")
                                                                    for i in (0, 1)]
     occ = {n: G.empty() for n in names}
@@ -179,6 +184,8 @@ def main():
         occ["vest"][:, :, kz] = G.occ(clothes.vest(f, X, Y, z, arms))
         occ["trousers"][:, :, kz] = G.occ(clothes.trousers(f, X, Y, z, legs))
         occ["plinth"][:, :, kz] = G.occ(plinth.margin(f, X, Y, z))
+        if nk:
+            occ["collar"][:, :, kz] = G.occ(clothes.collar(f, X, Y, z, nk))
         sl = np.full(X.shape, -1.0)
         for i in (0, 1):
             s = lr(i)

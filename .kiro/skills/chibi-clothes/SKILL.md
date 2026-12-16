@@ -29,7 +29,15 @@ neck above the collar's front row).
   knit painted a red band inside it and its shadows dark streaks at the nape.
 - Trousers hang straight: radius from the thigh's (median of the upper half) tapering 8 % to the hem, both legs
   alike; row by row the panel's folds made a dip and a bump, and the round cones swelled into a balloon.
-- Shirt collar (`collar.py`) as a garment round one neck ellipse (the collar row's): a stand 0.018 head thick,
+- **Shirt collar on the vest** (`clothes.collar`, built with the body; the head build leaves its own out by default
+  and writes `collar_neck` in head.json: the neck ellipse and the collar row). Stand round the neck from inside the
+  trunk up to the collar row + 0.04; fall from the stand's top down (slope 2; unbounded it left the shoulders as a cape) until it meets the vest, then a
+  shell 0.018 head on the vest's own surface out to 0.07 head at the back, 0.10 at the sides, 0.18 at the front
+  (the points, over the V's upper edges); opening closed at the top button, parting downward. Reference: a wide
+  collar lying on the vest; the head's collar, a ring at the neck, floated apart from the clothes.
+- Armhole: the vest covers the inner half of the arm from the armpit up and the sleeve's top cap (0.05 under the
+  arm's first point) on the outer half: the armhole runs from the shoulder point to the armpit.
+- (Superseded, head build) Shirt collar (`collar.py`) as a garment round one neck ellipse (the collar row's): a stand 0.018 head thick,
   0.006 off the neck, down into the vest's neckline; a fall folded down from its top and out at 56° (slope 1.5; at
   42° it floated as a disc over a bare ring of neck), 0.018 thick, reaching 0.05 head at the back and 0.09 at the
   front (the points); a V in front. Painted with the shirt's cloth
