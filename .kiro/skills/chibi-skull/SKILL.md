@@ -1,6 +1,6 @@
 ---
 name: chibi-skull
-description: Model the bare skull of a chibi head (cranium, face, jaw, neck) on the grid sheet, imagined under the hair, before any hair is laid on it. Use when a chibi head looks like a helmet, has a ledge at the hairline or brow, a pointed or egg-shaped crown, a jowl box or chin flange, or when hair must become a separate part. Invoke automatically when this applies, without being asked, whatever the agent.
+description: Model the bare skull of a chibi head (cranium, face, jaw, neck) on the grid sheet, imagined under the hair, before any hair is laid on it; the lower face's front outline (cheek to a round chin) measured on the face panel. Use when a chibi head looks like a helmet, the cheek-to-chin line is straight or has a jowl corner under the ear, a V chin, has a ledge at the hairline or brow, a pointed or egg-shaped crown, a jowl box or chin flange, or when hair must become a separate part. Invoke automatically when this applies, without being asked, whatever the agent.
 ---
 
 # Chibi skull modeller
@@ -9,9 +9,10 @@ Code: `ai/parts/skull.py` (outer head surface, neck), `ai/parts/hair.py` (`crani
 
 ## Method
 1. **Outer head** (`skull.outer`): per profile row a superellipse (n 2.4) of half-width `g.W` (face panel, ears
-   bridged by the cheek line, jaw from the face skin below the ear) and depth from the profile (back `g.fb`, smooth
-   front `g.plane`); the centre moves from the ear (cranium) forward over the lower face; the nose, lips and chin
-   come back as a ridge on the centre line (`g.ridge`, width `g.ridge_sig`, narrowed to the lips by `chibi-mouth`);
+   bridged by the cheek line, the lower face from `sheet.lower_face`, step 1b) and depth from the profile (back
+   `g.fb`, smooth front `g.plane`); the centre moves from the ear (cranium) forward over the lower face; the nose and
+   chin come back as a ridge on the centre line (`g.ridge`, width `g.ridge_sig`; over the lips the ridge is the skin
+   chord and the lips are their own volume, `chibi-mouth`);
    the jaw's underside cuts from the jaw angle to the throat; the back of the head is kept down to the nape, its
    underside sloping back into the neck over 0.12 head, joined to the jaw by a smooth max (k 0.04).
    - The margin is the superellipse radius, `(1 - r) x min(half-width, depth)` with `r = (|y/w|^n + |dx/d|^n)^(1/n)`:
@@ -25,6 +26,18 @@ Code: `ai/parts/skull.py` (outer head surface, neck), `ai/parts/hair.py` (`crani
    - `skin=True` (the skull's own surface under the side hair): narrowed by `g.temple_d` in front of the side hair's
      edge only, widening to full width from 0.15 in front of it to 0.05 behind it, and with the forehead's skin under
      the fringe (`g.plane_skin`, `hair.measure`) instead of the fringe's front.
+1b. **Lower face, front view** (`sheet.lower_face`, gen 8 rebuild 2026-12-16): the face region (skin and lips,
+   closed, holes filled) on the face panel; per row from 0.02 head under the ear's bottom (the lobe's tip joins the
+   cheek above) to s 0.93, the half-length of the run through the centre column (symmetric: an ear lobe joining one
+   cheek widened the max). Under 0.93 the neck's skin joins the chin's: the chin closes as a superellipse quadrant
+   (exponent 3) through the last measured row with its slope, 0 at the chin: a broad round U. Behind the ear the
+   cheek band sits at the lower face's widest row + 0.01 (capped by the measured outline carried up as a quadratic),
+   then smoothed over 0.012 head around the ear's bottom: one convex curve from behind the ear past the lobe into
+   the chin.
+1c. **Face panel's rows** (`volume.front_warp`, `build_head.py`): every part is built on the profile's rows, then its
+   vertices move to the face panel's rows (PCHIP through hair top, eye, mouth, chin): the two panels disagree (gen 8:
+   mouth 0.870 on the profile, 0.892 on the face), and unwarped the lower face was 0.02 too long and too narrow at
+   each height in front view. `--profile-rows` keeps the profile's heights.
 2. **Neck** (`skull.neck`): an elliptic cylinder from the throat to the nape skin, half-width `g.neck_w`; it ends
    0.02 head above the collar's bottom (two caps on one plane weld into non-manifold edges).
 3. **Cranium imagined under the hair** (`hair.cranium`): a superellipsoid (n 2.3): front = the face's front at the
@@ -51,6 +64,11 @@ the brow or the temples, no flaps beside the ears, the face unchanged from the o
 - Cutting the head in front of the side hair (a min with a narrower width) stood as vertical flaps beside the eyes;
   narrowing the whole slice opened bare windows in the side hair. Narrow the skin head's slice in front of the side
   hair only, with a 0.2 head ramp.
+- Lower face as the min of the outline and the face-axes jaw contour: a straight line from the ear lobe to a pointed
+  chin, inside the full cheeks, and a jowl corner under each ear where the full-width ear band met it. Measure the
+  face region's outline, close the chin round, keep the band at the cheek's width under the lobe.
+- Comparing a front render with the face panel: frame both identically (same head width, same centre row) and read
+  the silhouette per row before judging a shape; the "kink" was the band above the lobe, not the outline below it.
 - A hard switch in a per-row smoothing (ridge sigma at s 0.6, the lips' sigma band) draws a line across the face:
   blend every per-row change over 0.03-0.14 head.
 

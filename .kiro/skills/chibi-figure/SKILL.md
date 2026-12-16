@@ -409,7 +409,9 @@ margin field on horizontal slices, meshed by `parts/volume.py`.
 1. Head: `~/.venvs/bpy/bin/python ai/build_head.py OUT --face FACE_CUT --profile PROFILE_CUT --back BACK_CUT@TOP,CHIN`
    (`parts/sheet.py` measures both panels on one grid). Order: outer head, eyes and mouth relief, **the bare skull
    first** (cranium imagined under the hair), then the hair laid on it, ears, collar. Look at `slices.png` first,
-   then the skull alone and the whole head (clay + colour, front / side / 3-4 / back).
+   then the skull alone and the whole head (clay + colour, front / side / 3-4 / back). Every part is built on the
+   profile's rows and warped onto the face panel's rows at the end (`volume.front_warp`; `--profile-rows` keeps the
+   profile's): judge the front view against the face panel framed identically (same width, same centre row).
 2. Body: `ai/build_body.py OUT --figure FIGURE_CUT --head HEAD_OUT --face FACE_CUT --profile PROFILE_CUT`
    (`parts/figure.py`: chin from the eye and mouth rows and the head sheet's (chin - mouth) / (mouth - eye), so body
    and head share one head height; the chest in the profile panel sets the trunk's depth). First check:
@@ -927,4 +929,20 @@ opposite of § 4b: **no cloth sim, no fuse, no fabric bump**; smooth subdivided 
   (`volume.smooth_normals`, 80 passes), so a crease no longer flips the painting panel.
 - Collar: hugs the neck, V opening in front (`chibi-clothes`). Curls: sculpted (`chibi-hair`).
 - Checks: 68 tests OK; full figure STL in the delivery entry of the handoff.
+
+### Generation 8, mouth and lower face rebuilt (personal likeness), 2026-12-16
+- Owner: the head is almost right, but the mouth is not, and in front view the cheek-to-chin transition does not
+  match the reference: redo the generation steps and the mesh there; code and skill for the mouth.
+- Lower face: measured the front render's silhouette per row against the face panel, framed identically. The outline
+  under the ear was the jaw contour's min (a straight line to a pointed chin, 0.03-0.04 inside the full cheeks), and
+  the ear band stayed full width down to the lobe (a jowl corner). Now `sheet.lower_face` (outline of the face region,
+  round superellipse chin), band at the cheek's width under the lobe (`chibi-skull`).
+- The panels disagree on heights (lip line 0.870 on the profile, 0.892 on the face): built on the profile's rows,
+  the lower face was 0.02 too long in front view. Every part is now warped onto the face panel's rows after colouring
+  (`volume.front_warp`).
+- Mouth: lips were the ridge's gaussian (a blob). Now: lip line on both panels, lips as their own volume over the
+  skin chord, outline from colour (the red class found only 0.055 of 0.072 half-width), detail displaced on a
+  conformingly refined mesh (`volume.refine`) because res-200 voxels blur anything under 0.01 head (`chibi-mouth`).
+  Tries: cross-section power 0.6 = a box; a width switch at the lips' top = a crease across the upper lip.
+- Checks: 72 tests OK, validate-architecture OK, full figure STL closed 51.6 x 51.6 x 120 mm, body IoU 0.892.
 

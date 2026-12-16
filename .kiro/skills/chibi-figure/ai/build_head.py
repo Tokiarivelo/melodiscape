@@ -32,6 +32,8 @@ def main():
     ap.add_argument("--ear-flare", type=float, default=1.0)
     ap.add_argument("--taubin", type=int, default=30)
     ap.add_argument("--no", nargs="*", default=[], help="parts to leave out: hair ears eyes mouth collar")
+    ap.add_argument("--profile-rows", action="store_true",
+                    help="keep the profile panel's heights (default: warp every part onto the face panel's rows)")
     a = ap.parse_args()
     os.makedirs(os.path.join(a.out, "parts"), exist_ok=True)
 
@@ -72,6 +74,7 @@ def main():
             occ["collar"][:, :, k] = G.occ(collar.margin(g, G.X, G.Y, s, z))
 
     checks = {}
+    warp = volume.front_warp(g)
     tone = volume.skin_tone(g)
     hair_tone = volume.class_tone(g, FA.HAIR)
     NOT_HAIR = (0, FA.SKIN, FA.RED, FA.CLOTH, FA.BG)
@@ -80,6 +83,9 @@ def main():
         v, f, nrm = volume.to_mesh(G, o, taubin=a.taubin)
         if v is None:
             continue
+        if name == "skull" and "mouth" not in a.no:     # the lips' detail, finer than a voxel, on a refined mesh
+            v, f = mouth.detail_mesh(g, v, f)
+            nrm = volume.normals(v, f)
         nrm = volume.smooth_normals(v, f, nrm)          # which panel paints a point: by the broad shape
         if name == "hair":
             col = volume.project(g, v, nrm, want=FA.HAIR, fallback=hair_tone)
@@ -104,9 +110,12 @@ def main():
             H = hair.cover(g, v[:, 0], v[:, 1], 1 - v[:, 2], hair_line=True, inset=0.05) if "hair" not in a.no else np.zeros(len(v))
             col = col * (1 - H[:, None]) + tone * H[:, None]
         col = col.astype(np.uint8)
+        meshes[name] = v                         # on the profile's rows, as every measure (bare scalp check)
+        if not a.profile_rows:                   # the face panel's rows (colours are already projected)
+            v = v.copy()
+            v[:, 2] = 1 - warp(1 - v[:, 2])
         write_ply(os.path.join(a.out, "parts", name + ".ply"), v, f, col)
         allv.append(v); allf.append(f + off); allc.append(col); off += len(v)
-        meshes[name] = v
         stats[name] = {"vertices": int(len(v)), "faces": int(len(f))}
     if "hair" not in a.no and "skull" in meshes and "hair" in meshes:
         share, _ = hairline.exposed(g, meshes["skull"], meshes["hair"],
@@ -117,7 +126,7 @@ def main():
             "ear": {"col": g.ear_col, "out": g.ear_out, "front": g.ear_front, "back": g.ear_back},
             "neck_half_width": g.neck_w, "jaw_angle": [g.ja_col, g.ja_row],
             "throat": [float(g.throat_col), float(g.throat_row)], "nape_row": g.nape_row,
-            "hair": g.hair, "eyes": g.eyes, "lips": g.lips, "parts": stats, "checks": checks}
+            "hair": g.hair, "eyes": g.eyes, "lips": {k: (np.round(v, 4).tolist() if isinstance(v, np.ndarray) else v) for k, v in g.lips.items()}, "parts": stats, "checks": checks}
     json.dump(meta, open(os.path.join(a.out, "head.json"), "w"), indent=1, default=float)
     draw_slices(g, os.path.join(a.out, "slices.png"))
     print("checks:", checks)
