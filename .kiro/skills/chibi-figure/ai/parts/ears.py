@@ -62,7 +62,11 @@ def margin(g, X, Y, s, z, xs, flare=1.0, thick=0.03, rim=0.016, concha=0.024, an
     lobe = 1 - 0.7 * smoothstep((s - cs - 0.4 * ax.max()) / (0.5 * ax.max()))
     lift = max(flare * g.ear_out - y_head - thick, 0.0) * u ** 1.3 * lobe
     root = 1 - smoothstep((u - 0.3) / 0.3)                       # 1 on the front 30-40 %, 0 behind 60 %
-    inner = (y_head - 0.03) * root + (y_head - 0.01 + lift) * (1 - root)
+    # the back of the ear (the side facing the head): a convex cup bridged to the head over its middle, free only
+    # near the back rim. A flat inner face at the full lift read as a plate standing on edge from behind
+    bridge = smoothstep((u - 0.45) / 0.5) ** 1.5
+    cup = 0.012 * np.sin(np.pi * np.clip(sd / 0.06, 0, 1)) * (1 - root)
+    inner = (y_head - 0.03) * root + (y_head - 0.01 + lift * bridge - cup) * (1 - root)
     # the front quarter (tragus side) thins into the cheek: no wall standing 0.02 off the face in front of the ear
     th_ = thick * (0.25 + 0.75 * smoothstep(u / 0.3))
     bump = rim * np.exp(-((sd - 0.012) / 0.008) ** 2) * smoothstep((u - 0.15) / 0.2)

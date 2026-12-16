@@ -69,7 +69,8 @@ def main():
         else:
             m_skull, m_hair = hair.split(g, m_out, G.X, G.Y, s, m_skin=m_skin)
         if s < a.neck_to - 0.02:              # the neck ends inside the collar, above the collar's bottom cap: two caps
-            m_skull = np.maximum(m_skull, skull.neck(g, G.X, G.Y, s, z))   # on one plane weld into non-manifold edges
+            # on one plane weld into non-manifold edges; smooth union (0.07 head): the neck stood behind the head's rounded underside as a box at the nape
+            m_skull = hair.smax(m_skull, skull.neck(g, G.X, G.Y, s, z), 0.07)
         occ["skull"][:, :, k] = G.occ(m_skull)
         if m_hair is not None:
             occ["hair"][:, :, k] = G.occ(m_hair)
@@ -78,7 +79,9 @@ def main():
         if "collar" not in a.no:
             occ["collar"][:, :, k] = G.occ(collar.margin(g, G.X, G.Y, s, z))
 
-    checks = {}
+    checks = {"rows": skull.check_rows(g, n=a.n)}
+    if checks["rows"]["width_rows"] or checks["rows"]["band_rows"]:
+        print("WARNING rows: the skin head stands off the photo (width) or a band crosses the face:", checks["rows"])
     warp = volume.front_warp(g)
     tone = volume.skin_tone(g)
     hair_tone = volume.class_tone(g, FA.HAIR)
@@ -95,7 +98,7 @@ def main():
         if name == "hair":
             col = volume.project(g, v, nrm, want=FA.HAIR, fallback=hair_tone)
             # the sculpted curls' grooves and creases darker (the photo's curls do not line up with them)
-            cr = hair.curls(g, v[:, 0], v[:, 1], 1 - v[:, 2]) / 0.014 + 0.5
+            cr = hair.curls(g, v[:, 0], v[:, 1], 1 - v[:, 2]) / hair.CURL_AMP + 0.5
             col = col * (0.62 + 0.38 * np.clip(cr, 0, 1))[:, None]
         elif name == "ears":
             col = volume.project(g, v, nrm, want=FA.SKIN, fallback=tone)

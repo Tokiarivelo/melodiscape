@@ -14,8 +14,9 @@ Code: `ai/parts/eyes.py` (`measure`, `relief`).
    +0.008 x (1 - r²)^1.5 over the eye's ellipse (a sqrt dome's vertical edge read as a raised disc in clay); front
    half only (X ahead of the slice centre).
 3. Iris, lids, highlights: the projected face panel (`volume.project`). The profile panel's own eye is erased first
-   (`volume.erase_profile_eye`: white and iris near the face front at the eye row, dilated 7 px, filled with the skin
-   around it, edge feathered): drawn further back than the face panel's, it landed beside the real eye as a pale wedge
+   (`volume.erase_profile_eye`: white and iris near the face front at the eye row, dilated 7 px, Laplace-filled from
+   its border, coarse to fine, background excluded, plus the grain of the skin below it, edge feathered; a Gaussian
+   fill showed as a light band across the cheek in profile): drawn further back than the face panel's, it landed beside the real eye as a pale wedge
    toward the ear (owner: "a diagonal line from the eye corner to the ear"). Weight tricks around the eye ellipse
    failed: they drew the zone's outline on the temple or let the face panel's temple hair in.
 

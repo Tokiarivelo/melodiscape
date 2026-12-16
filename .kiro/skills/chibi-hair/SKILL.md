@@ -19,9 +19,11 @@ Code: `ai/parts/hair.py` (`measure`, `line`, `cover`, `thickness`, `split`). Bui
    ragged fringe; the photo paints the skull there).
 2. The hair thins to 0.012 at its edge and reaches its full thickness 0.08 head above it: no shelf.
 3. Colour: the panels projected on the hair mesh (front x2, sides, back).
-4. Curls are sculpted (`hair.curls`): one curl per cell of a jittered lattice (cell 0.07 head, fixed seed), each a
-   mound with a spiral groove round its centre, creased where it meets its neighbours (Worley F2 - F1), amplitude
-   0.014, added to the outer surface only (|margin| < 0.03) and faded out over 0.06 head above the hairline. The
+4. Curls are sculpted (`hair.curls`): one curl per cell of a jittered lattice (`CURL_CELL` 0.078 head, fixed seed),
+   each a **round dome of 0.6 cell radius** over its seed with a ring groove wound round its centre (a ring curl seen
+   end on), height `CURL_AMP` 0.026 (the reference's curls stand 0.02-0.03 proud), mean about 0, added to the outer
+   surface only (|margin| < 0.045) and faded out over 0.06 head above the hairline. Gen 8 tries: 0.014 with a
+   Worley crease = a smooth helmet whose outline never broke; domes falling to the Voronoi edge = cobblestones. The
    grooves and creases are darkened (x0.62) in the colour: the photo's curls do not line up with the sculpted ones.
 
 ## Checks

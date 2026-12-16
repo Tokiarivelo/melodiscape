@@ -120,10 +120,17 @@ def _curl_seeds(g, cell, seed=8):
     return g._curls[1], g._curls[2]
 
 
-def curls(g, X, Y, s, amp=0.014, cell=0.07):
-    """Sculpted curls, a relief in head units (mean about 0) on the hair's surface: each curl a mound with a spiral
-    groove wound round its centre, creased where it meets its neighbours (Worley F2 - F1), faded out toward the hairline
-    (the photo's curls only painted a smooth cap)."""
+CURL_AMP = 0.026      # a curl's height, head units (the reference's ring curls stand 0.02-0.03 proud)
+CURL_CELL = 0.078     # a curl's spacing (the reference's curls are 0.06-0.09 head across)
+
+
+def curls(g, X, Y, s, amp=None, cell=None):
+    """Sculpted curls, a relief in head units (mean about 0) on the hair's surface: each curl a rounded dome (its own
+    volume, highest at its centre, a round dome of 0.6 cell radius over the nearest seed), with a
+    ring groove wound round its centre (a ring curl seen end on), faded out toward the hairline. Domes, not a bumpy
+    cap: at 0.014 head with a linear edge the hair read as a smooth helmet and its outline never broke into curls."""
+    amp = CURL_AMP if amp is None else amp
+    cell = CURL_CELL if cell is None else cell
     X, Y = np.asarray(X, float), np.asarray(Y, float)
     s = np.broadcast_to(np.asarray(s, float), X.shape)
     q = np.stack([X.ravel(), Y.ravel(), 1 - s.ravel()], 1)
@@ -138,9 +145,11 @@ def curls(g, X, Y, s, amp=0.014, cell=0.07):
     e2 = np.cross(n0, e1)
     v = q - c
     th = np.arctan2((v * e2).sum(1), (v * e1).sum(1))
-    edge = smoothstep((f2 - f1) / (0.45 * cell))              # 0 on the crease between two curls
-    spiral = 0.5 + 0.5 * np.cos(2 * np.pi * f1 / (0.3 * cell) - th)
-    r = amp * (0.65 * edge + 0.35 * spiral - 0.5)
+    # a round dome of a fixed radius (0.6 cell): a dome falling to the Voronoi edge drew polygons (cobblestones)
+    rel = f1 / (0.6 * cell)
+    dome = np.sqrt(np.clip(1 - rel ** 2, 0, 1))
+    ring = 0.5 + 0.5 * np.cos(2 * np.pi * f1 / (0.3 * cell) - th)    # the strand wound round the centre
+    r = amp * (dome * (0.7 + 0.3 * ring) - 0.5)               # mean about 0 over a cell
     lh = line(g, X, Y, front=g.hair["line_front"], s=s)
     return (r.reshape(X.shape)) * smoothstep((lh - s) / 0.06)
 
@@ -174,7 +183,7 @@ def split(g, m_outer, X, Y, s, m_skin=None, curl=True):
     # a forehead the face panel shows bare, so that overhang is dropped and the cranium is the forehead
     m_top = m_outer
     if curl:                                                  # the curls, only near the hair's outer surface
-        near = np.abs(m_outer) < 0.03
+        near = np.abs(m_outer) < 0.045
         if near.any():
             m_top = m_outer.copy()
             m_top[near] = m_outer[near] + curls(g, X[near], Y[near], s)
