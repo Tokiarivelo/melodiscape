@@ -82,7 +82,7 @@ def _class_at(k, rr, cc):
     return k[r, c]
 
 
-def project(g, verts, nrm, side_power=6, front_gain=2.0, want=None, fallback=None, free_front=False):
+def project(g, verts, nrm, side_power=6, front_gain=1.0, want=None, fallback=None, free_front=False, sharp=1.0):
     """Colour per vertex from the panels, each weighted by how squarely it sees the vertex. want: a class (FA.HAIR,
     FA.SKIN) or a tuple of classes; a panel's sample counts only where the panel shows that class there, so a part
     never takes another part's colour (the profile's temple skin on the hair, the hair's edge on an ear). Vertices no
@@ -110,7 +110,12 @@ def project(g, verts, nrm, side_power=6, front_gain=2.0, want=None, fallback=Non
         wts = [w if (i == 0 and free_front) else w * np.isin(_class_at(k, r, c), wanted)
                for i, (w, (k, r, c)) in enumerate(zip(wts, kinds))]
     wsum = sum(wts)
-    col = sum(c * w[:, None] for c, w in zip(cols, wts)) / np.maximum(wsum, 1e-6)[:, None]
+    # the blend: each panel's share squared, so one drawing wins over most of the surface (two drawings averaged
+    # across the cheek read as a smeared double image); wsum (how well the panels see the point) is kept
+    sh = [w / np.maximum(wsum, 1e-9) for w in wts]
+    sh = [x ** sharp for x in sh]
+    ssum = np.maximum(sum(sh), 1e-9)
+    col = sum(c * (x / ssum)[:, None] for c, x in zip(cols, sh))
     weak = wsum < 0.02
     if want is not None and fallback is not None:
         # no panel shows the wanted class squarely: the class colour, blended in as the weight fades

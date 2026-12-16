@@ -29,7 +29,25 @@ def measure(g):
     w_max = float(np.max(np.interp(s_w, g.S, g.W))) - t_side if len(s_w) else w_t
     cr = {"x0": (x_f + x_b) / 2, "rx": (x_f - x_b) / 2 + 0.01, "ry": max(w_max, w_t - 0.01),
           "z0": 1 - brow, "rz": (1 - t_front) - (1 - brow)}
-    g.hair = {"brow": brow, "cr": cr, "line_front": s_hl, "line_side": g.f2p(g.ear_top_f) - 0.01, "line_back": g.s_nape,
+    # the forehead's skin under the fringe: the profile's front where it shows skin (below the fringe), above it the
+    # cranium's front (the profile's front there is the fringe, standing off by its thickness)
+    from .util import FA, smooth1
+    skin_f = np.full(len(g.S), np.nan)
+    for i, r in enumerate(g.rows):
+        if g.S[i] < brow:
+            c = np.flatnonzero((g.pk[r] == FA.SKIN) & g.pm[r])
+            if len(c) and abs(g.px(c[0]) - g.ffs[i]) < 0.01:
+                skin_f[i] = g.ffs[i]                             # the profile's front is skin here
+    ok = np.flatnonzero(np.isfinite(skin_f))
+    s_sk = float(g.S[ok[0]]) if len(ok) else brow               # the highest row whose front is skin
+    zc = ((1 - g.S) - cr["z0"]) / cr["rz"]
+    crf = cr["x0"] + cr["rx"] * np.clip(1 - np.abs(zc) ** 2.3, 0, 1) ** (1 / 2.3)
+    k_ = float(np.interp(s_sk, g.S, g.plane)) - float(np.interp(s_sk, g.S, crf))   # cranium met without a step
+    above = smoothstep((s_sk - g.S) / 0.06)
+    g.plane_skin = smooth1(np.where(g.S < s_sk + 0.06, (1 - above) * g.plane + above * np.minimum(g.plane, crf + k_),
+                                    g.plane), 2.0)
+    g.plane_skin[g.S >= s_sk + 0.06] = g.plane[g.S >= s_sk + 0.06]
+    g.hair = {"brow": brow, "cr": cr, "skin_top": s_sk, "line_front": s_hl, "line_side": g.f2p(g.ear_top_f) - 0.01, "line_back": g.s_nape,
               "t_front": t_front, "t_side": t_side, "t_back": t_side, "soft": 0.02}
     return g.hair
 
@@ -69,13 +87,13 @@ def cover(g, X, Y, s, hair_line=False, inset=0.0):
     return smoothstep((ln - inset - s) / g.hair["soft"] + 0.5)
 
 
-def thickness(g, X, Y, s):
+def thickness(g, X, Y, s, front=None):
     """The hair's thickness: front, side and back measures by azimuth, from nothing at the skin line to the full
     measure 0.10 head above it."""
     h = g.hair
     th = _azimuth(X, Y)
     full = np.interp(th, [0, 90, 180], [h["t_front"], h["t_side"], h["t_back"]])
-    return full * smoothstep((line(g, X, Y, s=s) - s) / 0.10)
+    return full * smoothstep((line(g, X, Y, front=front, s=s) - s) / 0.10)
 
 
 def cranium(g, X, Y, s):
@@ -94,20 +112,24 @@ def smax(a, b, k):
     return a * h + b * (1 - h) + k * h * (1 - h)
 
 
-def split(g, m_outer, X, Y, s):
-    """(skull margin, hair margin). Skull = the cranium smoothly united with the outer surface below the skin line
-    (face, temples, neck); hair = what the outer surface holds beyond the skull above the skin line."""
-    ln = line(g, X, Y, s=s)
-    m_lower = np.minimum(m_outer, (s - ln) * 0.25)
-    H = cover(g, X, Y, s)
-    t = np.maximum(thickness(g, X, Y, s), 0.004) * H
+def split(g, m_outer, X, Y, s, m_skin=None):
+    """(skull margin, hair margin). Skull = the cranium smoothly united with the skin surface (m_skin, the outer head
+    narrowed at the temples; m_outer if not given) below the skin line (face, temples, neck); hair = what the outer
+    surface holds beyond the skull above the skin line."""
+    if m_skin is None:
+        m_skin = m_outer
+    # the skin is trusted down from the face panel's hairline (the forehead under the fringe is m_skin's skin plane;
+    # trusted only from the brow, the cranium made the forehead a hollow between the temples)
+    lh = line(g, X, Y, front=g.hair["line_front"], s=s)
+    m_lower = np.minimum(m_skin, (s - lh) * 0.25)
+    H = cover(g, X, Y, s, hair_line=True)
+    t = np.maximum(thickness(g, X, Y, s, front=g.hair["line_front"]), 0.004) * H
     # wherever the hair covers the skull, the skull stays at least t_min under the outer surface, so the hair shell is
     # never too thin to mesh and no bare scalp shows through it ("skin in the hair")
     # (faded in over 0.06 head above the hairline: at full depth right at the edge it left a 0.02 cliff round the face)
-    lh = line(g, X, Y, front=g.hair["line_front"], s=s)
     Hh = smoothstep((lh - s) / 0.06)
     m_skull = np.minimum(smax(cranium(g, X, Y, s), m_lower, 0.06),
-                         m_outer - np.maximum(np.maximum(t, 0.004), g.hair.get("t_min", 0.022) * Hh))
+                         np.minimum(m_skin, m_outer - np.maximum(np.maximum(t, 0.004), g.hair.get("t_min", 0.022) * Hh)))
     # the hair: beyond the skull, above the skin line, and only where it is thicker than 0.012 (a thinner shell
     # meshes as a ragged fringe; the photo paints the skull there)
     # the hair stops at the face panel's hairline in front: between it and the brow, the profile's fringe overhangs
@@ -117,6 +139,8 @@ def split(g, m_outer, X, Y, s):
     # the hair thins toward its edge (0.012 at the hairline, its full thickness 0.08 head above it): no shelf
     th = _azimuth(X, Y)
     full = np.interp(th, [0, 90, 180], [g.hair["t_front"], g.hair["t_side"], g.hair["t_back"]])
-    T = 0.008 + (full + 0.02 - 0.008) * smoothstep((lh - s) / 0.08)
+    # far from the edge the cap grows away (it bound where the cranium sits deep: the hair's surface switched between
+    # the outer head and skull + T, two almost parallel surfaces, and drew rings above the ear and a ledge on top)
+    T = 0.008 + (full + 0.02 - 0.008) * smoothstep((lh - s) / 0.08) + 0.5 * np.maximum(lh - s - 0.08, 0)
     m_hair = np.minimum(m_hair, T + m_skull)
     return m_skull, m_hair

@@ -40,6 +40,6 @@ def relief(g, X, Y, s, z, socket=0.010, ball=0.008):
         dy = (Y - e["y"]) / (1.6 * e["ry"])
         d -= socket * np.exp(-(dy ** 2 + dz ** 2))
         r1 = ((Y - e["y"]) / e["ry"]) ** 2 + ((s - e["s"]) / e["rz"]) ** 2
-        d += ball * np.sqrt(np.clip(1 - r1, 0, 1))
+        d += ball * np.clip(1 - r1, 0, 1) ** 1.5          # a soft mound under the lids (a dome's sqrt edge read as a disc)
     front = X > float(np.interp(s, g.S, g.xc))
     return d * front

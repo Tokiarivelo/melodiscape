@@ -12,16 +12,28 @@ Code: `ai/parts/skull.py` (outer head surface, neck), `ai/parts/hair.py` (`crani
    bridged by the cheek line, jaw from the face skin below the ear) and depth from the profile (back `g.fb`, smooth
    front `g.plane`); the centre moves from the ear (cranium) forward over the lower face; the nose, lips and chin
    come back as a ridge on the centre line (`g.ridge`, width `g.ridge_sig`, narrowed to the lips by `chibi-mouth`);
-   the jaw's underside cuts from the jaw angle to the throat; the back of the head is kept down to the nape.
+   the jaw's underside cuts from the jaw angle to the throat; the back of the head is kept down to the nape, its
+   underside sloping back into the neck over 0.12 head, joined to the jaw by a smooth max (k 0.04).
+   - The margin is the superellipse radius, `(1 - r) x min(half-width, depth)` with `r = (|y/w|^n + |dx/d|^n)^(1/n)`:
+     the same surface as `c + (front - c) x prof(|y| / w)`, but with a slope near 1 everywhere, so the mesher does not
+     cut the side of the head into terraces.
+   - `g.plane` = the profile's front with every bump narrower than 0.24 head opened away (nose, lips and chin
+     together), smoothed; the bumps come back only on the centre line. At 0.16 the nose and lips stayed in the base
+     and stood across the whole face as a band from ear to ear.
+   - Crown rows (s < 0.32): width, back and front smoothed as squares (sigma 12 rows, point-reflected above the top),
+     so the curls' notches do not stripe the crown and the dome stays a dome (plain smoothing made a knob or a cone).
+   - `skin=True` (the skull's own surface under the side hair): narrowed by `g.temple_d` in front of the side hair's
+     edge only, widening to full width from 0.15 in front of it to 0.05 behind it, and with the forehead's skin under
+     the fringe (`g.plane_skin`, `hair.measure`) instead of the fringe's front.
 2. **Neck** (`skull.neck`): an elliptic cylinder from the throat to the nape skin, half-width `g.neck_w`; it ends
    0.02 head above the collar's bottom (two caps on one plane weld into non-manifold edges).
 3. **Cranium imagined under the hair** (`hair.cranium`): a superellipsoid (n 2.3): front = the face's front at the
    brow, back = the hair's back minus its thickness, half-width = the widest head row above the brow minus the side
    hair thickness, top = hair top minus the front thickness, centre height = the brow.
-4. **Skull** = smooth max (k 0.06) of the cranium and the outer surface below the **skin line** (brow in front, ear
-   top on the sides, nape behind; slope 0.25), clipped 0.004 inside the outer surface and the hair thickness inside
-   where hair covers it.
-5. Colour: the panels projected (front x2 weight, sides, back, facing^6); the scalp deep under the hair (0.05 above
+4. **Skull** = smooth max (k 0.06) of the cranium and the skin surface (`outer(skin=True)`) below the **skin line**
+   (the face panel's hairline in front, the profile's hair mask on the sides, nape behind; slope 0.25), clipped
+   inside the outer surface by the hair's thickness where the hair covers it (`cover(hair_line=True)`).
+5. Colour: the panels projected (front, sides, back at one weight, facing^6; front x2 smeared the cheek seen from the side); the scalp deep under the hair (0.05 above
    the hair's edge) takes the skin's median tone.
 
 ## Checks
@@ -32,7 +44,15 @@ the brow or the temples, no flaps beside the ears, the face unchanged from the o
 - Skull = outer minus a thickness keeps the fringe's ledge and the curls' bumps: the cranium must be its own shape.
 - Cranium as wide as the cheek: egg-shaped, narrower than the face. Use the widest head row minus the hair.
 - Trusting the outer surface down to the face panel's hairline: the profile's fringe overhangs the forehead the face
-  panel shows bare, so a ledge at the brow. Trust it only below the brow in front.
+  panel shows bare, so a ledge at the brow. Use the forehead's skin instead (`g.plane_skin`): the profile's front
+  where it is skin (gen 8: from 0.46 head down), above it the cranium's front, met without a step.
+- Trusting the skin only from the brow (with the cranium above it) and cutting the hair's thickness from the bare
+  forehead: a hollow between the temples, its lower edge a crease above the eyebrows.
+- Cutting the head in front of the side hair (a min with a narrower width) stood as vertical flaps beside the eyes;
+  narrowing the whole slice opened bare windows in the side hair. Narrow the skin head's slice in front of the side
+  hair only, with a 0.2 head ramp.
+- A hard switch in a per-row smoothing (ridge sigma at s 0.6, the lips' sigma band) draws a line across the face:
+  blend every per-row change over 0.03-0.14 head.
 
 ## Frame and contract (every part skill)
 

@@ -48,15 +48,19 @@ def main():
         s = 1 - z
         if s < g.S[0] or s > g.S[-1]:
             continue
-        m_out = skull.outer(g, G.X, G.Y, s, z, n=a.n)
+        rel = np.zeros(G.X.shape)
         if "eyes" not in a.no:
-            m_out = m_out + eyes.relief(g, G.X, G.Y, s, z) * (m_out > -0.05)
+            rel = rel + eyes.relief(g, G.X, G.Y, s, z)
         if "mouth" not in a.no:
-            m_out = m_out + mouth.relief(g, G.X, G.Y, s, z) * (m_out > -0.05)
+            rel = rel + mouth.relief(g, G.X, G.Y, s, z)
+        m_out = skull.outer(g, G.X, G.Y, s, z, n=a.n)
+        m_out = m_out + rel * (m_out > -0.05)
+        m_skin = skull.outer(g, G.X, G.Y, s, z, n=a.n, skin=True)     # the head under the side hair
+        m_skin = m_skin + rel * (m_skin > -0.05)
         if "hair" in a.no:
-            m_skull, m_hair = m_out, None
+            m_skull, m_hair = m_skin, None
         else:
-            m_skull, m_hair = hair.split(g, m_out, G.X, G.Y, s)
+            m_skull, m_hair = hair.split(g, m_out, G.X, G.Y, s, m_skin=m_skin)
         if s < a.neck_to - 0.02:              # the neck ends inside the collar, above the collar's bottom cap: two caps
             m_skull = np.maximum(m_skull, skull.neck(g, G.X, G.Y, s, z))   # on one plane weld into non-manifold edges
         occ["skull"][:, :, k] = G.occ(m_skull)

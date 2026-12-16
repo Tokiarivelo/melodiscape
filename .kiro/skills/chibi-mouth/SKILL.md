@@ -10,8 +10,8 @@ Code: `ai/parts/mouth.py` (`measure`, `relief`).
 ## Method
 1. Measure: the red pixels around the face panel's mouth row: half-width = their 80th percentile distance to the
    centre line; the lip line = the profile's mouth row.
-2. Narrow the skull's centre ridge over the lip rows (±0.05) to the lips' width (σ = half-width / 1.3): the profile's
-   lip pout comes forward only across the lips.
+2. Narrow the skull's centre ridge over the lip rows (±0.04, faded out to ±0.07: a hard band edge drew a line across
+   the face) to the lips' width (σ = half-width / 1.3): the profile's lip pout comes forward only across the lips.
 3. Groove along the lip line: -0.004 x gaussian (σ 0.006 head) x lip width profile.
 
 ## Checks
