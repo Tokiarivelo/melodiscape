@@ -53,6 +53,21 @@ def to_mesh(grid, occ, taubin=30, blur=1.0):
     return verts, faces, nrm
 
 
+def smooth_normals(verts, faces, nrm, iters=80):
+    """Normals averaged over the mesh (80 passes: about 0.045 head at res 200), for choosing which panel paints a
+    point: a small crease (the temple's narrowing) flipped the choice back and forth and drew seams in the colour."""
+    import scipy.sparse as sp
+    nv = len(verts)
+    e = np.concatenate([faces[:, [0, 1]], faces[:, [1, 2]], faces[:, [2, 0]]])
+    A = sp.coo_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), shape=(nv, nv)).tocsr()
+    A = ((A + A.T) > 0).astype(float)
+    M = sp.diags(1.0 / np.maximum(np.asarray(A.sum(1)).ravel(), 1)) @ A
+    n = nrm.copy()
+    for _ in range(iters):
+        n = M @ n
+    return n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)
+
+
 def normals(verts, faces):
     fn = np.cross(verts[faces[:, 1]] - verts[faces[:, 0]], verts[faces[:, 2]] - verts[faces[:, 0]])
     vn = np.zeros_like(verts)
@@ -89,6 +104,9 @@ def project(g, verts, nrm, side_power=6, front_gain=1.0, want=None, fallback=Non
     panel paints with the right class take `fallback` (the class's median colour). free_front: the face panel is not
     filtered (the skull's face: eyes and brows are dark like hair but belong to it)."""
     from .util import classes
+    # the profile's drawn eye sits further back than the face panel's: seen from the front it landed beside the
+    # real eye as a pale wedge toward the ear. It is painted over with the skin around it (once, in g.pr)
+    erase_profile_eye(g)
     sv = 1 - verts[:, 2]
     rF, cF_ = g.f_top + g.p2f(sv) * g.fhh, g.cx + verts[:, 1] * g.fhh
     rP, cP_ = g.p_top + sv * g.phh, g.pcol(verts[:, 0])
@@ -126,6 +144,56 @@ def project(g, verts, nrm, side_power=6, front_gain=1.0, want=None, fallback=Non
         _, j = cKDTree(verts[~weak]).query(verts[weak])
         col[weak] = col[~weak][j]
     return np.clip(col, 0, 255)
+
+
+def erase_profile_eye(g):
+    """Replace the profile panel's drawn eye with the skin around it (normalised Gaussian fill): the face panel's eye
+    is the model's only eye; a weight switch there drew the zone's outline on the temple."""
+    if getattr(g, "_pe_done", False):
+        return
+    from scipy.ndimage import gaussian_filter
+    m = profile_eye_mask(g)
+    if m.any():
+        img = g.pr.astype(float)
+        keep = (g.pm & ~m).astype(float)
+        out = img.copy()
+        for sig in (4, 8, 16):
+            w = gaussian_filter(keep, sig)
+            fill = np.stack([gaussian_filter(img[..., k] * keep, sig) for k in range(3)], -1) / np.maximum(w, 1e-6)[..., None]
+            todo = m & (w > 0.05) & (out is not None)
+            out[todo] = fill[todo]
+            m = m & ~todo
+            if not m.any():
+                break
+        a = np.clip(gaussian_filter(profile_eye_mask(g).astype(float), 2.5) * 2, 0, 1)[..., None]
+        full = gaussian_filter(out, (3, 3, 0))                     # the fill's edge feathered into the skin
+        g.pr = (img * (1 - a) + full * a).astype(g.pr.dtype)
+    g._pe_done = True
+
+
+def profile_eye_mask(g):
+    """The eye drawn on the profile panel (white and iris near the face's front, around each eye's row), dilated."""
+    if getattr(g, "_pe", None) is not None:
+        return g._pe
+    from scipy import ndimage as ndi
+    img = g.pr.astype(float)
+    L = img.mean(-1)
+    ch = img.max(-1) - img.min(-1)
+    m = np.zeros(L.shape, bool)
+    for e in getattr(g, "eyes", [])[:1]:
+        r0, r1 = int(g.p_top + (e["s"] - 1.6 * e["rz"]) * g.phh), int(g.p_top + (e["s"] + 1.6 * e["rz"]) * g.phh)
+        ri = np.clip((r0 + r1) // 2, 0, len(g.S) - 1)
+        front = g.pcol(float(np.interp(e["s"], g.S, g.ff)))
+        c0, c1 = sorted((int(front), int(g.pcol(float(np.interp(e["s"], g.S, g.ff)) - 0.25))))
+        sub = np.zeros_like(m)
+        sub[max(r0, 0):r1, max(c0, 0):c1] = True
+        eye = sub & g.pm & (((L > 175) & (ch < 40)) | (L < 60))
+        lab, n = ndi.label(ndi.binary_closing(eye, iterations=2))
+        if n:
+            k = 1 + int(np.argmax(ndi.sum(eye, lab, range(1, n + 1))))
+            m |= ndi.binary_dilation(lab == k, iterations=7)   # the lash stroke past the eye too
+    g._pe = m
+    return m
 
 
 def class_tone(g, cls):

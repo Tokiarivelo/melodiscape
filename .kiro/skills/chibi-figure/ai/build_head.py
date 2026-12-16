@@ -80,8 +80,12 @@ def main():
         v, f, nrm = volume.to_mesh(G, o, taubin=a.taubin)
         if v is None:
             continue
+        nrm = volume.smooth_normals(v, f, nrm)          # which panel paints a point: by the broad shape
         if name == "hair":
             col = volume.project(g, v, nrm, want=FA.HAIR, fallback=hair_tone)
+            # the sculpted curls' grooves and creases darker (the photo's curls do not line up with them)
+            cr = hair.curls(g, v[:, 0], v[:, 1], 1 - v[:, 2]) / 0.014 + 0.5
+            col = col * (0.62 + 0.38 * np.clip(cr, 0, 1))[:, None]
         elif name == "ears":
             col = volume.project(g, v, nrm, want=FA.SKIN, fallback=tone)
         elif name == "skull":

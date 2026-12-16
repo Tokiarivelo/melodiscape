@@ -107,12 +107,50 @@ def cranium(g, X, Y, s):
     return (1 - r) * min(c["rx"], c["ry"], c["rz"])
 
 
+def _curl_seeds(g, cell, seed=8):
+    """One curl centre per cell of a jittered lattice over the head (fixed seed: the same curls every build)."""
+    key = (cell, seed)
+    if getattr(g, "_curls", (None,))[0] != key:
+        from scipy.spatial import cKDTree
+        rng = np.random.default_rng(seed)
+        ax = [np.arange(lo, hi + cell, cell) for lo, hi in ((-0.6, 0.6), (-0.55, 0.55), (-0.1, 1.1))]
+        P = np.stack(np.meshgrid(*ax, indexing="ij"), -1).reshape(-1, 3)
+        P = P + rng.uniform(-0.35, 0.35, P.shape) * cell
+        g._curls = (key, P, cKDTree(P))
+    return g._curls[1], g._curls[2]
+
+
+def curls(g, X, Y, s, amp=0.014, cell=0.07):
+    """Sculpted curls, a relief in head units (mean about 0) on the hair's surface: each curl a mound with a spiral
+    groove wound round its centre, creased where it meets its neighbours (Worley F2 - F1), faded out toward the hairline
+    (the photo's curls only painted a smooth cap)."""
+    X, Y = np.asarray(X, float), np.asarray(Y, float)
+    s = np.broadcast_to(np.asarray(s, float), X.shape)
+    q = np.stack([X.ravel(), Y.ravel(), 1 - s.ravel()], 1)
+    P, tree = _curl_seeds(g, cell)
+    d, j = tree.query(q, k=2)
+    f1, f2 = d[:, 0], d[:, 1]
+    c = P[j[:, 0]]
+    n0 = c - np.array([0.0, 0.0, 0.45])                       # the head's outward direction at the curl
+    n0 /= np.maximum(np.linalg.norm(n0, axis=1, keepdims=True), 1e-9)
+    e1 = np.cross(n0, [0.0, 0.0, 1.0])
+    e1 /= np.maximum(np.linalg.norm(e1, axis=1, keepdims=True), 1e-9)
+    e2 = np.cross(n0, e1)
+    v = q - c
+    th = np.arctan2((v * e2).sum(1), (v * e1).sum(1))
+    edge = smoothstep((f2 - f1) / (0.45 * cell))              # 0 on the crease between two curls
+    spiral = 0.5 + 0.5 * np.cos(2 * np.pi * f1 / (0.3 * cell) - th)
+    r = amp * (0.65 * edge + 0.35 * spiral - 0.5)
+    lh = line(g, X, Y, front=g.hair["line_front"], s=s)
+    return (r.reshape(X.shape)) * smoothstep((lh - s) / 0.06)
+
+
 def smax(a, b, k):
     h = np.clip(0.5 + 0.5 * (a - b) / k, 0, 1)
     return a * h + b * (1 - h) + k * h * (1 - h)
 
 
-def split(g, m_outer, X, Y, s, m_skin=None):
+def split(g, m_outer, X, Y, s, m_skin=None, curl=True):
     """(skull margin, hair margin). Skull = the cranium smoothly united with the skin surface (m_skin, the outer head
     narrowed at the temples; m_outer if not given) below the skin line (face, temples, neck); hair = what the outer
     surface holds beyond the skull above the skin line."""
@@ -134,7 +172,13 @@ def split(g, m_outer, X, Y, s, m_skin=None):
     # meshes as a ragged fringe; the photo paints the skull there)
     # the hair stops at the face panel's hairline in front: between it and the brow, the profile's fringe overhangs
     # a forehead the face panel shows bare, so that overhang is dropped and the cranium is the forehead
-    m_hair = np.minimum(np.minimum(m_outer, 0.006 - m_skull), (lh + 0.02 - s) * 0.5)
+    m_top = m_outer
+    if curl:                                                  # the curls, only near the hair's outer surface
+        near = np.abs(m_outer) < 0.03
+        if near.any():
+            m_top = m_outer.copy()
+            m_top[near] = m_outer[near] + curls(g, X[near], Y[near], s)
+    m_hair = np.minimum(np.minimum(m_top, 0.006 - m_skull), (lh + 0.02 - s) * 0.5)
     m_hair = np.minimum(m_hair, m_outer - m_skull - 0.008)
     # the hair thins toward its edge (0.012 at the hairline, its full thickness 0.08 head above it): no shelf
     th = _azimuth(X, Y)

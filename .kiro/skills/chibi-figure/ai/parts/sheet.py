@@ -167,6 +167,10 @@ def measure(face, profile, back=None, neck_to=1.3, ridge_window=0.24):
         return np.interp(f_top + sf * fhh, fr_idx, np.nan_to_num(fw, nan=0.0))
 
     W = width_at(S)
+    # the face rows (from under the eyes to the chin): the ears' cheek bridge ends at the ear's bottom with a kink
+    # (flat 0.325, then -0.05 in 0.03 head), a line across the cheek: smoothed over 0.03 head there
+    t_f = np.clip((S - 0.6) / 0.06, 0, 1) * np.clip((1.0 - S) / 0.04, 0, 1)
+    W = (1 - t_f) * W + t_f * smooth1(W, 0.03 * phh)
     # collar and chest (cloth): width from the face panel's cloth, depth from the profile's cloth front to its back
     cw = np.full(fm.shape[0], np.nan)
     for r in range(int(f_chin), fm.shape[0]):
