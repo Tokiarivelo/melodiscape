@@ -756,3 +756,10 @@ repository:
     highest dark mass;
   - the STL check found 72 non-manifold edges from two parts' caps on one plane (neck and collar), fixed by ending
     the neck 0.02 inside the collar.
+
+## 2026-12-16 — Claude Code, spec 19 task 2.14 (hairline and ears)
+
+- Task 2.14 done: hairline all around from both panels, temples, colour by class, ears rebuilt.
+- Steering: skill `chibi-hairline` added to the `rules.md` table.
+- Checks that caught bugs: the bare-scalp check (0.106 with the first probe, 0.001 after), the ear checks in `head.json`;
+  a slice debug showed the profile's HAIR class leaving holes in the curls (a bald window at the temple).

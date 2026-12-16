@@ -10,33 +10,31 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 1. Repository state
 
-- `main` at `eb38e6f0` (PR #77 merged: spec 19 tasks 2.12–2.13); this handoff on `phase-G3-chibi-parts-handoff`.
+- `main` after PR #79 (spec 19 task 2.14); this handoff on `phase-G3-chibi-hairline-handoff`.
   Since the last handoff, PRs #73–#77 (gallery, v4 face fixes + tag v1.4.0, both-axes check and grid sheet, part
   modellers) were all merged.
 - Not ours, left uncommitted: `infra/.env.example` (owner's real moderator e-mails) and the untracked local reference
   viewer under `apps/web/src/{app/(bare)/forge/reference,app/dev-reference,features/forge-reference,xr/forge/reference-viewer.ts}`.
 - Tests 2026-12-16: chibi skill `~/.venvs/bpy/bin/python -m unittest discover tests` (from
-  `.kiro/skills/chibi-figure`) 67 OK; `scripts/agents/validate-architecture.sh` OK.
+  `.kiro/skills/chibi-figure`) 68 OK; `scripts/agents/validate-architecture.sh` OK.
 - Generation 8 work files are in the session scratchpad only; the owner's copies (private likeness, never committed)
   are in `~/Téléchargements/chibi-boy-gen8/` (`grille/`, `parties-v1/`).
 
-## 2. Last session (2026-12-16, Claude Code, spec 19 tasks 2.12–2.13: part modellers)
+## 2. Last session (2026-12-16, Claude Code, spec 19 task 2.14: hairline and ears)
 
-- Owner asked: skull built first and hair as a separate part; specialist code and skills for every body part
-  (skull, eyes, mouth, ears, hair, arm, hand, fingers, body, clothes, feet); review all modelling skills.
-- User-level modelling skills reviewed (orthographic registration, contour-to-mesh, reference-to-3d, character
-  artist, chibi style, sculpting, validator): same contract as the grid sheet (front locks X/Z, profile sets depth).
-- `ai/parts/` (one module per part, margin fields on slices, `volume.py` mesher) + `build_head.py`,
-  `build_body.py`, `export_parts.py`, `join_head.py`; `cage_head.py` removed (split into the parts).
-- Skull: cranium superellipsoid imagined under the hair (brow, widest row, hair back); hair = its own shell with a
-  thinning edge. Body measured on the full-figure panel (chin from eye/mouth rows); trunk depth from the profile's chest.
-- Gen 8 parts v1: body front IoU 0.892, STL 0 non-manifold / 0 boundary, 19 shells, 51.6 × 51.6 × 120 mm.
-- 12 skills (`chibi-skull` … `chibi-clothes`) with rows in `rules.md`; chibi-figure SKILL.md § 2d and § 7 log.
+- Owner on parts v1: "skin in the hair, the ears are not right; we need code and skills for that".
+- `ai/parts/hairline.py` + skill `chibi-hairline`: front hairline column by column (face panel), side hairline =
+  the profile's hair mask, temples narrowed in front of the side hair (they carried skin wedges), bare-scalp check.
+- Colour by class per part (`volume.project(want=…)`): hair only hair pixels, ears only skin, skull no panel hair
+  outside the hairline. Hair edge thins to nothing (was a 0.02 cliff).
+- Ears: outline rounded by its ellipse (straight front edge was a wall), rim, antihelix, concha, lobe hugging the head.
+- Checks in `head.json`: bare scalp 0.001, ear profile IoU 0.997, ear width 0.395 vs 0.384. Tests 68 OK. PR #79.
+- Files for the owner (private): `~/Téléchargements/chibi-boy-gen8/parties-v2/`.
 
 ## 3. Next actions
 
-1. **Human** — look at `~/Téléchargements/chibi-boy-gen8/parties-v1/` (sheet.png, crane_nu.png, boy.glb) and say
-   which part to improve first.
+1. **Human** — look at `~/Téléchargements/chibi-boy-gen8/parties-v2/` (tete_cheveux_oreilles.png, sheet.png,
+   boy.glb) and say which part to improve next.
 2. **Agent** — part improvements left (chibi-figure SKILL.md § 7, last entry): face relief flat in clay, V ledge at
    the fringe's end, shirt collar a flat slab at the shoulders, curls painted not modelled (a `chibi-hair` curl pass),
    body depth a ratio (ask for a body profile panel). Code: `.kiro/skills/chibi-figure/ai/parts/`.
@@ -80,7 +78,7 @@ Read docs/handoff.md and continue with the next actions.
 
 | Spec | Status | Next task | Section to read |
 |---|---|---|---|
-| 19-chibi-pipeline-v2 | 0–1, 2.1–2.3, 2.5–2.13 done | 2.4, part improvements | tasks.md; chibi-figure SKILL.md § 2d |
+| 19-chibi-pipeline-v2 | 0–1, 2.1–2.3, 2.5–2.14 done | 2.4, part improvements | tasks.md; chibi-figure SKILL.md § 2d |
 | 18-music-forge | phases 0–14.5 done | human visual/Quest checks | design.md § phases 11–14e |
 | 16-pico-port | 1.1–1.2, 2.1–2.7 done | 1.3, then 3.1 | tasks.md § P3; design.md § Headset tier cuts |
 | 01-foundation | 1–5, 6.1 done | 6.2 / 7, credentials | design.md § Infra |
