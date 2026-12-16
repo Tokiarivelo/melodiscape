@@ -75,6 +75,10 @@ outline's width it stood as fins above the ears in front view). The nape's under
 a plane left a flat rectangular tab between the jaw's sides. The nape's colours (behind the jaw, under the hair's back
 edge) are blended over the mesh (`volume.smooth_colours`): the back panel paints the neck, the profile the jaw beside
 it, and the switch drew a light column.
+Above the profile's bare forehead (`hair.skin_top`) the skin's centre front does not take the ridge (profile front
+- plane): there it is the fringe, and the forehead leaned forward into the hair. It continues the bare forehead's
+slope at its top and curves back (radius 0.3 head). The neck's top flares across to 0.18 head over the 0.09 head
+from 0.11 under the jaw's top: at the throat's width it left a deep pocket behind the jaw, under the ear.
 Render the skull alone (`OUT/parts/skull.ply`), clay and colour, front / side / 3-4 / back: a smooth dome, no step at
 the brow or the temples, no flaps beside the ears, the face unchanged from the outer head.
 

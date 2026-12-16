@@ -1013,3 +1013,10 @@ opposite of § 4b: **no cloth sim, no fuse, no fabric bump**; smooth subdivided 
 - Left: the fringe's thin edge stays smoother than the curls above it.
 - Checks: 74 tests OK, validate-architecture OK, row check 0 rows, STL closed 51.6 x 51.6 x 120 mm, body IoU 0.892.
 
+### Generation 8, forehead and neck root (personal likeness), 2026-12-16
+- Owner: the forehead slopes up into the hair; a big hollow between the jaw and the nape.
+- Measured on slices, not guessed: the skin's centre front rose 0.444 -> 0.464 under the fringe (the profile's ridge
+  is the fringe there); under the ear (Y 0.12-0.19) the head's underside stopped at s 0.86 and the neck (0.09 wide)
+  never reached it. Skin front capped by the bare forehead's continuation; neck top flared to 0.18.
+- Checks: 74 tests OK, validate-architecture OK, row check 0 rows, STL closed 51.6 x 51.6 x 120 mm, body IoU 0.892.
+
