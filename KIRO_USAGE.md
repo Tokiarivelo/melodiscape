@@ -745,3 +745,14 @@ repository:
 - Tests that caught bugs:
   - the palette-snap test showed washed-out prior colours landing on the grey, fixed by matching the Lab distribution first;
   - a silent `import bpy` hang was traced to a dead GVFS mount (pitfall in the handoff and SKILL.md).
+
+## 2026-12-16 — Claude Code, spec 19 tasks 2.12–2.13 (part modellers)
+
+- Specs and tasks: 2.12 (head part by part on the grid sheet: skull imagined under the hair, hair, ears, eyes, mouth,
+  collar) and 2.13 (body part by part: torso, arms, hands, fingers, legs, shoes, clothes, plinth; export, printable STL).
+- Steering: 12 specialist skills added to the `rules.md` skills table (`chibi-skull` … `chibi-clothes`).
+- Tests that caught bugs (`tests/test_parts.py`):
+  - the drawn-figure test found the eye search taking the hair beside the forehead for eyes, fixed by excluding the
+    highest dark mass;
+  - the STL check found 72 non-manifold edges from two parts' caps on one plane (neck and collar), fixed by ending
+    the neck 0.02 inside the collar.
