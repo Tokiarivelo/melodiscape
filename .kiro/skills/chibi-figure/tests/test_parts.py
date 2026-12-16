@@ -1,0 +1,152 @@
+"""Part modellers (ai/parts/): margin primitives, finger chains, hair line and cranium, plinth, figure rows."""
+import os
+import sys
+import unittest
+from types import SimpleNamespace
+
+import numpy as np
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "ai"))
+from parts import sdf, fingers, hair, plinth, figure, volume  # noqa: E402
+
+
+def grid(n=41, r=1.0):
+    v = np.linspace(-r, r, n)
+    return np.meshgrid(v, v, indexing="ij")
+
+
+class SdfTest(unittest.TestCase):
+    def test_round_cone_inside_on_axis_and_outside_far(self):
+        X, Y = grid()
+        m = sdf.round_cone(X, Y, 0.0, (0, 0, -1), (0, 0, 1), 0.2, 0.2)
+        self.assertGreater(m[20, 20], 0.19)
+        self.assertLess(m[0, 0], 0)
+
+    def test_round_cone_radius_tapers(self):
+        X, Y = grid(201)
+        top = (sdf.round_cone(X, Y, 0.9, (0, 0, -1), (0, 0, 1), 0.3, 0.1) > 0).sum()
+        bot = (sdf.round_cone(X, Y, -0.9, (0, 0, -1), (0, 0, 1), 0.3, 0.1) > 0).sum()
+        self.assertGreater(bot, 3 * top)
+
+    def test_smooth_union_is_at_least_the_union(self):
+        a, b = np.array([0.1, -0.2, 0.0]), np.array([-0.3, 0.05, 0.0])
+        u = sdf.smooth_union(a, b, 0.05)
+        self.assertTrue(np.all(u >= np.maximum(a, b) - 1e-12))
+
+    def test_ellipsoid_extent(self):
+        X, Y = grid(201)
+        m = sdf.ellipsoid(X, Y, 0.0, (0, 0, 0), (0.5, 0.25, 0.4))
+        xs, ys = np.nonzero(m > 0)
+        self.assertAlmostEqual(np.abs(X[xs, ys]).max(), 0.5, delta=0.02)
+        self.assertAlmostEqual(np.abs(Y[xs, ys]).max(), 0.25, delta=0.02)
+
+
+class FingerTest(unittest.TestCase):
+    def test_straight_finger_length(self):
+        pts = fingers.finger_points((0, 0, 0), (0, 0, -1), (1, 0, 0), 0.3, curl=0)
+        self.assertAlmostEqual(pts[-1][2], -0.3, places=6)
+
+    def test_curled_finger_is_shorter_and_bends_about_its_axis(self):
+        pts = fingers.finger_points((0, 0, 0), (0, 0, -1), (1, 0, 0), 0.3, curl=60)
+        self.assertGreater(pts[-1][2], -0.3)
+        self.assertAlmostEqual(pts[-1][0], 0.0, places=9)           # the bend stays in the plane across X
+        self.assertNotAlmostEqual(pts[-1][1], 0.0, places=3)
+
+
+def fake_head():
+    g = SimpleNamespace()
+    g.hair = {"line_front": 0.41, "line_side": 0.59, "line_back": 0.89, "brow": 0.57, "t_front": 0.05,
+              "t_side": 0.07, "t_back": 0.07, "soft": 0.02,
+              "cr": {"x0": 0.06, "rx": 0.38, "ry": 0.4, "z0": 0.43, "rz": 0.52}}
+    return g
+
+
+class HairTest(unittest.TestCase):
+    def test_skin_line_goes_down_from_front_to_back(self):
+        g = fake_head()
+        az = np.radians([0, 45, 90, 135, 180])
+        X, Y = np.cos(az), np.sin(az)
+        ln = hair.line(g, X, Y)
+        self.assertTrue(np.all(np.diff(ln[1:]) >= 0))
+        self.assertAlmostEqual(ln[0], 0.57)
+        self.assertAlmostEqual(hair.line(g, X, Y, front=0.41)[0], 0.41)
+
+    def test_cover_and_cranium(self):
+        g = fake_head()
+        X, Y = np.array([0.0, -0.3]), np.array([0.0, 0.0])
+        self.assertGreater(hair.cover(g, X - 1, Y, 0.1)[1], 0.99)       # the back of the crown: hair
+        self.assertLess(hair.cover(g, np.array([1.0]), np.array([0.0]), 0.8)[0], 0.01)   # the cheek: none
+        self.assertGreater(hair.cranium(g, np.array([0.06]), np.array([0.0]), 0.57)[0], 0.3)
+        self.assertLess(hair.cranium(g, np.array([0.06]), np.array([0.0]), -0.1)[0], 0)
+
+
+class PlinthTest(unittest.TestCase):
+    def test_disc_between_sole_and_bottom(self):
+        f = SimpleNamespace(sole=-1.5, plinth={"z_top": -1.5, "z_bot": -1.7, "r": 0.6, "y0": 0.0})
+        X, Y = grid(121)
+        mid = plinth.margin(f, X, Y, -1.6)
+        self.assertGreater(mid[60, 60], 0)
+        self.assertLess(mid[0, 60], 0)
+        self.assertTrue(np.all(plinth.margin(f, X, Y, -1.4) < 0))
+
+
+class FigureTest(unittest.TestCase):
+    def test_landmarks_on_a_drawn_figure(self):
+        """A flat-coloured chibi drawn on white: hair, face with eyes and lips, vest, arms, trousers, shoes, plinth."""
+        import tempfile
+        from PIL import Image, ImageDraw
+        W, H = 300, 700
+        im = Image.new("RGBA", (W, H), (255, 255, 255, 0))
+        d = ImageDraw.Draw(im)
+        skin, hair_c, red, olive, dark = (196, 132, 92, 255), (30, 22, 20, 255), (200, 30, 35, 255), \
+            (140, 140, 90, 255), (25, 25, 28, 255)
+        d.ellipse([60, 10, 240, 200], fill=hair_c)                   # hair
+        d.ellipse([75, 60, 225, 260], fill=skin)                     # face, chin at 260
+        d.ellipse([110, 150, 125, 162], fill=hair_c)                 # eyes
+        d.ellipse([175, 150, 190, 162], fill=hair_c)
+        d.rectangle([138, 215, 162, 222], fill=red)                  # lips
+        d.rectangle([95, 250, 205, 470], fill=red)                   # vest (joined to the chin: one figure)
+        d.rectangle([60, 270, 95, 450], fill=olive)                  # sleeves (touching the vest), then hands
+        d.rectangle([205, 270, 240, 450], fill=olive)
+        d.rectangle([62, 450, 88, 500], fill=skin)
+        d.rectangle([212, 450, 238, 500], fill=skin)
+        d.rectangle([100, 470, 145, 610], fill=dark)                 # trouser legs
+        d.rectangle([155, 470, 200, 610], fill=dark)
+        d.rectangle([100, 470, 200, 520], fill=dark)                 # seat
+        d.rectangle([90, 600, 148, 630], fill=dark)                  # shoes
+        d.rectangle([152, 600, 210, 630], fill=dark)
+        d.rectangle([20, 625, 280, 690], fill=dark)                  # plinth
+        with tempfile.TemporaryDirectory() as tmp:
+            p = os.path.join(tmp, "fig.png")
+            im.save(p)
+            f = figure.measure(p)
+        self.assertAlmostEqual(f.eye, 156, delta=6)
+        self.assertAlmostEqual(f.mouth, 218.5, delta=4)
+        self.assertGreater(f.chin, f.mouth)
+        self.assertAlmostEqual(f.hem, 470, delta=3)
+        self.assertAlmostEqual(f.crotch, 521, delta=4)
+        self.assertGreater(f.plinth_top, f.ankle)
+        self.assertTrue(np.isfinite(f.leg_c[560]).all())
+        self.assertEqual(len(f.arms[0]["rows"]) > 100, True)
+        self.assertAlmostEqual(f.arms[0]["cuff"], 450, delta=3)
+        self.assertLess(f.leg_c[560, 0], f.cx)
+        self.assertGreater(f.leg_c[560, 1], f.cx)
+
+
+class VolumeTest(unittest.TestCase):
+    def test_ball_meshes_closed_and_outward(self):
+        G = volume.Grid(40, lo=(-0.5, -0.5), z0=-0.5, z1=0.5)
+        occ = G.empty()
+        for k, z in enumerate(G.zs):
+            occ[:, :, k] = G.occ(0.3 - np.sqrt(G.X ** 2 + G.Y ** 2 + z * z))
+        v, f, n = volume.to_mesh(G, occ, taubin=5)
+        r = np.linalg.norm(v, axis=1)
+        self.assertAlmostEqual(np.median(r), 0.3, delta=0.02)
+        self.assertGreater(np.mean(np.sum(n * v, axis=1) > 0), 0.99)
+        e = np.sort(np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]), axis=1)
+        _, counts = np.unique(e, axis=0, return_counts=True)
+        self.assertTrue(np.all(counts == 2))
+
+
+if __name__ == "__main__":
+    unittest.main()

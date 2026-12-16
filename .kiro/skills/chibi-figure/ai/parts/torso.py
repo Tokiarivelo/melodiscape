@@ -1,0 +1,44 @@
+"""Torso modeller: the trunk from the collar to the hips, slice by slice.
+
+Width per row from the front panel (figure.torso: the run holding the centre line, sleeves excluded; under the vest
+the hips are the outer edges of the legs), smoothed; depth = `depth` x width (a toddler's trunk is round: 0.72; a
+profile panel showing the chest replaces it, build_body --depth-from-sheet), centre `xc` (the chest's mid-depth on
+the head's frame). The top (0.03 above the collar row) is rounded into the shoulders (the shoulders slope over 0.13 head, as a quarter circle, down from the
+neck's half-width 0.13), the bottom closes under
+the crotch. Slices are superellipses (n 2.4): a chibi trunk is a soft box, not a cylinder.
+"""
+import numpy as np
+
+from .util import smooth1
+
+
+def prepare(f, depth=0.72, xc=-0.02, cap=0.13, neck=0.13):
+    rows = np.arange(len(f.torso))
+    w = f.torso.copy()
+    hip = np.nanmax(np.abs(f.leg_c - f.cx) + f.leg_w, 1) / f.hh       # under the vest: outer edges of the legs
+    sel = (rows > f.hem) & (rows <= f.crotch + 0.06 * f.hh)
+    w[sel] = np.where(np.isfinite(hip[sel]), hip[sel], np.nan)
+    ok = np.isfinite(w) & (rows >= f.collar)
+    first, last = rows[ok].min(), rows[ok].max()
+    w = smooth1(np.where(ok, w, np.nan), 0.04 * f.hh)
+    zs = f.z(rows)
+    f.trunk = {"z": zs, "w": w, "z_top": float(f.z(f.collar)) + 0.03, "z_bot": float(f.z(last)), "depth": depth,
+               "xc": xc, "cap": cap, "neck": neck, "w_top": float(w[first])}
+    return f.trunk
+
+
+def margin(f, X, Y, z, n=2.4):
+    t = f.trunk
+    if z > t["z_top"] or z < t["z_bot"] - 0.08:
+        return np.full(X.shape, -1.0)
+    w = float(np.interp(-z, -t["z"], t["w"]))
+    if z > t["z_top"] - t["cap"]:                                     # rounded into the shoulders
+        u = (z - (t["z_top"] - t["cap"])) / t["cap"]
+        w = max(t["neck"], w * np.sqrt(max(1 - u * u, 0.0)))
+    if z < t["z_bot"]:                                                # closed under the crotch
+        w *= np.sqrt(max(1 - ((t["z_bot"] - z) / 0.08) ** 2, 0.0))
+    d = t["depth"] * w
+    if w < 0.01:
+        return np.full(X.shape, -1.0)
+    q = (np.abs((X - t["xc"]) / d) ** n + np.abs(Y / w) ** n) ** (1 / n)
+    return (1 - q) * min(w, d)

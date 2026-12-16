@@ -399,6 +399,26 @@ peak, folds, face) on grey clay renders at the same angles. Silhouette IoU does 
 the one view it saw, keeps the best front IoU while its back is a smooth dome. A flat-shaded GLB export splits every
 vertex (3 a face; `inspect_mesh.py` then reports each triangle as a loose part): shade smooth or weld first.
 
+## 2d. Part modellers on the grid sheet (task 2.12, owner request): one specialist per body part
+
+No generator: the figure is modelled part by part from the sheet's measures, each part its own closed mesh, its own
+code (`ai/parts/`) and its own skill (`chibi-skull`, `chibi-hair`, `chibi-ears`, `chibi-eyes`, `chibi-mouth`,
+`chibi-torso`, `chibi-arm`, `chibi-hand`, `chibi-fingers`, `chibi-leg`, `chibi-foot`, `chibi-clothes`; load the ones
+the task touches). Frame: head units (hair top to chin = 1, chin z = 0, face +X, the figure's left +Y); a part is a
+margin field on horizontal slices, meshed by `parts/volume.py`.
+1. Head: `~/.venvs/bpy/bin/python ai/build_head.py OUT --face FACE_CUT --profile PROFILE_CUT --back BACK_CUT@TOP,CHIN`
+   (`parts/sheet.py` measures both panels on one grid). Order: outer head, eyes and mouth relief, **the bare skull
+   first** (cranium imagined under the hair), then the hair laid on it, ears, collar. Look at `slices.png` first,
+   then the skull alone and the whole head (clay + colour, front / side / 3-4 / back).
+2. Body: `ai/build_body.py OUT --figure FIGURE_CUT --head HEAD_OUT --face FACE_CUT --profile PROFILE_CUT`
+   (`parts/figure.py`: chin from the eye and mouth rows and the head sheet's (chin - mouth) / (mouth - eye), so body
+   and head share one head height; the chest in the profile panel sets the trunk's depth). First check:
+   `front_check.png` (model vs panel silhouette, grey / red / blue, landmark rows in green; prints the body IoU).
+3. Export and check: `ai/export_parts.py OUT/parts HEAD_OUT/parts EXPORT --name N` (GLB vertex colours, STL in mm,
+   blend), `ai/stl_check.py` (0 non-manifold, 0 boundary). Two parts must never share a cap plane (end one 0.02
+   inside the other): the STL merge welds them into non-manifold edges.
+4. Tests: `tests/test_parts.py`. Measures with no panel (body depth without a body profile) are chibi ratios: say so.
+
 ## 3. Proportions and coordinates
 
 - Z up, figure faces -Y, base top at z = 0, image-left = -X. Figure about 3.4 high without the plinth.
@@ -835,3 +855,24 @@ opposite of § 4b: **no cloth sim, no fuse, no fabric bump**; smooth subdivided 
   by the prior, as no profile photo exists. The owner's new orthographic sheet with a profile is the next gain.
 - Machine pitfall found: `import bpy` hung on a dead GVFS mount; `XDG_RUNTIME_DIR` set to an empty folder fixes it.
 
+### Generation 8, parts v1 — head and body modelled part by part on the grid sheet (personal likeness), 2026-12-16
+- Owner: "build the skull first, then the hair: separate skills", then "specialist code and skills for every body
+  part, skull, eyes, mouth, ears, hair, arm, hand, fingers, body, clothes, down to the feet", "review all the
+  modelling skills, we need perfect 3D", "the other parts too". User-level modelling skills reviewed (orthographic
+  registration, contour-to-mesh, reference-to-3d, character-artist, chibi-style, sculpting, validator): their
+  contract (front locks X/Z, profile the depth, measured gates) is the grid sheet's; parts follow it.
+- `cage_head.py` (one script) split into `ai/parts/` + `build_head.py`; skull: first try = outer minus the hair
+  thickness kept the fringe's ledge and the curls (a helmet); cranium as wide as the cheek = an egg; trusting the
+  outer surface to the face panel's hairline = a ledge at the brow (the profile's fringe overhangs a forehead the face
+  shows bare). Fixed: cranium superellipsoid from the brow, the widest head row and the hair's back; skin line at the
+  brow in front. Hair: bald back (skull clipped to the outer surface) → keep the thickness; shelf → thinning edge.
+- Body (`build_body.py`): chin first taken on the centre line hit the lips, then the V-neck skin; eyes first hit the
+  hair beside the forehead → eye and mouth rows + the head sheet's ratio (eye 247, mouth 335, chin 372). Legs never
+  separated (the cut fills holes) → crotch on the background class. Ankle on one short run → smoothed. Shoes 1.9 x
+  width were slabs → 1.45. Fingers 0.22 x half-width were claws → 0.3. Body front IoU 0.892 (head rows not in the
+  check), trunk depth from the profile's chest (centre 0.059, 0.75 of the width).
+- STL: 72 non-manifold edges from the neck's and the collar's bottom caps on one plane → the neck ends 0.02 higher:
+  0 non-manifold, 0 boundary, 19 shells, 51.6 × 51.6 × 120 mm, 1.18 M faces. Files (private, not committed):
+  `~/Téléchargements/chibi-boy-gen8/parties-v1/`.
+- Left: the face is flat in clay (photo carries it), a small V ledge where the fringe ends, the shirt collar a flat
+  slab at the shoulders, curls painted not modelled, body depth a ratio (no body profile panel).

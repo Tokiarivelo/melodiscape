@@ -26,7 +26,8 @@ One task = one commit (`19-chibi-pipeline-v2: <n> <summary>`). One phase = one b
 - [x] 2.9 Sheet head panels as partial views (`@TOP`), one view per point (`--winner`), `generate.py --engine-raw` / `--paint-opt`; tested on generation 8 (v3 in the gallery), owner request
 - [x] 2.10 Generation 8 v4: face fixes (`--taper-panel`, `--pf-sigma`/`--pf-band`, `--part-smooth` per body part, `ai/face_shape.py` + tests), box-modelling and animation lessons from two tutorials and the files to regenerate (`references/gen8-sheet/`), owner request
 - [x] 2.11 Both-axes check (`ai/axis_board.py`, `ai/face_axes.py`), grey clay compare (`sheet_compare.py --clay`), grid sheet for every generation (`ai/grid_sheet.py`), panel rows measured; `--carve-lower` kept as an option (not in any recipe), owner request
-- [ ] 2.12 Head box-modelled on a cage fitted to the grid sheet on both axes, joined to the generated body, owner request
+- [x] 2.12 Head modelled on the grid sheet on both axes, part by part (`ai/parts/`, `build_head.py`): skull imagined under the hair, hair as its own shell, ears, eyes, mouth, collar; one specialist skill per part; `join_head.py` puts it on a generated body, owner request
+- [x] 2.13 Body modelled part by part from the full-figure panel (`build_body.py`: torso, arms, hands, fingers, legs, shoes, clothes, plinth; `front_check.png`), export (`export_parts.py`) and printable STL, specialist skills, `tests/test_parts.py`, owner request
 
 ## Phase G4 — Blender modules (`phase-G4-chibi-modules`)
 
