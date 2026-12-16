@@ -60,6 +60,7 @@ nothing; a missing one costs a rework. Do not wait for `/<name>`; the slash form
 | `chibi-figure` | Generating a chibi figure / figurine / printable mini from reference images (Blender). Default path: pipeline v2, step by step in its `METHOD.md` (`pipeline/generate.py`). Update its generation log after each one |
 | `chibi-skull` | Chibi head part: bare skull (cranium imagined under the hair, face, jaw, neck) on the grid sheet; helmet heads, ledges at the brow |
 | `chibi-hair` | Chibi head part: hair as its own shell on the skull (hairline all around, thickness by azimuth, thinning edge) |
+| `chibi-hairline` | Chibi head part: where the hair ends all around (face panel column by column, profile hair mask), temples narrowed in front of the side hair, colour by class, bare-scalp check; skin in the hair, flaps at the temples |
 | `chibi-ears` | Chibi head part: ears from the profile outline, standing off the head to the face panel's width |
 | `chibi-eyes` | Chibi head part: eyes measured on the face panel, socket and eyeball relief |
 | `chibi-mouth` | Chibi head part: lips as wide as drawn, profile pout across them only, mouth-line groove |

@@ -150,3 +150,20 @@ class VolumeTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class HairlineCheckTest(unittest.TestCase):
+    def test_bare_scalp_share(self):
+        from parts import hairline
+        rng = np.random.default_rng(0)
+        d = rng.normal(size=(4000, 3))
+        d /= np.linalg.norm(d, axis=1)[:, None]
+        skull = d * 0.4
+        cover = lambda g, x, y, s, i: (s < 0.9).astype(float)          # noqa: E731  hair above z 0.1
+        hair_all = d[1 - d[:, 2] * 0.4 < 0.9] * 0.42
+        share, _ = hairline.exposed(None, skull, hair_all, cover)
+        self.assertEqual(share, 0.0)
+        hole = hair_all[hair_all[:, 0] < 0.2]                          # a bald patch where x > 0.2
+        share, bare = hairline.exposed(None, skull, hole, cover)
+        self.assertGreater(share, 0.05)
+        self.assertTrue(np.all(skull[bare, 0] > 0.15))

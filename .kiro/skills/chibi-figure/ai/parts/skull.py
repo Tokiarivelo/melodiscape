@@ -30,6 +30,13 @@ def outer(g, X, Y, s, z, n=2.4):
     front = c_ + (p_ - c_) * prof + rd * np.exp(-(Y / sig) ** 2) * prof
     back = c_ - (c_ - b_) * prof
     m = np.minimum(np.minimum(front - X, X - back), w - np.abs(Y))
+    if getattr(g, "temple_d", None) is not None:
+        d = float(np.interp(s, g.S, g.temple_d))
+        if d > 0.002:
+            # in front of the profile's side hairline the head's side is temple skin, as narrow as the face panel's
+            # skin there; the full width (the side hair) only behind it, over 0.08 head (hairline.temples)
+            t = np.clip((X - float(np.interp(s, g.S, g.temple_hx))) / 0.08 + 0.5, 0, 1)
+            m = np.minimum(m, w - d * t * t * (3 - 2 * t) - np.abs(Y))
     if s > g.s_ja - 0.06:
         keep = X - g.jaw_x(s)                                   # the face, above the jaw's underside
         if s < g.s_nape:                                        # the back of the head down to the nape

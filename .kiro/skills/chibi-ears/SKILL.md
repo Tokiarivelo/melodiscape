@@ -9,14 +9,26 @@ Code: `ai/parts/ears.py` (`margin`); measures in `ai/parts/sheet.py` (profile ea
 `g.ear_sd`, front/back columns, face-panel ear width `g.ear_out`).
 
 ## Method
-Outline = the ear's skin blob on the profile (skin behind the cheek, in the ear rows). Root on the head's side (the
-bridged width - 0.03), back edge standing out to `flare` x the face panel's ear width, outer face hollowed (concha,
-0.022) away from the rim, the front third filled to the head (tragus, root). Mirrored on both sides.
+1. Outline = the ear's skin blob on the profile (skin behind the cheek, in the ear rows), **rounded by its moment
+   ellipse x 1.08**: the blob's front edge is the straight line where the detection stopped on the cheek, and kept as
+   it is it stood as a vertical wall in front of the ear (gen 8: "the ears are not right").
+2. Root: the front 30-40 % joined to the head (inner face 0.03 inside the head's side); the front quarter thins to a
+   quarter of the thickness so the tragus side blends into the cheek.
+3. Back edge standing out to `flare` x the face panel's ear width (lift ∝ u^1.3); the lobe's lift fades over the
+   ear's lowest quarter (a lobe standing off reads as a fin from the front).
+4. Relief on the outer face: helix rim +0.016 along the outline, antihelix ridge +0.007 inside it, concha bowl -0.024
+   in the middle; never thinner than 0.01. Mirrored on both sides.
+5. Colour: the panels' **skin only** (`volume.project(want=FA.SKIN)`), the skin tone where no panel shows skin there:
+   the hair at the ear's edge painted dark specks on it.
 Options: `build_head.py --ear-flare` (1.0 = the face panel's width; 0.65 when they stand out too far from the back).
 
 ## Checks
-Front view: both ears visible at the panel's rows (ear top / bottom); back view: ears not plates; side: the outline
-over the panel's.
+- `head.json` → `checks`: `ear_profile_iou` (model ear seen from the side vs the profile blob, ≥ 0.95),
+  `ear_front_half_width` vs `panel_ear_half_width` (± 0.02), `ear_top_z` / `ear_bottom_z` vs the face panel's rows.
+  Gen 8: IoU 0.997, width 0.395 / 0.384, top 0.375 / 0.396, bottom 0.170 / 0.209: the two panels disagree by 0.02-0.04
+  on the ear's height; the profile wins (it draws the ear's shape and paints it).
+- Clay renders of the ears alone (front, side, 3/4) and on the head: an ear shape (rim, bowl), no wall in front, no
+  fin at the lobe; front view: both ears visible.
 
 ## Frame and contract (every part skill)
 

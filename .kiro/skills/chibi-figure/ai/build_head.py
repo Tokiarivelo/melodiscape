@@ -16,8 +16,8 @@ import sys
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from parts import sheet, skull, hair, ears, eyes, mouth, collar, volume  # noqa: E402
-from parts.util import write_ply  # noqa: E402
+from parts import sheet, skull, hair, hairline, ears, eyes, mouth, collar, volume  # noqa: E402
+from parts.util import FA, write_ply  # noqa: E402
 
 
 def main():
@@ -37,6 +37,8 @@ def main():
 
     g = sheet.measure(a.face, a.profile, a.back, neck_to=a.neck_to)
     hair.measure(g)
+    hairline.measure(g)
+    hairline.temples(g)
     eyes.measure(g)
     mouth.measure(g)
 
@@ -65,28 +67,52 @@ def main():
         if "collar" not in a.no:
             occ["collar"][:, :, k] = G.occ(collar.margin(g, G.X, G.Y, s, z))
 
+    checks = {}
     tone = volume.skin_tone(g)
-    allv, allf, allc, off, stats = [], [], [], 0, {}
+    hair_tone = volume.class_tone(g, FA.HAIR)
+    NOT_HAIR = (0, FA.SKIN, FA.RED, FA.CLOTH, FA.BG)
+    allv, allf, allc, off, stats, meshes = [], [], [], 0, {}, {}
     for name, o in occ.items():
         v, f, nrm = volume.to_mesh(G, o, taubin=a.taubin)
         if v is None:
             continue
-        col = volume.project(g, v, nrm)
+        if name == "hair":
+            col = volume.project(g, v, nrm, want=FA.HAIR, fallback=hair_tone)
+        elif name == "ears":
+            col = volume.project(g, v, nrm, want=FA.SKIN, fallback=tone)
+        elif name == "skull":
+            # bare skin outside the hairline never takes a panel's hair; inside it (the hair's thin edge, where the
+            # scalp shows through) the panels' hair is right
+            col = volume.project(g, v, nrm, want=NOT_HAIR, fallback=tone, free_front=True)
+            if "hair" not in a.no:
+                sv = 1 - v[:, 2]
+                Hc = hair.cover(g, v[:, 0], v[:, 1], sv, hair_line=True)[:, None]
+                col = col * (1 - Hc) + volume.project(g, v, nrm) * Hc
+        else:
+            col = volume.project(g, v, nrm)
+        if name == "ears":
+            checks.update(ears.check(g, G, o))
         if name == "skull":                      # the bald scalp deep under the hair: skin, not the hair's photo
             H = hair.cover(g, v[:, 0], v[:, 1], 1 - v[:, 2], hair_line=True, inset=0.05) if "hair" not in a.no else np.zeros(len(v))
             col = col * (1 - H[:, None]) + tone * H[:, None]
         col = col.astype(np.uint8)
         write_ply(os.path.join(a.out, "parts", name + ".ply"), v, f, col)
         allv.append(v); allf.append(f + off); allc.append(col); off += len(v)
+        meshes[name] = v
         stats[name] = {"vertices": int(len(v)), "faces": int(len(f))}
+    if "hair" not in a.no and "skull" in meshes and "hair" in meshes:
+        share, _ = hairline.exposed(g, meshes["skull"], meshes["hair"],
+                                    lambda g_, x, y, s_, i: hair.cover(g_, x, y, s_, hair_line=True, inset=i))
+        checks["bare_scalp_share"] = round(share, 4)
     write_ply(os.path.join(a.out, "head.ply"), np.concatenate(allv), np.concatenate(allf), np.concatenate(allc))
     meta = {"face": g.F, "profile": g.P, "warp": {"profile": g.knots_p, "face": g.knots_f},
             "ear": {"col": g.ear_col, "out": g.ear_out, "front": g.ear_front, "back": g.ear_back},
             "neck_half_width": g.neck_w, "jaw_angle": [g.ja_col, g.ja_row],
             "throat": [float(g.throat_col), float(g.throat_row)], "nape_row": g.nape_row,
-            "hair": g.hair, "eyes": g.eyes, "lips": g.lips, "parts": stats}
+            "hair": g.hair, "eyes": g.eyes, "lips": g.lips, "parts": stats, "checks": checks}
     json.dump(meta, open(os.path.join(a.out, "head.json"), "w"), indent=1, default=float)
     draw_slices(g, os.path.join(a.out, "slices.png"))
+    print("checks:", checks)
     print("parts: " + ", ".join("%s %d faces" % (k, v["faces"]) for k, v in stats.items()))
     print("hair: line front %.3f side %.3f back %.3f, thickness front %.3f side %.3f; eyes %d; lips half-width %.3f"
           % (g.hair["line_front"], g.hair["line_side"], g.hair["line_back"], g.hair["t_front"], g.hair["t_side"],
