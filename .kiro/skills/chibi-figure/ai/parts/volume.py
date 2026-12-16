@@ -283,3 +283,20 @@ def skin_tone(g):
     from .util import FA
     sk = (g.fk == FA.SKIN) & g.fm
     return np.median(g.fr[sk], axis=0)
+
+
+def smooth_colours(verts, faces, col, region, iters=40):
+    """Vertex colours averaged with their mesh neighbours inside `region` (bool per vertex), the rest fixed: where two
+    panels meet on a surface neither sees square on (the nape: the back panel paints the neck, the profile the jaw
+    beside it), the switch drew a light column."""
+    from scipy.sparse import coo_matrix
+    n = len(verts)
+    e = np.concatenate([faces[:, [0, 1]], faces[:, [1, 2]], faces[:, [2, 0]]])
+    e = np.concatenate([e, e[:, ::-1]])
+    A = coo_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), shape=(n, n)).tocsr()
+    deg = np.maximum(np.asarray(A.sum(1)).ravel(), 1)[:, None]
+    c = col.astype(float)
+    for _ in range(iters):
+        c[region] = (A @ c)[region] / deg[region]
+    return c
+

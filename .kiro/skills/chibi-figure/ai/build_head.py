@@ -117,7 +117,14 @@ def main():
         if name == "skull":                      # the bald scalp deep under the hair: skin, not the hair's photo
             H = hair.cover(g, v[:, 0], v[:, 1], 1 - v[:, 2], hair_line=True, inset=0.05) if "hair" not in a.no else np.zeros(len(v))
             col = col * (1 - H[:, None]) + tone * H[:, None]
-        col = col.astype(np.uint8)
+        if name == "skull":
+            # the nape (behind the jaw, under the hair's back edge, down the neck): one panel's colour blended into
+            # the other's over the mesh
+            az = np.degrees(np.arctan2(np.abs(v[:, 1]), v[:, 0]))
+            nape = (az > 110) & ((1 - v[:, 2]) > g.s_nape - 0.08)
+            if nape.any():
+                col = volume.smooth_colours(v, f, col, nape)
+        col = np.clip(col, 0, 255).astype(np.uint8)
         meshes[name] = v                         # on the profile's rows, as every measure (bare scalp check)
         if not a.profile_rows:                   # the face panel's rows (colours are already projected)
             v = v.copy()

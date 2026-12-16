@@ -799,3 +799,7 @@ repository:
 - Chibi gen 8: every angle fixed (curls, ears' back, nape, temples, profile eye fill) and an automatic per-row check
   (`skull.check_rows`) that would have caught the last two owner reports. Method choice recorded in chibi-figure.
   No hook fired; 74 tests OK, validate-architecture OK.
+
+### 2026-12-16 — spec 19 task 2.21 (Claude Code)
+- Chibi gen 8: temples and nape fixed (skin narrow behind the ear, curved nape, nape colours blended, curls on the
+  hair's own surface). No hook fired; 74 tests OK, validate-architecture OK, row check 0 rows.

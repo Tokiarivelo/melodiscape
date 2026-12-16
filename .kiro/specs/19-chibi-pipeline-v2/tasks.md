@@ -35,6 +35,7 @@ One task = one commit (`19-chibi-pipeline-v2: <n> <summary>`). One phase = one b
 - [x] 2.18 Bosses between cheek and face removed: the front half of each slice takes the smoothed face width (`skull.face_width`, W - temple_d), the nose's sigma narrowed to 0.045 over its rows; per-angle review in the chibi-figure log; skill chibi-skull, owner request
 - [x] 2.19 Shelf from the eyes to the ears removed: under the side hair's edge the skin takes the face panel's skin run in front of the ear (`skull.skin_width`), the face's front half capped at it, the ears' root on it; skill chibi-skull, owner request
 - [x] 2.20 Every angle fixed and an automatic row check: curls as round domes with a ring groove, the ears' back a bridged cup, the neck smoothly united (no box at the nape), temple skin narrowed under the side hair, the profile's erased eye Laplace-filled; `skull.check_rows` (visible skin width vs the photo, horizontal bands) in head.json; method choice in chibi-figure § 2d; skills chibi-hair, chibi-ears, chibi-skull, chibi-eyes, owner request
+- [x] 2.21 Temples and nape: the skin narrow behind the ear (no fins), the nape's cut curved and its colours blended (`volume.smooth_colours`), curls on the hair's own surface with a longer side ramp; skills chibi-hair, chibi-skull, owner request
 
 ## Phase G4 — Blender modules (`phase-G4-chibi-modules`)
 
