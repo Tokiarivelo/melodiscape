@@ -11,6 +11,31 @@ import numpy as np
 from .sheet import sample_rows
 
 
+def face_width(g, sig=0.05, s0=0.4, s1=0.93):
+    """The face skin's own width per row, for the front half of the skin head's slices (g.Wf).
+
+    W is the head's width with the hair and the ears bridged (0.38 at the eyes); in front of the side hair the skin is
+    narrowed by the temple skin (g.temple_d, 0.18 at the brow, 0 at the eyes). Their sum jumped from 0.25 at the brow
+    to 0.35 at the eyes and back to 0.29 under them: a horizontal boss between the cheek and the face. The face is
+    W - temple_d smoothed over sig head (from the side hair's edge to s1, faded in and out), never more than 0.015
+    inside it (a cap at the
+    cheek's width opened a gap under the side hair's edge). The slice's widest point keeps W (the front view's outline)."""
+    from .util import smooth1
+    d = np.nan_to_num(np.asarray(getattr(g, "temple_d", np.zeros(len(g.S))), float))
+    face = np.asarray(g.W, float) - d
+    sm = smooth1(face, sig * g.phh)
+    # never more than 0.015 inside the unsmoothed face (deeper, the side hair's edge stood off the skin: a gap)
+    sm = np.maximum(sm, face - 0.015)
+    # only 0.02 under the side hair's edge (faded in over 0.05 head; nearer, the temple hair painted from the face
+    # panel landed off the narrowed skin and the temples looked bare): above it the temple skin is shaped with the side
+    # hair (hairline.temples), and a smoothed width there broke the side hair into flaps over a hollow
+    s0 = max(s0, float(g.hair.get("line_side", s0)) + 0.02)
+    t = np.clip((g.S - s0) / 0.05, 0, 1) * np.clip((s1 - g.S) / 0.05, 0, 1)
+    t = t * t * (3 - 2 * t)
+    g.Wf = np.minimum((1 - t) * face + t * sm, g.W)
+    return float(np.max(g.W - g.Wf))
+
+
 def outer(g, X, Y, s, z, n=2.4, skin=False):
     """Margin of the head surface over skin and hair (s <= 1), -1 elsewhere. skin: the head under the side hair, as
     narrow at the temples as the face panel's temple skin (hairline.temples) in front of the side hair, widening behind
@@ -45,6 +70,13 @@ def outer(g, X, Y, s, z, n=2.4, skin=False):
     db = max(c_ - b_, 0.01)
     fwd = X >= c_
     dx = np.where(fwd, (X - c_) / df, (c_ - X) / db)
+    if getattr(g, "Wf", None) is not None:
+        # the front half takes the face's own width, reached 0.6 of the way to the front: the widest point (x = c,
+        # the front view's outline) keeps the row's width. The outer head too: with the skin alone narrowed, the
+        # hair filled the space between them and stood as a slab over a hollow at the temples
+        wf = float(np.interp(s, g.S, g.Wf))
+        tf = np.clip(dx / 0.6, 0, 1) * fwd
+        wx = wx + (wf - wx) * tf * tf * (3 - 2 * tf)
     r = ((np.abs(Y) / wx) ** n + dx ** n) ** (1 / n)
     m = (1 - r) * np.minimum(wx, np.where(fwd, df, db))
     if s > g.s_ja - 0.06:

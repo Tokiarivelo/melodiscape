@@ -232,8 +232,10 @@ def measure(face, profile, back=None, neck_to=1.3, ridge_window=0.24):
     t_r = t_r * t_r * (3 - 2 * t_r)
     ridge = (1 - t_r) * smooth1(ridge, 6.0) + t_r * smooth1(ridge, 1.2)
     ridge[S > 1.0] = 0
-    ridge_sig = np.interp(S, [0.0, 0.45, 0.6, 0.66, 0.82, 0.86, 0.93, 1.0],
-                          [0.24, 0.22, 0.15, 0.075, 0.075, 0.10, 0.12, 0.15])
+    # the nose as wide as a nose (sigma 0.045 head over its rows): at 0.075 its gaussian still pushed the cheek 0.007
+    # forward at 0.1 from the centre line, a horizontal band from cheek to cheek at the nose's rows
+    ridge_sig = np.interp(S, [0.0, 0.45, 0.6, 0.66, 0.69, 0.80, 0.86, 0.93, 1.0],
+                          [0.24, 0.22, 0.15, 0.075, 0.045, 0.045, 0.10, 0.12, 0.15])
     # curls make the back and the top bumpy: those bumps would become rings around the head (they come back as colour)
     fb = np.where(S < 0.8, smooth_top(fb, S, 16.0), smooth1(fb, 4.0))
 
