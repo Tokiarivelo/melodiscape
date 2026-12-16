@@ -820,3 +820,7 @@ repository:
 - Chibi gen 8: colour without the photo's light (`volume.delight`, new steering in chibi-figure § 2d 4b), shirt collar
   as stand and fall, vest strap over the arm, knitted vest back, straight trousers. No hook fired; 77 tests OK
   (new `DelightTest`), validate-architecture OK, row check 0 rows.
+
+### 2026-12-16 — spec 19 task 2.27 (Claude Code)
+- Chibi gen 8: the shirt collar built with the body on the vest's surface, armhole over the sleeve's top, one skin
+  tone round the neck. No hook fired; 77 tests OK, validate-architecture OK, row check 0 rows.

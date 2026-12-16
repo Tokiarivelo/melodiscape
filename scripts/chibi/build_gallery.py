@@ -314,6 +314,17 @@ GENERATIONS = [
                       ("parts-v13/turnaround.png", "Every angle")],
               metrics=[("Rows off the photo", "0"), ("Body IoU", "0.889"), ("STL", "closed, 51.6 × 51.6 × 120 mm")],
               root="private"),
+            v("parts-v14", "Parts v14, shirt collar on the vest", "Owner: the collar and the rest of the clothes are "
+              "not joined, as if a piece sat at the neck; a colour change between the neck and the nape. The collar "
+              "is now built with the body as the shirt's: a stand round the neck and a fall lying on the vest, its "
+              "points over the V; the armhole covers the sleeve's top; one skin tone round the neck.",
+              model="parts-v14/boy.glb",
+              images=[("parts-v14/before_after.png", "Neck and collar: v13 (top) vs v14 (bottom)"),
+                      ("parts-v14/neck.png", "Neck, collar and nape, colour and clay"),
+                      ("parts-v14/body.png", "Body from six angles, colour and clay"),
+                      ("parts-v14/turnaround.png", "Every angle")],
+              metrics=[("Rows off the photo", "0"), ("Body IoU", "0.889"), ("STL", "closed, 51.6 × 51.6 × 120 mm")],
+              root="private"),
         ],
     },
     {

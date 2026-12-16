@@ -616,6 +616,45 @@
         }
       ],
       "yaw": 0
+    },
+    {
+      "id": "parts-v14",
+      "label": "Parts v14, shirt collar on the vest",
+      "note": "Owner: the collar and the rest of the clothes are not joined, as if a piece sat at the neck; a colour change between the neck and the nape. The collar is now built with the body as the shirt's: a stand round the neck and a fall lying on the vest, its points over the V; the armhole covers the sleeve's top; one skin tone round the neck.",
+      "model": "00-boy.glb",
+      "images": [
+        {
+          "file": "01-before_after.png",
+          "caption": "Neck and collar: v13 (top) vs v14 (bottom)"
+        },
+        {
+          "file": "02-neck.png",
+          "caption": "Neck, collar and nape, colour and clay"
+        },
+        {
+          "file": "03-body.png",
+          "caption": "Body from six angles, colour and clay"
+        },
+        {
+          "file": "04-turnaround.png",
+          "caption": "Every angle"
+        }
+      ],
+      "metrics": [
+        {
+          "label": "Rows off the photo",
+          "value": "0"
+        },
+        {
+          "label": "Body IoU",
+          "value": "0.889"
+        },
+        {
+          "label": "STL",
+          "value": "closed, 51.6 × 51.6 × 120 mm"
+        }
+      ],
+      "yaw": 0
     }
   ]
 }
