@@ -530,6 +530,49 @@
         }
       ],
       "yaw": 0
+    },
+    {
+      "id": "parts-v12",
+      "label": "Parts v12, skin colour and body",
+      "note": "Owner: stains by the ears and on the nape, a flaw between cheek and chin, a separation at the shoulders and hands. Back photo matched to the profile's exposure, soft colour masks, cheek-to-chin rounded; the shoulder slab removed, arms full from the shoulder, hands with fingers and a wrist, real shoes. Model lightened to 214 k faces.",
+      "model": "00-boy.glb",
+      "images": [
+        {
+          "file": "01-before_after.png",
+          "caption": "v11 (top) vs v12 (middle); hand, feet, ear: v11 | v12"
+        },
+        {
+          "file": "02-body.png",
+          "caption": "Body, hands, feet from six angles"
+        },
+        {
+          "file": "03-ears_nape.png",
+          "caption": "Ears, jaw and nape, colour"
+        },
+        {
+          "file": "04-head.png",
+          "caption": "Head: panels, colour, clay"
+        },
+        {
+          "file": "05-turnaround.png",
+          "caption": "Every angle"
+        }
+      ],
+      "metrics": [
+        {
+          "label": "Rows off the photo",
+          "value": "0"
+        },
+        {
+          "label": "Body IoU",
+          "value": "0.888"
+        },
+        {
+          "label": "STL",
+          "value": "closed, 51.6 × 51.6 × 120 mm"
+        }
+      ],
+      "yaw": 0
     }
   ]
 }
