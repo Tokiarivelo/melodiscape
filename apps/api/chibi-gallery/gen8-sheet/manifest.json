@@ -304,6 +304,41 @@
         }
       ],
       "yaw": 0
+    },
+    {
+      "id": "parts-v6",
+      "label": "Parts v6, cheek bosses removed",
+      "note": "Owner: bosses between the cheek and the face. The skin's width in front of the side hair jumped at the eyes (the temple narrowing faded out while the width still held the hair): each slice's front half now takes the smoothed face width, and the nose's gaussian no longer pushes the cheeks forward. Model lightened to 214 k faces.",
+      "model": "00-boy.glb",
+      "images": [
+        {
+          "file": "01-before_after.png",
+          "caption": "Face: v5 colour, v6 colour, v5 clay, v6 clay (front, 3/4, profile)"
+        },
+        {
+          "file": "02-depth.png",
+          "caption": "Skin depth map: before (bands at the eyes and nose), after"
+        },
+        {
+          "file": "03-head.png",
+          "caption": "Head: panels, colour, clay"
+        },
+        {
+          "file": "04-turnaround.png",
+          "caption": "Every angle"
+        }
+      ],
+      "metrics": [
+        {
+          "label": "Body IoU",
+          "value": "0.892"
+        },
+        {
+          "label": "STL",
+          "value": "closed, 51.6 × 51.6 × 120 mm"
+        }
+      ],
+      "yaw": 0
     }
   ]
 }

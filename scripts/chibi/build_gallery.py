@@ -227,6 +227,16 @@ GENERATIONS = [
                       ("parts-v5/turnaround.png", "Every angle")],
               metrics=[("Lips half-width", "0.072"), ("Body IoU", "0.892"), ("STL", "closed, 51.6 × 51.6 × 120 mm")],
               root="private"),
+            v("parts-v6", "Parts v6, cheek bosses removed", "Owner: bosses between the cheek and the face. The skin's "
+              "width in front of the side hair jumped at the eyes (the temple narrowing faded out while the width still "
+              "held the hair): each slice's front half now takes the smoothed face width, and the nose's gaussian no "
+              "longer pushes the cheeks forward. Model lightened to 214 k faces.",
+              model="parts-v6/boy.glb",
+              images=[("parts-v6/before_after.png", "Face: v5 colour, v6 colour, v5 clay, v6 clay (front, 3/4, profile)"),
+                      ("parts-v6/depth.png", "Skin depth map: before (bands at the eyes and nose), after"),
+                      ("parts-v6/head.png", "Head: panels, colour, clay"),
+                      ("parts-v6/turnaround.png", "Every angle")],
+              metrics=[("Body IoU", "0.892"), ("STL", "closed, 51.6 × 51.6 × 120 mm")], root="private"),
         ],
     },
     {
