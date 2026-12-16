@@ -205,6 +205,16 @@ GENERATIONS = [
                       ("parts-v3/turnaround.png", "Every angle")],
               metrics=[("Bare scalp", "0.01 %"), ("Ear IoU", "0.997"), ("STL", "closed, 51.6 × 51.6 × 120 mm")],
               root="private"),
+            v("parts-v4", "Parts v4, head fixes", "Owner: the line from the eye corner to the ear, the band on the "
+              "cheek in profile, the collar off the neck, painted curls. The profile panel's drawn eye (further back "
+              "than the face panel's) is erased before projection; the face width kink at the ear's bottom smoothed; "
+              "the collar hugs the neck with a V in front; curls sculpted. Model lightened to 214 k faces.",
+              model="parts-v4/boy.glb",
+              images=[("parts-v4/before_after.png", "Face: v3 (top) vs v4 (bottom)"),
+                      ("parts-v4/collar.png", "Neck and collar in clay: before, after (front, 3/4)"),
+                      ("parts-v4/head.png", "Head: panels, colour, clay"),
+                      ("parts-v4/turnaround.png", "Every angle")],
+              metrics=[("Body IoU", "0.892"), ("STL", "closed, 51.6 × 51.6 × 120 mm")], root="private"),
         ],
     },
     {

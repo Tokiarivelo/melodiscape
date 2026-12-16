@@ -230,6 +230,41 @@
         }
       ],
       "yaw": 0
+    },
+    {
+      "id": "parts-v4",
+      "label": "Parts v4, head fixes",
+      "note": "Owner: the line from the eye corner to the ear, the band on the cheek in profile, the collar off the neck, painted curls. The profile panel's drawn eye (further back than the face panel's) is erased before projection; the face width kink at the ear's bottom smoothed; the collar hugs the neck with a V in front; curls sculpted. Model lightened to 214 k faces.",
+      "model": "00-boy.glb",
+      "images": [
+        {
+          "file": "01-before_after.png",
+          "caption": "Face: v3 (top) vs v4 (bottom)"
+        },
+        {
+          "file": "02-collar.png",
+          "caption": "Neck and collar in clay: before, after (front, 3/4)"
+        },
+        {
+          "file": "03-head.png",
+          "caption": "Head: panels, colour, clay"
+        },
+        {
+          "file": "04-turnaround.png",
+          "caption": "Every angle"
+        }
+      ],
+      "metrics": [
+        {
+          "label": "Body IoU",
+          "value": "0.892"
+        },
+        {
+          "label": "STL",
+          "value": "closed, 51.6 × 51.6 × 120 mm"
+        }
+      ],
+      "yaw": 0
     }
   ]
 }
