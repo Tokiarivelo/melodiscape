@@ -815,3 +815,8 @@ repository:
 ### 2026-12-16 — spec 19 tasks 2.24-2.25 (Claude Code)
 - Chibi gen 8: skin colour (back exposure, soft class maps, ear backs, neck) and the body (shoulder slab removed,
   arms, hands with fingers, shoes). No hook fired; 76 tests OK, validate-architecture OK, row check 0 rows.
+
+### 2026-12-16 — spec 19 task 2.26 (Claude Code)
+- Chibi gen 8: colour without the photo's light (`volume.delight`, new steering in chibi-figure § 2d 4b), shirt collar
+  as stand and fall, vest strap over the arm, knitted vest back, straight trousers. No hook fired; 77 tests OK
+  (new `DelightTest`), validate-architecture OK, row check 0 rows.

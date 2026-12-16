@@ -10,34 +10,35 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 1. Repository state
 
-- Branch `phase-G3-chibi-skin-body` (from `main` after PR #92): spec 19 tasks 2.24-2.25 and gallery parts v12; pushed and
+- Branch `phase-G3-chibi-neck-collar` (from `main` after PR #93): spec 19 task 2.26 and gallery parts v13; pushed and
   merged to `main` at the end of this session.
 - Not ours, left uncommitted: `apps/web/src/app/oauth/complete/route.ts`, `infra/.env.example`,
   `infra/docker-compose.yml` and the untracked local reference viewer under
   `apps/web/src/{app/(bare)/forge/reference,app/dev-reference,features/forge-reference,xr/forge/reference-viewer.ts}`.
 - Tests 2026-12-16: chibi skill `~/.venvs/bpy/bin/python -m unittest discover tests` (from
-  `.kiro/skills/chibi-figure`) 72 OK; `scripts/agents/validate-architecture.sh` OK.
-- Running: web on :3001 (`/chibi?gen=gen8-sheet&version=parts-v12`), API on :8000.
-- Owner's files (private likeness, never committed): `~/Téléchargements/chibi-boy-gen8/parties-v12/`.
+  `.kiro/skills/chibi-figure`) 77 OK; `scripts/agents/validate-architecture.sh` OK.
+- Running: web on :3001 (`/chibi?gen=gen8-sheet&version=parts-v13`), API on :8000.
+- Owner's files (private likeness, never committed): `~/Téléchargements/chibi-boy-gen8/parties-v13/`.
 
-## 2. Last session (2026-12-16, Claude Code, spec 19 tasks 2.24-2.25: skin colour, body)
+## 2. Last session (2026-12-16, Claude Code, spec 19 task 2.26: neck, collar, colour without light)
 
-- Owner: stains by the ears and on the nape, a cheek-to-chin flaw; then a separation at the shoulders and hands.
-- 2.24: back panel exposure matched (`volume.match_back`), soft class maps, plain ear backs, skin-only neck sides,
-  `skull.round_jaw`; the band check skips columns at the outline.
-- 2.25: the head's collar was a slab across the shoulders (now the shirt collar); trunk capped above the armpit; upper
-  arm full radius; hands on their own 3x grid (fingers, wrist); real shoes; the V shows the shirt.
-- Close views by region in the scratch workspace (`render_head.py --ear --flat --body --hands --feet`).
-- Row check 0 rows; 76 tests OK; STL closed; body IoU 0.888; gallery parts v12; owner files `parties-v12/`.
+- Owner: a dark stain and wrinkles on the neck, the collar wrong at the neck and nape, a cut at the shoulder; "leave
+  the skin colour as it is, the lighting makes the shadows, same for every part and the clothes".
+- Every photo is de-lit per material before painting (`volume.delight`; head: skin and shirt, body: every class).
+- Shirt collar rebuilt as a stand down into the vest's neckline plus a fall at 56°, shirt cloth colour only.
+- Vest strap wraps the top of the arm; vest back knitted from the front; wrist fills the cuff; straight trousers.
+- Owner asked about generating the body unclothed then modelling clothes: declined for a real child's likeness; the
+  body under the garments stays a neutral mannequin measured from the clothed views (chibi-figure § 2d 4b).
+- Row check 0 rows; 77 tests OK; STL closed; body IoU 0.889; gallery parts v13; owner files `parties-v13/`.
 
 ## 3. Next actions
 
-1. **Human** — look at `/chibi?gen=gen8-sheet&version=parts-v12` or `~/Téléchargements/chibi-boy-gen8/parties-v12/`
-   (avant_apres.png, tous_les_angles.png) and pick what to fix next.
+1. **Human** — look at `/chibi?gen=gen8-sheet&version=parts-v13` or `~/Téléchargements/chibi-boy-gen8/parties-v13/`
+   (avant_apres.png, cou_col_nuque.png) and pick what to fix next.
 1b. **Agent** — left: the fringe's thin edge smoother than the curls above it; a second character to test the method
    beyond gen 8 (needs a reference sheet from the owner). Code: `ai/parts/`.
 2. **Agent** — part improvements left (chibi-figure SKILL.md § 7): lid-crease line past the outer eye corner, curls
-   as round bubbles (spiral locks), shirt collar a flat slab at the shoulders, body depth a ratio (ask for a body
+   as round bubbles (spiral locks), body depth a ratio (ask for a body
    profile panel), lower lip's underside shadow a little strong. Code: `.kiro/skills/chibi-figure/ai/parts/`.
 3. **Agent** — spec 19 task 2.4 (head generated alone) is superseded in practice by 2.12; decide with the owner.
 4. **Human** — spec 18 checks, PICO 1.3 / 3.1, release (OVH, video, Devpost) as before.
