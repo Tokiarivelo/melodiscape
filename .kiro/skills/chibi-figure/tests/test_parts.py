@@ -276,3 +276,18 @@ class HairlineCheckTest(unittest.TestCase):
         share, bare = hairline.exposed(None, skull, hole, cover)
         self.assertGreater(share, 0.05)
         self.assertTrue(np.all(skull[bare, 0] > 0.15))
+
+
+class DelightTest(unittest.TestCase):
+    def test_shading_is_flattened_and_hue_kept(self):
+        h, w = 60, 60
+        ramp = np.linspace(0.6, 1.4, w)[None, :, None]
+        img = np.clip(np.array([200.0, 120.0, 80.0])[None, None, :] * ramp * np.ones((h, w, 1)), 0, 255).astype(np.uint8)
+        k = np.full((h, w), FA.SKIN)
+        m = np.ones((h, w), bool)
+        out = volume.delight(img, k, m, (FA.SKIN,), 4.0).astype(float)
+        lum = out.mean(2)
+        self.assertLess(float(lum[:, 10:-10].std()), 0.25 * float(img.astype(float).mean(2)[:, 10:-10].std()))
+        ratio = out[30, 30, 0] / max(out[30, 30, 1], 1)
+        self.assertAlmostEqual(ratio, 200 / 120, delta=0.1)
+

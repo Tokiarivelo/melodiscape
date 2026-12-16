@@ -161,6 +161,44 @@ def _wanted_at(k, wanted, rr, cc, sig=1.5):
     return np.clip((v - 0.2) / 0.6, 0, 1)
 
 
+def delight(img, k, m, classes, sig, lo=0.75, hi=1.35):
+    """The photo's lighting taken out of the given material classes: per class, its shading (its own luminance blurred
+    over `sig` pixels, inside the class only) is brought to the class's median luminance, every channel scaled alike
+    (the hue kept). The model's colour is the material; the renderer's light makes the shadows. Painted, the photo's
+    shadows (under the chin, the neck's creases, the cloth's folds) stood on the model as stains and wrinkles."""
+    from scipy.ndimage import gaussian_filter
+    out = img.astype(float).copy()
+    lum = out[..., :3].mean(2)
+    for c in classes:
+        mask = (k == c) & m
+        if mask.sum() < 50:
+            continue
+        num = gaussian_filter(lum * mask, sig)
+        den = gaussian_filter(mask.astype(float), sig)
+        shade = num / np.maximum(den, 1e-6)
+        target = float(np.median(lum[mask]))
+        fac = np.clip(target / np.maximum(shade, 1.0), lo, hi)
+        out[..., :3][mask] *= fac[mask][:, None]
+    return np.clip(out, 0, 255).astype(img.dtype)
+
+
+def delight_panels(g):
+    """The head sheet's panels without the photo's lighting on skin and cloth (once): see `delight`. Hair keeps its
+    own (the strands' light and dark are its texture); eyes, brows and lips are other classes and stay as drawn."""
+    if getattr(g, "_dl_done", False):
+        return
+    from .util import classes, FA
+    sig = 0.04 * float(getattr(g, "phh", 400))
+    for img_n, msk_n in (("fr", "fm"), ("pr", "pm"), ("br", "bm")):
+        img = getattr(g, img_n, None)
+        if img is None:
+            continue
+        k = classes(img)[0]
+        # skin and shirt only: the lips are of the red class too, and brought to the vest's brightness they faded
+        setattr(g, img_n, delight(img, k, getattr(g, msk_n), (FA.SKIN, FA.CLOTH), sig))
+    g._dl_done = True
+
+
 def match_back(g):
     """The back panel's skin brought to the profile's exposure (once, in g.br): photographed in shadow, its skin was
     0.79 as bright, and wherever it painted the neck, the nape or the jaw under the ear it left dark stains. A gain per
@@ -212,6 +250,7 @@ def project(g, verts, nrm, side_power=6, front_gain=1.0, want=None, fallback=Non
     # real eye as a pale wedge toward the ear. It is painted over with the skin around it (once, in g.pr)
     erase_profile_eye(g)
     match_back(g)
+    delight_panels(g)
     sv = 1 - verts[:, 2]
     rF, cF_ = g.f_top + g.p2f(sv) * g.fhh, g.cx + verts[:, 1] * g.fhh
     rP, cP_ = g.p_top + sv * g.phh, g.pcol(verts[:, 0])

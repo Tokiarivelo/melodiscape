@@ -19,6 +19,11 @@ def measure(f, side, xc, step=0.06):
     out_z = np.arange(zs.max(), zs.min() - 1e-6, -step)
     pts = [(xc, f.y(float(np.interp(-zz, -zs, cy))), zz) for zz in out_z]
     radii = [float(np.interp(-zz, -zs, rw)) / f.hh for zz in out_z]
+    # trousers hang straight: the radius from the thigh's (median of the upper half) tapering 8 % to the hem. Row by
+    # row the panel's folds made a dip then a bump, and the round cones swelled into a balloon above the shoe
+    n = len(radii)
+    r_top = float(np.median(radii[: max(2, n // 2)]))
+    radii = list(np.linspace(r_top, 0.92 * r_top, n))
     hip = (xc, pts[0][1] * 0.9, pts[0][2] + 0.1)
     return {"pts": [hip] + pts, "radii": [radii[0]] + radii, "ankle": float(f.z(f.ankle))}
 
