@@ -994,3 +994,13 @@ opposite of § 4b: **no cloth sim, no fuse, no fabric bump**; smooth subdivided 
   (as the reference, but smoother); a light strip at the nape under the hair's edge in colour.
 - Checks: 74 tests OK, validate-architecture OK, STL closed 51.6 x 51.6 x 120 mm, body IoU 0.892.
 
+### Generation 8, temples and nape (personal likeness), 2026-12-16
+- Owner: "continue" (left after v8: square sideburns, the nape's light strip).
+- The skull alone showed it: behind the ear the skin kept the outline's width (fins above the ears in front view), and
+  the nape's plane cut stood as a flat tab. Skin narrow behind the ear, nape cut curved, nape colours blended.
+- Side hair: curls on the hair's own surface (the thin hair in front of the ear was smooth, a step against the curls),
+  faded over 0.015 on the sides, thickness ramp 0.14 there. Checks before rendering: the skull alone, every time.
+- Row check 0 rows, bands 0.003. Left: the side hair still overhangs the temple at the eye row (the photo's outline is
+  hair there, so it is right in amount, but its underside reads as a ledge in clay).
+- Checks: 74 tests OK, validate-architecture OK, STL closed 51.6 x 51.6 x 120 mm, body IoU 0.892.
+

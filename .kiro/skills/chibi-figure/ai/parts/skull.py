@@ -109,9 +109,10 @@ def outer(g, X, Y, s, z, n=2.4, skin=False):
     wsk = getattr(g, "Wsk", None) if wsk is None else wsk
     w = float(np.interp(s, g.S, wsk)) if wsk is not None else w0
     wx = w
-    if w < w0:
-        # behind the ear's front the head keeps the outline (the side hair over the ear's top, painted from the
-        # panels): narrowed everywhere, the ear's top stood free under a ledge, a white notch in front view
+    if w < w0 and not skin:
+        # behind the ear's front the outer head (the hair) keeps the outline (the side hair over the ear's top, painted from the
+        # panels): narrowed everywhere, the ear's top stood free under a ledge, a white notch in front view. The skin
+        # stays narrow there: at the outline's width it stood out as fins above the ears in front view
         te = np.clip((X - float(g.ear_front) + 0.04) / 0.12, 0, 1)
         wx = w0 + (w - w0) * te * te * (3 - 2 * te)
     if skin and getattr(g, "temple_d", None) is not None:
@@ -152,7 +153,9 @@ def outer(g, X, Y, s, z, n=2.4, skin=False):
         if s < g.s_nape + 0.12:                                 # the back of the head down to the nape
             # its underside slopes back over the last 0.12 head into the neck (a level cut at the nape stood as a
             # shelf over the neck); smooth max (0.04 head): a plain max left a square notch under the ear
-            b = float(np.interp(s, g.S, (g.nb + g.nf) / 2)) - X - 3.0 * max(0.0, s - (g.s_nape - 0.04))
+            # curved across (Y^2): a plane cut stood as a flat rectangular tab between the jaw's sides at the nape
+            b = (float(np.interp(s, g.S, (g.nb + g.nf) / 2)) - X - 3.0 * max(0.0, s - (g.s_nape - 0.04))
+                 - 2.5 * Y ** 2)
             h = np.clip(0.5 + 0.5 * (keep - b) / 0.04, 0, 1)
             keep = keep * h + b * (1 - h) + 0.04 * h * (1 - h)
         m = np.minimum(m, keep)
