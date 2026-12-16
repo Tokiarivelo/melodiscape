@@ -19,8 +19,23 @@ neck above the collar's front row).
   median colour where the panel does not see it (back).
 
 - The trunk shows only in the vest's V neck: it is painted as the shirt (as skin it read as a bare chest).
-- Shirt collar around the neck (`collar.py`), no further than 0.12 head round the neck and 0.12 under the collar's
-  front row: at the face panel's cloth width (shoulders with the arms) and cut flat at the head grid's bottom it was a
+- Vest strap over the shoulder: above the armpit (0.08 under the arm's first point) the vest wraps the inner half
+  of the arm's top (inset -0.006), smooth union 0.03 with the trunk: the sleeve's round top against the vest read as
+  a cut between the arm and the shoulder.
+- Vest back (no panel shows it): the front's red knit at the same row and column where the front is plain red there,
+  else a tile of plain knit cut from the front as grain on the red's median (`build_body.knit_back`); flat red read
+  as plastic.
+- Collar colour: the shirt's cloth only (`want=FA.CLOTH`, its median elsewhere); unfiltered, the back panel's vest
+  knit painted a red band inside it and its shadows dark streaks at the nape.
+- Trousers hang straight: radius from the thigh's (median of the upper half) tapering 8 % to the hem, both legs
+  alike; row by row the panel's folds made a dip and a bump, and the round cones swelled into a balloon.
+- Shirt collar (`collar.py`) as a garment round one neck ellipse (the collar row's): a stand 0.018 head thick,
+  0.006 off the neck, down into the vest's neckline; a fall folded down from its top and out at 56° (slope 1.5; at
+  42° it floated as a disc over a bare ring of neck), 0.018 thick, reaching 0.05 head at the back and 0.09 at the
+  front (the points); a V in front. Painted with the shirt's cloth
+  only. Earlier it was the cloth's width and the profile's depth cut round the neck: a box with a flat top and
+  straight sides round the neck and the nape. Before that, no further than 0.06 head round the neck (0.12 stood as a
+  block) and 0.08 under the collar's front row: at the face panel's cloth width (shoulders with the arms) and cut flat at the head grid's bottom it was a
   slab across the shoulders over the body's vest (a line across the chest, an oval on the back).
   It hugs the neck's ellipse 0.006 head away, and opens in front in a V
   that widens over 0.08 head from the collar's front row up. A straight slot as wide as the neck + 0.015 left dark

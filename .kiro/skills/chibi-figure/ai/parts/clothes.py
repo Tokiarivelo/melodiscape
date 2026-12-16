@@ -20,6 +20,17 @@ def vest(f, X, Y, z, arms, t=0.0, v_depth=0.2):
     m = T.margin(f, X, Y, z) + t
     for a in arms:                                                 # armholes: the sleeve passes through
         m = np.minimum(m, -A.margin(a, X, Y, z, inset=-0.01))
+    for a in arms:
+        # the strap over the shoulder: above the armpit the vest wraps the inner half of the arm's top, smoothly
+        # joined to the trunk (the sleeve's round top against the vest read as a cut between arm and shoulder)
+        sgn = 1 if a["pts"][1][1] > 0 else -1
+        yc = abs(a["pts"][1][1])
+        z_ap = a["pts"][1][2] - 0.08
+        if z > z_ap:
+            wrap = A.margin(a, X, Y, z, inset=-0.006)
+            wrap = np.minimum(wrap, yc + 0.005 - sgn * Y)
+            wrap = np.minimum(wrap, (z - z_ap) * 0.6)
+            m = smooth_union(m, wrap, 0.03)
     zt = f.trunk["z_top"]
     if z > zt - v_depth:                                           # V neck in front
         half = 0.13 * (z - (zt - v_depth)) / v_depth

@@ -420,6 +420,15 @@ margin field on horizontal slices, meshed by `parts/volume.py`.
    blend), `ai/stl_check.py` (0 non-manifold, 0 boundary). Two parts must never share a cap plane (end one 0.02
    inside the other): the STL merge welds them into non-manifold edges.
 4. Tests: `tests/test_parts.py`. Measures with no panel (body depth without a body profile) are chibi ratios: say so.
+4b. **Colour is the material; the renderer's light makes the shadows** (owner rule, gen 8). Every photo is
+   de-lit before it paints anything (`volume.delight`): per material class its shading (its own brightness blurred
+   over 0.04 head, inside the class) is brought to the class median, every channel scaled alike (hue kept). Head
+   panels: skin and shirt (the lips share the vest's red class); figure panel: skin, shirt, vest, its white motifs,
+   trousers and shoes. Hair keeps its strands' light and dark (its texture). Painted, the photo's shadows stood on
+   the model as stains, wrinkles on the neck and folds on smooth cloth.
+   A body with no clothes is never generated or drawn for a real person, least of all a child: the body under the
+   clothes is a neutral mannequin form measured from the clothed views (trunk inset 0.015 under the vest), and the
+   garments are shells on it (`chibi-clothes`).
 5. **Which method, and why** (owner question, gen 8): imagine every view first (a sheet: face, profile, back, 3/4,
    full figure, drawn or generated, approved by the owner), then build each part from those views' measures, then
    sculpt the detail procedurally on the parts (curls, lips, ears) and check every row and every view automatically
@@ -1037,4 +1046,19 @@ opposite of § 4b: **no cloth sim, no fuse, no fabric bump**; smooth subdivided 
 - Fixed in `collar.py`, `torso.prepare`, `arm.measure`, `hand.py` (own 3x grid), `foot.py`; the V shows the shirt.
 - Checks: 76 tests OK, validate-architecture OK, row check 0 rows, STL closed 51.6 x 51.6 x 120 mm, body IoU 0.888
   (0.892 before: the slab filled the shoulders' outline; the arms now alike).
+
+### Generation 8, parts v13 — neck, collar, garments, colour without light (personal likeness), 2026-12-16
+
+- Owner: "a black stain on the neck and nape, a cut between arm and shoulder"; then "many wrinkles on the neck";
+  "leave the skin colour as it is, do not model the shadows, the lighting does that, same for every part and the
+  clothes". Every photo is now de-lit per material class before it paints (`volume.delight`, rule in § 2d step 4b).
+- Asked whether to generate the body without clothes and model the clothes after: not for a real person, least of all
+  a child; the body under the garments is a neutral mannequin measured from the clothed views, and each garment is a
+  shell on it (already how the parts are built).
+- Collar: a stand from the neck down into the vest's neckline and a fall folded over it at 56° (at 42° it floated as
+  a disc over a ring of bare neck; before that it was a box round the neck), shirt cloth colour only.
+- Vest strap wraps the top of the arm; vest back gets the front's knit; wrist 0.85 x the hand's half-width (no step
+  under the cuff); trousers straight (thigh radius tapering 8 %, both legs alike).
+- Head n36 (rows: width_excess -0.0002, band 0.0024), body b19 (IoU body rows 0.889), STL 1,263,376 faces, 0
+  non-manifold, 0 boundary, 51.6 x 51.6 x 120 mm. Tests 77 OK.
 

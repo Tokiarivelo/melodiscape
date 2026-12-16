@@ -16,7 +16,8 @@ Code: `ai/parts/hand.py` (`measure`, `margin`), fingers `ai/parts/fingers.py` (s
    0.95 / 0.8 of 0.85 x the rest of the hand, radius 0.24 x half-width x 1.25, curled `--curl` 35° toward the body;
    thumb from the palm's front edge, lower, 0.55 x finger length, thicker, pointing down and forward. Fingers join
    the palm by a smooth union 0.006 (0.012 filled the gaps).
-3b. Wrist: a round cone from 0.045 head inside the cuff into the palm (0.62 -> 0.8 x half-width): the arm under the
+3b. Wrist: a round cone from 0.045 head inside the cuff into the palm (0.85 x half-width; 0.62 left a step under
+   the cuff): the arm under the
    sleeve is inset and thin, and the hand hung from it by a neck, a separation under the cuff.
 3c. Meshed on its own grid, 3x finer than the figure's (`hand.box`, `volume.Grid(hi=...)`): on the figure's grid a
    finger is 2 voxels thick and the mesher's blur fused the fingers into a mitten.

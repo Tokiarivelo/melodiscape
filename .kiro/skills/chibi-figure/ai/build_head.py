@@ -111,6 +111,10 @@ def main():
                 sv = 1 - v[:, 2]
                 Hc = hair.cover(g, v[:, 0], v[:, 1], sv, hair_line=True)[:, None]
                 col = col * (1 - Hc) + volume.project(g, v, nrm) * Hc
+        elif name == "collar":
+            # the shirt's cloth only, its median where no panel shows cloth: unfiltered, the back panel's vest knit
+            # painted a red band inside it and its shadows dark streaks at the nape
+            col = volume.project(g, v, nrm, want=FA.CLOTH, fallback=volume.class_tone(g, FA.CLOTH))
         else:
             col = volume.project(g, v, nrm)
         if name == "ears":
@@ -127,6 +131,11 @@ def main():
             if (nk > 0).any():
                 cs = volume.project(g, v, nrm, want=FA.SKIN, fallback=tone)
                 col = col * (1 - nk[:, None]) + cs * nk[:, None]
+            # the throat under the chin: the face panel's baby-neck creases and the shadow under the chin, painted on
+            # a smooth neck, read as wrinkles; blended over the mesh (the jaw's underside and the collar edge kept)
+            throat = ((1 - v[:, 2]) > g.s_ja + 0.03) & (az <= 70)
+            if throat.any():
+                col = volume.smooth_colours(v, f, col, throat, iters=30)
         if name == "skull":
             # the nape (behind the jaw, under the hair's back edge, down the neck): one panel's colour blended into
             # the other's over the mesh

@@ -42,6 +42,25 @@ def read_ply(path):
     return vd["p"].astype(float), fd["i"], vd["c"]
 
 
+def knit_back(f, ri, ci, base, size=28):
+    """The vest's back colour per vertex: the front panel's red knit where the front shows plain red at the same
+    row and column, else a tile of plain red knit (the window of the front most fully red) as grain on `base`."""
+    from scipy.ndimage import uniform_filter
+    red = f.m & (f.k == FA.RED)
+    frac = uniform_filter(red.astype(float), size)
+    r0, c0 = np.unravel_index(int(np.argmax(frac)), frac.shape)
+    r0, c0 = max(r0 - size // 2, 0), max(c0 - size // 2, 0)
+    tile = f.rgb[r0:r0 + size, c0:c0 + size].astype(float)
+    lum = tile.mean(2)
+    grain = np.clip(lum / max(float(lum.mean()), 1.0), 0.7, 1.3)
+    g = grain[ri % grain.shape[0], ci % grain.shape[1]]
+    out = base[None, :] * g[:, None]
+    # the front's own red only where its whole neighbourhood is red (next to a white motif it is pinkish)
+    plain = (frac[ri, ci] > 0.97) & red[ri, ci]
+    out[plain] = f.rgb[ri[plain], ci[plain]]
+    return out
+
+
 def project(f, name, verts, nrm):
     """The front panel where it faces the camera and its class fits the part; the part's median colour elsewhere."""
     rr = f.chin - verts[:, 2] * f.hh
@@ -60,7 +79,13 @@ def project(f, name, verts, nrm):
     main = sel & (f.k == CLASSES[name][0])                          # the base colour: the part's first class only
     base = np.median(f.rgb[main], axis=0) if main.any() else np.array([128.0, 128, 128])
     w = np.clip(nrm[:, 0], 0, 1) ** 1.5 * ok
-    col = pix * w[:, None] + base * (1 - w[:, None])
+    back = np.broadcast_to(base, pix.shape).astype(float)
+    if name == "vest":
+        # no panel shows the vest's back: the front's knit there, not a flat red. The front's own pixel where it is
+        # plain red knit (the ribbed hem, the body), elsewhere (the white motifs) a tile of plain knit cut from the
+        # front, its grain on the red's median
+        back = knit_back(f, ri, ci, base)
+    col = pix * w[:, None] + back * (1 - w[:, None])
     return np.clip(col, 0, 255).astype(np.uint8)
 
 
@@ -109,6 +134,9 @@ def main():
     os.makedirs(os.path.join(a.out, "parts"), exist_ok=True)
 
     f = figure.measure(a.figure, chin_ratio=a.chin_ratio)
+    # the photo's lighting out of every material (the renderer makes the shadows): skin, shirt, vest, its white motifs,
+    # trousers and shoes (the hair class), each brought to its own median brightness
+    f.rgb = volume.delight(f.rgb, f.k, f.m, (FA.SKIN, FA.CLOTH, FA.RED, FA.BG, FA.HAIR), 0.04 * f.hh)
     torso.prepare(f, depth=a.depth, xc=a.xc)
     if a.face and a.profile:                                       # the chest in the profile panel's lowest rows
         from parts import sheet
@@ -132,6 +160,9 @@ def main():
         arms[0]["radii"][j] = arms[1]["radii"][j] = r_
     hands = [hand.measure(f, s, a.xc) for s in (0, 1)]
     legs = [leg.measure(f, s, a.xc) for s in (0, 1)]
+    nl = min(len(legs[0]["radii"]), len(legs[1]["radii"]))        # both trouser legs alike
+    for j in range(nl):
+        legs[0]["radii"][j] = legs[1]["radii"][j] = 0.5 * (legs[0]["radii"][j] + legs[1]["radii"][j])
     shoes = [foot.measure(f, s, a.xc) for s in (0, 1)]
     f.plinth["x0"] = float(np.mean([s["x"] for s in shoes if s])) - 0.05
     lr = lambda i: "r" if i == 0 else "l"                          # noqa: E731  image left = the figure's right

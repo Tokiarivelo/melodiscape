@@ -14,6 +14,9 @@ Code: `ai/parts/leg.py` (`measure`, `margin`); rows `ai/parts/figure.py`.
 3. Hip joint 0.1 head above the crotch inside the trunk; round section (front width), depth centre = the trunk's.
 4. Radius = the trousers' (measured); the leg itself inset 0.015.
 
+Trousers hang straight: the radius is the thigh's (median of the upper half of the rows) tapering 8 % to the hem,
+both legs alike (row by row the panel's folds swelled into a balloon above the shoe).
+
 ## Checks
 front_check.png: the gap between the legs open (blue between them = merged), hems at the ankle row.
 

@@ -44,7 +44,7 @@ def margin(h, X, Y, z, curl=35):
     # it by a neck, a separation under the cuff)
     from .sdf import chain
     wt = (h["x"], h["y"], h["z_top"] + 0.045)
-    m = smooth_union(m, chain(X, Y, z, [wt, (pc[0], pc[1], pc[2] + 0.3 * pr[2])], [0.62 * hw, 0.8 * hw], k=0.01),
+    m = smooth_union(m, chain(X, Y, z, [wt, (pc[0], pc[1], pc[2] + 0.3 * pr[2])], [0.85 * hw, 0.85 * hw], k=0.01),
                      0.015)
     fl = 0.85 * (L - palm_len + 0.02)                        # chibi: short fingers (full length read spidery)
     # chunky but apart: radius 0.27 hw against 0.62 hw between finger axes (at 0.375 hw they overlapped into a mitten)
