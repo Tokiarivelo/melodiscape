@@ -20,8 +20,10 @@ def measure(g):
             hw.append(max(g.cx - c[0], c[-1] + 1 - g.cx) / g.fhh)
     lw = float(np.percentile(hw, 80)) if hw else 0.09
     s_m = g.ps(g.P["mouth"])
-    band = np.abs(g.S - s_m) < 0.05
-    g.ridge_sig = np.where(band, np.minimum(g.ridge_sig, lw / 1.3), g.ridge_sig)
+    # over the lip rows, faded in and out over 0.03 head (a hard band edge drew a line across the face)
+    band = np.clip((0.07 - np.abs(g.S - s_m)) / 0.03, 0, 1)
+    band = band * band * (3 - 2 * band)
+    g.ridge_sig = g.ridge_sig + band * (np.minimum(g.ridge_sig, lw / 1.3) - g.ridge_sig)
     g.lips = {"half_width": lw, "line": s_m}
     return g.lips
 

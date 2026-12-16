@@ -10,9 +10,10 @@ Code: `ai/parts/eyes.py` (`measure`, `relief`).
 ## Method
 1. Measure: per side, the largest dark blob (L < 30) beside the centre line within ±0.06 head of the face panel's
    eye row: centre (y, share mapped to profile rows) and half sizes.
-2. Relief on the outer head before the hair split: socket = -0.010 x gaussian at 1.6 x the eye, eyeball dome =
-   +0.008 x the eye's ellipse; front half only (X ahead of the slice centre).
-3. Iris, lids, highlights: the projected face panel (`volume.project`), sharpest at the front weight x2.
+2. Relief on the outer head before the hair split: socket = -0.010 x gaussian at 1.6 x the eye, eyeball mound =
+   +0.008 x (1 - r²)^1.5 over the eye's ellipse (a sqrt dome's vertical edge read as a raised disc in clay); front
+   half only (X ahead of the slice centre).
+3. Iris, lids, highlights: the projected face panel (`volume.project`).
 
 ## Checks
 Close-up clay (`render_head.py --face --clay`): two shallow domes under a brow, no holes; colour close-up: the painted

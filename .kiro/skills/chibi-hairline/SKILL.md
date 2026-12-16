@@ -15,14 +15,17 @@ Owner's report that started it (gen 8): "skin in the hair, the ears are not righ
    forehead's arc, the temple recession and the sideburns.
 2. **Side hairline = the profile's hair mask**: hair = what is not skin, lips or cloth inside the head outline, in
    the component holding the head's top (the curls' light highlights are not dark enough for the HAIR class: the
-   class alone left holes and a bald window at the temple), holes filled, ear removed, as a signed distance smoothed
-   over 0.006 head (`side_margin`).
+   class alone left holes and a bald window at the temple), holes filled, ear removed, the background within 0.08
+   head of the hair counted as hair (the head's outline is not a hairline), as a signed distance smoothed over
+   0.006 head, sampled bilinearly (`side_margin`).
 3. **Blend by azimuth** (`hair.line(..., s=s)`): front panel up to ~55°, profile 55-125°, nape line behind. The skin
-   line (where the skull is trusted) uses the brow in front instead of the hairline (the fringe overhangs).
+   line (where the skull is trusted) is the face panel's hairline in front; under the fringe the skull's forehead is
+   the profile's forehead skin (`g.plane_skin`, chibi-skull), not the fringe's front.
 4. **Temples** (`temples`): per row, the profile's side-hair front (from the ear forward, the last hair column before
    the temple skin, a fringe hanging further forward does not count) and the face panel's skin half-width from the
-   outside in. In rows where the profile shows bare temple in front of the side hair, the head in front of that
-   column is narrowed to the skin's width (`skull.outer`), smoothly over 0.08 head in depth and 0.03 head in height.
+   outside in. In rows where the profile shows bare temple in front of the side hair, the skin head's slice is
+   narrowed to the skin's width in front of that column (`skull.outer(skin=True)`), over 0.2 head in depth and
+   0.03 head in height, faded out over 0.10 head toward the ear top; the hair keeps the full width on top of it.
    Without it the temple skin was as wide as the side hair and the profile painted it: **skin wedges in the hair**.
    Per-row values without smoothing stepped the head into terraces.
 5. **Colour by class** (`build_head.py`): hair takes only the panels' hair pixels (else the hair's median colour);
@@ -43,6 +46,10 @@ Owner's report that started it (gen 8): "skin in the hair, the ears are not righ
 - The frontmost hair of a profile row is the fringe in the forehead rows: use the side hair's edge from the ear forward.
 - Narrowing the temples from the first bare row at full depth made a ledge: fade it in over 0.06 head and smooth it.
 - The hair shell's edge at full skull depth was a 0.02 cliff round the face; fade the skull's dip in above the line.
+- The profile's hair mask as is: its outline against the background counts as a hairline, so the hair thinned toward
+  the crown and the back (the skull came through on top). Count the background next to the hair as hair.
+- A cut of the outer head in front of the side hair (instead of a narrower skin head under the hair) left vertical
+  flaps beside the eyes and dark holes at the fringe's corners (gen 8 p20).
 
 ## Frame and contract (every part skill)
 

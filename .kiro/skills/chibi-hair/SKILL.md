@@ -34,6 +34,9 @@ hair shell thinner than 0.008 is dropped (0.012 left a cliff round the face).
 ## Pitfalls seen (gen 8)
 - A hair cut at a flat skin line made a cap brim; a V at the centre came from interpolating the front line to 30°.
 - The skull clipped to the outer surface behind the ear left a 0.004 shell: bald back. Keep the hair's thickness.
+- The edge-thinning cap (hair <= skull + T) must stop binding away from the edge (T grows 0.5 per head beyond 0.08):
+  where the cranium sits deep, the hair's surface switched between the outer head and skull + T, two almost
+  parallel surfaces, and drew rings above the ear and a ledge on the crown.
 
 ## Frame and contract (every part skill)
 

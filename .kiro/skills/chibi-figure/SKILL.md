@@ -891,3 +891,25 @@ opposite of § 4b: **no cloth sim, no fuse, no fabric bump**; smooth subdivided 
 - Checks now in `head.json`: bare scalp share 0.106 (old probe) → 0.001; ear profile IoU 0.997, ear width 0.395 vs
   0.384. Left: the two panels place the ear 0.02-0.04 apart in height (profile kept); thin skin streak at the fringe's
   top corners; curls still painted, not modelled.
+
+### Generation 8, head optimisation (personal likeness), 2026-12-16
+- Owner: "optimise the head generation, it is still not right". Judged in clay first (front, side, 3/4, back, face
+  close-ups) and on a shaded depth map of the skull field (`front - x` per (y, s), no mesher in the way).
+- Found and fixed, in order (h1-h14):
+  - a band from ear to ear at the nose and lips: the face's base kept them (opening 0.16 head) → 0.24;
+  - lines across the face where a per-row smoothing switched (ridge at s 0.6, the lips' sigma band) → blended;
+  - eyes as raised discs (the dome's sqrt edge) → a soft mound;
+  - vertical flaps beside the eyes and holes at the fringe's corners (the outer head cut in front of the side hair)
+    → a separate skin head, narrowed in front of the side hair only (a whole-slice narrowing opened bare windows;
+    a reversed ramp grew a pillar above the ear);
+  - a hollow forehead between the temples (skin trusted only from the brow, hair thickness cut from bare skin) → the
+    profile's forehead skin under the fringe, skin line at the face panel's hairline;
+  - a square notch under the ear and a shelf over the neck → occiput sloped into the neck, smooth max with the jaw;
+  - rings above the ear: the head's outline taken as a hairline (the background next to the hair is hair now), the
+    hair's edge cap binding far from the edge, and a margin almost vertical at the side (superellipse radius now);
+  - stripes and a knob on the crown → width and depths smoothed as squares, point-reflected above the top;
+  - the cheek seen from the side smeared by the front photo → front panel weight 2 → 1 (a sharper blend made seams).
+- Checks: bare scalp 0.0001, ear IoU 0.997, 68 tests OK; full figure STL 1.18 M faces, 0 non-manifold, 0 boundary,
+  51.6 x 51.6 x 120 mm. Left: a faint diagonal line from the eye's outer corner to the ear top (end of the temple
+  narrowing), a light band across the cheek at the jaw in profile colour, the collar standing off the neck, curls
+  painted.

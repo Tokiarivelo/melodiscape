@@ -60,16 +60,23 @@ def measure(g, reach=0.36, need=3):
         top = [ndi.find_objects(lab)[i][0].start for i in range(n)]
         nh = lab == 1 + int(np.argmin(top))
     hm = ndi.binary_fill_holes(nh) & ~g.ear_m
-    g.hair_sd_p = ndi.gaussian_filter((ndi.distance_transform_edt(hm) - ndi.distance_transform_edt(~hm)) / g.phh,
+    # the background next to the hair counts as hair: the head's outline is not a hairline (as an edge it thinned the
+    # hair toward the crown and the back, so the skull came through at the top and in rings above the ear)
+    near = ndi.binary_dilation(hm, iterations=max(1, int(0.08 * g.phh)))
+    hm_d = hm | (near & ~g.pm)
+    g.hair_sd_p = ndi.gaussian_filter((ndi.distance_transform_edt(hm_d) - ndi.distance_transform_edt(~hm_d)) / g.phh,
                                       0.006 * g.phh)
     return yb, sb
 
 
 def side_margin(g, X, s):
     """> 0 where the profile panel shows hair at (X, s), head units."""
-    r = np.clip(np.round(g.p_top + np.asarray(s) * g.phh).astype(int), 0, g.hair_sd_p.shape[0] - 1)
-    c = np.clip(np.round(g.pcol(X)).astype(int), 0, g.hair_sd_p.shape[1] - 1)
-    return g.hair_sd_p[r, c]
+    from scipy.ndimage import map_coordinates
+    X = np.asarray(X, float)
+    r = np.broadcast_to(g.p_top + np.asarray(s, float) * g.phh, X.shape)
+    c = g.pcol(X)
+    # bilinear: the nearest pixel stepped the hair's thinning edge into rings above the ear
+    return map_coordinates(g.hair_sd_p, [r.ravel(), c.ravel()], order=1, mode="nearest").reshape(X.shape)
 
 
 def exposed(g, skull_verts, hair_verts, cover_fn, inset=0.03, gap=0.03):
@@ -122,7 +129,7 @@ def temples(g):
         return None
     from .util import smooth1, smoothstep
     s0, s1 = g.S[bare].min(), g.S[bare].max()
-    act = smoothstep((g.S - s0) / 0.06 + 0.5) * smoothstep((s1 - g.S) / 0.05 + 0.5)
+    act = smoothstep((g.S - s0) / 0.06 + 0.5) * smoothstep((s1 - g.S) / 0.10 + 0.5)
     d = np.interp(g.S, g.S[bare], (g.W - ws)[bare])
     k = 0.03 / float(np.median(np.diff(g.S)))                 # 0.03 head, in rows
     g.temple_hx = smooth1(np.interp(g.S, g.S[bare], hx[bare]), k)

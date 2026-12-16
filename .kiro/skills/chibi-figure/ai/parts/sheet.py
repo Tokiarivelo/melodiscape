@@ -16,7 +16,7 @@ from .util import FA, load, clean_mask, classes, runs, smooth1, smooth_top, open
 import grid_sheet as GS  # noqa: E402  (util put ai/ on the path)
 
 
-def measure(face, profile, back=None, neck_to=1.3, ridge_window=0.16):
+def measure(face, profile, back=None, neck_to=1.3, ridge_window=0.24):
     # ---- panels and landmarks
     fr, fa = load(face)
     pr, pa = load(profile)
@@ -202,12 +202,33 @@ def measure(face, profile, back=None, neck_to=1.3, ridge_window=0.16):
     plane = opening1(np.where(valid, ffs, -9), win)
     plane = smooth1(np.where(valid, plane, np.nan), 10.0)
     ridge = np.where(valid, np.clip(ffs - plane, -0.03, None), 0)
-    ridge = np.where(S < 0.6, smooth1(ridge, 6.0), smooth1(ridge, 1.2))
+    # the forehead's detail smoothed hard, the nose and lips lightly, blended (a switch drew a line across the face)
+    t_r = np.clip((S - 0.5) / 0.14, 0, 1)
+    t_r = t_r * t_r * (3 - 2 * t_r)
+    ridge = (1 - t_r) * smooth1(ridge, 6.0) + t_r * smooth1(ridge, 1.2)
     ridge[S > 1.0] = 0
     ridge_sig = np.interp(S, [0.0, 0.45, 0.6, 0.66, 0.82, 0.86, 0.93, 1.0],
                           [0.24, 0.22, 0.15, 0.075, 0.075, 0.10, 0.12, 0.15])
     # curls make the back and the top bumpy: those bumps would become rings around the head (they come back as colour)
     fb = np.where(S < 0.8, smooth_top(fb, S, 16.0), smooth1(fb, 4.0))
+
+    # the crown: the curls make the top rows' width, back and front step from row to row (stripes on the crown); they
+    # are smoothed as squares (a sphere's half-width squared is close to linear in s there), so the dome stays a dome
+    def crown_smooth(v, ref, sign, sig=12.0):
+        q = np.where(np.isfinite(v), (v - ref) ** 2, np.nan)
+        q = np.interp(np.arange(len(q)), np.flatnonzero(np.isfinite(q)), q[np.isfinite(q)])
+        k = int(3 * sig)                                   # point-reflected above the top row: a slope stays a slope
+        ext = np.concatenate([2 * q[0] - q[1:k + 1][::-1], q])
+        sm = ref + sign * np.sqrt(np.clip(smooth1(ext, sig)[k:], 0, None))
+        wt = np.clip((0.32 - S) / 0.12, 0, 1)
+        wt = wt * wt * (3 - 2 * wt)
+        return np.where(np.isfinite(v), wt * sm + (1 - wt) * v, v)
+    ok0 = np.flatnonzero(np.isfinite(fb) & np.isfinite(plane))
+    if len(ok0):
+        x_top = float((fb[ok0[0]] + plane[ok0[0]]) / 2)
+        W = crown_smooth(W, 0.0, 1.0)
+        fb = crown_smooth(fb, x_top, -1.0)
+        plane = crown_smooth(plane, x_top, 1.0)
 
     # slice centre (depth of the widest point): the ear for the skull, forward over the lower face
     t_low = np.clip((S - 0.55) / 0.40, 0, 1)
