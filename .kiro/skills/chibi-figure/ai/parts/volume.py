@@ -193,28 +193,55 @@ def project(g, verts, nrm, side_power=6, front_gain=1.0, want=None, fallback=Non
 
 
 def erase_profile_eye(g):
-    """Replace the profile panel's drawn eye with the skin around it (normalised Gaussian fill): the face panel's eye
-    is the model's only eye; a weight switch there drew the zone's outline on the temple."""
+    """Replace the profile panel's drawn eye with the skin around it (Laplace fill from its border, coarse to fine,
+    plus the grain of the skin below it): the face panel's eye is the model's only eye; a weight switch there drew the
+    zone's outline on the temple, and a blurred (Gaussian) fill showed as a light band across the cheek."""
     if getattr(g, "_pe_done", False):
         return
     from scipy.ndimage import gaussian_filter
     m = profile_eye_mask(g)
     if m.any():
         img = g.pr.astype(float)
-        keep = (g.pm & ~m).astype(float)
-        out = img.copy()
-        for sig in (4, 8, 16):
-            w = gaussian_filter(keep, sig)
-            fill = np.stack([gaussian_filter(img[..., k] * keep, sig) for k in range(3)], -1) / np.maximum(w, 1e-6)[..., None]
-            todo = m & (w > 0.05) & (out is not None)
-            out[todo] = fill[todo]
-            m = m & ~todo
-            if not m.any():
-                break
-        a = np.clip(gaussian_filter(profile_eye_mask(g).astype(float), 2.5) * 2, 0, 1)[..., None]
-        full = gaussian_filter(out, (3, 3, 0))                     # the fill's edge feathered into the skin
-        g.pr = (img * (1 - a) + full * a).astype(g.pr.dtype)
+        out = _harmonic_fill(img, m, g.pm)
+        # the skin's grain back on the smooth fill: the high-pass of the skin just below the hole (a blurred patch
+        # read as a light horizontal band across the cheek in profile)
+        hp = img - gaussian_filter(img, (3, 3, 0))
+        ys, xs = np.nonzero(m)
+        dy = int(ys.max() - ys.min() + 4)
+        src = np.roll(hp, -dy, axis=0)
+        ok = np.roll(g.pm, -dy, axis=0)
+        out[m & ok] += src[m & ok]
+        a = np.clip(gaussian_filter(m.astype(float), 2.0) * 2, 0, 1)[..., None]
+        g.pr = np.clip(img * (1 - a) + out * a, 0, 255).astype(g.pr.dtype)
     g._pe_done = True
+
+
+def _harmonic_fill(img, m, inside, iters=400):
+    """The hole m filled by its border (a Laplace fill, coarse to fine): smooth, with no step at its edge."""
+    from scipy.ndimage import zoom
+    out = img.copy()
+    known = ~m & inside
+    if known.any():
+        out[m] = img[known].mean(0)
+    wt_full = (inside | m).astype(float)          # the background never bleeds in (white at the face's front)
+    for f in (4, 2, 1):
+        if f > 1:
+            sm = out[::f, ::f].copy()
+            mm, wt = m[::f, ::f], wt_full[::f, ::f]
+        else:
+            sm, mm, wt = out, m, wt_full
+        sw = sm * wt[..., None]
+        nb = lambda a: np.roll(a, 1, 0) + np.roll(a, -1, 0) + np.roll(a, 1, 1) + np.roll(a, -1, 1)
+        den = np.maximum(nb(wt), 1e-6)[..., None]
+        for _ in range(iters // f):
+            av = nb(sw) / den
+            sm[mm] = av[mm]
+            sw[mm] = sm[mm]
+        if f > 1:
+            up = zoom(sm, (f, f, 1), order=1)[:out.shape[0], :out.shape[1]]
+            hh, ww = up.shape[:2]
+            out[:hh, :ww][m[:hh, :ww]] = up[m[:hh, :ww]]
+    return out
 
 
 def profile_eye_mask(g):

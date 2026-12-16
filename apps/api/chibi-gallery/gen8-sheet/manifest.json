@@ -374,6 +374,45 @@
         }
       ],
       "yaw": 0
+    },
+    {
+      "id": "parts-v8",
+      "label": "Parts v8, every angle and a row check",
+      "note": "Owner: fix what is still wrong. Curls as round domes with a ring groove (no smooth helmet), the back of the ears a cup bridged to the head, the neck smoothly united (no box at the nape), the temple skin narrowed under the side hair, the profile's erased eye filled without a light band. An automatic row check compares the visible skin with the photo before any render: 0 rows off (22 in v5). Model lightened to 214 k faces.",
+      "model": "00-boy.glb",
+      "images": [
+        {
+          "file": "01-before_after.png",
+          "caption": "Reference | v7 colour | v8 colour | v8 clay: front, profile, back"
+        },
+        {
+          "file": "02-angles.png",
+          "caption": "Every close view, colour and clay"
+        },
+        {
+          "file": "03-head.png",
+          "caption": "Head: panels, colour, clay"
+        },
+        {
+          "file": "04-turnaround.png",
+          "caption": "Every angle"
+        }
+      ],
+      "metrics": [
+        {
+          "label": "Rows off the photo",
+          "value": "0"
+        },
+        {
+          "label": "Body IoU",
+          "value": "0.892"
+        },
+        {
+          "label": "STL",
+          "value": "closed, 51.6 × 51.6 × 120 mm"
+        }
+      ],
+      "yaw": 0
     }
   ]
 }

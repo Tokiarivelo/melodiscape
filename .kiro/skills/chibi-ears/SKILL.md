@@ -16,6 +16,9 @@ Code: `ai/parts/ears.py` (`margin`); measures in `ai/parts/sheet.py` (profile ea
    quarter of the thickness so the tragus side blends into the cheek.
 3. Back edge standing out to `flare` x the face panel's ear width (lift ∝ u^1.3); the lobe's lift fades over the
    ear's lowest quarter (a lobe standing off reads as a fin from the front).
+3b. The back of the ear (the side facing the head) is a convex cup (+0.012 at its middle) bridged to the head over
+   its middle (lift x smoothstep((u - 0.45) / 0.5)^1.5), free only near the back rim; the root sits on the head's own
+   width (`g.Wsk` under the side hair's edge). A flat inner face at the full lift read as a plate on edge from behind.
 4. Relief on the outer face: helix rim +0.016 along the outline, antihelix ridge +0.007 inside it, concha bowl -0.024
    in the middle; never thinner than 0.01. Mirrored on both sides.
 5. Colour: the panels' **skin only** (`volume.project(want=FA.SKIN)`), the skin tone where no panel shows skin there:

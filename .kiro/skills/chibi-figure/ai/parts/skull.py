@@ -41,7 +41,7 @@ def skin_width(g, margin=0.005, fade=0.03):
         T[i] = (rr - l) / 2 / g.fhh + margin
     ok = np.isfinite(T)
     if not ok.any():
-        g.Wsk = None
+        g.Wsk = g.Wsk_skin = None
         return 0.0
     i_last = int(np.flatnonzero(ok)[-1])
     T[ok] = smooth1(T[ok], 2.0) if ok.sum() > 4 else T[ok]
@@ -58,6 +58,11 @@ def skin_width(g, margin=0.005, fade=0.03):
     t = np.clip((S - s_side) / fade, 0, 1)
     t = t * t * (3 - 2 * t)
     g.Wsk = np.minimum(W, (1 - t) * W + t * T)
+    # the skin under the hair narrows from 0.05 higher (the outer head, which the hair takes, keeps W down to the
+    # hair's edge): between the temple's hairline and the ear's top the skin stood 0.03 outside the photo (check_rows)
+    t2 = np.clip((S - s_side + 0.05) / fade, 0, 1)
+    t2 = t2 * t2 * (3 - 2 * t2)
+    g.Wsk_skin = np.minimum(W, (1 - t2) * W + t2 * T)
     g.Tskin = np.where(S >= 0.45, np.minimum(W, T), np.inf)   # the photo's skin half-width (face_width's cap)
     return float(np.max(W - g.Wsk))
 
@@ -100,7 +105,9 @@ def outer(g, X, Y, s, z, n=2.4, skin=False):
         return m
     w0 = float(np.interp(s, g.S, g.W))
     # under the side hair's edge: the skin's own width, not the outline with the side hair (skin_width)
-    w = float(np.interp(s, g.S, g.Wsk)) if getattr(g, "Wsk", None) is not None else w0
+    wsk = getattr(g, "Wsk_skin", None) if skin else None
+    wsk = getattr(g, "Wsk", None) if wsk is None else wsk
+    w = float(np.interp(s, g.S, wsk)) if wsk is not None else w0
     wx = w
     if w < w0:
         # behind the ear's front the head keeps the outline (the side hair over the ear's top, painted from the
@@ -158,5 +165,60 @@ def neck(g, X, Y, s, z):
         return np.full(X.shape, -1.0)
     nb_, nf_ = float(np.interp(s, g.S, g.nb)), float(np.interp(s, g.S, g.nf))
     ncx, nd = (nb_ + nf_) / 2, max((nf_ - nb_) / 2, 0.02)
-    rn = np.sqrt(((X - ncx) / nd) ** 2 + (Y / g.neck_w) ** 2)
+    # the top 0.06 head rounds off as a dome (inside the skull): a flat top cap stood behind the nape as a box
+    top = max(0.0, (g.s_ja - 0.05 + 0.06) - s) / 0.06
+    rn = np.sqrt(((X - ncx) / nd) ** 2 + (Y / g.neck_w) ** 2 + top ** 2)
     return (1 - rn) * min(nd, g.neck_w)
+
+
+def check_rows(g, n=2.4, step=0.01, tol_w=0.015, tol_band=0.004):
+    """Automatic per-row checks of the skin head against the face panel, before any render (the owner kept finding
+    shelves and bands by eye: a check catches them first).
+
+    width: per row from 0.45 to the chin, the model's visible skin half-width (the skin slice not under the hair) against
+    the photo's skin half-width (the skin run through the centre where it is measured, g.Tskin, else W, the outline
+    under the ears); flagged where the model stands wider than the photo by more than tol_w.
+    bands: the skin's front depth on three fixed columns (0.35, 0.6, 0.8 of the face's median width) against a local quadratic over 0.08 head; flagged where a row
+    stands proud of (or sunk below) its neighbours by more than tol_band: a horizontal band across the face.
+    Returns {"width_excess_max", "width_rows", "band_max", "band_rows"} (rows as head shares)."""
+    ss = np.arange(0.45, float(np.interp(g.knots_p[-1], g.knots_p, g.knots_p)) - 0.03, step)
+    xs = np.arange(-0.6, 0.6, 0.0025)
+    ys = np.arange(0.0, 0.6, 0.0025)
+    X, Y = np.meshgrid(xs, ys, indexing="ij")
+    ref = np.minimum(np.where(np.isfinite(getattr(g, "Tskin", np.full(len(g.S), np.inf))), g.Tskin, np.inf), g.W)
+    mw, rw, fr = [], [], []
+    fracs = (0.35, 0.6, 0.8)                         # of the face's median width: fixed columns, row to row
+    r_med = float(np.median(np.interp(ss, g.S, ref)))
+    s_e0 = float(g.hair.get("line_side", 0.6)) - 0.03 if getattr(g, "hair", None) else 9.0
+    s_e1 = float(np.interp(g.ear_bot_f, g.knots_f, g.knots_p))
+    for s in ss:
+        m = outer(g, X, Y, s, 1 - s, n=n, skin=True)
+        # the skin seen from the front: inside the skin slice and not under the hair (what the photo's skin run is)
+        from .hair import cover
+        inside = (m > 0) & (cover(g, X, Y, s, hair_line=True) < 0.5) if getattr(g, "hair", None) else (m > 0)
+        if s_e0 <= s <= s_e1:
+            inside &= X > float(g.ear_front)        # behind the ear's front the ear hides the head in front view
+        mw.append(float(Y[inside].max()) if inside.any() else np.nan)
+        r_ = float(np.interp(s, g.S, ref))
+        rw.append(r_)
+        row = []
+        for f_ in fracs:                              # the front depth on three columns across the face
+            col = m[:, min(int(round(f_ * r_med / 0.0025)), len(ys) - 1)] > 0
+            row.append(float(xs[col].max()) if col.any() else np.nan)
+        fr.append(row)
+    mw, rw, fr = np.array(mw), np.array(rw), np.array(fr)
+    ex = mw - rw
+    band = np.zeros(len(ss))
+    win = int(round(0.08 / step)) | 1
+    from scipy.signal import savgol_filter         # a local quadratic: the face's own curvature is not a band
+    for k in range(fr.shape[1]):
+        okf = np.isfinite(fr[:, k]) & (ss < 0.9)   # under 0.9 the chin's underside, not a front
+        if okf.sum() > win:
+            b = np.zeros(len(ss))
+            b[okf] = fr[okf, k] - savgol_filter(fr[okf, k], win, 2)
+            band = np.where(np.abs(b) > np.abs(band), b, band)
+    w_rows = [round(float(v), 3) for v in ss[np.nan_to_num(ex) > tol_w]]
+    b_rows = [round(float(v), 3) for v in ss[np.abs(band) > tol_band]]
+    return {"width_excess_max": round(float(np.nanmax(ex)), 4), "width_rows": w_rows,
+            "band_max": round(float(np.abs(band).max()), 4), "band_rows": b_rows}
+

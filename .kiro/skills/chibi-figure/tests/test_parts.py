@@ -80,6 +80,28 @@ class HairTest(unittest.TestCase):
         self.assertGreater(hair.cranium(g, np.array([0.06]), np.array([0.0]), 0.57)[0], 0.3)
         self.assertLess(hair.cranium(g, np.array([0.06]), np.array([0.0]), -0.1)[0], 0)
 
+    def test_curls_are_round_domes_of_mean_zero(self):
+        g = fake_head()
+        rng = np.random.default_rng(1)
+        th = rng.uniform(0, np.pi, 4000)
+        X, Y, s = 0.45 * np.cos(th) - 0.1, 0.45 * np.sin(th), rng.uniform(0.0, 0.3, 4000)
+        r = hair.curls(g, X, Y, s)
+        self.assertLess(abs(float(r.mean())), 0.25 * hair.CURL_AMP)
+        self.assertGreater(float(r.max() - r.min()), 0.8 * hair.CURL_AMP)   # proud domes, not a bumpy cap
+
+
+class FillTest(unittest.TestCase):
+    def test_harmonic_fill_is_smooth_and_keeps_background_out(self):
+        img = np.zeros((40, 40, 3)) + 255.0                       # white background left of column 10
+        img[:, 10:] = 120.0
+        inside = np.zeros((40, 40), bool)
+        inside[:, 10:] = True
+        m = np.zeros((40, 40), bool)
+        m[15:25, 10:20] = True                                    # a hole touching the background
+        img[m] = 0.0
+        out = volume._harmonic_fill(img, m, inside)
+        self.assertLess(np.abs(out[m] - 120.0).max(), 2.0)       # no white bled in, no dark left
+
 
 class PlinthTest(unittest.TestCase):
     def test_disc_between_sole_and_bottom(self):

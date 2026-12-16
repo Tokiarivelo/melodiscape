@@ -420,6 +420,15 @@ margin field on horizontal slices, meshed by `parts/volume.py`.
    blend), `ai/stl_check.py` (0 non-manifold, 0 boundary). Two parts must never share a cap plane (end one 0.02
    inside the other): the STL merge welds them into non-manifold edges.
 4. Tests: `tests/test_parts.py`. Measures with no panel (body depth without a body profile) are chibi ratios: say so.
+5. **Which method, and why** (owner question, gen 8): imagine every view first (a sheet: face, profile, back, 3/4,
+   full figure, drawn or generated, approved by the owner), then build each part from those views' measures, then
+   sculpt the detail procedurally on the parts (curls, lips, ears) and check every row and every view automatically
+   (`skull.check_rows`, body IoU, `stl_check`). Image-to-3D engines are not the base: TripoSR sees one view at 256³
+   (8 generations plateaued, 46 of 58 correction options compensated for missing input; sculpting its coarse mesh
+   left a crumpled pad); Hunyuan3D-2mv needs a GPU this laptop lacks and a third party for a private likeness. Use
+   an engine only as a prior for surfaces no view shows, or as a comparison. Landmark detectors (MediaPipe Face
+   Landmarker, Apache-2.0) are a possible replacement for the colour-class measures of the eyes, nose and mouth on new
+   characters (not installed: Python 3.13 venv; measured gen 8 already matches its panels).
 
 ## 3. Proportions and coordinates
 
@@ -969,4 +978,19 @@ opposite of § 4b: **no cloth sim, no fuse, no fabric bump**; smooth subdivided 
 - Lesson: every width read from a photo outline must say what it holds (hair, ears, skin). Compare per row with the
   photo's skin run before judging a render; the clay render shows shelves the colour hides.
 - Checks: 72 tests OK, validate-architecture OK, STL closed 51.6 x 51.6 x 120 mm, body IoU 0.892.
+
+### Generation 8, every angle fixed and an automatic row check (personal likeness), 2026-12-16
+- Owner: fix what is still wrong; analyse a proposed pipeline (one photo, MediaPipe landmarks, parametric head,
+  procedural curls, TripoSR as comparison only, staged CLI, QA report) and say which method is best.
+- Analysis: the proposal is the parts path already built (§ 2d), with one input less (one photo, we use a view
+  sheet: better for the profile and back). Taken from it: an automatic QA report before any render
+  (`skull.check_rows` in `head.json`), curls as volumes, not a bumpy sphere. Not taken: a new repository and CLI
+  (the skill's scripts already resume per part), TripoSR as a base (§ 2d step 5).
+- Fixes: curls as round domes with a ring groove (`chibi-hair`), the back of the ears a bridged convex cup
+  (`chibi-ears`), the neck smoothly united with a domed top (no box at the nape), temple skin narrowed 0.05 higher
+  than the hair (`chibi-skull`), the profile's erased eye Laplace-filled (no light band, `chibi-eyes`).
+- Row check: gen 8 v5 state 22 rows too wide (max 0.105 head), now 0 rows, bands 0.003 (tol 0.004).
+- Left: the temple hair reads as square sideburns in front view; the fringe overhangs as a thick mass in profile
+  (as the reference, but smoother); a light strip at the nape under the hair's edge in colour.
+- Checks: 74 tests OK, validate-architecture OK, STL closed 51.6 x 51.6 x 120 mm, body IoU 0.892.
 

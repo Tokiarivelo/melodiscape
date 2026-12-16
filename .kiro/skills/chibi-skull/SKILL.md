@@ -63,6 +63,13 @@ Code: `ai/parts/skull.py` (outer head surface, neck), `ai/parts/hair.py` (`crani
    the hair's edge) takes the skin's median tone.
 
 ## Checks
+`build_head.py` runs `skull.check_rows` before meshing (printed as WARNING, saved in `head.json` checks.rows): per row
+from 0.45 to the chin, the visible skin's half-width (skin slice not under the hair; behind the ear's front hidden in
+the ear's rows) against the photo's skin run (tol 0.015), and the skin's front depth on three fixed columns against a
+local quadratic over 0.08 head (tol 0.004: a horizontal band). Gen 8 before 2.18-2.20: 22 rows too wide (0.105),
+after: 0. Fix what it flags before rendering. The neck joins the skull by a smooth union (0.07 head) and its top is a
+dome: a plain max left a box behind the nape. Under the side hair's edge the skin narrows 0.05 head higher than the
+outer head (`g.Wsk_skin`): the hair keeps the outline, the temple skin does not stand out in front of the ear.
 Render the skull alone (`OUT/parts/skull.ply`), clay and colour, front / side / 3-4 / back: a smooth dome, no step at
 the brow or the temples, no flaps beside the ears, the face unchanged from the outer head.
 
