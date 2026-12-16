@@ -11,18 +11,72 @@ import numpy as np
 from .sheet import sample_rows
 
 
+def skin_width(g, margin=0.005, fade=0.03):
+    """The head's whole width under the side hair's edge, down to the cheek band (g.Wsk).
+
+    W there is the face panel's outline, which holds the side hair over the ear's top (0.38 at the eyes); the hair ends
+    above (hairline side), so the model showed that width as skin: a shelf from the eyes to the ears in front view,
+    0.06-0.10 outside the photo's skin (0.285). Under the side hair's edge the slice is as wide as the face panel's skin
+    run through the centre (hair excluded, eyes and brows filled) + margin, down to the ear's top; from there it
+    meets W (the cheek band at the ear's root) linearly. Faded in over `fade` head under the hair's edge. The same run
+    from s 0.45 (g.Tskin) caps the face's front half (face_width)."""
+    from scipy import ndimage as ndi
+    from .util import FA, smooth1
+    S, W = g.S, np.asarray(g.W, float)
+    nh = g.fm & (g.fk != FA.HAIR)
+    nh = ndi.binary_fill_holes(ndi.binary_closing(nh, np.ones((1, 9))))
+    c = int(round(g.cx))
+    s_side = float(g.hair.get("line_side", 1.0))
+    s_et = float(np.interp(g.ear_top_f, g.knots_f, g.knots_p))
+    T = np.full(len(S), np.nan)
+    for i, s in enumerate(S):
+        if not (0.45 <= s <= s_et + 0.02):
+            continue
+        r = int(round(g.f_top + g.p2f(s) * g.fhh))
+        if not (0 <= r < nh.shape[0]) or not nh[r, c]:
+            continue
+        row = nh[r]
+        l = c - int(np.argmin(row[c::-1])) if not row[c::-1].all() else 0
+        rr = c + int(np.argmin(row[c:])) if not row[c:].all() else len(row)
+        T[i] = (rr - l) / 2 / g.fhh + margin
+    ok = np.isfinite(T)
+    if not ok.any():
+        g.Wsk = None
+        return 0.0
+    i_last = int(np.flatnonzero(ok)[-1])
+    T[ok] = smooth1(T[ok], 2.0) if ok.sum() > 4 else T[ok]
+    t_last = T[i_last]
+    # from the ear's top down to the row where W reaches that width: a line to W
+    below = np.flatnonzero((np.arange(len(S)) > i_last) & (W <= t_last + 1e-3))
+    i_end = int(below[0]) if len(below) else i_last
+    for i in range(i_last + 1, i_end):
+        u = (S[i] - S[i_last]) / max(S[i_end] - S[i_last], 1e-6)
+        T[i] = (1 - u) * t_last + u * W[i_end]
+    i_first = int(np.flatnonzero(np.isfinite(T))[0])
+    T[:i_first] = T[i_first]
+    T[i_end:] = W[i_end:]
+    t = np.clip((S - s_side) / fade, 0, 1)
+    t = t * t * (3 - 2 * t)
+    g.Wsk = np.minimum(W, (1 - t) * W + t * T)
+    g.Tskin = np.where(S >= 0.45, np.minimum(W, T), np.inf)   # the photo's skin half-width (face_width's cap)
+    return float(np.max(W - g.Wsk))
+
+
 def face_width(g, sig=0.05, s0=0.4, s1=0.93):
     """The face skin's own width per row, for the front half of the skin head's slices (g.Wf).
 
     W is the head's width with the hair and the ears bridged (0.38 at the eyes); in front of the side hair the skin is
     narrowed by the temple skin (g.temple_d, 0.18 at the brow, 0 at the eyes). Their sum jumped from 0.25 at the brow
     to 0.35 at the eyes and back to 0.29 under them: a horizontal boss between the cheek and the face. The face is
-    W - temple_d smoothed over sig head (from the side hair's edge to s1, faded in and out), never more than 0.015
-    inside it (a cap at the
-    cheek's width opened a gap under the side hair's edge). The slice's widest point keeps W (the front view's outline)."""
+    min(W - temple_d, g.Wsk) smoothed over sig head (from the side hair's edge to s1, faded in and out), never more
+    than 0.015 inside it (a cap at the cheek's width opened a gap under the side hair's edge). The slice's widest point
+    keeps W, or g.Wsk under the side hair's edge (skin_width)."""
     from .util import smooth1
     d = np.nan_to_num(np.asarray(getattr(g, "temple_d", np.zeros(len(g.S))), float))
     face = np.asarray(g.W, float) - d
+    if getattr(g, "Wsk", None) is not None:
+        # never wider than the face panel's skin at that row (temples and eyes: W - temple_d stood 0.02-0.04 outside)
+        face = np.minimum(face, np.minimum(g.Wsk, g.Tskin))
     sm = smooth1(face, sig * g.phh)
     # never more than 0.015 inside the unsmoothed face (deeper, the side hair's edge stood off the skin: a gap)
     sm = np.maximum(sm, face - 0.015)
@@ -32,7 +86,7 @@ def face_width(g, sig=0.05, s0=0.4, s1=0.93):
     s0 = max(s0, float(g.hair.get("line_side", s0)) + 0.02)
     t = np.clip((g.S - s0) / 0.05, 0, 1) * np.clip((s1 - g.S) / 0.05, 0, 1)
     t = t * t * (3 - 2 * t)
-    g.Wf = np.minimum((1 - t) * face + t * sm, g.W)
+    g.Wf = np.minimum((1 - t) * face + t * sm, g.W if getattr(g, "Wsk", None) is None else g.Wsk)
     return float(np.max(g.W - g.Wf))
 
 
@@ -44,15 +98,22 @@ def outer(g, X, Y, s, z, n=2.4, skin=False):
     m = np.full(X.shape, -1.0)
     if s > 1.0:
         return m
-    w = float(np.interp(s, g.S, g.W))
+    w0 = float(np.interp(s, g.S, g.W))
+    # under the side hair's edge: the skin's own width, not the outline with the side hair (skin_width)
+    w = float(np.interp(s, g.S, g.Wsk)) if getattr(g, "Wsk", None) is not None else w0
     wx = w
+    if w < w0:
+        # behind the ear's front the head keeps the outline (the side hair over the ear's top, painted from the
+        # panels): narrowed everywhere, the ear's top stood free under a ledge, a white notch in front view
+        te = np.clip((X - float(g.ear_front) + 0.04) / 0.12, 0, 1)
+        wx = w0 + (w - w0) * te * te * (3 - 2 * te)
     if skin and getattr(g, "temple_d", None) is not None:
-        d = float(np.interp(s, g.S, g.temple_d))
+        d = max(float(np.interp(s, g.S, g.temple_d)) - (w0 - w), 0.0)   # the part not already taken by Wsk
         if d > 0.0:
             # narrower in front of the side hair's front edge (x forward), widening to the full width over 0.2 head
             # from 0.15 in front of it to 0.05 behind it
             t = np.clip((X - float(np.interp(s, g.S, g.temple_hx)) + 0.05) / 0.2, 0, 1)
-            wx = w - d * t * t * (3 - 2 * t)
+            wx = wx - d * t * t * (3 - 2 * t)
     b_ = float(sample_rows(g, np.nan_to_num(g.fb, nan=0.0), z))
     plane = g.plane_skin if (skin and getattr(g, "plane_skin", None) is not None) else g.plane
     p_ = float(sample_rows(g, np.nan_to_num(plane, nan=0.0), z))

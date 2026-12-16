@@ -237,6 +237,16 @@ GENERATIONS = [
                       ("parts-v6/head.png", "Head: panels, colour, clay"),
                       ("parts-v6/turnaround.png", "Every angle")],
               metrics=[("Body IoU", "0.892"), ("STL", "closed, 51.6 × 51.6 × 120 mm")], root="private"),
+            v("parts-v7", "Parts v7, temple shelf removed", "Owner: a bump runs from the eyes to the ears in front view. "
+              "The face panel's outline at the eye rows is the side hair over the ear's top, but the hair ends above: "
+              "that width came out as skin, 0.06-0.09 head outside the photo's skin. The skin now takes the photo's "
+              "skin run in front of the ear and keeps the outline behind it. Model lightened to 214 k faces.",
+              model="parts-v7/boy.glb",
+              images=[("parts-v7/before_after.png", "Front: reference | colour | clay, v6 (top) vs v7 (bottom)"),
+                      ("parts-v7/face_clay.png", "Face in clay: v6 (top) vs v7 (bottom), front, 3/4, profile"),
+                      ("parts-v7/head.png", "Head: panels, colour, clay"),
+                      ("parts-v7/turnaround.png", "Every angle")],
+              metrics=[("Body IoU", "0.892"), ("STL", "closed, 51.6 × 51.6 × 120 mm")], root="private"),
         ],
     },
     {

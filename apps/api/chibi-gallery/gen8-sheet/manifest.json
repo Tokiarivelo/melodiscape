@@ -339,6 +339,41 @@
         }
       ],
       "yaw": 0
+    },
+    {
+      "id": "parts-v7",
+      "label": "Parts v7, temple shelf removed",
+      "note": "Owner: a bump runs from the eyes to the ears in front view. The face panel's outline at the eye rows is the side hair over the ear's top, but the hair ends above: that width came out as skin, 0.06-0.09 head outside the photo's skin. The skin now takes the photo's skin run in front of the ear and keeps the outline behind it. Model lightened to 214 k faces.",
+      "model": "00-boy.glb",
+      "images": [
+        {
+          "file": "01-before_after.png",
+          "caption": "Front: reference | colour | clay, v6 (top) vs v7 (bottom)"
+        },
+        {
+          "file": "02-face_clay.png",
+          "caption": "Face in clay: v6 (top) vs v7 (bottom), front, 3/4, profile"
+        },
+        {
+          "file": "03-head.png",
+          "caption": "Head: panels, colour, clay"
+        },
+        {
+          "file": "04-turnaround.png",
+          "caption": "Every angle"
+        }
+      ],
+      "metrics": [
+        {
+          "label": "Body IoU",
+          "value": "0.892"
+        },
+        {
+          "label": "STL",
+          "value": "closed, 51.6 × 51.6 × 120 mm"
+        }
+      ],
+      "yaw": 0
     }
   ]
 }

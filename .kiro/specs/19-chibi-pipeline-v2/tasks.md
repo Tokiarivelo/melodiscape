@@ -33,6 +33,7 @@ One task = one commit (`19-chibi-pipeline-v2: <n> <summary>`). One phase = one b
 - [x] 2.16 Head fixes: profile's drawn eye erased (no pale wedge from the eye to the ear), face width kink at the ear's bottom smoothed and panel choice by mesh-averaged normals (no cheek band), collar hugging the neck with a front V, sculpted curls (`hair.curls`); skills chibi-eyes, chibi-hair, chibi-clothes, owner request
 - [x] 2.17 Mouth and lower face rebuilt: lip line found on both panels (warp), lips as their own volume over the skin chord subnasale -> sulcus, lip outline from colour (redder than the skin, dark corners), vermilion roll, mouth-line groove, corner pits and philtrum displaced on a conformingly refined mesh (`volume.refine`); lower face outline measured on the face panel and closed as a round chin (`sheet.lower_face`), cheek band at the lobe's width, every part warped onto the face panel's rows (`volume.front_warp`); skills chibi-mouth, chibi-skull, owner request
 - [x] 2.18 Bosses between cheek and face removed: the front half of each slice takes the smoothed face width (`skull.face_width`, W - temple_d), the nose's sigma narrowed to 0.045 over its rows; per-angle review in the chibi-figure log; skill chibi-skull, owner request
+- [x] 2.19 Shelf from the eyes to the ears removed: under the side hair's edge the skin takes the face panel's skin run in front of the ear (`skull.skin_width`), the face's front half capped at it, the ears' root on it; skill chibi-skull, owner request
 
 ## Phase G4 — Blender modules (`phase-G4-chibi-modules`)
 

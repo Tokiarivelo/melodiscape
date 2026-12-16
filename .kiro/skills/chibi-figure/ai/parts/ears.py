@@ -55,7 +55,8 @@ def margin(g, X, Y, s, z, xs, flare=1.0, thick=0.03, rim=0.016, concha=0.024, an
     sd, u = _frame(g, s, xs)
     if not (sd > -0.02).any():
         return m
-    y_head = float(np.interp(s, g.S, g.W)) * 0.97
+    # the ear's root on the head's own width (g.Wsk under the side hair's edge: W there holds the side hair)
+    y_head = float(np.interp(s, g.S, g.W if getattr(g, "Wsk", None) is None else g.Wsk)) * 0.97
     # the lobe hugs the head: the lift fades over the lowest quarter of the ear (a lobe standing off read as a fin)
     cx_, cs, ax, _ = _ellipse(g)
     lobe = 1 - 0.7 * smoothstep((s - cs - 0.4 * ax.max()) / (0.5 * ax.max()))
