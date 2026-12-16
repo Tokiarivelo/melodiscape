@@ -31,7 +31,9 @@ def main():
     ap.add_argument("--n", type=float, default=2.4, help="superellipse exponent of a head slice")
     ap.add_argument("--ear-flare", type=float, default=1.0)
     ap.add_argument("--taubin", type=int, default=30)
-    ap.add_argument("--no", nargs="*", default=[], help="parts to leave out: hair ears eyes mouth collar")
+    ap.add_argument("--no", nargs="*", default=["collar"],
+                    help="parts to leave out: hair ears eyes mouth collar (default: collar, the body build makes the "
+                         "shirt collar on the vest; --no with no name builds the head's own)")
     ap.add_argument("--face-sig", type=float, default=0.05,
                     help="row smoothing of the face skin's width (head units; 0: the row widths as measured)")
     ap.add_argument("--profile-rows", action="store_true",
@@ -137,6 +139,18 @@ def main():
             if throat.any():
                 col = volume.smooth_colours(v, f, col, throat, iters=30)
         if name == "skull":
+            # one skin all round the neck and the nape under the hair: the throat's own colour (the face panel, de-lit)
+            # faded in from the jaw line and the hair's back edge. The back and profile panels painted the nape another
+            # brightness and hue than the throat: a grey band like cement from the hair down the neck
+            sv = 1 - v[:, 2]
+            az = np.degrees(np.arctan2(np.abs(v[:, 1]), v[:, 0]))
+            front = (sv > g.s_ja + 0.04) & (az <= 40)
+            neck_tone = np.median(col[front], axis=0) if front.sum() > 20 else tone
+            Hn = hair.cover(g, v[:, 0], v[:, 1], sv, hair_line=True) if "hair" not in a.no else np.zeros(len(v))
+            w_jaw = np.clip((sv - g.s_ja) / 0.05, 0, 1)                         # under the jaw line
+            w_nape = np.clip((az - 80) / 30, 0, 1) * np.clip((sv - (g.s_nape - 0.10)) / 0.06, 0, 1)
+            wn = np.maximum(w_jaw, w_nape) * (1 - np.clip(Hn, 0, 1))
+            col = col * (1 - wn[:, None]) + np.asarray(neck_tone, float)[None, :] * wn[:, None]
             # the nape (behind the jaw, under the hair's back edge, down the neck): one panel's colour blended into
             # the other's over the mesh
             az = np.degrees(np.arctan2(np.abs(v[:, 1]), v[:, 0]))
@@ -158,7 +172,12 @@ def main():
     write_ply(os.path.join(a.out, "head.ply"), np.concatenate(allv), np.concatenate(allf), np.concatenate(allc))
     meta = {"face": g.F, "profile": g.P, "warp": {"profile": g.knots_p, "face": g.knots_f},
             "ear": {"col": g.ear_col, "out": g.ear_out, "front": g.ear_front, "back": g.ear_back},
-            "neck_half_width": g.neck_w, "jaw_angle": [g.ja_col, g.ja_row],
+            "neck_half_width": g.neck_w,
+            # the neck where the shirt collar sits (body build): centre and half-depth along X, half-width, the
+            # collar's front row as z (chin 0, up)
+            "collar_neck": {"cx": float((np.interp(g.f2p(g.collar_f), g.S, g.nb) + np.interp(g.f2p(g.collar_f), g.S, g.nf)) / 2),
+                            "nd": float(max((np.interp(g.f2p(g.collar_f), g.S, g.nf) - np.interp(g.f2p(g.collar_f), g.S, g.nb)) / 2, 0.02)),
+                            "nw": float(g.neck_w), "z_c": float(1 - g.f2p(g.collar_f))}, "jaw_angle": [g.ja_col, g.ja_row],
             "throat": [float(g.throat_col), float(g.throat_row)], "nape_row": g.nape_row,
             "hair": g.hair, "eyes": g.eyes, "lips": {k: (np.round(v, 4).tolist() if isinstance(v, np.ndarray) else v) for k, v in g.lips.items()}, "parts": stats, "checks": checks}
     json.dump(meta, open(os.path.join(a.out, "head.json"), "w"), indent=1, default=float)

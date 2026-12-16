@@ -1059,6 +1059,9 @@ opposite of § 4b: **no cloth sim, no fuse, no fabric bump**; smooth subdivided 
   a disc over a ring of bare neck; before that it was a box round the neck), shirt cloth colour only.
 - Vest strap wraps the top of the arm; vest back gets the front's knit; wrist 0.85 x the hand's half-width (no step
   under the cuff); trousers straight (thigh radius tapering 8 %, both legs alike).
+- Follow-up: the collar was a ring apart from the clothes (reference: lying on the vest) -> built with the body as a
+  shirt collar on the vest's surface (`clothes.collar`); the armhole covers the sleeve's top cap; neck and nape one
+  skin tone (the throat's, de-lit) faded in from the jaw and the hair's back edge (the nape was greyer, like cement).
 - Head n36 (rows: width_excess -0.0002, band 0.0024), body b19 (IoU body rows 0.889), STL 1,263,376 faces, 0
   non-manifold, 0 boundary, 51.6 x 51.6 x 120 mm. Tests 77 OK.
 
