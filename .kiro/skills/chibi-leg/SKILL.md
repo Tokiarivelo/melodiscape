@@ -1,0 +1,32 @@
+---
+name: chibi-leg
+description: Model chibi legs (and the trousers' shape) as round-cone chains along each leg's centre line on the front panel, hip inside the trunk to the ankle above the shoe. Use when legs are sticks, merge into one block, or stop above the shoes. Invoke automatically when this applies, without being asked, whatever the agent.
+---
+
+# Chibi leg modeller
+
+Code: `ai/parts/leg.py` (`measure`, `margin`); rows `ai/parts/figure.py`.
+
+## Method
+1. Rows: the crotch (the centre column opening, on the background class: the cut fills holes, so the raw mask never
+   opens) to the ankle (the narrowest smoothed leg row in the lowest 30 % above the plinth; the trouser hem).
+2. Leg runs with gaps up to 8 px (shoe stripes split runs otherwise); centre and half-width smoothed; every 0.06 head.
+3. Hip joint 0.1 head above the crotch inside the trunk; round section (front width), depth centre = the trunk's.
+4. Radius = the trousers' (measured); the leg itself inset 0.015.
+
+## Checks
+front_check.png: the gap between the legs open (blue between them = merged), hems at the ankle row.
+
+## Frame and contract (every part skill)
+
+Head units: hair top to chin = 1; chin at z = 0, z up (the body is negative), face along +X, the figure's left +Y.
+Every part is a **margin field** on horizontal slices (> 0 inside, in head units): parts combine by max (union),
+`sdf.smooth_union` (a fillet), min (intersection) and offsets (inset, relief), and each part is meshed and coloured on
+its own (`ai/parts/volume.py`: anti-aliased occupancy, marching cubes, outward winding, Taubin). One part = one closed
+mesh = one PLY in `OUT/parts/`. Measures come from the grid sheet (`ai/parts/sheet.py`, head panels) and the full
+figure front panel (`ai/parts/figure.py`); nothing is guessed when a panel shows it, and a guessed value (a depth with
+no profile) is named as such in the delivery.
+Orchestrators: `ai/build_head.py` (skull, hair, ears, eyes, mouth, collar) and `ai/build_body.py` (torso, arms,
+hands, fingers, legs, feet, clothes, plinth; `--head` merges the head). Export: `ai/export_parts.py` (GLB, STL mm,
+blend); printable check: `ai/stl_check.py` (0 non-manifold, 0 boundary). Tests: `tests/test_parts.py`.
+Load `chibi-figure` first (rights: a real person's likeness is never committed nor published).

@@ -58,6 +58,18 @@ nothing; a missing one costs a rework. Do not wait for `/<name>`; the slash form
 | `deploy-ovh` | Deploying to the OVHcloud instance |
 | `review-change` | Reviewing a change before commit or PR |
 | `chibi-figure` | Generating a chibi figure / figurine / printable mini from reference images (Blender). Default path: pipeline v2, step by step in its `METHOD.md` (`pipeline/generate.py`). Update its generation log after each one |
+| `chibi-skull` | Chibi head part: bare skull (cranium imagined under the hair, face, jaw, neck) on the grid sheet; helmet heads, ledges at the brow |
+| `chibi-hair` | Chibi head part: hair as its own shell on the skull (hairline all around, thickness by azimuth, thinning edge) |
+| `chibi-ears` | Chibi head part: ears from the profile outline, standing off the head to the face panel's width |
+| `chibi-eyes` | Chibi head part: eyes measured on the face panel, socket and eyeball relief |
+| `chibi-mouth` | Chibi head part: lips as wide as drawn, profile pout across them only, mouth-line groove |
+| `chibi-torso` | Chibi body part: trunk from the full-figure panel (width per row, depth from the profile's chest, sloped shoulders) |
+| `chibi-arm` | Chibi body part: arms as round-cone chains from inside the shoulder to the wrist |
+| `chibi-hand` | Chibi body part: palm and five chunky fingers from the hand's blob |
+| `chibi-fingers` | Chibi body part: three-phalanx fingers with a curl (open, relaxed, fist, pointing) |
+| `chibi-leg` | Chibi body part: legs from the crotch to the ankle, the trousers' shape |
+| `chibi-foot` | Chibi body part: shoes (upper, sole rim, toe forward) standing in the plinth |
+| `chibi-clothes` | Chibi body part: garments as separate shells (vest, sleeves, trousers, collar) |
 
 ## Custom agents (`.kiro/agents/`)
 

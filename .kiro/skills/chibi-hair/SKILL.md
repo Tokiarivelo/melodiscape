@@ -1,0 +1,43 @@
+---
+name: chibi-hair
+description: Model chibi hair as its own part laid on the bald skull: hairline all around, thickness by azimuth, thinning edge, colour from the panels. Use for any chibi or figurine hair (curls, fringe, short or long), a hair shelf on the forehead, bald patches at the back, a hair cap that reads as a helmet. Invoke automatically when this applies, without being asked, whatever the agent.
+---
+
+# Chibi hair modeller
+
+Code: `ai/parts/hair.py` (`measure`, `line`, `cover`, `thickness`, `split`). Built after `chibi-skull`.
+
+## Measures (`hair.measure(g)`)
+- Hairline share by azimuth: front = the face panel's hairline (mapped to profile rows), sides = ear top - 0.01,
+  back = the profile's nape row. Temple recession: halfway between front and side at 30°.
+- Thickness: sides = temple hair half-width minus the cheek line (face panel), front = fringe front minus the
+  forehead 0.08 lower (profile), each clipped to 0.03-0.10 head; back = sides.
+
+## Method
+1. Hair = what the outer head surface holds beyond the skull, above the hair's edge (front: the hairline, not the
+   brow; the fringe overhang below it is dropped), only where it is thicker than 0.012 (a thinner shell meshes as a
+   ragged fringe; the photo paints the skull there).
+2. The hair thins to 0.012 at its edge and reaches its full thickness 0.08 head above it: no shelf.
+3. Colour: the panels projected on the hair mesh (front x2, sides, back); curls stay painted (relief: next task).
+
+## Checks
+Clay front: no horizontal step at the forehead; back: hair down to the nape, no bald band; side: the hair's edge
+follows over the ear and down behind it.
+
+## Pitfalls seen (gen 8)
+- A hair cut at a flat skin line made a cap brim; a V at the centre came from interpolating the front line to 30°.
+- The skull clipped to the outer surface behind the ear left a 0.004 shell: bald back. Keep the hair's thickness.
+
+## Frame and contract (every part skill)
+
+Head units: hair top to chin = 1; chin at z = 0, z up (the body is negative), face along +X, the figure's left +Y.
+Every part is a **margin field** on horizontal slices (> 0 inside, in head units): parts combine by max (union),
+`sdf.smooth_union` (a fillet), min (intersection) and offsets (inset, relief), and each part is meshed and coloured on
+its own (`ai/parts/volume.py`: anti-aliased occupancy, marching cubes, outward winding, Taubin). One part = one closed
+mesh = one PLY in `OUT/parts/`. Measures come from the grid sheet (`ai/parts/sheet.py`, head panels) and the full
+figure front panel (`ai/parts/figure.py`); nothing is guessed when a panel shows it, and a guessed value (a depth with
+no profile) is named as such in the delivery.
+Orchestrators: `ai/build_head.py` (skull, hair, ears, eyes, mouth, collar) and `ai/build_body.py` (torso, arms,
+hands, fingers, legs, feet, clothes, plinth; `--head` merges the head). Export: `ai/export_parts.py` (GLB, STL mm,
+blend); printable check: `ai/stl_check.py` (0 non-manifold, 0 boundary). Tests: `tests/test_parts.py`.
+Load `chibi-figure` first (rights: a real person's likeness is never committed nor published).

@@ -222,6 +222,10 @@ What did not work (bench 2, kept so nobody tries it again):
 
 ## 6. Limits and next steps
 
+- Without a generator, the figure can be modelled part by part on the grid sheet (`SKILL.md` § 2d, `ai/parts/`,
+  one specialist skill per part): skull first, hair on it, ears, eyes, mouth, collar; torso, arms, hands, fingers,
+  legs, shoes, clothes, plinth. Exact where a panel shows the part, chibi ratios where none does.
+
 - Box-modelling lessons (two tutorial videos) and per-body-part optimisation: `references/gen8-sheet/README.md` § 3-4.
   The v1 corrections there (`--taper-panel`, `--pf-sigma`, `--part-smooth`) are the first per-part steps that the
   phase G4 modules will take over with region masks. A shape to animate (Mixamo or Blender rig) needs an A/T-pose
