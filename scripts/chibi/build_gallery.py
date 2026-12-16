@@ -302,6 +302,18 @@ GENERATIONS = [
                       ("parts-v12/turnaround.png", "Every angle")],
               metrics=[("Rows off the photo", "0"), ("Body IoU", "0.888"), ("STL", "closed, 51.6 × 51.6 × 120 mm")],
               root="private"),
+            v("parts-v13", "Parts v13, neck, collar and colour without light", "Owner: a dark stain and wrinkles "
+              "on the neck, a collar that is not right at the neck and nape, a cut at the shoulder; the colour must "
+              "be the material, the lighting makes the shadows. Every photo de-lit per material; the shirt collar "
+              "as a stand and a fall over the vest; the vest strap over the arm, a knitted back; straight trousers.",
+              model="parts-v13/boy.glb",
+              images=[("parts-v13/before_after.png", "Neck and collar: v12 (top) vs v13 (bottom)"),
+                      ("parts-v13/neck.png", "Neck, collar and nape, colour and clay"),
+                      ("parts-v13/body.png", "Body from six angles, colour and clay"),
+                      ("parts-v13/feet.png", "Trousers and shoes"),
+                      ("parts-v13/turnaround.png", "Every angle")],
+              metrics=[("Rows off the photo", "0"), ("Body IoU", "0.889"), ("STL", "closed, 51.6 × 51.6 × 120 mm")],
+              root="private"),
         ],
     },
     {

@@ -573,6 +573,49 @@
         }
       ],
       "yaw": 0
+    },
+    {
+      "id": "parts-v13",
+      "label": "Parts v13, neck, collar and colour without light",
+      "note": "Owner: a dark stain and wrinkles on the neck, a collar that is not right at the neck and nape, a cut at the shoulder; the colour must be the material, the lighting makes the shadows. Every photo de-lit per material; the shirt collar as a stand and a fall over the vest; the vest strap over the arm, a knitted back; straight trousers.",
+      "model": "00-boy.glb",
+      "images": [
+        {
+          "file": "01-before_after.png",
+          "caption": "Neck and collar: v12 (top) vs v13 (bottom)"
+        },
+        {
+          "file": "02-neck.png",
+          "caption": "Neck, collar and nape, colour and clay"
+        },
+        {
+          "file": "03-body.png",
+          "caption": "Body from six angles, colour and clay"
+        },
+        {
+          "file": "04-feet.png",
+          "caption": "Trousers and shoes"
+        },
+        {
+          "file": "05-turnaround.png",
+          "caption": "Every angle"
+        }
+      ],
+      "metrics": [
+        {
+          "label": "Rows off the photo",
+          "value": "0"
+        },
+        {
+          "label": "Body IoU",
+          "value": "0.889"
+        },
+        {
+          "label": "STL",
+          "value": "closed, 51.6 × 51.6 × 120 mm"
+        }
+      ],
+      "yaw": 0
     }
   ]
 }
