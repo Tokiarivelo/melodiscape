@@ -265,6 +265,45 @@
         }
       ],
       "yaw": 0
+    },
+    {
+      "id": "parts-v5",
+      "label": "Parts v5, mouth and lower face",
+      "note": "Owner: the mouth is not right and the cheek-to-chin transition does not match the front view. Lower face measured on the face panel and closed as a round chin, cheek band at the lobe's width (no jowl corner), every part warped onto the face panel's rows; lips as their own volume (lip line on both panels, outline from colour), vermilion roll, mouth line, corner pits and philtrum displaced on a refined mesh. Model lightened to 214 k faces.",
+      "model": "00-boy.glb",
+      "images": [
+        {
+          "file": "01-before_after.png",
+          "caption": "Front: reference | v4 colour, clay, 3/4 (top) vs v5 (bottom)"
+        },
+        {
+          "file": "02-mouth.png",
+          "caption": "Mouth: v4 clay (top), v5 colour and clay"
+        },
+        {
+          "file": "03-head.png",
+          "caption": "Head: panels, colour, clay"
+        },
+        {
+          "file": "04-turnaround.png",
+          "caption": "Every angle"
+        }
+      ],
+      "metrics": [
+        {
+          "label": "Lips half-width",
+          "value": "0.072"
+        },
+        {
+          "label": "Body IoU",
+          "value": "0.892"
+        },
+        {
+          "label": "STL",
+          "value": "closed, 51.6 × 51.6 × 120 mm"
+        }
+      ],
+      "yaw": 0
     }
   ]
 }

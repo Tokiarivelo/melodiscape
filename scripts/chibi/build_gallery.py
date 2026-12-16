@@ -215,6 +215,18 @@ GENERATIONS = [
                       ("parts-v4/head.png", "Head: panels, colour, clay"),
                       ("parts-v4/turnaround.png", "Every angle")],
               metrics=[("Body IoU", "0.892"), ("STL", "closed, 51.6 × 51.6 × 120 mm")], root="private"),
+            v("parts-v5", "Parts v5, mouth and lower face", "Owner: the mouth is not right and the cheek-to-chin "
+              "transition does not match the front view. Lower face measured on the face panel and closed as a round "
+              "chin, cheek band at the lobe's width (no jowl corner), every part warped onto the face panel's rows; "
+              "lips as their own volume (lip line on both panels, outline from colour), vermilion roll, mouth line, "
+              "corner pits and philtrum displaced on a refined mesh. Model lightened to 214 k faces.",
+              model="parts-v5/boy.glb",
+              images=[("parts-v5/before_after.png", "Front: reference | v4 colour, clay, 3/4 (top) vs v5 (bottom)"),
+                      ("parts-v5/mouth.png", "Mouth: v4 clay (top), v5 colour and clay"),
+                      ("parts-v5/head.png", "Head: panels, colour, clay"),
+                      ("parts-v5/turnaround.png", "Every angle")],
+              metrics=[("Lips half-width", "0.072"), ("Body IoU", "0.892"), ("STL", "closed, 51.6 × 51.6 × 120 mm")],
+              root="private"),
         ],
     },
     {
