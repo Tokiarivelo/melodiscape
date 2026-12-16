@@ -53,6 +53,20 @@ while IFS= read -r line || [[ -n "$line" ]]; do
   vals[$key]="$value"
 done <"$ENV_FILE"
 
+# A production environment never takes development values (2026-12-16: a development env file pushed DOMAIN=localhost
+# and the default database password, and the next deploy failed). UNSAFE=1 overrides.
+if [[ "$GH_ENV" == "production" && "${UNSAFE:-0}" != "1" ]]; then
+  bad=0
+  case "${vals[DOMAIN]:-}" in localhost | 127.* | *.local | *.test) echo "✗ DOMAIN is a development value"; bad=1 ;; esac
+  case "${vals[APP_ENV]:-}" in "" | production) ;; *) echo "✗ APP_ENV is not production"; bad=1 ;; esac
+  pg="${vals[POSTGRES_PASSWORD]:-}"
+  if [[ -n "$pg" ]]; then
+    case "$pg" in change-me | music_world | postgres | password) echo "✗ POSTGRES_PASSWORD is a default value"; bad=1 ;; esac
+    ((${#pg} >= 16)) || { echo "✗ POSTGRES_PASSWORD is shorter than 16 characters"; bad=1; }
+  fi
+  ((bad == 0)) || { echo "✗ $ENV_FILE looks like a development env: nothing pushed to '$GH_ENV' (UNSAFE=1 to force)"; exit 1; }
+fi
+
 declare -A gh_vars=() gh_secrets=() hashes=()
 if [[ "$DRY_RUN" != "1" ]]; then
   # Create the environment when missing (idempotent), then read what is already there.

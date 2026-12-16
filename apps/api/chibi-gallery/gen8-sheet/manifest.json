@@ -160,6 +160,111 @@
         }
       ],
       "yaw": -90
+    },
+    {
+      "id": "parts-v2",
+      "label": "Parts v2, hairline and ears",
+      "note": "No generator for the shape: skull, hair, ears, eyes, mouth, body and clothes modelled part by part from the grid sheet (ai/build_head.py, ai/build_body.py). Hairline measured all around, temples narrowed, colour by class, ears rebuilt. Model lightened to 214 k faces for the page.",
+      "model": "00-boy.glb",
+      "images": [
+        {
+          "file": "01-head.jpg",
+          "caption": "Head: colour, clay, ears"
+        },
+        {
+          "file": "02-turnaround.jpg",
+          "caption": "Every angle"
+        }
+      ],
+      "metrics": [
+        {
+          "label": "Bare scalp",
+          "value": "0.1 %"
+        },
+        {
+          "label": "Ear IoU",
+          "value": "0.997"
+        },
+        {
+          "label": "STL",
+          "value": "closed, 51.6 × 51.6 × 120 mm"
+        }
+      ],
+      "yaw": 0
+    },
+    {
+      "id": "parts-v3",
+      "label": "Parts v3, head optimised",
+      "note": "Owner: the head is still not right. Skin head narrowed under the side hair (no flaps beside the eyes), forehead skin under the fringe (no hollow), nose and lips off the face base (no band from ear to ear), superellipse-radius margin (no rings), crown smoothed as squares, occiput sloped into the neck. Model lightened to 214 k faces for the page.",
+      "model": "00-boy.glb",
+      "images": [
+        {
+          "file": "01-before_after.png",
+          "caption": "Clay: parts v2 (top) vs v3 (bottom)"
+        },
+        {
+          "file": "02-head.png",
+          "caption": "Head: panels, colour, clay"
+        },
+        {
+          "file": "03-closeups.png",
+          "caption": "Face close-ups: colour and clay"
+        },
+        {
+          "file": "04-turnaround.png",
+          "caption": "Every angle"
+        }
+      ],
+      "metrics": [
+        {
+          "label": "Bare scalp",
+          "value": "0.01 %"
+        },
+        {
+          "label": "Ear IoU",
+          "value": "0.997"
+        },
+        {
+          "label": "STL",
+          "value": "closed, 51.6 × 51.6 × 120 mm"
+        }
+      ],
+      "yaw": 0
+    },
+    {
+      "id": "parts-v4",
+      "label": "Parts v4, head fixes",
+      "note": "Owner: the line from the eye corner to the ear, the band on the cheek in profile, the collar off the neck, painted curls. The profile panel's drawn eye (further back than the face panel's) is erased before projection; the face width kink at the ear's bottom smoothed; the collar hugs the neck with a V in front; curls sculpted. Model lightened to 214 k faces.",
+      "model": "00-boy.glb",
+      "images": [
+        {
+          "file": "01-before_after.png",
+          "caption": "Face: v3 (top) vs v4 (bottom)"
+        },
+        {
+          "file": "02-collar.png",
+          "caption": "Neck and collar in clay: before, after (front, 3/4)"
+        },
+        {
+          "file": "03-head.png",
+          "caption": "Head: panels, colour, clay"
+        },
+        {
+          "file": "04-turnaround.png",
+          "caption": "Every angle"
+        }
+      ],
+      "metrics": [
+        {
+          "label": "Body IoU",
+          "value": "0.892"
+        },
+        {
+          "label": "STL",
+          "value": "closed, 51.6 × 51.6 × 120 mm"
+        }
+      ],
+      "yaw": 0
     }
   ]
 }

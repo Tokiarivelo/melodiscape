@@ -97,6 +97,12 @@ missing, and is safe to rerun:
   skipped, new or changed is sent; `FORCE=1` resends all secrets;
 - empty values are skipped (the `.env.example` default applies), names not in `.env.example` are reported as typos
   and skipped, nothing is ever deleted on GitHub, no value is printed.
+- for `production` it refuses a development file: `DOMAIN` localhost (or `127.*`, `*.local`, `*.test`), `APP_ENV`
+  other than production, a default or short (< 16) `POSTGRES_PASSWORD`; `UNSAFE=1` overrides. On 2026-12-16 a
+  development file pushed `DOMAIN=localhost` and the default password, and the v1.5.0 deploy failed its env check.
+
+The deploy workflow also validates the rendered env file (`check-env.sh`) **before** uploading it, so a bad
+environment fails the deploy without replacing the server's working `infra/.env`.
 
 Options: `ENV_FILE=path`, `GH_ENV=production`, `DRY_RUN=1`, `FORCE=1`. Needs gh 2.31+ (`gh variable`); on Ubuntu the
 distribution package is too old, install gh from the official apt repository (cli.github.com/packages).
