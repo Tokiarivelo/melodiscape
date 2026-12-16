@@ -770,3 +770,10 @@ repository:
 - Skills updated: chibi-skull, chibi-hairline, chibi-hair, chibi-eyes, chibi-mouth, chibi-figure § 7.
 - What caught the bugs: a shaded depth map of the skull field (no mesher) showed the ear-to-ear band and the hollow
   forehead; clay renders of the hair alone showed the rings came from the hair, not the skull.
+
+## 2026-12-16 — Claude Code, spec 19 task 2.16 (head fixes)
+
+- Task 2.16 done: profile eye erased before projection, cheek width kink, collar around the neck, sculpted curls.
+- Skills updated: chibi-eyes, chibi-hair, chibi-clothes, chibi-figure § 7.
+- What caught the bug: a panel-share map (each panel painted a pure colour through the real projection) showed the
+  "line" was a colour from one panel, not geometry; a fix that changed nothing revealed it ran after sampling.

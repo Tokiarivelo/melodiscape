@@ -10,7 +10,7 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 1. Repository state
 
-- `main` after PR #81 (spec 19 task 2.15); this handoff on `phase-G3-chibi-head-opt-handoff`.
+- `main` after PR #83 (spec 19 task 2.16, tag v1.5.0); this handoff on `phase-G3-chibi-head-fixes-handoff`.
 - Uncommitted on purpose: `scripts/chibi/build_gallery.py` and `apps/api/chibi-gallery/gen8-sheet/` (gen 8 parts v2/v3
   for /chibi): commit only if the owner confirms (private likeness; earlier gen 8 versions are committed).
   Since the last handoff, PRs #73–#77 (gallery, v4 face fixes + tag v1.4.0, both-axes check and grid sheet, part
@@ -22,25 +22,24 @@ Read docs/handoff.md and continue with the next actions.
 - Generation 8 work files are in the session scratchpad only; the owner's copies (private likeness, never committed)
   are in `~/Téléchargements/chibi-boy-gen8/` (`grille/`, `parties-v1/`).
 
-## 2. Last session (2026-12-16, Claude Code, spec 19 task 2.15: head optimisation)
+## 2. Last session (2026-12-16, Claude Code, spec 19 task 2.16: head fixes)
 
-- Owner: "optimise the head generation, it is still not right". Judged in clay and on a shaded depth map of the
-  skull field; every fix in chibi-figure SKILL.md § 7 ("Generation 8, head optimisation") and the part skills.
-- Skin head (`skull.outer(skin=True)`) narrowed under the side hair only: no flaps beside the eyes, no holes at the
-  fringe corners; forehead skin under the fringe (`g.plane_skin`): no hollow forehead.
-- Slice margin = superellipse radius (no rings on the side); face base opens nose+lips (0.24): no ear-to-ear band;
-  crown smoothed as squares; occiput sloped into the neck; profile hair outline no longer a hairline.
-- Checks: bare scalp 0.0001, ear IoU 0.997, 68 tests OK, full STL closed. PR #81 merged.
-- Owner files: `~/Téléchargements/chibi-boy-gen8/parties-v3/` (before/after clay and colour). Artifact updated.
-- /chibi: parts v2 and v3 added to `scripts/chibi/build_gallery.py` and rebuilt locally (served by the local API);
-  committing the gallery files was refused by the auto-mode check (child's likeness): left uncommitted on purpose.
+- Owner: fix what was left after 2.15 (eye-to-ear line, cheek band, collar off the neck, painted curls), then
+  commit, push and tag. PR #83 merged, tag `v1.5.0`.
+- Eye-to-ear line = the profile panel's drawn eye (further back than the face panel's) projected beside the real
+  eye; found with a panel-share map (panels painted pure R/G/B through `volume.project`). Fixed by erasing it from
+  the profile panel (`volume.erase_profile_eye`) before sampling.
+- Cheek band: face width kink at the ear's bottom smoothed (`sheet.py`), panel choice by mesh-averaged normals.
+- Collar hugs the neck with a front V (`collar.py`); curls sculpted (`hair.curls`, darkened grooves).
+- Checks: 68 tests OK, validate-architecture OK, full figure STL closed 51.6 x 51.6 x 120 mm, body IoU 0.892.
+- Owner files: `~/Téléchargements/chibi-boy-gen8/parties-v4/`.
 
 ## 3. Next actions
 
-1. **Human** — look at `~/Téléchargements/chibi-boy-gen8/parties-v3/` (avant_apres_argile.png, tete_gros_plans.png)
+1. **Human** — look at `~/Téléchargements/chibi-boy-gen8/parties-v4/` (avant_apres.png, col_avant_apres.png, sheet.png)
    and say which part to improve next; say whether the /chibi gallery files may be committed.
-2. **Agent** — part improvements left (chibi-figure SKILL.md § 7, last entry): diagonal line eye-corner→ear top (end of the
-   temple narrowing), light band on the cheek at the jaw in profile colour, shirt collar a flat slab at the shoulders, curls painted not modelled (a `chibi-hair` curl pass),
+2. **Agent** — part improvements left (chibi-figure SKILL.md § 7, last entry): a faint lid-crease line past the outer eye
+   corner, curls read as round bubbles (try a spiral lock per curl), shirt collar a flat slab at the shoulders,
    body depth a ratio (ask for a body profile panel). Code: `.kiro/skills/chibi-figure/ai/parts/`.
 3. **Agent** — spec 19 task 2.4 (head generated alone) is superseded in practice by 2.12; decide with the owner.
 4. **Human** — spec 18 checks, PICO 1.3 / 3.1, release (OVH, video, Devpost) as before.
