@@ -785,3 +785,8 @@ repository:
 - What caught the bugs: the front render's silhouette read per row against the face panel framed identically (the
   "kink" was the ear band, not the outline); the mesh's centre line compared with the profile's front line (the lips
   were in place, the lighting misled); a Lab sample across the lips (the red class missed their ends).
+
+### 2026-12-16 — spec 19 task 2.18 (Claude Code)
+- Chibi gen 8: horizontal bosses between cheek and face removed (`skull.face_width`, nose sigma); per-angle review
+  logged in the chibi-figure skill. Skill `chibi-skull` updated (step 1d, pitfalls) and its rules.md row. No hook
+  fired; 72 tests OK, validate-architecture OK.
