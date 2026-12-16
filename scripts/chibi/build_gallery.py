@@ -259,6 +259,16 @@ GENERATIONS = [
                       ("parts-v8/turnaround.png", "Every angle")],
               metrics=[("Rows off the photo", "0"), ("Body IoU", "0.892"), ("STL", "closed, 51.6 × 51.6 × 120 mm")],
               root="private"),
+            v("parts-v9", "Parts v9, temples and nape", "Owner: continue. The skin no longer keeps the hair's width "
+              "behind the ear (fins above the ears in front view), the nape is curved and its colours blended (no "
+              "tab, no light column), the curls cover the thin side hair too. Model lightened to 214 k faces.",
+              model="parts-v9/boy.glb",
+              images=[("parts-v9/before_after.png", "Face: reference | colour | clay, v8 (top) vs v9 (bottom)"),
+                      ("parts-v9/angles.png", "Every close view, colour and clay"),
+                      ("parts-v9/head.png", "Head: panels, colour, clay"),
+                      ("parts-v9/turnaround.png", "Every angle")],
+              metrics=[("Rows off the photo", "0"), ("Body IoU", "0.892"), ("STL", "closed, 51.6 × 51.6 × 120 mm")],
+              root="private"),
         ],
     },
     {

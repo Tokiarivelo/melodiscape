@@ -413,6 +413,45 @@
         }
       ],
       "yaw": 0
+    },
+    {
+      "id": "parts-v9",
+      "label": "Parts v9, temples and nape",
+      "note": "Owner: continue. The skin no longer keeps the hair's width behind the ear (fins above the ears in front view), the nape is curved and its colours blended (no tab, no light column), the curls cover the thin side hair too. Model lightened to 214 k faces.",
+      "model": "00-boy.glb",
+      "images": [
+        {
+          "file": "01-before_after.png",
+          "caption": "Face: reference | colour | clay, v8 (top) vs v9 (bottom)"
+        },
+        {
+          "file": "02-angles.png",
+          "caption": "Every close view, colour and clay"
+        },
+        {
+          "file": "03-head.png",
+          "caption": "Head: panels, colour, clay"
+        },
+        {
+          "file": "04-turnaround.png",
+          "caption": "Every angle"
+        }
+      ],
+      "metrics": [
+        {
+          "label": "Rows off the photo",
+          "value": "0"
+        },
+        {
+          "label": "Body IoU",
+          "value": "0.892"
+        },
+        {
+          "label": "STL",
+          "value": "closed, 51.6 × 51.6 × 120 mm"
+        }
+      ],
+      "yaw": 0
     }
   ]
 }
