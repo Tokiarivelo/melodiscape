@@ -777,3 +777,11 @@ repository:
 - Skills updated: chibi-eyes, chibi-hair, chibi-clothes, chibi-figure § 7.
 - What caught the bug: a panel-share map (each panel painted a pure colour through the real projection) showed the
   "line" was a colour from one panel, not geometry; a fix that changed nothing revealed it ran after sampling.
+
+## 2026-12-16 — Claude Code, spec 19 task 2.17 (mouth and lower face)
+
+- Task 2.17 done: lower face outline and round chin, face-row warp, lips rebuilt as a volume plus mesh detail.
+- Skills updated: chibi-mouth (rewritten), chibi-skull, chibi-figure § 2d and § 7; steering rules.md skill table.
+- What caught the bugs: the front render's silhouette read per row against the face panel framed identically (the
+  "kink" was the ear band, not the outline); the mesh's centre line compared with the profile's front line (the lips
+  were in place, the lighting misled); a Lab sample across the lips (the red class missed their ends).

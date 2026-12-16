@@ -10,37 +10,39 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 1. Repository state
 
-- `main` after PR #83 (spec 19 task 2.16, tag v1.5.0); this handoff on `phase-G3-chibi-head-fixes-handoff`.
-- Uncommitted on purpose: `scripts/chibi/build_gallery.py` and `apps/api/chibi-gallery/gen8-sheet/` (gen 8 parts v2/v3
-  for /chibi): commit only if the owner confirms (private likeness; earlier gen 8 versions are committed).
-  Since the last handoff, PRs #73–#77 (gallery, v4 face fixes + tag v1.4.0, both-axes check and grid sheet, part
-  modellers) were all merged.
-- Not ours, left uncommitted: `infra/.env.example` (owner's real moderator e-mails) and the untracked local reference
-  viewer under `apps/web/src/{app/(bare)/forge/reference,app/dev-reference,features/forge-reference,xr/forge/reference-viewer.ts}`.
+- Branch `phase-G3-chibi-jaw-mouth` (from `main` after PR #85): `07f608d0` spec 19 task 2.17, `8e24b4c8` gallery parts
+  v5 on /chibi; pushed and merged to `main` at the end of this session (see § 2).
+- Not ours, left uncommitted: `apps/web/src/app/oauth/complete/route.ts`, `infra/.env.example`,
+  `infra/docker-compose.yml` and the untracked local reference viewer under
+  `apps/web/src/{app/(bare)/forge/reference,app/dev-reference,features/forge-reference,xr/forge/reference-viewer.ts}`.
 - Tests 2026-12-16: chibi skill `~/.venvs/bpy/bin/python -m unittest discover tests` (from
-  `.kiro/skills/chibi-figure`) 68 OK; `scripts/agents/validate-architecture.sh` OK.
-- Generation 8 work files are in the session scratchpad only; the owner's copies (private likeness, never committed)
-  are in `~/Téléchargements/chibi-boy-gen8/` (`grille/`, `parties-v1/`).
+  `.kiro/skills/chibi-figure`) 72 OK; `scripts/agents/validate-architecture.sh` OK.
+- Running: web on :3001 (`/chibi?gen=gen8-sheet&version=parts-v5`), API on :8000.
+- Owner's files (private likeness, never committed): `~/Téléchargements/chibi-boy-gen8/parties-v5/`.
 
-## 2. Last session (2026-12-16, Claude Code, spec 19 task 2.16: head fixes)
+## 2. Last session (2026-12-16, Claude Code, spec 19 task 2.17: mouth and lower face)
 
-- Owner: fix what was left after 2.15 (eye-to-ear line, cheek band, collar off the neck, painted curls), then
-  commit, push and tag. PR #83 merged, tag `v1.5.0`.
-- Eye-to-ear line = the profile panel's drawn eye (further back than the face panel's) projected beside the real
-  eye; found with a panel-share map (panels painted pure R/G/B through `volume.project`). Fixed by erasing it from
-  the profile panel (`volume.erase_profile_eye`) before sampling.
-- Cheek band: face width kink at the ear's bottom smoothed (`sheet.py`), panel choice by mesh-averaged normals.
-- Collar hugs the neck with a front V (`collar.py`); curls sculpted (`hair.curls`, darkened grooves).
-- Checks: 68 tests OK, validate-architecture OK, full figure STL closed 51.6 x 51.6 x 120 mm, body IoU 0.892.
-- Owner files: `~/Téléchargements/chibi-boy-gen8/parties-v4/`.
+- Owner: the head is almost right, but the mouth is not; front view, the cheek-to-chin transition does not match the
+  reference; redo the generation steps and the mesh there, code and skill for the mouth.
+- Lower face: `sheet.lower_face` measures the face region's outline per row (no more jaw-contour min: a straight line
+  to a V chin), closes the chin as a superellipse U; the ear band sits at the cheek's width under the lobe (no jowl
+  corner).
+- Heights: profile and face panels disagree (lip line 0.870 vs 0.892); every part is now warped onto the face
+  panel's rows after colouring (`volume.front_warp`, `build_head.py --profile-rows` to opt out).
+- Mouth rewritten (`ai/parts/mouth.py`): lip line found on both panels before the warp, lips as their own volume over
+  the skin chord subnasale -> sulcus, outline from colour (Lab a* + dark corners), and detail (vermilion roll, line
+  groove, corner pits, philtrum) displaced on a conformingly refined mesh (`volume.refine`).
+- Skills: `chibi-mouth` rewritten, `chibi-skull` (steps 1b, 1c, pitfalls), chibi-figure § 2d and § 7 log; rules.md
+  table updated. 4 new tests (refine, warp, lower face, lip line).
+- Checks: full figure STL closed 51.6 x 51.6 x 120 mm, body IoU 0.892; gallery parts v5 (214 k faces).
 
 ## 3. Next actions
 
-1. **Human** — look at `~/Téléchargements/chibi-boy-gen8/parties-v4/` (avant_apres.png, col_avant_apres.png, sheet.png)
-   and say which part to improve next; say whether the /chibi gallery files may be committed.
-2. **Agent** — part improvements left (chibi-figure SKILL.md § 7, last entry): a faint lid-crease line past the outer eye
-   corner, curls read as round bubbles (try a spiral lock per curl), shirt collar a flat slab at the shoulders,
-   body depth a ratio (ask for a body profile panel). Code: `.kiro/skills/chibi-figure/ai/parts/`.
+1. **Human** — look at `/chibi?gen=gen8-sheet&version=parts-v5` or `~/Téléchargements/chibi-boy-gen8/parties-v5/`
+   (avant_apres.png, bouche.png) and say what to improve next.
+2. **Agent** — part improvements left (chibi-figure SKILL.md § 7): lid-crease line past the outer eye corner, curls
+   as round bubbles (spiral locks), shirt collar a flat slab at the shoulders, body depth a ratio (ask for a body
+   profile panel), lower lip's underside shadow a little strong. Code: `.kiro/skills/chibi-figure/ai/parts/`.
 3. **Agent** — spec 19 task 2.4 (head generated alone) is superseded in practice by 2.12; decide with the owner.
 4. **Human** — spec 18 checks, PICO 1.3 / 3.1, release (OVH, video, Devpost) as before.
 
@@ -48,7 +50,7 @@ Read docs/handoff.md and continue with the next actions.
 
 | Task | Owner | Status | Note |
 |---|---|---|---|
-| Chibi parts v1 verdict | Human | todo | files in § 3 |
+| Chibi parts v5 verdict (mouth, lower face) | Human | todo | files in § 3 |
 | 19-chibi-pipeline-v2 2.4 | — | todo | head alone; superseded by 2.12? |
 | Chibi bench 2 verdict + new sheet | Human | todo | gallery link in § 3 |
 | 18-music-forge 14.5 | Kiro | done | Generic rebuild skill committed; private study remains ignored |
@@ -81,7 +83,7 @@ Read docs/handoff.md and continue with the next actions.
 
 | Spec | Status | Next task | Section to read |
 |---|---|---|---|
-| 19-chibi-pipeline-v2 | 0–1, 2.1–2.3, 2.5–2.14 done | 2.4, part improvements | tasks.md; chibi-figure SKILL.md § 2d |
+| 19-chibi-pipeline-v2 | 0–1, 2.1–2.3, 2.5–2.17 done | 2.4, part improvements | tasks.md; chibi-figure SKILL.md § 2d |
 | 18-music-forge | phases 0–14.5 done | human visual/Quest checks | design.md § phases 11–14e |
 | 16-pico-port | 1.1–1.2, 2.1–2.7 done | 1.3, then 3.1 | tasks.md § P3; design.md § Headset tier cuts |
 | 01-foundation | 1–5, 6.1 done | 6.2 / 7, credentials | design.md § Infra |
