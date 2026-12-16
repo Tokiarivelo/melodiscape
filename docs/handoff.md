@@ -10,35 +10,35 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 1. Repository state
 
-- Branch `phase-G3-chibi-temple-shelf` (from `main` after PR #87): spec 19 task 2.19 and gallery parts v7; pushed and
+- Branch `phase-G3-chibi-all-angles` (from `main` after PR #88): spec 19 task 2.20 and gallery parts v8; pushed and
   merged to `main` at the end of this session.
 - Not ours, left uncommitted: `apps/web/src/app/oauth/complete/route.ts`, `infra/.env.example`,
   `infra/docker-compose.yml` and the untracked local reference viewer under
   `apps/web/src/{app/(bare)/forge/reference,app/dev-reference,features/forge-reference,xr/forge/reference-viewer.ts}`.
 - Tests 2026-12-16: chibi skill `~/.venvs/bpy/bin/python -m unittest discover tests` (from
   `.kiro/skills/chibi-figure`) 72 OK; `scripts/agents/validate-architecture.sh` OK.
-- Running: web on :3001 (`/chibi?gen=gen8-sheet&version=parts-v7`), API on :8000.
-- Owner's files (private likeness, never committed): `~/Téléchargements/chibi-boy-gen8/parties-v7/`.
+- Running: web on :3001 (`/chibi?gen=gen8-sheet&version=parts-v8`), API on :8000.
+- Owner's files (private likeness, never committed): `~/Téléchargements/chibi-boy-gen8/parties-v8/`.
 
-## 2. Last session (2026-12-16, Claude Code, spec 19 tasks 2.18-2.19: face bands, temple shelf)
+## 2. Last session (2026-12-16, Claude Code, spec 19 task 2.20: every angle, row check, method choice)
 
-- 2.18 (PR #87): horizontal bosses between cheek and face removed (`skull.face_width`, nose sigma 0.045).
-- Owner then: a bump runs from the eyes to the ears in front view; why is no generation a perfect match?
-- 2.19: the face panel's outline at the eye rows is the side hair over the ear's top, but the hairline ends above:
-  that width (0.34-0.37) came out as skin, the photo's skin is 0.285. `skull.skin_width` (g.Wsk, g.Tskin): the
-  photo's skin run in front of the ear, W behind it (no notch over the ear), face front capped at it, ears' root on it.
-- Lesson logged (chibi-figure § 7): every width read from an outline must say what it holds (hair, ears, skin).
-- Skills: `chibi-skull` steps 1d, 1e and pitfalls. Gallery parts v7; owner files `~/Téléchargements/chibi-boy-gen8/parties-v7/`.
+- Owner: fix what is still wrong; analyse `~/Téléchargements/recommandation_pipeline_generation_chibi.md` (one photo,
+  MediaPipe, parametric head, procedural curls, TripoSR as comparison) and say which method is best.
+- Verdict (chibi-figure § 2d step 5): views first (sheet), parts from their measures, procedural sculpt, automatic
+  checks; engines (TripoSR, Hunyuan) only as a prior for unseen surfaces. Taken from the proposal: the QA report,
+  curls as volumes. Not taken: a new repo/CLI, TripoSR as base.
+- Fixes: curls round domes + ring groove; ears' back a bridged cup; neck smooth union with a domed top (nape box
+  gone); temple skin narrowed under the side hair (`g.Wsk_skin`); profile eye Laplace-filled (no cheek band).
+- `skull.check_rows` in `head.json` (visible skin width vs photo, bands): v5 state 22 rows off, now 0.
+- Skills: chibi-hair, chibi-ears, chibi-skull, chibi-eyes, chibi-figure § 2d + § 7. 2 new tests (74).
+- Gallery parts v8; owner files `~/Téléchargements/chibi-boy-gen8/parties-v8/`.
 
 ## 3. Next actions
 
-1. **Human** — look at `/chibi?gen=gen8-sheet&version=parts-v7` or `~/Téléchargements/chibi-boy-gen8/parties-v7/`
-   (avant_apres.png, visage_argile.png) and pick what to fix next.
-1b. **Agent** — an automatic per-row check (model slice width vs the photo's skin run, every row) so shelves are
-   caught before the owner sees them. Still wrong by angle: front, hair a smooth helmet (no loose curls), hairline a
-   step and temple hair a wedge; 3/4, hard seam at the side
-   hair's edge; profile, faint horizontal streaks in the cheek's colour, hair starts lower on the forehead than in the
-   reference; back, ears flat slabs and a square tab at the nape. Code: `ai/parts/{hairline,hair,ears,volume}.py`.
+1. **Human** — look at `/chibi?gen=gen8-sheet&version=parts-v8` or `~/Téléchargements/chibi-boy-gen8/parties-v8/`
+   (avant_apres.png, tous_les_angles.png) and pick what to fix next.
+1b. **Agent** — left: temple hair reads as square sideburns in front view; the fringe a thick mass in profile; a light
+   strip at the nape in colour. A second character, to test the method beyond gen 8. Code: `ai/parts/`.
 2. **Agent** — part improvements left (chibi-figure SKILL.md § 7): lid-crease line past the outer eye corner, curls
    as round bubbles (spiral locks), shirt collar a flat slab at the shoulders, body depth a ratio (ask for a body
    profile panel), lower lip's underside shadow a little strong. Code: `.kiro/skills/chibi-figure/ai/parts/`.
@@ -49,7 +49,7 @@ Read docs/handoff.md and continue with the next actions.
 
 | Task | Owner | Status | Note |
 |---|---|---|---|
-| Chibi parts v7 verdict (temple shelf) | Human | todo | files in § 3 |
+| Chibi parts v8 verdict (every angle) | Human | todo | files in § 3 |
 | 19-chibi-pipeline-v2 2.4 | — | todo | head alone; superseded by 2.12? |
 | Chibi bench 2 verdict + new sheet | Human | todo | gallery link in § 3 |
 | 18-music-forge 14.5 | Kiro | done | Generic rebuild skill committed; private study remains ignored |
@@ -82,7 +82,7 @@ Read docs/handoff.md and continue with the next actions.
 
 | Spec | Status | Next task | Section to read |
 |---|---|---|---|
-| 19-chibi-pipeline-v2 | 0–1, 2.1–2.3, 2.5–2.19 done | 2.4, part improvements | tasks.md; chibi-figure SKILL.md § 2d |
+| 19-chibi-pipeline-v2 | 0–1, 2.1–2.3, 2.5–2.20 done | 2.4, part improvements | tasks.md; chibi-figure SKILL.md § 2d |
 | 18-music-forge | phases 0–14.5 done | human visual/Quest checks | design.md § phases 11–14e |
 | 16-pico-port | 1.1–1.2, 2.1–2.7 done | 1.3, then 3.1 | tasks.md § P3; design.md § Headset tier cuts |
 | 01-foundation | 1–5, 6.1 done | 6.2 / 7, credentials | design.md § Infra |

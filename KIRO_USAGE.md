@@ -794,3 +794,8 @@ repository:
 ### 2026-12-16 — spec 19 task 2.19 (Claude Code)
 - Chibi gen 8: shelf from the eyes to the ears removed (`skull.skin_width`: the photo's skin run, not the outline
   with the side hair). Skill `chibi-skull` 1e. No hook fired; 72 tests OK, validate-architecture OK.
+
+### 2026-12-16 — spec 19 task 2.20 (Claude Code)
+- Chibi gen 8: every angle fixed (curls, ears' back, nape, temples, profile eye fill) and an automatic per-row check
+  (`skull.check_rows`) that would have caught the last two owner reports. Method choice recorded in chibi-figure.
+  No hook fired; 74 tests OK, validate-architecture OK.
