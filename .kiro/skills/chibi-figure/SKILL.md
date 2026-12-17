@@ -1101,6 +1101,14 @@ opposite of § 4b: **no cloth sim, no fuse, no fabric bump**; smooth subdivided 
   now one garment: body (neckline = the stand's seam), sleeves, collar, two plackets from the stand's ends down under
   the vest, two domed buttons, the skin opening between the fronts.
 
+### Generation 8, parts v22 — the chest from the profile, cleaner collar points (personal likeness), 2026-12-17
+
+- Owner: fix what was left (chest in profile, the points). The trunk now takes its front and back row by row from
+  the profile panel under the collar: in profile it is within 0.006 head of the photo from z -0.20 to -0.30 (it was
+  up to 0.05 in front, the back 0.027 behind). The collar's spread ramps gently (no crossed columns), the wrap's pull
+  is eroded then smoothed (no red specks, no folds). Left: the points at Y ±0.10, z -0.18 (photo ±0.15, -0.13), so
+  between z -0.10 and -0.17 they stand 0.04 head before the photo.
+
 ### Generation 8, parts v21 — the collar laid on the vest (personal likeness), 2026-12-17
 
 - Owner: fix the collar's front and the red patches; the vest and the collar must hold together. The fall now lies

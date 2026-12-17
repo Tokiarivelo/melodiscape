@@ -107,6 +107,12 @@ lights the figure).
 
 ## What failed (do not repeat)
 
+- v22: the spread ramp w^3 over a quarter turn changed fast at the front and crossed columns past SPREAD 1.1; now
+  ((0.6 pi - |th|) / 0.6 pi)^1.5, SPREAD 1.4. The wrap's pull is eroded (local minimum over 2 samples), then
+  smoothed: smoothed alone it sank into the vest's bulges (red specks); capped point by point it crumpled; eroded
+  over 4 it left the points standing off the chest. STAND_FRONT 0.30 (a real stand tapers to its ends),
+  FLARE_FRONT 0.5, FALL_POINT 0.20. POINT_EXT 0.05 crossed the two points at the centre: keep 0.
+
 - v20 → v21 (owner: "fix the collar's front, the red patches; the vest and the collar are two separate pieces").
   The red patches were the vest's strap and ribbed V coming up through a fall laid on the bare trunk: now
   `body_margin` (trunk and vest) is what the fall lies on, VEST_CLEAR 0.004, the surface table dilated before it

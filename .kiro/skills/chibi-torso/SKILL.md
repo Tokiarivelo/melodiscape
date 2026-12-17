@@ -10,7 +10,11 @@ Code: `ai/parts/torso.py` (`prepare`, `margin`); measures `ai/parts/figure.py`.
 ## Method
 1. Width per row: the run holding the centre line (vest/shirt, sleeves excluded) from the collar to the hem; under
    the hem, the outer edges of the legs (hips); smoothed (σ 0.04 head).
-2. Depth = `depth` x width (0.72 default; `build_body.py --face --profile` measures the chest on the head sheet's
+2. Depth per row from the profile panel where it shows the chest under the collar (`build_body --face --profile`:
+   `f.trunk["profile"]`, front and back apart, an asymmetric section, blended into the ratio over 0.05 head; gen 8,
+   z -0.14 to -0.30). Above the collar's points the photo's front is the collar: pulling the chest back to it opened
+   a wide V of neck. One ratio put the upper chest 0.05 head in front of the photo and the belly behind it.
+   Elsewhere, depth = `depth` x width (0.72 default; `build_body.py --face --profile` measures the chest on the head sheet's
    profile panel: centre and depth/width, gen 8: centre 0.059, 0.75) and centre `xc`.
 3. Slices: superellipse n 2.4 (a soft box). Top 0.03 above the collar row, shoulders a quarter circle over 0.13 head
    down from the neck's half-width 0.13; bottom closed under the crotch over 0.08.

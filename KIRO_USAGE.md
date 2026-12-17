@@ -857,3 +857,8 @@ repository:
 - The collar laid on the vest (trunk and vest surface, wrap back onto the chest, edge draped), checked on the
   X, Y and Z grid (`ai/axis_grid.py`). Steering: chibi-garment-patterns § What failed. 83 tests OK.
 
+## 2026-12-17 — spec 19 task 2.35 (Claude Code)
+
+- Chest depth per row from the profile panel; collar spread ramp and wrap pull reworked; checked on the X, Y and Z
+  grid. Steering: chibi-torso, chibi-garment-patterns. 83 tests OK.
+

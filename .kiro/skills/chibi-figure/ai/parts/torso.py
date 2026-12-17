@@ -49,5 +49,15 @@ def margin(f, X, Y, z, n=2.4):
     d = t["depth"] * w
     if w < 0.01:
         return np.full(X.shape, -1.0)
-    q = (np.abs((X - t["xc"]) / d) ** n + np.abs(Y / w) ** n) ** (1 / n)
-    return (1 - q) * min(w, d)
+    df, db = d, d
+    pr = t.get("profile")
+    if pr is not None:                                                # the profile panel's chest, row by row
+        zp, fr, bk = pr
+        k = float(np.clip(min(zp.max() - z, z - zp.min()) / 0.05, 0, 1))   # blended in over 0.05 head at its ends
+        if z <= zp.max() + 0.05 and z >= zp.min() - 0.05:
+            zz = float(np.clip(z, zp.min(), zp.max()))
+            df = (1 - k) * d + k * max(float(np.interp(zz, zp, fr)) - t["xc"], 0.02)
+            db = (1 - k) * d + k * max(t["xc"] - float(np.interp(zz, zp, bk)), 0.02)
+    dx = np.where(X >= t["xc"], df, db)
+    q = (np.abs((X - t["xc"]) / dx) ** n + np.abs(Y / w) ** n) ** (1 / n)
+    return (1 - q) * np.minimum(w, dx)
