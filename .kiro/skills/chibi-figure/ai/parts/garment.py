@@ -24,6 +24,7 @@ STAND_H = 0.15       # stand height, x C
 STAND_END = 0.30     # the stand's front end, half-width / the neck's half-width (an open top button)
 FALL_BACK = 0.19    # fall width at the centre back, x C (covers the stand, the seam and a strip of the vest)
 FALL_POINT = 0.21    # fall width at the point, x C
+FALL_TIP = 0.05      # how much of FALL_POINT the point alone carries (its neighbours are that much shorter), x C
 POINT_EXT = 0.0       # the point's reach forward past the stand's end, x C (pattern: the front edge's slant; 0: a straight front edge, its columns past the stand's end
                      # crossed the others on the drop and creased the fronts)
 SPREAD = 1.40        # how far the fronts fold open: the lay direction turned outward at the front (radians)
@@ -40,6 +41,7 @@ STAND_FRONT = 0.30   # the stand's height at the front / at the back (the stand 
 FRONT_OUT = 0.025    # the neckline forward of the neck in front when the chest is not found (head units); otherwise
                      # it comes forward to the chest, where the stand's ends sit on the plackets
 FLARE_FRONT = 0.75    # in front the fall lies on the chest (the X grid: a stiff front stood 0.1 head off the vest)
+STAND_LEAN = 0.7     # the share of the stand's forward reach (to the plackets) taken back at its top
 CHEST_ANGLE = 1.25   # the fronts laid on the chest at this angle from straight down (radians): with FALL_POINT the
                      # points land at Y +-0.14, z -0.136 head (photo +-0.15, -0.13; the X, Y, Z grid)
 FLARE = 0.3          # the steepest drop the fall bridges in the air (dz/dr): stiffer than that, it lies on the body
@@ -71,13 +73,16 @@ def pattern(nk):
     th_end = float(np.arcsin(np.clip(STAND_END * nk["nw"] / b, 0, 1)))
     u_end = float(np.interp(-th_end, -th, s))
     return {"C": C, "u_end": u_end, "th_end": th_end, "stand_h": STAND_H * C, "fall_back": FALL_BACK * C,
-            "fall_point": FALL_POINT * C, "ext": POINT_EXT * C}
+            "fall_point": FALL_POINT * C, "tip": FALL_TIP * C, "ext": POINT_EXT * C}
 
 
 def fall_width(p, u):
     """The fall's outer edge (pattern v at u, |u| from the centre back): a curve from the back width to the point."""
     t = np.clip(np.abs(u) / (p["u_end"] + p["ext"]), 0, 1)
-    return p["fall_back"] + (p["fall_point"] - p["fall_back"]) * t ** 2.2
+    # the point stands out of the curve over the last 15 % (a shirt collar's sharp corner): the columns beside the
+    # point are shorter, so the outer edge rises from the point to the shoulder instead of running level
+    tip = np.clip((t - 0.85) / 0.15, 0, 1) ** 2
+    return p["fall_back"] + (p["fall_point"] - p["tip"] - p["fall_back"]) * t ** 2.2 + p["tip"] * tip
 
 
 def fall_front(p, u):
@@ -266,6 +271,9 @@ def collar(f, nk, nu=181, nv=44, arms=None):
     out_end = x_t - (ex[0] + r_s * enx[0]) if np.isfinite(x_t) else FRONT_OUT * front(th_e)[0]
     k_out = max(out_end, 0.0) / max(front(th_e)[0], 1e-3)
     fwd = lambda th_: k_out * front(th_)                               # noqa: E731
+    # the stand leans back toward the neck as it rises: its ends sit forward on the plackets, its top hugs the neck
+    # (stood straight up from the chest, the collar's front was 0.04-0.06 head before the photo in profile)
+    lean = lambda th_, z_: fwd(th_) * STAND_LEAN * np.clip((z_ - seam(th_)) / h_of(th_), 0, 1)  # noqa: E731
     y_end = float(ey[0] + r_s * eny[0])            # straight forward (+X): the opening keeps the stand's width
     # the stand: u over both halves to its ends, v up the neck; its ends rounded (top drops, bottom rises: the
     # pattern's curved end)
@@ -282,6 +290,7 @@ def collar(f, nk, nu=181, nv=44, arms=None):
     rs = GAP + CLOTH / 2
     S = np.stack([np.broadcast_to((px + rs * nx)[:, None], V.shape),
                   np.broadcast_to((py + rs * ny)[:, None], V.shape), seam(th)[:, None] + V], axis=2)
+    S[..., 0] -= lean(th[:, None], S[..., 2])
     stand = solidify(S, CLOTH)
 
     # the fall: u over both halves to the points; per azimuth the fold's profile, v from the seam
@@ -350,6 +359,7 @@ def collar(f, nk, nu=181, nv=44, arms=None):
                 P[i, :, 0] = (1 - b) * P[i, :, 0] + b * xc_
                 P[i, :, 1] = (1 - b) * P[i, :, 1] + b * yc
                 P[i, :, 2] = (1 - b) * P[i, :, 2] + b * zc
+    P[..., 0] -= lean(thf[:, None], P[..., 2])
     P = wrap_on_body(f, P, lay, arms)
     fall = solidify(P, CLOTH)
     # the button-down collar: a small button near each point, on the fall's top face (reference)

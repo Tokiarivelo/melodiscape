@@ -867,3 +867,8 @@ repository:
 
 - Collar fronts laid on the chest (`ChestTable`, fixed lay angle, smoothstep blend): points within 0.01 head of the
   photo on the X, Y and Z grid. Steering: chibi-garment-patterns § What failed, chibi-figure log. 83 tests OK.
+
+## 2026-12-17 — spec 19 task 2.37 (Claude Code)
+
+- Collar stand leaning back to the neck and a sharp point on the fall's edge: profile within 0.018 head of the photo.
+  New property test on the fall's outer edge (the point's corner). Steering: chibi-garment-patterns. 84 tests OK.

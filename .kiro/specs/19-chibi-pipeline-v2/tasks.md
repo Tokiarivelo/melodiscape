@@ -51,6 +51,7 @@ One task = one commit (`19-chibi-pipeline-v2: <n> <summary>`). One phase = one b
 - [x] 2.34 Collar laid on the vest: fall on the trunk and vest surface (ridges bridged), pulled back onto the chest (`wrap_on_body`), edge draped onto the vest, fronts turned outward; checked on the X, Y and Z grid; skills chibi-garment-patterns, chibi-figure; owner request
 - [x] 2.35 Chest depth per row from the profile panel (front and back apart, under the collar); collar spread on a gentle ramp, the wrap's pull eroded then smoothed, lower front stand; checked on the X, Y and Z grid; skills chibi-torso, chibi-garment-patterns, chibi-figure; owner request
 - [x] 2.36 Collar fronts laid on the chest (`ChestTable`, fixed lay angle, smoothstep blend): points within 0.01 head of the photo on the X, Y and Z grid; skills chibi-garment-patterns, chibi-figure; owner request
+- [x] 2.37 Collar stand leaning back to the neck (STAND_LEAN) and a sharp point on the fall's outer edge (FALL_TIP): profile within 0.018 head of the photo; skills chibi-garment-patterns, chibi-figure; owner request
 
 ## Phase G4 — Blender modules (`phase-G4-chibi-modules`)
 

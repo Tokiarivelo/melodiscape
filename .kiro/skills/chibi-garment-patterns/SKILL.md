@@ -107,6 +107,12 @@ lights the figure).
 
 ## What failed (do not repeat)
 
+- v24: the stand stood straight up from its ends on the plackets, so the collar's front was 0.04-0.06 head before
+  the photo in profile above z -0.075; now it leans back toward the neck as it rises (STAND_LEAN 0.7 of its forward
+  reach taken back at its top, on the stand and the fall's roll): within 0.018 head at every row. The points read
+  as square tabs while the columns beside them were as long: FALL_TIP 0.05 C of FALL_POINT is carried by the point
+  alone over the last 15 % of the edge (the outer edge then rises from the point).
+
 - v23: a height field seen from above cannot drape a front down a near-vertical chest (a point goes lower only by
   going forward): the fronts stood forward near the centre (Y ±0.10, z -0.18). Now `ChestTable` (the body's front
   surface, X over a (Y, z) grid) and the front columns (|th| < 0.8, smoothstep) laid in the (Y, z) plane at
