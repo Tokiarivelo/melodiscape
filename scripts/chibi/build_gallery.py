@@ -346,6 +346,17 @@ GENERATIONS = [
                       ("parts-v16/turnaround.png", "Every angle")],
               metrics=[("Rows off the photo", "0"), ("Body IoU", "0.889"), ("STL", "closed, 51.6 × 51.6 × 120 mm")],
               root="private"),
+            v("parts-v17", "Parts v17, the open shirt collar", "Owner: still not the right collar, no fold, no buttons, "
+              "no join with the shirt. Redone from the reference and photos of collars under a vest: the collar open "
+              "on a V of skin down to the first button, broad wings with outer points, the shirt's placket and "
+              "buttons between them, one opening line through collar and shirt.",
+              model="parts-v17/boy.glb",
+              images=[("parts-v17/before_after.png", "Reference | v16 | v17"),
+                      ("parts-v17/neck.png", "Neck and collar, colour and clay"),
+                      ("parts-v17/body.png", "Body from six angles, colour and clay"),
+                      ("parts-v17/turnaround.png", "Every angle")],
+              metrics=[("Rows off the photo", "0"), ("Body IoU", "0.889"), ("STL", "closed, 51.6 × 51.6 × 120 mm")],
+              root="private"),
         ],
     },
     {

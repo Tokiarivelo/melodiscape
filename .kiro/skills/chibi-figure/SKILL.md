@@ -1079,3 +1079,10 @@ opposite of § 4b: **no cloth sim, no fuse, no fabric bump**; smooth subdivided 
   a wide V with a ribbed edge showing the shirt's placket and buttons, one cloth colour; an egg-shaped ribbed
   armhole. STL closed, body IoU 0.889.
 
+### Generation 8, parts v17 — the open shirt collar (personal likeness), 2026-12-17
+
+- Owner: "not yet the right collar; look, download images and redo it completely: no fold, no buttons, no join with
+  the shirt". Compared side by side with the reference and with free photos of shirt collars under a vest
+  (Wikimedia Commons): the collar is open. Redone: one opening line through the collar and the shirt's fronts,
+  skin in the V, broad wings with outer points, placket and buttons between the wings (chibi-clothes).
+

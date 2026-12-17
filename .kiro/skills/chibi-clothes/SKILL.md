@@ -29,20 +29,24 @@ neck above the collar's front row).
   knit painted a red band inside it and its shadows dark streaks at the nape.
 - Trousers hang straight: radius from the thigh's (median of the upper half) tapering 8 % to the hem, both legs
   alike; row by row the panel's folds made a dip and a bump, and the round cones swelled into a balloon.
-- **Shirt collar** (`clothes.collar`, built with the body on its own 3x grid like the hands; the head build leaves
-  its own out by default and writes `collar_neck` in head.json: the neck ellipse and the collar row;
-  `collar_prepare` scans the vest's height under each wing's edge). The cross-section is a **centre line swept round
-  the neck with a cloth of constant thickness (0.016 head) about it**: the stand up against the neck (its top 0.04
-  over the collar row, 0.04 lower in front), the fold (a half circle over its top, a 0.003 slit under it), the wing
-  down against the stand's outside (0.025 head), then a straight run out to its edge resting on the vest's
-  neckline. Reach 0.055 head at the back, 0.085 at the sides, points 0.145 at +-29 degrees (a linear triangle).
-  Open in front over the wings only: the stand closes (buttoned) and shows under the chin. One cloth colour.
-  What failed: a ring at the neck (apart from the clothes); a shell following the vest (flat, a printed patch); a
-  straight plate (a shelf, no fold); a solid wedge (fingers); a height profile (paper-thin where upright: holed, or
-  a ring floating over the collar); stand and wing blended (no fold to see).
-- Shirt in the V (`build_body.shirt_front`): placket 0.022 head each side, 0.009 proud, two buttons (0.011, 0.016
-  proud); one cloth colour. Vest V 0.19 head each side at the top, 0.24 deep (reference), its edge a ribbed band
-  0.024 wide, 0.011 proud. Reliefs under ~0.008 head vanish on the figure's grid.
+- **Shirt collar, open** (`clothes.collar`, built with the body on its own 3x grid like the hands; the head build
+  leaves its own out by default and writes `collar_neck` in head.json; `collar_prepare` scans the vest's height under
+  each wing's edge and sets `f.collar_open`). Reference and photos of shirt collars under a vest: the collar is
+  **open**, a V of skin down to the first button, its wings broad flaps lying on the shoulders, their front edges
+  running down toward the opening, the points at their outer-front corners, the shirt's front (placket, buttons)
+  between their inner corners. Section: a centre line swept round the neck with a constant cloth thickness (0.016
+  head): stand, fold (half circle, 0.003 slit), wing down against the stand then out to its edge on the vest.
+  Reach 0.055 head at the back, 0.10 at the sides, 0.13 over the front, the point 0.03 longer at +-60 degrees.
+  One opening line (`clothes.open_half`: 1.3 x the neck's half-width at the collar's top, 0 at the first button
+  0.09 under the trunk's top) cuts the collar and the shirt's fronts alike, so the collar runs into the shirt;
+  below its tip the wings stay 0.045 head apart. One cloth colour.
+  What failed: a ring at the neck; a shell on the vest (flat patch); a straight plate (shelf); a solid wedge
+  (fingers); a height profile (holed); a stand closed in front (a turtleneck: the owner saw no fold, no buttons,
+  no join with the shirt).
+- Shirt front (`build_body.shirt_front`, `shirt_colours`): the opening recessed 0.008 head and painted skin, the
+  placket under it (0.022 head each side, 0.009 proud), two buttons (0.011, 0.016 proud, painted 35 % darker).
+  Vest V 0.19 head each side at the top, 0.24 deep, its edge a ribbed band 0.024 wide, 0.011 proud. Reliefs under
+  ~0.008 head vanish on the figure's grid.
 - Armhole: seen from the side, an egg from the shoulder point (0.6 of the arm's radius over its top) to 0.05
   under the armpit's cut, 0.8 of the arm's radius wide at the top, 1.25 at the bottom; the vest covers the arm
   outside it and the inner half from the armpit up; the upper half of its rim ribbed (0.005 proud). A horizontal

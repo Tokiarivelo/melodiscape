@@ -62,11 +62,22 @@ def vest(f, X, Y, z, arms, t=0.0, v_depth=0.24, v_half=0.19):
 
 
 def _reach(th):
-    """How far the collar's fall reaches out from the neck, by azimuth `th` (0 = the face): 0.055 head at the back,
-    0.085 at the sides, and the points, 0.145, at +-29 degrees from the front, the outline a triangle (wide at the
-    roll, linear to a sharp tip): a narrow bump gave fingers, a rounded peak square ends."""
-    th = np.asarray(th, float)
-    return 0.055 + 0.03 * np.sin(th) ** 2 + 0.09 * np.clip(1 - np.abs(np.abs(th) - 0.5) / 0.45, 0, 1)
+    """How far the collar's wing reaches out from the neck, by azimuth `th` (0 = the face): 0.055 head at the back,
+    0.10 at the sides, 0.13 over the front (broad wings lying on the shoulders, reference and photos of shirt collars
+    under a vest), the point at the outer-front corner (+-60 degrees, 0.03 longer). Narrow wings round the neck read
+    as straps, not a shirt collar."""
+    th = np.abs(np.asarray(th, float))
+    front = 1 / (1 + np.exp((th - 1.05) / 0.05))
+    tip = 0.03 * np.clip(1 - np.abs(th - 1.0) / 0.12, 0, 1)
+    return 0.055 + 0.045 * np.sin(th) ** 2 + 0.03 * front + tip
+
+
+def open_half(f, z):
+    """Half-width of the shirt's opening in front at height z: one line from the collar's top (the neck's width) down
+    to the first button (0), cutting the collar's wings and the shirt's fronts alike. The wings' front edges run into
+    the shirt's front edges: one garment (reference: the collar open, a V of skin down to the first button)."""
+    o = f.collar_open
+    return o["w_hi"] * float(np.clip((z - o["z_lo"]) / (o["z_hi"] - o["z_lo"]), 0, None))
 
 
 def collar_prepare(f, nk, gap=0.006, stand=0.04, n=72):
@@ -88,6 +99,7 @@ def collar_prepare(f, nk, gap=0.006, stand=0.04, n=72):
     # smoothed round the neck (7 samples): a scan's steps made a notch at the back
     ze = np.convolve(np.concatenate([ze[-3:], ze, ze[:3]]), np.ones(7) / 7, mode="valid")
     nk["az"], nk["z_edge"] = th, ze
+    f.collar_open = {"z_hi": z_top, "w_hi": 1.3 * nw, "z_lo": f.trunk["z_top"] - 0.09, "xc": cx}
     return nk
 
 
@@ -125,7 +137,7 @@ def collar(f, X, Y, z, nk, thick=0.016, gap=0.006, stand=0.04, wing_t=0.014):
     # the wing coming back down against the stand's outside (0.025 head) then out to its edge resting on the vest's
     # neckline. The fold reads as a rounded ridge with the slit under it. (A blended stand and wing hid the fold; a
     # wing as a height profile was paper-thin where it is upright and came out as a ring floating over the collar.)
-    zs_top = z_top - 0.04 * np.clip(cos_t, 0, 1) ** 2               # lower in front, down to the top button
+    zs_top = z_top - 0.015 * np.clip(cos_t, 0, 1) ** 2
     h = 0.5 * thick                                                 # half the cloth's thickness
     slit = 0.003
     d_st, d_w = h, 2 * h + slit + h                                 # the stand's and the wing's centre lines
@@ -145,11 +157,11 @@ def collar(f, X, Y, z, nk, thick=0.016, gap=0.006, stand=0.04, wing_t=0.014):
     tt = np.clip(((d - ax) * vx + (z - az_) * vz) / (vx ** 2 + vz ** 2), 0, 1)
     dist = np.minimum(dist, np.sqrt((d - ax - tt * vx) ** 2 + (z - az_ - tt * vz) ** 2))
     m = h - dist
-    # the opening in front: the wings part from 0.35 of the neck's width at the fold, wider downward; the stand
-    # closes there (buttoned) and shows between them
-    half = 0.35 * nw + 0.45 * max(float(zs_top.max()) - z, 0.0)
-    wing_only = d > 2 * h + slit * 0.5
-    m = np.where(wing_only, np.minimum(m, np.maximum(np.abs(Y) - half, cx + 0.2 * nd - X)), m)
+    # the opening in front, the same line as the shirt's (`open_half`): the collar is open, no band closes round
+    # the throat (a closed stand read as a turtleneck)
+    # below the opening's tip the wings stay 0.045 head apart: their inner corners rest on the shirt's front, the
+    # placket and buttons between them (joined there, they made one band across the chest)
+    m = np.minimum(m, np.maximum(np.abs(Y) - max(open_half(f, z), 0.045), cx + 0.2 * nd - X))
     return m
 
 
