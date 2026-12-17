@@ -36,8 +36,8 @@ Read docs/handoff.md and continue with the next actions.
 - Rejected variants: `chibi-garment-patterns` § What failed (v23–v26). STL closed; body IoU 0.889; 84 tests OK.
 - Gallery: `build_gallery.py` would wipe gen8 (its private sources hold only v22), so v23–v26 were added straight to
   the served `apps/api/chibi-gallery/gen8-sheet/manifest.json` (main checkout, local only, likeness not committed).
-- Owner files: `~/Téléchargements/chibi-boy-gen8/parties-v26/` (avant_apres.png: v25 top, v26 bottom). Keep 3 versions:
-  job scripts `deliver.sh` / `prune.sh` are not in the repo; prune by hand (owner folders, gallery `parts-v22+`).
+- Owner files: `~/Téléchargements/chibi-boy-gen8/parties-v26/` (avant_apres.png: v25 top, v26 bottom). Gallery and
+  pruning: `scripts/chibi/gallery_version.py` (the API reads `apps/api/.data/chibi-gallery`: that is why v26 fell back).
 
 ## 3. Next actions
 
@@ -74,6 +74,8 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 5. Active pitfalls
 
+- Local API reads `apps/api/.data/chibi-gallery` (`CHIBI_GALLERY_DIR`), not `apps/api/chibi-gallery`: add a version with
+  `scripts/chibi/gallery_version.py` (both folders, keeps the 3 latest), or `/chibi?version=` falls back to the latest.
 - `import bpy` hangs silently on this laptop (dead GVFS mount): run bpy scripts with `XDG_RUNTIME_DIR=/tmp/claude-1000/xdg`.
 - Cloud chibi engines send images to a third party: the owner approves per character (`--approved`).
 - Private studies, generators, exact notes and GLBs stay in git-ignored `docs/reference/`; never public or product assets.

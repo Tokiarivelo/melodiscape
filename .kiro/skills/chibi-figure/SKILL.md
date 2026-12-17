@@ -387,6 +387,13 @@ Fix the input, not the output. The § 2b path stays until the new one wins on se
 Gallery folders: the local API may read another `CHIBI_GALLERY_DIR` (owner's laptop: `apps/api/.data/chibi-gallery`).
 `build_gallery.py` finds every folder an API reads (environment, `apps/api/.env`, running API processes) and copies
 the rebuilt generations there; check its `mirrored … to …` line. Private sources default to `~/chibi-private`.
+**One new version at a time** (part-built iterations, private sources not all on this machine): never hand-edit a
+manifest and never run `build_gallery.py` then (it rebuilds whole generations from their sources and drops every
+version whose sources are gone). Run `python3 scripts/chibi/gallery_version.py GEN VERSION SRC_DIR --label ... --note
+... --metric "Label=value" --owner ~/Téléchargements/<figure>` : it adds the version to `apps/api/chibi-gallery` and
+to every folder an API reads (a version missing from the API's own folder makes `/chibi?version=...` fall back to
+its latest), and **keeps only the 3 latest** untracked versions there and in the owner's `parties-v<N>` folders
+(owner rule: the disk fills up). Check its `added …` line for each folder, then open the link.
 
 Pitfalls of v2 (bench 2): with front + back only, ~2/3 of the vertices are seen by no photo (sides): ask for a
 profile. Fill by mesh diffusion or by same-facing neighbours carries the armour's grey onto the cape: use the prior.
