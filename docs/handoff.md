@@ -43,8 +43,9 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 3. Next actions
 
-1. **Agent** — loop on: the hands (open flat palms; the photo's fingers curl, `--curl` in `build_body.py`,
-   `chibi-hand`/`chibi-fingers`), then the collar wings 0.01–0.03 head low, the plinth. Gallery:
+1. **Agent** — loop on: the trousers' top reads as a balloon (the deep round trunk bottom meets round legs: a
+   shading break, the front silhouette is right; `torso.py` depth under the hem, `chibi-leg`); the hands (thin flat
+   palms; `--curl 70` only splayed them); the sleeve end (no rolled cuff, skin colour on the cuff). Gallery:
    `/chibi?gen=gen8-sheet&version=parts-v28`.
 1b. **Agent** — left: the fringe's thin edge smoother than the curls above it; a second character to test the method
    beyond gen 8 (needs a reference sheet from the owner). Code: `ai/parts/`.
