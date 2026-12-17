@@ -107,6 +107,15 @@ lights the figure).
 
 ## What failed (do not repeat)
 
+- v23: a height field seen from above cannot drape a front down a near-vertical chest (a point goes lower only by
+  going forward): the fronts stood forward near the centre (Y ±0.10, z -0.18). Now `ChestTable` (the body's front
+  surface, X over a (Y, z) grid) and the front columns (|th| < 0.8, smoothstep) laid in the (Y, z) plane at
+  CHEST_ANGLE 1.25 from straight down, X on the chest: points at Y ±0.14, z -0.136 (photo ±0.15, -0.13).
+  FALL_POINT 0.21, FRONT_DROP 0.04, FLARE_FRONT 0.75. Do not ramp the angle toward level for the side columns
+  (flat shelves over the shoulders and a crack where the lays met); CHEST_ANGLE >= 1.3 frills the outer edge
+  (columns compressed); FRONT_DROP 0.08 fits the profile's top rows but drops the points to -0.16. Left: in profile
+  the collar's front is 0.04 head over the photo from z -0.025 to -0.075.
+
 - v22: the spread ramp w^3 over a quarter turn changed fast at the front and crossed columns past SPREAD 1.1; now
   ((0.6 pi - |th|) / 0.6 pi)^1.5, SPREAD 1.4. The wrap's pull is eroded (local minimum over 2 samples), then
   smoothed: smoothed alone it sank into the vest's bulges (red specks); capped point by point it crumpled; eroded

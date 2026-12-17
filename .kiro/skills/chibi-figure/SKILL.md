@@ -1101,6 +1101,14 @@ opposite of § 4b: **no cloth sim, no fuse, no fabric bump**; smooth subdivided 
   now one garment: body (neckline = the stand's seam), sleeves, collar, two plackets from the stand's ends down under
   the vest, two domed buttons, the skin opening between the fronts.
 
+### Generation 8, parts v23 — the collar's fronts laid on the chest (personal likeness), 2026-12-17
+
+- Owner: go on with the collar. The fronts now lie on the chest itself at a fixed angle (`ChestTable`,
+  `CHEST_ANGLE`): the points moved from Y ±0.10, z -0.18 to Y ±0.14, z -0.136 (photo ±0.15, -0.13); profile below
+  z -0.10 within 0.02 head (was 0.05). Left: the collar's front 0.04 head over the photo in profile from z -0.025 to
+  -0.075, the point tips a little rounder than v22's. STL closed, body IoU 0.889. Details in
+  `chibi-garment-patterns` § What failed. Old local outputs (parts v1 to v22) deleted for disk space.
+
 ### Generation 8, parts v22 — the chest from the profile, cleaner collar points (personal likeness), 2026-12-17
 
 - Owner: fix what was left (chest in profile, the points). The trunk now takes its front and back row by row from
