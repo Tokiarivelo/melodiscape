@@ -70,7 +70,8 @@ nothing; a missing one costs a rework. Do not wait for `/<name>`; the slash form
 | `chibi-fingers` | Chibi body part: three-phalanx fingers with a curl (open, relaxed, fist, pointing) |
 | `chibi-leg` | Chibi body part: legs from the crotch to the ankle, the trousers' shape |
 | `chibi-foot` | Chibi body part: shoes (upper, sole rim, toe forward) standing in the plinth |
-| `chibi-clothes` | Chibi body part: garments as separate shells (vest, sleeves, trousers, collar) |
+| `chibi-clothes` | Chibi body part: garments as separate shells (vest, sleeves, trousers) |
+| `chibi-garment-patterns` | Chibi garments cut from flat sewing patterns and folded on the body: shirt collar (stand, fall), shirt front, pullover V neck and ribs; download photos and patterns when the reference is unclear |
 
 ## Custom agents (`.kiro/agents/`)
 

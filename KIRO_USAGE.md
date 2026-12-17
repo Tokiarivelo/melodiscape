@@ -836,3 +836,8 @@ repository:
 ### 2026-12-17 — spec 19 task 2.30 (Claude Code)
 - Chibi gen 8: the open shirt collar (one opening line through collar and shirt, broad wings, placket and buttons).
   No hook fired; 77 tests OK, validate-architecture OK.
+
+### 2026-12-17 — spec 19 task 2.31 (Claude Code)
+- New skill `chibi-garment-patterns` (listed in steering rules.md) and `ai/parts/garment.py`: collar from its sewing
+  pattern folded on the neck; the shirt assembled (body, sleeves, collar, plackets, buttons). 83 tests OK,
+  validate-architecture OK. No hook fired.

@@ -1086,3 +1086,13 @@ opposite of § 4b: **no cloth sim, no fuse, no fabric bump**; smooth subdivided 
   (Wikimedia Commons): the collar is open. Redone: one opening line through the collar and the shirt's fronts,
   skin in the V, broad wings with outer points, placket and buttons between the wings (chibi-clothes).
 
+### Generation 8, parts v18 — the collar cut from its pattern (personal likeness), 2026-12-17
+
+- Owner: still not the right collar; download images, download patterns, fold correctly, make a skill and code for
+  collars, shirts and pullovers. Downloaded free Commons photos and pattern diagrams; new skill
+  `chibi-garment-patterns` and `ai/parts/garment.py`: the stand and the fall drafted flat (fractions of the neck's
+  girth), folded on the neck (roll, drop, lay on the vest), solidified as closed cloth sheets.
+- Owner, mid-way: "only a collar, not a whole shirt; make the shirt with the collar, then assemble". The shirt is
+  now one garment: body (neckline = the stand's seam), sleeves, collar, two plackets from the stand's ends down under
+  the vest, two domed buttons, the skin opening between the fronts.
+
