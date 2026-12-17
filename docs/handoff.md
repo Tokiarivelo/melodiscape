@@ -1,6 +1,6 @@
 # Handoff
 
-> **Date:** 2026-12-16 · **Last updated by:** Claude Code
+> **Date:** 2026-12-17 · **Last updated by:** Claude Code
 > **Format:** 6 fixed sections, **150 lines max**, rewritten at each handoff (see `.kiro/steering/handoff.md`).
 
 Resume line:
@@ -10,29 +10,32 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 1. Repository state
 
-- Branch `phase-G3-chibi-shirt-collar-sewn` (from `main` after PR #100): spec 19 task 2.32 and gallery parts v19; pushed and
+- Branch `phase-G3-chibi-axis-grid` (from `main` after PR #101): spec 19 task 2.33 and gallery parts v20; pushed and
   merged to `main` at the end of this session.
 - Not ours, left uncommitted: `apps/web/src/app/oauth/complete/route.ts`, `infra/.env.example`,
   `infra/docker-compose.yml` and the untracked local reference viewer under
   `apps/web/src/{app/(bare)/forge/reference,app/dev-reference,features/forge-reference,xr/forge/reference-viewer.ts}`.
-- Tests 2026-12-16: chibi skill `~/.venvs/bpy/bin/python -m unittest discover tests` (from
-  `.kiro/skills/chibi-figure`) 77 OK; `scripts/agents/validate-architecture.sh` OK.
-- Running: web on :3001 (`/chibi?gen=gen8-sheet&version=parts-v19`), API on :8000.
-- Owner's files (private likeness, never committed): `~/Téléchargements/chibi-boy-gen8/parties-v19/`.
+- Tests 2026-12-17: chibi skill `~/.venvs/bpy/bin/python -m unittest discover tests` (from
+  `.kiro/skills/chibi-figure`) 83 OK; `scripts/agents/validate-architecture.sh` OK.
+- Running: web on :3001 (`/chibi?gen=gen8-sheet&version=parts-v20`), API on :8000.
+- Owner's files (private likeness, never committed): `~/Téléchargements/chibi-boy-gen8/parties-v20/`.
 
-## 2. Last session (2026-12-17, Claude Code, spec 19 task 2.32: the collar sewn on the shirt's opening)
+## 2. Last session (2026-12-17, Claude Code, spec 19 task 2.33: the collar measured on the X, Y and Z grid)
 
-- Owner: the collar and the shirt very different from the photo; the collar is part of the shirt, attached to its
-  opening. Diagnosis written in chibi-figure's log (colour was right: 170, 143, 102 both).
-- `garment.collar`: front neck drop and a narrower stand in front (the roll line runs down to the front); the
-  neckline comes straight forward onto the chest so each stand's end sits on its placket's top; STAND_END 0.30;
-  button-down points. `shirt_pieces`: plackets 0.018 each, their tops into the stand's ends; opening 0.05 long.
-- 83 tests OK; STL closed (0 non-manifold); body IoU 0.889; gallery parts v19; owner files `parties-v19/`.
-- Left: a small pinch at the fall's front corner where it meets the stand's end.
+- Owner: the collar far too big compared with the image; always compare on meshes with X, Y and Z axes.
+- New `ai/axis_grid.py`: each photo registered in head units (face panel, profile panel, full figure), the PLY parts
+  rendered orthographically with the photo's exact framing, one grid on both, outlines on the photo; prints spans
+  per row and tops per column, photo vs model. Made mandatory in chibi-garment-patterns § Checks, chibi-figure, METHOD.
+- `garment.py`: the body sampled under the fall's real lay path (`lay_paths`, `surface_at`), fronts lying on the
+  chest (FLARE_FRONT 3.0, FLARE 0.3), roll line falling from the centre back (`down`), STAND_H 0.15, STAND_FRONT
+  0.45, FRONT_DROP 0.08, FALL_POINT 0.27, VEST_CLEAR 0.022.
+- Result: profile tops within 0.01 head (X -0.1…+0.2); front reach +0.31 vs photo +0.27; 83 tests OK; STL closed;
+  body IoU 0.889; gallery parts v20; owner files `parties-v20/` (with `table.txt`).
+- Left: two small red specks of the vest's rib at the points' tips; front reach 0.04 head too far.
 
 ## 3. Next actions
 
-1. **Human** — look at `/chibi?gen=gen8-sheet&version=parts-v19` or `~/Téléchargements/chibi-boy-gen8/parties-v19/`
+1. **Human** — look at `/chibi?gen=gen8-sheet&version=parts-v20` or `~/Téléchargements/chibi-boy-gen8/parties-v20/`
    (avant_apres.png, cou_col_nuque.png) and pick what to fix next.
 1b. **Agent** — left: the fringe's thin edge smoother than the curls above it; a second character to test the method
    beyond gen 8 (needs a reference sheet from the owner). Code: `ai/parts/`.

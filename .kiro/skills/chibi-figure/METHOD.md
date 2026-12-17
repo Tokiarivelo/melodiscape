@@ -244,7 +244,8 @@ What did not work (bench 2, kept so nobody tries it again):
 
 - [ ] Rights settled. Owner approval recorded for any cloud engine.
 - [ ] Grid sheet built and sent to the owner (`ai/grid_sheet.py`, `SKILL.md` § 2 step 0b): panel rows measured,
-      disagreements between panels listed. Every later check runs on both axes (`ai/axis_board.py`).
+      disagreements between panels listed. Every later check runs on both axes (`ai/axis_board.py`), and on the built parts
+      on X, Y and Z in head units (`ai/axis_grid.py`).
 - [ ] Orthographic flat-lit sheet with a profile (§ 2.2); cut-outs checked on magenta.
 - [ ] `character_identity.json` valid, every value sourced.
 - [ ] `pipeline/generate.py … --dry-run` reviewed, then run.

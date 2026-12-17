@@ -308,6 +308,11 @@ Scripts in `ai/` (generic, MIT); the generator itself is cloned at setup.
      chin's underside per column behind the nose tip, the eye row and its depth behind the nose (profile). It
      prints the panel's measured TOP and CHIN and warns when the given ones are off. Widths alone passed a jaw
      running straight into the collar, a chin 0.04 head heights short and ears pulled down by the cheek.
+   - **On the built parts, X, Y and Z on one grid** (owner, generation 8 v20: "always compare with the X, Y and Z
+     axes; the generation is not always faithful to the image"): `ai/axis_grid.py BODY HEAD OUT --face … --profile
+     … [--figure …] --parts NAMES` renders the PLY parts orthographically with each photo's exact framing (head
+     units), draws the same grid on both and the outlines on the photo, and prints spans per row and tops per column
+     in head units (see `chibi-garment-patterns` § Checks). Run it after every build that touches a part.
 7. **Verify**: `ai/stl_check.py model.stl` (merge coincident vertices; 0 non-manifold, 0 boundary = printable). The
    GLB importer splits vertices at UV seams, so judge watertightness on the STL, not the GLB. Inspect the corrected
    GLB again (score + sheet) and compare face close-ups raw vs corrected vs reference.
@@ -1095,6 +1100,15 @@ opposite of § 4b: **no cloth sim, no fuse, no fabric bump**; smooth subdivided 
 - Owner, mid-way: "only a collar, not a whole shirt; make the shirt with the collar, then assemble". The shirt is
   now one garment: body (neckline = the stand's seam), sleeves, collar, two plackets from the stand's ends down under
   the vest, two domed buttons, the skin opening between the fronts.
+
+### Generation 8, parts v20 — the collar measured on the X, Y and Z grid (personal likeness), 2026-12-17
+
+- Owner: the collar is far too big compared with the image; always compare on X, Y and Z. Built `ai/axis_grid.py`
+  (photo and ortho render on one head-unit grid, span and top tables). It showed v19's fronts 0.06–0.1 head too far
+  forward (X) and standing off the chest, the back roll 0.04 too low (Z). Fixed in `garment.py`: body sampled
+  under the fall's real lay path, the fronts lying on the chest, the roll line falling from the centre back, shorter
+  points, clearance over the vest's rib. After: profile tops within 0.01 head from X -0.1 to +0.2; front reach
+  +0.31 vs +0.27 (left: 0.04). Remaining: two small red specks of the vest's rib at the points' tips.
 
 ### Generation 8, parts v19 — the collar sewn on the shirt's opening (personal likeness), 2026-12-17
 
