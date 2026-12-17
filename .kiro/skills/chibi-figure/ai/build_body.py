@@ -61,19 +61,48 @@ def knit_back(f, ri, ci, base, size=28):
     return out
 
 
-def shirt_front(f, X, Y, z, m, v_depth=0.24):
-    """The shirt in the vest's V: its button placket (0.022 head each side of the centre, 0.009 proud) and two
-    buttons (radius 0.011, 0.016 proud). A plain surface there read as a triangle painted on the vest, not a shirt
-    under it; 0.004 proud was under a voxel of the figure's grid and did not show."""
-    zt = f.trunk["z_top"]
-    if not (zt - v_depth - 0.02 < z < zt):
+def shirt_front(f, X, Y, z, m):
+    """The shirt's front under the collar: the opening (`clothes.open_half`, the collar's line continued) recessed
+    0.008 head so its edges show, the placket under it (0.022 head each side, 0.009 proud) and two buttons (radius
+    0.011, 0.016 proud). Reliefs under ~0.008 head vanish on the figure's grid."""
+    if not hasattr(f, "collar_open"):
+        return m
+    o = f.collar_open
+    if not (o["z_lo"] - 0.2 < z < o["z_hi"]):
         return m
     front = X > f.trunk["xc"]
-    bump = 0.009 * np.clip((0.024 - np.abs(Y)) / 0.005, 0, 1)
-    for zb in (zt - 0.09, zt - 0.17):
+    w = clothes.open_half(f, z)
+    m = m - 0.008 * np.clip((w - np.abs(Y)) / 0.004, 0, 1) * front * (z > o["z_lo"])
+    bump = 0.009 * np.clip((0.024 - np.abs(Y)) / 0.005, 0, 1) * (z < o["z_lo"])
+    for zb in button_rows(f):
         rb = np.sqrt(Y ** 2 + (z - zb) ** 2)
         bump = np.maximum(bump, 0.016 * np.clip((0.011 - rb) / 0.004, 0, 1))
     return m + bump * front
+
+
+def button_rows(f):
+    """The shirt's two buttons under the opening."""
+    z_lo = f.collar_open["z_lo"]
+    return (z_lo - 0.025, z_lo - 0.095)
+
+
+def shirt_colours(f, v, col):
+    """The shirt: one cloth colour; skin in the opening (the chest between the fronts); the buttons darker."""
+    out = np.broadcast_to(np.median(col, axis=0), col.shape).copy()
+    if not hasattr(f, "collar_open"):
+        return out
+    o = f.collar_open
+    front = v[:, 0] > f.trunk["xc"]
+    w = np.array([clothes.open_half(f, z) for z in v[:, 2]])
+    sk = f.rgb[f.m & (f.k == FA.SKIN)]
+    skin = np.median(sk, axis=0) if len(sk) else np.array([190, 130, 95])
+    opening = front & (np.abs(v[:, 1]) < w - 0.003) & (v[:, 2] > o["z_lo"])
+    out[opening] = skin
+    for zb in button_rows(f):
+        rb = np.sqrt(v[:, 1] ** 2 + (v[:, 2] - zb) ** 2)
+        k = np.clip((0.013 - rb) / 0.004, 0, 1)[:, None] * front[:, None]     # round, soft-edged
+        out = out * (1 - 0.35 * k)
+    return out
 
 
 def project(f, name, verts, nrm):
@@ -248,10 +277,12 @@ def main():
             continue
         key = name if name in CLASSES else name
         col = project(f, key, v, nrm)
-        if name in ("collar", "trunk"):
-            # one cloth colour (the collar, the shirt in the V): the front panel's folds and shadows painted on them
-            # read as stains (the renderer's light shades them, the placket and buttons are modelled)
+        if name == "collar":
+            # one cloth colour: the front panel's folds and shadows painted on it read as stains (the renderer's
+            # light shades it)
             col = np.broadcast_to(np.median(col, axis=0), col.shape).copy()
+        elif name == "trunk":
+            col = shirt_colours(f, v, col)
         write_ply(os.path.join(a.out, "parts", name + ".ply"), v, fc, col)
         allv.append(v); allf.append(fc + off); allc.append(col); off += len(v)
         stats[name] = {"vertices": int(len(v)), "faces": int(len(fc))}

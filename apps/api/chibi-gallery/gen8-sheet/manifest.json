@@ -733,6 +733,45 @@
         }
       ],
       "yaw": 0
+    },
+    {
+      "id": "parts-v17",
+      "label": "Parts v17, the open shirt collar",
+      "note": "Owner: still not the right collar, no fold, no buttons, no join with the shirt. Redone from the reference and photos of collars under a vest: the collar open on a V of skin down to the first button, broad wings with outer points, the shirt's placket and buttons between them, one opening line through collar and shirt.",
+      "model": "00-boy.glb",
+      "images": [
+        {
+          "file": "01-before_after.png",
+          "caption": "Reference | v16 | v17"
+        },
+        {
+          "file": "02-neck.png",
+          "caption": "Neck and collar, colour and clay"
+        },
+        {
+          "file": "03-body.png",
+          "caption": "Body from six angles, colour and clay"
+        },
+        {
+          "file": "04-turnaround.png",
+          "caption": "Every angle"
+        }
+      ],
+      "metrics": [
+        {
+          "label": "Rows off the photo",
+          "value": "0"
+        },
+        {
+          "label": "Body IoU",
+          "value": "0.889"
+        },
+        {
+          "label": "STL",
+          "value": "closed, 51.6 × 51.6 × 120 mm"
+        }
+      ],
+      "yaw": 0
     }
   ]
 }

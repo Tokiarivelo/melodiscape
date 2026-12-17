@@ -832,3 +832,7 @@ repository:
 ### 2026-12-17 — spec 19 task 2.29 (Claude Code)
 - Chibi gen 8: collar fold as a swept section, shirt placket in a wide ribbed V, egg-shaped armhole. No hook fired;
   77 tests OK, validate-architecture OK.
+
+### 2026-12-17 — spec 19 task 2.30 (Claude Code)
+- Chibi gen 8: the open shirt collar (one opening line through collar and shirt, broad wings, placket and buttons).
+  No hook fired; 77 tests OK, validate-architecture OK.
