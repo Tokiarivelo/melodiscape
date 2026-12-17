@@ -335,6 +335,17 @@ GENERATIONS = [
                       ("parts-v15/turnaround.png", "Every angle")],
               metrics=[("Rows off the photo", "0"), ("Body IoU", "0.889"), ("STL", "closed, 51.6 × 51.6 × 120 mm")],
               root="private"),
+            v("parts-v16", "Parts v16, collar fold, shirt in the V, armhole", "Owner: the collar's fold did not show, "
+              "the shirt did not show in the vest, square collar points, a flat armhole edge. The collar's section "
+              "is now a stand, a rounded fold with a slit and a wing; the V is wide with a ribbed edge over the "
+              "shirt's placket and buttons; the armhole an egg from the shoulder to under the arm, ribbed.",
+              model="parts-v16/boy.glb",
+              images=[("parts-v16/before_after.png", "Neck and collar: v15 (top) vs v16 (bottom)"),
+                      ("parts-v16/neck.png", "Neck and collar, colour and clay"),
+                      ("parts-v16/body.png", "Body from six angles, colour and clay"),
+                      ("parts-v16/turnaround.png", "Every angle")],
+              metrics=[("Rows off the photo", "0"), ("Body IoU", "0.889"), ("STL", "closed, 51.6 × 51.6 × 120 mm")],
+              root="private"),
         ],
     },
     {

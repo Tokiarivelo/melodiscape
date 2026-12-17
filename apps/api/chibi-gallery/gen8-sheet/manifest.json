@@ -694,6 +694,45 @@
         }
       ],
       "yaw": 0
+    },
+    {
+      "id": "parts-v16",
+      "label": "Parts v16, collar fold, shirt in the V, armhole",
+      "note": "Owner: the collar's fold did not show, the shirt did not show in the vest, square collar points, a flat armhole edge. The collar's section is now a stand, a rounded fold with a slit and a wing; the V is wide with a ribbed edge over the shirt's placket and buttons; the armhole an egg from the shoulder to under the arm, ribbed.",
+      "model": "00-boy.glb",
+      "images": [
+        {
+          "file": "01-before_after.png",
+          "caption": "Neck and collar: v15 (top) vs v16 (bottom)"
+        },
+        {
+          "file": "02-neck.png",
+          "caption": "Neck and collar, colour and clay"
+        },
+        {
+          "file": "03-body.png",
+          "caption": "Body from six angles, colour and clay"
+        },
+        {
+          "file": "04-turnaround.png",
+          "caption": "Every angle"
+        }
+      ],
+      "metrics": [
+        {
+          "label": "Rows off the photo",
+          "value": "0"
+        },
+        {
+          "label": "Body IoU",
+          "value": "0.889"
+        },
+        {
+          "label": "STL",
+          "value": "closed, 51.6 × 51.6 × 120 mm"
+        }
+      ],
+      "yaw": 0
     }
   ]
 }

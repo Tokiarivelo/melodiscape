@@ -10,28 +10,29 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 1. Repository state
 
-- Branch `phase-G3-chibi-folded-collar` (from `main` after PR #96): spec 19 task 2.28 and gallery parts v15; pushed and
+- Branch `phase-G3-chibi-collar-fold-shirt` (from `main` after PR #97): spec 19 task 2.29 and gallery parts v16; pushed and
   merged to `main` at the end of this session.
 - Not ours, left uncommitted: `apps/web/src/app/oauth/complete/route.ts`, `infra/.env.example`,
   `infra/docker-compose.yml` and the untracked local reference viewer under
   `apps/web/src/{app/(bare)/forge/reference,app/dev-reference,features/forge-reference,xr/forge/reference-viewer.ts}`.
 - Tests 2026-12-16: chibi skill `~/.venvs/bpy/bin/python -m unittest discover tests` (from
   `.kiro/skills/chibi-figure`) 77 OK; `scripts/agents/validate-architecture.sh` OK.
-- Running: web on :3001 (`/chibi?gen=gen8-sheet&version=parts-v15`), API on :8000.
-- Owner's files (private likeness, never committed): `~/Téléchargements/chibi-boy-gen8/parties-v15/`.
+- Running: web on :3001 (`/chibi?gen=gen8-sheet&version=parts-v16`), API on :8000.
+- Owner's files (private likeness, never committed): `~/Téléchargements/chibi-boy-gen8/parties-v16/`.
 
-## 2. Last session (2026-12-17, Claude Code, spec 19 task 2.28: folded shirt collar)
+## 2. Last session (2026-12-17, Claude Code, spec 19 task 2.29: collar fold, shirt in the V, armhole)
 
-- Owner: the collar lay flat along the vest, "not folded like the reference". `clothes.collar` is now a stand and
-  wings folded over it (upper face `top - drop * t^0.5`, plate thickness taken across the slope), resting on the
-  vest's neckline (`collar_prepare` scans its height), open in front, triangular points, on its own 3x grid.
-- Collar painted one cloth colour (the photo's folds on it read as stains).
-- Failed variants are listed in chibi-clothes (flat shell, shelf plate, wedge, holed thin plate).
-- 77 tests OK; STL closed; body IoU 0.889; gallery parts v15; owner files `parties-v15/`.
+- Owner: the collar's fold and the shirt in the vest did not show; square points; a flat armhole edge.
+- `clothes.collar`: section as a centre line swept round the neck with constant cloth thickness (stand, fold with a
+  slit, wing), sharp points, stand closed in front. Failed variants listed in chibi-clothes.
+- `clothes.vest`: wide V (0.19 x 0.24 head) with a ribbed edge; egg-shaped ribbed armhole (bottom under the
+  armpit's cut, or red spikes). `build_body.shirt_front`: placket and two buttons; shirt one cloth colour.
+- Reliefs under ~0.008 head vanish on the figure grid: thin parts on their own fine grid (hands, collar).
+- 77 tests OK; STL closed; body IoU 0.889; gallery parts v16; owner files `parties-v16/`.
 
 ## 3. Next actions
 
-1. **Human** — look at `/chibi?gen=gen8-sheet&version=parts-v15` or `~/Téléchargements/chibi-boy-gen8/parties-v15/`
+1. **Human** — look at `/chibi?gen=gen8-sheet&version=parts-v16` or `~/Téléchargements/chibi-boy-gen8/parties-v16/`
    (avant_apres.png, cou_col_nuque.png) and pick what to fix next.
 1b. **Agent** — left: the fringe's thin edge smoother than the curls above it; a second character to test the method
    beyond gen 8 (needs a reference sheet from the owner). Code: `ai/parts/`.
