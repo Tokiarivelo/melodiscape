@@ -61,6 +61,21 @@ def knit_back(f, ri, ci, base, size=28):
     return out
 
 
+def shirt_front(f, X, Y, z, m, v_depth=0.24):
+    """The shirt in the vest's V: its button placket (0.022 head each side of the centre, 0.009 proud) and two
+    buttons (radius 0.011, 0.016 proud). A plain surface there read as a triangle painted on the vest, not a shirt
+    under it; 0.004 proud was under a voxel of the figure's grid and did not show."""
+    zt = f.trunk["z_top"]
+    if not (zt - v_depth - 0.02 < z < zt):
+        return m
+    front = X > f.trunk["xc"]
+    bump = 0.009 * np.clip((0.024 - np.abs(Y)) / 0.005, 0, 1)
+    for zb in (zt - 0.09, zt - 0.17):
+        rb = np.sqrt(Y ** 2 + (z - zb) ** 2)
+        bump = np.maximum(bump, 0.016 * np.clip((0.011 - rb) / 0.004, 0, 1))
+    return m + bump * front
+
+
 def project(f, name, verts, nrm):
     """The front panel where it faces the camera and its class fits the part; the part's median colour elsewhere."""
     rr = f.chin - verts[:, 2] * f.hh
@@ -182,7 +197,7 @@ def main():
     occ = {n: G.empty() for n in names}
     for kz, z in enumerate(G.zs):
         X, Y = G.X, G.Y
-        occ["trunk"][:, :, kz] = G.occ(torso.margin(f, X, Y, z) - 0.015)   # the body under the vest
+        occ["trunk"][:, :, kz] = G.occ(shirt_front(f, X, Y, z, torso.margin(f, X, Y, z) - 0.015))
         occ["vest"][:, :, kz] = G.occ(clothes.vest(f, X, Y, z, arms))
         occ["trousers"][:, :, kz] = G.occ(clothes.trousers(f, X, Y, z, legs))
         occ["plinth"][:, :, kz] = G.occ(plinth.margin(f, X, Y, z))
@@ -233,9 +248,9 @@ def main():
             continue
         key = name if name in CLASSES else name
         col = project(f, key, v, nrm)
-        if name == "collar":
-            # one cloth colour: the front panel's folds and shadows painted on the collar read as stains (the
-            # renderer's light shades it)
+        if name in ("collar", "trunk"):
+            # one cloth colour (the collar, the shirt in the V): the front panel's folds and shadows painted on them
+            # read as stains (the renderer's light shades them, the placket and buttons are modelled)
             col = np.broadcast_to(np.median(col, axis=0), col.shape).copy()
         write_ply(os.path.join(a.out, "parts", name + ".ply"), v, fc, col)
         allv.append(v); allf.append(fc + off); allc.append(col); off += len(v)

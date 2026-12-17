@@ -16,7 +16,7 @@ from . import arm as A, leg as LG, torso as T
 from .sdf import smooth_union
 
 
-def vest(f, X, Y, z, arms, t=0.0, v_depth=0.2):
+def vest(f, X, Y, z, arms, t=0.0, v_depth=0.24, v_half=0.19):
     if z > f.trunk["z_top"] or z < f.z(f.hem):
         return np.full(X.shape, -1.0)
     m = T.margin(f, X, Y, z) + t
@@ -29,27 +29,44 @@ def vest(f, X, Y, z, arms, t=0.0, v_depth=0.2):
         yc = abs(a["pts"][1][1])
         z_ap = a["pts"][1][2] - 0.08
         if z > z_ap:
-            # the inner half from the armpit up, the outer half over the sleeve's top cap only (0.05 under the
-            # arm's first point): the armhole runs from the shoulder point down to the armpit, as on the reference,
-            # and the sleeve's round top no longer shows against the vest from the side
-            z_cap = a["pts"][0][2] - 0.05
+            # the armhole, seen from the side, an oval from the shoulder point down to the armpit (reference): the
+            # vest covers the arm outside it (its front and back near the top, the shoulder's crown) and the inner
+            # half from the armpit up; its rim a ribbed band 0.005 proud. A horizontal cut over the sleeve's top cap
+            # read as a lid, not an armhole
+            x0, z_sh, r_u = a["pts"][0][0], a["pts"][0][2], a["radii"][0]
+            z_top = z_sh + 0.6 * r_u
+            # its bottom 0.05 under the armpit's cut: ending on it left a thin ring of vest round the arm, red spikes
+            z_eb = z_ap - 0.05
+            zc, ah = (z_top + z_eb) / 2, (z_top - z_eb) / 2
+            # an egg, 0.8 of the arm's radius wide at the shoulder, 1.25 at the armpit: as wide everywhere it left the
+            # arm wider than the hole under it, a keyhole
+            bw = r_u * (0.8 + 0.45 * float(np.clip((z_top - z) / (2 * ah), 0, 1)))
+            q = np.sqrt(((X - x0) / bw) ** 2 + ((z - zc) / ah) ** 2)
             wrap = A.margin(a, X, Y, z, inset=-0.006)
-            wrap = np.minimum(wrap, np.maximum(yc + 0.005 - sgn * Y, (z - z_cap) * 0.6))
+            # the rib on the upper half of the rim only: down at the armpit it stood out as red spikes
+            wrap = wrap + 0.005 * np.clip(1 - np.abs(q - 1.12) / 0.12, 0, 1) * float(z > zc)
+            wrap = np.minimum(wrap, np.maximum(yc + 0.005 - sgn * Y, (q - 1) * 0.1))
             wrap = np.minimum(wrap, (z - z_ap) * 0.6)
             m = smooth_union(m, wrap, 0.03)
     zt = f.trunk["z_top"]
     if z > zt - v_depth:                                           # V neck in front
-        half = 0.13 * (z - (zt - v_depth)) / v_depth
+        # reference: a deep, wide V (0.19 head each side at the top, 0.24 deep) showing the shirt's front; at 0.13
+        # wide the collar's wings covered it and no shirt showed
+        half = v_half * (z - (zt - v_depth)) / v_depth
+        # the V's ribbed band, 0.024 head wide and 0.011 proud (more than a voxel of the figure's grid) along its edge (reference): without it the shirt in the
+        # V read as a triangle painted on the vest
+        e = np.abs(Y) - half
+        m = m + 0.011 * np.clip(1 - np.abs(e - 0.012) / 0.012, 0, 1) * (X > f.trunk["xc"])
         m = np.minimum(m, np.maximum(np.abs(Y) - half, f.trunk["xc"] - X))
     return m
 
 
 def _reach(th):
     """How far the collar's fall reaches out from the neck, by azimuth `th` (0 = the face): 0.055 head at the back,
-    0.085 at the sides, and the points, 0.17, at +-32 degrees from the front, the outline a triangle (wide at the
-    roll, tapering to the tip): a narrow bump gave fingers, not collar points."""
+    0.085 at the sides, and the points, 0.145, at +-29 degrees from the front, the outline a triangle (wide at the
+    roll, linear to a sharp tip): a narrow bump gave fingers, a rounded peak square ends."""
     th = np.asarray(th, float)
-    return 0.055 + 0.03 * np.sin(th) ** 2 + 0.085 * np.clip(1 - np.abs(np.abs(th) - 0.56) / 0.6, 0, 1) ** 1.5
+    return 0.055 + 0.03 * np.sin(th) ** 2 + 0.09 * np.clip(1 - np.abs(np.abs(th) - 0.5) / 0.45, 0, 1)
 
 
 def collar_prepare(f, nk, gap=0.006, stand=0.04, n=72):
@@ -103,26 +120,36 @@ def collar(f, X, Y, z, nk, thick=0.016, gap=0.006, stand=0.04, wing_t=0.014):
     cos_t = np.cos(th)
     reach = _reach(th)
     z_edge = np.interp(th, nk["az"], nk["z_edge"], period=2 * np.pi)
-    # the stand: lower in front (the band dips to the top button)
-    zs_top = z_top - 0.025 * np.clip(cos_t, 0, 1) ** 2
-    st = np.minimum(np.minimum(d, thick - d), np.minimum(zs_top - z, z - (nk["z_c"] - 0.12)))
-    # the fold: the fall starts over the stand's top (the roll) and comes back down against its outside, nearly
-    # upright, then flares out to the edge resting on the vest (upper face z = top - drop * t^0.5; a straight plate
-    # from the stand's top stuck out like a shelf, not folded like the reference's collar). The plate is `wing_t`
-    # thick across: vertically wing_t x sqrt(1 + slope^2) with the local slope, or the steep part came out holed;
-    # filled down to the vest only near the edge, where it rests
-    t = np.clip(d / np.maximum(reach, 1e-3), 0, 1)
-    drop = zs_top + 0.006 - (z_edge + wing_t)
-    upper = zs_top + 0.006 - drop * np.sqrt(t)
-    slope = np.minimum(drop * 0.5 / np.sqrt(np.maximum(t, 1e-3)) / np.maximum(reach, 1e-3), 8.0)
-    nrm = np.sqrt(1 + slope ** 2)
-    lower = upper - wing_t * nrm
-    lower = np.where(t > 0.8, np.minimum(lower, z_edge - 0.03), lower)
-    wing = np.minimum(np.minimum(upper - z, z - lower) / nrm, np.minimum(reach - d, d + thick))
-    m = smooth_union(st, wing, 0.012)                               # the roll at the fold
-    # the opening in front: the wings part from 0.35 of the neck's width at the stand's top, wider downward
-    half = 0.35 * nw + 0.45 * max(zs_top.max() - z, 0.0)
-    m = np.minimum(m, np.maximum(np.abs(Y) - half, cx + 0.2 * nd - X))
+    # the collar's cross-section as a centre line in the (distance out, height) plane, swept round the neck, and a
+    # cloth of constant thickness about it: the stand up against the neck, the fold (a half circle over its top),
+    # the wing coming back down against the stand's outside (0.025 head) then out to its edge resting on the vest's
+    # neckline. The fold reads as a rounded ridge with the slit under it. (A blended stand and wing hid the fold; a
+    # wing as a height profile was paper-thin where it is upright and came out as a ring floating over the collar.)
+    zs_top = z_top - 0.04 * np.clip(cos_t, 0, 1) ** 2               # lower in front, down to the top button
+    h = 0.5 * thick                                                 # half the cloth's thickness
+    slit = 0.003
+    d_st, d_w = h, 2 * h + slit + h                                 # the stand's and the wing's centre lines
+    r_f = (d_w - d_st) / 2
+    z_bot = nk["z_c"] - 0.12
+    zf = zs_top - r_f - h * 0.3                                     # the fold's centre, just under the stand's top
+    dist = np.abs(d - d_st) + np.maximum(np.maximum(z - zf, z_bot - z), 0) * 4   # the stand (down to z_bot)
+    rc = np.sqrt((d - (d_st + r_f)) ** 2 + (z - zf) ** 2)
+    dist = np.minimum(dist, np.where(z >= zf, np.abs(rc - r_f), 1.0))            # the fold
+    z1 = zf - 0.025
+    seg_v = np.abs(d - d_w) + np.maximum(np.maximum(z - zf, z1 - z), 0)          # the wing down against the stand
+    dist = np.minimum(dist, seg_v)
+    # the wing out to its edge: a segment from (d_w, z1) to (reach, z_edge + h)
+    ax, az_ = d_w, z1
+    bx, bz = np.maximum(reach, d_w + 0.02), z_edge + h
+    vx, vz = bx - ax, bz - az_
+    tt = np.clip(((d - ax) * vx + (z - az_) * vz) / (vx ** 2 + vz ** 2), 0, 1)
+    dist = np.minimum(dist, np.sqrt((d - ax - tt * vx) ** 2 + (z - az_ - tt * vz) ** 2))
+    m = h - dist
+    # the opening in front: the wings part from 0.35 of the neck's width at the fold, wider downward; the stand
+    # closes there (buttoned) and shows between them
+    half = 0.35 * nw + 0.45 * max(float(zs_top.max()) - z, 0.0)
+    wing_only = d > 2 * h + slit * 0.5
+    m = np.where(wing_only, np.minimum(m, np.maximum(np.abs(Y) - half, cx + 0.2 * nd - X)), m)
     return m
 
 

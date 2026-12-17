@@ -1072,3 +1072,10 @@ opposite of § 4b: **no cloth sim, no fuse, no fabric bump**; smooth subdivided 
   grid; one cloth colour (the photo's folds on it read as stains). Iterations: flat shell -> straight plate (shelf)
   -> wedge (fingers) -> thin plate (holed on the figure grid) -> folded plate on a fine grid.
 
+### Generation 8, parts v16 — fold, shirt in the V, armhole (personal likeness), 2026-12-17
+
+- Owner: "we still do not see the collar's fold, nor the shirt in the vest"; and the square collar points, the
+  horizontal armhole edge. Collar as a swept centre line (stand, fold with a slit, wing), the stand closed in front;
+  a wide V with a ribbed edge showing the shirt's placket and buttons, one cloth colour; an egg-shaped ribbed
+  armhole. STL closed, body IoU 0.889.
+
