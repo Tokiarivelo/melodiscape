@@ -55,5 +55,14 @@ class GalleryVersion(unittest.TestCase):
             self.assertEqual(sorted(p.name for p in d.iterdir()), ["page", "parties-v10", "parties-v11", "parties-v9"])
 
 
+    def test_committed_versions_asked_in_the_gallery_checkout(self):
+        import subprocess
+        with tempfile.TemporaryDirectory() as d:
+            gen = _gen(Path(d), ["parts-v1", "parts-v2"])
+            subprocess.run(["git", "init", "-q"], cwd=d, check=True)
+            subprocess.run(["git", "add", "gen8/parts-v1"], cwd=d, check=True)
+            self.assertEqual(G.committed_versions(gen), {"parts-v1"})
+
+
 if __name__ == "__main__":
     unittest.main()

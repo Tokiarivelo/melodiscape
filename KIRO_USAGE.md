@@ -882,3 +882,9 @@ repository:
 
 - Collar pinches traced by the sheet's largest second difference along the collar (0.08 at the chest lay's start)
   and removed (0.008); the sides' cone kept to the front sides. Steering: chibi-garment-patterns. 84 tests OK.
+
+## 2026-12-17 — spec 19 task 2.40 (Claude Code)
+
+- `gallery_version.py` (+ tests): one version to every gallery folder an API reads, 3 latest kept, git-tracked
+  versions protected. Body crotch read near the centre line (0.14 head higher). Steering: chibi-leg, chibi-figure,
+  chibi-garment-patterns, env.md. 84 + 7 tests OK.

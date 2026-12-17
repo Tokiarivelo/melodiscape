@@ -42,19 +42,14 @@ def version_number(vid: str) -> int:
 
 
 def committed_versions(gen_dir: Path) -> set[str]:
-    """Version folders git tracks (never pruned: the committed gallery ships to production)."""
+    """Version folders git tracks in the gallery's own checkout (never pruned: the committed gallery ships to
+    production). Asked in `gen_dir` itself: the served gallery may sit in another checkout than this script."""
     try:
-        out = subprocess.run(["git", "ls-files", str(gen_dir)], cwd=ROOT, capture_output=True, text=True,
+        out = subprocess.run(["git", "ls-files", "--", "."], cwd=gen_dir, capture_output=True, text=True,
                              check=True).stdout
     except (OSError, subprocess.CalledProcessError):
         return set()
-    rel = gen_dir.resolve().relative_to(ROOT) if gen_dir.resolve().is_relative_to(ROOT) else None
-    names = set()
-    for line in out.splitlines():
-        parts = Path(line).parts
-        if rel is not None and len(parts) > len(rel.parts) + 1:
-            names.add(parts[len(rel.parts)])
-    return names
+    return {Path(line).parts[0] for line in out.splitlines() if len(Path(line).parts) > 1}
 
 
 def add_version(gen_dir: Path, vid: str, src: Path, label: str, note: str, metrics: list[tuple[str, str]]) -> None:
@@ -116,9 +111,9 @@ def main() -> None:
     metrics = [tuple(m.split("=", 1)) for m in args.metric if "=" in m]
     out = args.out.resolve()
     targets = [out] + ([] if args.no_mirror else [d for d in api_gallery_dirs() if d != out])
-    protected = committed_versions(out / args.generation)
     for target in targets:
         gen_dir = target / args.generation
+        protected = committed_versions(out / args.generation) | committed_versions(gen_dir)
         if not (gen_dir / "manifest.json").is_file():
             print(f"{target}: no {args.generation}/manifest.json, skipped", file=sys.stderr)
             continue

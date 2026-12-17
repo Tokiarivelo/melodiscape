@@ -107,6 +107,10 @@ lights the figure).
 
 ## What failed (do not repeat)
 
+- v27/v28: the points are wider with the fall at 0.25 C at the point (v26 0.21: Y ±0.14, photo spread wider).
+  CHEST_ANGLE 1.40 with it brought back the horizontal crease across the fall under the button holes (as 1.3+ did in
+  v24): keep 1.25 (v28: no crease, largest kink 0.010). STAND_FRONT 0.50 only lifted the front stand into a wall.
+
 - v26: the pinches over the buttons were the chest lay starting at `searchsorted(pr, r_drop)`: with any cone the
   drop is already past r_drop, so the lay started at the drop's top and jumped 0.04 head between columns (largest
   kink along u 0.08; now 0.008 from the drop's foot, `r_lay`, which the wrap's pull also starts from). Find such

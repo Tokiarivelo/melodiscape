@@ -54,6 +54,7 @@ One task = one commit (`19-chibi-pipeline-v2: <n> <summary>`). One phase = one b
 - [x] 2.37 Collar stand leaning back to the neck (STAND_LEAN) and a sharp point on the fall's outer edge (FALL_TIP): profile within 0.018 head of the photo; skills chibi-garment-patterns, chibi-figure; owner request
 - [x] 2.38 Collar sides dropping out from the stand as a cone (DROP_OUT, faded at the fronts and the back) and the fall smoothed where the lays meet: collar top at the sides within 0.02 head of the photo; skills chibi-garment-patterns, chibi-figure; owner request
 - [x] 2.39 Collar pinches removed (chest lay and wrap pull from the drop's foot), the sides' cone kept to the front sides: largest kink along the collar 0.08 → 0.008; skills chibi-garment-patterns, chibi-figure; owner request
+- [x] 2.40 Gallery versions to every folder an API reads (`gallery_version.py`, keeps 3), collar points wider (fall 0.25 C), crotch read near the centre line (0.14 head higher); skills chibi-leg, chibi-garment-patterns, chibi-figure; owner request
 
 ## Phase G4 — Blender modules (`phase-G4-chibi-modules`)
 

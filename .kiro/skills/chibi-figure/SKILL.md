@@ -1108,6 +1108,16 @@ opposite of § 4b: **no cloth sim, no fuse, no fabric bump**; smooth subdivided 
   now one garment: body (neckline = the stand's seam), sleeves, collar, two plackets from the stand's ends down under
   the vest, two domed buttons, the skin opening between the fronts.
 
+### Generation 8, parts v27–v28 — wider collar points, crotch raised (personal likeness), 2026-12-17
+
+- Owner: loop head to feet, as faithful as possible; the gallery link fell back to v22 (the local API reads
+  `apps/api/.data/chibi-gallery`): versions now go through `scripts/chibi/gallery_version.py` (every API folder,
+  3 latest kept; committed versions are protected by git in the gallery's own checkout).
+- v27: fall 0.25 C at the point and chest angle 1.40 (crease, replaced). v28: angle back to 1.25, points Y ±0.164.
+- v28 body: the crotch was 0.14 head low (the legs' gap sits 12 px off the head's centre): read near the centre line
+  (`chibi-leg` § Method). Model-only pixels on the body 5419 → 4755; the blue triangle between the legs is the cut
+  filling the gap (the IoU 0.888 cannot see it). Next: hands (open flat palms; the photo's fingers curl).
+
 ### Generation 8, parts v26 — the collar without pinches (personal likeness), 2026-12-17
 
 - Owner: go on. The pinches over the buttons came from the chest lay starting at the drop's top where the cone

@@ -23,7 +23,7 @@ from .util import FA
 STAND_H = 0.15       # stand height, x C
 STAND_END = 0.30     # the stand's front end, half-width / the neck's half-width (an open top button)
 FALL_BACK = 0.19    # fall width at the centre back, x C (covers the stand, the seam and a strip of the vest)
-FALL_POINT = 0.21    # fall width at the point, x C
+FALL_POINT = 0.25    # fall width at the point, x C
 FALL_TIP = 0.05      # how much of FALL_POINT the point alone carries (its neighbours are that much shorter), x C
 POINT_EXT = 0.0       # the point's reach forward past the stand's end, x C (pattern: the front edge's slant; 0: a straight front edge, its columns past the stand's end
                      # crossed the others on the drop and creased the fronts)

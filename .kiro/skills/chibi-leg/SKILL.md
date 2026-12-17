@@ -8,9 +8,13 @@ description: Model chibi legs (and the trousers' shape) as round-cone chains alo
 Code: `ai/parts/leg.py` (`measure`, `margin`); rows `ai/parts/figure.py`.
 
 ## Method
-1. Rows: the crotch (the centre column opening, on the background class: the cut fills holes, so the raw mask never
-   opens) to the ankle (the narrowest smoothed leg row in the lowest 30 % above the plinth; the trouser hem).
-2. Leg runs with gaps up to 8 px (shoe stripes split runs otherwise); centre and half-width smoothed; every 0.06 head.
+1. Rows: the crotch (the first row, held 4 rows, where 3+ background pixels with cloth on both sides open within
+   ±3 % of the figure's height of the centre line, on the background class: the cut fills holes, so the raw mask never
+   opens; near, not on the centre column: a weight shift puts the gap off the head's centre, gen 8 by 12 px, and the
+   centre column alone opened 0.14 head too low; the hem's shadow line is one row, hence the 4) to the ankle (the narrowest smoothed leg row in the lowest 30 % above the plinth; the trouser hem).
+2. Arms are still read on the full mask down to where the centre column opens (the hands hang beside the thighs
+   there); between the crotch and that row the legs are the two runs on each side of the gap (gaps of 2 px), never the
+   hands beyond them. Below, leg runs with gaps up to 8 px (shoe stripes split runs otherwise); centre and half-width smoothed; every 0.06 head.
 3. Hip joint 0.1 head above the crotch inside the trunk; round section (front width), depth centre = the trunk's.
 4. Radius = the trousers' (measured); the leg itself inset 0.015.
 
