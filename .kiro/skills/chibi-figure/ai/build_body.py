@@ -151,6 +151,17 @@ def main():
             a.depth = float(np.clip((front - back) / 2 / max(w_low, 1e-3), 0.5, 1.0))
             torso.prepare(f, depth=a.depth, xc=a.xc)
             print("trunk from the profile's chest at z %.2f: centre %.3f, depth/width %.2f" % (z_low, a.xc, a.depth))
+            # the chest's front and back row by row under the collar (a single depth/width ratio put the upper chest
+            # 0.02 head in front of the photo and the belly 0.02 behind it: the X grid). Only under the collar
+            zr = 1 - g.S[ok]
+            sel = (zr < -0.14)       # above, the photo's front is the collar: pulling the chest back to it opened a
+                                     # wide V of neck under the collar
+            if sel.sum() > 5:
+                zp, fr, bk = zr[sel], g.torso[ok][sel, 1], g.torso[ok][sel, 0]
+                o = np.argsort(zp)
+                from parts.util import smooth1
+                f.trunk["profile"] = (zp[o], smooth1(fr[o], 6), smooth1(bk[o], 6))
+                print("trunk front/back from the profile, z %.2f..%.2f" % (zp.min(), zp.max()))
     arms = [arm.measure(f, s, a.xc) for s in (0, 1)]
     # both arms equally thick (the panel shows one wider where its sleeve is rolled or turned): radii averaged row by
     # row, each arm's centre line kept

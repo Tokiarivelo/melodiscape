@@ -23,10 +23,10 @@ from .util import FA
 STAND_H = 0.15       # stand height, x C
 STAND_END = 0.30     # the stand's front end, half-width / the neck's half-width (an open top button)
 FALL_BACK = 0.19    # fall width at the centre back, x C (covers the stand, the seam and a strip of the vest)
-FALL_POINT = 0.24    # fall width at the point, x C
-POINT_EXT = 0.0      # the point's reach forward past the stand's end, x C (pattern: the front edge's slant; 0: a straight front edge, its columns past the stand's end
+FALL_POINT = 0.20    # fall width at the point, x C
+POINT_EXT = 0.0       # the point's reach forward past the stand's end, x C (pattern: the front edge's slant; 0: a straight front edge, its columns past the stand's end
                      # crossed the others on the drop and creased the fronts)
-SPREAD = 1.10        # how far the fronts fold open: the lay direction turned outward at the front (radians)
+SPREAD = 1.40        # how far the fronts fold open: the lay direction turned outward at the front (radians)
 CLOTH = 0.014        # cloth thickness, head units (0.6 mm printed at 120 mm)
 SLIT = 0.004         # the fold's slit between the stand and the fall
 VEST_CLEAR = 0.004   # the fall's clearance over the vest's own surface (`body_margin`: the trunk, the vest with its
@@ -36,10 +36,10 @@ EDGE_REST = 0.035    # the fall's outer edge drapes down onto the vest over this
                      # off the vest, the collar and the vest read as two separate pieces
 GAP = 0.006          # between the neck and the stand
 FRONT_DROP = 0.08    # the neckline lower in front than at the back (head units): shirt drafting's front neck drop
-STAND_FRONT = 0.45   # the stand's height at the front / at the back (the stand pattern narrows to its ends)
+STAND_FRONT = 0.30   # the stand's height at the front / at the back (the stand pattern narrows to its ends)
 FRONT_OUT = 0.025    # the neckline forward of the neck in front when the chest is not found (head units); otherwise
                      # it comes forward to the chest, where the stand's ends sit on the plackets
-FLARE_FRONT = 0.8    # in front the fall lies on the chest (the X grid: a stiff front stood 0.1 head off the vest)
+FLARE_FRONT = 0.5    # in front the fall lies on the chest (the X grid: a stiff front stood 0.1 head off the vest)
 FLARE = 0.3          # the steepest drop the fall bridges in the air (dz/dr): stiffer than that, it lies on the body
 
 
@@ -165,7 +165,9 @@ def surface_at(f, X, Y, z_hi, z_lo=None, dz=0.0015, arms=None):
 def spread_of(th):
     """The lay direction's turn outward (radians, signed with the side): 0 at the back and sides, SPREAD at the
     front, so the open fronts and the points fall down and outward as on an open shirt, not straight forward."""
-    w = np.clip((np.pi / 2 - np.abs(th)) / (np.pi / 2), 0, 1) ** 3
+    # a gentle ramp from the side seam (|th| 0.6 pi) to the front: neighbouring columns turn alike and never cross. As
+    # w^3 over a quarter turn the spread grew in a narrow band at the front and crossed columns past SPREAD 1.1
+    w = np.clip((0.6 * np.pi - np.abs(th)) / (0.6 * np.pi), 0, 1) ** 1.5
     return np.sign(th) * SPREAD * w
 
 
@@ -374,8 +376,11 @@ def wrap_on_body(f, P, lay, arms=None, reach=0.15, step=0.002):
             inside = body_margin(f, X, Y, float(z), arms) >= 0
             hit[todo[inside]] = t
     pull = np.nan_to_num(hit, nan=0.0) - (CLOTH / 2 + VEST_CLEAR)
-    pull = np.clip(pull, 0, None).reshape(lay.shape)
-    pull = _smooth(_smooth(_smooth(_smooth(pull, 0, 4), 1, 4), 0, 4), 1, 4) * lay
+    raw = np.clip(pull, 0, None).reshape(lay.shape)
+    # a local minimum first (never past what the neighbourhood allows: smoothed alone it sank into the vest's bulges,
+    # red specks), then smoothed (capped point by point it crumpled)
+    low = -_dilate(_dilate(-raw, 0, 2), 1, 2)
+    pull = _smooth(_smooth(_smooth(_smooth(low, 0, 4), 1, 4), 0, 4), 1, 4) * lay
     out = P.copy()
     out[..., 0] += pull * ux.reshape(lay.shape)
     out[..., 1] += pull * uy.reshape(lay.shape)

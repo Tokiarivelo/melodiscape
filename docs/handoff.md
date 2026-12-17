@@ -10,30 +10,30 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 1. Repository state
 
-- Branch `phase-G3-chibi-collar-on-vest` (from `main` after PR #102): spec 19 task 2.34; pushed and
+- Branch `phase-G3-chibi-chest-profile` (from `main` after PR #103): spec 19 task 2.35; pushed and
   merged to `main` at the end of this session.
 - Not ours, left uncommitted: `apps/web/src/app/oauth/complete/route.ts`, `infra/.env.example`,
   `infra/docker-compose.yml` and the untracked local reference viewer under
   `apps/web/src/{app/(bare)/forge/reference,app/dev-reference,features/forge-reference,xr/forge/reference-viewer.ts}`.
 - Tests 2026-12-17: chibi skill `~/.venvs/bpy/bin/python -m unittest discover tests` (from
   `.kiro/skills/chibi-figure`) 83 OK; `scripts/agents/validate-architecture.sh` OK.
-- Running: web on :3001 (`/chibi?gen=gen8-sheet&version=parts-v21`), API on :8000.
-- Owner's files (private likeness, never committed): `~/Téléchargements/chibi-boy-gen8/parties-v21/`.
+- Running: web on :3001 (`/chibi?gen=gen8-sheet&version=parts-v22`), API on :8000.
+- Owner's files (private likeness, never committed): `~/Téléchargements/chibi-boy-gen8/parties-v22/`.
 
-## 2. Last session (2026-12-17, Claude Code, spec 19 task 2.34: the collar laid on the vest)
+## 2. Last session (2026-12-17, Claude Code, spec 19 task 2.35: chest from the profile, collar points)
 
-- Owner: fix the collar's front and the red patches; the vest and the collar must hold together.
-- `garment.py`: `body_margin` (trunk and vest) under the fall, surface table dilated then smoothed, VEST_CLEAR
-  0.004; `wrap_on_body` pulls the lay back onto the chest (-X in front), ramped and smoothed; EDGE_REST 0.035 drapes
-  the edge onto the vest; SPREAD 1.1, FLARE_FRONT 0.8, FALL_POINT 0.24; `collar(f, nk, arms=...)` from build_body.
-- 83 tests OK; STL closed; body IoU 0.889; owner files `parties-v21/` (grids and `table.txt`).
-- Gallery parts v20 and v21 built locally only (`~/chibi-private/gen8-sheet/`): auto mode refused to commit
-  images of the private likeness; `build_gallery.py` and the manifest stay uncommitted (owner to decide).
-- Left: profile front +0.04 head over the photo, about half from the chest (torso depth), half the collar on it.
+- Owner: fix what was left (the chest in profile, the collar's points).
+- `torso.margin`: optional `f.trunk["profile"]` (z, front, back) from the profile panel under the collar
+  (`build_body`, z < -0.14): asymmetric section, blended into the depth ratio over 0.05 head.
+- `garment.py`: spread ramp ((0.6 pi - |th|) / 0.6 pi)^1.5, SPREAD 1.4; wrap pull eroded (2) then smoothed;
+  STAND_FRONT 0.30, FLARE_FRONT 0.5, FALL_POINT 0.20.
+- Grid: profile front within 0.006 head from z -0.20 to -0.30, back within 0.006 below -0.17; 83 tests OK; STL
+  closed; body IoU 0.889; owner files `parties-v22/`. Gallery v20 to v22 local only (likeness images not committed).
+- Left: the points at Y ±0.10, z -0.18 vs photo ±0.15, -0.13 (more spread or POINT_EXT crossed the columns).
 
 ## 3. Next actions
 
-1. **Human** — look at `/chibi?gen=gen8-sheet&version=parts-v21` or `~/Téléchargements/chibi-boy-gen8/parties-v21/`
+1. **Human** — look at `/chibi?gen=gen8-sheet&version=parts-v22` or `~/Téléchargements/chibi-boy-gen8/parties-v22/`
    (avant_apres.png, cou_col_nuque.png) and pick what to fix next.
 1b. **Agent** — left: the fringe's thin edge smoother than the curls above it; a second character to test the method
    beyond gen 8 (needs a reference sheet from the owner). Code: `ai/parts/`.
