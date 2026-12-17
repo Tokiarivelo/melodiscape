@@ -44,43 +44,85 @@ def vest(f, X, Y, z, arms, t=0.0, v_depth=0.2):
     return m
 
 
-def collar(f, X, Y, z, nk, thick=0.018, gap=0.006, stand=0.04, slope=2.0):
-    """The shirt collar on the vest (reference: a wide collar lying flat on the vest's top, its points down over the
-    V's upper edges, the shirt's front between them). `nk` is the head build's `collar_neck`: the neck ellipse (cx,
-    nd, nw) and the collar's front row z_c. Stand: a band `thick` wide, `gap` off the neck, from inside the trunk
-    up to z_c + `stand`. Fall: from the stand's top down outward (`slope`) until it meets the vest, then a shell
-    `thick` on the vest's surface out to its reach: 0.07 head from the neck at the back, 0.10 at the sides, 0.13 at
-    the front (the points). Front opening between the points widening downward."""
+def _reach(th):
+    """How far the collar's fall reaches out from the neck, by azimuth `th` (0 = the face): 0.055 head at the back,
+    0.085 at the sides, and the points, 0.17, at +-32 degrees from the front, the outline a triangle (wide at the
+    roll, tapering to the tip): a narrow bump gave fingers, not collar points."""
+    th = np.asarray(th, float)
+    return 0.055 + 0.03 * np.sin(th) ** 2 + 0.085 * np.clip(1 - np.abs(np.abs(th) - 0.56) / 0.6, 0, 1) ** 1.5
+
+
+def collar_prepare(f, nk, gap=0.006, stand=0.04, n=72):
+    """Where the fall's edge lands, by azimuth: the vest's top surface at the reach (scanned down from the stand's top
+    with the trunk's margin). Stored in `nk` (az, z_edge)."""
+    cx, nd, nw = nk["cx"], nk["nd"], nk["nw"]
+    th = np.linspace(-np.pi, np.pi, n, endpoint=False)
+    c, s_ = np.cos(th), np.sin(th)
+    k = min(nd, nw)
+    r = 1 + (gap + _reach(th)) / k                       # the same ellipse norm as in `collar`
+    px, py = cx + r * nd * c, r * nw * s_
+    z_top = nk["z_c"] + stand
+    ze = np.full(n, z_top - 0.15)
+    found = np.zeros(n, bool)
+    for zz in np.arange(z_top, z_top - 0.35, -0.004):
+        inside = (T.margin(f, px, py, zz) >= 0) & ~found
+        ze[inside] = zz
+        found |= inside
+    # smoothed round the neck (7 samples): a scan's steps made a notch at the back
+    ze = np.convolve(np.concatenate([ze[-3:], ze, ze[:3]]), np.ones(7) / 7, mode="valid")
+    nk["az"], nk["z_edge"] = th, ze
+    return nk
+
+
+def collar_box(nk, pad=0.03):
+    """The collar's own grid box (x0, y0, x1, y1, z0, z1): on the figure's grid its 0.014 head plates were under two
+    voxels thick and came out holed, as the fingers did."""
+    rmax = float(_reach(np.linspace(-np.pi, np.pi, 73)).max()) + 0.03
+    cx, nd, nw = nk["cx"], nk["nd"], nk["nw"]
+    return (cx - nd - rmax - pad, -nw - rmax - pad, cx + nd + rmax + pad, nw + rmax + pad,
+            float(nk["z_edge"].min()) - 0.05, nk["z_c"] + 0.06)
+
+
+def collar(f, X, Y, z, nk, thick=0.016, gap=0.006, stand=0.04, wing_t=0.014):
+    """The shirt collar (reference, a polo-like shirt collar under a knitted vest): a stand round the neck, and two
+    wings rolling over at its top and falling outward as straight, thick plates down to the vest's neckline, where
+    their edge rests; open wide in front (the neck and the shirt's buttoned front show between the wings).
+    `nk` is the head build's `collar_neck` (neck ellipse cx, nd, nw and the collar row z_c) after
+    `collar_prepare` (the vest's height under each wing's edge).
+    The fall is a plate from the roll to the edge, solid down into the vest under it: a shell following the vest's
+    surface lay flat like a printed patch, not a collar; a plate at one slope everywhere floated at the back or left
+    the shoulders as a cape."""
     m = np.full(X.shape, -1.0)
     z_top = nk["z_c"] + stand
-    if z > z_top + 0.01 or z < nk["z_c"] - 0.22:
+    if z > z_top + 0.01 or z < nk["z_c"] - 0.3:
         return m
     cx, nd, nw = nk["cx"], nk["nd"], nk["nw"]
     rn = np.sqrt(((X - cx) / nd) ** 2 + (Y / nw) ** 2)
     d = (rn - 1) * min(nd, nw) - gap                                # out from the collar's inside
-    mv = T.margin(f, X, Y, z)                                       # the vest's outer surface (> 0 inside)
-    # a slice's margin is a horizontal distance: on the shoulders' near-flat top a shell `thick` wide across the
-    # slice is far thinner than a voxel up and down, and the fall vanished there (the points stood as islands);
-    # divided by the surface's slope it is the distance along the normal
-    mv_lo = T.margin(f, X, Y, z - 0.006)
-    gz = np.where((mv > -1) & (mv_lo > -1), (mv - mv_lo) / 0.006, 0.0)
-    mv = mv / np.sqrt(1 + gz ** 2)
-    st = np.minimum(np.minimum(d, thick - d), np.minimum(z_top - z, z - (nk["z_c"] - 0.12)))
-    r = np.maximum(np.sqrt((X - cx) ** 2 + Y ** 2), 1e-6)
-    cos_t = (X - cx) / r
-    reach = 0.07 + 0.03 * (1 - cos_t ** 2) + 0.11 * np.clip(cos_t, 0, 1) ** 2
-    mid = z_top - thick / 2 - slope * np.maximum(d, 0)
-    plate = np.minimum(thick / 2 - np.abs(z - mid) / np.sqrt(1 + slope ** 2), 0.004 - mv)
-    shell = np.minimum(mv + thick, 0.004 - mv)
-    # the plate runs steeply (slope 2) down to the vest and stops at the reach: at slope 1.4 and the reach it hung over
-    # a gap at the back; unbounded, it left the shoulders' slope and stood out as a cape
-    plate = np.minimum(plate, np.minimum(reach + 0.01 - d, d + thick))
-    shell = np.minimum(shell, np.minimum(reach - d, d + thick))
-    fa = np.maximum(plate, shell)
-    m = smooth_union(st, fa, 0.008)
-    # the opening in front: closed at the stand's top (the top button), the points parting downward
-    half = 0.008 + 0.3 * max(z_top - z, 0.0)          # at 0.55 it ate the points from inside: islands on the vest
-    m = np.minimum(m, np.maximum(np.abs(Y) - half, cx + 0.3 * nd - X))
+    th = np.arctan2(Y, X - cx)
+    cos_t = np.cos(th)
+    reach = _reach(th)
+    z_edge = np.interp(th, nk["az"], nk["z_edge"], period=2 * np.pi)
+    # the stand: lower in front (the band dips to the top button)
+    zs_top = z_top - 0.025 * np.clip(cos_t, 0, 1) ** 2
+    st = np.minimum(np.minimum(d, thick - d), np.minimum(zs_top - z, z - (nk["z_c"] - 0.12)))
+    # the fold: the fall starts over the stand's top (the roll) and comes back down against its outside, nearly
+    # upright, then flares out to the edge resting on the vest (upper face z = top - drop * t^0.5; a straight plate
+    # from the stand's top stuck out like a shelf, not folded like the reference's collar). The plate is `wing_t`
+    # thick across: vertically wing_t x sqrt(1 + slope^2) with the local slope, or the steep part came out holed;
+    # filled down to the vest only near the edge, where it rests
+    t = np.clip(d / np.maximum(reach, 1e-3), 0, 1)
+    drop = zs_top + 0.006 - (z_edge + wing_t)
+    upper = zs_top + 0.006 - drop * np.sqrt(t)
+    slope = np.minimum(drop * 0.5 / np.sqrt(np.maximum(t, 1e-3)) / np.maximum(reach, 1e-3), 8.0)
+    nrm = np.sqrt(1 + slope ** 2)
+    lower = upper - wing_t * nrm
+    lower = np.where(t > 0.8, np.minimum(lower, z_edge - 0.03), lower)
+    wing = np.minimum(np.minimum(upper - z, z - lower) / nrm, np.minimum(reach - d, d + thick))
+    m = smooth_union(st, wing, 0.012)                               # the roll at the fold
+    # the opening in front: the wings part from 0.35 of the neck's width at the stand's top, wider downward
+    half = 0.35 * nw + 0.45 * max(zs_top.max() - z, 0.0)
+    m = np.minimum(m, np.maximum(np.abs(Y) - half, cx + 0.2 * nd - X))
     return m
 
 

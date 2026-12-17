@@ -655,6 +655,45 @@
         }
       ],
       "yaw": 0
+    },
+    {
+      "id": "parts-v15",
+      "label": "Parts v15, a folded shirt collar",
+      "note": "Owner: the collar lay flat along the vest, not folded like the reference. Now a stand round the neck and wings folded over it, coming down against it and flaring to rest on the vest's neckline, open in front, pointed; one cloth colour.",
+      "model": "00-boy.glb",
+      "images": [
+        {
+          "file": "01-before_after.png",
+          "caption": "Collar, clay: v14 (top) vs v15 (bottom)"
+        },
+        {
+          "file": "02-neck.png",
+          "caption": "Neck and collar, colour and clay"
+        },
+        {
+          "file": "03-body.png",
+          "caption": "Body from six angles, colour and clay"
+        },
+        {
+          "file": "04-turnaround.png",
+          "caption": "Every angle"
+        }
+      ],
+      "metrics": [
+        {
+          "label": "Rows off the photo",
+          "value": "0"
+        },
+        {
+          "label": "Body IoU",
+          "value": "0.889"
+        },
+        {
+          "label": "STL",
+          "value": "closed, 51.6 × 51.6 × 120 mm"
+        }
+      ],
+      "yaw": 0
     }
   ]
 }

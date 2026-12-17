@@ -824,3 +824,7 @@ repository:
 ### 2026-12-16 — spec 19 task 2.27 (Claude Code)
 - Chibi gen 8: the shirt collar built with the body on the vest's surface, armhole over the sleeve's top, one skin
   tone round the neck. No hook fired; 77 tests OK, validate-architecture OK, row check 0 rows.
+
+### 2026-12-17 — spec 19 task 2.28 (Claude Code)
+- Chibi gen 8: the shirt collar folded over its stand like the reference, on its own fine grid. No hook fired; 77
+  tests OK, validate-architecture OK.

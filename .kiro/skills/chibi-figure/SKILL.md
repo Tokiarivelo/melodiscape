@@ -1065,3 +1065,10 @@ opposite of § 4b: **no cloth sim, no fuse, no fabric bump**; smooth subdivided 
 - Head n36 (rows: width_excess -0.0002, band 0.0024), body b19 (IoU body rows 0.889), STL 1,263,376 faces, 0
   non-manifold, 0 boundary, 51.6 x 51.6 x 120 mm. Tests 77 OK.
 
+### Generation 8, parts v15 — the shirt collar folded like a real one (personal likeness), 2026-12-17
+
+- Owner: "the collar is flattened along the vest, not like real collars"; then "it is there but not folded like
+  the reference". The collar is a stand plus wings folded over it (`clothes.collar`, chibi-clothes), on its own 3x
+  grid; one cloth colour (the photo's folds on it read as stains). Iterations: flat shell -> straight plate (shelf)
+  -> wedge (fingers) -> thin plate (holed on the figure grid) -> folded plate on a fine grid.
+
