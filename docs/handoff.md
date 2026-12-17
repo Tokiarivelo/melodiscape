@@ -10,28 +10,30 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 1. Repository state
 
-- Branch `phase-G3-chibi-open-collar` (from `main` after PR #98): spec 19 task 2.30 and gallery parts v17; pushed and
+- Branch `phase-G3-chibi-garment-patterns` (from `main` after PR #99): spec 19 task 2.31 and gallery parts v18; pushed and
   merged to `main` at the end of this session.
 - Not ours, left uncommitted: `apps/web/src/app/oauth/complete/route.ts`, `infra/.env.example`,
   `infra/docker-compose.yml` and the untracked local reference viewer under
   `apps/web/src/{app/(bare)/forge/reference,app/dev-reference,features/forge-reference,xr/forge/reference-viewer.ts}`.
 - Tests 2026-12-16: chibi skill `~/.venvs/bpy/bin/python -m unittest discover tests` (from
   `.kiro/skills/chibi-figure`) 77 OK; `scripts/agents/validate-architecture.sh` OK.
-- Running: web on :3001 (`/chibi?gen=gen8-sheet&version=parts-v17`), API on :8000.
-- Owner's files (private likeness, never committed): `~/Téléchargements/chibi-boy-gen8/parties-v17/`.
+- Running: web on :3001 (`/chibi?gen=gen8-sheet&version=parts-v18`), API on :8000.
+- Owner's files (private likeness, never committed): `~/Téléchargements/chibi-boy-gen8/parties-v18/`.
 
-## 2. Last session (2026-12-17, Claude Code, spec 19 task 2.30: the open shirt collar)
+## 2. Last session (2026-12-17, Claude Code, spec 19 task 2.31: garments from sewing patterns)
 
-- Owner: still not the right collar (no fold, no buttons, no join with the shirt); asked to look at images and redo
-  it. Compared with the reference and free Wikimedia Commons photos of shirt collars under a vest: it is open.
-- `clothes.open_half`: one opening line through the collar and the shirt's fronts; collar wings broad with outer
-  points (`_reach`), 0.045 head apart under the opening; stand open in front.
-- `build_body.shirt_front` / `shirt_colours`: opening recessed and skin, placket, two darker buttons.
-- 77 tests OK; STL closed; body IoU 0.889; gallery parts v17; owner files `parties-v17/`.
+- Owner: the collar still wrong; download images and patterns, fold them, make a skill and code for collars,
+  shirts and pullovers; then: "only a collar, not a whole shirt; make the shirt with the collar, then assemble".
+- Downloaded free Commons photos and pattern diagrams (job temp only; numbers kept in code).
+- New skill `chibi-garment-patterns` (listed in steering) and `ai/parts/garment.py`: collar stand and fall drafted
+  flat in fractions of the neck's girth, folded (roll, drop, lay on the vest, stiff bridge), solidified as closed
+  sheets; the shirt one garment: body, sleeves, collar, plackets, domed buttons, skin opening.
+- Voxel collar (`clothes.collar`, `collar_prepare`, `collar_box`) removed; shirt code moved from build_body.
+- 83 tests OK; STL closed (0 non-manifold); body IoU 0.889; gallery parts v18; owner files `parties-v18/`.
 
 ## 3. Next actions
 
-1. **Human** — look at `/chibi?gen=gen8-sheet&version=parts-v17` or `~/Téléchargements/chibi-boy-gen8/parties-v17/`
+1. **Human** — look at `/chibi?gen=gen8-sheet&version=parts-v18` or `~/Téléchargements/chibi-boy-gen8/parties-v18/`
    (avant_apres.png, cou_col_nuque.png) and pick what to fix next.
 1b. **Agent** — left: the fringe's thin edge smoother than the curls above it; a second character to test the method
    beyond gen 8 (needs a reference sheet from the owner). Code: `ai/parts/`.

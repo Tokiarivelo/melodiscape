@@ -1,0 +1,98 @@
+---
+name: chibi-garment-patterns
+description: Cut chibi garments from flat sewing patterns and fold them on the body — the shirt collar (stand and fall, open at the top button), the shirt's front (opening, placket, buttons) and the knitted pullover or vest (V neck, ribbed edges). Use whenever a collar looks like a ring, a turtleneck, a shelf, a cape or crumpled; when a shirt or pullover detail does not match the reference; before changing garment.py or the vest. Invoke automatically when this applies, without being asked, whatever the agent.
+---
+
+# Chibi garments from sewing patterns
+
+Code: `ai/parts/garment.py` (collar, shirt: body opening, plackets, buttons), the pullover in `ai/parts/clothes.py` (`vest`); wired in
+`ai/build_body.py`. Tests: `tests/test_garment.py`. Load `chibi-figure` first (rights), then `chibi-clothes` for
+the other garments (sleeves, trousers).
+
+## Why patterns
+
+A collar is cloth: two flat pieces sewn together, then folded round the neck. Sculpting it as a volume failed every
+time (see "What failed"): a ring, a turtleneck, a shelf, a cape, a solid wedge, holes on the grid. Drafting the flat
+piece and folding it keeps its cut shape (curved edge, points) and its thickness constant, and the mesh is a closed
+sheet: crisp at any resolution and printable.
+
+## Before modelling: look at real garments
+
+1. Crop the reference at the garment, front, profile, back and three-quarter, side by side with the model's render.
+2. When the reference is unclear, download free photos and pattern diagrams (Wikimedia Commons:
+   `Special:FilePath/<file>?width=1400`) into the job's temp folder, never into the repository; note the licence.
+   Used for gen 8: "Argyle pattern sweater vest.jpg" (shirt collar under a vest), "Collars.svg" (collar styles, CC
+   BY 3.0), "The Shirt System sewing pattern.svg" (1898 shirt pieces, CC BY-SA 3.0), a spread-collar product
+   photo. Keep only the numbers in the code.
+3. Write what the photos show in words before coding (for gen 8: the collar is open at the top button, a V of skin
+   to the first button; broad falls lie on the shoulders, the points at their outer-front corners; the stand shows
+   above the fall at the back).
+
+## The collar (`garment.collar`)
+
+Pattern (fractions of the neck's girth C, `neck_girth`: the neck ellipse from head.json `collar_neck` plus 0.006):
+
+| piece | number | gen 8 |
+|---|---|---|
+| stand height | `STAND_H` 0.085 C | 0.060 head |
+| stand's front end | `STAND_END` 0.45 x the neck's half-width (top button open); 0.012 head short of the fall | |
+| fall at the centre back | `FALL_BACK` 0.19 C | 0.135 |
+| fall at the point | `FALL_POINT` 0.38 C, outer edge `back + (point-back) t^2.2` | 0.27 |
+| point past the stand's end | `POINT_EXT` 0 (straight front edge) | |
+| cloth, slit, gap | 0.014, 0.004, 0.006 head | |
+
+Fold, per pattern column u (arc length from the centre back; `theta_of_u`, u = 0 is the back, never the front):
+
+1. The stand's seam sits where the neck meets the shoulders: the trunk's top just outside the stand, scanned round
+   the neck and smoothed (13 of 145 samples). Not the head's collar row: the chin hides the neck in front.
+2. The stand rises upright from the seam; its ends rounded (the top drops 30 %, the bottom rises 25 % over the last
+   part, t^6).
+3. The fall (`fall_profile`): a half-circle roll over the stand's top (one cloth plus the slit), a drop down over
+   the stand to the body or to the stand's foot at most, then the lay on the body (`surface_table`, smoothed:
+   cloth bridges the knit), or a stiff bridge no steeper than `FLARE` 1.1 where the body drops away (the chest in
+   front). The pattern's v is the arc length along this curve, so every point keeps its place on the cut piece.
+4. The fronts open: the lay direction turns outward at the front (`SPREAD` 0.95 rad x w^3), gradually over the first
+   0.06 head of the lay, and the turns are made monotonic from the front to the back so columns never cross.
+5. `solidify`: the sheet offset by half the cloth both ways, its border closed; outward winding. One cloth colour
+   (the median of the panel's cloth on it).
+
+## The shirt: one garment, assembled (`garment.shirt_front`, `shirt_pieces`, `shirt_colours`)
+
+The shirt is cut and sewn like a real one, never a collar alone on a painted trunk (the owner: "only a collar, not a
+whole shirt"). Pieces, all in the shirt's cloth colour:
+
+| piece | code | assembled on |
+|---|---|---|
+| body (back, fronts) | the trunk part inset 0.015 head under the vest (`SHIRT_IN`), `shirt_front` | its neckline is the stand's seam |
+| sleeves | `clothes.sleeves` (chibi-clothes) | the armholes, under the vest's |
+| collar stand + fall | `collar` | the body's neckline |
+| two plackets (button stands) | `shirt_pieces`: bands `PLACKET_W` 0.026 x `PLACKET_T` 0.008 on the body's front surface (`front_surface`) | from the stand's ends down under the vest's V |
+| buttons | `_dome`: closed flattened spheres, radius `BUTTON_R` 0.0095, 0.006 thick, 22 % darker | the seam between the plackets |
+
+The opening (`open_half`) runs from the stand's ends straight down to the first button 0.09 head under the trunk's
+top: the plackets' inner edges follow it (apart above, side by side below, the figure's left 0.0015 over the
+right); the body is recessed 0.006 there and painted skin. Buttons at 0.018 and 0.088 under the opening's tip (two
+show above the vest's V, as on the reference). Reliefs painted or under ~0.008 head vanish: give each detail its own
+piece.
+
+## The pullover / knitted vest (`clothes.vest`)
+
+V neck 0.19 head each side at the top, 0.24 deep, its edge a ribbed band 0.024 wide and 0.011 proud; armholes an egg
+from the shoulder point to 0.05 under the armpit, the upper rim ribbed (chibi-clothes). Knit on the back from the
+front's plain knit (`build_body.knit_back`). The colours are the photo's, delit; no painted shadows (the renderer
+lights the figure).
+
+## Checks
+
+- Dev loop (about 90 s): fold the collar on the built body, render neck (colour, clay) and `--zoom --clay` (the front
+  from 0, 30, 60 and -30 degrees, close); compare with the reference crop side by side.
+- Look for: crossed columns (crumpled strips at the stand's ends), an L-shaped front edge (a drop straight to the
+  chest), a ragged outer edge (unsmoothed surface table), the stand's end showing as a tab.
+- `tests/test_garment.py`; `stl_check.py`: 0 non-manifold, 0 boundary.
+
+## What failed (do not repeat)
+
+Voxel collars (`clothes.collar`, removed): a ring at the neck; a shell on the vest (a flat patch); a straight plate
+(a shelf, a cape); a solid wedge (fingers); a height profile (holed); a stand closed in front (a turtleneck). Pattern
+collar: the seam at the head's collar row (the stand floated above the vest); the point extended forward past the
+stand's end (its columns crossed the others: crumples, even at 0.015 C); a sharp turn of the lay direction (a crease).

@@ -772,6 +772,49 @@
         }
       ],
       "yaw": 0
+    },
+    {
+      "id": "parts-v18",
+      "label": "Parts v18, the shirt cut from its patterns",
+      "note": "Owner: still not the collar; download images and patterns, fold them; then: only a collar, not a whole shirt. The collar is drafted flat (stand, fall) and folded on the neck as cloth; the shirt is assembled as one garment: body, sleeves, collar, plackets from the stand's ends and domed buttons.",
+      "model": "00-boy.glb",
+      "images": [
+        {
+          "file": "01-before_after.png",
+          "caption": "Reference | v17 | v18"
+        },
+        {
+          "file": "02-collar_close.png",
+          "caption": "Collar and shirt front, close, colour and clay"
+        },
+        {
+          "file": "03-neck.png",
+          "caption": "Neck and collar from six angles"
+        },
+        {
+          "file": "04-body.png",
+          "caption": "Body from six angles, colour and clay"
+        },
+        {
+          "file": "05-turnaround.png",
+          "caption": "Every angle"
+        }
+      ],
+      "metrics": [
+        {
+          "label": "Rows off the photo",
+          "value": "0"
+        },
+        {
+          "label": "Body IoU",
+          "value": "0.889"
+        },
+        {
+          "label": "STL",
+          "value": "closed, 51.6 × 51.6 × 120 mm"
+        }
+      ],
+      "yaw": 0
     }
   ]
 }

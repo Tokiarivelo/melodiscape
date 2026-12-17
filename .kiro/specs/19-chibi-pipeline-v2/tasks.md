@@ -45,6 +45,7 @@ One task = one commit (`19-chibi-pipeline-v2: <n> <summary>`). One phase = one b
 - [x] 2.28 Shirt collar folded like the reference's: a stand and wings folded over it (upright against the stand, flaring to rest on the vest's neckline), open in front, triangular points, built on its own 3x grid (thin plates), one cloth colour; skills chibi-clothes, chibi-figure, owner request
 - [x] 2.29 Collar fold, shirt in the V, armhole: the collar's section a swept centre line (stand, fold with a slit, wing) with sharp points and the stand closed in front; a wide V with a ribbed edge showing the shirt's placket and buttons, the shirt one cloth colour; an egg-shaped ribbed armhole from the shoulder point to under the armpit; skills chibi-clothes, chibi-figure, owner request
 - [x] 2.30 Open shirt collar redone from the reference and photos of shirt collars under a vest: one opening line through the collar and the shirt's fronts (skin in the V to the first button), broad wings with outer points, the placket and two darker buttons between them; skills chibi-clothes, chibi-figure, owner request
+- [x] 2.31 Garments from sewing patterns: new skill chibi-garment-patterns and ai/parts/garment.py; the shirt collar drafted flat (stand, fall, fractions of the neck's girth) and folded on the neck (roll, drop, lay on the vest) as closed cloth sheets; the shirt assembled as one garment (body, sleeves, collar, plackets, domed buttons, skin opening); voxel collar removed; tests/test_garment.py; owner request
 
 ## Phase G4 — Blender modules (`phase-G4-chibi-modules`)
 

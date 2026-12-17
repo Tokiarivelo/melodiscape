@@ -357,6 +357,18 @@ GENERATIONS = [
                       ("parts-v17/turnaround.png", "Every angle")],
               metrics=[("Rows off the photo", "0"), ("Body IoU", "0.889"), ("STL", "closed, 51.6 × 51.6 × 120 mm")],
               root="private"),
+            v("parts-v18", "Parts v18, the shirt cut from its patterns", "Owner: still not the collar; download images "
+              "and patterns, fold them; then: only a collar, not a whole shirt. The collar is drafted flat (stand, "
+              "fall) and folded on the neck as cloth; the shirt is assembled as one garment: body, sleeves, collar, "
+              "plackets from the stand's ends and domed buttons.",
+              model="parts-v18/boy.glb",
+              images=[("parts-v18/before_after.png", "Reference | v17 | v18"),
+                      ("parts-v18/collar_close.png", "Collar and shirt front, close, colour and clay"),
+                      ("parts-v18/neck.png", "Neck and collar from six angles"),
+                      ("parts-v18/body.png", "Body from six angles, colour and clay"),
+                      ("parts-v18/turnaround.png", "Every angle")],
+              metrics=[("Rows off the photo", "0"), ("Body IoU", "0.889"), ("STL", "closed, 51.6 × 51.6 × 120 mm")],
+              root="private"),
         ],
     },
     {

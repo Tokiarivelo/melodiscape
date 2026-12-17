@@ -20,7 +20,7 @@ import sys
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from parts import figure, torso, arm, hand, leg, foot, clothes, plinth, volume  # noqa: E402
+from parts import figure, torso, arm, hand, leg, foot, clothes, garment, plinth, volume  # noqa: E402
 from parts.util import FA, write_ply  # noqa: E402
 
 # the trunk shows only in the vest's V neck: the shirt there (as skin it read as a bare chest)
@@ -58,50 +58,6 @@ def knit_back(f, ri, ci, base, size=28):
     # the front's own red only where its whole neighbourhood is red (next to a white motif it is pinkish)
     plain = (frac[ri, ci] > 0.97) & red[ri, ci]
     out[plain] = f.rgb[ri[plain], ci[plain]]
-    return out
-
-
-def shirt_front(f, X, Y, z, m):
-    """The shirt's front under the collar: the opening (`clothes.open_half`, the collar's line continued) recessed
-    0.008 head so its edges show, the placket under it (0.022 head each side, 0.009 proud) and two buttons (radius
-    0.011, 0.016 proud). Reliefs under ~0.008 head vanish on the figure's grid."""
-    if not hasattr(f, "collar_open"):
-        return m
-    o = f.collar_open
-    if not (o["z_lo"] - 0.2 < z < o["z_hi"]):
-        return m
-    front = X > f.trunk["xc"]
-    w = clothes.open_half(f, z)
-    m = m - 0.008 * np.clip((w - np.abs(Y)) / 0.004, 0, 1) * front * (z > o["z_lo"])
-    bump = 0.009 * np.clip((0.024 - np.abs(Y)) / 0.005, 0, 1) * (z < o["z_lo"])
-    for zb in button_rows(f):
-        rb = np.sqrt(Y ** 2 + (z - zb) ** 2)
-        bump = np.maximum(bump, 0.016 * np.clip((0.011 - rb) / 0.004, 0, 1))
-    return m + bump * front
-
-
-def button_rows(f):
-    """The shirt's two buttons under the opening."""
-    z_lo = f.collar_open["z_lo"]
-    return (z_lo - 0.025, z_lo - 0.095)
-
-
-def shirt_colours(f, v, col):
-    """The shirt: one cloth colour; skin in the opening (the chest between the fronts); the buttons darker."""
-    out = np.broadcast_to(np.median(col, axis=0), col.shape).copy()
-    if not hasattr(f, "collar_open"):
-        return out
-    o = f.collar_open
-    front = v[:, 0] > f.trunk["xc"]
-    w = np.array([clothes.open_half(f, z) for z in v[:, 2]])
-    sk = f.rgb[f.m & (f.k == FA.SKIN)]
-    skin = np.median(sk, axis=0) if len(sk) else np.array([190, 130, 95])
-    opening = front & (np.abs(v[:, 1]) < w - 0.003) & (v[:, 2] > o["z_lo"])
-    out[opening] = skin
-    for zb in button_rows(f):
-        rb = np.sqrt(v[:, 1] ** 2 + (v[:, 2] - zb) ** 2)
-        k = np.clip((0.013 - rb) / 0.004, 0, 1)[:, None] * front[:, None]     # round, soft-edged
-        out = out * (1 - 0.35 * k)
     return out
 
 
@@ -214,19 +170,17 @@ def main():
     nk = None                                       # the shirt collar sits on the head build's neck
     if a.head and os.path.exists(os.path.join(a.head, "head.json")):
         nk = json.load(open(os.path.join(a.head, "head.json"))).get("collar_neck")
-        if nk:
-            clothes.collar_prepare(f, nk)
+        if nk:                                      # the collar from its pattern, folded on the neck (garment.py)
+            collar_mesh = garment.collar(f, nk)
     z0, z1 = f.plinth["z_bot"] - 0.03, f.trunk["z_top"] + 0.05
-    if nk:
-        z1 = max(z1, nk["z_c"] + 0.07)
     G = volume.Grid(a.res, lo=(-0.75, -0.9), z0=z0, z1=z1)
-    names = ["trunk", "vest", "sleeves", "trousers", "plinth"] + (["collar"] if nk else []) + [p + "_" + lr(i) for p in
+    names = ["trunk", "vest", "sleeves", "trousers", "plinth"] + [p + "_" + lr(i) for p in
                                                                    ("arm", "hand", "leg", "shoe", "sole")
                                                                    for i in (0, 1)]
     occ = {n: G.empty() for n in names}
     for kz, z in enumerate(G.zs):
         X, Y = G.X, G.Y
-        occ["trunk"][:, :, kz] = G.occ(shirt_front(f, X, Y, z, torso.margin(f, X, Y, z) - 0.015))
+        occ["trunk"][:, :, kz] = G.occ(garment.shirt_front(f, X, Y, z, torso.margin(f, X, Y, z) - 0.015))
         occ["vest"][:, :, kz] = G.occ(clothes.vest(f, X, Y, z, arms))
         occ["trousers"][:, :, kz] = G.occ(clothes.trousers(f, X, Y, z, legs))
         occ["plinth"][:, :, kz] = G.occ(plinth.margin(f, X, Y, z))
@@ -254,14 +208,6 @@ def main():
         hand_grids["hand_" + lr(i)] = HG
         occ["hand_" + lr(i)] = ho
 
-    if nk:                                            # the collar on its own grid, 3x finer (thin plates)
-        x0, y0, x1, y1, cz0, cz1 = clothes.collar_box(nk)
-        CG = volume.Grid(a.res * 3, lo=(x0, y0), hi=(x1, y1), z0=cz0, z1=cz1)
-        co = CG.empty()
-        for kz, z in enumerate(CG.zs):
-            co[:, :, kz] = CG.occ(clothes.collar(f, CG.X, CG.Y, z, nk))
-        hand_grids["collar"] = CG
-        occ["collar"] = co
     chk = {k: v for k, v in occ.items() if k not in hand_grids}
     for i in (0, 1):                                  # the silhouette check on the figure's grid: the hands there too
         if hands[i] is not None:
@@ -277,15 +223,33 @@ def main():
             continue
         key = name if name in CLASSES else name
         col = project(f, key, v, nrm)
-        if name == "collar":
-            # one cloth colour: the front panel's folds and shadows painted on it read as stains (the renderer's
-            # light shades it)
-            col = np.broadcast_to(np.median(col, axis=0), col.shape).copy()
-        elif name == "trunk":
-            col = shirt_colours(f, v, col)
+        if name == "trunk":
+            col = garment.shirt_colours(f, v, col)
         write_ply(os.path.join(a.out, "parts", name + ".ply"), v, fc, col)
         allv.append(v); allf.append(fc + off); allc.append(col); off += len(v)
         stats[name] = {"vertices": int(len(v)), "faces": int(len(fc))}
+    if nk:
+        # the collar's stand and fall, closed sheets of the cloth's thickness; one cloth colour (the front panel's
+        # folds and shadows painted on it read as stains, the renderer's light shades it)
+        (sv, sf), (fv, ff) = collar_mesh
+        v, fc = np.concatenate([sv, fv]), np.concatenate([sf, ff + len(sv)])
+        col = project(f, "collar", v, garment.vertex_normals(v, fc))
+        col = np.broadcast_to(np.median(col, axis=0), col.shape).copy()
+        write_ply(os.path.join(a.out, "parts", "collar.ply"), v, fc, col)
+        allv.append(v); allf.append(fc + off); allc.append(col); off += len(v)
+        stats["collar"] = {"vertices": int(len(v)), "faces": int(len(fc))}
+        # the shirt's fronts sewn on its body and on the stand's ends: the plackets (the collar's cloth colour) and
+        # the buttons (darker): the shirt is one garment, body, sleeves, collar, plackets and buttons
+        plackets, buttons = garment.shirt_pieces(f, nk)
+        cloth = col[0].astype(float)
+        for name, pieces, c in (("placket", plackets, cloth), ("buttons", buttons, cloth * 0.78)):
+            v = np.concatenate([p_[0] for p_ in pieces])
+            offs = np.cumsum([0] + [len(p_[0]) for p_ in pieces[:-1]])
+            fc = np.concatenate([p_[1] + o_ for p_, o_ in zip(pieces, offs)])
+            colp = np.broadcast_to(np.clip(c, 0, 255).astype(np.uint8), (len(v), 3)).copy()
+            write_ply(os.path.join(a.out, "parts", name + ".ply"), v, fc, colp)
+            allv.append(v); allf.append(fc + off); allc.append(colp); off += len(v)
+            stats[name] = {"vertices": int(len(v)), "faces": int(len(fc))}
     write_ply(os.path.join(a.out, "body.ply"), np.concatenate(allv), np.concatenate(allf), np.concatenate(allc))
     if a.head:
         for p in sorted(glob.glob(os.path.join(a.head, "parts", "*.ply"))):
