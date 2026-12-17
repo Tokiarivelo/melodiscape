@@ -171,7 +171,7 @@ def main():
     if a.head and os.path.exists(os.path.join(a.head, "head.json")):
         nk = json.load(open(os.path.join(a.head, "head.json"))).get("collar_neck")
         if nk:                                      # the collar from its pattern, folded on the neck (garment.py)
-            collar_mesh = garment.collar(f, nk)
+            collar_mesh = garment.collar(f, nk, arms=arms)
     z0, z1 = f.plinth["z_bot"] - 0.03, f.trunk["z_top"] + 0.05
     G = volume.Grid(a.res, lo=(-0.75, -0.9), z0=z0, z1=z1)
     names = ["trunk", "vest", "sleeves", "trousers", "plinth"] + [p + "_" + lr(i) for p in

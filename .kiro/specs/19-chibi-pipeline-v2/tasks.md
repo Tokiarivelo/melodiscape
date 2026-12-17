@@ -48,6 +48,7 @@ One task = one commit (`19-chibi-pipeline-v2: <n> <summary>`). One phase = one b
 - [x] 2.31 Garments from sewing patterns: new skill chibi-garment-patterns and ai/parts/garment.py; the shirt collar drafted flat (stand, fall, fractions of the neck's girth) and folded on the neck (roll, drop, lay on the vest) as closed cloth sheets; the shirt assembled as one garment (body, sleeves, collar, plackets, domed buttons, skin opening); voxel collar removed; tests/test_garment.py; owner request
 - [x] 2.32 Collar sewn on the shirt's opening: roll line down to the front (front neck drop, stand narrower in front), neckline forward onto the chest, each stand's end on its placket's top, stands nearly meeting, short opening, two buttons, button-down points; skills chibi-garment-patterns, chibi-figure; owner request
 - [x] 2.33 Collar measured on the X, Y and Z grid (`ai/axis_grid.py`: photo and orthographic render framed alike in head units, span and top tables): body sampled under the fall's lay path, fronts on the chest, roll line falling from the back, shorter points, clearance over the vest; skills chibi-garment-patterns, chibi-figure, METHOD; owner request
+- [x] 2.34 Collar laid on the vest: fall on the trunk and vest surface (ridges bridged), pulled back onto the chest (`wrap_on_body`), edge draped onto the vest, fronts turned outward; checked on the X, Y and Z grid; skills chibi-garment-patterns, chibi-figure; owner request
 
 ## Phase G4 — Blender modules (`phase-G4-chibi-modules`)
 
