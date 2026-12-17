@@ -10,32 +10,30 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 1. Repository state
 
-- Branch `phase-G3-chibi-axis-grid` (from `main` after PR #101): spec 19 task 2.33 and gallery parts v20; pushed and
+- Branch `phase-G3-chibi-collar-on-vest` (from `main` after PR #102): spec 19 task 2.34; pushed and
   merged to `main` at the end of this session.
 - Not ours, left uncommitted: `apps/web/src/app/oauth/complete/route.ts`, `infra/.env.example`,
   `infra/docker-compose.yml` and the untracked local reference viewer under
   `apps/web/src/{app/(bare)/forge/reference,app/dev-reference,features/forge-reference,xr/forge/reference-viewer.ts}`.
 - Tests 2026-12-17: chibi skill `~/.venvs/bpy/bin/python -m unittest discover tests` (from
   `.kiro/skills/chibi-figure`) 83 OK; `scripts/agents/validate-architecture.sh` OK.
-- Running: web on :3001 (`/chibi?gen=gen8-sheet&version=parts-v20`), API on :8000.
-- Owner's files (private likeness, never committed): `~/Téléchargements/chibi-boy-gen8/parties-v20/`.
+- Running: web on :3001 (`/chibi?gen=gen8-sheet&version=parts-v21`), API on :8000.
+- Owner's files (private likeness, never committed): `~/Téléchargements/chibi-boy-gen8/parties-v21/`.
 
-## 2. Last session (2026-12-17, Claude Code, spec 19 task 2.33: the collar measured on the X, Y and Z grid)
+## 2. Last session (2026-12-17, Claude Code, spec 19 task 2.34: the collar laid on the vest)
 
-- Owner: the collar far too big compared with the image; always compare on meshes with X, Y and Z axes.
-- New `ai/axis_grid.py`: each photo registered in head units (face panel, profile panel, full figure), the PLY parts
-  rendered orthographically with the photo's exact framing, one grid on both, outlines on the photo; prints spans
-  per row and tops per column, photo vs model. Made mandatory in chibi-garment-patterns § Checks, chibi-figure, METHOD.
-- `garment.py`: the body sampled under the fall's real lay path (`lay_paths`, `surface_at`), fronts lying on the
-  chest (FLARE_FRONT 3.0, FLARE 0.3), roll line falling from the centre back (`down`), STAND_H 0.15, STAND_FRONT
-  0.45, FRONT_DROP 0.08, FALL_POINT 0.27, VEST_CLEAR 0.022.
-- Result: profile tops within 0.01 head (X -0.1…+0.2); front reach +0.31 vs photo +0.27; 83 tests OK; STL closed;
-  body IoU 0.889; gallery parts v20; owner files `parties-v20/` (with `table.txt`).
-- Left: two small red specks of the vest's rib at the points' tips; front reach 0.04 head too far.
+- Owner: fix the collar's front and the red patches; the vest and the collar must hold together.
+- `garment.py`: `body_margin` (trunk and vest) under the fall, surface table dilated then smoothed, VEST_CLEAR
+  0.004; `wrap_on_body` pulls the lay back onto the chest (-X in front), ramped and smoothed; EDGE_REST 0.035 drapes
+  the edge onto the vest; SPREAD 1.1, FLARE_FRONT 0.8, FALL_POINT 0.24; `collar(f, nk, arms=...)` from build_body.
+- 83 tests OK; STL closed; body IoU 0.889; owner files `parties-v21/` (grids and `table.txt`).
+- Gallery parts v20 and v21 built locally only (`~/chibi-private/gen8-sheet/`): auto mode refused to commit
+  images of the private likeness; `build_gallery.py` and the manifest stay uncommitted (owner to decide).
+- Left: profile front +0.04 head over the photo, about half from the chest (torso depth), half the collar on it.
 
 ## 3. Next actions
 
-1. **Human** — look at `/chibi?gen=gen8-sheet&version=parts-v20` or `~/Téléchargements/chibi-boy-gen8/parties-v20/`
+1. **Human** — look at `/chibi?gen=gen8-sheet&version=parts-v21` or `~/Téléchargements/chibi-boy-gen8/parties-v21/`
    (avant_apres.png, cou_col_nuque.png) and pick what to fix next.
 1b. **Agent** — left: the fringe's thin edge smoother than the curls above it; a second character to test the method
    beyond gen 8 (needs a reference sheet from the owner). Code: `ai/parts/`.

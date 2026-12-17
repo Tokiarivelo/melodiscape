@@ -107,6 +107,17 @@ lights the figure).
 
 ## What failed (do not repeat)
 
+- v20 → v21 (owner: "fix the collar's front, the red patches; the vest and the collar are two separate pieces").
+  The red patches were the vest's strap and ribbed V coming up through a fall laid on the bare trunk: now
+  `body_margin` (trunk and vest) is what the fall lies on, VEST_CLEAR 0.004, the surface table dilated before it
+  is smoothed (cloth bridges the step from the V to the rib; smoothing alone sank the fall under it: jagged notches).
+  The fronts hung as a curtain 0.06 head in front of the chest: past the chest's footprint the scan finds nothing,
+  so the fall dropped vertically; now `wrap_on_body` pulls the lay back onto the body (straight back, -X, in front;
+  toward the axis it also dragged the points to the centre), ramped in past the roll and smoothed (a hard start
+  creased the sheet). The outer edge drapes onto the vest over EDGE_REST 0.035 (stiff, it stood off the vest and
+  the two read as separate pieces). SPREAD 1.1, FLARE_FRONT 0.8, FALL_POINT 0.24. A quick turn (0.025) or SPREAD
+  ≥ 1.3 crossed the columns: crumpled ridges.
+
 - Judging the collar by eye: v19 looked plausible and was 0.06–0.1 head too far forward and its fronts stood 0.1
   head off the chest (shown only by the X grid). Causes: the body sampled along straight rays at the full spread
   while the fall turned along a curved path (the fronts measured the shoulder, not the chest; now `lay_paths`

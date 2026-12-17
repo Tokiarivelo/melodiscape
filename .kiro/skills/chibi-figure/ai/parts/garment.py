@@ -17,26 +17,29 @@ pattern's shape, solidified to the cloth's thickness): printable, and thin and c
 """
 import numpy as np
 
-from . import torso as T
+from . import clothes as CL, torso as T
 from .util import FA
 
 STAND_H = 0.15       # stand height, x C
 STAND_END = 0.30     # the stand's front end, half-width / the neck's half-width (an open top button)
 FALL_BACK = 0.19    # fall width at the centre back, x C (covers the stand, the seam and a strip of the vest)
-FALL_POINT = 0.27    # fall width at the point, x C
+FALL_POINT = 0.24    # fall width at the point, x C
 POINT_EXT = 0.0      # the point's reach forward past the stand's end, x C (pattern: the front edge's slant; 0: a straight front edge, its columns past the stand's end
                      # crossed the others on the drop and creased the fronts)
-SPREAD = 0.95        # how far the fronts fold open: the lay direction turned outward at the front (radians)
+SPREAD = 1.10        # how far the fronts fold open: the lay direction turned outward at the front (radians)
 CLOTH = 0.014        # cloth thickness, head units (0.6 mm printed at 120 mm)
 SLIT = 0.004         # the fold's slit between the stand and the fall
-VEST_CLEAR = 0.022   # the fall lies this far over the trunk's surface: the vest's ribs and knit (0.011 proud) came
-                     # through a fall laid on the bare surface
+VEST_CLEAR = 0.004   # the fall's clearance over the vest's own surface (`body_margin`: the trunk, the vest with its
+                     # ribbed V and its strap over the shoulder). Laid 0.022 over the bare trunk instead, the strap
+                     # still came through (red patches by the points) and the fronts stood 0.04 head too far forward
+EDGE_REST = 0.035    # the fall's outer edge drapes down onto the vest over this arc (head units): a stiff edge stood
+                     # off the vest, the collar and the vest read as two separate pieces
 GAP = 0.006          # between the neck and the stand
 FRONT_DROP = 0.08    # the neckline lower in front than at the back (head units): shirt drafting's front neck drop
 STAND_FRONT = 0.45   # the stand's height at the front / at the back (the stand pattern narrows to its ends)
 FRONT_OUT = 0.025    # the neckline forward of the neck in front when the chest is not found (head units); otherwise
                      # it comes forward to the chest, where the stand's ends sit on the plackets
-FLARE_FRONT = 3.0    # in front the fall lies on the chest (the X grid: a stiff front stood 0.1 head off the vest)
+FLARE_FRONT = 0.8    # in front the fall lies on the chest (the X grid: a stiff front stood 0.1 head off the vest)
 FLARE = 0.3          # the steepest drop the fall bridges in the air (dz/dr): stiffer than that, it lies on the body
 
 
@@ -136,13 +139,22 @@ def lay_paths(px, py, nx, ny, sp, r, turn=0.06):
     return X, Y
 
 
-def surface_at(f, X, Y, z_hi, z_lo=None, dz=0.0015):
-    """The body's top surface (the trunk's margin >= 0, scanned down) at the points (X, Y)."""
+def body_margin(f, X, Y, z, arms=None):
+    """What the collar lies on: the trunk, and the vest over it when the arms are known (its strap over the
+    shoulder and the ribbed V stand proud of the trunk)."""
+    m = T.margin(f, X, Y, z)
+    if arms:
+        m = np.maximum(m, CL.vest(f, X, Y, z, arms))
+    return m
+
+
+def surface_at(f, X, Y, z_hi, z_lo=None, dz=0.0015, arms=None):
+    """The body's top surface (`body_margin` >= 0, scanned down) at the points (X, Y)."""
     z_lo = z_hi - 0.45 if z_lo is None else z_lo
     zs = np.full(X.shape, z_lo)
     found = np.zeros(X.shape, bool)
     for z in np.arange(z_hi, z_lo, -dz):
-        inside = (T.margin(f, X, Y, z) >= 0) & ~found
+        inside = (body_margin(f, X, Y, z, arms) >= 0) & ~found
         zs[inside] = z
         found |= inside
         if found.all():
@@ -178,7 +190,8 @@ def fall_profile(z_top, r0, r_drop, zs_row, r_grid, v_max, ds=0.002, z_seam=None
         pr.append(r); pz.append(z)
     while s_tot < v_max + 0.02:                                         # the lay (or a stiff bridge)
         dr = ds * 0.7
-        zn = max(surf(r + dr), z - flare * dr)
+        fl = flare if v_max - s_tot > EDGE_REST else max(flare, 3.0)   # the edge drapes onto the vest
+        zn = max(surf(r + dr), z - fl * dr)
         s_tot += float(np.hypot(dr, zn - z))
         r, z = r + dr, zn
         pr.append(r); pz.append(z)
@@ -218,7 +231,7 @@ def _signed_volume(V, F):
     return float(np.einsum("ij,ij->i", a, np.cross(b, c)).sum() / 6)
 
 
-def collar(f, nk, nu=181, nv=44):
+def collar(f, nk, nu=181, nv=44, arms=None):
     """The shirt collar from its pattern, folded on the neck and laid on the vest: (stand, fall, point buttons)
     meshes, each a closed solid (verts, triangles). Also sets `f.collar_open`, the shirt's opening under the stand's ends."""
     p = pattern(nk)
@@ -284,11 +297,14 @@ def collar(f, nk, nu=181, nv=44):
     r_grid = np.arange(0.0, 0.40, 0.004)
     zt = seam(thf) + h_of(thf)
     LX, LY = lay_paths(px, py, nx, ny, sp, r_grid)
-    zs = surface_at(f, LX, LY, float(zt.max()))
-    zs = _smooth(_smooth(zs, 1, 3), 0, 5)          # the scan's steps and the knit's bumps out: cloth bridges them
+    zs = surface_at(f, LX, LY, float(zt.max()), arms=arms)
+    # cloth bridges narrow dips (the step from the shirt in the V up to the vest's rib): a local maximum first (it
+    # rests on the ridges' tops), then smoothed. Smoothing alone sank the fall under the rib: jagged red notches
+    zs = _smooth(_smooth(_dilate(_dilate(zs, 1, 4), 0, 3), 1, 3), 0, 5)
     vmax = fall_width(p, uf)
     vmin = fall_front(p, uf)
     P = np.zeros((nu, nv, 3))
+    lay = np.zeros((nu, nv))
     r0, r_drop = GAP + CLOTH / 2, GAP + 1.5 * CLOTH + SLIT
     for i in range(nu):
         fl = FLARE + (FLARE_FRONT - FLARE) * float(front(thf[i]))
@@ -301,6 +317,8 @@ def collar(f, nk, nu=181, nv=44):
         P[i, :, 0] = np.where(rr <= r_drop, px[i] + rr * nx[i], np.interp(k, r_grid, LX[i]))
         P[i, :, 1] = np.where(rr <= r_drop, py[i] + rr * ny[i], np.interp(k, r_grid, LY[i]))
         P[i, :, 2] = zz
+        lay[i] = np.clip((rr - r_drop) / 0.05, 0, 1)        # the pull ramps in past the roll, no crease
+    P = wrap_on_body(f, P, lay, arms)
     fall = solidify(P, CLOTH)
     # the button-down collar: a small button near each point, on the fall's top face (reference)
     du, dv = np.gradient(P, axis=0), np.gradient(P, axis=1)
@@ -328,6 +346,51 @@ def _smooth(a, axis, k):
     c = np.cumsum(np.concatenate([np.zeros_like(a[:1]), pad]), 0)
     out = (c[2 * k + 1:] - c[:-2 * k - 1]) / (2 * k + 1)
     return np.moveaxis(out, 0, axis)
+
+
+def wrap_on_body(f, P, lay, arms=None, reach=0.15, step=0.002):
+    """The lay pulled back onto the body horizontally. The lay paths run at the height the surface scan found;
+    where a path leaves the chest's footprint (the chest is nearly vertical in front) the scan finds nothing and the
+    cloth hung as a curtain 0.06 head in front of the chest (the X grid). Each lay point moves toward the trunk's
+    axis until it is CLOTH/2 + VEST_CLEAR off the body; the pull is smoothed over the sheet so it bends, not creases."""
+    xc = f.trunk["xc"]
+    Q = P.reshape(-1, 3)
+    d = np.sqrt((Q[:, 0] - xc) ** 2 + Q[:, 1] ** 2)
+    ux, uy = (xc - Q[:, 0]) / np.maximum(d, 1e-9), -Q[:, 1] / np.maximum(d, 1e-9)
+    # in front straight back (-X): toward the axis it also pulled the points in toward the centre (Y 0.10, photo 0.20)
+    fr = Q[:, 0] > xc
+    ux, uy = np.where(fr, -1.0, ux), np.where(fr, 0.0, uy)
+    hit = np.full(len(Q), np.nan)
+    zb = np.round(Q[:, 2] / 0.003) * 0.003
+    for z in np.unique(zb):
+        sel = np.flatnonzero((zb == z) & (lay.ravel() > 0))
+        if len(sel) == 0:
+            continue
+        for t in np.arange(0.0, reach, step):
+            todo = sel[np.isnan(hit[sel])]
+            if len(todo) == 0:
+                break
+            X, Y = Q[todo, 0] + t * ux[todo], Q[todo, 1] + t * uy[todo]
+            inside = body_margin(f, X, Y, float(z), arms) >= 0
+            hit[todo[inside]] = t
+    pull = np.nan_to_num(hit, nan=0.0) - (CLOTH / 2 + VEST_CLEAR)
+    pull = np.clip(pull, 0, None).reshape(lay.shape)
+    pull = _smooth(_smooth(_smooth(_smooth(pull, 0, 4), 1, 4), 0, 4), 1, 4) * lay
+    out = P.copy()
+    out[..., 0] += pull * ux.reshape(lay.shape)
+    out[..., 1] += pull * uy.reshape(lay.shape)
+    return out
+
+
+def _dilate(a, axis, k):
+    """A running maximum over 2k+1 samples along `axis` (edges clamped)."""
+    out = a.copy()
+    n = a.shape[axis]
+    for d in range(1, k + 1):
+        for sh in (d, -d):
+            idx = np.clip(np.arange(n) + sh, 0, n - 1)
+            out = np.maximum(out, np.take(a, idx, axis=axis))
+    return out
 
 
 def vertex_normals(V, F):

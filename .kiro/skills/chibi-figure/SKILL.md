@@ -1101,6 +1101,14 @@ opposite of § 4b: **no cloth sim, no fuse, no fabric bump**; smooth subdivided 
   now one garment: body (neckline = the stand's seam), sleeves, collar, two plackets from the stand's ends down under
   the vest, two domed buttons, the skin opening between the fronts.
 
+### Generation 8, parts v21 — the collar laid on the vest (personal likeness), 2026-12-17
+
+- Owner: fix the collar's front and the red patches; the vest and the collar must hold together. The fall now lies
+  on the vest's real surface (trunk and vest margins, ridges bridged), is pulled back onto the chest where it hung
+  in front, and its edge drapes onto the vest. Grid: points at Y ±0.2 going out and down as on the photo, no red
+  through the collar; profile front +0.04 over the photo, about half of it the chest itself (body build, not the
+  collar). Details in `chibi-garment-patterns` § What failed.
+
 ### Generation 8, parts v20 — the collar measured on the X, Y and Z grid (personal likeness), 2026-12-17
 
 - Owner: the collar is far too big compared with the image; always compare on X, Y and Z. Built `ai/axis_grid.py`
