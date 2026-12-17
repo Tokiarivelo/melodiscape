@@ -107,6 +107,13 @@ lights the figure).
 
 ## What failed (do not repeat)
 
+- v25: dropped straight down the stand, the fall hugged the neck at the sides (its top 0.04-0.06 head under the
+  photo's at |Y| 0.15-0.2). Now the drop moves out as it falls (DROP_OUT 1.5, dr/dz) by sin^2(th), ramped in past
+  the fronts (|th| 0.6 to 1.4, smoothstep) and gone by 3 pi / 4 (a cone at the back stood off the shoulders as a
+  cape); the fall is then smoothed along u (SEAM_SMOOTH 6, |th| 0.4 to 1.6, past the roll only). Mixed with the
+  chest lay at once, the fronts pleated; smoothed with the roll, the roll grooved. Left: small pinches at the
+  roll over the buttons, the fall a little off the vest at 60 degrees.
+
 - v24: the stand stood straight up from its ends on the plackets, so the collar's front was 0.04-0.06 head before
   the photo in profile above z -0.075; now it leans back toward the neck as it rises (STAND_LEAN 0.7 of its forward
   reach taken back at its top, on the stand and the fall's roll): within 0.018 head at every row. The points read

@@ -1101,6 +1101,13 @@ opposite of § 4b: **no cloth sim, no fuse, no fabric bump**; smooth subdivided 
   now one garment: body (neckline = the stand's seam), sleeves, collar, two plackets from the stand's ends down under
   the vest, two domed buttons, the skin opening between the fronts.
 
+### Generation 8, parts v25 — the collar's sides rising from the neck (personal likeness), 2026-12-17
+
+- Owner: go on; keep only the 3 latest versions. At the sides the fall drops out from the stand as a cone, kept off
+  the fronts and the back, smoothed into one sheet: the collar's top at |Y| 0.15-0.2 within 0.02 head of the photo
+  (v24 0.04-0.06 under); profile and points unchanged (≤ 0.018, ≤ 0.011). Left: small pinches at the roll over the
+  buttons, the fall a little off the vest at 60 degrees. STL closed.
+
 ### Generation 8, parts v24 — the stand leaning to the neck, sharp points (personal likeness), 2026-12-17
 
 - Owner: go on (and v23 missing from the gallery: added by hand to the served manifest, as v22). The stand now

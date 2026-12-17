@@ -872,3 +872,8 @@ repository:
 
 - Collar stand leaning back to the neck and a sharp point on the fall's edge: profile within 0.018 head of the photo.
   New property test on the fall's outer edge (the point's corner). Steering: chibi-garment-patterns. 84 tests OK.
+
+## 2026-12-17 — spec 19 task 2.38 (Claude Code)
+
+- Collar sides dropping out from the stand as a cone, smoothed where it meets the chest lay: collar top at the sides
+  within 0.02 head of the photo. Steering: chibi-garment-patterns § What failed. 84 tests OK.
