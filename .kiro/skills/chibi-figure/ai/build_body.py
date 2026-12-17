@@ -231,7 +231,7 @@ def main():
     if nk:
         # the collar's stand and fall, closed sheets of the cloth's thickness; one cloth colour (the front panel's
         # folds and shadows painted on it read as stains, the renderer's light shades it)
-        (sv, sf), (fv, ff) = collar_mesh
+        (sv, sf), (fv, ff), point_buttons = collar_mesh
         v, fc = np.concatenate([sv, fv]), np.concatenate([sf, ff + len(sv)])
         col = project(f, "collar", v, garment.vertex_normals(v, fc))
         col = np.broadcast_to(np.median(col, axis=0), col.shape).copy()
@@ -241,6 +241,7 @@ def main():
         # the shirt's fronts sewn on its body and on the stand's ends: the plackets (the collar's cloth colour) and
         # the buttons (darker): the shirt is one garment, body, sleeves, collar, plackets and buttons
         plackets, buttons = garment.shirt_pieces(f, nk)
+        buttons = buttons + point_buttons
         cloth = col[0].astype(float)
         for name, pieces, c in (("placket", plackets, cloth), ("buttons", buttons, cloth * 0.78)):
             v = np.concatenate([p_[0] for p_ in pieces])

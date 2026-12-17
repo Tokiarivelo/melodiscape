@@ -1096,3 +1096,12 @@ opposite of § 4b: **no cloth sim, no fuse, no fabric bump**; smooth subdivided 
   now one garment: body (neckline = the stand's seam), sleeves, collar, two plackets from the stand's ends down under
   the vest, two domed buttons, the skin opening between the fronts.
 
+### Generation 8, parts v19 — the collar sewn on the shirt's opening (personal likeness), 2026-12-17
+
+- Owner: "the collar and the shirt are very different; say what is wrong and fix it", then "the collar is attached
+  to the shirt's opening too, it is part of the shirt". Wrong: a level roll line (two blocks beside the neck), the
+  fall's front edge an L, a long opening with wide plackets apart from the collar, one dark button, no button-down
+  points (the colour was right: 170, 143, 102 on the photo and the model). Fixed: the neckline drops in front and
+  comes forward onto the chest, the stand narrows there, each stand's end sewn on its placket's top, the stands
+  nearly meeting, a short opening, two light buttons, small buttons at the points.
+

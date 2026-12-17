@@ -369,6 +369,18 @@ GENERATIONS = [
                       ("parts-v18/turnaround.png", "Every angle")],
               metrics=[("Rows off the photo", "0"), ("Body IoU", "0.889"), ("STL", "closed, 51.6 × 51.6 × 120 mm")],
               root="private"),
+            v("parts-v19", "Parts v19, the collar sewn on the shirt's opening", "Owner: the collar and the shirt are "
+              "very different from the photo; the collar is part of the shirt, attached to its opening. The roll "
+              "line now runs down to the front, the neckline drops and comes onto the chest, each stand's end is "
+              "sewn on its placket, the stands nearly meet, two buttons and button-down points.",
+              model="parts-v19/boy.glb",
+              images=[("parts-v19/before_after.png", "Reference | v18 | v19"),
+                      ("parts-v19/collar_close.png", "Collar and shirt front, close, colour and clay"),
+                      ("parts-v19/neck.png", "Neck and collar from six angles"),
+                      ("parts-v19/body.png", "Body from six angles, colour and clay"),
+                      ("parts-v19/turnaround.png", "Every angle")],
+              metrics=[("Rows off the photo", "0"), ("Body IoU", "0.889"), ("STL", "closed, 51.6 × 51.6 × 120 mm")],
+              root="private"),
         ],
     },
     {
