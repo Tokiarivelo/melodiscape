@@ -29,12 +29,17 @@ neck above the collar's front row).
   knit painted a red band inside it and its shadows dark streaks at the nape.
 - Trousers hang straight: radius from the thigh's (median of the upper half) tapering 8 % to the hem, both legs
   alike; row by row the panel's folds made a dip and a bump, and the round cones swelled into a balloon.
-- **Shirt collar on the vest** (`clothes.collar`, built with the body; the head build leaves its own out by default
-  and writes `collar_neck` in head.json: the neck ellipse and the collar row). Stand round the neck from inside the
-  trunk up to the collar row + 0.04; fall from the stand's top down (slope 2; unbounded it left the shoulders as a cape) until it meets the vest, then a
-  shell 0.018 head on the vest's own surface out to 0.07 head at the back, 0.10 at the sides, 0.18 at the front
-  (the points, over the V's upper edges); opening closed at the top button, parting downward. Reference: a wide
-  collar lying on the vest; the head's collar, a ring at the neck, floated apart from the clothes.
+- **Shirt collar** (`clothes.collar`, built with the body on its own 3x grid like the hands; the head build leaves
+  its own out by default and writes `collar_neck` in head.json: the neck ellipse and the collar row;
+  `collar_prepare` scans the vest's height under each wing's edge). Reference: a stand round the neck and two wings
+  **folded** over it, coming back down against the stand nearly upright and flaring out to rest on the vest's
+  neckline, open wide in front. Stand 0.016 head thick, its top 0.04 over the collar row (0.025 lower in front);
+  wing a plate 0.014 head thick across (vertical thickness x sqrt(1 + slope^2)), upper face
+  `top - drop * t^0.5` (t = distance out / reach), filled down to the vest only near its edge; reach 0.055 head at
+  the back, 0.085 at the sides, points 0.17 at +-32 degrees, outline a triangle; one cloth colour.
+  What failed: a ring at the neck (apart from the clothes); a shell following the vest (flat, a printed patch); a
+  straight plate (a shelf, not a fold; at one slope it floated or left the shoulders as a cape); a solid wedge
+  under it (fingers); thin plates on the figure's grid (holed).
 - Armhole: the vest covers the inner half of the arm from the armpit up and the sleeve's top cap (0.05 under the
   arm's first point) on the outer half: the armhole runs from the shoulder point to the armpit.
 - (Superseded, head build) Shirt collar (`collar.py`) as a garment round one neck ellipse (the collar row's): a stand 0.018 head thick,

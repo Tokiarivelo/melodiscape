@@ -325,6 +325,16 @@ GENERATIONS = [
                       ("parts-v14/turnaround.png", "Every angle")],
               metrics=[("Rows off the photo", "0"), ("Body IoU", "0.889"), ("STL", "closed, 51.6 × 51.6 × 120 mm")],
               root="private"),
+            v("parts-v15", "Parts v15, a folded shirt collar", "Owner: the collar lay flat along the vest, not "
+              "folded like the reference. Now a stand round the neck and wings folded over it, coming down against "
+              "it and flaring to rest on the vest's neckline, open in front, pointed; one cloth colour.",
+              model="parts-v15/boy.glb",
+              images=[("parts-v15/before_after.png", "Collar, clay: v14 (top) vs v15 (bottom)"),
+                      ("parts-v15/neck.png", "Neck and collar, colour and clay"),
+                      ("parts-v15/body.png", "Body from six angles, colour and clay"),
+                      ("parts-v15/turnaround.png", "Every angle")],
+              metrics=[("Rows off the photo", "0"), ("Body IoU", "0.889"), ("STL", "closed, 51.6 × 51.6 × 120 mm")],
+              root="private"),
         ],
     },
     {

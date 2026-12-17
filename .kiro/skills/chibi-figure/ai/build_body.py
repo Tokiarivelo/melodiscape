@@ -170,6 +170,8 @@ def main():
     nk = None                                       # the shirt collar sits on the head build's neck
     if a.head and os.path.exists(os.path.join(a.head, "head.json")):
         nk = json.load(open(os.path.join(a.head, "head.json"))).get("collar_neck")
+        if nk:
+            clothes.collar_prepare(f, nk)
     z0, z1 = f.plinth["z_bot"] - 0.03, f.trunk["z_top"] + 0.05
     if nk:
         z1 = max(z1, nk["z_c"] + 0.07)
@@ -184,8 +186,6 @@ def main():
         occ["vest"][:, :, kz] = G.occ(clothes.vest(f, X, Y, z, arms))
         occ["trousers"][:, :, kz] = G.occ(clothes.trousers(f, X, Y, z, legs))
         occ["plinth"][:, :, kz] = G.occ(plinth.margin(f, X, Y, z))
-        if nk:
-            occ["collar"][:, :, kz] = G.occ(clothes.collar(f, X, Y, z, nk))
         sl = np.full(X.shape, -1.0)
         for i in (0, 1):
             s = lr(i)
@@ -210,6 +210,14 @@ def main():
         hand_grids["hand_" + lr(i)] = HG
         occ["hand_" + lr(i)] = ho
 
+    if nk:                                            # the collar on its own grid, 3x finer (thin plates)
+        x0, y0, x1, y1, cz0, cz1 = clothes.collar_box(nk)
+        CG = volume.Grid(a.res * 3, lo=(x0, y0), hi=(x1, y1), z0=cz0, z1=cz1)
+        co = CG.empty()
+        for kz, z in enumerate(CG.zs):
+            co[:, :, kz] = CG.occ(clothes.collar(f, CG.X, CG.Y, z, nk))
+        hand_grids["collar"] = CG
+        occ["collar"] = co
     chk = {k: v for k, v in occ.items() if k not in hand_grids}
     for i in (0, 1):                                  # the silhouette check on the figure's grid: the hands there too
         if hands[i] is not None:
@@ -225,6 +233,10 @@ def main():
             continue
         key = name if name in CLASSES else name
         col = project(f, key, v, nrm)
+        if name == "collar":
+            # one cloth colour: the front panel's folds and shadows painted on the collar read as stains (the
+            # renderer's light shades it)
+            col = np.broadcast_to(np.median(col, axis=0), col.shape).copy()
         write_ply(os.path.join(a.out, "parts", name + ".ply"), v, fc, col)
         allv.append(v); allf.append(fc + off); allc.append(col); off += len(v)
         stats[name] = {"vertices": int(len(v)), "faces": int(len(fc))}
