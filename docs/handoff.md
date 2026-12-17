@@ -10,31 +10,43 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 1. Repository state
 
-- Branch `phase-G3-chibi-chest-profile` (from `main` after PR #103): spec 19 task 2.35; pushed and
-  merged to `main` at the end of this session.
+- Branch `phase-G3-chibi-collar-points` (from `main` after PR #104, worktree
+  `.claude/worktrees/phase-G3-chibi-collar-points`): spec 19 tasks 2.36–2.40; pushed, PR #105 to `main` (not merged).
+- Main checkout still holds the previous session's uncommitted `garment.py` experiment (now in this branch: discard
+  it there after the merge) and local gallery edits (`manifest.json` with v26–v28, `build_gallery.py`, `parts-v26..v28/`).
 - Not ours, left uncommitted: `apps/web/src/app/oauth/complete/route.ts`, `infra/.env.example`,
   `infra/docker-compose.yml` and the untracked local reference viewer under
   `apps/web/src/{app/(bare)/forge/reference,app/dev-reference,features/forge-reference,xr/forge/reference-viewer.ts}`.
 - Tests 2026-12-17: chibi skill `~/.venvs/bpy/bin/python -m unittest discover tests` (from
   `.kiro/skills/chibi-figure`) 83 OK; `scripts/agents/validate-architecture.sh` OK.
-- Running: web on :3001 (`/chibi?gen=gen8-sheet&version=parts-v22`), API on :8000.
-- Owner's files (private likeness, never committed): `~/Téléchargements/chibi-boy-gen8/parties-v22/`.
+- Running: web on :3001, API on :8000 (`/chibi?gen=gen8-sheet&version=parts-v28`).
+- Owner's files (private likeness, never committed): `~/Téléchargements/chibi-boy-gen8/parties-v26..v28/` (3 latest kept, gallery v26–v28).
 
-## 2. Last session (2026-12-17, Claude Code, spec 19 task 2.35: chest from the profile, collar points)
+## 2. Last session (2026-12-17, Claude Code, spec 19 tasks 2.36–2.40: collar, gallery folders, crotch; disk)
 
-- Owner: fix what was left (the chest in profile, the collar's points).
-- `torso.margin`: optional `f.trunk["profile"]` (z, front, back) from the profile panel under the collar
-  (`build_body`, z < -0.14): asymmetric section, blended into the depth ratio over 0.05 head.
-- `garment.py`: spread ramp ((0.6 pi - |th|) / 0.6 pi)^1.5, SPREAD 1.4; wrap pull eroded (2) then smoothed;
-  STAND_FRONT 0.30, FLARE_FRONT 0.5, FALL_POINT 0.20.
-- Grid: profile front within 0.006 head from z -0.20 to -0.30, back within 0.006 below -0.17; 83 tests OK; STL
-  closed; body IoU 0.889; owner files `parties-v22/`. Gallery v20 to v22 local only (likeness images not committed).
-- Left: the points at Y ±0.10, z -0.18 vs photo ±0.15, -0.13 (more spread or POINT_EXT crossed the columns).
+- Owner: go on with the collar; always delete old versions, keep the 3 latest (memory); v23 missing from the gallery.
+- Disk: deleted old job scratch (2.3 GB), `~/Téléchargements/chibi-boy-gen8/parties-v1..v23`, gallery `parts-v22`, old `page/` copies,
+  scratch bench/textures, gallery `parts-v20/21` (manifest entries removed): 16 GB → 19 GB free.
+- 2.36 `garment.py`: `ChestTable`; front columns laid in (Y, z) at CHEST_ANGLE 1.25, X on the chest (smoothstep).
+- 2.37: STAND_LEAN 0.7 (the stand and the roll lean back to the neck as they rise), FALL_TIP 0.05 (sharp point).
+- 2.38: DROP_OUT 1.5 (the sides drop out from the stand as a cone), SEAM_SMOOTH 6: collar top at the sides ≤ 0.02 head.
+- 2.39: chest lay and wrap pull from the drop's foot (`r_lay`): pinches gone (kink 0.08 → 0.008); cone on the front
+  sides only (|th| 0.6–2.0): no vest under the collar in profile, wings ≤ 0.03 head.
+- 2.40: `scripts/chibi/gallery_version.py` (the local API reads `.data/chibi-gallery`; keeps 3), collar points
+  Y ±0.164 (fall 0.25 C), crotch read near the centre line: 0.14 head higher (`chibi-leg` § Method).
+- Grid: points Y ±0.14, z -0.136 (photo ±0.15, -0.13; v22 ±0.10, -0.18); profile front ≤ 0.018 head at every row.
+- Rejected variants: `chibi-garment-patterns` § What failed (v23–v26). STL closed; body IoU 0.889; 84 tests OK.
+- Gallery: `build_gallery.py` would wipe gen8 (its private sources hold only v22), so v23–v26 were added straight to
+  the served `apps/api/chibi-gallery/gen8-sheet/manifest.json` (main checkout, local only, likeness not committed).
+- Owner files: `~/Téléchargements/chibi-boy-gen8/parties-v28/` (avant_apres.png: v27 top, v28 bottom). Gallery and
+  pruning: `scripts/chibi/gallery_version.py` (the API reads `apps/api/.data/chibi-gallery`: that is why v26 fell back).
 
 ## 3. Next actions
 
-1. **Human** — look at `/chibi?gen=gen8-sheet&version=parts-v22` or `~/Téléchargements/chibi-boy-gen8/parties-v22/`
-   (avant_apres.png, cou_col_nuque.png) and pick what to fix next.
+1. **Agent** — loop on: the trousers' top reads as a balloon (the deep round trunk bottom meets round legs: a
+   shading break, the front silhouette is right; `torso.py` depth under the hem, `chibi-leg`); the hands (thin flat
+   palms; `--curl 70` only splayed them); the sleeve end (no rolled cuff, skin colour on the cuff). Gallery:
+   `/chibi?gen=gen8-sheet&version=parts-v28`.
 1b. **Agent** — left: the fringe's thin edge smoother than the curls above it; a second character to test the method
    beyond gen 8 (needs a reference sheet from the owner). Code: `ai/parts/`.
 2. **Agent** — part improvements left (chibi-figure SKILL.md § 7): lid-crease line past the outer eye corner, curls
@@ -65,6 +77,8 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 5. Active pitfalls
 
+- Local API reads `apps/api/.data/chibi-gallery` (`CHIBI_GALLERY_DIR`), not `apps/api/chibi-gallery`: add a version with
+  `scripts/chibi/gallery_version.py` (both folders, keeps the 3 latest), or `/chibi?version=` falls back to the latest.
 - `import bpy` hangs silently on this laptop (dead GVFS mount): run bpy scripts with `XDG_RUNTIME_DIR=/tmp/claude-1000/xdg`.
 - Cloud chibi engines send images to a third party: the owner approves per character (`--approved`).
 - Private studies, generators, exact notes and GLBs stay in git-ignored `docs/reference/`; never public or product assets.
@@ -80,7 +94,7 @@ Read docs/handoff.md and continue with the next actions.
 
 | Spec | Status | Next task | Section to read |
 |---|---|---|---|
-| 19-chibi-pipeline-v2 | 0–1, 2.1–2.3, 2.5–2.25 done | 2.4, part improvements | tasks.md; chibi-figure SKILL.md § 2d |
+| 19-chibi-pipeline-v2 | 0–1, 2.1–2.3, 2.5–2.40 done | 2.4, part improvements | tasks.md; chibi-figure SKILL.md § 2d |
 | 18-music-forge | phases 0–14.5 done | human visual/Quest checks | design.md § phases 11–14e |
 | 16-pico-port | 1.1–1.2, 2.1–2.7 done | 1.3, then 3.1 | tasks.md § P3; design.md § Headset tier cuts |
 | 01-foundation | 1–5, 6.1 done | 6.2 / 7, credentials | design.md § Infra |

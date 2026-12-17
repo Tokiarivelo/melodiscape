@@ -387,6 +387,13 @@ Fix the input, not the output. The § 2b path stays until the new one wins on se
 Gallery folders: the local API may read another `CHIBI_GALLERY_DIR` (owner's laptop: `apps/api/.data/chibi-gallery`).
 `build_gallery.py` finds every folder an API reads (environment, `apps/api/.env`, running API processes) and copies
 the rebuilt generations there; check its `mirrored … to …` line. Private sources default to `~/chibi-private`.
+**One new version at a time** (part-built iterations, private sources not all on this machine): never hand-edit a
+manifest and never run `build_gallery.py` then (it rebuilds whole generations from their sources and drops every
+version whose sources are gone). Run `python3 scripts/chibi/gallery_version.py GEN VERSION SRC_DIR --label ... --note
+... --metric "Label=value" --owner ~/Téléchargements/<figure>` : it adds the version to `apps/api/chibi-gallery` and
+to every folder an API reads (a version missing from the API's own folder makes `/chibi?version=...` fall back to
+its latest), and **keeps only the 3 latest** untracked versions there and in the owner's `parties-v<N>` folders
+(owner rule: the disk fills up). Check its `added …` line for each folder, then open the link.
 
 Pitfalls of v2 (bench 2): with front + back only, ~2/3 of the vertices are seen by no photo (sides): ask for a
 profile. Fill by mesh diffusion or by same-facing neighbours carries the armour's grey onto the cape: use the prior.
@@ -1100,6 +1107,44 @@ opposite of § 4b: **no cloth sim, no fuse, no fabric bump**; smooth subdivided 
 - Owner, mid-way: "only a collar, not a whole shirt; make the shirt with the collar, then assemble". The shirt is
   now one garment: body (neckline = the stand's seam), sleeves, collar, two plackets from the stand's ends down under
   the vest, two domed buttons, the skin opening between the fronts.
+
+### Generation 8, parts v27–v28 — wider collar points, crotch raised (personal likeness), 2026-12-17
+
+- Owner: loop head to feet, as faithful as possible; the gallery link fell back to v22 (the local API reads
+  `apps/api/.data/chibi-gallery`): versions now go through `scripts/chibi/gallery_version.py` (every API folder,
+  3 latest kept; committed versions are protected by git in the gallery's own checkout).
+- v27: fall 0.25 C at the point and chest angle 1.40 (crease, replaced). v28: angle back to 1.25, points Y ±0.164.
+- v28 body: the crotch was 0.14 head low (the legs' gap sits 12 px off the head's centre): read near the centre line
+  (`chibi-leg` § Method). Model-only pixels on the body 5419 → 4755; the blue triangle between the legs is the cut
+  filling the gap (the IoU 0.888 cannot see it). Next: hands (open flat palms; the photo's fingers curl).
+
+### Generation 8, parts v26 — the collar without pinches (personal likeness), 2026-12-17
+
+- Owner: go on. The pinches over the buttons came from the chest lay starting at the drop's top where the cone
+  began (largest kink along the collar 0.08 → 0.008); the cone now stays on the front sides, so the vest no longer
+  shows under the collar in profile. Wings at |Y| 0.15-0.2 within 0.03 head (v25 0.02); profile, points
+  unchanged. STL closed. Gallery and owner folders pruned to the 3 latest (v24-v26).
+
+### Generation 8, parts v25 — the collar's sides rising from the neck (personal likeness), 2026-12-17
+
+- Owner: go on; keep only the 3 latest versions. At the sides the fall drops out from the stand as a cone, kept off
+  the fronts and the back, smoothed into one sheet: the collar's top at |Y| 0.15-0.2 within 0.02 head of the photo
+  (v24 0.04-0.06 under); profile and points unchanged (≤ 0.018, ≤ 0.011). Left: small pinches at the roll over the
+  buttons, the fall a little off the vest at 60 degrees. STL closed.
+
+### Generation 8, parts v24 — the stand leaning to the neck, sharp points (personal likeness), 2026-12-17
+
+- Owner: go on (and v23 missing from the gallery: added by hand to the served manifest, as v22). The stand now
+  leans back toward the neck as it rises and the point stands out of the outer edge: profile within 0.018 head of
+  the photo at every row (v23 0.062), points Y ±0.14, z -0.136 (photo ±0.15, -0.13). STL closed, body IoU 0.889.
+
+### Generation 8, parts v23 — the collar's fronts laid on the chest (personal likeness), 2026-12-17
+
+- Owner: go on with the collar. The fronts now lie on the chest itself at a fixed angle (`ChestTable`,
+  `CHEST_ANGLE`): the points moved from Y ±0.10, z -0.18 to Y ±0.14, z -0.136 (photo ±0.15, -0.13); profile below
+  z -0.10 within 0.02 head (was 0.05). Left: the collar's front 0.04 head over the photo in profile from z -0.025 to
+  -0.075, the point tips a little rounder than v22's. STL closed, body IoU 0.889. Details in
+  `chibi-garment-patterns` § What failed. Old local outputs (parts v1 to v22) deleted for disk space.
 
 ### Generation 8, parts v22 — the chest from the profile, cleaner collar points (personal likeness), 2026-12-17
 

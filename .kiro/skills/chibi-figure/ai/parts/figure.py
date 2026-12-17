@@ -67,12 +67,31 @@ def measure(cut, chin_ratio=0.42):
     wide = np.flatnonzero(widths > 0.8 * widths[bot - int(0.08 * H):bot + 1].max())
     plinth_back = int(wide[wide > hem].min())
     plinth_top = int(plinth_back + 0.3 * (bot - plinth_back))
-    # crotch: first row under the hem where the centre column opens (on the background class: the cut fills holes)
+    # crotch: first row under the hem where an opening of 3+ background pixels, cloth on both sides, appears near the
+    # centre line (on the background class: the cut fills holes). Near, not on: a weight shift puts the legs' gap off
+    # the head's centre (gen 8: +12 px, the centre column opened 0.13 head too low)
     fig = m & (k != FA.BG)
-    r = hem
-    while r < plinth_back and fig[r, c - 2:c + 3].sum() > 2:
+    wc = max(6, int(0.03 * H))
+
+    def opens(row):
+        band = fig[row, c - wc:c + wc + 1]
+        holes = np.flatnonzero(~band)
+        if len(holes) < 3:
+            return False
+        for g in np.split(holes, np.flatnonzero(np.diff(holes) > 1) + 1):
+            if len(g) >= 3 and g[0] > 0 and g[-1] < len(band) - 1:
+                return True
+        return False
+
+    r = hem                                                        # held 4 rows: the hem's shadow line is no crotch
+    while r < plinth_back and not all(opens(r + i) for i in range(4)):
         r += 1
     crotch = r
+    # arms are read on the full mask down to where the centre column opens (the hands hang beside the thighs there);
+    # the legs from the crotch
+    split = crotch
+    while split < plinth_back and fig[split, c - 2:c + 3].sum() > 2:
+        split += 1
     # per row runs
     torso = np.full(m.shape[0], np.nan)
     arm_c = np.full((m.shape[0], 2), np.nan)
@@ -80,8 +99,15 @@ def measure(cut, chin_ratio=0.42):
     leg_c = np.full((m.shape[0], 2), np.nan)
     leg_w = np.full((m.shape[0], 2), np.nan)
     for rr in range(collar, plinth_back):
-        rs = runs(fig[rr], min_len=3, gap=8) if rr >= crotch else runs(m[rr], min_len=3, gap=2)
-        if rr < crotch:
+        rs = runs(fig[rr], min_len=3, gap=8) if rr >= split else runs(m[rr], min_len=3, gap=2)
+        if crotch <= rr < split:                                    # legs above the arms' split: thin gaps only
+            lr = [ab for ab in runs(fig[rr], min_len=3, gap=2) if ab[1] - ab[0] > 0.05 * hh]
+            lt = [ab for ab in lr if ab[1] < c + wc and (ab[0] + ab[1]) / 2 < cx]     # the runs on each side of the
+            rt = [ab for ab in lr if ab[0] > c - wc and (ab[0] + ab[1]) / 2 > cx]     # gap, not the hands beyond
+            if lt and rt:
+                for side, ab in ((0, lt[-1]), (1, rt[0])):
+                    leg_c[rr, side], leg_w[rr, side] = (ab[0] + ab[1]) / 2, (ab[1] - ab[0]) / 2
+        if rr < split:
             body = (k[rr] == FA.RED) | (k[rr] == FA.CLOTH) | (k[rr] == FA.HAIR) | (k[rr] == FA.SKIN)
             if rr <= hem:
                 vr = [ab for ab in runs(red[rr] | ((k[rr] == FA.HAIR) & m[rr]) | ((k[rr] == FA.BG) & m[rr]), 3, 6)

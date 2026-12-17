@@ -862,3 +862,29 @@ repository:
 - Chest depth per row from the profile panel; collar spread ramp and wrap pull reworked; checked on the X, Y and Z
   grid. Steering: chibi-torso, chibi-garment-patterns. 83 tests OK.
 
+
+## 2026-12-17 — spec 19 task 2.36 (Claude Code)
+
+- Collar fronts laid on the chest (`ChestTable`, fixed lay angle, smoothstep blend): points within 0.01 head of the
+  photo on the X, Y and Z grid. Steering: chibi-garment-patterns § What failed, chibi-figure log. 83 tests OK.
+
+## 2026-12-17 — spec 19 task 2.37 (Claude Code)
+
+- Collar stand leaning back to the neck and a sharp point on the fall's edge: profile within 0.018 head of the photo.
+  New property test on the fall's outer edge (the point's corner). Steering: chibi-garment-patterns. 84 tests OK.
+
+## 2026-12-17 — spec 19 task 2.38 (Claude Code)
+
+- Collar sides dropping out from the stand as a cone, smoothed where it meets the chest lay: collar top at the sides
+  within 0.02 head of the photo. Steering: chibi-garment-patterns § What failed. 84 tests OK.
+
+## 2026-12-17 — spec 19 task 2.39 (Claude Code)
+
+- Collar pinches traced by the sheet's largest second difference along the collar (0.08 at the chest lay's start)
+  and removed (0.008); the sides' cone kept to the front sides. Steering: chibi-garment-patterns. 84 tests OK.
+
+## 2026-12-17 — spec 19 task 2.40 (Claude Code)
+
+- `gallery_version.py` (+ tests): one version to every gallery folder an API reads, 3 latest kept, git-tracked
+  versions protected. Body crotch read near the centre line (0.14 head higher). Steering: chibi-leg, chibi-figure,
+  chibi-garment-patterns, env.md. 84 + 7 tests OK.

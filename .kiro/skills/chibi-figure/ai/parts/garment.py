@@ -23,7 +23,8 @@ from .util import FA
 STAND_H = 0.15       # stand height, x C
 STAND_END = 0.30     # the stand's front end, half-width / the neck's half-width (an open top button)
 FALL_BACK = 0.19    # fall width at the centre back, x C (covers the stand, the seam and a strip of the vest)
-FALL_POINT = 0.20    # fall width at the point, x C
+FALL_POINT = 0.25    # fall width at the point, x C
+FALL_TIP = 0.05      # how much of FALL_POINT the point alone carries (its neighbours are that much shorter), x C
 POINT_EXT = 0.0       # the point's reach forward past the stand's end, x C (pattern: the front edge's slant; 0: a straight front edge, its columns past the stand's end
                      # crossed the others on the drop and creased the fronts)
 SPREAD = 1.40        # how far the fronts fold open: the lay direction turned outward at the front (radians)
@@ -35,11 +36,17 @@ VEST_CLEAR = 0.004   # the fall's clearance over the vest's own surface (`body_m
 EDGE_REST = 0.035    # the fall's outer edge drapes down onto the vest over this arc (head units): a stiff edge stood
                      # off the vest, the collar and the vest read as two separate pieces
 GAP = 0.006          # between the neck and the stand
-FRONT_DROP = 0.08    # the neckline lower in front than at the back (head units): shirt drafting's front neck drop
+FRONT_DROP = 0.04    # the neckline lower in front than at the back (head units): shirt drafting's front neck drop
 STAND_FRONT = 0.30   # the stand's height at the front / at the back (the stand pattern narrows to its ends)
 FRONT_OUT = 0.025    # the neckline forward of the neck in front when the chest is not found (head units); otherwise
                      # it comes forward to the chest, where the stand's ends sit on the plackets
-FLARE_FRONT = 0.5    # in front the fall lies on the chest (the X grid: a stiff front stood 0.1 head off the vest)
+FLARE_FRONT = 0.75    # in front the fall lies on the chest (the X grid: a stiff front stood 0.1 head off the vest)
+STAND_LEAN = 0.7     # the share of the stand's forward reach (to the plackets) taken back at its top
+CHEST_ANGLE = 1.25   # the fronts laid on the chest at this angle from straight down (radians): with FALL_POINT the
+                     # points land at Y +-0.14, z -0.136 head (photo +-0.15, -0.13; the X, Y, Z grid)
+SEAM_SMOOTH = 6      # samples (of 181) the fall is smoothed over along the collar where the two lays meet
+DROP_OUT = 1.5       # at the sides the fall drops out from the stand (dr / dz), a cone: dropped straight down it hugged
+                     # the neck and its top sat 0.04-0.06 head under the photo's at |Y| 0.15-0.2 (none at the front, back)
 FLARE = 0.3          # the steepest drop the fall bridges in the air (dz/dr): stiffer than that, it lies on the body
 
 
@@ -69,13 +76,16 @@ def pattern(nk):
     th_end = float(np.arcsin(np.clip(STAND_END * nk["nw"] / b, 0, 1)))
     u_end = float(np.interp(-th_end, -th, s))
     return {"C": C, "u_end": u_end, "th_end": th_end, "stand_h": STAND_H * C, "fall_back": FALL_BACK * C,
-            "fall_point": FALL_POINT * C, "ext": POINT_EXT * C}
+            "fall_point": FALL_POINT * C, "tip": FALL_TIP * C, "ext": POINT_EXT * C}
 
 
 def fall_width(p, u):
     """The fall's outer edge (pattern v at u, |u| from the centre back): a curve from the back width to the point."""
     t = np.clip(np.abs(u) / (p["u_end"] + p["ext"]), 0, 1)
-    return p["fall_back"] + (p["fall_point"] - p["fall_back"]) * t ** 2.2
+    # the point stands out of the curve over the last 15 % (a shirt collar's sharp corner): the columns beside the
+    # point are shorter, so the outer edge rises from the point to the shoulder instead of running level
+    tip = np.clip((t - 0.85) / 0.15, 0, 1) ** 2
+    return p["fall_back"] + (p["fall_point"] - p["tip"] - p["fall_back"]) * t ** 2.2 + p["tip"] * tip
 
 
 def fall_front(p, u):
@@ -167,11 +177,13 @@ def spread_of(th):
     front, so the open fronts and the points fall down and outward as on an open shirt, not straight forward."""
     # a gentle ramp from the side seam (|th| 0.6 pi) to the front: neighbouring columns turn alike and never cross. As
     # w^3 over a quarter turn the spread grew in a narrow band at the front and crossed columns past SPREAD 1.1
-    w = np.clip((0.6 * np.pi - np.abs(th)) / (0.6 * np.pi), 0, 1) ** 1.5
+    # full spread on the fronts (|th| < 0.35: the columns from the stand's ends to the points), the ramp past them:
+    # ramped from th = 0 the points' columns got 78 % of it and went more forward than sideways
+    w = np.clip((0.6 * np.pi - np.abs(th)) / (0.6 * np.pi - 0.35), 0, 1) ** 1.5
     return np.sign(th) * SPREAD * w
 
 
-def fall_profile(z_top, r0, r_drop, zs_row, r_grid, v_max, ds=0.002, z_seam=None, flare=FLARE):
+def fall_profile(z_top, r0, r_drop, zs_row, r_grid, v_max, ds=0.002, z_seam=None, flare=FLARE, drop_out=0.0):
     """One azimuth's fold, in the plane (r out from the neck's surface, z): the roll over the stand's top (r0, the
     stand's centre line, to r_drop), the drop down over the stand, then the lay on the body (or a stiff bridge no
     steeper than FLARE). The body's surface `zs_row` is sampled at r_grid past r_drop. Returns (r, z, s) along the
@@ -186,10 +198,13 @@ def fall_profile(z_top, r0, r_drop, zs_row, r_grid, v_max, ds=0.002, z_seam=None
     z_floor = -np.inf if z_seam is None else z_seam
     # the drop over the stand, down to the body or to the stand's foot at most: in front, where the chest is far
     # below, the fall bridges outward from there (a straight drop to the chest made an L-shaped front edge)
-    while s_tot < v_max + 0.02 and z - ds > max(surf(r), z_floor):
+    # drop_out: the drop also moves out from the stand (dr / dz), a cone round the neck rather than a wall
+    while s_tot < v_max + 0.02 and z - ds > max(surf(r + ds * drop_out), z_floor):
         z -= ds
-        s_tot += ds
+        r += ds * drop_out
+        s_tot += ds * float(np.hypot(1.0, drop_out))
         pr.append(r); pz.append(z)
+    r_lay = r                                                           # where the lay starts (past the drop)
     while s_tot < v_max + 0.02:                                         # the lay (or a stiff bridge)
         dr = ds * 0.7
         fl = flare if v_max - s_tot > EDGE_REST else max(flare, 3.0)   # the edge drapes onto the vest
@@ -199,7 +214,7 @@ def fall_profile(z_top, r0, r_drop, zs_row, r_grid, v_max, ds=0.002, z_seam=None
         pr.append(r); pz.append(z)
     pr, pz = np.array(pr), np.array(pz)
     s = np.concatenate([[0.0], np.cumsum(np.hypot(np.diff(pr), np.diff(pz)))])
-    return pr, pz, s
+    return pr, pz, s, r_lay
 
 
 def solidify(P, thick):
@@ -262,6 +277,9 @@ def collar(f, nk, nu=181, nv=44, arms=None):
     out_end = x_t - (ex[0] + r_s * enx[0]) if np.isfinite(x_t) else FRONT_OUT * front(th_e)[0]
     k_out = max(out_end, 0.0) / max(front(th_e)[0], 1e-3)
     fwd = lambda th_: k_out * front(th_)                               # noqa: E731
+    # the stand leans back toward the neck as it rises: its ends sit forward on the plackets, its top hugs the neck
+    # (stood straight up from the chest, the collar's front was 0.04-0.06 head before the photo in profile)
+    lean = lambda th_, z_: fwd(th_) * STAND_LEAN * np.clip((z_ - seam(th_)) / h_of(th_), 0, 1)  # noqa: E731
     y_end = float(ey[0] + r_s * eny[0])            # straight forward (+X): the opening keeps the stand's width
     # the stand: u over both halves to its ends, v up the neck; its ends rounded (top drops, bottom rises: the
     # pattern's curved end)
@@ -278,6 +296,7 @@ def collar(f, nk, nu=181, nv=44, arms=None):
     rs = GAP + CLOTH / 2
     S = np.stack([np.broadcast_to((px + rs * nx)[:, None], V.shape),
                   np.broadcast_to((py + rs * ny)[:, None], V.shape), seam(th)[:, None] + V], axis=2)
+    S[..., 0] -= lean(th[:, None], S[..., 2])
     stand = solidify(S, CLOTH)
 
     # the fall: u over both halves to the points; per azimuth the fold's profile, v from the seam
@@ -307,10 +326,19 @@ def collar(f, nk, nu=181, nv=44, arms=None):
     vmin = fall_front(p, uf)
     P = np.zeros((nu, nv, 3))
     lay = np.zeros((nu, nv))
+    chest = ChestTable(f, float(zt.max()), arms)
     r0, r_drop = GAP + CLOTH / 2, GAP + 1.5 * CLOTH + SLIT
     for i in range(nu):
         fl = FLARE + (FLARE_FRONT - FLARE) * float(front(thf[i]))
-        pr, pz, s = fall_profile(zt[i], r0, r_drop, zs[i], r_grid, vmax[i], z_seam=float(seam(thf[i])), flare=fl)
+        wf = float(np.clip((0.8 - abs(thf[i])) / 0.45, 0, 1))
+        wf = wf * wf * (3 - 2 * wf)                         # smoothstep: no crease where the two lays meet
+        # the cone only on the front sides (|th| 0.6 to 1.0 in, full to 1.3, out by 2.0), where the photo's collar
+        # rises toward the jaw: kept off the fronts on the chest (mixed lays pleated them) and off the sides and the
+        # back (seen in profile the vest showed under it; at the back it stood off the shoulders as a cape)
+        cone = float(np.clip((abs(thf[i]) - 0.6) / 0.4, 0, 1) * np.clip((2.0 - abs(thf[i])) / 0.7, 0, 1))
+        cone = cone * cone * (3 - 2 * cone)
+        pr, pz, s, r_lay = fall_profile(zt[i], r0, r_drop, zs[i], r_grid, vmax[i], z_seam=float(seam(thf[i])), flare=fl,
+                                 drop_out=DROP_OUT * cone)
         v = vmin[i] + (vmax[i] - vmin[i]) * np.linspace(0, 1, nv)
         rr, zz = np.interp(v, s, pr), np.interp(v, s, pz)
         # the roll and the drop along the neck's normal, then the lay along its path (`lay_paths`, the one the
@@ -319,8 +347,41 @@ def collar(f, nk, nu=181, nv=44, arms=None):
         P[i, :, 0] = np.where(rr <= r_drop, px[i] + rr * nx[i], np.interp(k, r_grid, LX[i]))
         P[i, :, 1] = np.where(rr <= r_drop, py[i] + rr * ny[i], np.interp(k, r_grid, LY[i]))
         P[i, :, 2] = zz
-        lay[i] = np.clip((rr - r_drop) / 0.05, 0, 1)        # the pull ramps in past the roll, no crease
+        # the pull ramps in past the drop, no crease (from the roll, it pulled the sides' cone, still in the air,
+        # onto the body: pinches at the roll over the buttons)
+        lay[i] = np.clip((rr - r_lay) / 0.05, 0, 1)
+        # the fronts laid on the chest itself: a height field seen from above cannot drape down a near-vertical
+        # chest (a point goes lower only by going forward), so the fronts either stood forward and hung near the
+        # centre or stayed level as rounded tabs. Here the lay runs in the (Y, z) plane at CHEST_ANGLE from down,
+        # X on the chest's surface; blended into the plain lay toward the sides
+        if wf > 0:
+            # from the drop's foot (r_lay): with the sides' cone the drop is already past r_drop, and started at its
+            # top the chest lay jumped 0.04 head between columns (pinches over the buttons)
+            k0 = int(np.searchsorted(pr, r_lay + 1e-6))
+            s0 = float(s[max(k0 - 1, 0)])
+            sl = np.clip(v - s0, 0, None)
+            if sl.max() > 0:
+                # one angle for every blended column: ramped toward level (pi/2) the side columns lay sideways
+                # at one height and the fronts read as flat shelves over the shoulders
+                ang = CHEST_ANGLE
+                j0 = int(np.argmin(np.abs(v - s0)))
+                y0, z0 = P[i, j0, 1], P[i, j0, 2]
+                yc = y0 + np.sign(thf[i]) * sl * np.sin(ang)
+                zc = z0 - sl * np.cos(ang)
+                xc_ = chest.x(yc, zc)
+                ok = np.isfinite(xc_)
+                b = wf * np.clip(sl / 0.03, 0, 1) * ok
+                xc_ = np.where(ok, xc_, P[i, :, 0])
+                P[i, :, 0] = (1 - b) * P[i, :, 0] + b * xc_
+                P[i, :, 1] = (1 - b) * P[i, :, 1] + b * yc
+                P[i, :, 2] = (1 - b) * P[i, :, 2] + b * zc
+    P[..., 0] -= lean(thf[:, None], P[..., 2])
     P = wrap_on_body(f, P, lay, arms)
+    # where the fronts on the chest meet the cone at the sides the two lays left a crease down the fall: smoothed
+    # along the collar there (past the roll only: smoothed with it, the roll grooved; the points keep their shape)
+    wu = np.clip((np.abs(thf) - 0.4) / 0.15, 0, 1) * np.clip((1.6 - np.abs(thf)) / 0.3, 0, 1)
+    w = (wu[:, None] * lay)[..., None]
+    P = P * (1 - w) + _smooth(P, 0, SEAM_SMOOTH) * w
     fall = solidify(P, CLOTH)
     # the button-down collar: a small button near each point, on the fall's top face (reference)
     du, dv = np.gradient(P, axis=0), np.gradient(P, axis=1)
@@ -348,6 +409,42 @@ def _smooth(a, axis, k):
     c = np.cumsum(np.concatenate([np.zeros_like(a[:1]), pad]), 0)
     out = (c[2 * k + 1:] - c[:-2 * k - 1]) / (2 * k + 1)
     return np.moveaxis(out, 0, axis)
+
+
+class ChestTable:
+    """The body's front surface (trunk and vest, `body_margin`) as X over a (Y, z) grid, plus the fall's clearance:
+    where the fronts lie on the chest."""
+
+    def __init__(self, f, z_hi, arms=None, dy=0.004, dz=0.004, dx=0.002):
+        self.y = np.arange(-0.36, 0.36 + 1e-9, dy)
+        self.z = np.arange(z_hi, z_hi - 0.36, -dz)
+        X = np.full((len(self.z), len(self.y)), np.nan)
+        for a, zz in enumerate(self.z):
+            row = X[a]
+            for x in np.arange(0.6, f.trunk["xc"], -dx):
+                todo = np.isnan(row)
+                if not todo.any():
+                    break
+                hit = todo & (body_margin(f, np.full(self.y.shape, x), self.y, float(zz), arms) >= 0)
+                row[hit] = x
+        # the gaps (beside the body, under the table) filled from the nearest value along the row, then down the
+        # rows: a point with no chest under it kept the plain lay and the blend jumped between the two (blades)
+        for row in X:
+            ok = np.isfinite(row)
+            if ok.any() and not ok.all():
+                idx = np.flatnonzero(ok)
+                row[:] = np.interp(np.arange(len(row)), idx, row[idx])
+        for a in range(1, len(X)):
+            X[a] = np.where(np.isfinite(X[a]), X[a], X[a - 1])
+        self.X = X + CLOTH / 2 + VEST_CLEAR
+
+    def x(self, Y, z):
+        from scipy.ndimage import map_coordinates
+        ci = (np.asarray(Y) - self.y[0]) / (self.y[1] - self.y[0])
+        ri = (self.z[0] - np.asarray(z)) / (self.z[0] - self.z[1])
+        filled = np.where(np.isfinite(self.X), self.X, -9.0)
+        out = map_coordinates(filled, [ri, ci], order=1, mode="nearest")
+        return np.where(out > -1.0, out, np.nan)
 
 
 def wrap_on_body(f, P, lay, arms=None, reach=0.15, step=0.002):
