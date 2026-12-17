@@ -90,6 +90,15 @@ lights the figure).
 
 ## Checks
 
+- **The X/Y/Z grid, every iteration (owner: "compare always on meshes with the X, Y and Z axes; the collar is far too
+  big compared with the image")**: `ai/axis_grid.py BODY HEAD OUT --face FACE --profile PROFILE [--figure FIGURE]
+  --parts collar --zmin -0.2 --zmax 0.1`. Each photo is registered on the figure's frame (head units: chin z = 0,
+  hair top z = 1, Y from the face centre, X from the ear column), the model rendered orthographically with the
+  photo's exact framing, one grid on both, and the photo's shirt cloth (yellow) outlined against the model (magenta)
+  and the chosen parts (cyan). It prints per row the cloth span along Y (front) or X (profile) and per column the
+  cloth's top Z, photo vs model, in head units. A garment is right when those tables agree within 0.02 head, not
+  when it looks right. Gen 8 numbers (photo): collar top +0.04 at the back, +0.01 at the neck's side, front reach
+  X +0.27, the points' bottom z -0.12 to -0.14 at Y ±0.2.
 - Dev loop (about 90 s): fold the collar on the built body, render neck (colour, clay) and `--zoom --clay` (the front
   from 0, 30, 60 and -30 degrees, close); compare with the reference crop side by side.
 - Look for: crossed columns (crumpled strips at the stand's ends), an L-shaped front edge (a drop straight to the
@@ -97,6 +106,14 @@ lights the figure).
 - `tests/test_garment.py`; `stl_check.py`: 0 non-manifold, 0 boundary.
 
 ## What failed (do not repeat)
+
+- Judging the collar by eye: v19 looked plausible and was 0.06–0.1 head too far forward and its fronts stood 0.1
+  head off the chest (shown only by the X grid). Causes: the body sampled along straight rays at the full spread
+  while the fall turned along a curved path (the fronts measured the shoulder, not the chest; now `lay_paths`
+  samples the very path the fall takes), a stiff bridge (FLARE 1.1) holding the fronts in the air (now FLARE 0.3 at
+  the back, FLARE_FRONT 3.0 in front, lying on the chest), a level roll line at the back (the roll now falls from
+  the centre back, `down(th)`), points too long (FALL_POINT 0.38 → 0.27) and the vest's ribbed V coming through a
+  fall laid on the bare trunk (VEST_CLEAR 0.022).
 
 Voxel collars (`clothes.collar`, removed): a ring at the neck; a shell on the vest (a flat patch); a straight plate
 (a shelf, a cape); a solid wedge (fingers); a height profile (holed); a stand closed in front (a turtleneck). Pattern

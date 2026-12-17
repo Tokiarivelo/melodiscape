@@ -845,3 +845,10 @@ repository:
 ### 2026-12-17 — spec 19 task 2.32 (Claude Code)
 - Chibi gen 8: the collar sewn on the shirt's opening (roll line down to the front, stands on the plackets).
   83 tests OK, validate-architecture OK. No hook fired.
+
+## 2026-12-17 — spec 19 task 2.33 (Claude Code)
+
+- Collar measured on an X, Y and Z grid in head units (`ai/axis_grid.py`), photo and orthographic render framed
+  alike; garment.py resized from the tables. Steering: the grid made mandatory in chibi-garment-patterns and
+  chibi-figure. 83 tests OK.
+
