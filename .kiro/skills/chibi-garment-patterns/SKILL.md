@@ -35,7 +35,9 @@ Pattern (fractions of the neck's girth C, `neck_girth`: the neck ellipse from he
 | piece | number | gen 8 |
 |---|---|---|
 | stand height | `STAND_H` 0.085 C | 0.060 head |
-| stand's front end | `STAND_END` 0.45 x the neck's half-width (top button open); 0.012 head short of the fall | |
+| stand's front end | `STAND_END` 0.30 x the neck's half-width (the stands nearly meet, top button open); 0.012 head short of the fall | |
+| stand at the front | `STAND_FRONT` 0.70 of its back height (the pattern narrows to its ends) | |
+| front neck drop | `FRONT_DROP` 0.06 head x cos^2 of the azimuth | |
 | fall at the centre back | `FALL_BACK` 0.19 C | 0.135 |
 | fall at the point | `FALL_POINT` 0.38 C, outer edge `back + (point-back) t^2.2` | 0.27 |
 | point past the stand's end | `POINT_EXT` 0 (straight front edge) | |
@@ -44,16 +46,21 @@ Pattern (fractions of the neck's girth C, `neck_girth`: the neck ellipse from he
 Fold, per pattern column u (arc length from the centre back; `theta_of_u`, u = 0 is the back, never the front):
 
 1. The stand's seam sits where the neck meets the shoulders: the trunk's top just outside the stand, scanned round
-   the neck and smoothed (13 of 145 samples). Not the head's collar row: the chin hides the neck in front.
-2. The stand rises upright from the seam; its ends rounded (the top drops 30 %, the bottom rises 25 % over the last
-   part, t^6).
+   the neck and smoothed (13 of 145 samples). Not the head's collar row: the chin hides the neck in front. In front
+   it drops (`FRONT_DROP`) and comes straight forward (+X, never sideways) onto the chest, by what it takes for each
+   stand's end to sit on the top of its front's placket: **the collar is part of the shirt, sewn on the opening**.
+   The roll line therefore runs down from the back to the front (a level roll made two upright blocks beside the
+   neck).
+2. The stand rises upright from the seam, its foot flat on the seam to its ends (sewn on the plackets), its top
+   rounded at the ends (drops 30 %, t^6).
 3. The fall (`fall_profile`): a half-circle roll over the stand's top (one cloth plus the slit), a drop down over
    the stand to the body or to the stand's foot at most, then the lay on the body (`surface_table`, smoothed:
    cloth bridges the knit), or a stiff bridge no steeper than `FLARE` 1.1 where the body drops away (the chest in
    front). The pattern's v is the arc length along this curve, so every point keeps its place on the cut piece.
 4. The fronts open: the lay direction turns outward at the front (`SPREAD` 0.95 rad x w^3), gradually over the first
    0.06 head of the lay, and the turns are made monotonic from the front to the back so columns never cross.
-5. `solidify`: the sheet offset by half the cloth both ways, its border closed; outward winding. One cloth colour
+5. Button-down points: a small dome (radius 0.0055) on the fall's top face near each point (reference).
+6. `solidify`: the sheet offset by half the cloth both ways, its border closed; outward winding. One cloth colour
    (the median of the panel's cloth on it).
 
 ## The shirt: one garment, assembled (`garment.shirt_front`, `shirt_pieces`, `shirt_colours`)
@@ -66,12 +73,11 @@ whole shirt"). Pieces, all in the shirt's cloth colour:
 | body (back, fronts) | the trunk part inset 0.015 head under the vest (`SHIRT_IN`), `shirt_front` | its neckline is the stand's seam |
 | sleeves | `clothes.sleeves` (chibi-clothes) | the armholes, under the vest's |
 | collar stand + fall | `collar` | the body's neckline |
-| two plackets (button stands) | `shirt_pieces`: bands `PLACKET_W` 0.026 x `PLACKET_T` 0.008 on the body's front surface (`front_surface`) | from the stand's ends down under the vest's V |
+| two plackets (button stands) | `shirt_pieces`: bands `PLACKET_W` 0.018 x `PLACKET_T` 0.008 on the body's front surface (`front_surface`), their tops 0.014 up into the stand's ends | the stand's ends (sewn), down under the vest's V |
 | buttons | `_dome`: closed flattened spheres, radius `BUTTON_R` 0.0095, 0.006 thick, 22 % darker | the seam between the plackets |
 
-The opening (`open_half`) runs from the stand's ends straight down to the first button 0.09 head under the trunk's
-top: the plackets' inner edges follow it (apart above, side by side below, the figure's left 0.0015 over the
-right); the body is recessed 0.006 there and painted skin. Buttons at 0.018 and 0.088 under the opening's tip (two
+The opening (`open_half`) runs from the stand's ends straight down to the first button 0.05 head under them: the plackets' inner edges follow it (apart above, side by side below, the figure's left 0.0015 over the
+right); the body is recessed 0.006 there and painted skin. Buttons at 0.012 and 0.075 under the opening's tip (two
 show above the vest's V, as on the reference). Reliefs painted or under ~0.008 head vanish: give each detail its own
 piece.
 
@@ -94,5 +100,7 @@ lights the figure).
 
 Voxel collars (`clothes.collar`, removed): a ring at the neck; a shell on the vest (a flat patch); a straight plate
 (a shelf, a cape); a solid wedge (fingers); a height profile (holed); a stand closed in front (a turtleneck). Pattern
-collar: the seam at the head's collar row (the stand floated above the vest); the point extended forward past the
+collar: the seam at the head's collar row (the stand floated above the vest); a level roll line (upright blocks
+beside the neck); the stand's ends apart from the plackets (a band of skin between collar and shirt: the collar read
+as a separate piece); the neckline moved forward along the neck's normal (the ends spread sideways, a wide Y); the point extended forward past the
 stand's end (its columns crossed the others: crumples, even at 0.015 C); a sharp turn of the lay direction (a crease).

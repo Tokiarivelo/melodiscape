@@ -21,7 +21,7 @@ from . import torso as T
 from .util import FA
 
 STAND_H = 0.085      # stand height, x C
-STAND_END = 0.45     # the stand's front end, half-width / the neck's half-width (an open top button)
+STAND_END = 0.30     # the stand's front end, half-width / the neck's half-width (an open top button)
 FALL_BACK = 0.19    # fall width at the centre back, x C (covers the stand, the seam and a strip of the vest)
 FALL_POINT = 0.38    # fall width at the point, x C
 POINT_EXT = 0.0      # the point's reach forward past the stand's end, x C (pattern: the front edge's slant; 0: a straight front edge, its columns past the stand's end
@@ -30,6 +30,10 @@ SPREAD = 0.95        # how far the fronts fold open: the lay direction turned ou
 CLOTH = 0.014        # cloth thickness, head units (0.6 mm printed at 120 mm)
 SLIT = 0.004         # the fold's slit between the stand and the fall
 GAP = 0.006          # between the neck and the stand
+FRONT_DROP = 0.06    # the neckline lower in front than at the back (head units): shirt drafting's front neck drop
+STAND_FRONT = 0.70   # the stand's height at the front / at the back (the stand pattern narrows to its ends)
+FRONT_OUT = 0.025    # the neckline forward of the neck in front when the chest is not found (head units); otherwise
+                     # it comes forward to the chest, where the stand's ends sit on the plackets
 FLARE = 1.1          # the steepest drop the fall bridges in the air (dz/dr): stiffer than that, it lies on the body
 
 
@@ -183,8 +187,8 @@ def _signed_volume(V, F):
 
 
 def collar(f, nk, nu=181, nv=44):
-    """The shirt collar from its pattern, folded on the neck and laid on the vest: (stand, fall) meshes, each a
-    closed solid (verts, triangles). Also sets `f.collar_open`, the shirt's opening under the stand's ends."""
+    """The shirt collar from its pattern, folded on the neck and laid on the vest: (stand, fall, point buttons)
+    meshes, each a closed solid (verts, triangles). Also sets `f.collar_open`, the shirt's opening under the stand's ends."""
     p = pattern(nk)
     hs = p["stand_h"]
     # the neckline seam where the neck meets the shoulders (the trunk's top just outside the stand), smoothed
@@ -192,19 +196,35 @@ def collar(f, nk, nu=181, nv=44):
     tb = np.linspace(-np.pi, np.pi, 145)
     zb = surface_table(f, nk, tb, np.array([0.0]), nk["z_c"] + 0.02, dz=0.002)[:, 0]
     zb = np.convolve(np.concatenate([zb[-6:], zb, zb[:6]]), np.ones(13) / 13, mode="valid")
-    seam = lambda th_: np.interp(th_, tb, zb)                          # noqa: E731
+    front = lambda th_: np.clip(np.cos(th_), 0, 1) ** 2                 # noqa: E731
+    # the neckline drops and comes forward in front, and the stand narrows there: the roll line runs down from the
+    # back to the front (a level roll made two upright blocks beside the neck)
+    seam = lambda th_: np.interp(th_, tb, zb) - FRONT_DROP * front(th_)   # noqa: E731
+    h_of = lambda th_: hs * (1 - (1 - STAND_FRONT) * front(th_))          # noqa: E731
     p["seam"] = zb
+    # the collar is part of the shirt: each stand's end is sewn on the top of its front's placket, on the chest.
+    # The neckline comes forward in front by what it takes to reach the chest's surface there
+    th_e = np.array([p["th_end"]])
+    ex, ey, enx, eny = _frame(nk, th_e)
+    z_end = float(seam(th_e)[0])
+    r_s = GAP + CLOTH / 2
+    x_t = float(front_surface(f, ey + r_s * eny, np.array([z_end]))[0]) + PLACKET_T / 2
+    out_end = x_t - (ex[0] + r_s * enx[0]) if np.isfinite(x_t) else FRONT_OUT * front(th_e)[0]
+    k_out = max(out_end, 0.0) / max(front(th_e)[0], 1e-3)
+    fwd = lambda th_: k_out * front(th_)                               # noqa: E731
+    y_end = float(ey[0] + r_s * eny[0])            # straight forward (+X): the opening keeps the stand's width
     # the stand: u over both halves to its ends, v up the neck; its ends rounded (top drops, bottom rises: the
     # pattern's curved end)
     ue = p["u_end"] - 0.012                         # 0.012 head shorter than the fall: its end hides under the fall
     us = np.linspace(-ue, ue, nu)
     t = np.abs(us) / ue
-    v_lo = 0.25 * hs * t ** 6
+    v_lo = 0.0 * t                                  # the stand's foot on the neckline to its ends: sewn on the plackets
     v_hi = hs * (1 - 0.30 * t ** 6)
     th = theta_of_u(nk, us)
     px, py, nx, ny = _frame(nk, th)
+    px = px + fwd(th)
     j = np.linspace(0, 1, 12)
-    V = v_lo[:, None] + (v_hi - v_lo)[:, None] * j[None, :]
+    V = (v_lo[:, None] + (v_hi - v_lo)[:, None] * j[None, :]) * (h_of(th) / hs)[:, None]
     rs = GAP + CLOTH / 2
     S = np.stack([np.broadcast_to((px + rs * nx)[:, None], V.shape),
                   np.broadcast_to((py + rs * ny)[:, None], V.shape), seam(th)[:, None] + V], axis=2)
@@ -215,6 +235,7 @@ def collar(f, nk, nu=181, nv=44):
     uf = np.linspace(-U, U, nu)
     thf = theta_of_u(nk, uf)
     px, py, nx, ny = _frame(nk, thf)
+    px = px + fwd(thf)
     sp = spread_of(thf)
     # the lay directions fan out and never cross: on each side the direction only turns one way from the front to
     # the back (crossing columns folded the sheet over itself at the stand's ends)
@@ -226,7 +247,7 @@ def collar(f, nk, nu=181, nv=44):
         phi[order] = np.sign(phi[order]) * np.maximum.accumulate(g)
     sp = phi - np.arctan2(ny, nx)
     r_grid = np.arange(0.0, 0.40, 0.004)
-    zt = seam(thf) + hs
+    zt = seam(thf) + h_of(thf)
     zs = surface_table(f, nk, thf, r_grid, float(zt.max()), dz=0.0015, spread=sp)
     zs = _smooth(_smooth(zs, 1, 3), 0, 5)          # the scan's steps and the knit's bumps out: cloth bridges them
     vmax = fall_width(p, uf)
@@ -234,7 +255,7 @@ def collar(f, nk, nu=181, nv=44):
     P = np.zeros((nu, nv, 3))
     r0, r_drop = GAP + CLOTH / 2, GAP + 1.5 * CLOTH + SLIT
     for i in range(nu):
-        pr, pz, s = fall_profile(zt[i], r0, r_drop, zs[i], r_grid, vmax[i], z_seam=zt[i] - hs)
+        pr, pz, s = fall_profile(zt[i], r0, r_drop, zs[i], r_grid, vmax[i], z_seam=float(seam(thf[i])))
         v = vmin[i] + (vmax[i] - vmin[i]) * np.linspace(0, 1, nv)
         rr, zz = np.interp(v, s, pr), np.interp(v, s, pz)
         # the roll and the drop along the neck's normal; on the lay the direction turns from the normal to the
@@ -250,9 +271,23 @@ def collar(f, nk, nu=181, nv=44):
         P[i, :, 1] = py[i] + np.minimum(rr, r_drop) * ny[i] + np.interp(k, kk, cyk)
         P[i, :, 2] = zz
     fall = solidify(P, CLOTH)
-    y_end = float(np.abs(_frame(nk, np.array([p["th_end"]]))[1][0]))
-    f.collar_open = {"z_hi": float(seam(p["th_end"])), "w_hi": y_end, "z_lo": f.trunk["z_top"] - 0.09, "xc": nk["cx"]}
-    return stand, fall
+    # the button-down collar: a small button near each point, on the fall's top face (reference)
+    du, dv = np.gradient(P, axis=0), np.gradient(P, axis=1)
+    nrm = np.cross(du, dv)
+    nrm /= np.maximum(np.linalg.norm(nrm, axis=2, keepdims=True), 1e-12)
+    pts = []
+    for sgn in (1, -1):
+        i = int(np.argmin(np.abs(uf - sgn * (p["u_end"] - 0.03))))
+        jj = int(0.72 * (nv - 1))
+        n = nrm[i, jj]
+        if n[2] < 0:
+            n = -n
+        pts.append(_dome(P[i, jj] + n * (CLOTH / 2 + 0.0015), 0.0055, 0.004, axis=n))
+    z_hi = z_end
+    # the opening: from the stand's ends to the first button just under them (the stands nearly meet on the
+    # placket, reference); a long V of skin read as an open-necked shirt
+    f.collar_open = {"z_hi": z_hi, "w_hi": y_end, "z_lo": z_hi - 0.05, "xc": nk["cx"]}
+    return stand, fall, pts
 
 
 def _smooth(a, axis, k):
@@ -283,7 +318,7 @@ def open_half(f, z):
 
 
 SHIRT_IN = 0.015      # the shirt's surface under the vest's (the trunk inset, build_body)
-PLACKET_W = 0.026     # each front's placket (button stand), head units
+PLACKET_W = 0.018     # each front's placket (button stand), head units
 PLACKET_T = 0.008     # its cloth, two layers folded
 BUTTON_R = 0.0095     # button radius; 0.006 thick
 
@@ -306,7 +341,7 @@ def button_rows(f):
     """The buttons on the placket under the opening: the first where the fronts meet, the next 0.07 head down
     (reference: two show above the vest's V)."""
     z_lo = f.collar_open["z_lo"]
-    return (z_lo - 0.018, z_lo - 0.088)
+    return (z_lo - 0.012, z_lo - 0.075)
 
 
 def shirt_colours(f, v, col):
@@ -347,7 +382,7 @@ def shirt_pieces(f, nk, nz=70, nw=8):
     the figure's left over the right by the cloth); the buttons on the seam between them, round, domed.
     Returns [(verts, triangles), ...] for the plackets, and the buttons apart."""
     o = f.collar_open
-    z_top = o["z_hi"] + 0.004
+    z_top = o["z_hi"] + 0.014                             # up into the stand's end: the seam overlaps
     z_bot = f.trunk["z_top"] - 0.30                       # well under the vest's V (hidden there)
     zs = np.linspace(z_top, z_bot, nz)
     plackets = []
@@ -368,13 +403,17 @@ def shirt_pieces(f, nk, nz=70, nw=8):
     return plackets, buttons
 
 
-def _dome(c, r, t, n=20, m=6):
-    """A button: a flattened closed sphere (radius r, thickness t) facing +X at centre c."""
+def _dome(c, r, t, n=20, m=6, axis=(1.0, 0.0, 0.0)):
+    """A button: a flattened closed sphere (radius r, thickness t) facing `axis` at centre c."""
     th = np.linspace(0, np.pi, m + 2)[1:-1]
     ph = np.linspace(0, 2 * np.pi, n, endpoint=False)
     rings = [np.stack([np.full(n, np.cos(a) * t / 2), np.sin(a) * r * np.cos(ph), np.sin(a) * r * np.sin(ph)], 1)
              for a in th]
-    V = np.concatenate([[[t / 2, 0, 0]], *rings, [[-t / 2, 0, 0]]]) + c
+    V = np.concatenate([[[t / 2, 0, 0]], *rings, [[-t / 2, 0, 0]]])
+    a = np.asarray(axis, float) / np.linalg.norm(axis)
+    b = np.cross(a, [0.0, 0.0, 1.0]) if abs(a[2]) < 0.9 else np.cross(a, [0.0, 1.0, 0.0])
+    b /= np.linalg.norm(b)
+    V = V @ np.stack([a, b, np.cross(a, b)]) + c
     F = []
     for k in range(n):
         F.append([0, 1 + k, 1 + (k + 1) % n])

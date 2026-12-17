@@ -841,3 +841,7 @@ repository:
 - New skill `chibi-garment-patterns` (listed in steering rules.md) and `ai/parts/garment.py`: collar from its sewing
   pattern folded on the neck; the shirt assembled (body, sleeves, collar, plackets, buttons). 83 tests OK,
   validate-architecture OK. No hook fired.
+
+### 2026-12-17 — spec 19 task 2.32 (Claude Code)
+- Chibi gen 8: the collar sewn on the shirt's opening (roll line down to the front, stands on the plackets).
+  83 tests OK, validate-architecture OK. No hook fired.
