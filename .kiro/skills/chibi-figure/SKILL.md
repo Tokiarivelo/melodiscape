@@ -1101,6 +1101,13 @@ opposite of § 4b: **no cloth sim, no fuse, no fabric bump**; smooth subdivided 
   now one garment: body (neckline = the stand's seam), sleeves, collar, two plackets from the stand's ends down under
   the vest, two domed buttons, the skin opening between the fronts.
 
+### Generation 8, parts v26 — the collar without pinches (personal likeness), 2026-12-17
+
+- Owner: go on. The pinches over the buttons came from the chest lay starting at the drop's top where the cone
+  began (largest kink along the collar 0.08 → 0.008); the cone now stays on the front sides, so the vest no longer
+  shows under the collar in profile. Wings at |Y| 0.15-0.2 within 0.03 head (v25 0.02); profile, points
+  unchanged. STL closed. Gallery and owner folders pruned to the 3 latest (v24-v26).
+
 ### Generation 8, parts v25 — the collar's sides rising from the neck (personal likeness), 2026-12-17
 
 - Owner: go on; keep only the 3 latest versions. At the sides the fall drops out from the stand as a cone, kept off

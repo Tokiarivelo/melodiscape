@@ -877,3 +877,8 @@ repository:
 
 - Collar sides dropping out from the stand as a cone, smoothed where it meets the chest lay: collar top at the sides
   within 0.02 head of the photo. Steering: chibi-garment-patterns § What failed. 84 tests OK.
+
+## 2026-12-17 — spec 19 task 2.39 (Claude Code)
+
+- Collar pinches traced by the sheet's largest second difference along the collar (0.08 at the chest lay's start)
+  and removed (0.008); the sides' cone kept to the front sides. Steering: chibi-garment-patterns. 84 tests OK.

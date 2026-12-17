@@ -107,6 +107,13 @@ lights the figure).
 
 ## What failed (do not repeat)
 
+- v26: the pinches over the buttons were the chest lay starting at `searchsorted(pr, r_drop)`: with any cone the
+  drop is already past r_drop, so the lay started at the drop's top and jumped 0.04 head between columns (largest
+  kink along u 0.08; now 0.008 from the drop's foot, `r_lay`, which the wrap's pull also starts from). Find such
+  defects by the largest second difference of the sheet along u, not by eye. The full cone (sin^2 th) showed the
+  vest under the collar in profile: now only on the front sides (|th| 0.6 to 1.0 in, full to 1.3, out by 2.0;
+  out by 1.7 dropped the wings 0.04). Bringing a cone's edge down onto the vest changed nothing (removed).
+
 - v25: dropped straight down the stand, the fall hugged the neck at the sides (its top 0.04-0.06 head under the
   photo's at |Y| 0.15-0.2). Now the drop moves out as it falls (DROP_OUT 1.5, dr/dz) by sin^2(th), ramped in past
   the fronts (|th| 0.6 to 1.4, smoothstep) and gone by 3 pi / 4 (a cone at the back stood off the shoulders as a

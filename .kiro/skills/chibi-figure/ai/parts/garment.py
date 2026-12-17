@@ -204,6 +204,7 @@ def fall_profile(z_top, r0, r_drop, zs_row, r_grid, v_max, ds=0.002, z_seam=None
         r += ds * drop_out
         s_tot += ds * float(np.hypot(1.0, drop_out))
         pr.append(r); pz.append(z)
+    r_lay = r                                                           # where the lay starts (past the drop)
     while s_tot < v_max + 0.02:                                         # the lay (or a stiff bridge)
         dr = ds * 0.7
         fl = flare if v_max - s_tot > EDGE_REST else max(flare, 3.0)   # the edge drapes onto the vest
@@ -213,7 +214,7 @@ def fall_profile(z_top, r0, r_drop, zs_row, r_grid, v_max, ds=0.002, z_seam=None
         pr.append(r); pz.append(z)
     pr, pz = np.array(pr), np.array(pz)
     s = np.concatenate([[0.0], np.cumsum(np.hypot(np.diff(pr), np.diff(pz)))])
-    return pr, pz, s
+    return pr, pz, s, r_lay
 
 
 def solidify(P, thick):
@@ -329,17 +330,15 @@ def collar(f, nk, nu=181, nv=44, arms=None):
     r0, r_drop = GAP + CLOTH / 2, GAP + 1.5 * CLOTH + SLIT
     for i in range(nu):
         fl = FLARE + (FLARE_FRONT - FLARE) * float(front(thf[i]))
-        # where the fronts lie on the chest (wf) the cone stays out: the two lays mixed pleated the fronts; toward
-        # the back it fades too (a cone there stood off the shoulders as a cape)
         wf = float(np.clip((0.8 - abs(thf[i])) / 0.45, 0, 1))
         wf = wf * wf * (3 - 2 * wf)                         # smoothstep: no crease where the two lays meet
-        back = float(np.cos(min(2 * max(abs(thf[i]) - np.pi / 2, 0.0), np.pi / 2))) ** 2
-        # the cone ramps in over a wide arc past the fronts: the outer edge climbs from the point to the side of the
-        # neck slowly (a short climb bunched the columns into pleats)
-        cone = float(np.clip((abs(thf[i]) - 0.6) / 0.8, 0, 1))
+        # the cone only on the front sides (|th| 0.6 to 1.0 in, full to 1.3, out by 2.0), where the photo's collar
+        # rises toward the jaw: kept off the fronts on the chest (mixed lays pleated them) and off the sides and the
+        # back (seen in profile the vest showed under it; at the back it stood off the shoulders as a cape)
+        cone = float(np.clip((abs(thf[i]) - 0.6) / 0.4, 0, 1) * np.clip((2.0 - abs(thf[i])) / 0.7, 0, 1))
         cone = cone * cone * (3 - 2 * cone)
-        pr, pz, s = fall_profile(zt[i], r0, r_drop, zs[i], r_grid, vmax[i], z_seam=float(seam(thf[i])), flare=fl,
-                                 drop_out=DROP_OUT * cone * back)
+        pr, pz, s, r_lay = fall_profile(zt[i], r0, r_drop, zs[i], r_grid, vmax[i], z_seam=float(seam(thf[i])), flare=fl,
+                                 drop_out=DROP_OUT * cone)
         v = vmin[i] + (vmax[i] - vmin[i]) * np.linspace(0, 1, nv)
         rr, zz = np.interp(v, s, pr), np.interp(v, s, pz)
         # the roll and the drop along the neck's normal, then the lay along its path (`lay_paths`, the one the
@@ -348,13 +347,17 @@ def collar(f, nk, nu=181, nv=44, arms=None):
         P[i, :, 0] = np.where(rr <= r_drop, px[i] + rr * nx[i], np.interp(k, r_grid, LX[i]))
         P[i, :, 1] = np.where(rr <= r_drop, py[i] + rr * ny[i], np.interp(k, r_grid, LY[i]))
         P[i, :, 2] = zz
-        lay[i] = np.clip((rr - r_drop) / 0.05, 0, 1)        # the pull ramps in past the roll, no crease
+        # the pull ramps in past the drop, no crease (from the roll, it pulled the sides' cone, still in the air,
+        # onto the body: pinches at the roll over the buttons)
+        lay[i] = np.clip((rr - r_lay) / 0.05, 0, 1)
         # the fronts laid on the chest itself: a height field seen from above cannot drape down a near-vertical
         # chest (a point goes lower only by going forward), so the fronts either stood forward and hung near the
         # centre or stayed level as rounded tabs. Here the lay runs in the (Y, z) plane at CHEST_ANGLE from down,
         # X on the chest's surface; blended into the plain lay toward the sides
         if wf > 0:
-            k0 = int(np.searchsorted(pr, r_drop + 1e-6))
+            # from the drop's foot (r_lay): with the sides' cone the drop is already past r_drop, and started at its
+            # top the chest lay jumped 0.04 head between columns (pinches over the buttons)
+            k0 = int(np.searchsorted(pr, r_lay + 1e-6))
             s0 = float(s[max(k0 - 1, 0)])
             sl = np.clip(v - s0, 0, None)
             if sl.max() > 0:

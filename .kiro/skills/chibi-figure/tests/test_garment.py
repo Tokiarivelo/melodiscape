@@ -51,7 +51,7 @@ class FoldTest(unittest.TestCase):
     def test_profile_rolls_over_drops_and_lies_on_the_body(self):
         r_grid = np.arange(0, 0.4, 0.004)
         zs = -0.05 - 0.3 * r_grid                                      # a sloping shoulder
-        pr, pz, s = G.fall_profile(0.06, 0.013, 0.035, zs, r_grid, 0.15, z_seam=0.0)
+        pr, pz, s, _ = G.fall_profile(0.06, 0.013, 0.035, zs, r_grid, 0.15, z_seam=0.0)
         self.assertGreater(pz.max(), 0.06)                            # the roll goes over the stand's top
         self.assertTrue(np.all(np.diff(s) >= 0))
         self.assertGreaterEqual(s[-1], 0.15)
