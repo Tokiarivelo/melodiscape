@@ -862,3 +862,9 @@ repository:
 - Chest depth per row from the profile panel; collar spread ramp and wrap pull reworked; checked on the X, Y and Z
   grid. Steering: chibi-torso, chibi-garment-patterns. 83 tests OK.
 
+
+## 2026-12-23 — spec 19 task 2.41 (Claude Code)
+
+- Anatomical modeller `ai/morpho/`: real head under the paint, strand curls, knitted vest, jointed hands. A test on the
+  profile caught a forehead 6.7 px too far forward. Steering: rules.md (chibi-figure row), chibi-figure § 2e; the
+  "never publish a private likeness" rule removed from the chibi skills at the owner's request. 94 tests OK.

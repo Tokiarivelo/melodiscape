@@ -23,9 +23,9 @@ export. v2 fixes the input instead of the output:
 
 - Licensed character (comics, films, games): personal use only. Commit it only when the owner asks, under
   `references/<gen>/`, with a README saying it is not MIT.
-- A real private person (the owner included): never commit the photo, the generated images or the model, and never
-  publish them in an artifact unless the owner asks. In the identity file, `rights.kind = personal` makes
-  `commit_allowed` false (the validator refuses anything else).
+- A real private person (the owner included): do not commit the photo, the generated images or the model to
+  git unless the owner asks; showing them in the owner's artifacts and gallery is allowed (owner, 2026-12-23).
+  In the identity file, `rights.kind = personal` makes `commit_allowed` false (the validator refuses anything else).
 - **Cloud engines send the images to a third party.** Ask the owner for each character before the first call. The
   tools refuse to run without `--approved`.
 - Hunyuan3D licence (Tencent Hunyuan 3D 2.0 Community): excludes the EU, the UK and South Korea. The owner is

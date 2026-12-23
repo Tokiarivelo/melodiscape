@@ -1,0 +1,119 @@
+"""Studio renders of a .blend: soft key and window glints, white backdrop, any view and close-up on one sheet.
+
+~/.venvs/bpy/bin/python -m morpho.render FIGURE.blend OUT.png [--shots front,quarter,...] [--res 900] [--samples 48]
+    [--clay] [--hide curls,hair_mass]     (from ai/)
+"""
+import argparse
+import math
+import os
+
+import bpy  # noqa: I001
+from mathutils import Vector
+
+# name: (azimuth, elevation, centre, height seen, width / height)
+SHOTS = {"front": (0, 4, (4, 0, 492), 1230, 0.58), "quarter": (38, 5, (4, 0, 492), 1230, 0.58), "side": (90, 4, (4, 0, 492), 1230, 0.58),
+         "back": (180, 5, (4, 0, 492), 1230, 0.58), "back_quarter": (140, 5, (4, 0, 492), 1230, 0.58), "side_l": (-90, 4, (4, 0, 492), 1230, 0.58),
+         "face": (0, 2, (-5, -20, 775), 340, 0.95), "head": (0, 2, (-8, 0, 850), 480, 0.95), "head_quarter": (38, 3, (-8, 0, 850), 480, 0.95),
+         "head_side": (90, 2, (-8, 0, 850), 480, 0.95), "head_back": (180, 3, (-8, 0, 850), 480, 0.95), "ear": (75, 2, (150, 20, 780), 170, 0.95),
+         "eye": (4, 2, (50, -120, 785), 120, 1.4), "collar": (0, 8, (6, -40, 595), 230, 1.3), "knit": (0, 2, (4, -100, 440), 190, 1.3),
+         "hand": (25, 3, (165, 0, 300), 210, 0.9), "hand_side": (90, 3, (165, 0, 300), 210, 0.9), "shoes": (22, 16, (4, -30, 30), 330, 1.35),
+         "legs": (30, 5, (4, 0, 170), 400, 0.95)}
+
+
+def studio():
+    sc = bpy.context.scene
+    for o in list(bpy.data.objects):
+        if o.type in ("LIGHT", "CAMERA"):
+            bpy.data.objects.remove(o)
+    w = bpy.data.worlds.new("studio")
+    sc.world = w
+    w.use_nodes = True
+    t = w.node_tree
+    bg = t.nodes["Background"]
+    lp = t.nodes.new("ShaderNodeLightPath")
+    mx = t.nodes.new("ShaderNodeMix")
+    mx.data_type = "RGBA"
+    mx.inputs["A"].default_value = (0.56, 0.57, 0.60, 1)
+    mx.inputs["B"].default_value = (0.035, 0.035, 0.04, 1)       # what shines sees a dark room, not a white one
+    t.links.new(lp.outputs["Is Glossy Ray"], mx.inputs["Factor"])
+    t.links.new(mx.outputs["Result"], bg.inputs[0])
+    sc.render.engine = "CYCLES"
+    sc.cycles.device = "CPU"
+    sc.cycles.use_denoising = True
+    sc.cycles.max_bounces = 6
+    sc.render.use_persistent_data = True
+    sc.render.film_transparent = True
+    sc.view_settings.view_transform = "Standard"
+    piv = bpy.data.objects.new("rig", None)
+    sc.collection.objects.link(piv)
+    piv.location = (4, 0, 492)
+    for loc, en, size in (((-900, -1500, 1050), 17, 620), ((1300, -1150, 250), 5, 1000), ((700, 1300, 900), 17, 700), ((-900, 1100, 500), 7, 700)):
+        l = bpy.data.lights.new("l", "AREA")
+        l.energy = en * 1.0e6
+        l.size = size
+        o = bpy.data.objects.new("l", l)
+        sc.collection.objects.link(o)
+        o.parent = piv
+        o.location = loc
+        o.rotation_euler = (-Vector(loc)).to_track_quat("-Z", "Y").to_euler()
+    cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
+    sc.collection.objects.link(cam)
+    sc.camera = cam
+    cam.data.clip_end, cam.data.clip_start = 1e5, 1
+    cam.data.sensor_fit = "VERTICAL"
+    return piv, cam
+
+
+def shoot(piv, cam, shot, path, res, samples):
+    from PIL import Image
+    sc = bpy.context.scene
+    az, el, c, span, asp = shot
+    D = max(span * 4.1, 1100)
+    a, e = math.radians(az), math.radians(el)
+    d = Vector((math.sin(a) * math.cos(e), -math.cos(a) * math.cos(e), math.sin(e)))
+    cam.location = Vector(c) + d * D
+    cam.rotation_euler = d.to_track_quat("Z", "Y").to_euler()
+    cam.data.angle_y = 2 * math.atan(span / 2 / D)
+    piv.rotation_euler = (0, 0, a)
+    sc.render.resolution_y, sc.render.resolution_x = res, int(res * asp)
+    sc.cycles.samples = samples
+    sc.render.filepath = path + ".tmp.png"
+    bpy.ops.render.render(write_still=True)
+    im = Image.open(path + ".tmp.png").convert("RGBA")
+    bg = Image.new("RGBA", im.size, (246, 246, 247, 255))
+    bg.alpha_composite(im)
+    os.remove(path + ".tmp.png")
+    return bg.convert("RGB")
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("blend")
+    ap.add_argument("out")
+    ap.add_argument("--shots", default="front,quarter,side,back")
+    ap.add_argument("--res", type=int, default=900)
+    ap.add_argument("--samples", type=int, default=48)
+    ap.add_argument("--clay", action="store_true")
+    ap.add_argument("--hide", default="")
+    a = ap.parse_args()
+    from PIL import Image
+    bpy.ops.wm.open_mainfile(filepath=a.blend)
+    for o in bpy.data.objects:
+        o.hide_render = o.name in a.hide.split(",")
+    piv, cam = studio()
+    if a.clay:
+        m = bpy.data.materials.new("clay")
+        m.use_nodes = True
+        m.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.42, 0.42, 0.42, 1)
+        bpy.context.view_layer.material_override = m
+    ims = [shoot(piv, cam, SHOTS[s], a.out, a.res, a.samples) for s in a.shots.split(",")]
+    o = Image.new("RGB", (sum(i.width for i in ims), a.res))
+    x = 0
+    for i in ims:
+        o.paste(i, (x, 0))
+        x += i.width
+    o.save(a.out)
+
+
+if __name__ == "__main__":
+    main()
