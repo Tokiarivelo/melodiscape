@@ -10,29 +10,30 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 1. Repository state
 
-- Branch `phase-G3-chibi-morpho` (from `origin/main` after PR #104): spec 19 task 2.41; pushed and merged to `main` at
-  the end of this session.
+- Branch `phase-G3-chibi-morpho-cast` (from `origin/main` after PR #106): spec 19 task 2.42; pushed and merged to `main`
+  at the end of this session.
 - PR #105 (`phase-G3-chibi-collar-points`, tasks 2.36–2.40 on the older `ai/parts/`) is still open, worktree in
   `.claude/worktrees/`; it holds `scripts/chibi/gallery_version.py`.
 - Not ours, left uncommitted: `apps/web/src/app/oauth/complete/route.ts`, `infra/.env.example`,
   `infra/docker-compose.yml`, `ai/parts/garment.py`, `scripts/chibi/build_gallery.py`, the gen8-sheet gallery manifest
-  and versions v27–v29, the local reference viewer under
+  and versions v27–v29, the `morpho-v1` gallery versions and their manifests, the local reference viewer under
   `apps/web/src/{app/(bare)/forge/reference,app/dev-reference,features/forge-reference,xr/forge/reference-viewer.ts}`.
-- Tests 2026-12-23: `~/.venvs/bpy/bin/python -m unittest discover tests` (from `.kiro/skills/chibi-figure`) 94 OK;
+- Tests 2026-12-23: `~/.venvs/bpy/bin/python -m unittest discover tests` (from `.kiro/skills/chibi-figure`) 97 OK;
   `scripts/agents/validate-architecture.sh` OK. Web and API not running.
-- Owner's files: `~/Téléchargements/chibi-boy-gen8/parties-v29/` (STL, GLB, blend, renders).
+- Owner's files: `~/Téléchargements/chibi-morpho/<character>/` and `~/Téléchargements/chibi-boy-gen8/parties-v29/`.
 
-## 2. Last session (2026-12-23, Claude Code, spec 19 task 2.41: anatomical modeller)
+## 2. Last session (2026-12-23, Claude Code, spec 19 task 2.42: every other chibi through the modeller)
 
-- Owner: real shapes and real morphology; improve skills, code and generation, a gist of example prompts as reference.
-- v28 in grey clay had no eyes, no nose and a dented skull: the photo painted them. New modeller `ai/morpho/`
-  (`kit`, `head`, `paint`, `hair`, `cloth`, `hand`, `figure`, `render`, `compare`, `export`), now the default path
-  (chibi-figure SKILL.md § 2e).
-- Silhouette IoU against the front panel 0.943 without the plinth (a different measure than the 0.889 of v2–v28); edges
-  within 12 px but at one ear lobe (25 px). STL: one closed volume, 56 x 56 x 120 mm. Web GLB 28.6 MB.
-- Owner removed the rule "never publish a private face without an explicit request": all chibi skills updated. Not
-  committing likeness files to git is a separate rule and stays.
-- Gallery version `parts-v29` added locally; v26 pruned (3 latest kept).
+- Owner: update all the other chibis too, and make them viewable on `/chibi`.
+- New `ai/morpho/cast/`: `gen5` (owner's own), `gen2` (shield hero), `gen3` (hammer hero), `gen1` (hooded villain, shared
+  with generation 4), `stage.py`, `toy.py`, `score.py` (silhouette against the reference). Skill § 2e.
+- Silhouette IoU: gen5 0.918, gen3 0.890, gen1 0.883 (its photo cuts off the fist and the base); gen2 has no source photo here.
+- Print files: pictures of the STL showed legs lost and a leg turned to lace although it reported 0 open edges. The exporter now
+  caps every open part, warns about loose parts, and sizes its voxel on the height; all five files redone and looked at.
+- Checked on the real `/chibi` page (test moderator, desktop and 390 px): five models load, no console error.
+- Gallery version `morpho-v1` in gen1-doom, gen2-captain, gen3-thor, gen4-doom-ai, gen5-self, in both gallery folders; the forge
+  cast was missing from the local API's folder and was copied there. Files are local: not committed.
+- Generations 6 and 7 have no source nor file on this machine: not rebuilt. The forge cast (original product figurines) is unchanged.
 
 ## 3. Next actions
 
@@ -40,7 +41,8 @@ Read docs/handoff.md and continue with the next actions.
    say what to fix next; decide PR #105 (merge the old modeller's fixes, or keep only `gallery_version.py`).
 1b. **Agent** — v29 gaps: glossier, better bundled curls (`morpho/hair.py`), more sleeve folds, shoe straps hidden by
    the hems, one ear lobe hangs too low (25 px of edge gap) (`morpho/head.py`). Read chibi-figure SKILL.md § 2e.
-1c. **Agent** — a second character through `ai/morpho/`: its tables hold generation 8's numbers (needs a sheet).
+1c. **Human** — look at the four `morpho-v1` figures; give the photo or sheet of generations 6 and 7 to have them rebuilt; say
+   whether production should get the `morpho-v1` files (they must be committed for that; the repository is public).
 2. **Agent** — older `ai/parts/` path, only if kept: improvements left (chibi-figure SKILL.md § 7): lid-crease line past the outer eye corner, curls
    as round bubbles (spiral locks), body depth a ratio (ask for a body
    profile panel), lower lip's underside shadow a little strong. Code: `.kiro/skills/chibi-figure/ai/parts/`.
@@ -52,6 +54,7 @@ Read docs/handoff.md and continue with the next actions.
 | Task | Owner | Status | Note |
 |---|---|---|---|
 | 19-chibi-pipeline-v2 2.41 | Claude Code | done | `ai/morpho/` |
+| 19-chibi-pipeline-v2 2.42 | Claude Code | done | `ai/morpho/cast/` |
 | Chibi v29 verdict, PR #105 | Human | todo | § 3 |
 | 19-chibi-pipeline-v2 2.4 | — | todo | head alone; superseded by 2.12? |
 | Chibi bench 2 verdict + new sheet | Human | todo | gallery link in § 3 |
@@ -85,7 +88,7 @@ Read docs/handoff.md and continue with the next actions.
 
 | Spec | Status | Next task | Section to read |
 |---|---|---|---|
-| 19-chibi-pipeline-v2 | 0–1, 2.1–2.3, 2.5–2.35, 2.41 done (2.36–2.40 in PR #105) | 2.4, v29 gaps | tasks.md; chibi-figure SKILL.md § 2e |
+| 19-chibi-pipeline-v2 | 0–1, 2.1–2.3, 2.5–2.35, 2.41–2.42 done (2.36–2.40 in PR #105) | 2.4, v29 gaps | tasks.md; chibi-figure SKILL.md § 2e |
 | 18-music-forge | phases 0–14.5 done | human visual/Quest checks | design.md § phases 11–14e |
 | 16-pico-port | 1.1–1.2, 2.1–2.7 done | 1.3, then 3.1 | tasks.md § P3; design.md § Headset tier cuts |
 | 01-foundation | 1–5, 6.1 done | 6.2 / 7, credentials | design.md § Infra |

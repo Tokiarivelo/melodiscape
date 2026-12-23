@@ -28,6 +28,15 @@ def cone(P, a, b, ra, rb):
 
 def chain(P, pts, k=0.0):
     """Capsules through pts = [(x, y, z, r), ...]: a finger, a lip, an ear's rim."""
+    if len(P) > 3000:                                    # far points only need to know that they are far
+        a = np.array(pts, float)
+        r = a[:, 3].max()
+        far = np.linalg.norm(np.maximum(np.maximum(a[:, :3].min(0) - P, P - a[:, :3].max(0)), 0), axis=1) - r
+        near = far < 60
+        if near.mean() < 0.9:
+            if near.any():
+                far[near] = np.concatenate([chain(Q, pts, k) for Q in np.array_split(P[near], max(1, near.sum() // 2900 + 1))])
+            return far
     d = None
     for p, q in zip(pts[:-1], pts[1:]):
         e = cone(P, p[:3], q[:3], p[3], q[3])

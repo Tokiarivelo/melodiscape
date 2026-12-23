@@ -19,7 +19,9 @@ PANEL = dict(cx=318, cy=296.5, roll=-4.6, scale=1.0)
 MAT = dict(skin=dict(rough=0.48, sss=0.10, spec=0.35), eye=dict(rough=0.10, coat=1.0), hair=dict(rough=0.30, spec=0.6),
            mass=dict(rough=0.95, spec=0.05), wool=dict(rough=0.92, spec=0.12, sheen=0.25), cotton=dict(rough=0.85, spec=0.15),
            denim=dict(rough=0.9, spec=0.12), leather=dict(rough=0.34, spec=0.5), rubber=dict(rough=0.6, spec=0.3),
-           lacquer=dict(rough=0.22, spec=0.5), button=dict(rough=0.3, spec=0.5))
+           lacquer=dict(rough=0.22, spec=0.5), button=dict(rough=0.3, spec=0.5),
+           steel=dict(rough=0.40, metal=0.55, spec=0.6), gold=dict(rough=0.32, metal=0.6, spec=0.6), bronze=dict(rough=0.45, metal=0.55),
+           cape=dict(rough=0.8, spec=0.15, sheen=0.3), paint=dict(rough=0.38, spec=0.45, coat=0.15), stone=dict(rough=0.75, spec=0.3))
 
 
 def to_figure(v):
@@ -35,7 +37,7 @@ def to_head(v):
     return np.stack([c * q[:, 0] + s * q[:, 2], q[:, 1], -s * q[:, 0] + c * q[:, 2]], 1)
 
 
-def material(name, rough, spec=0.4, coat=0.0, sss=0.0, sheen=0.0):
+def material(name, rough, spec=0.4, coat=0.0, sss=0.0, sheen=0.0, metal=0.0):
     m = bpy.data.materials.new(name)
     m.use_nodes = True
     t = m.node_tree
@@ -44,7 +46,7 @@ def material(name, rough, spec=0.4, coat=0.0, sss=0.0, sheen=0.0):
     a.layer_name = "Col"
     t.links.new(a.outputs[0], b.inputs["Base Color"])
     for k, val in {"Roughness": rough, "Specular IOR Level": spec, "Coat Weight": coat, "Coat Roughness": 0.02, "Subsurface Weight": sss,
-                   "Subsurface Scale": 5.0, "Sheen Weight": sheen}.items():
+                   "Subsurface Scale": 5.0, "Sheen Weight": sheen, "Metallic": metal}.items():
         b.inputs[k].default_value = val
     b.inputs["Subsurface Radius"].default_value = (1, 0.35, 0.2)
     return m

@@ -20,6 +20,21 @@ SHOTS = {"front": (0, 4, (4, 0, 492), 1230, 0.58), "quarter": (38, 5, (4, 0, 492
          "legs": (30, 5, (4, 0, 170), 400, 0.95)}
 
 
+def shots():
+    """The figure's views: the whole of it always fits; a character's own close-ups are in its scene ("shots")."""
+    import json
+    P = [o.matrix_world @ Vector(c) for o in bpy.data.objects if o.type == "MESH" for c in o.bound_box]
+    lo, hi = [[f(p[i] for p in P) for i in range(3)] for f in (min, max)]
+    own = bpy.context.scene.get("shots")
+    if not own:
+        return SHOTS
+    c, h = tuple((a + b) / 2 for a, b in zip(lo, hi)), (hi[2] - lo[2]) * 1.06
+    w = max(0.58, 1.06 * max(hi[0] - lo[0], hi[1] - lo[1]) / h)
+    out = {k: (v[0], v[1], c, h, w) for k, v in SHOTS.items() if v[3] == 1230}
+    out.update({k: (v[0], v[1], tuple(v[2]), v[3], v[4]) for k, v in json.loads(own).items()})
+    return out
+
+
 def studio():
     sc = bpy.context.scene
     for o in list(bpy.data.objects):
@@ -46,7 +61,7 @@ def studio():
     sc.view_settings.view_transform = "Standard"
     piv = bpy.data.objects.new("rig", None)
     sc.collection.objects.link(piv)
-    piv.location = (4, 0, 492)
+    piv.location = shots()["front"][2]
     for loc, en, size in (((-900, -1500, 1050), 17, 620), ((1300, -1150, 250), 5, 1000), ((700, 1300, 900), 17, 700), ((-900, 1100, 500), 7, 700)):
         l = bpy.data.lights.new("l", "AREA")
         l.energy = en * 1.0e6
@@ -101,12 +116,13 @@ def main():
     for o in bpy.data.objects:
         o.hide_render = o.name in a.hide.split(",")
     piv, cam = studio()
+    views = shots()
     if a.clay:
         m = bpy.data.materials.new("clay")
         m.use_nodes = True
         m.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.42, 0.42, 0.42, 1)
         bpy.context.view_layer.material_override = m
-    ims = [shoot(piv, cam, SHOTS[s], a.out, a.res, a.samples) for s in a.shots.split(",")]
+    ims = [shoot(piv, cam, views[s], a.out, a.res, a.samples) for s in a.shots.split(",")]
     o = Image.new("RGB", (sum(i.width for i in ims), a.res))
     x = 0
     for i in ims:
