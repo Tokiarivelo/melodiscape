@@ -477,7 +477,28 @@ capsules show beads (use `curve`); a white studio turns brown irises grey (gloss
 `render.py`); pushing cloth out of a mesh by its nearest normal tears it at folded edges (use the smooth
 `trunk_field`); strands need clearing off the ears; loose coils read as fuzz, perfect ones as wire roses.
 What is guessed, not measured: the body's depth below the chest, the back of the trousers, the hands' palms.
-A new character needs its own tables (they hold generation 8's numbers).
+A new character needs its own tables (they hold generation 8's numbers): see the cast below.
+
+**The cast (`ai/morpho/cast/`, task 2.42): one module per other character.** `gen5` (owner's own chibi, sheet), `gen2`
+(shield hero), `gen3` (hammer hero), `gen1` (hooded villain, also generation 4). From `ai/`:
+`-m morpho.cast.gen3 SHEET|- OUT.blend [--parts ..] [--curls K] [--fine F]`, then `morpho.render`, `morpho.export`, and
+`-m morpho.cast.score OUT.blend CUT.png CMP.png --az DEG --el DEG [--below SHARE]` (silhouette IoU, reference | model |
+overlay; `--below` when the photo cuts the base off). To add one:
+- `toy.Toy` is a round toy head (ball, cheeks, muzzle, lids round an eyeball, nose, lips, ears); a human head reuses
+  `head.py` through a warp (`gen5.grow`: wider nose, jaw, chin) and one `place` for the turn, lean and position. The
+  same warp goes to the face photo (`FacePhoto(warp=)`) and the hair (`hair.FRONT`, `hair.FADE`).
+- `stage.py`: `frame`, `local`, `box`, `disc`, `ring`, `column`, `posed_hand` (`fist=True` closes it), `Stage.vol(..., ao=k)`:
+  `wash` darkens the hollows, read on the field itself. Grey steel needs it: without it armour is one flat tone.
+- The first score is never the end. Turning the owner's head 8 degrees and moving it 11 units took it from 0.887 to 0.920;
+  a broader, lower helmet took the hammer hero from 0.857 to 0.892. Look at the overlay, move the largest patch.
+- **Look at the clay from the side and the back**: the hammer hand held its handle, but its wrist pointed away from the
+  forearm; invisible from the front. A hand may hold a handle aslant (30 degrees); a wrist may not leave its arm.
+- Metal in a white studio reflects the dark room and turns black: metallic about 0.55, roughness 0.40, light grey.
+- An opening drawn as a polygon stays a polygon: pass its points through `spline` first (hood mouth).
+- **Render the STL itself before delivering it.** "0 open edges" was true of a file without legs (they touched nothing under
+  the skirt, only the largest shell was kept) and of one whose boot, cut by its meshing box, had turned to lace.
+  `export.py` now caps open parts and prints `WARNING loose part lost`: treat it as a failure.
+- A bust wider than the neckline hides the collar: pull the skin inside the opening (`gen5.under_collar`).
 
 ## 3. Proportions and coordinates
 
@@ -1181,3 +1202,12 @@ opposite of § 4b: **no cloth sim, no fuse, no fabric bump**; smooth subdivided 
   collar; temples from the front panel; shoes 1.13 larger; forehead depth (caught by the test).
 - Silhouette IoU against the front panel 0.937, 0.944, then 0.943 after the forehead fix (figure without the plinth; another measure than the body IoU of v2-v28).
 - Left: curls less glossy and less bundled than the drawing's; sleeves smoother; shoe straps mostly under the hems.
+
+### Generations 1 to 5 through the modeller (`morpho-v1`), 2026-12-23
+
+- Owner: update all the other chibis too, viewable on `/chibi`. Generations 6 and 7: no source on this machine, not done.
+- Silhouette IoU: gen 5 0.887, 0.907, 0.920, 0.918 at full curls; gen 3 0.857, 0.889, 0.892, 0.890 with the hammer arm rebuilt;
+  gen 1 0.875, 0.884, 0.883 with the new hood (its photo cuts off the fist and base). Gen 2: no source photo, by eye.
+- Failed first: black steel, hood as a cut polygon with a crease at the crown, wall-eyed gaze, open hands, a wrist off its
+  forearm, a collar under the skin, an STL without legs.
+- Left: small nicks at the top of gen 1's hood; gen 5's beard is strands, so it is not in its STL; print text edges a little ragged.

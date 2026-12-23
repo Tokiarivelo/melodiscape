@@ -16,13 +16,15 @@ def srgb(r, g, b):
 class FacePhoto:
     """The front panel in the head frame: (X, Z) -> colour, de-lit, eyes and hair painted out."""
 
-    def __init__(self, path, cx, cy, roll, scale=1.0, shift=None):
+    def __init__(self, path, cx, cy, roll, scale=1.0, shift=None, warp=None, keep=None):
+        """warp: (X, Z) of the head frame -> the panel's own proportions; keep: (X, Z) -> where dark pixels stay (a beard)."""
         from PIL import Image
         from scipy import ndimage as nd
         self.im = np.asarray(Image.open(path).convert("RGB"), float) / 255
         self.cx, self.cy, self.scale = cx, cy, scale
         self.c, self.s = np.cos(np.radians(roll)), np.sin(np.radians(roll))
         self.shift = shift or (lambda z: 0 * z)
+        self.warp = warp
         self.k = 2                                   # texture samples per unit
         xs = np.arange(-150, 150, 1 / self.k)
         zs = np.arange(-160, 160, 1 / self.k)
@@ -36,6 +38,8 @@ class FacePhoto:
         half = 112 * np.sqrt(np.clip(1 - ((np.minimum(Z, -45) + 45) / 100) ** 2, 0, 1)) - 14 * smooth01((Z - 35) / 25)
         face = (np.abs(X) < half - 4) & (Z < 98)
         ok = (skin | brow | (np.abs(Z + 103) < 20) & (np.abs(X) < 45)) & face & (o > 3.2)
+        if keep:
+            ok |= keep(X, Z) & face & (r > b)
         nostril = (np.abs(X) < 34) & (np.abs(Z + 62) < 5) & (lum < 0.42)
         ok &= ~nd.binary_dilation(nostril, iterations=2)
         ok = nd.binary_erosion(ok, iterations=1) | brow & (o > 3.2)
@@ -54,15 +58,17 @@ class FacePhoto:
         self.base = np.median(lin[core], 0) * [0.92, 0.94, 0.94]
         lum = lin @ [0.2126, 0.7152, 0.0722]
         lips = (np.abs(Z + 103) < 20) & (np.abs(X) < 42)
-        keep = (~(brow | lips) & (o > 6)).astype(float)
-        a = nd.gaussian_filter(keep, 22) + 1e-4
-        low = nd.gaussian_filter(lum * keep, 22) / a
+        flat = (~(brow | lips) & (o > 6)).astype(float)
+        a = nd.gaussian_filter(flat, 22) + 1e-4
+        low = nd.gaussian_filter(lum * flat, 22) / a
         gain = (np.median(lum[core]) / np.maximum(low, 1e-3)) ** (0.6 + 0.4 * smooth01((np.abs(X) / np.maximum(half, 20) - 0.55) / 0.35))   # the drawing's light goes, its pigment stays
         lin = lin * np.clip(gain, 0.5, 2.0)[..., None]
         self.tex, self.xs, self.zs = lin, xs, zs
 
     def sample(self, X, Z):
         from scipy.ndimage import map_coordinates
+        if self.warp:
+            X, Z = self.warp(X, Z)
         X = X + self.shift(Z)
         u = self.cx + (self.c * X + self.s * Z) / self.scale
         v = self.cy + (self.s * X - self.c * Z) / self.scale

@@ -51,6 +51,7 @@ One task = one commit (`19-chibi-pipeline-v2: <n> <summary>`). One phase = one b
 - [x] 2.34 Collar laid on the vest: fall on the trunk and vest surface (ridges bridged), pulled back onto the chest (`wrap_on_body`), edge draped onto the vest, fronts turned outward; checked on the X, Y and Z grid; skills chibi-garment-patterns, chibi-figure; owner request
 - [x] 2.35 Chest depth per row from the profile panel (front and back apart, under the collar); collar spread on a gentle ramp, the wrap's pull eroded then smoothed, lower front stand; checked on the X, Y and Z grid; skills chibi-torso, chibi-garment-patterns, chibi-figure; owner request
 - [x] 2.41 Anatomical modeller `ai/morpho/` (SDF volumes, eyeballs under lids, strand curls, knitted vest, drawn collar, jointed hands, printable volume), compared with the panel (`morpho.compare`), tests/test_morpho.py; skill chibi-figure § 2e; owner request
+- [x] 2.42 The other characters through `ai/morpho/` (`cast/`: gen 1 and 4, 2, 3, 5), fists, crease wash, head turn, silhouette score (`cast.score`), all added to the `/chibi` gallery as `morpho-v1`; tests/test_morpho_cast.py; skill chibi-figure § 2e; owner request
 
 ## Phase G4 — Blender modules (`phase-G4-chibi-modules`)
 

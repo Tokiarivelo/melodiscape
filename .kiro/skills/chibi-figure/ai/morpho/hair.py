@@ -3,6 +3,10 @@ import numpy as np
 from .kit import V, bump, evaluate, grad, mesh, noise, smooth01, tubes
 from . import head
 
+# the hair's inner edge on the front panel (z -> half width of the bare forehead), and how much shorter the sides are
+FRONT = [(-10, 132), (20, 124), (50, 116), (75, 109), (95, 97), (110, 78), (125, 60)]
+FADE = 0.0
+
 
 def edge(P):
     """How far inside the hair a scalp point is (0 at the hairline)."""
@@ -11,14 +15,14 @@ def edge(P):
     side = smooth01((y - 40) / 30) * smooth01((112 - y) / 10)          # the temple's edge is upright: measure along y
     e = e * (1 - 0.45 * side)
     # the same edge read on the front panel: the temples' hair comes in over the forehead's corners
-    front = np.interp(z, [-10, 20, 50, 75, 95, 110, 125], [132, 124, 116, 109, 97, 78, 60])
+    front = np.interp(z, *np.array(FRONT, float).T)
     return np.where(y < 70, np.maximum(e, (x - front) * 1.2 + 4 * noise(P, 30, 14)), e)
 
 
 def thickness(P):
     t = 15 + 28 * smooth01(edge(P) / 55)
     t += 8 * smooth01((P[:, 2] - 150) / 60)
-    return t * (1 - 0.30 * smooth01((10 - P[:, 2]) / 90))
+    return t * (1 - 0.30 * smooth01((10 - P[:, 2]) / 90)) * (1 - FADE * smooth01((120 - P[:, 2]) / 90))
 
 
 def cap(P):

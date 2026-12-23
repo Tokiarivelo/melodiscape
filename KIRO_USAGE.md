@@ -868,3 +868,8 @@ repository:
 - Anatomical modeller `ai/morpho/`: real head under the paint, strand curls, knitted vest, jointed hands. A test on the
   profile caught a forehead 6.7 px too far forward. Steering: rules.md (chibi-figure row), chibi-figure § 2e; the
   "never publish a private likeness" rule removed from the chibi skills at the owner's request. 94 tests OK.
+
+## 2026-12-23 — spec 19 task 2.42 (Claude Code)
+
+- The other chibis (generations 1 to 5) through `ai/morpho/cast/`, scored against their references, added to `/chibi`.
+  The clay view from the back caught a hand cut off from its forearm. Steering: chibi-figure § 2e.
