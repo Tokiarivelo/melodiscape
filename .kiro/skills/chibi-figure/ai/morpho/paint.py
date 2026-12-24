@@ -16,9 +16,9 @@ def srgb(r, g, b):
 class FacePhoto:
     """The front panel in the head frame: (X, Z) -> colour, de-lit, eyes and hair painted out."""
 
-    def __init__(self, path, cx, cy, roll, scale=1.0, shift=None, warp=None, keep=None, rows=None):
+    def __init__(self, path, cx, cy, roll, scale=1.0, shift=None, warp=None, keep=None, rows=None, drop=None):
         """warp: (X, Z) of the head frame -> the panel's own proportions; keep: (X, Z) -> where dark pixels stay (a beard);
-        rows: [(z, dz)] where the panel draws a row lower or higher than the head has it."""
+        drop: (X, Z) -> where the panel shows something else (the far ear on a turned face); rows: [(z, dz)] where the panel draws a row lower or higher than the head has it."""
         from PIL import Image
         from scipy import ndimage as nd
         self.im = np.asarray(Image.open(path).convert("RGB"), float) / 255
@@ -41,6 +41,8 @@ class FacePhoto:
         ok = (skin | brow | (np.abs(Z + 103) < 20) & (np.abs(X) < 45)) & face & (o > 3.2)
         if keep:
             ok |= keep(X, Z) & face & (r > b)
+        if drop:
+            ok &= ~drop(X, Z)
         nostril = (np.abs(X) < 34) & (np.abs(Z + 62) < 5) & (lum < 0.42)
         ok &= ~nd.binary_dilation(nostril, iterations=2)
         ok = nd.binary_erosion(ok, iterations=1) | brow & (o > 3.2)

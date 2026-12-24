@@ -92,7 +92,9 @@ Pitfalls, each seen at least once:
 - Silhouette IoU with a fitted camera hides errors: a head too small behind a plinth too tall scored 0.92. The figure's camera is computed.
 - A quarter view's angle comes from the pupils' distance (`acos(quarter / face)`); a fit runs away to 63 degrees.
 - Text on cloth is its own thin film cut along the letters (`decal`), not a colour on a coarse mesh. A plinth's wall needs 0.7 unit rows.
-- Two styles of iris: check pupil size (`EYE["pupil"]`) and the catch lights; a small pupil reads as a stare.
+- A photo of a turned face shows an ear beside the far cheek: leave it out (`FacePhoto(drop=)`), else it is a scar in three-quarter from the other side.
+- Render the three-quarter from **both** sides; the sheet shows one, the model has two.
+- Eyes: check pupil size (`EYE["pupil"]`) and the catch lights; a small pupil reads as a stare.
 - A smooth union inflates; chains of capsules show beads (use `curve`); a hard clamp leaves a ledge (use a soft minimum).
 - A white studio reflects a dark room: metal at 0.55 metallic, roughness 0.40, light grey; brown irises need `render.py`'s glossy rays.
 - An opening drawn as a polygon stays one: `spline` first. A hand may hold a handle aslant, a wrist may not leave its arm.

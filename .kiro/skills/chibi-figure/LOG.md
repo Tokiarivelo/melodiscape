@@ -599,6 +599,7 @@ One entry per generation, roughly oldest first: what was asked, the steps, the n
 - What moved most, in order: hair taken in from five views (it was 40 to 80 units too big behind); the body tables through the camera; the pose;
   the jaw following the turn; curls as springs; a nose with flesh; bigger pupils.
 - Failed first: yaw 15 by eye to fill a missing cheek (the cheek was missing because the turn stopped above the chin); width rows that held the
-  ear lobes, a crease across both cheeks, invisible in colour and obvious in clay; an ear root thick enough to swell the jaw; a hard clamp round the neck.
+  ear lobes, a crease across both cheeks, invisible in colour and obvious in clay; an ear root thick enough to swell the jaw; a hard clamp round the neck;
+  the far ear of the turned drawing projected on the cheek, a scar seen only from the side the sheet does not show.
 - Left: the figure's far cheek a little flat and its jaw narrower than the drawing (the face panel is narrower than the figure); the profile drawn with the far
   brow showing; laces mostly under the hems; curls less loose than drawn; the body's back and depth guessed; brows and goatee not in the STL.

@@ -23,6 +23,7 @@ $py -m morpho.boards "$out/figure.blend" "$out/panels" "$out/board.png" --who ge
 
 $py -m morpho.render "$out/figure.blend" "$out/turnaround.png" --shots front,quarter,side,back --res 1400 --samples 32
 $py -m morpho.render "$out/figure.blend" "$out/heads.png" --shots head,head_side,head_back,head_quarter_r --res 900 --samples 32
+$py -m morpho.render "$out/figure.blend" "$out/closeups.png" --shots face,ear,arms,shoes --res 900 --samples 24
 $py -m morpho.cast.gen5 "$sheet" "$out/web.blend" --panels "$out/panels" --curls 0.17 --fine 0.75
 $py -m morpho.export "$out/web.blend" "$out/gen5_jack.glb" --decimate 0.13
 $py -m morpho.export "$out/figure.blend" "$out/gen5_jack_120mm.stl" --height-mm 120

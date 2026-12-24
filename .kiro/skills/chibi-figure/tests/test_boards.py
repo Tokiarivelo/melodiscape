@@ -83,6 +83,19 @@ class Gen5(unittest.TestCase):
         p = w.pose(jaw)
         self.assertLess(np.abs(w.under_collar(p, jaw[:, 2]) - p).max(), 1.0)
 
+    def test_what_is_not_the_cheek_is_left_out_of_the_photo(self):
+        """The far ear drawn beside a turned cheek was projected on the cheek as a scar."""
+        import tempfile
+        from morpho import paint
+        im = np.full((400, 400, 3), (214, 140, 95), np.uint8)
+        im[:, :110] = (255, 190, 140)                                 # another skin, left of x = -90
+        with tempfile.TemporaryDirectory() as t:
+            path = os.path.join(t, "face.png")
+            Image.fromarray(im).save(path)
+            seen = [paint.FacePhoto(path, 200, 200, 0.0, drop=d).at(np.array([-100.0]), np.array([-20.0]))[0] for d in (None, lambda X, Z: X < -86)]
+            want = paint.FacePhoto(path, 200, 200, 0.0).at(np.array([80.0]), np.array([-20.0]))[0]
+        self.assertGreater(np.abs(seen[0] - want).max(), 1.3 * np.abs(seen[1] - want).max())
+
     def test_springs_are_curls_standing_on_the_scalp(self):
         n = np.repeat(np.array([[0.0, 0, 1]]), 3, 0)
         P, u = hair.springs(np.zeros((3, 3)), n, np.full(3, 20.0), np.full(3, 8.0), np.full(3, 1.5), 4, np.random.default_rng(0), 16)

@@ -113,7 +113,7 @@ def under_collar(v, z):
     q = v - V(*NECK)
     h = q[:, 2] - NECK_TILT * q[:, 1] - 0.07 * q[:, 0]
     r = np.hypot(q[:, 0] / 66, q[:, 1] / 61) + 1e-9
-    top = 1.02 + 3.0 * np.maximum(smooth01((h - 58) / 60), smooth01((z + 196) / 26))
+    top = 1.02 + 3.0 * np.maximum(smooth01((h - 58) / 60), smooth01((z + 212) / 48))
     k = (1 + (r / top) ** 10) ** -0.1                                       # a soft limit: a hard one is a ledge round the neck
     return np.c_[q[:, :2] * k[:, None], q[:, 2] + 0.8 * np.minimum(h, 0)] + V(*NECK)          # its cut end hides deep in the shirt
 
@@ -412,7 +412,8 @@ def build(sheet, out, panels, parts=(), fine=1.0, curls=1.0):
     st = Stage(parts)
     size = json.loads((Path(panels) / "panels.json").read_text())["size"]          # the hero's face, upright, on the reconciled rows
     photo = paint.FacePhoto(str(Path(panels) / "hero.png"), int(2.4 * size) / 2, int(1.12 * size), 0.0, K * 231.4 / size, lambda z: np.interp(z, *np.array(SHIFT, float).T), panel,
-                            lambda X, Z: (np.abs(X) < 62) & (Z < -84) & (np.abs(X) > 4 * (Z > -90)))
+                            lambda X, Z: (np.abs(X) < 62) & (Z < -84) & (np.abs(X) > 4 * (Z > -90)),
+                            drop=lambda X, Z: X < -np.interp(Z, [-135, -120, -100, -60, -30, 0, 40], [38, 52, 69, 82, 92, 100, 150]))      # the far cheek ends there on a turned face; beyond it an ear is drawn
     rng = np.random.default_rng(5)
     if st.want("head"):
         v, f = mesh(head.skin, (-185, -75, -262), (185, 255, 235), 1.3 / fine)
