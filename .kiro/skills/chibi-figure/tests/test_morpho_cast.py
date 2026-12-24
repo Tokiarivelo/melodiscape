@@ -33,6 +33,17 @@ class Cast(unittest.TestCase):
     def test_a_fist_shows_no_finger_nail(self):
         self.assertEqual(hand.nails(hand.FIST, hand.FIST_THUMB), [])
 
+    def test_ears_are_rooted_in_the_skull(self):
+        """A raked ear once floated beside the head and was dropped from the print file."""
+        from unittest import mock
+        from scipy.ndimage import label
+        from morpho import head
+        g = np.stack(np.meshgrid(np.arange(60, 190, 3.0), np.arange(60, 215, 3.0), np.arange(-105, 45, 3.0), indexing="ij"), -1)
+        for rake, drop in ((head.EAR_RAKE, head.EAR_DROP), ((0.0, 2.0), 6.0)):                    # generation 8, generation 5
+            with mock.patch.multiple(head, EAR_RAKE=rake, EAR_DROP=drop):
+                _, n = label((head.skin(g.reshape(-1, 3)) < 0).reshape(g.shape[:3]))
+            self.assertEqual(n, 1)
+
 
 if __name__ == "__main__":
     unittest.main()

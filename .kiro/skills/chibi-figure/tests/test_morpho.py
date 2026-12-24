@@ -38,12 +38,26 @@ class Head(unittest.TestCase):
         return cloth.front_of(lambda P: head.skin(P, ears=False), np.atleast_1d(float(x)), np.atleast_1d(float(z)), 0.0, -90, 60)[0]
 
     def test_profile_follows_the_panel(self):
-        for z, y in ((70, -48), (-47, -54), (-131, -28)):       # forehead, nose tip, chin: read on the profile
-            self.assertAlmostEqual(self.surface(0, z), y, delta=6, msg="z %d" % z)
+        for z, y in head.LINE[1:-3]:                              # forehead, nasion, nose tip, both lips, chin: read on the profile
+            self.assertAlmostEqual(self.surface(0, z), y, delta=1.6, msg="z %.1f" % z)
+
+    def test_face_is_as_wide_as_the_front_panel(self):
+        for z in (0, -20, -40, -60, -80, -100, -120):            # between the eye and the ear, cheeks, jaw
+            x, y = np.meshgrid(np.arange(60, 160, 0.5), np.arange(0, 126, 3.0))
+            d = head.skin(np.c_[x.ravel(), y.ravel(), 0 * x.ravel() + z], ears=False).reshape(x.shape)
+            self.assertAlmostEqual(x[0][(d < 0).any(0)][-1], dict(head.WIDTH)[z], delta=2, msg="z %d" % z)
 
     def test_nose_leads_lips_and_the_lips_part(self):
-        self.assertLess(self.surface(0, -47), self.surface(0, -96) - 3)
-        self.assertGreater(self.surface(0, -103.5), self.surface(0, -96) + 2)
+        self.assertLess(self.surface(0, -44.5), self.surface(0, -83) - 2)
+        self.assertGreater(self.surface(0, -98.5), max(self.surface(0, -83), self.surface(0, -107)) + 3)
+
+    def test_the_eye_runs_back_to_the_temple(self):
+        """The ball fills the lids up to the outer corner, which lies well behind the iris; nothing dark shows in between."""
+        x = np.linspace(head.LID[0, 0] + 5, head.LID[-1, 0] - 3, 12)
+        front = [cloth.front_of(lambda P: head.eyeball(P, 1), np.array([a]), np.array([0.0]), 0.0, -40, 40)[0] for a in x]
+        self.assertGreater(front[-1] - min(front), 14)
+        P = np.c_[x, np.array(front) + 1, 0 * x]
+        self.assertTrue((hair.cap(P) > 0).all())
 
     def test_eyes_are_open_and_the_ball_shows(self):
         P = np.array([[s * head.EYE["iris_x"], head.EYE["y"] - head.EYE["r"], 0.0] for s in (-1, 1)])

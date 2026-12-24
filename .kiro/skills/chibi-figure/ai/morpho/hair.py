@@ -4,15 +4,18 @@ from .kit import V, bump, evaluate, grad, mesh, noise, smooth01, tubes
 from . import head
 
 # the hair's inner edge on the front panel (z -> half width of the bare forehead), and how much shorter the sides are
-FRONT = [(-10, 132), (20, 124), (50, 116), (75, 109), (95, 97), (110, 78), (125, 60)]
+FRONT = [(-10, 150), (20, 146), (50, 142), (75, 142), (95, 142), (110, 136), (125, 126)]
 FADE = 0.0
+# where the fringe hangs lower or stops higher than the profile says (x of the panel -> dz), and the outline's extra depth
+FRINGE = [(-125, -4), (-95, -16), (-60, -6), (0, -6), (22, 6), (45, 14), (75, 10), (100, -4), (130, 0)]
+MORE = dict(front=5, back=20, top=7, all=0)
 
 
 def edge(P):
     """How far inside the hair a scalp point is (0 at the hairline)."""
     x, y, z = np.abs(P[:, 0]), P[:, 1], P[:, 2]
-    e = z - head.hairline(y) + 6 * noise(P, 46, 12) * smooth01((60 - y) / 30)
-    side = smooth01((y - 40) / 30) * smooth01((112 - y) / 10)          # the temple's edge is upright: measure along y
+    e = z - head.hairline(y) - np.interp(P[:, 0], *np.array(FRINGE, float).T) * smooth01((55 - y) / 30) + 6 * noise(P, 46, 12) * smooth01((60 - y) / 30)
+    side = smooth01((y - 50) / 30) * smooth01((118 - y) / 10)          # the temple's edge is upright: measure along y
     e = e * (1 - 0.45 * side)
     # the same edge read on the front panel: the temples' hair comes in over the forehead's corners
     front = np.interp(z, *np.array(FRONT, float).T)
@@ -21,24 +24,27 @@ def edge(P):
 
 def thickness(P):
     t = 15 + 28 * smooth01(edge(P) / 55)
-    t += 8 * smooth01((P[:, 2] - 150) / 60)
+    y, z = P[:, 1], P[:, 2]
+    t += MORE["all"] * smooth01(edge(P) / 40)
+    t += (8 + MORE["top"]) * smooth01((z - 150) / 60)
+    t += MORE["back"] * smooth01((y - 150) / 90) + MORE["front"] * smooth01((20 - y) / 50) * smooth01((z - 105) / 25) - 9 * smooth01((40 - y) / 60) * smooth01((z - 185) / 30)
     return t * (1 - 0.30 * smooth01((10 - P[:, 2]) / 90)) * (1 - FADE * smooth01((120 - P[:, 2]) / 90))
 
 
 def cap(P):
     """The hair's dark mass: the scalp grown by a share of the thickness, ending in a soft edge at the hairline."""
     e = edge(P)
-    t = 0.52 * thickness(P) * smooth01((e + 2) / 24) - 5 * smooth01((4 - e) / 8)
+    t = 0.52 * thickness(P) * smooth01((e + 2) / 24) - 5 * smooth01((4 - e) / 8) - 14 * smooth01((-e - 12) / 20)   # far from the hair it lies deep: it must not show in the orbits
     return head.scalp(P) - t - 3.0 * noise(P, 34, 5) * smooth01(e / 30)
 
 
 def clear(P):
     """Strands that do not run over the ears."""
     q = P.reshape(-1, 3)
-    near = (np.abs(q[:, 0]) > 100) & (q[:, 1] > 90) & (q[:, 1] < 185) & (q[:, 2] < 30)
+    near = (np.abs(q[:, 0]) > 100) & (q[:, 1] > 95) & (q[:, 1] < 195) & (q[:, 2] < 30)
     d = np.full(len(q), 9.0)
     d[near] = head.ear(q[near])
-    d[near & (np.abs(q[:, 0]) > 112) & (q[:, 1] < 172) & (q[:, 1] > 112) & (q[:, 2] < 12)] = -1
+    d[near & (np.abs(q[:, 0]) > 112) & (q[:, 1] < 182) & (q[:, 1] > 118) & (q[:, 2] < 10)] = -1
     return (d.reshape(P.shape[:2]) > 1.5).all(1)
 
 
@@ -94,7 +100,7 @@ def build(seed=8, density=1.0, K=22, thick=1.0):
     n = grad(head.scalp, sv)
     T = thickness(sv)
     e = e[keep]
-    big = (15 + 15 * smooth01(e / 45)) * rng.choice([0.75, 1.0, 1.25], len(e), p=[0.3, 0.4, 0.3])
+    big = (9 + 21 * smooth01(e / 45)) * rng.choice([0.75, 1.0, 1.25], len(e), p=[0.3, 0.4, 0.3])
     paths, rad, tone = [], [], []
 
     def layer(lift, spacing, size, strands, gauge, tilt, only=None):
@@ -115,29 +121,31 @@ def build(seed=8, density=1.0, K=22, thick=1.0):
     layer(0.80, 0.95, 1.0, int(60 * density), 0.95, 0.34)
     layer(1.0, 1.0, 1.0, int(100 * density), 0.74, 0.40)
     # the fringe: curls that hang over the forehead's edge
-    f = (e < 20) & (sv[:, 1] < 40)
-    layer(1.55, 1.15, 0.95, int(50 * density), 0.6, 0.75, f)
+    f = (e < 20) & (sv[:, 1] < 4)
+    layer(1.36, 1.15, 0.95, int(50 * density), 0.6, 0.75, f)
     # loose loops standing off the outline
     layer(1.10, 0.95, 1.0, int(9 * density), 0.40, 0.7)
     # down at the hairline: short curved hairs lying on the skin
     sv2, _ = mesh(head.scalp, (-170, -75, -130), (170, 260, 235), 4.0)
     e2 = edge(sv2)
-    b = sv2[(e2 > -9) & (e2 < 9) & (sv2[:, 1] < 104)]
-    b = b[rng.integers(0, len(b), int(1100 * density))] + rng.normal(0, 2, (int(1100 * density), 3))
+    near = (e2 > -13) & (e2 < 9) & (sv2[:, 1] < 104)
+    b, w = sv2[near], np.exp(np.minimum(e2[near], 0) / 5)              # thick at the edge, a few fine ones further on the skin
+    m = int(2000 * density)
+    b = b[rng.choice(len(b), m, p=w / w.sum())] + rng.normal(0, 2, (m, 3))
     nb = grad(head.scalp, b)
     b -= nb * evaluate(head.scalp, b)[:, None]
-    d = np.cross(nb, rng.normal(size=nb.shape)) + V(0, -0.1, -0.7)
+    d = 0.55 * np.cross(nb, rng.normal(size=nb.shape)) + V(0, -0.5, -0.8)
     d -= nb * (d * nb).sum(1, keepdims=True)
     d /= np.linalg.norm(d, axis=1, keepdims=True)
     s = np.cross(nb, d)
     k = np.linspace(0, 1, K)[None, :, None]
-    ln, cu = rng.uniform(8, 17, (len(b), 1, 1)), rng.uniform(-3.2, 3.2, (len(b), 1, 1))
-    P = b[:, None] + ln * (np.sin(cu * k) / cu * d[:, None] + (1 - np.cos(cu * k)) / cu * s[:, None]) + nb[:, None] * (0.4 + 3.0 * np.sin(np.pi * k))
+    ln, cu = rng.uniform(8, 17, (len(b), 1, 1)), rng.uniform(-2.4, 2.4, (len(b), 1, 1))
+    P = b[:, None] + ln * (np.sin(cu * k) / cu * d[:, None] + (1 - np.cos(cu * k)) / cu * s[:, None]) + nb[:, None] * (0.3 + 1.6 * np.sin(np.pi * k))
     flat = P.reshape(-1, 3)
     sd = evaluate(head.scalp, flat)
     flat += grad(head.scalp, flat) * np.maximum(0.5 - sd, 0)[:, None]
     paths.append(flat.reshape(P.shape))
-    rad.append(np.repeat(0.42 * (1 - 0.75 * k[0, :, 0])[None], len(b), 0))
+    rad.append(np.repeat(0.26 * (1 - 0.75 * k[0, :, 0])[None], len(b), 0))
     tone.append(np.full(P.shape[:2], 0.2))
     paths = np.concatenate(paths)
     rad = np.concatenate(rad) * thick
@@ -178,15 +186,15 @@ def lashes(side, seed=3):
     from .kit import pchip
     out, rad = [], []
     E = head.EYE
-    for upper, n, L, r in ((True, 95, 9.5, 0.5), (False, 45, 4.0, 0.28)):
-        x = np.sort(rng.uniform(39 if upper else 46, 91, n))
+    for upper, n, L, r in ((True, 70, 7.5, 0.34), (False, 36, 3.4, 0.2)):
+        x = np.sort(rng.uniform(head.LID[0, 0] + (7 if upper else 13), head.LID[-1, 0] + 3, n))
         z = pchip(head.LID[:, 0], head.LID[:, 2 if upper else 1], x) + (0.6 if upper else -0.4)
-        y = E["y"] - np.sqrt(np.maximum((E["r"] + 3.4) ** 2 - (x - E["x"]) ** 2 - z ** 2, 1))
+        y = E["y"] - np.sqrt(np.maximum((E["r"] + 3.4) ** 2 - (x - E["x"]) ** 2 - z ** 2, 1)) + head.recess(x, z)
         root = np.c_[x, y, z]
-        out_x = (x - 58) / 34
+        out_x = (x - E["x"]) / 31
         d = np.c_[out_x * 0.75 + rng.normal(0, 0.10, n), -np.ones(n), np.full(n, -0.12 if upper else -0.45) + rng.normal(0, 0.08, n)]
         d /= np.linalg.norm(d, axis=1, keepdims=True)
-        ln = L * (0.55 + 0.45 * smooth01((x - 38) / 34)) * rng.uniform(0.75, 1.15, n)
+        ln = L * (0.55 + 0.45 * smooth01((x - head.LID[0, 0] - 7) / 34)) * rng.uniform(0.75, 1.15, n)
         k = np.linspace(0, 1, 9)
         P = root[:, None] + (ln[:, None] * k)[..., None] * d[:, None]
         P[..., 2] += (0.62 if upper else -0.15) * ln[:, None] * k ** 2

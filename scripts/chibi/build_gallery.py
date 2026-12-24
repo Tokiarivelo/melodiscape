@@ -137,20 +137,6 @@ GENERATIONS = [
         ],
     },
     {
-        "id": "gen6-toddler", "number": 6, "title": "The user as a toddler, from an old photo", "date": "2026-12-12",
-        "method": "AI path with profile fitting, ears, plinth and the reference board", "rights": PRIVATE,
-        "summary": "58 versions in a cloud session: curls, profile fit, built ears, plinth, then the reference board "
-                   "on both axes. Final: every board deviation under 0.042 head heights. Files stayed in that session.",
-        "versions": [],
-    },
-    {
-        "id": "gen7-sheet", "number": 7, "title": "A curly-haired toddler from a view sheet", "date": "2026-12-13",
-        "method": "AI path, profile and back panels projected as texture", "rights": PRIVATE,
-        "summary": "11 versions in a cloud session: side and back panels as texture, torso fit, final profile fit, "
-                   "front rows re-mapped. Board worst 0.013, STL closed. Files stayed in that session.",
-        "versions": [],
-    },
-    {
         "id": "gen8-sheet", "number": 8, "title": "A curly-haired toddler, local CPU replay", "date": "2026-12-14",
         "method": "Generation 7's recipe replayed on this machine (TripoSR on CPU)", "rights": PRIVATE,
         "summary": "Same kind of sheet as generation 7. v1 replays its options; the skin's saturation fell inside the "

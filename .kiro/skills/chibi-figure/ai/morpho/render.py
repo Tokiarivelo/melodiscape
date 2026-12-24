@@ -8,7 +8,7 @@ import math
 import os
 
 import bpy  # noqa: I001
-from mathutils import Vector
+from mathutils import Matrix, Quaternion, Vector
 
 # name: (azimuth, elevation, centre, height seen, width / height)
 SHOTS = {"front": (0, 4, (4, 0, 492), 1230, 0.58), "quarter": (38, 5, (4, 0, 492), 1230, 0.58), "side": (90, 4, (4, 0, 492), 1230, 0.58),
@@ -70,6 +70,7 @@ def studio():
         sc.collection.objects.link(o)
         o.parent = piv
         o.location = loc
+        o.visible_glossy = loc[0] != 1300                      # the fill lights the face, the eyes do not mirror it
         o.rotation_euler = (-Vector(loc)).to_track_quat("-Z", "Y").to_euler()
     cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
     sc.collection.objects.link(cam)
@@ -79,15 +80,20 @@ def studio():
     return piv, cam
 
 
-def shoot(piv, cam, shot, path, res, samples):
+def shoot(piv, cam, shot, path, res, samples, far=0, roll=0.0, axes=None):
+    """far: a longer lens (units); roll: the camera leans with the head (degrees); axes: its right, up and back."""
     from PIL import Image
     sc = bpy.context.scene
     az, el, c, span, asp = shot
-    D = max(span * 4.1, 1100)
+    D = far or max(span * 4.1, 1100)
     a, e = math.radians(az), math.radians(el)
     d = Vector((math.sin(a) * math.cos(e), -math.cos(a) * math.cos(e), math.sin(e)))
+    if axes is not None:
+        d = Vector(axes[2])
     cam.location = Vector(c) + d * D
-    cam.rotation_euler = d.to_track_quat("Z", "Y").to_euler()
+    cam.rotation_euler = (d.to_track_quat("Z", "Y") @ Quaternion((0, 0, 1), math.radians(roll))).to_euler()
+    if axes is not None:
+        cam.rotation_euler = Matrix([list(q) for q in zip(*axes)]).to_euler()
     cam.data.angle_y = 2 * math.atan(span / 2 / D)
     piv.rotation_euler = (0, 0, a)
     sc.render.resolution_y, sc.render.resolution_x = res, int(res * asp)
