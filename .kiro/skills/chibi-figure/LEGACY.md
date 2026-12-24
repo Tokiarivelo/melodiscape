@@ -89,7 +89,7 @@ Scripts in `ai/` (generic, MIT); the generator itself is cloned at setup.
    index). The `run.sh` files pass `DEVICE` through (`DEVICE=cuda bash run.sh ...`).
    Setup: `git clone https://github.com/VAST-AI-Research/TripoSR`; `uv venv -p 3.12 ~/.venvs/tsr`; torch + torchvision
    from `--index-url https://download.pytorch.org/whl/cpu`; `omegaconf einops "transformers<4.50" trimesh "rembg[cpu]"
-   huggingface-hub imageio xatlas scikit-image`; torchmcubes from git with `--no-build-isolation` after installing
+   huggingface-hub imageio xatlas scikit-image`; optional (`run_tripo.py` has stand-ins, and PyPI's torch works too): rembg, torchmcubes from git with `--no-build-isolation` after installing
    `scikit-build-core cmake ninja pybind11`. Network: huggingface.co, us.aws.cdn.hf.co (weights, Xet CDN),
    download.pytorch.org and download-r2.pytorch.org (a personal environment for the repository, not the Default).
    Running downloaded model code may need the user's explicit approval in auto mode.

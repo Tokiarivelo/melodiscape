@@ -29,7 +29,7 @@ def edge(P):
     """How far inside the hair a scalp point is (0 at the hairline)."""
     x, y, z = np.abs(P[:, 0]), P[:, 1], P[:, 2]
     e = z - head.hairline(y) - np.interp(P[:, 0], *np.array(FRINGE, float).T) * smooth01((55 - y) / 30) + 6 * noise(P, 46, 12) * smooth01((60 - y) / 30)
-    side = smooth01((y - 50) / 30) * smooth01((118 - y) / 10)          # the temple's edge is upright: measure along y
+    side = smooth01((y - 50 - head.EAR_Y) / 30) * smooth01((118 + head.EAR_Y - y) / 10)          # the temple's edge is upright: measure along y
     e = e * (1 - 0.45 * side)
     # the same edge read on the front panel: the temples' hair comes in over the forehead's corners
     front = np.interp(z, *np.array(FRONT, float).T)
@@ -50,16 +50,22 @@ def cap(P):
     """The hair's dark mass: the scalp grown by a share of the thickness, ending in a soft edge at the hairline."""
     e = edge(P)
     t = 0.52 * thickness(P) * smooth01((e + 2) / 24) - 5 * smooth01((4 - e) / 8) - 14 * smooth01((-e - 12) / 20)   # far from the hair it lies deep: it must not show in the orbits
-    return head.scalp(P) - t - 3.0 * noise(P, 34, 5) * smooth01(e / 30)
+    d = head.scalp(P) - t - 3.0 * noise(P, 34, 5) * smooth01(e / 30)
+    near = (np.abs(P[:, 0]) > 85) & (P[:, 1] > 85 + head.EAR_Y) & (P[:, 1] < 210 + head.EAR_Y) & (P[:, 2] > -100) & (P[:, 2] < 40)
+    if near.any():                                            # nothing dark in the ear's bowl, wherever the ear was moved
+        L = head.ear_frame(P[near])[0]
+        d[near] = np.maximum(d[near], np.minimum((1 - np.hypot((L[:, 0] - 42) / 42, (L[:, 1] + 33) / 43)) * 40, L[:, 2] + 11))
+    return d
 
 
 def clear(P):
     """Strands that do not run over the ears."""
     q = P.reshape(-1, 3)
-    near = (np.abs(q[:, 0]) > 100) & (q[:, 1] > 95) & (q[:, 1] < 195) & (q[:, 2] < 30)
+    y = q[:, 1] - head.EAR_Y
+    near = (np.abs(q[:, 0]) > 100) & (y > 95) & (y < 195) & (q[:, 2] < 30)
     d = np.full(len(q), 9.0)
     d[near] = head.ear(q[near])
-    d[near & (np.abs(q[:, 0]) > 112) & (q[:, 1] < 182) & (q[:, 1] > 118) & (q[:, 2] < 10)] = -1
+    d[near & (np.abs(q[:, 0]) > 112) & (y < 182) & (y > 118) & (q[:, 2] < 10)] = -1
     return (d.reshape(P.shape[:2]) > 1.5).all(1)
 
 
@@ -173,7 +179,7 @@ def down(rng, density, K):
     """Short hairs lying on the skin along the hairline: no hard edge between hair and forehead."""
     sv2, _ = mesh(head.scalp, (-170, -75, -130), (170, 260, 235), 4.0)
     e2 = edge(sv2)
-    ear = (np.abs(sv2[:, 0]) > 85) & (sv2[:, 1] > 92) & (sv2[:, 1] < 200) & (sv2[:, 2] < 62) & (e2 > 0)     # round the ear no curl has room
+    ear = (np.abs(sv2[:, 0]) > 85) & (sv2[:, 1] > 92 + head.EAR_Y) & (sv2[:, 1] < 200 + head.EAR_Y) & (sv2[:, 2] < 62) & (e2 > 0)     # round the ear no curl has room
     near = (e2 > -9) & (e2 < 9) | ear
     b, w = sv2[near], np.exp(np.minimum(e2[near], 0) / 4)
     m = int((3400 + 4000 * ear.sum() / near.sum()) * density)

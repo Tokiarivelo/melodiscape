@@ -73,7 +73,8 @@ nothing; a missing one costs a rework. Do not wait for `/<name>`; the slash form
 | `chibi-clothes` | Chibi body part: garments as separate shells (vest, sleeves, trousers) |
 | `chibi-garment-patterns` | Chibi garments cut from flat sewing patterns and folded on the body: shirt collar (stand, fall), shirt front, pullover V neck and ribs; download photos and patterns when the reference is unclear |
 
-**Chibi rule (owner, 2026-12-24)**: no 3D before the sheet's panels have been compared with each other and redrawn on common rows; no
+**Chibi rule (owner, 2026-12-24)**: no 3D before the sheet's panels have been compared with each other and redrawn on common rows, and before the
+true angle of each is known: a tilted profile or three-quarter is redrawn at the right angle first (`morpho.angles`, `morpho.rectify`); no
 "done" before the model has been measured and looked at from every angle the sheet shows. The part skills (`chibi-*`) say what a good
 part is; the order of work is only in `chibi-figure` § 2.
 

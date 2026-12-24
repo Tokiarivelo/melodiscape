@@ -18,9 +18,12 @@ wait $a; wait $b
 $py -m morpho.join "$out/head.blend" "$out/body.blend" "$out/figure.blend"
 
 $py -m morpho.posefit "$out/figure.blend" "$out/figure.png" --who gen5 --panels "$out/panels"
-$py -m morpho.boards "$out/figure.blend" "$out/panels" "$out/board.png" --who gen5 --hero "$out/figure.png"
+$py -m morpho.boards "$out/figure.blend" "$out/panels" "$out/board.png" --who gen5 --hero "$out/figure.png" --marks "$here/src/marks.json"
 # next round: python -m morpho.calibrate "$out/board.json" morpho/cast/gen5.json --only hair --gain 0.6, then run again
 
+# the relief borrowed from TripoSR is already in gen5.json; to learn it again (needs huggingface.co, LEGACY.md § 2b): run_tripo.py on the head cut-outs, morpho.prior, morpho.prior --teach
+
+$py -m morpho.lineup "$out/figure.blend" "$out/panels" "$out/lineup" --who gen5 --marks "$here/src/marks.json"
 $py -m morpho.render "$out/figure.blend" "$out/turnaround.png" --shots front,quarter,side,back --res 1400 --samples 32
 $py -m morpho.render "$out/figure.blend" "$out/heads.png" --shots head,head_side,head_back,head_quarter_r --res 900 --samples 32
 $py -m morpho.render "$out/figure.blend" "$out/closeups.png" --shots face,ear,arms,shoes --res 900 --samples 24

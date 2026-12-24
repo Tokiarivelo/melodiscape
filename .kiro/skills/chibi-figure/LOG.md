@@ -603,3 +603,22 @@ One entry per generation, roughly oldest first: what was asked, the steps, the n
   the far ear of the turned drawing projected on the cheek, a scar seen only from the side the sheet does not show.
 - Left: the figure's far cheek a little flat and its jaw narrower than the drawing (the face panel is narrower than the figure); the profile drawn with the far
   brow showing; laces mostly under the hems; curls less loose than drawn; the body's back and depth guessed; brows and goatee not in the STL.
+
+### Generation 5, true angles and TripoSR — task 2.45, 2026-12-24
+
+- Owner: a big bump on the cheek at one angle; the nose flattened from the side; "if a view is not at the right angle but tilted, imagine it and redraw it at
+  the right one before the 3D"; compare with TripoSR as in the old generation and see whether the two can be combined.
+- Cause of both faults: the "profile" is drawn from 66 degrees, not 90, the three-quarter from 27, not 45 (`morpho.angles`, landmarks explained by one head, misfit 1 to 3 units).
+  And the head was a child's, pushed onto the outlines row by row. The photo hid the bump; clay from every angle shows it (`morpho.turn`, 15 s).
+- New head from its own outlines (`oval.py`); ears and hairline 40 units further forward; the photo at the head's own scale (it was 1.079 too small: lips painted
+  7 units under the lips).
+- TripoSR on the **head-only** cut-outs, on the CPU: 72 to 234 s a head. On our boards, four head views: 0.941 outline from the face drawing, 0.913 from the three-quarter, 0.889 from the profile;
+  the modeller 0.955. It is better between the outlines (brow, sockets), worse on chin, nose, lips and eyes: table in `DIAGNOSIS.md`. Combined: what two of its heads agree on is
+  added to the brow, sockets and upper cheeks (`morpho.prior --teach`), nothing else.
+- Views redrawn at 0, 45, 90 and 180 degrees by laying the drawings on TripoSR's head and turning it (`morpho.rectify`).
+- Mean of five views: outline 0.939 -> 0.953, skin 0.762 -> 0.754 (the old board compared the profile at 90 degrees and the new one at 66: outline is the fair number). Face 0.966,
+  profile 0.960, back 0.942, three-quarter 0.953 (it was 0.907), figure 0.946.
+- Failed first: all three TripoSR heads borrowed at once over the whole face (rough cheeks, a step at the hairline: the profile's head disagrees, the hair leaks in); its bridge
+  added to a bridge already measured (nose root 8 units too far forward); hair mass filling the ear once the ear had moved.
+- Left: curls less loose and less shiny than drawn; TripoSR's chin 25 units short, so the redrawn profile is right down to the lip only; ears a compromise between the
+  face and the back drawing (they differ by about 5 units).

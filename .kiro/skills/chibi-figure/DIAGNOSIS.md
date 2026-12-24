@@ -19,6 +19,27 @@ Found by comparing generation 5 with its sheet on five views instead of two. Fix
 | One person's numbers stay in code (`gen5.py`) | a new character is still hours of reading tables | **open**: tables measured by `panels.py` |
 | The face photo is one front projection | cheeks and temples in one tone; pores only in front | **open**: project the profile too |
 
+| The profile was taken for 90 degrees, the three-quarter for 45 or for the pupils' ratio | nose flattened, far cheek pushed out, ears and hairline 40 units too far back | fixed: `morpho/angles.py` (66 and -27), `rectify.py` redraws them |
+| Generation 5 wore a child's head, pushed row by row onto its outlines | a bump on the cheek, boxes at the temples, hidden by the photo | fixed: `morpho/oval.py`, a head from its own outlines, tested at six angles |
+| The clay was looked at in Cycles, minutes a view, so rarely | the bump was delivered | fixed: `morpho/turn.py`, every angle in 15 s |
+| The photo kept the old head's scale | lips and nostrils painted 7 units under the sculpted ones | fixed, with a test |
+| Between two outlines the surface was a guess | flat brow, no eye sockets | fixed: `morpho/prior.py`, relief borrowed from TripoSR |
+
+## TripoSR against the modeller (owner's question, same boards, same angles)
+
+| | outline, 4 head views | skin | better at |
+|---|---|---|---|
+| TripoSR from the face drawing (head alone) | 0.941 | 0.741 | brow, sockets, temple to cheek, lumps of the hair; two minutes, no table |
+| TripoSR from the three-quarter | 0.913 | 0.680 | - |
+| TripoSR from the profile | 0.889 | 0.662 | the profile's own line |
+| the modeller, with TripoSR's relief | 0.955 | 0.750 | chin, nose, lips, lids, ears, every outline, separate parts, print file |
+
+- The old TripoSR runs used the **whole figure**: the head had a quarter of its grid. Given the head alone it is another tool. Always cut the head.
+- It sees one drawing: the drawing's own outline is right, the rest is a guess. Its chin ends 25 units too high (the goatee becomes neck), its nose is a
+  point, eyes have no white, the lips are paint.
+- Relief agreement with the measured head: eyes r = 0.79, forehead 0.71, jaw 0.91, brow 0.28, mouth and chin none. So: borrow the first, never the last.
+- Two heads must agree before anything is borrowed; the profile's head disagrees with the others on the face and is left out.
+
 ## The skills
 
 | Was wrong | Now |
@@ -27,6 +48,7 @@ Found by comparing generation 5 with its sheet on five views instead of two. Fix
 | Three sections each said they were the default (2b, 2c, 2e), `rules.md` a fourth thing | one default; the others say they are not |
 | "Grid sheet first" drew lines but never asked whether the drawings agree | gate 2, before any 3D |
 | "Compare on every angle" without a tool for the back and three-quarter | gate 5 |
+| Nothing asked whether a "profile" is a profile | gate 2, steps 5 and 6 |
 | Stop rule IoU >= 0.90, already reached by a figure the owner refused | stop when a round no longer moves the mean, and after looking side by side |
 | Part skills point at `ai/parts/` | said in each entry point; checks stay valid |
 

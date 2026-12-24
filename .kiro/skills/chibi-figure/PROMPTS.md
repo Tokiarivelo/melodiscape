@@ -7,7 +7,7 @@ Replace `<...>`. Prompts are for the image generator the owner uses; the last on
 > Character model sheet for 3D modelling, one character: `<who, age, build, skin, hair, face, clothes, shoes, accessories>`, chibi
 > proportions, head `<45>` % of the total height. **Eight drawings of the same sculpture**, not eight drawings of a similar character.
 > Row 1, full body: front, left profile (exactly 90 degrees), back, front three-quarter (exactly 35 degrees). Row 2, head only, twice as large:
-> the same four angles. Orthographic camera at eye level, no perspective, no tilt. In each row the top of the hair, the pupils, the
+> the same four angles; in the profile only one eye, one brow and one nostril are visible, the nose stands clear of the cheek. Orthographic camera at eye level, no perspective, no tilt. In each row the top of the hair, the pupils, the
 > mouth, the chin, the shoulders, the belt and the soles are on the same horizontal lines in every drawing. Head upright, looking straight
 > ahead, mouth closed, neutral. Arms 30 degrees away from the body, palms towards the thighs, legs apart. Even flat light, no cast shadow, no
 > rim light, no reflection. Plain light grey background (`#D0D0D0`). No text, no labels, no frames, no construction steps, no plinth.

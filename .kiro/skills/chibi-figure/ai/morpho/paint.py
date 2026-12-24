@@ -13,6 +13,10 @@ def srgb(r, g, b):
     return np.array([r, g, b], float) / 255
 
 
+# where the mouth (row, half width), a nostril, the face's half width and the photo's edge lie on this head
+MOUTH, NOSTRIL, FACE_HALF, FRONT_TO = (-103, 42), (12.5, -42, -62), 112.0, 108.0
+
+
 class FacePhoto:
     """The front panel in the head frame: (X, Z) -> colour, de-lit, eyes and hair painted out."""
 
@@ -36,14 +40,14 @@ class FacePhoto:
         skin = (r > 0.42) & (r - b > 0.13) & (r > g)
         o = head.lid_distance(np.abs(X).ravel(), Z.ravel()).reshape(X.shape)
         brow = (np.abs(np.abs(X) - 62) < 48) & (np.abs(Z - 32) < 16)
-        half = 112 * np.sqrt(np.clip(1 - ((np.minimum(Z, -45) + 45) / 100) ** 2, 0, 1)) - 14 * smooth01((Z - 35) / 25)
+        half = FACE_HALF * np.sqrt(np.clip(1 - ((np.minimum(Z, -45) + 45) / 100) ** 2, 0, 1)) - 14 * smooth01((Z - 35) / 25)
         face = (np.abs(X) < half - 4) & (Z < 98)
-        ok = (skin | brow | (np.abs(Z + 103) < 20) & (np.abs(X) < 45)) & face & (o > 3.2)
+        ok = (skin | brow | (np.abs(Z - MOUTH[0]) < 20) & (np.abs(X) < MOUTH[1] + 3)) & face & (o > 3.2)
         if keep:
             ok |= keep(X, Z) & face & (r > b)
         if drop:
             ok &= ~drop(X, Z)
-        nostril = (np.abs(X) < 34) & (np.abs(Z + 62) < 5) & (lum < 0.42)
+        nostril = (np.abs(X) < NOSTRIL[0] + 21) & (np.abs(Z - NOSTRIL[2]) < 5) & (lum < 0.42)
         ok &= ~nd.binary_dilation(nostril, iterations=2)
         ok = nd.binary_erosion(ok, iterations=1) | brow & (o > 3.2)
         w = ok.astype(float)
@@ -60,7 +64,7 @@ class FacePhoto:
         core = ok & (np.abs(X) < 95) & (Z > -130) & (Z < 90) & ~brow
         self.base = np.median(lin[core], 0) * [0.92, 0.94, 0.94]
         lum = lin @ [0.2126, 0.7152, 0.0722]
-        lips = (np.abs(Z + 103) < 20) & (np.abs(X) < 42)
+        lips = (np.abs(Z - MOUTH[0]) < 20) & (np.abs(X) < MOUTH[1])
         flat = (~(brow | lips) & (o > 6)).astype(float)
         a = nd.gaussian_filter(flat, 22) + 1e-4
         low = nd.gaussian_filter(lum * flat, 22) / a
@@ -98,10 +102,12 @@ def head_skin(P, N, photo):
     c = np.repeat(base[None], len(P), 0)
     c = c * (1 + 0.035 * noise(P, 60, 3) + 0.025 * noise(P, 9, 4))[:, None]
     red = 0.7 * bump(np.linalg.norm((P[:, [0, 2]] * [0, 1]) + np.c_[x - 68, 0 * z + 62], axis=1), 38)
-    ear = smooth01((x - 124) / 25) * (y > 105)
+    ear = smooth01((x - 124) / 25) * (y > 105 + head.EAR_Y)
     c = c * (1 + np.outer(red * 0.25 + ear * 0.35, [0.30, -0.18, -0.22]))
-    front = smooth01((-N[:, 1] - 0.22) / 0.35) * smooth01((108 - 34 * smooth01((z - 40) / 45) - x) / 26) * smooth01((106 - z) / 26) * smooth01((70 - y) / 25)
-    front *= smooth01((z + 158) / 16)
+    facing = smooth01((-N[:, 1] - 0.22) / 0.35)
+    facing = np.maximum(facing, smooth01((1.25 - np.hypot(P[:, 0] / (MOUTH[1] + 4), (z - MOUTH[0] + 1) / 17)) / 0.3) * (y < 40))       # the lips' steep walls keep the drawing's red
+    front = facing * smooth01((FRONT_TO - 34 * smooth01((z - 40) / 45) - x) / 26) * smooth01((106 - z) / 26) * smooth01((70 - y) / 25)
+    front *= smooth01((z + 158 + 0.2 * (FACE_HALF - 112)) / 16)
     c += front[:, None] * (photo.at(P[:, 0], z) - c)
     o = head.lid_distance(x, z)
     e = np.array([head.EYE["x"], head.EYE["y"], head.EYE["z"]])
@@ -113,11 +119,11 @@ def head_skin(P, N, photo):
     rim = np.maximum(rim, liner)
     dark, pink = to_linear(srgb(38, 22, 18)), to_linear(srgb(176, 98, 78))
     c += (rim * up)[:, None] * (dark - c) + (rim * (1 - up) * 0.6)[:, None] * (pink - c)
-    nos = bump(np.linalg.norm((np.c_[x, y, z] - [12.5, -42, -62]) / [6.8, 9, 5], axis=1), 0.9) * (N[:, 2] < 0.2)
+    nos = bump(np.linalg.norm((np.c_[x, y, z] - NOSTRIL) / [6.8, 9, 5], axis=1), 0.9) * (N[:, 2] < 0.2)
     c += (nos * 0.9)[:, None] * (to_linear(srgb(60, 26, 18)) - c)
     # what lies in a hollow gets the light that skin has already reddened (the ear's bowl, the nostrils, under the lip)
     ao = np.minimum(np.clip(evaluate(head.skin, P + N * 5) / 5, 0, 1), np.clip(evaluate(head.skin, P + N * 11) / 11, 0, 1) + 0.12)
-    c *= 1 - np.outer(smooth01((0.95 - ao) / 0.75) * (0.55 + 0.75 * (y > 105)) * smooth01((o - 1) / 7), [0.52, 0.72, 0.79])
+    c *= 1 - np.outer(smooth01((0.95 - ao) / 0.75) * (0.55 + 0.75 * (y > 105 + head.EAR_Y)) * smooth01((o - 1) / 7), [0.52, 0.72, 0.79])
     return np.clip(c * [1.03, 0.955, 0.885], 0, 1)
 
 

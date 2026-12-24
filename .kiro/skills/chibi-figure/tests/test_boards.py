@@ -9,11 +9,25 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "ai"))
 try:
     import bpy  # noqa: F401
     from PIL import Image, ImageDraw
-    from morpho import boards, hair, head, posefit  # noqa: E402
+    from morpho import boards, hair, head, oval, paint, posefit  # noqa: E402
 except ImportError:
     bpy = None
 
-OWN = ("NOSE", "EAR_ROOT", "EAR_SIZE", "EAR_RAKE", "EAR_DROP", "EAR_U", "EAR_N", "EYE", "LID", "LINE", "WIDTH", "MIDFACE", "HAIRLINE")
+OWN = ("NOSE", "EAR_ROOT", "EAR_SIZE", "EAR_RAKE", "EAR_DROP", "EAR_U", "EAR_N", "EYE", "LID", "LINE", "WIDTH", "MIDFACE", "HAIRLINE", "SHAPE", "TILT", "EAR_Y")
+
+
+def keep():
+    """The child's tables: a character module writes its own over them."""
+    own = ((head, OWN), (hair, ("STYLE", "RING", "FIT", "FRONT", "FADE", "FRINGE", "MORE")), (paint, ("MOUTH", "NOSTRIL", "FACE_HALF", "FRONT_TO")),
+           (oval, ("ROWS", "LINE", "CROWN", "NOSE", "LIPS", "NECK", "NECK_FLAT", "CHEST", "FOLD", "RELIEF")))
+    return {(m, k): getattr(m, k) for m, ks in own for k in ks}
+
+
+def restore(kept):
+    for (m, k), v in kept.items():
+        setattr(m, k, v)
+    head.residue.cache_clear()
+    sys.modules.pop("morpho.cast.gen5", None)
 
 
 @unittest.skipIf(bpy is None, "needs bpy")
@@ -52,14 +66,12 @@ class Gen5(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         import importlib
-        cls.kept = {(m, k): getattr(m, k) for m, ks in ((head, OWN), (hair, ("STYLE", "RING", "FIT", "FRONT", "FADE", "FRINGE", "MORE"))) for k in ks}
+        cls.kept = keep()
         cls.who = importlib.import_module("morpho.cast.gen5")       # writes his tables over the child's: put back after
 
     @classmethod
     def tearDownClass(cls):
-        for (m, k), v in cls.kept.items():
-            setattr(m, k, v)
-        del sys.modules["morpho.cast.gen5"]
+        restore(cls.kept)
 
     def test_the_chin_turns_with_the_eyes(self):
         """The turn faded out from z = -125: a chin at -180 stayed behind, and one cheek was missing."""
@@ -86,7 +98,6 @@ class Gen5(unittest.TestCase):
     def test_what_is_not_the_cheek_is_left_out_of_the_photo(self):
         """The far ear drawn beside a turned cheek was projected on the cheek as a scar."""
         import tempfile
-        from morpho import paint
         im = np.full((400, 400, 3), (214, 140, 95), np.uint8)
         im[:, :110] = (255, 190, 140)                                 # another skin, left of x = -90
         with tempfile.TemporaryDirectory() as t:

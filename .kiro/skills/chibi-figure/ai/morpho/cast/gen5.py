@@ -12,16 +12,16 @@ from pathlib import Path
 
 import numpy as np
 
-from .. import figure, hair, head, paint
+from .. import figure, hair, head, oval, paint
 from ..kit import V, bump, cone, curve, ell, evaluate, grad, grid_faces, mesh, noise, pchip, relax, smooth01, ssub, sun, tubes
 from .stage import Stage, box, column, disc, frame, lathe, local, mix, print_on, rgb, ridge, rot, tube
 
 X0, Z0 = 318, 1180                                   # the sheet's pixel of the axis and of the soles
-K = 1.079                                            # head units -> pixels (129 px between the pupils)
+K = 1.093                                            # head units -> pixels (129 px between the pupils)
 EL = 6.5                                             # the sheet's camera looks down: asin(height / width of the plinth's top)
 SIN, COS = math.sin(math.radians(EL)), math.cos(math.radians(EL))
-AT, ROLL = V(0.0, -108, 917), 8.9                    # fitted: morpho.posefit
-YAW, PITCH = -7.0, 6.6                              # the figure looks a little to its right, chin up
+AT, ROLL = V(2.5, -108, 917), 9.1                    # fitted: morpho.posefit
+YAW, PITCH = -8.3, 6.9                              # the figure looks a little to its right, chin up
 FIT = json.loads(Path(__file__).with_suffix(".json").read_text()) if Path(__file__).with_suffix(".json").exists() else {}
 
 
@@ -39,30 +39,43 @@ SHIFT = [(-200, -27), (-112, -13), (-60, -12.5), (-20, -3), (20, 0), (150, 0)]  
 SKIN = None
 
 # his own measures (head.py's tables hold generation 8's): hairline, lids, the profile's front line
-head.HAIRLINE = [(-64, 111), (-46, 111), (-20, 114), (20, 118), (46, 117), (57, 108), (62, 76), (69, 54), (87, 40), (96, 16), (105, -14),
-                 (108, -26), (115, -4), (124, 12), (130, 0), (136, -45), (144, -98), (152, -118), (320, -130)]
-hair.FRONT = [(-10, 150), (20, 146), (50, 142), (75, 142), (95, 142), (110, 136), (125, 126)]
+head.HAIRLINE = [(-64, 107), (-10, 107), (12, 107), (22, 66), (26, 46), (34, 37), (46, 29), (52, 18), (53, 4), (57, -22), (62, -32), (69, -32), (74, -16), (82, 0), (92, 6), (104, 0),
+                 (112, -22), (120, -70), (128, -98), (138, -110), (320, -118)]
+hair.FRONT = [(-10, 150), (18, 150), (30, 130), (40, 123), (52, 118), (75, 116), (92, 115), (110, 110), (125, 100)]
 hair.FADE = 0.45
 hair.FRINGE = [(-1, 0), (1, 0)]
 hair.MORE = dict(front=26, back=-4, top=-10, all=-13)
-hair.RING = dict(size=12.0, turns=(1.2, 2.1), space=11.4, strands=26, gauge=0.44)
-head.EAR_RAKE, head.EAR_DROP = (0.0, 6.0), 8.0
+hair.RING = dict(size=14.0, turns=(1.2, 2.1), space=12.4, strands=24, gauge=0.46)
+head.EAR_RAKE, head.EAR_DROP = (2.0, 11.0), 13.0
 head.EAR_ROOT = ((18, -62, -12, 10), (4, -62, -22, 11), (-12, -58, -32, 12))      # the lobe runs into the cheek
-head.EAR_U, head.EAR_N = V(0.55, 0.835, 0.0), V(0.835, -0.55, 0.0)      # his ears lie closer to the head than the child's
-head.EYE = dict(x=60.0, y=21.0, z=0.0, r=36.0, iris_x=60.0, iris_r=17.0, pupil=10.5, glints=((-6.5, 5.5, 3.6, 1.0), (5.5, -7.5, 1.8, 0.35)))
-head.EAR_SIZE = (0.93, 1.05)
+head.EAR_U, head.EAR_N = V(0.44, 0.898, 0.0), V(0.898, -0.44, 0.0)      # his ears lie closer to the head than the child's
+head.EYE = dict(x=60.0, y=18.0, z=0.0, r=36.0, iris_x=60.0, iris_r=17.0, pupil=10.5, glints=((-6.5, 5.5, 3.6, 1.0), (5.5, -7.5, 1.8, 0.35)))
+head.EAR_SIZE, head.EAR_Y = (0.90, 0.98), -40.0
 hair.STYLE = "ringlets"
 head.LID = np.array([(33, -9, -8), (38, -10.8, -1.5), (45, -12, 5.6), (52, -12.5, 9.6), (59, -12.2, 10.6), (67, -11, 10), (74, -8.4, 7.6),
                      (81, -4.4, 4.4), (87, -0.2, 1.0)], float)
-head.MIDFACE = 6.0
-head.NOSE = (((0, -40, -44), (20, 17, 16)), ((23, -31, -50), (14, 15, 13)), ((0, -26, -12), (13, 12, 22)))      # broad and round
-head.LINE = [(110, -50), (95, -52), (80, -54), (60, -55), (40, -53), (25, -49), (10, -43.5), (0, -42), (-10, -43), (-20, -46), (-28, -50), (-37, -54.5),
-             (-47, -57), (-55, -56), (-62, -55), (-68, -52), (-74, -54), (-80, -57), (-86, -59.5), (-93, -58), (-98, -54.5), (-101.5, -50.5),
-             (-105, -52.5), (-110, -53.5), (-115, -51), (-120, -45.5), (-126, -40), (-134, -40), (-142, -37), (-148, -27), (-151, -17)]
-for table, fit in (("LINE", "line"), ("WIDTH", "width")):       # the last word of the boards, row by row
-    if FIT.get(fit):
-        z_, d_ = np.array(sorted(FIT[fit]), float).T
-        setattr(head, table, [(z, v + float(np.interp(z, z_, d_, left=0, right=0))) for z, v in getattr(head, table)])
+# the head from its own outlines (oval.py); the "profile" is a drawing seen from 66 degrees (morpho.angles), set back here to a true one
+SKULL = [(218, 1, 98, 99, 99.5, 101), (216, 22, 78, 99, 100, 124), (212, 42, 60, 98, 101, 146), (205, 62, 40, 96, 103, 170),
+         (195, 79, 21, 92, 106, 191), (180, 96, 2, 84, 110, 212), (160, 109, -8, 74, 112, 228), (140, 116, -18, 64, 114, 237),
+         (120, 119, -24, 56, 116, 242), (100, 119, -26, 50, 118, 244), (80, 118.5, -27, 48, 120, 244), (60, 119, -27, 48, 120, 243),
+         (40, 121, -28.3, 48, 120, 241), (20, 124.5, -25.4, 48, 120, 239), (0, 127, -17, 48, 120, 235), (-20, 127.5, -13, 48, 118, 226),
+         (-40, 126.5, -17.2, 48, 115, 212), (-60, 123.5, -22.1, 47, 108, 194), (-80, 118, -24.4, 45, 98, 173), (-90, 113.5, -24.6, 43, 86, 157),
+         (-100, 108.5, -24.2, 40, 72, 140), (-110, 103, -23.4, 37, 58, 120), (-120, 95.5, -22.2, 33, 45, 100), (-130, 85.5, -22, 27, 35, 82),
+         (-140, 74, -20, 21, 27, 66), (-150, 60, -16, 14, 20, 53), (-160, 45, -10, 9, 15, 45), (-168, 31, -3, 7, 11, 31), (-173, 20, 2, 7, 10, 21),
+         (-175, 12, 5, 8.5, 9.5, 14), (-176, 1, 8, 8.8, 9.2, 10)]
+oval.ROWS = {n: [(r[0], r[i + 1]) for r in SKULL] for i, n in enumerate(("width", "front", "from", "to", "back"))}
+oval.ROWS["square"] = [(-176, 2), (-120, 2), (-100, 2.2), (-80, 2.35), (-60, 2.46), (-30, 2.53), (20, 2.6), (60, 2.5), (110, 2.2), (150, 2), (218, 2)]
+oval.LINE = [(218, 98, 60), (100, -31, 60), (80, -32, 60), (60, -33, 58), (45, -35.5, 52), (32, -38, 44), (22, -38, 34), (12, -35.5, 26), (0, -33, 22), (-20, -32, 22), (-40, -33, 24), (-60, -37, 28), (-68, -42, 34),
+             (-76, -47, 38), (-84, -44.5, 41), (-92, -41, 43), (-101, -36, 43), (-110, -34, 41), (-116, -33.5, 38), (-122, -32.5, 34), (-128, -30, 31), (-136, -28.5, 31), (-146, -27.5, 33), (-155, -25, 34),
+             (-162, -20, 34), (-168, -13, 34), (-172, -6, 34), (-175, 1, 34), (-176, 8, 34)]
+oval.NOSE = dict(bridge=((0, -9, 8), (0, -28, -38), 12, 17), tip=((0, -41.5, -54), (21, 18, 15.5)), wing=((26.5, -31, -55.5), (13.5, 13.5, 11.5)), nostril=((19, -42, -64.5), (7.5, 9, 4.2)))
+oval.LIPS = dict(top=[(0, -88), (6, -86.4), (12, -85.4), (20, -87.4), (30, -91), (40, -95), (48, -97.3), (54, -98)], seam=[(0, -101), (6, -100.2), (14, -99), (25, -99.4), (38, -98.8), (48, -97.6), (54, -97.4)],
+                 low=[(0, -115), (10, -114.6), (20, -112.8), (30, -109.4), (40, -104.4), (48, -99.8), (54, -98)], bulge=(5.6, 7.2))
+oval.NECK, oval.CHEST, oval.NECK_FLAT = ((0, 103, -60), (0, 102, -275), 57, 57), ((0, 108, -268), (108, 60, 66)), 1.13
+oval.FOLD = (((42, -58), (52, -72), (60, -84), (64, -98), (60, -112)), 0.7)
+head.SHAPE, head.TILT = oval.shape, 0.24
+oval.RELIEF = FIT.get("relief", {})                     # brow, sockets, cheeks: what TripoSR's heads agree on (morpho.prior)
+paint.MOUTH, paint.NOSTRIL, paint.FACE_HALF, paint.FRONT_TO = (-99, 53), (19, -42, -65), 127.0, 118.0
 hair.FIT = np.array(FIT.get("hair", []), float).reshape(-1, 4)
 # the head-only panels in the grown head's frame over K (view_face.png, view_profile.png)
 FACE_PANEL = (134.8, 175.8, -2.7, 1.531, -205, 205, -190, 250)
@@ -70,22 +83,7 @@ SIDE_PANEL = (89.7, 179.3, 0.0, 1.531, -140, 270, -190, 260)
 
 
 def grow(v):
-    x, y, z = v[:, 0], v[:, 1], v[:, 2]
-    a = np.abs(x)
-    front = smooth01((45 - y) / 30)
-    wide = 0.26 * bump(z + 52, 20) * front * (1 - smooth01((a - 32) / 45)) + 0.42 * bump(z + 106, 21) * front * (1 - smooth01((a - 38) / 60))
-    wide = wide + 0.20 * smooth01((-172 - z) / 20) * (1 - smooth01((a - 60) / 40))
-    wide = wide + 0.165 * smooth01((-10 - z) / 70) * smooth01((z + 180) / 45) * smooth01((a - 30) / 40) * smooth01((132 - y) / 60)     # a broad jaw, that leaves the lobes alone
-    z1 = pchip([-262, -149, -121, -102, -82, -65, 0, 300], [-276, -167, -119, -99.5, -84, -62, 0, 300], z)         # the reconciled rows
-    y1 = pchip([-120, 20, 110, 188, 320], [-120, 20, 110, 184, 306], y)
-    y1 = y1 - 28 * smooth01((-55 - z) / 55) * smooth01((y - 90) / 85)                                           # a slim nape, as the profile draws it
-    y1 = y1 - front * (13 * bump(a, 17) * bump(z + 44, 24) + 5 * bump(a, 24) * bump(z + 143, 14))       # a man's nose and chin
-    x = x * (1 + wide)
-    lobe = smooth01((-22 - z) / 45) * smooth01((z + 125) / 20) * smooth01((y - 60) / 30)                       # the lobes run in to the jaw
-    a = np.abs(x)
-    x = np.sign(x) * np.where(a > 108, 108 + (a - 108) * (1 - 0.10 * lobe), a)
-    x = x * (1 + 0.13 * smooth01((-150 - z) / 30) * smooth01((y - 40) / 40))                                   # a man's neck
-    return np.stack([x, y1, z1], 1) * K
+    return np.asarray(v, float) * K
 
 
 def pose(v):
@@ -115,23 +113,18 @@ def under_collar(v, own):
     r = np.hypot(q[:, 0] / 66, q[:, 1] / 61) + 1e-9
     jaw = np.maximum(smooth01((own[:, 2] + 188) / 22), smooth01((own[:, 2] + 225) / 25) * smooth01((38 - own[:, 1]) / 20))      # above the throat, or the chin before it
     top = 1.02 + 3.0 * np.maximum(smooth01((h - 58) / 60), jaw)
-    k = (1 + (r / top) ** 10) ** -0.1                                       # a soft limit: a hard one is a ledge round the neck
+    k = (1 + (r / top) ** 24) ** (-1 / 24)                                       # a soft limit: a hard one is a ledge round the neck
     return np.c_[q[:, :2] * k[:, None], q[:, 2] + 0.8 * np.minimum(h, 0)] + V(*NECK)          # its cut end hides deep in the shirt
-
-
-def panel(X, Z):
-    v = grow(np.stack([X.ravel(), 0 * X.ravel() - 20, Z.ravel()], 1))
-    return v[:, 0].reshape(X.shape), v[:, 2].reshape(X.shape)
 
 
 def beard(rng, n=3000):
     """A goatee: short hairs rooted on the chin, combed down and in."""
-    v, _ = mesh(lambda P: head.skin(P, ears=False), (-70, -60, -165), (70, 60, -115), 2.0)
+    v, _ = mesh(lambda P: head.skin(P, ears=False), (-80, -70, -185), (80, 60, -112), 2.0)
     x, z = np.abs(v[:, 0]), v[:, 2]
-    v = v[(x < 47) & (v[:, 1] < 16) & (z < -120) & (z > -155)]
+    v = v[(x < 55) & (v[:, 1] < 26) & (z < -118) & (z > -182)]
     x, z = np.abs(v[:, 0]), v[:, 2]
-    w = 0.02 + smooth01((-128 + 0.06 * x + 6 * noise(v, 14, 4) - z) / 24) ** 2.2       # sparse under the lip, dense under the chin: no hedge
-    w *= smooth01((49 - x) / 12) + 0.03
+    w = 0.02 + smooth01((-133 + 0.05 * x + 6 * noise(v, 14, 4) - z) / 26) ** 2.2       # sparse under the lip, dense under the chin: no hedge
+    w *= smooth01((55 - x) / 13) + 0.03
     p = v[rng.choice(len(v), n, p=w / w.sum())] + rng.normal(0, 0.8, (n, 3))
     f = lambda P: head.skin(P, ears=False)
     N = grad(f, p)
@@ -139,7 +132,7 @@ def beard(rng, n=3000):
     d = N * 0.12 + np.c_[-p[:, 0] * 0.012, np.full(n, 0.05), np.full(n, -0.8)] + rng.normal(0, 0.30, (n, 3))
     d /= np.linalg.norm(d, axis=1, keepdims=True)
     k = np.linspace(0, 1, 7)
-    ln = rng.uniform(2.2, 5.0, (n, 1, 1)) * (0.6 + 0.4 * smooth01((-133 - p[:, 2:3, None]) / 10))
+    ln = rng.uniform(2.2, 5.0, (n, 1, 1)) * (0.6 + 0.4 * smooth01((-142 - p[:, 2:3, None]) / 12))
     P = p[:, None] + ln * k[None, :, None] * d[:, None] + ln * 0.25 * (k ** 2)[None, :, None] * V(0, 0.6, -0.5)
     return tubes(P, np.repeat(0.27 * (1 - 0.7 * k)[None], n, 0), 3)
 
@@ -412,15 +405,15 @@ def watch():
 def build(sheet, out, panels, parts=(), fine=1.0, curls=1.0):
     st = Stage(parts)
     size = json.loads((Path(panels) / "panels.json").read_text())["size"]          # the hero's face, upright, on the reconciled rows
-    photo = paint.FacePhoto(str(Path(panels) / "hero.png"), int(2.4 * size) / 2, int(1.12 * size), 0.0, K * 231.4 / size, lambda z: np.interp(z, *np.array(SHIFT, float).T), panel,
-                            lambda X, Z: (np.abs(X) < 62) & (Z < -84) & (np.abs(X) > 4 * (Z > -90)),
-                            drop=lambda X, Z: X < -np.interp(Z, [-135, -120, -100, -60, -30, 0, 40], [38, 52, 69, 82, 92, 100, 150]))      # the far cheek ends there on a turned face; beyond it an ear is drawn
+    photo = paint.FacePhoto(str(Path(panels) / "hero.png"), int(2.4 * size) / 2, int(1.12 * size), 0.0, 231.4 / size, lambda z: np.interp(z, *np.array(SHIFT, float).T), None,
+                            lambda X, Z: (np.abs(X) < 68) & (Z < -88) & (np.abs(X) > 5 * (Z > -93)),
+                            drop=lambda X, Z: X < -np.interp(Z, [-150, -118, -98, -58, -30, 0, 40], [44, 60, 80, 95, 105, 110, 150]))      # the far cheek ends there on a turned face; beyond it an ear is drawn
     rng = np.random.default_rng(5)
     if st.want("head"):
-        v, f = mesh(head.skin, (-185, -75, -262), (185, 255, 235), 1.3 / fine)
+        v, f = mesh(head.skin, (-185, -80, -275), (185, 255, 225), 1.3 / fine)
         v = relax(v, f, 3)
         c = paint.head_skin(v, grad(head.skin, v), photo)
-        stub = smooth01((-130 - v[:, 2]) / 16) * smooth01((50 - np.abs(v[:, 0])) / 14) * smooth01((40 - v[:, 1]) / 15)
+        stub = smooth01((-137 - v[:, 2]) / 18) * smooth01((55 - np.abs(v[:, 0])) / 14) * smooth01((34 - v[:, 1]) / 15)
         lid = head.lid_distance(np.abs(v[:, 0]), v[:, 2])                          # the dark line of the lashes, thicker above and outwards
         up = smooth01((v[:, 2] + 2 - 0.05 * (np.abs(v[:, 0]) - 60)) / 5)
         out_ = smooth01((np.abs(v[:, 0]) - 45) / 35)

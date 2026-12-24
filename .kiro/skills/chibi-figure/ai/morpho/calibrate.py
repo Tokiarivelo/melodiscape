@@ -62,7 +62,7 @@ def main():
     if "width" in only and "face" in views:
         c["width"] = rows([q for q in views["face"]["rows"] if q[0] < WIDTH_TOP], c.get("width"), a.gain, sigma=3)
     p.write_text(json.dumps(c) + "\n")
-    print({k: (len(v), round(float(np.abs([q[-1] for q in v]).max()), 1)) for k, v in c.items()})
+    print({k: (len(v), round(float(np.abs([q[-1] for q in v]).max()), 1)) for k, v in c.items() if isinstance(v, list) and v})
 
 
 if __name__ == "__main__":

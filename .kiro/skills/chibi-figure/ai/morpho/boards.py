@@ -182,7 +182,7 @@ def difference(a, b):
     return d
 
 
-def head_board(who, name, png, meta, pts, col, hair, k=1.0):
+def head_board(who, name, png, meta, pts, col, hair, k=1.0, angles=None):
     from PIL import Image
     im = Image.open(png)
     s, chin = meta["size"] / H, meta["consensus"]["chin"]
@@ -207,6 +207,8 @@ def head_board(who, name, png, meta, pts, col, hair, k=1.0):
         b, c = view(p, few, 2)[:cut // 2], small[:cut // 2]
         return iou(c == SKIN, b == SKIN) + iou(c > 0, b > 0)
     az = {"face": 0, "side": 90, "back": 180}.get(name)
+    if angles and name in angles:                             # solved on all drawings at once (angles.py): a "profile" is rarely at 90 degrees
+        az = angles[name]
     if az is None:                                            # how much closer the pupils stand than on the face panel is how far the head turned
         q_ = meta["views"][name]["pupils"] / meta["views"]["face"]["pupils"]
         az = -np.degrees(np.arccos(min(q_, 1)))
@@ -253,19 +255,24 @@ def main():
     ap.add_argument("--who", required=True)
     ap.add_argument("--hero", default="", help="the whole figure cropped from the sheet at its origin (0, 0), same scale")
     ap.add_argument("--views", default="face,side,back,quarter")
+    ap.add_argument("--marks", default="", help="landmarks of the drawings: each is then compared at its true angle")
     a = ap.parse_args()
     from PIL import Image
     who = importlib.import_module(".cast." + a.who, __package__)
     bpy.ops.wm.open_mainfile(filepath=a.blend)
     pts, col, hair = cloud(0.7)
     meta = json.loads((Path(a.panels) / "panels.json").read_text())
+    angles = None
+    if a.marks:
+        from .angles import solve
+        angles = solve(json.loads(Path(a.marks).read_text()))[0]
     todo = [("hero", None)] if a.hero else []
     todo += [(v, Path(a.panels) / (v + ".png")) for v in a.views.split(",") if v]
     rows, out = [], []
     global one                                                # the pool's children inherit the points: nothing is copied
 
     def one(q):
-        return hero_board(who, a.hero, pts, col, hair) if q[0] == "hero" else head_board(who, *q, meta, pts, col, hair)
+        return hero_board(who, a.hero, pts, col, hair) if q[0] == "hero" else head_board(who, *q, meta, pts, col, hair, angles=angles)
     from multiprocessing import get_context
     with get_context("fork").Pool(min(4, len(todo))) as pool:
         done = pool.map(call, todo, 1)

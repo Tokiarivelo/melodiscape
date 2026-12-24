@@ -1,6 +1,6 @@
 ---
 name: chibi-figure
-description: Generate a chibi 3D figure (big head, small chunky body, base) from reference images, as faithful to a character sheet as the sheet allows, on every angle. Default path - reconcile the sheet's drawings before any 3D (morpho.panels), model by anatomy (ai/morpho, headless Blender), fit the head's pose (morpho.posefit), measure every view on one board (morpho.boards), feed the gaps back (morpho.calibrate), then close-ups, GLB and STL. Older paths (image-to-3D engines, primitives, part modellers) are in LEGACY.md. Holds the prompts to ask an image generator for a usable sheet (PROMPTS.md), what keeps a generation from being perfect (DIAGNOSIS.md) and the generation log (LOG.md). Use whenever the user asks for a chibi, a figurine, a 3D printable mini or a stylised character model from photos. Invoke automatically when this applies, without being asked, whatever the agent.
+description: Generate a chibi 3D figure (big head, small chunky body, base) from reference images, as faithful to a character sheet as the sheet allows, on every angle. Default path - reconcile the sheet's drawings before any 3D (morpho.panels), find the angle each is really drawn at and redraw the tilted ones (morpho.angles, morpho.rectify), model by anatomy (ai/morpho, headless Blender), fit the head's pose (morpho.posefit), measure every view on one board (morpho.boards), feed the gaps back (morpho.calibrate), then close-ups, GLB and STL. TripoSR on the head alone lends the relief no outline shows (morpho.prior). Older paths (engines alone, primitives, part modellers) are in LEGACY.md. Holds the prompts to ask an image generator for a usable sheet (PROMPTS.md), what keeps a generation from being perfect (DIAGNOSIS.md) and the generation log (LOG.md). Use whenever the user asks for a chibi, a figurine, a 3D printable mini or a stylised character model from photos. Invoke automatically when this applies, without being asked, whatever the agent.
 ---
 
 # Chibi figures from reference images
@@ -45,6 +45,13 @@ others.
 3. Imagine the character once more from the reconciled row: which panel is the outlier, what does no panel show (body depth, palms,
    the back below the shoulders)? Write it down, it goes in the final answer. Over 8 %: ask for a corrected panel (`PROMPTS.md` § 2).
 4. From here on, only the redrawn panels are references. Never mix a row of the raw figure with a row of a raw panel.
+5. **The true angle of every drawing (owner's rule).** Write 8 to 12 landmarks a head in `src/marks.json`, then `$PY -m morpho.angles MARKS.json`: one symmetric
+   head explains them all and gives each angle. A "profile" that shows the far brow or lashes is not at 90 degrees (gen 5: 66; its quarter: -27, not -45). Read as a
+   true profile it flattens the nose and pushes the far cheek out as a bump.
+6. **A drawing over 5 degrees off is redrawn at the right angle before any modelling.** Cut the heads out (`$PY -m morpho.prior --cut PANELS_DIR CUTS`), TripoSR on each
+   (`ai/run_tripo.py CUTS/face.png OUT --res 320`, 1 to 4 minutes on a CPU, setup in `LEGACY.md` § 2b),
+   `$PY -m morpho.prior RAW.obj PANELS_DIR PRIOR_DIR --who <gen> --marks MARKS.json --az ANGLE`, then `$PY -m morpho.rectify PRIOR_DIR PANELS_DIR OUT.png --marks MARKS.json`:
+   drawings as given above, the same views at exactly 0, 45, 90 and 180 degrees below. Show it to the owner. It is a guide for depth, not a texture; its chin is too short.
 
 **Gate 3 - the shape, in clay.** One module per character, `ai/morpho/cast/<gen>.py`, in the sheet's own pixels:
 - **Camera first.** A sheet looks down a few degrees: sin(EL) = height / width of the plinth's top ellipse (gen 5: 6.5 degrees). Tables read on the
@@ -53,6 +60,12 @@ others.
   `hair.STYLE` / `RING` / `MORE`, body rows, arms, legs, shoes.
 - `hair.STYLE`: `"clumps"` for a child's soft locks, `"ringlets"` for tight curls. Hair that is another kind needs another style, not
   another number.
+- **The head is drawn from its own outlines** (`oval.py`): a row table (width, front, back, squareness), the middle line set back to the true angle, nose, lips, neck. Never
+  start from another character's head and push it with corrections: that is where gen 5's cheek bump came from.
+- **What lies between the outlines is borrowed**: `$PY -m morpho.prior --teach morpho/cast/<gen>.json DIR DIR` keeps the brow, sockets and upper cheeks that several TripoSR heads
+  agree on. Nose, lips, lids, chin, ears and every outline stay measured.
+- **The clay from every angle, 15 seconds a round**: `$PY -m morpho.turn <gen> OUT.png --panels PANELS_DIR --marks MARKS.json --az=-90,-66,-27,0,27,50,90`. `OUT_over.png` lays the model's
+  outline on each drawing at its true angle. No colour before this is clean: a photo on the cheek hides a bump.
 - `$PY -m morpho.cast.<gen> SHEET OUT.blend --panels PANELS_DIR [--parts head,hair]`, then
   `$PY -m morpho.render OUT.blend PNG --shots head,head_side,ear --clay`. A crease, a wedge nose or a dent hides under colour and
   shows at once in clay.
@@ -61,14 +74,14 @@ others.
 Copy the values into the module. Do it before touching any width: a turn that is wrong looks like a missing cheek. `FIGURE.png` is the
 sheet cropped from its own corner (0, 0) down to the plinth, same pixels.
 
-**Gate 5 - every angle on one board.** `$PY -m morpho.boards OUT.blend PANELS_DIR BOARD.png --who <gen> --hero FIGURE.png` (20 s):
+**Gate 5 - every angle on one board.** `$PY -m morpho.boards OUT.blend PANELS_DIR BOARD.png --who <gen> --hero FIGURE.png --marks MARKS.json` (20 s):
 drawing | its classes | the model's | difference (red missing, blue sticking out, yellow another material), for the figure, face, profile,
 back and three-quarter. Loop:
 1. fix by hand what has a cause (a bone, a sleeve, a hairline) - the largest patch first, the same patch on two views before one on one;
 2. `$PY -m morpho.calibrate BOARD.json morpho/cast/<gen>.json --only hair --gain 0.6` for what is only a surface to push (hair; then
    `line`, `width`), two or three rounds, never more: a correction over 8 units means a volume is wrong;
-3. rebuild, render, **look at reference and model side by side**, then at the numbers. Stop when a round moves the mean by less than 0.005.
-Expected on a good sheet: outline 0.94, skin 0.77 over five views. The skin score counts lids and beard pixels; compare rounds, not characters.
+3. rebuild, then **look**: `$PY -m morpho.lineup OUT.blend PANELS_DIR DIR --who <gen> --marks MARKS.json [--prior PRIOR_DIR]` puts every drawing over the model at its true angle; then the numbers. Stop when a round moves the mean by less than 0.005.
+Expected on a good sheet: outline 0.95, skin 0.76 over five views. The skin score counts lids and beard pixels; compare rounds, not characters.
 
 **Gate 6 - close-ups, then files.** `--shots face,ear,arms,legs,shoes` next to a crop of the sheet; fix the 3 to 5 visible differences.
 Then: `cast.<gen> ... --curls 0.17 --fine 0.75` and `morpho.export WEB.blend X.glb --decimate 0.13` for the web, `morpho.export OUT.blend X.stl
@@ -79,6 +92,7 @@ time on 16 GB (two renders and the boards together were killed). A whole example
 
 ## 2e. The modeller (`ai/morpho/`)
 
+- `oval.py` the default way to a human head; `head.py`'s volumes stay for lids, ears and older characters.
 - `kit.py` signed distance volumes with smooth unions, `mesh`, `sheet`, `tubes`, `curve`. `head.py` skull, fat, orbits, eyeballs under real lids,
   nose, lips, ears; `residue()` moves the skin the last units onto `LINE` and `WIDTH`. `paint.py` the face photo de-lit, for pigment only.
   `hair.py`, `cloth.py`, `hand.py`. `cast/stage.py` shared solids and scene; `cast/toy.py` round toy heads. `figure.py` is generation 8.
@@ -89,6 +103,7 @@ Pitfalls, each seen at least once:
 - **The turn fades down the neck, not the chin.** It started above the chin: the jaw stayed behind and one cheek was missing (gen 5).
 - **A correction table must return to zero at both ends**, else it is a crease across the cheek; and width rows must not include the lobes.
 - `under_collar` presses the bust inside the neckline: gate it by height in the head's frame, or a leaning head gets its jaw pressed.
+- **The photo must have the head's own scale**: a leftover factor of 1.079 painted the lips 7 units under the sculpted ones (orange rim, crooked smile). Look at mouth and nostrils straight on after any change of units.
 - Silhouette IoU with a fitted camera hides errors: a head too small behind a plinth too tall scored 0.92. The figure's camera is computed.
 - A quarter view's angle comes from the pupils' distance (`acos(quarter / face)`); a fit runs away to 63 degrees.
 - Text on cloth is its own thin film cut along the letters (`decal`), not a colour on a coarse mesh. A plinth's wall needs 0.7 unit rows.
@@ -109,6 +124,7 @@ path, apply their checks to the matching `ai/morpho/` module.
 ## 6. Checklist before saying done
 
 - [ ] `aligned.png` looked at; contradictions listed; the redrawn panels used everywhere.
+- [ ] Every drawing's true angle solved; tilted ones redrawn (`rectify`) and shown.
 - [ ] Clay looked at from the front, side, back and three-quarter; no crease, dent, ledge or floating part.
 - [ ] Pose from `posefit`, not by eye. Board on all views; last round moved the mean by less than 0.005.
 - [ ] Side by side at the same size on every angle, and close-ups of face, ear, hands, shoes.
