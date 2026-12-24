@@ -79,9 +79,9 @@ class Gen5(unittest.TestCase):
 
     def test_the_jaw_is_not_pressed_into_the_collar(self):
         w = self.who
-        jaw = np.array([[-105.0, 40, -110], [105, 40, -110]])
+        jaw = np.array([[-105.0, 40, -110], [105, 40, -110], [0, -30, -186]])
         p = w.pose(jaw)
-        self.assertLess(np.abs(w.under_collar(p, jaw[:, 2]) - p).max(), 1.0)
+        self.assertLess(np.abs(w.under_collar(p, jaw) - p).max(), 1.0)
 
     def test_what_is_not_the_cheek_is_left_out_of_the_photo(self):
         """The far ear drawn beside a turned cheek was projected on the cheek as a scar."""

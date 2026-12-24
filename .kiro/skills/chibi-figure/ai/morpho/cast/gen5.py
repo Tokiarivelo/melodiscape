@@ -107,13 +107,14 @@ def place(v):
     return pose(grow(v))
 
 
-def under_collar(v, z):
-    """The bust stays inside the T-shirt: nothing is wider than the neck's opening. z: the height in the head's own frame; a leaning
+def under_collar(v, own):
+    """The bust stays inside the T-shirt: nothing is wider than the neck's opening. own: the same points in the head's own frame; a leaning
     head brings one corner of the jaw down to the collar, and the jaw must not be pressed."""
     q = v - V(*NECK)
     h = q[:, 2] - NECK_TILT * q[:, 1] - 0.07 * q[:, 0]
     r = np.hypot(q[:, 0] / 66, q[:, 1] / 61) + 1e-9
-    top = 1.02 + 3.0 * np.maximum(smooth01((h - 58) / 60), smooth01((z + 212) / 48))
+    jaw = np.maximum(smooth01((own[:, 2] + 188) / 22), smooth01((own[:, 2] + 225) / 25) * smooth01((38 - own[:, 1]) / 20))      # above the throat, or the chin before it
+    top = 1.02 + 3.0 * np.maximum(smooth01((h - 58) / 60), jaw)
     k = (1 + (r / top) ** 10) ** -0.1                                       # a soft limit: a hard one is a ledge round the neck
     return np.c_[q[:, :2] * k[:, None], q[:, 2] + 0.8 * np.minimum(h, 0)] + V(*NECK)          # its cut end hides deep in the shirt
 
@@ -424,7 +425,7 @@ def build(sheet, out, panels, parts=(), fine=1.0, curls=1.0):
         up = smooth01((v[:, 2] + 2 - 0.05 * (np.abs(v[:, 0]) - 60)) / 5)
         out_ = smooth01((np.abs(v[:, 0]) - 45) / 35)
         c = mix(c, (0.35 + 0.6 * up) * smooth01(((0.9 + (1.3 + 1.4 * out_) * up) - lid) / 1.2) * (lid > -4) * (v[:, 1] < 25), rgb(24, 13, 11))
-        figure.add("head", under_collar(place(v), grow(v)[:, 2]), f, mix(c, 0.5 * stub * (1 + 0.5 * noise(v, 5, 7)), rgb(62, 38, 30)), "skin")
+        figure.add("head", under_collar(place(v), grow(v)), f, mix(c, 0.5 * stub * (1 + 0.5 * noise(v, 5, 7)), rgb(62, 38, 30)), "skin")
         for s, side in ((-1, "r"), (1, "l")):
             v, f = mesh(lambda P: head.eyeball(P, s), (s * 60 - 42, -30, -42), (s * 60 + 42, 70, 42), 0.9)
             figure.add("eye_" + side, place(v), f, paint.eye(v, s), "eye")
