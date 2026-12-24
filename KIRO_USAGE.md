@@ -888,3 +888,19 @@ repository:
 - `gallery_version.py` (+ tests): one version to every gallery folder an API reads, 3 latest kept, git-tracked
   versions protected. Body crotch read near the centre line (0.14 head higher). Steering: chibi-leg, chibi-figure,
   chibi-garment-patterns, env.md. 84 + 7 tests OK.
+## 2026-12-23 — spec 19 task 2.41 (Claude Code)
+
+- Anatomical modeller `ai/morpho/`: real head under the paint, strand curls, knitted vest, jointed hands. A test on the
+  profile caught a forehead 6.7 px too far forward. Steering: rules.md (chibi-figure row), chibi-figure § 2e; the
+  "never publish a private likeness" rule removed from the chibi skills at the owner's request. 94 tests OK.
+
+## 2026-12-23 — spec 19 task 2.42 (Claude Code)
+
+- The other chibis (generations 1 to 5) through `ai/morpho/cast/`, scored against their references, added to `/chibi`.
+  The clay view from the back caught a hand cut off from its forearm. Steering: chibi-figure § 2e.
+
+## 2026-12-24 — spec 19 task 2.43 (Claude Code)
+
+- Faces of generations 8 and 5 fitted on a control board (panel and model on one grid). The board showed the profile panel
+  drawn at another scale than the front one, the cause of the side view's gaps. Empty gallery generations 6 and 7 removed.
+  Steering: chibi-figure § 2e.

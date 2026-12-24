@@ -1,6 +1,7 @@
 # Generation 8: the toddler view sheet, and what two box-modelling tutorials teach the pipeline
 
-**Rights: private likeness of a real child. Not MIT, not for shipping, never in a demo, a screenshot or a public page.**
+**Rights: private likeness of a real child. Not MIT, not shipped with the product.** Showing it in the owner's
+artifacts and gallery needs no request (owner, 2026-12-23).
 The sheet, the raw mesh and the gallery files are committed at the owner's request (2026-12-15) so the figurine can be
 regenerated. The tutorial videos stay on the owner's machine (third-party, not committed); this file describes them.
 

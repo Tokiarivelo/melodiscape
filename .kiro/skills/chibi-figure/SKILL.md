@@ -1,6 +1,6 @@
 ---
 name: chibi-figure
-description: Generate a chibi 3D figure (big head, small chunky body, base) from reference images — default path pipeline v2 (METHOD.md; pipeline/generate.py: Hunyuan3D-2mv multi-view engine, colour projected from every photo with a TripoSR prior, multi-angle QA and regression history), with headless Blender (bpy 5) — proportions, head and mask built from faceted armour plates, hoods and capes with sculpted folds, props and plinth, studio renders from every reference angle, scored refinement loop (camera fitted to each reference, silhouette IoU, width per band, colour per cell) until it matches, sculpted-resin or smooth-vinyl style, one fused volume, GLB / STL / .blend export — and keep the generation log up to date so every new chibi starts from what was learned. Use whenever the user asks for a chibi, a figurine, a 3D printable mini or a stylised character model from photos. Invoke automatically when this applies, without being asked, whatever the agent.
+description: Generate a chibi 3D figure (big head, small chunky body, base) from reference images — default for a person or character with a view sheet: the anatomical modeller of § 2e (ai/morpho: real head, eyes under lids, strand curls, knitted and sewn garments, jointed hands); otherwise pipeline v2 (METHOD.md; pipeline/generate.py: Hunyuan3D-2mv multi-view engine, colour projected from every photo with a TripoSR prior, multi-angle QA and regression history), with headless Blender (bpy 5) — proportions, head and mask built from faceted armour plates, hoods and capes with sculpted folds, props and plinth, studio renders from every reference angle, scored refinement loop (camera fitted to each reference, silhouette IoU, width per band, colour per cell) until it matches, sculpted-resin or smooth-vinyl style, one fused volume, GLB / STL / .blend export — and keep the generation log up to date so every new chibi starts from what was learned. Use whenever the user asks for a chibi, a figurine, a 3D printable mini or a stylised character model from photos. Invoke automatically when this applies, without being asked, whatever the agent.
 ---
 
 # Chibi figures from reference images
@@ -19,8 +19,9 @@ fixed it) and fold any new reusable lesson into §§ 2–5.** That log is how th
   to `references/gen<N>-<name>/` with a README stating the folder is not MIT, fan art, not for shipping. Third-party
   reference photos are committed only when the user asks for them explicitly (generation 3 onward: the user asked to
   commit everything, photos and generated files included, in `src/`). Original characters may be committed if asked.
-- A chibi of the user or of any real private person: never commit the photo, the generated images or the model,
-  and never publish them in an artifact, unless the user asks for it explicitly. Send the files directly.
+- A chibi of the user or of any real private person: do not commit the photo, the generated images or the model
+  to git unless the user asks. Showing them in the user's artifacts and gallery is allowed, no question needed (owner,
+  2026-12-23).
 - Deliverables: renders, `comparison.png`, `chibi.glb` (colours), `chibi.stl` (printing), `chibi.blend`, the build
   script. Send them to the user; the scratchpad is not durable.
 
@@ -450,6 +451,79 @@ margin field on horizontal slices, meshed by `parts/volume.py`.
    an engine only as a prior for surfaces no view shows, or as a comparison. Landmark detectors (MediaPipe Face
    Landmarker, Apache-2.0) are a possible replacement for the colour-class measures of the eyes, nose and mouth on new
    characters (not installed: Python 3.13 venv; measured gen 8 already matches its panels).
+
+## 2e. Anatomical modeller (`ai/morpho/`, task 2.41): shape first, the photo only for pigment. **Default from now on**
+
+Why: v28 rendered in grey clay with the hair hidden had no eyes, no nose and a dented skull; the projected photo hid it.
+Every part of § 2d was a stack of rows measured on photos: a barrel trunk, a box for hips, flat hands. Here each part
+is built from what it is made of (bones, fat, cloth, yarn, strands), placed on the panel's measures.
+1. **Measure on gridded crops of the panels** in one frame: units = figure panel pixels, x right, y depth (front
+   negative), z up; the head in its own frame (origin between the pupils, its lean removed), the profile panel scaled
+   to the same head height. Write the numbers in the tables at the top of each module; never guess a landmark.
+2. `kit.py`: signed distance volumes with smooth unions (clay), meshed only next to the surface; `sheet` (cloth with
+   thickness), `tubes` (strands), `folds`.
+3. `head.py`: cranium, occiput, frontal bone, maxilla, cheek fat, jaw, orbits, **eyeballs under real lids** opened along
+   the measured outline, nose with wings and nostrils, lips as two rolls that touch, ears hinged on the cheek (helix,
+   antihelix, concha, tragus, lobe). `paint.py`: the front panel de-lit, eyes and hair painted out, feathered away
+   before the outline; painted irises on the balls.
+4. `hair.py`: clumps scattered on the scalp (Poisson), each a coil of strands over a dome, a dark mass under them,
+   down on the hairline, lashes. The hairline is read on **both** panels. `printed()`: solid curls for a printer.
+5. `cloth.py`: vest = a loft whose columns are stitch columns (stitches, ribs, motifs stepped by stitch are geometry);
+   collar and shirt fronts drawn from their real lines (roll, outer edge, points, opening), pushed out of what is under
+   them; sleeves with folds and a turned cuff; trousers with seat, knees, folds; shoes. `hand.py`: carpus, three
+   phalanges a finger, thumb, nails.
+6. Commands, from `ai/` (bpy venv): `-m morpho.figure SHEET OUT.blend [--parts head,hair,vest,arms,legs]` (3 min),
+   `-m morpho.compare OUT.blend SHEET CMP.png` (IoU, edge gaps per height), `-m morpho.render OUT.blend PNG --shots
+   front,face,hand,... [--clay]`, `-m morpho.export OUT.blend FILE.glb|FILE.stl`. Web model: `figure --curls 0.17
+   --fine 0.75`, then `export --decimate 0.13` (29 MB; the head and eyes keep half their vertices). Tests: `tests/test_morpho.py`.
+7. **Order of checks**: clay without hair, then the overlay on both panels, then colour, then every close-up (`face`, `ear`,
+   `collar`, `knit`, `hand`, `shoes`). A part that is only right in colour is not modelled.
+
+Pitfalls seen: a smooth union inflates (the forehead came 7 px too far: a test now holds the profile); chains of
+capsules show beads (use `curve`); a white studio turns brown irises grey (glossy rays see a dark room in
+`render.py`); pushing cloth out of a mesh by its nearest normal tears it at folded edges (use the smooth
+`trunk_field`); strands need clearing off the ears; loose coils read as fuzz, perfect ones as wire roses.
+What is guessed, not measured: the body's depth below the chest, the back of the trousers, the hands' palms.
+A new character needs its own tables (they hold generation 8's numbers): see the cast below.
+
+**The face, measured not judged (task 2.43).** `-m morpho.faceboard FIG.blend SHEET.png OUT.png` puts the panel and the model
+on one grid in the head's frame, front and profile, and prints every gap: jaw, ear rims, eye whites, iris, temples, profile
+line, sideburn, back of the ear, and the overlap of the skin. Run it after every change of the head, fix the largest gap.
+A cast member: `--who gen5 --side PROFILE.png`, its module gives `FACE_PANEL`, `SIDE_PANEL`, `pose` and `K`.
+- **Check each panel's scale before believing it.** The profile panel was drawn 7 % smaller than the front one: at the wrong
+  scale the ear, the lips and the chin could never agree. Fit it on three rows (hair top, mouth corner, chin), not one.
+  Panels still disagree a little (nose and mouth 6 units higher in profile): take the middle (`head.MIDFACE`).
+- The outline is a **measured line, not a sum of volumes**: `head.LINE` (profile) and `head.WIDTH` (half width per row). The volumes
+  give the shape, `residue()` moves the skin the last units onto the lines. Fade the fit out, else its end is a scratch.
+- Lips in profile: two rolls ahead of the skin with a groove under each and a recess at the corners, not a flat print.
+- The outer eye corner lies further back than the inner one (`recess`): flat eyes look wrong in profile and three-quarter.
+- Black in the eye corners was the hair's dark mass seen through the orbit; grey between the lips and in the nostrils was a
+  gloss: the skin's specular is driven by its red channel, so hollows do not shine.
+- Another character needs its own `LINE`, `LID`, `EYE`, `HAIRLINE`, `EAR_RAKE`, `EAR_DROP`: gen 5 wearing the child's tables had
+  bat ears and sunken lips. A beard is thinned by a density that grows downwards; a hard limit makes a hedge.
+- **Moving an ear can detach it.** Gen 5's raked ears looked right in every colour render and were missing from its print file.
+  The ear now has a root in the skull; `export.py` stops when a part as large as an ear touches nothing.
+
+**The cast (`ai/morpho/cast/`, task 2.42): one module per other character.** `gen5` (owner's own chibi, sheet), `gen2`
+(shield hero), `gen3` (hammer hero), `gen1` (hooded villain, also generation 4). From `ai/`:
+`-m morpho.cast.gen3 SHEET|- OUT.blend [--parts ..] [--curls K] [--fine F]`, then `morpho.render`, `morpho.export`, and
+`-m morpho.cast.score OUT.blend CUT.png CMP.png --az DEG --el DEG [--below SHARE]` (silhouette IoU, reference | model |
+overlay; `--below` when the photo cuts the base off). To add one:
+- `toy.Toy` is a round toy head (ball, cheeks, muzzle, lids round an eyeball, nose, lips, ears); a human head reuses
+  `head.py` through a warp (`gen5.grow`: wider nose, jaw, chin) and one `place` for the turn, lean and position. The
+  same warp goes to the face photo (`FacePhoto(warp=)`) and the hair (`hair.FRONT`, `hair.FADE`).
+- `stage.py`: `frame`, `local`, `box`, `disc`, `ring`, `column`, `posed_hand` (`fist=True` closes it), `Stage.vol(..., ao=k)`:
+  `wash` darkens the hollows, read on the field itself. Grey steel needs it: without it armour is one flat tone.
+- The first score is never the end. Turning the owner's head 8 degrees and moving it 11 units took it from 0.887 to 0.920;
+  a broader, lower helmet took the hammer hero from 0.857 to 0.892. Look at the overlay, move the largest patch.
+- **Look at the clay from the side and the back**: the hammer hand held its handle, but its wrist pointed away from the
+  forearm; invisible from the front. A hand may hold a handle aslant (30 degrees); a wrist may not leave its arm.
+- Metal in a white studio reflects the dark room and turns black: metallic about 0.55, roughness 0.40, light grey.
+- An opening drawn as a polygon stays a polygon: pass its points through `spline` first (hood mouth).
+- **Render the STL itself before delivering it.** "0 open edges" was true of a file without legs (they touched nothing under
+  the skirt, only the largest shell was kept) and of one whose boot, cut by its meshing box, had turned to lace.
+  `export.py` now caps open parts and prints `WARNING loose part lost`: treat it as a failure.
+- A bust wider than the neckline hides the collar: pull the skin inside the opening (`gen5.under_collar`).
 
 ## 3. Proportions and coordinates
 
@@ -1179,4 +1253,33 @@ opposite of § 4b: **no cloth sim, no fuse, no fabric bump**; smooth subdivided 
   points (the colour was right: 170, 143, 102 on the photo and the model). Fixed: the neckline drops in front and
   comes forward onto the chest, the stand narrows there, each stand's end sewn on its placket's top, the stands
   nearly meeting, a short opening, two light buttons, small buttons at the points.
+
+### Generation 8, morpho v29 — rebuilt from anatomy, not from photo rows (personal likeness), 2026-12-23
+
+- Owner: real shapes and real morphology, improve skills, code and generation; a gist of seven example prompts to
+  use as a reference. They are Three.js scenes (trains, kayak, tornado), none models a character; their method was
+  kept: every count and measure stated, parts carried by a skeleton, detail as geometry, critical contacts inspected
+  before delivery. No Blender MCP server is connected here: headless bpy.
+- v28 in clay showed the head had no features of its own. New modeller, § 2e. Rounds: head in clay on the panels; hair
+  (wire roses, then fuzz, then clumps); collar torn by mesh-normal pushing; shirt over the V; stand reading as a second
+  collar; temples from the front panel; shoes 1.13 larger; forehead depth (caught by the test).
+- Silhouette IoU against the front panel 0.937, 0.944, then 0.943 after the forehead fix (figure without the plinth; another measure than the body IoU of v2-v28).
+- Left: curls less glossy and less bundled than the drawing's; sleeves smoother; shoe straps mostly under the hems.
+
+### Generations 1 to 5 through the modeller (`morpho-v1`), 2026-12-23
+
+- Owner: update all the other chibis too, viewable on `/chibi`. Generations 6 and 7: no source on this machine, not done.
+- Silhouette IoU: gen 5 0.887, 0.907, 0.920, 0.918 at full curls; gen 3 0.857, 0.889, 0.892, 0.890 with the hammer arm rebuilt;
+  gen 1 0.875, 0.884, 0.883 with the new hood (its photo cuts off the fist and base). Gen 2: no source photo, by eye.
+- Failed first: black steel, hood as a cut polygon with a crease at the crown, wall-eyed gaze, open hands, a wrist off its
+  forearm, a collar under the skin, an STL without legs.
+- Left: small nicks at the top of gen 1's hood; gen 5's beard is strands, so it is not in its STL; print text edges a little ragged.
+
+### Generations 8 and 5, faces on the board — task 2.43, 2026-12-24
+- Owner: gaps between cheek, eyes and ears; the side view and the lips in profile are not right; loop until it matches.
+- New `morpho/faceboard.py`. Generation 8, overlap of the skin with the sheet: front 0.798 -> 0.873, profile 0.627 -> 0.828.
+  Generation 5: front 0.803 -> 0.851, profile 0.682 -> 0.800 (0.803 / 0.682 is the child's tables on an adult).
+- What moved most: the profile panel's scale, then the ears (set back, raked, lobe on the cheek), then the lines fitted row by row.
+- Left: the sheet's panels differ by about 3 units at the nose and mouth; ear rims within 5 (10 at the top of one ear); the curls are
+  bundled strands where the sheet draws loose ones. Generation 5's panel draws the far eye and brow in profile, the model cannot.
 

@@ -70,4 +70,4 @@ warped onto the face panel's rows (`volume.front_warp`, `build_head.py --profile
 Orchestrators: `ai/build_head.py` (skull, hair, ears, eyes, mouth, collar) and `ai/build_body.py` (torso, arms,
 hands, fingers, legs, feet, clothes, plinth; `--head` merges the head). Export: `ai/export_parts.py` (GLB, STL mm,
 blend); printable check: `ai/stl_check.py` (0 non-manifold, 0 boundary). Tests: `tests/test_parts.py`.
-Load `chibi-figure` first (rights: a real person's likeness is never committed nor published).
+Load `chibi-figure` first (rights: a real person's likeness is not committed to git).
