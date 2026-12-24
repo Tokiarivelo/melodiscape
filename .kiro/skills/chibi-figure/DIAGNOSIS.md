@@ -32,7 +32,7 @@ Found by comparing generation 5 with its sheet on five views instead of two. Fix
 | TripoSR from the face drawing (head alone) | 0.941 | 0.741 | brow, sockets, temple to cheek, lumps of the hair; two minutes, no table |
 | TripoSR from the three-quarter | 0.913 | 0.680 | - |
 | TripoSR from the profile | 0.889 | 0.662 | the profile's own line |
-| the modeller, with TripoSR's relief | 0.955 | 0.750 | chin, nose, lips, lids, ears, every outline, separate parts, print file |
+| the modeller, with TripoSR's relief | 0.958 | 0.736 | chin, nose, lips, lids, ears, every outline, separate parts, print file |
 
 - The old TripoSR runs used the **whole figure**: the head had a quarter of its grid. Given the head alone it is another tool. Always cut the head.
 - It sees one drawing: the drawing's own outline is right, the rest is a guess. Its chin ends 25 units too high (the goatee becomes neck), its nose is a

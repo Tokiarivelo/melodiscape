@@ -24,5 +24,5 @@ Model: `ai/corrected_v2/`, renders `ai/inspect_v2/`, `ai/views_v2.png`, `ai/head
 `ai/morpho/cast/gen5.py`, measures it on five views and exports it. Mean outline 0.939, skin 0.762. Its renders and models are not committed.
 
 **v4 (task 2.45, 2026-12-24, true angles)**: same command. `src/marks.json` holds the landmarks that give each drawing's real angle; the head comes from its own outlines, the relief of the brow
-and sockets from TripoSR (`cast/gen5.json`, `relief`). Mean outline 0.953.
+and sockets from TripoSR (`cast/gen5.json`, `relief`). Mean outline 0.955.
 Lessons: `../../LOG.md` (last entries) and `../../DIAGNOSIS.md`.

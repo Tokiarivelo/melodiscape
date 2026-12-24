@@ -59,14 +59,16 @@ def cap(P):
 
 
 def clear(P):
-    """Strands that do not run over the ears."""
+    """Strands that do not run over the ears: out of the ear itself, and never in front of its face. Behind it they may."""
     q = P.reshape(-1, 3)
     y = q[:, 1] - head.EAR_Y
-    near = (np.abs(q[:, 0]) > 100) & (y > 95) & (y < 195) & (q[:, 2] < 30)
+    near = (np.abs(q[:, 0]) > 85) & (y > 85) & (y < 210) & (q[:, 2] < 40)
     d = np.full(len(q), 9.0)
     d[near] = head.ear(q[near])
-    d[near & (np.abs(q[:, 0]) > 112) & (y < 182) & (y > 118) & (q[:, 2] < 10)] = -1
-    return (d.reshape(P.shape[:2]) > 1.5).all(1)
+    L = head.ear_frame(q[near])[0]
+    over = (L[:, 2] > -5) & (((L[:, 0] - 40) / 42) ** 2 + ((L[:, 1] + 33) / 41) ** 2 < 1)
+    d[np.flatnonzero(near)[over]] = -1
+    return (d.reshape(P.shape[:2]) > 1.0).all(1)
 
 
 def scatter(P, dist, rng):
@@ -172,6 +174,12 @@ def ringlets(seed, density, K, thick):
     layer(0.78, wide, wide, RING["strands"], 1.0)
     layer(1.0, 1.05 * wide, wide, RING["strands"] * 1.2, 0.95)
     layer(0.96, 1.5, 0.8, 4, 0.62, 12)
+    y = sv[:, 1] - head.EAR_Y                                         # round the ear a whole lock has no room: small ones, so no bare cap shows
+    by = (np.abs(sv[:, 0]) > 70) & (y > 80) & (y < 225) & (sv[:, 2] < 60)
+    sv, n, T, e = sv[by], n[by], T[by], e[by]
+    size = np.full(len(sv), 6.5)
+    layer(0.75, 0.62, 1.0, RING["strands"] * 0.6, 0.9)
+    layer(1.0, 0.70, 1.1, RING["strands"] * 0.6, 0.9)
     return paths, rad, tone, rng
 
 

@@ -24,7 +24,7 @@ Read docs/handoff.md and continue with the next actions.
 ## 2. Last session (2026-12-24, Claude Code, spec 19 tasks 2.44–2.45: every angle of the sheet)
 
 - 2.45, owner's feedback (cheek bump, flat nose, redraw tilted views first, compare and combine with TripoSR): `angles.py`, `rectify.py`, `oval.py`, `turn.py`, `prior.py`, `lineup.py`.
-  The sheet's profile is drawn from 66 degrees. Outline 0.939 -> 0.953; TripoSR alone 0.941 on the head. TripoSR needs the environment `melodiscape` (Hugging Face allowed),
+  The sheet's profile is drawn from 66 degrees. Mean outline 0.939 -> 0.955; TripoSR alone 0.941 on the head. TripoSR needs the environment `melodiscape` (Hugging Face allowed),
   not the Default one; install: `LEGACY.md` § 2b.
 
 - Owner: a perfect chibi from their own sheet (generation 5), every angle; panels compared and re-adjusted before the 3D; what is wrong in the

@@ -613,12 +613,14 @@ One entry per generation, roughly oldest first: what was asked, the steps, the n
 - New head from its own outlines (`oval.py`); ears and hairline 40 units further forward; the photo at the head's own scale (it was 1.079 too small: lips painted
   7 units under the lips).
 - TripoSR on the **head-only** cut-outs, on the CPU: 72 to 234 s a head. On our boards, four head views: 0.941 outline from the face drawing, 0.913 from the three-quarter, 0.889 from the profile;
-  the modeller 0.955. It is better between the outlines (brow, sockets), worse on chin, nose, lips and eyes: table in `DIAGNOSIS.md`. Combined: what two of its heads agree on is
+  the modeller 0.958. It is better between the outlines (brow, sockets), worse on chin, nose, lips and eyes: table in `DIAGNOSIS.md`. Combined: what two of its heads agree on is
   added to the brow, sockets and upper cheeks (`morpho.prior --teach`), nothing else.
 - Views redrawn at 0, 45, 90 and 180 degrees by laying the drawings on TripoSR's head and turning it (`morpho.rectify`).
-- Mean of five views: outline 0.939 -> 0.953, skin 0.762 -> 0.754 (the old board compared the profile at 90 degrees and the new one at 66: outline is the fair number). Face 0.966,
-  profile 0.960, back 0.942, three-quarter 0.953 (it was 0.907), figure 0.946.
+- Mean of five views: outline 0.939 -> 0.955, skin 0.762 -> 0.742 (the old board compared the profile at 90 degrees and the new one at 66: outline is the fair number). Face 0.967,
+  profile 0.961, back 0.948, three-quarter 0.954 (it was 0.907), figure 0.947.
 - Failed first: all three TripoSR heads borrowed at once over the whole face (rough cheeks, a step at the hairline: the profile's head disagrees, the hair leaks in); its bridge
   added to a bridge already measured (nose root 8 units too far forward); hair mass filling the ear once the ear had moved.
+- Round the ear the bare black cap showed: whole locks were refused there. `hair.clear` now only keeps strands off the ear's face, and small locks fill the rest
+  (the skin seen from behind drops from 0.484 to 0.437: the nape and the backs of the ears are more covered).
 - Left: curls less loose and less shiny than drawn; TripoSR's chin 25 units short, so the redrawn profile is right down to the lip only; ears a compromise between the
   face and the back drawing (they differ by about 5 units).

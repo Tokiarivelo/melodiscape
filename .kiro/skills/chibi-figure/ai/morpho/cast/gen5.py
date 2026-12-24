@@ -45,7 +45,7 @@ hair.FRONT = [(-10, 150), (18, 150), (30, 130), (40, 123), (52, 118), (75, 116),
 hair.FADE = 0.45
 hair.FRINGE = [(-1, 0), (1, 0)]
 hair.MORE = dict(front=26, back=-4, top=-10, all=-13)
-hair.RING = dict(size=14.0, turns=(1.2, 2.1), space=12.4, strands=24, gauge=0.46)
+hair.RING = dict(size=14.0, turns=(1.2, 2.1), space=11.2, strands=24, gauge=0.46)
 head.EAR_RAKE, head.EAR_DROP = (2.0, 11.0), 13.0
 head.EAR_ROOT = ((18, -62, -12, 10), (4, -62, -22, 11), (-12, -58, -32, 12))      # the lobe runs into the cheek
 head.EAR_U, head.EAR_N = V(0.44, 0.898, 0.0), V(0.898, -0.44, 0.0)      # his ears lie closer to the head than the child's
