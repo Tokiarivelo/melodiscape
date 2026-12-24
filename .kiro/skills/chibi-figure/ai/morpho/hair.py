@@ -178,8 +178,9 @@ def ringlets(seed, density, K, thick):
     by = (np.abs(sv[:, 0]) > 70) & (y > 80) & (y < 225) & (sv[:, 2] < 60)
     sv, n, T, e = sv[by], n[by], T[by], e[by]
     size = np.full(len(sv), 6.5)
-    layer(0.75, 0.62, 1.0, RING["strands"] * 0.6, 0.9)
-    layer(1.0, 0.70, 1.1, RING["strands"] * 0.6, 0.9)
+    if density >= 1:
+        layer(0.75, 0.62, 1.0, RING["strands"] * 0.6, 0.9)
+    layer(1.0, 0.70 * wide, 1.1 * wide, RING["strands"] * 0.6, 0.9)
     return paths, rad, tone, rng
 
 
