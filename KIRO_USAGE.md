@@ -904,3 +904,9 @@ repository:
 - Faces of generations 8 and 5 fitted on a control board (panel and model on one grid). The board showed the profile panel
   drawn at another scale than the front one, the cause of the side view's gaps. Empty gallery generations 6 and 7 removed.
   Steering: chibi-figure § 2e.
+
+## 2026-12-24 — spec 19 task 2.44 (Claude Code)
+
+- Generation 5 rebuilt against all five views of its sheet. The new `morpho.panels` showed that the sheet's own drawings place the chin 14 % of a
+  head apart; clay renders showed a crease that colour hid. Steering: rules.md (chibi rule and row), chibi-figure split into one path
+  (125 KB to 11 KB) plus PROMPTS, DIAGNOSIS, LEGACY and LOG, a pointer in the 14 part skills, spec 19 requirements 4.6 and 4.7.

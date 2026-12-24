@@ -24,6 +24,9 @@ HELIX = [(143, -22, 3.0), (138, -8, 4.4), (145, 2, 5.6), (157, 8, 6.2), (170, 4.
 ANTIHELIX = [(152, -3, 2.6), (163, -14, 4.2), (167, -29, 4.8), (162, -44, 5), (151, -53, 4.8), (139, -57, 4)]
 EAR_AT = (116.0, 118.0)           # where the ear leaves the cheek (x, y)
 EAR_RAKE, EAR_DROP = (11.0, 10.0), 0.0        # the lobe comes back to the head, the top stands out; the whole ear lower
+EAR_SIZE = (1.0, 1.0)             # the ear's width (from its root) and height, shares of the drawn table
+NOSE = ()                        # more flesh on the nose: (centre, radii), right side mirrored
+EAR_ROOT = ()                    # more of its root, in the ear's plane (u, z, n, radius): a lobe that runs into the cheek
 EAR_U = V(0.581, 0.8139, 0.0)      # from the cheek to the ear's back rim: it stands off the head
 EAR_N = V(0.8139, -0.581, 0.0)     # what the ear faces
 
@@ -57,7 +60,8 @@ def ear_points(rows, lift):
 
 def ear(P):
     Q = P.copy()
-    Q[:, 2] += EAR_DROP
+    Q[:, 2] = (Q[:, 2] + 34) / EAR_SIZE[1] - 34 + EAR_DROP
+    Q[:, 1] = EAR_AT[1] + (Q[:, 1] - EAR_AT[1]) / EAR_SIZE[0]
     z = Q[:, 2]
     # the front panel's rim is widest at the top and comes back to the head at the lobe; its lobe also ends higher
     Q[:, 0] = np.abs(Q[:, 0]) + smooth01((Q[:, 1] - 112) / 40) * (EAR_RAKE[0] * smooth01((-22 - z) / 55) - EAR_RAKE[1] * smooth01((z + 20) / 30))
@@ -72,6 +76,8 @@ def ear(P):
     d = sun(d, ell(L, (20, -70, -1), (17, 13, 6.5)), 8)            # the lobe
     root = [tuple(o + EAR_U * u0 + EAR_N * n0 + V(0, 0, z0)) + (r0,) for u0, z0, n0, r0 in ((24, -34, -10, 13), (10, -34, -14, 15), (-8, -34, -22, 16))]
     d = sun(d, curve(Q, root, 40), 7)                              # its root in the skull: without it a raked ear floats beside the head
+    if EAR_ROOT:
+        d = sun(d, curve(Q, [tuple(o + EAR_U * u0 + EAR_N * n0 + V(0, 0, z0)) + (r0,) for u0, z0, n0, r0 in EAR_ROOT], 30), 9)
     d = sun(d, curve(Q, ear_points(HELIX, 1.5), 34), 5)
     d = ssub(d, ell(L, (31, -42, 5), (19, 13, 13)), 4)             # concha, its floor
     d = ssub(d, ell(L, (43, -26, 5), (12.5, 13, 12)), 4)             # concha, under the crus
@@ -149,6 +155,8 @@ def volumes(P, detail=True, lids=True):
     d = sun(d, cone(Q, (0, -17, 14), (0, -38, -33), 8, 10), 20)
     d = sun(d, ell(Q, (0, -43, -43), (15.5, 14.5, 12.5)), 10)
     d = sun(d, ell(Q, (21, -33, -50), (11.5, 14, 11)), 13)
+    for c, r in NOSE:
+        d = sun(d, ell(Q, c, r), 9)
     if detail:
         d = ssub(d, ell(Q, (12.5, -42, -59), (6.4, 8.5, 4.6)), 2.5)                     # nostrils
         d = ssub(d, cone(Q, (0, -58, -67), (0, -59, -77), 2.5, 4), 7)               # philtrum

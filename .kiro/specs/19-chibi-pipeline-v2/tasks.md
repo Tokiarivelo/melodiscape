@@ -10,7 +10,7 @@ One task = one commit (`19-chibi-pipeline-v2: <n> <summary>`). One phase = one b
   - _Requirements: 1.1, 1.2_
 - [x] 1.2 `ai/qa_views.py` (8 views + reference views) and `pipeline/regress.py` (history, regressions), tests
   - _Requirements: 4.1–4.4_
-- [x] 1.3 TripoSR baseline on Doom (front + rear references) scored with the new QA; SKILL.md § 2c updated
+- [x] 1.3 TripoSR baseline on Doom (front + rear references) scored with the new QA; LEGACY.md § 2c updated
   - _Requirements: 2.2, 5.1_
 
 ## Phase G3 — Engine bench (`phase-G3-chibi-engine-bench`)
@@ -58,6 +58,8 @@ One task = one commit (`19-chibi-pipeline-v2: <n> <summary>`). One phase = one b
 - [x] 2.41 Anatomical modeller `ai/morpho/` (SDF volumes, eyeballs under lids, strand curls, knitted vest, drawn collar, jointed hands, printable volume), compared with the panel (`morpho.compare`), tests/test_morpho.py; skill chibi-figure § 2e; owner request
 - [x] 2.42 The other characters through `ai/morpho/` (`cast/`: gen 1 and 4, 2, 3, 5), fists, crease wash, head turn, silhouette score (`cast.score`), all added to the `/chibi` gallery as `morpho-v1`; tests/test_morpho_cast.py; skill chibi-figure § 2e; owner request
 - [x] 2.43 Faces on the sheet: control board `morpho/faceboard.py` (panel, model, gaps on one grid, front and profile), profile and width lines, eyes, ears, lips in profile, hairline for generations 8 and 5; empty generations 6 and 7 removed from the gallery; tests/test_faceboard.py; skill chibi-figure § 2e; owner request
+- [x] 2.44 Every angle of the sheet: panels reconciled before any 3D (`morpho/panels.py`), pose fitted (`posefit.py`), five views on one board (`boards.py`), gaps fed back (`calibrate.py`), ringlets, generation 5 rebuilt; skill chibi-figure cut to one path with `PROMPTS.md`, `DIAGNOSIS.md`, `LEGACY.md`, `LOG.md`; tests/test_panels.py, tests/test_boards.py; owner request
+  - _Requirements: 4.6, 4.7, 5.1_
 
 ## Phase G4 — Blender modules (`phase-G4-chibi-modules`)
 

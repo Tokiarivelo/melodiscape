@@ -124,7 +124,7 @@ moves no vertex more than 0.023 head heights.
 ## 5. Left after v4
 
 - A beige and khaki smear under the chin: the front photo's collar is projected onto the jaw's underside
-  (generations 7 and 8, see `SKILL.md` § 5). Next try: paint the jaw underside with skin before the projections.
+  (generations 7 and 8, see `LEGACY.md` § 5). Next try: paint the jaw underside with skin before the projections.
 - In profile, the neck is the generator's guess, smeared below the chin.
 - The ears are paler than the panel; the curls are bumps rather than the drawn spirals.
 - The real fix for all of these is a multi-view shape (pipeline v2, Hunyuan3D-2mv) from a sheet with a profile.

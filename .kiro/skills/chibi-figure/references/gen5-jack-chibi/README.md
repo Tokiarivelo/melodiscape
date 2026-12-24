@@ -11,7 +11,7 @@ derived from them. It is a personal likeness, committed at the owner's request a
 | `try2-cartoon-2d/` | Second attempt: an SVG cartoon traced from the selfie (`cartoon.py` + `render_svg.js`, hair/skin masks). Also generic. |
 | `ai/` | Final path: TripoSR on the figurine from `sheet.png` (`gen/`), inspection (`inspect/`), correction and export (`corrected/me_chibi.glb`, `me_chibi_120mm.stl`, `.blend`), check renders (`inspect_corrected/`). |
 
-Reproduce the AI path with `run.sh` (see SKILL.md § 2b). Lessons are in SKILL.md § 7, generation 5.
+Reproduce the AI path with `run.sh` (see LEGACY.md § 2b). Lessons are in LOG.md, generation 5.
 
 **v2 (colour and finish, at the owner's request: "darker like the references, hair and face look like glass, should be
 soft like real figurines")**: the baked texture was already dark (median L 4 on the texture); the renders were washed
@@ -19,3 +19,7 @@ out by the white studio (median L 42 vs 26 on the reference) and the satin specu
 glass. `correct_mesh.py --finish figurine` (roughness 0.8, specular 0.15) and inspection at `--exposure -0.6`:
 render median L 24.6, ΔE 23.8 → 19.4 (`ai/sweep.png`: A baseline, B exposure, C matte + exposure (kept), D darker).
 Model: `ai/corrected_v2/`, renders `ai/inspect_v2/`, `ai/views_v2.png`, `ai/headcmp_v2.png`.
+
+**v3 (task 2.44, 2026-12-24, every angle of the sheet)**: `bash run-morpho.sh OUT_DIR` reconciles the sheet (`src/views.json`), builds the figure with
+`ai/morpho/cast/gen5.py`, measures it on five views and exports it. Mean outline 0.939, skin 0.762. Its renders and models are not committed.
+Lessons: `../../LOG.md` (last entry) and `../../DIAGNOSIS.md`.

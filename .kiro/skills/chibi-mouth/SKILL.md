@@ -5,6 +5,9 @@ description: Model a chibi mouth from the grid sheet: lip line found on both pan
 
 # Chibi mouth modeller
 
+> Order of work and the default code: `chibi-figure` § 2. There this part lives in `ai/morpho/head.py` (lips in `volumes`); the code named below is the
+> older `ai/parts/`. The measures and checks hold for both.
+
 Code: `ai/parts/mouth.py` (`profile_line`, `face_mask`, `face_line`, `measure`, `relief`, `detail`, `detail_mesh`),
 `ai/parts/volume.py` (`refine`: conforming mesh refinement), hooked in `ai/parts/sheet.py` (lip lines before the
 warp) and `ai/build_head.py` (detail on the skull mesh).

@@ -5,6 +5,9 @@ description: Model chibi clothes as separate garment shells over the body parts:
 
 # Chibi clothes modeller
 
+> Order of work and the default code: `chibi-figure` § 2. There this part lives in `ai/morpho/cloth.py` and the cast module; the code named below is the
+> older `ai/parts/`. The measures and checks hold for both.
+
 Code: `ai/parts/clothes.py` (`vest`, `sleeves`, `trousers`); the shirt collar is the head build's `collar.py` part
 (its own skill section here: width from the face panel's cloth, depth from the profile's, open in a V in front of the
 neck above the collar's front row).

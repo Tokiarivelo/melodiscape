@@ -139,8 +139,10 @@ def eye(P, side):
     c += m[:, None] * (iris - c)
     ring = bump(rho - R + 0.8, 2.0) * 0.9
     c += ring[:, None] * (to_linear(srgb(16, 9, 8)) - c)
-    pup = smooth01((7.8 - rho) / 1.2)
+    pup = smooth01((head.EYE.get("pupil", 7.8) - rho) / 1.2)
     c += pup[:, None] * (to_linear(srgb(5, 4, 4)) - c)
+    for x, z, r, k in head.EYE.get("glints", ()):                               # painted catch lights, on the same side in both eyes
+        c += (k * smooth01((r + 0.8 - np.hypot(perp[:, 0] - x, perp[:, 2] - z)) / 1.6))[:, None] * (1.0 - c)
     pink = smooth01((40 - np.abs(P[:, 0])) / 6)
     c += (pink * 0.8)[:, None] * (to_linear(srgb(196, 118, 104)) - c)
     c[t < 0] = white

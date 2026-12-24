@@ -1,0 +1,604 @@
+# Generation log
+
+One entry per generation, roughly oldest first: what was asked, the steps, the numbers, what failed, what fixed it. Search it, never read it whole.
+
+## 7. Generation log (append one entry per generation)
+
+### Generation 1 — hooded armoured villain chibi (licensed character, not MIT), 2026-12-10/11
+- Reference files (build, renders, GLB/blend/STL, history, showcase page): `references/gen1-doom/` (see its README).
+- Input: 4 product renders (front, 3/4 front, back, 3/4 back) + a photo of the real mask.
+- Pass 1 (10 rounds): block-out; head too small, then 54 % too big → 45 % with `scale_group` 1.2; hood was a tunnel
+  (ellipsoid cutter) → elliptic prism cutter; mask built from loose boxes looked wrong → raised plates from the head
+  surface (`shell_plate`); limbs thickened ×1.3; cape shortened to show the boots; hood tip added; colours toned down.
+- Pass 2 (user asked: more angular mask, deeper folds, faithful machine block, less smooth sculpt):
+  - Mask: `facet_hull` planes; chin vanished (tilted chin plane cut too high, then no volume) → fixed plane point and
+    fused a chin block; dark lower face → front plane tilted up; mouth slot showed lit metal → backing moved forward;
+    exact boolean failures on the stepped mouth plate → convex split + flat box; added cheekbone plates and eye frames
+    after comparing with a crop of the chibi reference (the mask photo alone gives the wrong proportions for a chibi).
+  - Folds: sine folds → `cloth_fold`, denser lathe, swags on the upper back, gathered hood bottom; folds looked flat in
+    back views until the light rig turned with the camera.
+  - Block: zoomed crops of the references showed a finned cylinder + slotted "E" housing + pipes and framed boxes →
+    rebuilt; copper colour → dark bronze.
+- Remaining differences reported: hand-sculpted softness of folds, exact boot plates, small base clutter.
+- Pass 3 (user asked for the sculpt): cloth drape (collapsed → crumpled → smoothed partial drape), fusion into one
+  volume (first try melted rings and plates → limb groups + finer voxels; belt kept separate), rolled hood rim and cape
+  hem, blousing at the belt, armour legs and boots rebuilt from a `legs` close-up vs the reference crop; a "beak" on
+  the raised knee was the kneecap pushing through the skirt → thigh brought forward, shin vertical.
+  Final render: 7 views at 800 px / 96 samples ≈ 15 min on 4 CPU (run in the background).
+
+### Generation 2 — star-spangled shield hero, smooth vinyl chibi (licensed character, not MIT), 2026-12-11
+- Input: one 3/4 front product shot on white (no back view: back, side and close-ups are extrapolated). The image came
+  inline in the chat and was not saved to disk, so `compare.py` could not be used: compared by eye, view by view.
+- Measured on the image: figure 625 px = 3.4 units (184 px/unit); head 51 % of the height and 1.35 × the body width;
+  eyes at z 2.13, ±0.36, radius 0.2; mask edge 1.86 under the eyes, 1.97 between them; chin 1.63; belt 0.87;
+  shield radius 0.86 centred at z 0.92, seen at ~62° (ellipse ratio 0.47).
+- Pass 1: block-out in one script (helmet + face opening + eye windows, A, wings, ears, body, belt, star, stripes,
+  straps, fist, boots, shield). Floor horizon showed grey → shadow catcher + transparent film flattened on white;
+  figure too small in frame → camera closer.
+- Pass 2: eyes enlarged to fill the windows, wings hidden behind the head → splayed outward, fist ×1.15, helmet side
+  grooves added (first version crossed the eye windows → started above the brow), puffier A bevel, round glints.
+- Final 1: 8 views at 720 px / 48 samples. User feedback: "loose parts, the face is not the same, sculpted or
+  assembled?" — it was assembled primitives (no fuse) and a ball face.
+- Pass 3: fused into one volume (414 k faces, per-part groups for fillets), A strokes fused, baby face (cheeks, chin,
+  brown iris crescent, eyes filling the windows; cheeks first bulged over the mask → smaller and further back), plain
+  metal back on the shield.
+- Tools built after this generation: `score.py` (+ rembg cut-out), `fit_view`, `studio_white` keeping `_rgba` renders.
+  Self-test: a render scored against itself 0.935 (noise floor); `fit_view` found az 16° / el 12° for a true 17° / 11°.
+- Pass 4 (user: "check the mask and face, not correct at all"): see § 4c "Face and mask": skin = ball + lower face
+  fused, mask = inflated skin (not fused), continuous edge, framed eye windows, black eyes in front of a socket.
+- Pass 5 (user: "the ears are not right, nor the fit of the mask with the rest of the face"): radial wedge for the
+  face opening (even rim, edge over the ears), real ears, eye windows cut through the skin.
+- Files: `references/gen2-captain/` (final, history of each version, scores of the loop when the image is on disk).
+
+### Generation 3 — winged-helmet hammer hero (Thor), AI generator path (licensed character, not MIT), 2026-12-12
+- Input: one 3/4 front render, 400 × 500, fake checkerboard in the JPEG; the user's method document (generate with a
+  specialised image-to-3D model, inspect and correct in Blender, never fake a generation).
+- Environment: personal "melodiscape" environment created with Hugging Face, PyTorch CPU hosts (two hosts found only
+  on first refusal: download-r2.pytorch.org, us.aws.cdn.hf.co). Running TripoSR needed the user's approval.
+- Generation: TripoSR on CPU, 35 s, 62 k vertices / 125 k faces, 2 parts, 388 open edges, vertex colours.
+- Inspection: first sheet upside down (double axis conversion) → automatic upright/flipped choice; reference azimuth
+  found by `fit_view` (90°), IoU 0.937, worst band the feet (-12.5 %).
+- Correction: 6 stray vertices dropped, 388 open edges filled → STL watertight; photo projected on 30 % of the
+  vertices (the reference side) and baked to 2048 px: eyes, highlights, helmet bosses back. Face still soft in geometry.
+- Pass 2, finish (user: "like glass, make it soft like rubber, like the original"): 4 Laplacian passes + rubber
+  material (roughness 0.6, specular 0.35, no coat) → satin surface, ΔE 20.1 → 16.8, IoU unchanged 0.938, STL still
+  closed. A first try with sheen + subsurface came out milky after the GLB round trip (sheen re-imported at 1.0).
+- Pass 3, colour and cape (user: "improve the cape and the colour, a bit dull"): photo palette transfer (8 Lab
+  clusters), cape detected by hue (35°, ±10°, chroma > 30), given the photo's cloth red, ironed (20 passes) then
+  11 folds opening to the hem → deep red, visible folds, IoU 0.940, ΔE 16.8, STL closed. Dead ends on the way: colour
+  smoothing, despeckle, gutter fill and more samples did not remove the dark specks; ironing the cloth did.
+- Reference: `references/gen3-thor/` (photo, every pass under `gen/`, final `model/`, `run.sh`), committed with the
+  photos at the user's request.
+- Found on the way: `export()` shipped the studio floor in generation 2's GLB/STL (fixed, models regenerated).
+
+### Generation 4 — hooded armoured villain (Dr. Doom) again, AI generator path (licensed character, not MIT), 2026-12-12
+- Input: a 2800 × 3500 product render on a dark navy set, with captions, a logo and two colour dots over the figure.
+- Cut-out: rembg alone lost the shaded cape and the left arm → rembg OR navy distance (§ 2b step 1); captions inpainted.
+- Generation: TripoSR, 87 s, 64 k vertices / 129 k faces, 378 open edges; raw IoU 0.952 (upright 0.946 vs 0.731).
+- Correction: `--cloth-hue 136 --cloth-tol 18 --cloth-chroma 15 --name doom`. First pass found 5 % cloth (window too
+  narrow for a dull green) → 36 %, then 40 % with detection on smoothed colours. STL had 3 non-manifold edges after
+  the cloth ironing → final cleanup, closed. Corrected IoU 0.944, ΔE 25.8 (dark set vs white renders).
+- Result vs generation 1 (hand-built from primitives): the AI path gets the silhouette, pose, pedestal, mask and eyes
+  in minutes; generation 1 had crisper armour and rivets. Limits: dents on the hidden cape back, soft rivets.
+- Reference: `references/gen4-doom-ai/` (photo, cut-outs, every file under `gen/`, `model/`, `run.sh`).
+- Showcase artifact sources (Thor and Doom pages): `references/artifact-chibi-photo/`.
+
+### Generation 5 — the user's own chibi from a selfie, AI generator path (personal likeness, not MIT), 2026-12-12
+- First tries straight from the selfie: a primitive-built vinyl 3D chibi and an SVG cartoon traced from the photo
+  (hair/skin masks, measured colours). Both looked like a generic chibi, not the user. Lesson in § 2b step 1.
+- The user then made a chibi figurine sheet with an image generator (white set, plinth, face / profile / back / 3/4).
+  Cut: `--crop 0,0,612,1286` (figurine only); the white gap between the legs was filled as figure → `--holes`.
+- Generation: TripoSR 37 s, 41 k vertices / 83 k faces; raw IoU 0.956 (upright vs 0.755 flipped).
+- Correction: defaults, no cloth (no cape): IoU 0.923, ΔE 23.7, STL closed, 55.9 × 55.2 × 120 mm. Likeness,
+  crossed arms, curls, cargo pockets and sneakers all came through; the back (unseen) is plausible but soft and the
+  plinth back is slightly tinted.
+- v2, user: "darker like the references; hair and face look like glass, should be soft like real figurines". The
+  texture was dark already: the white studio washed renders out (median L 42 vs 26) and satin specular made black
+  curls grey glass → `--finish figurine` (roughness 0.8, specular 0.15) + preview `--exposure -0.6`: ΔE 23.8 → 19.4.
+  Rule: before touching colours, compare the median L of texture, render and reference to find which one is off.
+- Committed at the user's request: `references/gen5-jack-chibi/` (selfie, sheet, both failed tries, every AI
+  file, `run.sh`). Code change: `cutout.py --holes`; `inspect_mesh.py --exposure --roughness --specular` (finish preview).
+
+### Generation 6 — the user as a toddler, from an old blurred photo (personal likeness, not MIT), 2026-12-12
+- Photo: an old print, blurred and cropped at the waist. Open-source sheet attempt (`ai/gen_figurine.py`, CPU):
+  text alone gave a pale generic child; img2img on a chibi collage of the photo (`--strength 0.5 --ip 0.7`) gave a
+  real chibi with the right outfit. The user's ChatGPT sheet was better still (consistent 4 views) and was used.
+- TripoSR 67 s on the ChatGPT figurine, raw IoU 0.938. Vest back came out pink → `--cloth-hue 40 --cloth-tol 8
+  --cloth-chroma 45 --fold-depth 0` (red ironed and recoloured, no folds).
+- User feedback, in order: hair "glued, one block" → `--curls`; nose flat from the side → `--nose`, then the whole
+  profile → `--profile`; ears → `--ear`; neck fused with the collar → `--seams`; face smeared → sculpt after the
+  unwrap; nose a beak, lips and chin flat → `--mouth`, `--chin`, profile measured on the centre line.
+  Lesson: judge depth only on a true 90° profile next to the reference profile, never on the 70° "side" view.
+- Then: "an Adam's apple, flat chin, neck wrong, collar fused with the nape" → profile carried under the chin on
+  skin only, jaw band relaxed, chin pad clipped at the chin line, seams also between nape hair and collar (v17).
+- Result v14: STL closed, 58 × 53 × 121 mm, IoU 0.910, ΔE 18.7. Still short of the reference profile: the jaw
+  underside and the chubby cheeks of the reference are not reached; ears remain small flaps.
+- Then (circled on both profiles): "too much carved away, nose too pointy" → `--fill-face 2.5 --fill-jaw 0.78`, nose
+  depth 0.004 (v20): full cheeks and jaw corner under the ear, IoU 0.909, ΔE 18.7. Remaining: stretched dark texels
+  on the new jaw side (the front photo projects at a grazing angle there).
+- Then "loop until front and side match": `--fill-front 265 --ear-move --skin-even 40 --proj-facing 0.35`, collar
+  pushed back (v35, 15 iterations scored with `score_profile.py`): side IoU 0.920 → 0.931, front 0.909 → 0.911,
+  ΔE 18.5; ear at the reference height, rounder jaw from the front, no streaks on the cheeks. Plateau: what is left
+  (crisp ear folds, neck shorter than the reference, collar high) needs a better generator or hand sculpting.
+- Then "ears crumpled, check everything": every view checked zoomed (head on 5 sides, feet, plinth, STL) →
+  `--ear-build --plinth`, cheek relax, seams off shadowed skin, old ear skin left in the hair repainted (v46): ears
+  read as ears from every side, clean plinth with whole shoes, no face scratches; STL 58 × 55 × 121 mm, 4 closed
+  shells, 0 non-manifold edges; side IoU 0.926, front 0.904. Left: a small dark speck under the right jaw.
+- Then "the side never matches: size front and side to one height, sculpt both together, board every time, on both
+  axes" (v47–v58): reference board with ortho views (above). Causes found in order: plinth press shifting the photo
+  (`co_frame`), chin taken from the figure share, stray render pixels faking the figure bottom, curls growing the head
+  after the fit (face 0.06–0.12 of the head too far back in profile while the internal fit plot matched), photo
+  framed on the uncurled top. v58 = `--chin-share 0.365 --front-fit 265 --symmetrize 2 --profile-anchor head
+  --fit-neck --ear-build --ear-flare 0.7`: every board deviation under 0.042 head heights, depth per row within 0.02
+  from crown to jaw, ears visible from the front; STL 55 × 55 × 121 mm, 0 non-manifold, 4 closed shells. Left: the
+  nape and back collar ~0.07 behind the reference (cloth is not moved), photo shadow smudges on the neck.
+
+### Generation 7 — a curly-haired toddler from a view sheet (personal likeness, not MIT), 2026-12-13
+- Input: one sheet image, a full-body figurine (front) beside face, profile, back and 3/4 head panels. Front cut-out
+  from the figure (`cutout.py --crop`), each panel cut on white with its label pill rows cleared; panel hair-top and
+  chin rows measured on zoomed crops (`landmarks.rows` fails on head-only panels). The model download needs
+  huggingface.co and download.pytorch.org reachable from the session.
+- TripoSR 39 s on CPU, 41.7 k vertices; flipped (IoU 0.940 flipped vs 0.728 upright), ref IoU 0.912, ΔE 27.6.
+- v1, gen 6's options (`--cloth-hue 37`, `--profile`, `--ear-build`, `--fill-face 2.5 --fill-front`, `--curls`,
+  `--seams`, `--plinth`, `--front-fit`, `--symmetrize 2`, `--profile-anchor head --fit-neck`): STL closed 55 × 55 ×
+  121 mm, IoU 0.881, ΔE 23.2, board worst 0.052 (lower face too wide). Its inspection fitted the back of the
+  symmetrised head (azimuth -74): `--rot-z 90` on every corrected inspection from then on.
+- v2 `--proj-profile --proj-back`: the side and back panels textured the head (back registered at scale 1.04, outline
+  error 5 %), but the profile's skin painted orange patches on the model's temple hair → class matching (v3).
+  `--taper-front 263`: cheek +0.052 → +0.008. Worst 0.035.
+- v3–v6, the sheet compare (`sheet_compare.py`) showed a sloping neck, a beige smeared back collar, pale low ears:
+  `--neck-skin` (little change), `--proj-free-rows`, `--proj-ears` with the photo's skin tone, no `--fill-front`
+  (the throat right under the chin then matched: 0.221 vs 0.236 head heights behind the chin pad).
+- v7: rows measured on both profiles: the whole chest sat 0.10–0.13 head heights behind the reference, relative to
+  the chin → `--fit-torso` (0.063 in the head-registered frame; chest rows now within 0.05 in front, 0.03 behind),
+  `--seams` off (its groove drew a torn dark line around the collar), `--ear-flare 0.65` (ears stood out too far
+  from the back), back free row below the hairline. Board worst 0.026 (eye 0.001, mouth 0.026, cheek 0.003, nose
+  0.0, chin 0.022), IoU 0.880, ΔE 24.2; STL closed, 0 non-manifold, 57.7 × 55.2 × 121 mm (the head now overhangs
+  the round base a little), 286 k faces.
+- v8 (first delivery): back panel cut above the vest pattern's tips (`--proj-max-rows 455,436`): cut by the panel's
+  edge, the tips of the back intarsia had read as two cream flecks mid-back. Side free row 375 instead of 360 did not
+  remove the collar line. Same shape and scores as v7.
+- Then (user, on the compare sheet): "the side view is not right: nose flattened, lips too triangular". The panel's
+  outline drawn on the render: the nose tip in place, everything under it 0.03-0.06 head heights too far forward
+  (dip under the nose and groove under the lower lip filled; the nose sculpt, lip pout and chin ball placed on the
+  front photo, whose nose and lips sit 0.01-0.02 lower than the profile's). The board had passed it (worst 0.03).
+  v9: `--profile-final`, no `--chin`, `--mouth` depth 0.005, nose sculpt on the photo's tip: silhouette within
+  0.004, board worst 0.021 (chin 0.022 → -0.005), but the lips came out skin-coloured in profile. v10:
+  `--front-rows`: pink lips on the relief, board mouth 0.021 → 0.011, but its eye pair moved the painted eyes (eye
+  0.005 → 0.015). v11 (delivered) without the eye pair: board worst 0.013 (eye 0.005, mouth 0.011, nose -0.003,
+  chin -0.005); STL closed, 0 non-manifold, 57.7 × 55.2 × 121 mm, 284 k faces.
+- Left: the chin's underside ends 0.01-0.02 lower than the drawing's flat one; a ragged dark line where the
+  collar meets the neck (the panel's collar shadow, see § 5); the nape hairline ends ~0.05 above the panel's; below
+  the back panel, the legs and shoes are the generator's guess; curls are darker, blockier bumps than the drawn
+  spirals; skin slightly more saturated than the drawing.
+
+### Generation 8 — a curly-haired toddler from a view sheet, local CPU replay (personal likeness, not MIT), 2026-12-14
+- Input: one sheet (full-body figurine plus face, profile, back and 3/4 head panels with label pills). Panels were cut
+  above their pills, so there were no pill rows to clear (`cutout.py --crop ... --height 0`). Landmarks were read on
+  zoomed, gridded crops.
+- Local setup on Linux (8 cores, 15 GB, no usable GPU): TripoSR venv plus 1.6 GB of weights. TripoSR took 574 s on CPU
+  (CPU busy and swapping; gen 7: 39 s), producing 42 k vertices. Raw IoU 0.903, ΔE 27.7. `inspect_mesh.py` took 5.5 min.
+- v1: gen 7's v11 options replayed unchanged (`--profile-final`, `--front-rows`, `--fit-torso`, `--proj-profile
+  --proj-back`, `--ear-build`, `--curls`, `--plinth`). Correction took 22 s. Shape and profile were right, but red
+  patches showed on the temples and cheeks: the skin sat inside the soft edge of the cloth window (see § 2b).
+- v2 (delivered): `--cloth-hue 36 --cloth-tol 6 --cloth-chroma 60` removed the patches. IoU 0.891, ΔE 22.7. STL
+  closed, with 0 non-manifold edges; 59.4 × 55.5 × 121 mm; 188 k faces.
+- Left: a dark line where the jaw meets the collar, a smeared nape and back collar, ears paler than the panel, and curls
+  that read as blockier bumps than the drawn spirals.
+
+- v3, 2026-12-15, pipeline v2 colouring test (owner: "test gen8-sheet"): `generate.py --engine-raw` on the raw
+  TripoSR mesh (nothing sent out: a private likeness), front az 86, IoU 0.908. `paint_views.py` with the figurine and
+  the face, profile, back and 3/4 panels as partial views (`@0.55`): all registered (IoU 0.85-0.94, profile +97).
+  First paint: doubled eyes and mouth (two drawings averaged) → `--winner` (one view per point, resolution decides).
+  Then an eye stretched where the 3/4 panel took over from the face panel → 3/4 left out, `--power 5`. Result: IoU
+  0.897, ΔE 20.4 (raw 19.8), STL closed 56.5 × 53.4 × 120 mm. Colours right on every side, face still blurred: below
+  v2. Lesson: colour projection needs the face relief first. Gallery: `gen8-sheet/v3`.
+- The gallery files of this generation are committed at the owner's request (production gallery for moderators).
+- v4, 2026-12-15 (owner, on v2's front view: "a hollow between the cheek and the chin"; with two box-modelling
+  tutorial videos to follow). Diagnosis on the shaded shape: stripes from `--profile-final` (one-row smoothing of a
+  2-3 vertex front line, 4 iterations), and the jaw tapered to the full-body figurine, 15-28 % narrower than the face
+  panel. Fixes: `--pf-sigma 4 --pf-band 1.5`, `--taper-panel face_ref_cut.png@3,340 --taper-max 1.2`, `--part-smooth
+  face=16,jaw=24,neck=10,body=4`. Round cheeks down to the chin, nose and lips kept; IoU 0.894, ΔE 22.8 (v2 0.891,
+  22.7), STL closed, 0 non-manifold, 59 × 55 × 121 mm. A voxel cage +
+  Catmull-Clark (the tutorials' method) also removed the stripes but resamples the mesh and its labels; not kept.
+  Left: the collar's colour smeared under the chin, the neck in profile. Everything to regenerate (sheet, raw mesh,
+  `run.sh`, the method of both videos part by part, the animation): `references/gen8-sheet/`, committed at the
+  owner's request.
+- v5 attempt, 2026-12-15 (owner, on v4: "the chin is wrong, the cheek and the collar are fused, the ears differ, the
+  cheek pulls them down; you compared along X, never along Y"; then "lips and chin wrong from the side, the eye
+  too"). Built `axis_board.py` (both axes), `sheet_compare.py --clay`, `grid_sheet.py`. Found: the face panel's chin
+  at row 356, not 340 (fixed rows: features no longer "0.06 too high"); the raw TripoSR mesh has a round chin but no
+  neck (chin on the collar); the fin under the chin is made by `--profile-final` pulling the chin's underside forward
+  (gone without it; a forward-facing-normal weight shrinks it but does not remove it); `--carve-lower` (both panels'
+  skin outlines, a superellipse per row) gave a neck from the front but a hollow under the ears, and a Y fit of the
+  chin's underside made a hanging tongue. Not delivered: owner, "still a sawtooth, a big hollow after the ears".
+  Conclusion: row-by-row fits on a coarse single-view mesh have reached their limit for the head. Next: the head
+  box-modelled on a cage fitted to the grid sheet on both axes (the tutorials' method), the body kept.
+
+### Bench 0 — TripoSR baseline for spec 19 (Doom, licensed character, not MIT), 2026-12-15
+- Model: generation 4's raw TripoSR mesh (`references/gen4-doom-ai/gen/tripo_256/inspect/oriented.ply`, one front
+  3/4 view in). References: the front product render (in the repo) and three private 201 px renders (front 3/4,
+  back 3/4, back) cut with `cutout.py --crop 0,0,201,232 --keep-hue 136` (`--mode combined` for the backs).
+- `qa_views.py --front-az 110 --search 40`: front_hi az -20 IoU 0.951 ΔE 18.9; front_lo az -10 IoU 0.811 ΔE 21.5;
+  rear 3/4 az 100 (window edge) IoU 0.837 ΔE 24.8; rear az -160 (elevation at the window edge) IoU 0.882 ΔE 20.0.
+- Seen on the sheet: the hood's back is a smooth dome without the drooping peak, the cape back has no folds, the
+  face close-up is smeared, the pedestal is a lump. These are what the multi-view engine must beat.
+
+### Bench 1 — TripoSR vs Hunyuan3D-2mv on Doom (licensed character, not MIT), 2026-12-15
+- Owner approved sending the Doom references to the official `tencent/Hunyuan3D-2mv` Space. Views sent: the front
+  product render and the private 201 px back render (front 3/4 and rear 3/4 renders are not orthogonal views, so
+  not sent as left/right). The back cut lost the legs and base: scaled by hood width (`--scale-by top-width`).
+- `/generation_all` (textured) failed in the Space ("Unknown format for load: ply"); `/shape_generation` returned
+  1.76 M faces (turbo, 5 steps, octree 384, seed 1234), 3.4 s of GPU; the adapter run took 238 s (queue), its first
+  try failed on the Space side. Reduced to 200 k faces, inspected: fitted front az -4 (front-az 16), size 73 × 66 ×
+  120 mm.
+- `qa_views.py --front-az 16 --search 40`, IoU against TripoSR's: front_hi 0.927 (0.951), front_lo 0.803 (0.811),
+  rear 3/4 0.838 (0.837), rear 0.892 (0.882). ΔE ~60: untextured, not comparable.
+- Grey clay at 7 angles (`/chibi`, bench 1): Hunyuan has the hood's drooping peak, deep cape folds on the back,
+  a sharper mask and fists, a cleaner pedestal; TripoSR has a smooth dome hood and a flat cape. Hunyuan defect: a
+  small hole in the cape's back. Next: colour the Hunyuan shape (project the front and back photos, then the
+  palette), then the owner's verdict per part.
+
+### Bench 2 — colouring the Hunyuan3D-2mv shape (Doom, licensed character, not MIT), 2026-12-15
+- Owner's verdict on bench 1: Hunyuan3D-2mv is the engine; next, its colour. New module `pipeline/modules/
+  paint_views.py`, then `pipeline/generate.py` (one command) and `METHOD.md` (the method, at the owner's request).
+- Input: bench 1's shape (`oriented.ply`, front-az 16), the front product render and the 201 px rear render at the
+  cameras the shape QA fitted (-20@6, -170@18); prior: generation 4's TripoSR `oriented.ply` (front-az 110).
+- Rounds (renders at 7 angles each, `/chibi` bench 1, version "painted"):
+  1. projection + mesh diffusion for unseen surfaces: right where seen, but grey and pink smears on the cape's right
+     side: the cut-out's transparent RGB sampled between vertices, and 65 % of the vertices seen by no photo.
+  2. transparent pixels pre-filled with the nearest figure colour, weight ramped over 2 % of the figure height from
+     the photo outline: smears smaller.
+  3. cross-view check (drop a photo's colour near its outline where the other views, diffused, disagree): the back
+     view diffused is green everywhere, so the front lost its armour (16 622 vertices). Reverted.
+  4. coverage map (red front, blue rear, green unseen): the cape's right side is unseen; the diffusion pulled the
+     armour's grey across the mesh. Fill from same-facing nearest seen vertices: worse (the shoulder plates face the
+     same way).
+  5. TripoSR prior (ICP median 0.053 units): parts right on every side, armour grey on the left arm and leg.
+  6. photo dropped on grazing surfaces where it contradicts the prior (arm in front of the cape): big smear gone,
+     grey specks on the hood (dull prior green snapped to the palette's grey).
+  7. prior distribution matched to the photos' (Reinhard, per Lab channel) before snapping: hood clean (delivered).
+- QA (same settings as bench 0): IoU front 0.928, front lo 0.805, rear 3/4 0.832, rear 0.893; ΔE 17.5 / 23.3 /
+  26.3 / 19.7 (TripoSR: 18.9 / 21.5 / 24.8 / 20.0). STL closed, 0 non-manifold, 73 × 66 × 120 mm, 200 k faces.
+- Left: thin light streaks on the cape's right side and dark ones on its back edge; ~68 % of the surface coloured
+  by the prior, as no profile photo exists. The owner's new orthographic sheet with a profile is the next gain.
+- Machine pitfall found: `import bpy` hung on a dead GVFS mount; `XDG_RUNTIME_DIR` set to an empty folder fixes it.
+
+### Generation 8, parts v1 — head and body modelled part by part on the grid sheet (personal likeness), 2026-12-16
+- Owner: "build the skull first, then the hair: separate skills", then "specialist code and skills for every body
+  part, skull, eyes, mouth, ears, hair, arm, hand, fingers, body, clothes, down to the feet", "review all the
+  modelling skills, we need perfect 3D", "the other parts too". User-level modelling skills reviewed (orthographic
+  registration, contour-to-mesh, reference-to-3d, character-artist, chibi-style, sculpting, validator): their
+  contract (front locks X/Z, profile the depth, measured gates) is the grid sheet's; parts follow it.
+- `cage_head.py` (one script) split into `ai/parts/` + `build_head.py`; skull: first try = outer minus the hair
+  thickness kept the fringe's ledge and the curls (a helmet); cranium as wide as the cheek = an egg; trusting the
+  outer surface to the face panel's hairline = a ledge at the brow (the profile's fringe overhangs a forehead the face
+  shows bare). Fixed: cranium superellipsoid from the brow, the widest head row and the hair's back; skin line at the
+  brow in front. Hair: bald back (skull clipped to the outer surface) → keep the thickness; shelf → thinning edge.
+- Body (`build_body.py`): chin first taken on the centre line hit the lips, then the V-neck skin; eyes first hit the
+  hair beside the forehead → eye and mouth rows + the head sheet's ratio (eye 247, mouth 335, chin 372). Legs never
+  separated (the cut fills holes) → crotch on the background class. Ankle on one short run → smoothed. Shoes 1.9 x
+  width were slabs → 1.45. Fingers 0.22 x half-width were claws → 0.3. Body front IoU 0.892 (head rows not in the
+  check), trunk depth from the profile's chest (centre 0.059, 0.75 of the width).
+- STL: 72 non-manifold edges from the neck's and the collar's bottom caps on one plane → the neck ends 0.02 higher:
+  0 non-manifold, 0 boundary, 19 shells, 51.6 × 51.6 × 120 mm, 1.18 M faces. Files (private, not committed):
+  `~/Téléchargements/chibi-boy-gen8/parties-v1/`.
+- Left: the face is flat in clay (photo carries it), a small V ledge where the fringe ends, the shirt collar a flat
+  slab at the shoulders, curls painted not modelled, body depth a ratio (no body profile panel).
+
+### Generation 8, parts v2 — hairline and ears (personal likeness), 2026-12-16
+- Owner, on the parts v1 front view: "the head is not even right: skin in the hair, the ears are not right; we need
+  code and skills for that" → `ai/parts/hairline.py` and skill `chibi-hairline`; `chibi-ears` and `chibi-hair` updated.
+- Causes, in order: the hairline was azimuth knots (a cap), so the side of the head above the ears was skull, painted
+  skin by the profile; the temple skin was as wide as the side hair (the face panel's hair outline), so the profile's
+  temple skin landed on wide sides; the hair took the profile's skin and the skull the panels' hair (no class rule).
+- Rounds (p11-p20): front hairline column by column (V gone); temple narrowing per row (terraces) → smoothed, from the
+  side hair's edge (the fringe is not the side hairline); side hairline = the profile's HAIR class (holes, a bald window
+  at the temple) → non-skin component from the head's top; hair edge a 0.02 cliff → skull dip faded in, 0.008 minimum;
+  colour by class (hair only hair, ears only skin, skull no panel hair outside the hairline). Ears: blob's straight
+  front edge rounded by its ellipse, thinner tragus side, helix rim, antihelix, deeper concha, lobe hugging the head.
+- Checks now in `head.json`: bare scalp share 0.106 (old probe) → 0.001; ear profile IoU 0.997, ear width 0.395 vs
+  0.384. Left: the two panels place the ear 0.02-0.04 apart in height (profile kept); thin skin streak at the fringe's
+  top corners; curls still painted, not modelled.
+
+### Generation 8, head optimisation (personal likeness), 2026-12-16
+- Owner: "optimise the head generation, it is still not right". Judged in clay first (front, side, 3/4, back, face
+  close-ups) and on a shaded depth map of the skull field (`front - x` per (y, s), no mesher in the way).
+- Found and fixed, in order (h1-h14):
+  - a band from ear to ear at the nose and lips: the face's base kept them (opening 0.16 head) → 0.24;
+  - lines across the face where a per-row smoothing switched (ridge at s 0.6, the lips' sigma band) → blended;
+  - eyes as raised discs (the dome's sqrt edge) → a soft mound;
+  - vertical flaps beside the eyes and holes at the fringe's corners (the outer head cut in front of the side hair)
+    → a separate skin head, narrowed in front of the side hair only (a whole-slice narrowing opened bare windows;
+    a reversed ramp grew a pillar above the ear);
+  - a hollow forehead between the temples (skin trusted only from the brow, hair thickness cut from bare skin) → the
+    profile's forehead skin under the fringe, skin line at the face panel's hairline;
+  - a square notch under the ear and a shelf over the neck → occiput sloped into the neck, smooth max with the jaw;
+  - rings above the ear: the head's outline taken as a hairline (the background next to the hair is hair now), the
+    hair's edge cap binding far from the edge, and a margin almost vertical at the side (superellipse radius now);
+  - stripes and a knob on the crown → width and depths smoothed as squares, point-reflected above the top;
+  - the cheek seen from the side smeared by the front photo → front panel weight 2 → 1 (a sharper blend made seams).
+- Checks: bare scalp 0.0001, ear IoU 0.997, 68 tests OK; full figure STL 1.18 M faces, 0 non-manifold, 0 boundary,
+  51.6 x 51.6 x 120 mm. Left: a faint diagonal line from the eye's outer corner to the ear top (end of the temple
+  narrowing), a light band across the cheek at the jaw in profile colour, the collar standing off the neck, curls
+  painted.
+
+### Generation 8, head fixes after the optimisation (personal likeness), 2026-12-16
+- Owner: fix what was left: the diagonal line from the eye corner to the ear, the light band on the cheek in profile,
+  the collar standing off the neck, painted curls.
+- Diagonal line: not geometry. A panel-share map (each panel painted pure red, green, blue through the real
+  `volume.project`) showed the face panel painting the wedge's place, so the wedge was the profile's drawn eye, which
+  sits further back than the face panel's. Weight tricks (profile off around the eye ellipse, face panel forced)
+  drew the zone's outline or let temple hair in; erasing the eye from the profile panel worked (`chibi-eyes`).
+  First try erased it after the panels were sampled: check the order when a colour fix "does nothing".
+- Cheek band: the face width per row had a kink where the ear's cheek bridge ends (flat 0.325, then -0.05 in 0.03
+  head): smoothed over 0.03 head in the face rows (`sheet.py`); panel choice by normals averaged over the mesh
+  (`volume.smooth_normals`, 80 passes), so a crease no longer flips the painting panel.
+- Collar: hugs the neck, V opening in front (`chibi-clothes`). Curls: sculpted (`chibi-hair`).
+- Checks: 68 tests OK; full figure STL in the delivery entry of the handoff.
+
+### Generation 8, mouth and lower face rebuilt (personal likeness), 2026-12-16
+- Owner: the head is almost right, but the mouth is not, and in front view the cheek-to-chin transition does not
+  match the reference: redo the generation steps and the mesh there; code and skill for the mouth.
+- Lower face: measured the front render's silhouette per row against the face panel, framed identically. The outline
+  under the ear was the jaw contour's min (a straight line to a pointed chin, 0.03-0.04 inside the full cheeks), and
+  the ear band stayed full width down to the lobe (a jowl corner). Now `sheet.lower_face` (outline of the face region,
+  round superellipse chin), band at the cheek's width under the lobe (`chibi-skull`).
+- The panels disagree on heights (lip line 0.870 on the profile, 0.892 on the face): built on the profile's rows,
+  the lower face was 0.02 too long in front view. Every part is now warped onto the face panel's rows after colouring
+  (`volume.front_warp`).
+- Mouth: lips were the ridge's gaussian (a blob). Now: lip line on both panels, lips as their own volume over the
+  skin chord, outline from colour (the red class found only 0.055 of 0.072 half-width), detail displaced on a
+  conformingly refined mesh (`volume.refine`) because res-200 voxels blur anything under 0.01 head (`chibi-mouth`).
+  Tries: cross-section power 0.6 = a box; a width switch at the lips' top = a crease across the upper lip.
+- Checks: 72 tests OK, validate-architecture OK, full figure STL closed 51.6 x 51.6 x 120 mm, body IoU 0.892.
+
+### Generation 8, bosses between cheek and face removed (personal likeness), 2026-12-16
+- Owner: "bosses between the cheek and the face"; then: review, angle by angle, what is wrong.
+- A shaded depth map of the skin field showed two horizontal bands across the face. (1) At the eyes: the skin's width
+  in front of the side hair (W - temple_d) went 0.25 -> 0.35 -> 0.29, because the temple narrowing faded out while W
+  was still the width with hair and ears. Now `skull.face_width`: the front half of each slice takes the smoothed face
+  width (outer head too), the widest point keeps W. (2) At the nose: the nose's gaussian (sigma 0.075) pushed the
+  cheeks forward; sigma 0.045 over the nose's rows (`chibi-skull` 1d and pitfalls).
+- Tries: a correction table (creases at the sides); a cap at the cheek's width (gap under the side hair); the skin
+  alone narrowed (the hair a slab over a hollow at the temples); the width up to the side hair (flaps, temple hair off
+  the skin).
+- Still wrong, by angle: front, the hairline is a step (the fringe's thickness) and the temple hair a wedge; 3/4, the
+  side hair's edge is a hard seam at the temple; profile, faint horizontal streaks on the cheek's colour, the hair
+  starts lower on the forehead than in the reference; back, the ears are flat slabs and a square tab shows at the nape.
+- Checks: 72 tests OK, validate-architecture OK, STL closed 51.6 x 51.6 x 120 mm, body IoU 0.892.
+
+### Generation 8, shelf from the eyes to the ears removed (personal likeness), 2026-12-16
+- Owner: a bump runs from the eyes to the ears in front view; why is no generation a perfect match?
+- Measured: at the eye rows the photo's skin is 0.285 wide (half), the model 0.34-0.37: the face panel's outline there
+  is the side hair over the ear's top, the hairline ends above it, so it came out as skin. Now `skull.skin_width`
+  (`chibi-skull` 1e): the photo's skin run in front of the ear, W behind it; the face's front half capped at that run.
+- Lesson: every width read from a photo outline must say what it holds (hair, ears, skin). Compare per row with the
+  photo's skin run before judging a render; the clay render shows shelves the colour hides.
+- Checks: 72 tests OK, validate-architecture OK, STL closed 51.6 x 51.6 x 120 mm, body IoU 0.892.
+
+### Generation 8, every angle fixed and an automatic row check (personal likeness), 2026-12-16
+- Owner: fix what is still wrong; analyse a proposed pipeline (one photo, MediaPipe landmarks, parametric head,
+  procedural curls, TripoSR as comparison only, staged CLI, QA report) and say which method is best.
+- Analysis: the proposal is the parts path already built (§ 2d), with one input less (one photo, we use a view
+  sheet: better for the profile and back). Taken from it: an automatic QA report before any render
+  (`skull.check_rows` in `head.json`), curls as volumes, not a bumpy sphere. Not taken: a new repository and CLI
+  (the skill's scripts already resume per part), TripoSR as a base (§ 2d step 5).
+- Fixes: curls as round domes with a ring groove (`chibi-hair`), the back of the ears a bridged convex cup
+  (`chibi-ears`), the neck smoothly united with a domed top (no box at the nape), temple skin narrowed 0.05 higher
+  than the hair (`chibi-skull`), the profile's erased eye Laplace-filled (no light band, `chibi-eyes`).
+- Row check: gen 8 v5 state 22 rows too wide (max 0.105 head), now 0 rows, bands 0.003 (tol 0.004).
+- Left: the temple hair reads as square sideburns in front view; the fringe overhangs as a thick mass in profile
+  (as the reference, but smoother); a light strip at the nape under the hair's edge in colour.
+- Checks: 74 tests OK, validate-architecture OK, STL closed 51.6 x 51.6 x 120 mm, body IoU 0.892.
+
+### Generation 8, temples and nape (personal likeness), 2026-12-16
+- Owner: "continue" (left after v8: square sideburns, the nape's light strip).
+- The skull alone showed it: behind the ear the skin kept the outline's width (fins above the ears in front view), and
+  the nape's plane cut stood as a flat tab. Skin narrow behind the ear, nape cut curved, nape colours blended.
+- Side hair: curls on the hair's own surface (the thin hair in front of the ear was smooth, a step against the curls),
+  faded over 0.015 on the sides, thickness ramp 0.14 there. Checks before rendering: the skull alone, every time.
+- Row check 0 rows, bands 0.003. Left: the side hair still overhangs the temple at the eye row (the photo's outline is
+  hair there, so it is right in amount, but its underside reads as a ledge in clay).
+- Checks: 74 tests OK, validate-architecture OK, STL closed 51.6 x 51.6 x 120 mm, body IoU 0.892.
+
+### Generation 8, side hair and fringe edge (personal likeness), 2026-12-16
+- Owner: "continue with what is left" (the side hair's ledge at the eye row, the fringe in profile).
+- A profile sheet (photo and render framed alike) showed it: the side hair in front of the ear started 0.008 thick,
+  under a voxel, so it was not meshed; the skull painted dark stood smooth under a ledge. Now 0.018 at the edge,
+  ramp 0.11. Fringe: curls faded over 0.025 (not 0.06: a smooth headband), only domes where the hair is thin (dips
+  punched holes).
+- Left: the fringe's thin edge stays smoother than the curls above it.
+- Checks: 74 tests OK, validate-architecture OK, row check 0 rows, STL closed 51.6 x 51.6 x 120 mm, body IoU 0.892.
+
+### Generation 8, forehead and neck root (personal likeness), 2026-12-16
+- Owner: the forehead slopes up into the hair; a big hollow between the jaw and the nape.
+- Measured on slices, not guessed: the skin's centre front rose 0.444 -> 0.464 under the fringe (the profile's ridge
+  is the fringe there); under the ear (Y 0.12-0.19) the head's underside stopped at s 0.86 and the neck (0.09 wide)
+  never reached it. Skin front capped by the bare forehead's continuation; neck top flared to 0.18.
+- Checks: 74 tests OK, validate-architecture OK, row check 0 rows, STL closed 51.6 x 51.6 x 120 mm, body IoU 0.892.
+
+### Generation 8, skin colour and jaw outline (personal likeness), 2026-12-16
+- Owner: colour stains on the jaw by the ears and on the nape; a small flaw between cheek and chin; check every mm.
+- New close views (`--ear`, `--flat` = vertex colours alone) found: the back photo's skin 0.79 as bright (dark stains
+  wherever it paints) -> `volume.match_back` gain on its non-hair pixels; jagged ear outlines from the binary class
+  test -> soft class maps; ear backs painted with the front's folds -> plain skin; the neck beige-green from the back
+  photo's collar -> skin only; the cheek-to-chin corner copied from the photo's outline -> `skull.round_jaw`.
+- Checks: tests OK, validate-architecture OK, row check 0 rows (band 0.0024).
+
+### Generation 8, body: shoulders, hands, feet (personal likeness), 2026-12-16
+- Owner: a separation at the hands and the shoulders; optimise the body, clothes, arms and feet.
+- Close views per region (`--body`, `--hands`, `--feet`, six angles, colour and clay) found: the head build's collar
+  taken to the shoulders' cloth width and cut flat (a slab, the arms hanging under it); the vest's straps measured as
+  trunk; the upper arm a stalk (only the strip outside the strap is visible); fingers 2 voxels thick fused into a
+  mitten; shoes as rounded boxes whose upper stood out of the trousers as balls.
+- Fixed in `collar.py`, `torso.prepare`, `arm.measure`, `hand.py` (own 3x grid), `foot.py`; the V shows the shirt.
+- Checks: 76 tests OK, validate-architecture OK, row check 0 rows, STL closed 51.6 x 51.6 x 120 mm, body IoU 0.888
+  (0.892 before: the slab filled the shoulders' outline; the arms now alike).
+
+### Generation 8, parts v13 — neck, collar, garments, colour without light (personal likeness), 2026-12-16
+
+- Owner: "a black stain on the neck and nape, a cut between arm and shoulder"; then "many wrinkles on the neck";
+  "leave the skin colour as it is, do not model the shadows, the lighting does that, same for every part and the
+  clothes". Every photo is now de-lit per material class before it paints (`volume.delight`, rule in § 2d step 4b).
+- Asked whether to generate the body without clothes and model the clothes after: not for a real person, least of all
+  a child; the body under the garments is a neutral mannequin measured from the clothed views, and each garment is a
+  shell on it (already how the parts are built).
+- Collar: a stand from the neck down into the vest's neckline and a fall folded over it at 56° (at 42° it floated as
+  a disc over a ring of bare neck; before that it was a box round the neck), shirt cloth colour only.
+- Vest strap wraps the top of the arm; vest back gets the front's knit; wrist 0.85 x the hand's half-width (no step
+  under the cuff); trousers straight (thigh radius tapering 8 %, both legs alike).
+- Follow-up: the collar was a ring apart from the clothes (reference: lying on the vest) -> built with the body as a
+  shirt collar on the vest's surface (`clothes.collar`); the armhole covers the sleeve's top cap; neck and nape one
+  skin tone (the throat's, de-lit) faded in from the jaw and the hair's back edge (the nape was greyer, like cement).
+- Head n36 (rows: width_excess -0.0002, band 0.0024), body b19 (IoU body rows 0.889), STL 1,263,376 faces, 0
+  non-manifold, 0 boundary, 51.6 x 51.6 x 120 mm. Tests 77 OK.
+
+### Generation 8, parts v15 — the shirt collar folded like a real one (personal likeness), 2026-12-17
+
+- Owner: "the collar is flattened along the vest, not like real collars"; then "it is there but not folded like
+  the reference". The collar is a stand plus wings folded over it (`clothes.collar`, chibi-clothes), on its own 3x
+  grid; one cloth colour (the photo's folds on it read as stains). Iterations: flat shell -> straight plate (shelf)
+  -> wedge (fingers) -> thin plate (holed on the figure grid) -> folded plate on a fine grid.
+
+### Generation 8, parts v16 — fold, shirt in the V, armhole (personal likeness), 2026-12-17
+
+- Owner: "we still do not see the collar's fold, nor the shirt in the vest"; and the square collar points, the
+  horizontal armhole edge. Collar as a swept centre line (stand, fold with a slit, wing), the stand closed in front;
+  a wide V with a ribbed edge showing the shirt's placket and buttons, one cloth colour; an egg-shaped ribbed
+  armhole. STL closed, body IoU 0.889.
+
+### Generation 8, parts v17 — the open shirt collar (personal likeness), 2026-12-17
+
+- Owner: "not yet the right collar; look, download images and redo it completely: no fold, no buttons, no join with
+  the shirt". Compared side by side with the reference and with free photos of shirt collars under a vest
+  (Wikimedia Commons): the collar is open. Redone: one opening line through the collar and the shirt's fronts,
+  skin in the V, broad wings with outer points, placket and buttons between the wings (chibi-clothes).
+
+### Generation 8, parts v18 — the collar cut from its pattern (personal likeness), 2026-12-17
+
+- Owner: still not the right collar; download images, download patterns, fold correctly, make a skill and code for
+  collars, shirts and pullovers. Downloaded free Commons photos and pattern diagrams; new skill
+  `chibi-garment-patterns` and `ai/parts/garment.py`: the stand and the fall drafted flat (fractions of the neck's
+  girth), folded on the neck (roll, drop, lay on the vest), solidified as closed cloth sheets.
+- Owner, mid-way: "only a collar, not a whole shirt; make the shirt with the collar, then assemble". The shirt is
+  now one garment: body (neckline = the stand's seam), sleeves, collar, two plackets from the stand's ends down under
+  the vest, two domed buttons, the skin opening between the fronts.
+
+### Generation 8, parts v27–v28 — wider collar points, crotch raised (personal likeness), 2026-12-17
+
+- Owner: loop head to feet, as faithful as possible; the gallery link fell back to v22 (the local API reads
+  `apps/api/.data/chibi-gallery`): versions now go through `scripts/chibi/gallery_version.py` (every API folder,
+  3 latest kept; committed versions are protected by git in the gallery's own checkout).
+- v27: fall 0.25 C at the point and chest angle 1.40 (crease, replaced). v28: angle back to 1.25, points Y ±0.164.
+- v28 body: the crotch was 0.14 head low (the legs' gap sits 12 px off the head's centre): read near the centre line
+  (`chibi-leg` § Method). Model-only pixels on the body 5419 → 4755; the blue triangle between the legs is the cut
+  filling the gap (the IoU 0.888 cannot see it). Next: hands (open flat palms; the photo's fingers curl).
+
+### Generation 8, parts v26 — the collar without pinches (personal likeness), 2026-12-17
+
+- Owner: go on. The pinches over the buttons came from the chest lay starting at the drop's top where the cone
+  began (largest kink along the collar 0.08 → 0.008); the cone now stays on the front sides, so the vest no longer
+  shows under the collar in profile. Wings at |Y| 0.15-0.2 within 0.03 head (v25 0.02); profile, points
+  unchanged. STL closed. Gallery and owner folders pruned to the 3 latest (v24-v26).
+
+### Generation 8, parts v25 — the collar's sides rising from the neck (personal likeness), 2026-12-17
+
+- Owner: go on; keep only the 3 latest versions. At the sides the fall drops out from the stand as a cone, kept off
+  the fronts and the back, smoothed into one sheet: the collar's top at |Y| 0.15-0.2 within 0.02 head of the photo
+  (v24 0.04-0.06 under); profile and points unchanged (≤ 0.018, ≤ 0.011). Left: small pinches at the roll over the
+  buttons, the fall a little off the vest at 60 degrees. STL closed.
+
+### Generation 8, parts v24 — the stand leaning to the neck, sharp points (personal likeness), 2026-12-17
+
+- Owner: go on (and v23 missing from the gallery: added by hand to the served manifest, as v22). The stand now
+  leans back toward the neck as it rises and the point stands out of the outer edge: profile within 0.018 head of
+  the photo at every row (v23 0.062), points Y ±0.14, z -0.136 (photo ±0.15, -0.13). STL closed, body IoU 0.889.
+
+### Generation 8, parts v23 — the collar's fronts laid on the chest (personal likeness), 2026-12-17
+
+- Owner: go on with the collar. The fronts now lie on the chest itself at a fixed angle (`ChestTable`,
+  `CHEST_ANGLE`): the points moved from Y ±0.10, z -0.18 to Y ±0.14, z -0.136 (photo ±0.15, -0.13); profile below
+  z -0.10 within 0.02 head (was 0.05). Left: the collar's front 0.04 head over the photo in profile from z -0.025 to
+  -0.075, the point tips a little rounder than v22's. STL closed, body IoU 0.889. Details in
+  `chibi-garment-patterns` § What failed. Old local outputs (parts v1 to v22) deleted for disk space.
+
+### Generation 8, parts v22 — the chest from the profile, cleaner collar points (personal likeness), 2026-12-17
+
+- Owner: fix what was left (chest in profile, the points). The trunk now takes its front and back row by row from
+  the profile panel under the collar: in profile it is within 0.006 head of the photo from z -0.20 to -0.30 (it was
+  up to 0.05 in front, the back 0.027 behind). The collar's spread ramps gently (no crossed columns), the wrap's pull
+  is eroded then smoothed (no red specks, no folds). Left: the points at Y ±0.10, z -0.18 (photo ±0.15, -0.13), so
+  between z -0.10 and -0.17 they stand 0.04 head before the photo.
+
+### Generation 8, parts v21 — the collar laid on the vest (personal likeness), 2026-12-17
+
+- Owner: fix the collar's front and the red patches; the vest and the collar must hold together. The fall now lies
+  on the vest's real surface (trunk and vest margins, ridges bridged), is pulled back onto the chest where it hung
+  in front, and its edge drapes onto the vest. Grid: points at Y ±0.2 going out and down as on the photo, no red
+  through the collar; profile front +0.04 over the photo, about half of it the chest itself (body build, not the
+  collar). Details in `chibi-garment-patterns` § What failed.
+
+### Generation 8, parts v20 — the collar measured on the X, Y and Z grid (personal likeness), 2026-12-17
+
+- Owner: the collar is far too big compared with the image; always compare on X, Y and Z. Built `ai/axis_grid.py`
+  (photo and ortho render on one head-unit grid, span and top tables). It showed v19's fronts 0.06–0.1 head too far
+  forward (X) and standing off the chest, the back roll 0.04 too low (Z). Fixed in `garment.py`: body sampled
+  under the fall's real lay path, the fronts lying on the chest, the roll line falling from the centre back, shorter
+  points, clearance over the vest's rib. After: profile tops within 0.01 head from X -0.1 to +0.2; front reach
+  +0.31 vs +0.27 (left: 0.04). Remaining: two small red specks of the vest's rib at the points' tips.
+
+### Generation 8, parts v19 — the collar sewn on the shirt's opening (personal likeness), 2026-12-17
+
+- Owner: "the collar and the shirt are very different; say what is wrong and fix it", then "the collar is attached
+  to the shirt's opening too, it is part of the shirt". Wrong: a level roll line (two blocks beside the neck), the
+  fall's front edge an L, a long opening with wide plackets apart from the collar, one dark button, no button-down
+  points (the colour was right: 170, 143, 102 on the photo and the model). Fixed: the neckline drops in front and
+  comes forward onto the chest, the stand narrows there, each stand's end sewn on its placket's top, the stands
+  nearly meeting, a short opening, two light buttons, small buttons at the points.
+
+### Generation 8, morpho v29 — rebuilt from anatomy, not from photo rows (personal likeness), 2026-12-23
+
+- Owner: real shapes and real morphology, improve skills, code and generation; a gist of seven example prompts to
+  use as a reference. They are Three.js scenes (trains, kayak, tornado), none models a character; their method was
+  kept: every count and measure stated, parts carried by a skeleton, detail as geometry, critical contacts inspected
+  before delivery. No Blender MCP server is connected here: headless bpy.
+- v28 in clay showed the head had no features of its own. New modeller, § 2e. Rounds: head in clay on the panels; hair
+  (wire roses, then fuzz, then clumps); collar torn by mesh-normal pushing; shirt over the V; stand reading as a second
+  collar; temples from the front panel; shoes 1.13 larger; forehead depth (caught by the test).
+- Silhouette IoU against the front panel 0.937, 0.944, then 0.943 after the forehead fix (figure without the plinth; another measure than the body IoU of v2-v28).
+- Left: curls less glossy and less bundled than the drawing's; sleeves smoother; shoe straps mostly under the hems.
+
+### Generations 1 to 5 through the modeller (`morpho-v1`), 2026-12-23
+
+- Owner: update all the other chibis too, viewable on `/chibi`. Generations 6 and 7: no source on this machine, not done.
+- Silhouette IoU: gen 5 0.887, 0.907, 0.920, 0.918 at full curls; gen 3 0.857, 0.889, 0.892, 0.890 with the hammer arm rebuilt;
+  gen 1 0.875, 0.884, 0.883 with the new hood (its photo cuts off the fist and base). Gen 2: no source photo, by eye.
+- Failed first: black steel, hood as a cut polygon with a crease at the crown, wall-eyed gaze, open hands, a wrist off its
+  forearm, a collar under the skin, an STL without legs.
+- Left: small nicks at the top of gen 1's hood; gen 5's beard is strands, so it is not in its STL; print text edges a little ragged.
+
+### Generations 8 and 5, faces on the board — task 2.43, 2026-12-24
+- Owner: gaps between cheek, eyes and ears; the side view and the lips in profile are not right; loop until it matches.
+- New `morpho/faceboard.py`. Generation 8, overlap of the skin with the sheet: front 0.798 -> 0.873, profile 0.627 -> 0.828.
+  Generation 5: front 0.803 -> 0.851, profile 0.682 -> 0.800 (0.803 / 0.682 is the child's tables on an adult).
+- What moved most: the profile panel's scale, then the ears (set back, raked, lobe on the cheek), then the lines fitted row by row.
+- Left: the sheet's panels differ by about 3 units at the nose and mouth; ear rims within 5 (10 at the top of one ear); the curls are
+  bundled strands where the sheet draws loose ones. Generation 5's panel draws the far eye and brow in profile, the model cannot.
+
+### Generation 5, every angle of the sheet — task 2.44, 2026-12-24
+
+- Owner: a perfect chibi, exactly the image, on every angle; look at the panels first and re-adjust them before the 3D; say what is wrong in
+  the code, the skills and the prompts (`DIAGNOSIS.md`, `PROMPTS.md`).
+- Sheet measured first: the chin lies at 0.68 (profile), 0.72 (face), 0.75 (three-quarter) and 0.82 (figure) of the head height; the mouth from 0.39
+  to 0.46. Panels redrawn on one middle (`morpho.panels`).
+- New: `panels`, `boards`, `calibrate`, `posefit`, `join`; hair style `ringlets`; `NOSE`, `EAR_ROOT`, `EAR_SIZE`, pupils and catch lights as data;
+  the sheet's 6.5 degree camera in every table; the chest print as its own film.
+- Mean of five views (figure, face, profile, back, three-quarter): outline 0.876 -> 0.939, skin 0.727 -> 0.762. Last board, outline / skin: 0.943 / 0.767,
+  0.962 / 0.878, 0.959 / 0.855, 0.925 / 0.540, 0.907 / 0.770. Eyes on the figure: 13.7 px off when the pose was typed by eye, 0.5 px fitted.
+- What moved most, in order: hair taken in from five views (it was 40 to 80 units too big behind); the body tables through the camera; the pose;
+  the jaw following the turn; curls as springs; a nose with flesh; bigger pupils.
+- Failed first: yaw 15 by eye to fill a missing cheek (the cheek was missing because the turn stopped above the chin); width rows that held the
+  ear lobes, a crease across both cheeks, invisible in colour and obvious in clay; an ear root thick enough to swell the jaw; a hard clamp round the neck.
+- Left: the figure's far cheek a little flat and its jaw narrower than the drawing (the face panel is narrower than the figure); the profile drawn with the far
+  brow showing; laces mostly under the hems; curls less loose than drawn; the body's back and depth guessed; brows and goatee not in the STL.

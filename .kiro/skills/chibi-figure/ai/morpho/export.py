@@ -106,7 +106,7 @@ def main():
     for o in obs:
         if a.decimate < 1 and o.name not in ("curls",) and not o.name.startswith("lashes") and len(o.data.polygons) > 20000:
             m = o.modifiers.new("d", "DECIMATE")
-            m.ratio = max(a.decimate, 0.5) if o.name.startswith(("head", "eye")) else a.decimate   # the face's colour lives on its vertices
+            m.ratio = max(a.decimate, 0.5 if o.name != "plinth" else 0.3) if o.name.startswith(("head", "eye", "plinth")) else a.decimate   # the face's colour lives on its vertices
         o.matrix_world = Matrix.Scale(0.001, 4) @ Matrix.Translation((0, 0, -floor))
         o.select_set(True)
     bpy.ops.export_scene.gltf(filepath=a.out, export_apply=True, use_selection=True, export_vertex_color="MATERIAL", export_texcoords=False,

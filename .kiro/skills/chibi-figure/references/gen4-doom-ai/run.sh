@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Generation 4 (Dr. Doom, AI path), exact pipeline. Run from .kiro/skills/chibi-figure.
-# Setup (TripoSR clone, ~/.venvs/tsr, ~/.venvs/bpy, network hosts): SKILL.md § 1 and § 2b.
+# Setup (TripoSR clone, ~/.venvs/tsr, ~/.venvs/bpy, network hosts): SKILL.md § 1 and LEGACY.md § 2b.
 set -euo pipefail
 R=references/gen4-doom-ai; OUT=${1:-/tmp/doom}
 mkdir -p "$OUT"

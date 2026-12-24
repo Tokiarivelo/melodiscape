@@ -5,6 +5,9 @@ description: Measure and model where a chibi's hair ends all around the head (fo
 
 # Chibi hairline modeller
 
+> Order of work and the default code: `chibi-figure` § 2. There this part lives in `ai/morpho/head.py` (`HAIRLINE`), `ai/morpho/hair.py`; the code named below is the
+> older `ai/parts/`. The measures and checks hold for both.
+
 Code: `ai/parts/hairline.py` (`measure`, `side_margin`, `temples`, `exposed`), used by `hair.line` / `hair.split`,
 `skull.outer` and `build_head.py`; class-filtered colour in `ai/parts/volume.py` (`project(want=…)`).
 Owner's report that started it (gen 8): "skin in the hair, the ears are not right".

@@ -30,7 +30,7 @@ redistribute.
 
 User feedback: pass 1 "looks like glass, make it soft like rubber"; pass 2 "improve the cape and the colour, a bit
 dull". Pass 3 lessons (dark specks in a grid = marching-cubes dimples shown by the deeper red; milky sheen after the
-GLB round trip; two inspections into one folder corrupt the score) are in SKILL.md § 2b and § 5.
+GLB round trip; two inspections into one folder corrupt the score) are in LEGACY.md § 2b and § 5.
 
 Diagnostics kept: `cape_back_rubber_vs_v3.png`, `backtest/` (48 vs 512 samples), `bake_zoom.png`, `speck_zoom.png`,
 `cloth_mask_photo.png`, logs, `scores.log`, `rapport.md` (French method report given to the user after pass 1).

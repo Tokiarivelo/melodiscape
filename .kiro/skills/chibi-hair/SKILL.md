@@ -5,6 +5,9 @@ description: Model chibi hair as its own part laid on the bald skull: hairline a
 
 # Chibi hair modeller
 
+> Order of work and the default code: `chibi-figure` § 2. There this part lives in `ai/morpho/hair.py`; the code named below is the
+> older `ai/parts/`. The measures and checks hold for both.
+
 Code: `ai/parts/hair.py` (`measure`, `line`, `cover`, `thickness`, `split`). Built after `chibi-skull`.
 
 ## Measures (`hair.measure(g)`)

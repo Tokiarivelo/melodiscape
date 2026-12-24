@@ -1,6 +1,6 @@
 """Curls as hair: clumps of strands coiled over the scalp, a dark mass under them, down at the hairline, lashes."""
 import numpy as np
-from .kit import V, bump, evaluate, grad, mesh, noise, smooth01, tubes
+from .kit import V, evaluate, grad, mesh, noise, smooth01, tubes
 from . import head
 
 # the hair's inner edge on the front panel (z -> half width of the bare forehead), and how much shorter the sides are
@@ -9,6 +9,20 @@ FADE = 0.0
 # where the fringe hangs lower or stops higher than the profile says (x of the panel -> dz), and the outline's extra depth
 FRINGE = [(-125, -4), (-95, -16), (-60, -6), (0, -6), (22, 6), (45, 14), (75, 10), (100, -4), (130, 0)]
 MORE = dict(front=5, back=20, top=7, all=0)
+STYLE = "clumps"                                     # "clumps": coils flat on a dome (a toddler's soft curls); "ringlets": springs that stand off the head
+RING = dict(size=8.5, turns=(1.2, 2.1), space=10.5, strands=15, gauge=0.62)
+FIT = np.zeros((0, 4))                               # what the boards of every angle still ask for: rows (direction x, y, z, extra thickness)
+FIT_AT, FIT_WIDTH = V(0, 95, 95), 22.0               # the centre those directions start from; their reach, degrees
+
+
+def fitted(P):
+    """The calibration's thickness at scalp points: the mean of the rays around each direction, fading where no view looked."""
+    if not len(FIT):
+        return 0.0
+    d = P - FIT_AT
+    d /= np.linalg.norm(d, axis=1, keepdims=True) + 1e-9
+    w = np.exp((d @ (FIT[:, :3] / np.linalg.norm(FIT[:, :3], axis=1, keepdims=True)).T - 1) / (1 - np.cos(np.radians(FIT_WIDTH))))
+    return (w @ FIT[:, 3]) / (w.sum(1) + 0.15)
 
 
 def edge(P):
@@ -27,8 +41,9 @@ def thickness(P):
     y, z = P[:, 1], P[:, 2]
     t += MORE["all"] * smooth01(edge(P) / 40)
     t += (8 + MORE["top"]) * smooth01((z - 150) / 60)
-    t += MORE["back"] * smooth01((y - 150) / 90) + MORE["front"] * smooth01((20 - y) / 50) * smooth01((z - 105) / 25) - 9 * smooth01((40 - y) / 60) * smooth01((z - 185) / 30)
-    return t * (1 - 0.30 * smooth01((10 - P[:, 2]) / 90)) * (1 - FADE * smooth01((120 - P[:, 2]) / 90))
+    t += MORE["back"] * smooth01((y - 150) / 90) + MORE["front"] * smooth01((20 - y) / 50) * smooth01((z - 105) / 25) - 9 * smooth01((40 - y) / 60) * smooth01((z - 185) / 30) * (STYLE == "clumps")
+    t = t * (1 - 0.30 * smooth01((10 - P[:, 2]) / 90)) * (1 - FADE * smooth01((120 - P[:, 2]) / 90))
+    return np.maximum(t + fitted(P) * smooth01((edge(P) + 4) / 30), 5.0)
 
 
 def cap(P):
@@ -90,8 +105,101 @@ def coils(C, A, R, rise, strands, rng, K=22, loose=1.0):
     return P
 
 
+def springs(C, N, T, R, turns, strands, rng, K=26):
+    """Ringlets: each lock is a ribbon of strands wound on an axis that leaves the scalp, then lies over in its own direction.
+
+    C, N, T, R, turns: root, normal, height of the outer edge, radius and turns of each lock. The spring's top stays under T."""
+    n = len(C)
+    D = rng.normal(size=N.shape) + V(0, 0, -0.35) * (np.abs(N[:, 2:3]) < 0.8)
+    D -= N * (D * N).sum(1, keepdims=True)
+    D /= np.linalg.norm(D, axis=1, keepdims=True)
+    B = np.cross(N, D)
+    rep = lambda a: np.repeat(a, strands, 0)
+    s = np.linspace(0, 1, K)[None]
+    c, nn, dd, bb, t, r, tu = [rep(a) for a in (C, N, D, B, T, R, turns)]
+    S = n * strands
+    spin, ph = rep(rng.choice([-1, 1], n)), rep(rng.uniform(0, 6.283, n))
+    u = rng.uniform(-1, 1, S)                                     # the strand's place across the ribbon
+    top = np.maximum(t - r * 1.02, 1.0)[:, None]
+    rise = top * smooth01(0.25 + s / 0.55)
+    run = (r * (0.55 + 0.75 * tu))[:, None] * s ** 1.4
+    dr, dh = np.gradient(rise, axis=1), np.gradient(run, axis=1) + 1e-6
+    ln = np.hypot(dr, dh)
+    m = nn[:, None] * (dh / ln)[..., None] - dd[:, None] * (dr / ln)[..., None]          # across the axis, in its plane
+    ax = nn[:, None] * (dr / ln)[..., None] + dd[:, None] * (dh / ln)[..., None]
+    rad = r[:, None] * (0.45 + 0.55 * smooth01(s / 0.22)) * (1 - 0.22 * smooth01((s - 0.6) / 0.4)) * (1 + 0.11 * rng.normal(size=(S, 1)))
+    a = ph[:, None] + spin[:, None] * 6.283 * tu[:, None] * s + 0.12 * rng.normal(size=(S, 1)) + 0.25 * rng.normal(size=(S, 1)) * s ** 2
+    wide = 0.40 * r[:, None] * u[:, None] * (1 - 0.55 * s ** 2)
+    P = c[:, None] + nn[:, None] * rise[..., None] + dd[:, None] * run[..., None]
+    P = P + m * (rad * np.cos(a))[..., None] + bb[:, None] * (rad * np.sin(a))[..., None] + ax * wide[..., None]
+    return P, u
+
+
+def ringlets(seed, density, K, thick):
+    """Hair of tight curls: two layers of springs, a few single loops off the outline, short curls along the hairline."""
+    rng = np.random.default_rng(seed)
+    sv, _ = mesh(head.scalp, (-170, -75, -130), (170, 260, 235), 4.0)
+    e = edge(sv)
+    sv, e = sv[e > 1], e[e > 1]
+    n, T = grad(head.scalp, sv), thickness(sv)
+    size = RING["size"] * (0.55 + 0.45 * smooth01(e / 38)) * np.clip(T / 22, 0.45, 1)
+    paths, rad, tone = [], [], []
+
+    def layer(lift, space, big, strands, gauge, least=0.0):
+        i = np.flatnonzero(e >= least)
+        i = i[scatter(sv[i], RING["space"] * space * size[i] / RING["size"], rng)]
+        R = size[i] * big * rng.uniform(0.75, 1.3, len(i))
+        N = n[i] + rng.normal(0, 0.16, (len(i), 3))
+        N /= np.linalg.norm(N, axis=1, keepdims=True)
+        k = max(3, int(strands * density))
+        P, u = springs(sv[i], N, T[i] * lift * rng.uniform(0.84, 1.06, len(i)), R, rng.uniform(*RING["turns"], len(i)), k, rng, K)
+        ok = clear(P)
+        paths.append(P[ok])
+        s = np.linspace(0, 1, K)
+        rad.append((gauge * RING["gauge"] * (1 - 0.65 * s ** 3)[None] * rng.uniform(0.8, 1.2, (len(P), 1)))[ok])
+        lock = np.repeat(rng.uniform(0, 1, len(i)), k)
+        tone.append(np.repeat((0.55 * lock + 0.45 * rng.uniform(0, 1, len(P)))[ok, None], K, 1))
+
+    wide = 1.0 if density >= 1 else 1.22                              # a web model: fewer, larger locks
+    if density >= 1:
+        layer(0.60, 1.1, 1.0, RING["strands"] * 0.6, 1.0)
+    layer(0.78, wide, wide, RING["strands"], 1.0)
+    layer(1.0, 1.05 * wide, wide, RING["strands"] * 1.2, 0.95)
+    layer(0.96, 1.5, 0.8, 4, 0.62, 12)
+    return paths, rad, tone, rng
+
+
+def down(rng, density, K):
+    """Short hairs lying on the skin along the hairline: no hard edge between hair and forehead."""
+    sv2, _ = mesh(head.scalp, (-170, -75, -130), (170, 260, 235), 4.0)
+    e2 = edge(sv2)
+    ear = (np.abs(sv2[:, 0]) > 85) & (sv2[:, 1] > 92) & (sv2[:, 1] < 200) & (sv2[:, 2] < 62) & (e2 > 0)     # round the ear no curl has room
+    near = (e2 > -9) & (e2 < 9) | ear
+    b, w = sv2[near], np.exp(np.minimum(e2[near], 0) / 4)
+    m = int((3400 + 4000 * ear.sum() / near.sum()) * density)
+    b = b[rng.choice(len(b), m, p=w / w.sum())] + rng.normal(0, 2, (m, 3))
+    nb = grad(head.scalp, b)
+    b -= nb * evaluate(head.scalp, b)[:, None]
+    d = 0.45 * np.cross(nb, rng.normal(size=nb.shape)) + V(0, 0.25, -0.8) * smooth01((b[:, 1:2] - 30) / 30) + V(0, -0.5, -0.5) * (1 - smooth01((b[:, 1:2] - 30) / 30))
+    d -= nb * (d * nb).sum(1, keepdims=True)
+    d /= np.linalg.norm(d, axis=1, keepdims=True)
+    s, k = np.cross(nb, d), np.linspace(0, 1, K)[None, :, None]
+    ln, cu = rng.uniform(5, 12, (m, 1, 1)), rng.uniform(-2.0, 2.0, (m, 1, 1))
+    P = b[:, None] + ln * (np.sin(cu * k) / cu * d[:, None] + (1 - np.cos(cu * k)) / cu * s[:, None]) + nb[:, None] * (0.3 + 1.4 * np.sin(np.pi * k))
+    P = P[clear(P)]
+    flat = P.reshape(-1, 3)
+    flat += grad(head.scalp, flat) * np.maximum(0.5 - evaluate(head.scalp, flat), 0)[:, None]
+    return flat.reshape(P.shape), np.repeat(0.34 * (1 - 0.7 * k[0, :, 0])[None], len(P), 0), np.full(P.shape[:2], 0.2)
+
+
 def build(seed=8, density=1.0, K=22, thick=1.0):
     """Returns {"cap": (v, f), "curls": (v, q, tone per vertex)}."""
+    if STYLE == "ringlets":
+        paths, rad, tone, rng = ringlets(seed, density, K, thick)
+        for a, b in zip((paths, rad, tone), down(rng, density, K)):
+            a.append(b)
+        v, q = tubes(np.concatenate(paths), np.concatenate(rad) * thick, 3)
+        return dict(cap=mesh(cap, (-200, -90, -130), (200, 300, 290), 3.0), curls=(v, q, np.repeat(np.concatenate(tone).ravel(), 3)))
     rng = np.random.default_rng(seed)
     sv, sf = mesh(head.scalp, (-170, -75, -130), (170, 260, 235), 5.0)
     e = edge(sv)

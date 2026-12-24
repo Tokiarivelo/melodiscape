@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Generation 3 (Thor), exact pipeline. Run from .kiro/skills/chibi-figure; the reference photo is src/thor_ref.jpg.
-# Setup (TripoSR clone, ~/.venvs/tsr, ~/.venvs/bpy, network hosts): SKILL.md § 1 and § 2b.
+# Setup (TripoSR clone, ~/.venvs/tsr, ~/.venvs/bpy, network hosts): SKILL.md § 1 and LEGACY.md § 2b.
 set -euo pipefail
 PHOTO=${1:?reference photo (jpg/png)}; OUT=${2:-/tmp/thor}
 mkdir -p "$OUT"

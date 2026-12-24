@@ -1,4 +1,7 @@
-# Chibi figure method, pipeline v2
+# Chibi figure method, pipeline v2 (image-to-3D engine)
+
+> **Not the default since 2026-12-23.** With a view sheet, follow `SKILL.md` § 2 (`ai/morpho/`). Use this guide when the owner asks for an
+> engine, or when no sheet exists.
 
 This is the method for the next generations: what to ask for, which commands to run, what each step checks, and
 what was learned while building it (spec 19, decision 009, December 2026). `SKILL.md` keeps the rules, recipes and
@@ -33,7 +36,7 @@ export. v2 fixes the input instead of the output:
 
 ### 2.2 The reference sheet to ask for
 
-Image generator prompt (`SKILL.md` § 2c keeps the same text):
+Image generator prompt (`LEGACY.md` § 2c keeps the same text):
 
 > One character, 4 orthographic views side by side at the same scale: front, left profile (90°), back, front
 > three-quarter. Crown and chin on the same horizontal lines in every view. Flat, even lighting, no cast shadows,
@@ -71,7 +74,7 @@ Example: `references/gen4-doom-ai/character_identity.json`.
 |---|---|---|
 | `~/.venvs/bpy` | Blender steps, QA, painting, tests | `uv venv -p 3.13 ~/.venvs/bpy && uv pip install -p ~/.venvs/bpy/bin/python bpy pillow "rembg[cpu]" numpy scipy scikit-image jsonschema` |
 | `~/.venvs/hf` | Hugging Face Space client | `uv venv -p 3.12 ~/.venvs/hf && uv pip install -p ~/.venvs/hf/bin/python gradio_client pillow numpy` |
-| `~/.venvs/tsr` | TripoSR (baseline and colour prior) | `SKILL.md` § 2b step 4 |
+| `~/.venvs/tsr` | TripoSR (baseline and colour prior) | `LEGACY.md` § 2b step 4 |
 
 Override the interpreters with `BPY_PYTHON`, `HF_PYTHON`, `TSR_PYTHON`. This laptop (GTX 960M 2 GB, 15 GB RAM,
 6 GB free disk) runs only TripoSR locally; Hunyuan3D-2mv's turbo checkpoint alone is 4.93 GB and TRELLIS needs CUDA.
@@ -208,7 +211,7 @@ What did not work (bench 2, kept so nobody tries it again):
   `/chibi?gen=<new>` silently falls back to the latest generation the API knows (2026-12-15: bench 1 opened gen 8).
 - Each figurine's id is `<generation id>/<version id>`. Link to it with
   `/chibi?gen=<generation>&version=<version>&view=front|three-quarter|side|back`.
-- Append the run to `SKILL.md` § 7 (bench or generation entry): input, steps, numbers, what failed and what fixed
+- Append the run to `LOG.md` (bench or generation entry): input, steps, numbers, what failed and what fixed
   it.
 
 ## 5. Numbers so far (Doom, licensed, personal use)
@@ -222,7 +225,7 @@ What did not work (bench 2, kept so nobody tries it again):
 
 ## 6. Limits and next steps
 
-- Without a generator, the figure can be modelled part by part on the grid sheet (`SKILL.md` § 2d, `ai/parts/`,
+- Without a generator, the figure can be modelled part by part on the grid sheet (`LEGACY.md` § 2d, `ai/parts/`,
   one specialist skill per part): skull first, hair on it, ears, eyes, mouth, collar; torso, arms, hands, fingers,
   legs, shoes, clothes, plinth. Exact where a panel shows the part, chibi ratios where none does.
 
@@ -243,7 +246,7 @@ What did not work (bench 2, kept so nobody tries it again):
 ## 7. Checklist for the next generation
 
 - [ ] Rights settled. Owner approval recorded for any cloud engine.
-- [ ] Grid sheet built and sent to the owner (`ai/grid_sheet.py`, `SKILL.md` § 2 step 0b): panel rows measured,
+- [ ] Grid sheet built and sent to the owner (`ai/grid_sheet.py`, `LEGACY.md` § 2 step 0b): panel rows measured,
       disagreements between panels listed. Every later check runs on both axes (`ai/axis_board.py`), and on the built parts
       on X, Y and Z in head units (`ai/axis_grid.py`).
 - [ ] Orthographic flat-lit sheet with a profile (§ 2.2); cut-outs checked on magenta.
@@ -253,4 +256,4 @@ What did not work (bench 2, kept so nobody tries it again):
 - [ ] `paint/check_<id>.png` outlines on the figure; `paint.json` shows unseen share and conflicts.
 - [ ] Grey clay and textured renders at 7 angles looked at, the right side and the back included.
 - [ ] `qa_paint` against the previous run with `regress.py`; history line written.
-- [ ] Gallery entry built; `SKILL.md` § 7 entry appended; owner's verdict per part recorded in the identity.
+- [ ] Gallery entry built; `LOG.md` entry appended; owner's verdict per part recorded in the identity.
