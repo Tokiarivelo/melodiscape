@@ -12,7 +12,7 @@ Read docs/handoff.md and continue with the next actions.
 
 - Branch `phase-G3-chibi-face` (from `main` after PR #107): spec 19 task 2.43; pushed and merged to `main` at the end of this
   session.
-- PR #105 (`phase-G3-chibi-collar-points`, tasks 2.36–2.40 on the older `ai/parts/`) is still open, worktree in
+- PR #105 (`phase-G3-chibi-collar-points`, tasks 2.36–2.40 on the older `ai/parts/`) is merged, worktree in
   `.claude/worktrees/`; it holds `scripts/chibi/gallery_version.py`.
 - Not ours, left uncommitted: `apps/web/src/app/oauth/complete/route.ts`, `infra/.env.example`,
   `infra/docker-compose.yml`, `ai/parts/garment.py`, the v20–v22 entries in `scripts/chibi/build_gallery.py`, the gen8-sheet gallery manifest
@@ -37,7 +37,7 @@ Read docs/handoff.md and continue with the next actions.
 ## 3. Next actions
 
 1. **Human** — look at v30 (`parties-v30/`) and generation 5 (`chibi-morpho/gen5-moi/`), or `/chibi`, and say what to fix next;
-   decide PR #105 (merge the old modeller's fixes, or keep only `gallery_version.py`); say whether production should get the
+   say whether production should get the
    `morpho` files (they must be committed for that; the repository is public).
 1b. **Agent** — gaps left: ear rims 3 to 5 units (10 at the top of one), looser curls (`morpho/hair.py`), more sleeve folds, shoe
    straps hidden by the hems, side skin slightly bright. Read chibi-figure SKILL.md § 2e, run `morpho.faceboard`.
@@ -53,7 +53,7 @@ Read docs/handoff.md and continue with the next actions.
 |---|---|---|---|
 | 19-chibi-pipeline-v2 2.41 | Claude Code | done | `ai/morpho/` |
 | 19-chibi-pipeline-v2 2.42–2.43 | Claude Code | done | `ai/morpho/cast/`, `faceboard.py` |
-| Chibi v30 verdict, PR #105 | Human | todo | § 3 |
+| Chibi v30 verdict | Human | todo | § 3 |
 | 19-chibi-pipeline-v2 2.4 | — | todo | head alone; superseded by 2.12? |
 | Chibi bench 2 verdict + new sheet | Human | todo | gallery link in § 3 |
 | 18-music-forge 14.5 | Kiro | done | Generic rebuild skill committed; private study remains ignored |
@@ -86,7 +86,7 @@ Read docs/handoff.md and continue with the next actions.
 
 | Spec | Status | Next task | Section to read |
 |---|---|---|---|
-| 19-chibi-pipeline-v2 | 0–1, 2.1–2.3, 2.5–2.35, 2.41–2.43 done (2.36–2.40 in PR #105) | 2.4, v30 gaps | tasks.md; chibi-figure SKILL.md § 2e |
+| 19-chibi-pipeline-v2 | 0–1, 2.1–2.3, 2.5–2.35, 2.36–2.43 done | 2.4, v30 gaps | tasks.md; chibi-figure SKILL.md § 2e |
 | 18-music-forge | phases 0–14.5 done | human visual/Quest checks | design.md § phases 11–14e |
 | 16-pico-port | 1.1–1.2, 2.1–2.7 done | 1.3, then 3.1 | tasks.md § P3; design.md § Headset tier cuts |
 | 01-foundation | 1–5, 6.1 done | 6.2 / 7, credentials | design.md § Infra |

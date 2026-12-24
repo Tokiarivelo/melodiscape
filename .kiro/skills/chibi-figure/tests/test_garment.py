@@ -31,6 +31,15 @@ class PatternTest(unittest.TestCase):
         self.assertGreater(p["fall_point"], p["fall_back"])           # and widens to the points
         self.assertLess(p["u_end"], p["C"] / 2)                        # the stand stops short of the front centre
 
+    def test_the_point_stands_out_of_the_outer_edge(self):
+        p = G.pattern(NK)
+        U = p["u_end"] + p["ext"]
+        w = G.fall_width(p, np.array([0.0, 0.85 * U, 0.95 * U, U]))
+        self.assertAlmostEqual(w[0], p["fall_back"])                    # the back keeps its width
+        self.assertAlmostEqual(w[3], p["fall_point"])                   # the point keeps its width
+        self.assertGreater(w[3] - w[2], w[2] - w[1])                    # a corner: the last 5 % gain the most
+        self.assertGreater(w[3], w[0])                                 # the point reaches past the back
+
     def test_centre_back_is_pi_and_sides_are_signed(self):
         self.assertAlmostEqual(abs(float(G.theta_of_u(NK, np.array([0.0]))[0])), np.pi)
         th = G.theta_of_u(NK, np.array([-0.1, 0.1]))
@@ -42,7 +51,7 @@ class FoldTest(unittest.TestCase):
     def test_profile_rolls_over_drops_and_lies_on_the_body(self):
         r_grid = np.arange(0, 0.4, 0.004)
         zs = -0.05 - 0.3 * r_grid                                      # a sloping shoulder
-        pr, pz, s = G.fall_profile(0.06, 0.013, 0.035, zs, r_grid, 0.15, z_seam=0.0)
+        pr, pz, s, _ = G.fall_profile(0.06, 0.013, 0.035, zs, r_grid, 0.15, z_seam=0.0)
         self.assertGreater(pz.max(), 0.06)                            # the roll goes over the stand's top
         self.assertTrue(np.all(np.diff(s) >= 0))
         self.assertGreaterEqual(s[-1], 0.15)

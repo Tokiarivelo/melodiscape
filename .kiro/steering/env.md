@@ -44,7 +44,7 @@ provider rules. Source of truth in code: `apps/api/music_world/shared/settings.p
 | `AUTH_RATE_LIMIT_PER_HOUR` | `10` | Sign-in links per client IP (plus 5 per address) |
 | `TEMPLATE_PUBLISH_RATE_LIMIT_PER_HOUR` | `10` | Store templates created per user |
 | `TEMPLATE_REPORT_HIDE_THRESHOLD` | `3` | Distinct reports that hide a store template |
-| `CHIBI_GALLERY_DIR` | `chibi-gallery` | Folder of chibi generations for moderators (`/chibi`, `GET /api/admin/chibi`), built by `scripts/chibi/build_gallery.py` (which also copies rebuilt generations into every folder a local API reads); empty = 404. Committed at `apps/api/chibi-gallery` and copied into the API image (`/app/chibi-gallery` in Compose); never `apps/web/public` |
+| `CHIBI_GALLERY_DIR` | `chibi-gallery` | Folder of chibi generations for moderators (`/chibi`, `GET /api/admin/chibi`), built by `scripts/chibi/build_gallery.py` (which also copies rebuilt generations into every folder a local API reads; one new version: `scripts/chibi/gallery_version.py`, same folders, keeps the 3 latest local versions); empty = 404. Committed at `apps/api/chibi-gallery` and copied into the API image (`/app/chibi-gallery` in Compose); never `apps/web/public` |
 | `MODERATOR_EMAILS` | empty | Comma-separated e-mails (case-insensitive) that may use `/moderation`; empty disables the feature (404). Kept hashed in memory, never logged |
 | `UPLOAD_RATE_LIMIT_PER_HOUR` | `20` | Song uploads per user or client IP |
 | `ANALYSIS_MAX_ACTIVE_PER_USER` | `2` | Analysis jobs one signed-in user may have queued or running (`0` = no cap); over it `429 TOO_MANY_JOBS`. A song already being analysed is joined, not counted again |

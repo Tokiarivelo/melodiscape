@@ -107,6 +107,39 @@ lights the figure).
 
 ## What failed (do not repeat)
 
+- v27/v28: the points are wider with the fall at 0.25 C at the point (v26 0.21: Y ±0.14, photo spread wider).
+  CHEST_ANGLE 1.40 with it brought back the horizontal crease across the fall under the button holes (as 1.3+ did in
+  v24): keep 1.25 (v28: no crease, largest kink 0.010). STAND_FRONT 0.50 only lifted the front stand into a wall.
+
+- v26: the pinches over the buttons were the chest lay starting at `searchsorted(pr, r_drop)`: with any cone the
+  drop is already past r_drop, so the lay started at the drop's top and jumped 0.04 head between columns (largest
+  kink along u 0.08; now 0.008 from the drop's foot, `r_lay`, which the wrap's pull also starts from). Find such
+  defects by the largest second difference of the sheet along u, not by eye. The full cone (sin^2 th) showed the
+  vest under the collar in profile: now only on the front sides (|th| 0.6 to 1.0 in, full to 1.3, out by 2.0;
+  out by 1.7 dropped the wings 0.04). Bringing a cone's edge down onto the vest changed nothing (removed).
+
+- v25: dropped straight down the stand, the fall hugged the neck at the sides (its top 0.04-0.06 head under the
+  photo's at |Y| 0.15-0.2). Now the drop moves out as it falls (DROP_OUT 1.5, dr/dz) by sin^2(th), ramped in past
+  the fronts (|th| 0.6 to 1.4, smoothstep) and gone by 3 pi / 4 (a cone at the back stood off the shoulders as a
+  cape); the fall is then smoothed along u (SEAM_SMOOTH 6, |th| 0.4 to 1.6, past the roll only). Mixed with the
+  chest lay at once, the fronts pleated; smoothed with the roll, the roll grooved. Left: small pinches at the
+  roll over the buttons, the fall a little off the vest at 60 degrees.
+
+- v24: the stand stood straight up from its ends on the plackets, so the collar's front was 0.04-0.06 head before
+  the photo in profile above z -0.075; now it leans back toward the neck as it rises (STAND_LEAN 0.7 of its forward
+  reach taken back at its top, on the stand and the fall's roll): within 0.018 head at every row. The points read
+  as square tabs while the columns beside them were as long: FALL_TIP 0.05 C of FALL_POINT is carried by the point
+  alone over the last 15 % of the edge (the outer edge then rises from the point).
+
+- v23: a height field seen from above cannot drape a front down a near-vertical chest (a point goes lower only by
+  going forward): the fronts stood forward near the centre (Y ±0.10, z -0.18). Now `ChestTable` (the body's front
+  surface, X over a (Y, z) grid) and the front columns (|th| < 0.8, smoothstep) laid in the (Y, z) plane at
+  CHEST_ANGLE 1.25 from straight down, X on the chest: points at Y ±0.14, z -0.136 (photo ±0.15, -0.13).
+  FALL_POINT 0.21, FRONT_DROP 0.04, FLARE_FRONT 0.75. Do not ramp the angle toward level for the side columns
+  (flat shelves over the shoulders and a crack where the lays met); CHEST_ANGLE >= 1.3 frills the outer edge
+  (columns compressed); FRONT_DROP 0.08 fits the profile's top rows but drops the points to -0.16. Left: in profile
+  the collar's front is 0.04 head over the photo from z -0.025 to -0.075.
+
 - v22: the spread ramp w^3 over a quarter turn changed fast at the front and crossed columns past SPREAD 1.1; now
   ((0.6 pi - |th|) / 0.6 pi)^1.5, SPREAD 1.4. The wrap's pull is eroded (local minimum over 2 samples), then
   smoothed: smoothed alone it sank into the vest's bulges (red specks); capped point by point it crumpled; eroded
