@@ -873,3 +873,9 @@ repository:
 
 - The other chibis (generations 1 to 5) through `ai/morpho/cast/`, scored against their references, added to `/chibi`.
   The clay view from the back caught a hand cut off from its forearm. Steering: chibi-figure § 2e.
+
+## 2026-12-24 — spec 19 task 2.43 (Claude Code)
+
+- Faces of generations 8 and 5 fitted on a control board (panel and model on one grid). The board showed the profile panel
+  drawn at another scale than the front one, the cause of the side view's gaps. Empty gallery generations 6 and 7 removed.
+  Steering: chibi-figure § 2e.

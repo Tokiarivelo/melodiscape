@@ -43,6 +43,8 @@ def outer_shell(v, q):
     for k in np.flatnonzero((vol > 1e-5 * vol[big]) & (np.arange(len(vol)) != big)):
         w = p[lab == k]
         print("WARNING loose part lost: %.2f %% of the volume, from %s to %s" % (100 * vol[k] / vol[big], np.round(w.min(0)), np.round(w.max(0))))
+        if vol[k] > 1e-3 * vol[big]:
+            raise SystemExit("no print file: a part as large as an ear touches nothing")
     keep = lab == big
     q = (np.cumsum(keep) - 1)[q[keep[q[:, 0]]]]
     e = np.sort(np.concatenate([q[:, [i, (i + 1) % q.shape[1]]] for i in range(q.shape[1])]), 1)

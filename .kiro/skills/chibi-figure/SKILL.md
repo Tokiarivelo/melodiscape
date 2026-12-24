@@ -479,6 +479,24 @@ capsules show beads (use `curve`); a white studio turns brown irises grey (gloss
 What is guessed, not measured: the body's depth below the chest, the back of the trousers, the hands' palms.
 A new character needs its own tables (they hold generation 8's numbers): see the cast below.
 
+**The face, measured not judged (task 2.43).** `-m morpho.faceboard FIG.blend SHEET.png OUT.png` puts the panel and the model
+on one grid in the head's frame, front and profile, and prints every gap: jaw, ear rims, eye whites, iris, temples, profile
+line, sideburn, back of the ear, and the overlap of the skin. Run it after every change of the head, fix the largest gap.
+A cast member: `--who gen5 --side PROFILE.png`, its module gives `FACE_PANEL`, `SIDE_PANEL`, `pose` and `K`.
+- **Check each panel's scale before believing it.** The profile panel was drawn 7 % smaller than the front one: at the wrong
+  scale the ear, the lips and the chin could never agree. Fit it on three rows (hair top, mouth corner, chin), not one.
+  Panels still disagree a little (nose and mouth 6 units higher in profile): take the middle (`head.MIDFACE`).
+- The outline is a **measured line, not a sum of volumes**: `head.LINE` (profile) and `head.WIDTH` (half width per row). The volumes
+  give the shape, `residue()` moves the skin the last units onto the lines. Fade the fit out, else its end is a scratch.
+- Lips in profile: two rolls ahead of the skin with a groove under each and a recess at the corners, not a flat print.
+- The outer eye corner lies further back than the inner one (`recess`): flat eyes look wrong in profile and three-quarter.
+- Black in the eye corners was the hair's dark mass seen through the orbit; grey between the lips and in the nostrils was a
+  gloss: the skin's specular is driven by its red channel, so hollows do not shine.
+- Another character needs its own `LINE`, `LID`, `EYE`, `HAIRLINE`, `EAR_RAKE`, `EAR_DROP`: gen 5 wearing the child's tables had
+  bat ears and sunken lips. A beard is thinned by a density that grows downwards; a hard limit makes a hedge.
+- **Moving an ear can detach it.** Gen 5's raked ears looked right in every colour render and were missing from its print file.
+  The ear now has a root in the skull; `export.py` stops when a part as large as an ear touches nothing.
+
 **The cast (`ai/morpho/cast/`, task 2.42): one module per other character.** `gen5` (owner's own chibi, sheet), `gen2`
 (shield hero), `gen3` (hammer hero), `gen1` (hooded villain, also generation 4). From `ai/`:
 `-m morpho.cast.gen3 SHEET|- OUT.blend [--parts ..] [--curls K] [--fine F]`, then `morpho.render`, `morpho.export`, and
@@ -1211,3 +1229,12 @@ opposite of § 4b: **no cloth sim, no fuse, no fabric bump**; smooth subdivided 
 - Failed first: black steel, hood as a cut polygon with a crease at the crown, wall-eyed gaze, open hands, a wrist off its
   forearm, a collar under the skin, an STL without legs.
 - Left: small nicks at the top of gen 1's hood; gen 5's beard is strands, so it is not in its STL; print text edges a little ragged.
+
+### Generations 8 and 5, faces on the board — task 2.43, 2026-12-24
+- Owner: gaps between cheek, eyes and ears; the side view and the lips in profile are not right; loop until it matches.
+- New `morpho/faceboard.py`. Generation 8, overlap of the skin with the sheet: front 0.798 -> 0.873, profile 0.627 -> 0.828.
+  Generation 5: front 0.803 -> 0.851, profile 0.682 -> 0.800 (0.803 / 0.682 is the child's tables on an adult).
+- What moved most: the profile panel's scale, then the ears (set back, raked, lobe on the cheek), then the lines fitted row by row.
+- Left: the sheet's panels differ by about 3 units at the nose and mouth; ear rims within 5 (10 at the top of one ear); the curls are
+  bundled strands where the sheet draws loose ones. Generation 5's panel draws the far eye and brow in profile, the model cannot.
+

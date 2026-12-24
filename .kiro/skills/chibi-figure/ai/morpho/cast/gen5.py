@@ -19,10 +19,24 @@ YAW, PITCH = -8.0, 4.0                              # the figure looks a little 
 SHIFT = [(-200, -27), (-112, -13), (-60, -12.5), (-20, -3), (20, 0), (150, 0)]     # the drawn face is turned a little
 SKIN = None
 
-head.HAIRLINE = [(-60, 117), (60, 121), (68, 112), (74, 92), (82, 50), (92, 22), (96, -26), (105, -30), (110, 4), (118, 18), (142, 18),
-                 (150, -40), (157, -104), (172, -112), (300, -112)]
-hair.FRONT = [(-10, 134), (20, 130), (50, 125), (75, 118), (95, 110), (110, 98), (125, 70)]
-hair.FADE = 0.52
+# his own measures (head.py's tables hold generation 8's): hairline, lids, the profile's front line
+head.HAIRLINE = [(-64, 102), (-46, 102), (-20, 114), (20, 122), (46, 121), (57, 110), (62, 76), (69, 54), (87, 40), (96, 16), (105, -14),
+                 (108, -26), (115, -4), (124, 12), (150, 22), (166, -30), (172, -76), (178, -104), (320, -108)]
+hair.FRONT = [(-10, 150), (20, 146), (50, 142), (75, 142), (95, 142), (110, 136), (125, 126)]
+hair.FADE = 0.45
+hair.FRINGE = [(-1, 0), (1, 0)]
+hair.MORE = dict(front=30, back=-4, top=-10, all=-13)
+head.EAR_RAKE, head.EAR_DROP = (0.0, 2.0), 6.0
+head.EYE = dict(x=60.0, y=21.0, z=0.0, r=36.0, iris_x=60.5, iris_r=14.6)
+head.LID = np.array([(33, -9, -8), (38, -10.8, -1.5), (45, -12, 5.6), (52, -12.5, 9.6), (59, -12.2, 10.6), (67, -11, 10), (74, -8.4, 7.6),
+                     (81, -4.4, 4.4), (87, -0.2, 1.0)], float)
+head.MIDFACE = 6.0
+head.LINE = [(110, -50), (95, -52), (80, -54), (60, -55), (40, -53), (25, -49), (10, -43.5), (0, -42), (-10, -43), (-20, -46), (-28, -50), (-37, -54.5),
+             (-47, -57), (-55, -56), (-62, -55), (-68, -52), (-74, -54), (-80, -57), (-86, -59.5), (-93, -58), (-98, -54.5), (-101.5, -50.5),
+             (-105, -52.5), (-110, -53.5), (-115, -51), (-120, -45.5), (-126, -40), (-134, -40), (-142, -37), (-148, -27), (-151, -17)]
+# the head-only panels in the grown head's frame over K (view_face.png, view_profile.png)
+FACE_PANEL = (134.8, 175.8, -2.7, 1.531, -205, 205, -190, 250)
+SIDE_PANEL = (89.7, 179.3, 0.0, 1.531, -140, 270, -190, 260)
 
 
 def grow(v):
@@ -33,15 +47,16 @@ def grow(v):
     wide = wide + 0.20 * smooth01((-172 - z) / 20) * (1 - smooth01((a - 60) / 40))
     wide = wide + 0.12 * smooth01((-10 - z) / 70) * smooth01((z + 180) / 45) * smooth01((a - 30) / 40) * smooth01((175 - y) / 60)     # a broad jaw
     z1 = pchip([-262, -149, -122, 0, 300], [-280, -167, -125, 0, 300], z)
-    wide = wide + 0.11 * smooth01((a - 98) / 30) * smooth01((y - 60) / 35) * smooth01((60 - z) / 30) * smooth01((z + 110) / 30)     # ears
-    y1 = pchip([-120, 20, 110, 175, 320], [-120, 20, 138, 210, 342], y)
+    y1 = pchip([-120, 20, 110, 188, 320], [-120, 20, 110, 184, 306], y)
+    y1 = y1 - 12 * smooth01((-50 - z) / 60) * smooth01((y - 110) / 50)                                          # a slimmer nape
+    y1 = y1 + smooth01((-140 - z) / 60) * (pchip([-120, 20, 110, 175, 320], [-120, 20, 138, 210, 342], y) - y1)         # which fills the collar
     y1 = y1 - front * (13 * bump(a, 17) * bump(z + 44, 24) + 5 * bump(a, 24) * bump(z + 143, 14))       # a man's nose and chin
     return np.stack([x * (1 + wide), y1, z1], 1) * K
 
 
-def place(v):
+def pose(v):
+    """The head's own turn, nod, lean and place."""
     a = math.radians(ROLL)
-    v = grow(v)
     w = smooth01((v[:, 2] + 205) / 80)                   # the turn fades down the neck
     y0 = 90.0
     b, t = np.radians(YAW) * w, np.radians(PITCH) * w
@@ -52,6 +67,10 @@ def place(v):
     v = np.stack([x, y + y0, z - 150], 1)
     c, s = math.cos(a), math.sin(a)
     return np.stack([c * v[:, 0] - s * v[:, 2], v[:, 1], s * v[:, 0] + c * v[:, 2]], 1) + AT
+
+
+def place(v):
+    return pose(grow(v))
 
 
 def under_collar(v):
@@ -74,8 +93,11 @@ def beard(rng, n=2600):
     """A goatee: short hairs rooted on the chin, combed down and in."""
     v, _ = mesh(lambda P: head.skin(P, ears=False), (-70, -60, -165), (70, 60, -115), 2.0)
     x, z = np.abs(v[:, 0]), v[:, 2]
-    v = v[(x < 47) & (v[:, 1] < 34) & (z < -131 + 0.10 * x + 3 * noise(v, 18, 4)) & (z > -155)]
-    p = v[rng.integers(0, len(v), n)] + rng.normal(0, 0.8, (n, 3))
+    v = v[(x < 47) & (v[:, 1] < 34) & (z < -120) & (z > -155)]
+    x, z = np.abs(v[:, 0]), v[:, 2]
+    w = 0.03 + smooth01((-126 + 0.06 * x + 5 * noise(v, 14, 4) - z) / 17) ** 1.5       # sparse under the lip, dense under the chin: no hedge
+    w *= smooth01((49 - x) / 12) + 0.03
+    p = v[rng.choice(len(v), n, p=w / w.sum())] + rng.normal(0, 0.8, (n, 3))
     f = lambda P: head.skin(P, ears=False)
     N = grad(f, p)
     p -= N * evaluate(f, p)[:, None]
@@ -291,9 +313,9 @@ def build(sheet, out, parts=(), fine=1.0, curls=1.0):
         v = relax(v, f, 3)
         c = paint.head_skin(v, grad(head.skin, v), photo)
         stub = smooth01((-128 - v[:, 2]) / 8) * smooth01((50 - np.abs(v[:, 0])) / 14) * smooth01((40 - v[:, 1]) / 15)
-        figure.add("head", under_collar(place(v)), f, mix(c, 0.62 * stub * (1 + 0.5 * noise(v, 5, 7)), rgb(62, 38, 30)), "skin")
+        figure.add("head", under_collar(place(v)), f, mix(c, 0.45 * stub * (1 + 0.5 * noise(v, 5, 7)), rgb(62, 38, 30)), "skin")
         for s, side in ((-1, "r"), (1, "l")):
-            v, f = mesh(lambda P: head.eyeball(P, s), (s * 60 - 42, -30, -42), (s * 60 + 42, 60, 42), 0.9)
+            v, f = mesh(lambda P: head.eyeball(P, s), (s * 60 - 42, -30, -42), (s * 60 + 42, 70, 42), 0.9)
             figure.add("eye_" + side, place(v), f, paint.eye(v, s), "eye")
             v, f = hair.lashes(s)
             figure.recalc(figure.add("lashes_" + side, place(v), f, (0.006,) * 3, "hair"))

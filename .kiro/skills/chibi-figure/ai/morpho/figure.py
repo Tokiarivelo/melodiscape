@@ -15,8 +15,12 @@ from .paint import srgb, to_linear
 
 # the head's place on the figure: its frame's origin (figure frame) and its lean, read on the front panel
 HEAD_AT, HEAD_ROLL = V(-5, -112, 783.5), 4.6
+HEAD_YAW, YAW_AT = 1.0, 100.0        # the face turns a little to the image's left, about the skull's axis: features and ears tell it
 PANEL = dict(cx=318, cy=296.5, roll=-4.6, scale=1.0)
-MAT = dict(skin=dict(rough=0.48, sss=0.10, spec=0.35), eye=dict(rough=0.10, coat=1.0), hair=dict(rough=0.30, spec=0.6),
+# the front panel's rows the volumes do not follow: the profile has the nose and the mouth a little higher (z, panel minus head)
+ROWS = [(-160, 0), (-150, 0), (-134, -2), (-122, -3), (-115.5, -5), (-103, -2.6), (-98.5, -2.2), (-91, -6), (-80, -6.4), (-72, -6), (-66, -4),
+        (-57, -3.5), (-44, -2.5), (-25, 0), (160, 0)]
+MAT = dict(skin=dict(rough=0.52, sss=0.10, spec=0.20), eye=dict(rough=0.10, coat=1.0), hair=dict(rough=0.30, spec=0.6),
            mass=dict(rough=0.95, spec=0.05), wool=dict(rough=0.92, spec=0.12, sheen=0.25), cotton=dict(rough=0.85, spec=0.15),
            denim=dict(rough=0.9, spec=0.12), leather=dict(rough=0.34, spec=0.5), rubber=dict(rough=0.6, spec=0.3),
            lacquer=dict(rough=0.22, spec=0.5), button=dict(rough=0.3, spec=0.5),
@@ -24,9 +28,19 @@ MAT = dict(skin=dict(rough=0.48, sss=0.10, spec=0.35), eye=dict(rough=0.10, coat
            cape=dict(rough=0.8, spec=0.15, sheen=0.3), paint=dict(rough=0.38, spec=0.45, coat=0.15), stone=dict(rough=0.75, spec=0.3))
 
 
-def to_figure(v):
+def turn(v, deg):
+    """About the skull's upright axis."""
+    a = math.radians(deg)
+    c, s = math.cos(a), math.sin(a)
+    y = v[:, 1] - YAW_AT
+    return np.stack([c * v[:, 0] + s * y, c * y - s * v[:, 0] + YAW_AT, v[:, 2]], 1)
+
+
+def to_figure(v, yaw=True):
     a = math.radians(HEAD_ROLL)
     c, s = math.cos(a), math.sin(a)
+    if yaw:
+        v = turn(v, HEAD_YAW)
     return np.stack([c * v[:, 0] - s * v[:, 2], v[:, 1], s * v[:, 0] + c * v[:, 2]], 1) + HEAD_AT
 
 
@@ -34,7 +48,7 @@ def to_head(v):
     a = math.radians(HEAD_ROLL)
     c, s = math.cos(a), math.sin(a)
     q = v - HEAD_AT
-    return np.stack([c * q[:, 0] + s * q[:, 2], q[:, 1], -s * q[:, 0] + c * q[:, 2]], 1)
+    return turn(np.stack([c * q[:, 0] + s * q[:, 2], q[:, 1], -s * q[:, 0] + c * q[:, 2]], 1), -HEAD_YAW)
 
 
 def material(name, rough, spec=0.4, coat=0.0, sss=0.0, sheen=0.0, metal=0.0):
@@ -48,6 +62,14 @@ def material(name, rough, spec=0.4, coat=0.0, sss=0.0, sheen=0.0, metal=0.0):
     for k, val in {"Roughness": rough, "Specular IOR Level": spec, "Coat Weight": coat, "Coat Roughness": 0.02, "Subsurface Weight": sss,
                    "Subsurface Scale": 5.0, "Sheen Weight": sheen, "Metallic": metal}.items():
         b.inputs[k].default_value = val
+    if sss:                                              # no gleam in the nostrils, between the lips, in the ear's bowl
+        m1 = t.nodes.new("ShaderNodeMapRange")
+        m1.inputs["From Min"].default_value, m1.inputs["From Max"].default_value = 0.10, 0.42
+        m1.inputs["To Max"].default_value = spec
+        sep = t.nodes.new("ShaderNodeSeparateColor")
+        t.links.new(a.outputs[0], sep.inputs[0])
+        t.links.new(sep.outputs[0], m1.inputs["Value"])
+        t.links.new(m1.outputs[0], b.inputs["Specular IOR Level"])
     b.inputs["Subsurface Radius"].default_value = (1, 0.35, 0.2)
     return m
 
@@ -107,7 +129,7 @@ def build(sheet, out, parts, fine=1.0, curls=1.0):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     say = lambda s: print("%6.1f s  %s" % (time.time() - t0, s), flush=True)
     photo = paint.FacePhoto(sheet, PANEL["cx"], PANEL["cy"], PANEL["roll"], PANEL["scale"],
-                            lambda z: -5 * smooth01((-z - 15) / 25) * smooth01((z + 150) / 25))
+                            lambda z: -2.0 - 2.4 * smooth01((-z - 15) / 25) * smooth01((z + 150) / 25), rows=ROWS)
     want = lambda k: not parts or k in parts
     if want("head"):
         v, f = mesh(head.skin, (-185, -75, -262), (185, 255, 235), 1.4 / fine)
@@ -115,7 +137,7 @@ def build(sheet, out, parts, fine=1.0, curls=1.0):
         n = grad(head.skin, v)
         add("head", to_figure(v), f, paint.head_skin(v, n, photo), "skin")
         for s, side in ((-1, "r"), (1, "l")):
-            v, f = mesh(lambda P: head.eyeball(P, s), (s * 60 - 42, -30, -42), (s * 60 + 42, 60, 42), 0.9)
+            v, f = mesh(lambda P: head.eyeball(P, s), (s * 55 - 40, -30, -40), (s * 55 + 40, 60, 40), 0.9)
             add("eye_" + side, to_figure(v), f, paint.eye(v, s), "eye")
             v, f = hair.lashes(s)
             recalc(add("lashes_" + side, to_figure(v), f, (0.006,) * 3, "hair"))
@@ -125,7 +147,7 @@ def build(sheet, out, parts, fine=1.0, curls=1.0):
         v, f = h["cap"]
         add("hair_mass", to_figure(v), f, (0.006, 0.004, 0.0035), "mass")
         v, q, tone = h["curls"]
-        add("curls", to_figure(v), q, np.outer(0.35 + 1.0 * tone, to_linear(srgb(52, 36, 31))), "hair")
+        add("curls", to_figure(v), q, np.outer(0.5 + 1.3 * tone, to_linear(srgb(58, 41, 36))), "hair")
         say("hair, %d vertices" % len(v))
     if want("vest"):
         v, q, c = cloth.vest()
