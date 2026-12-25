@@ -6,6 +6,7 @@
 import {
   Color,
   DoubleSide,
+  FrontSide,
   Mesh,
   NormalBlending,
   PointLight,
@@ -14,6 +15,8 @@ import {
   type AnimationClip,
   type IUniform,
   type Object3D,
+  type BufferAttribute,
+  type InterleavedBufferAttribute,
 } from 'three';
 
 /** Effects of a move are separate meshes named `fx_...`: they do not count in the figure's size or triangles. */
@@ -83,6 +86,7 @@ const VERTEX = /* glsl */ `
 attribute vec4 color;
 attribute vec4 _look;
 attribute vec4 _flow;
+uniform vec2 uSpan;
 varying vec4 vColor;
 varying vec4 vLook;
 varying vec4 vFlow;
@@ -92,7 +96,14 @@ void main() {
   vColor = color;
   vLook = _look;
   vFlow = _flow;
-  vec4 p = modelViewMatrix * vec4(position, 1.0);
+  vec3 at = position;
+  if (_look.w > 0.75 && _look.y > 0.5 && _look.x > 0.0) {
+    // A long body seen through a moving window: _look.x is four times its distance to the middle line. Thin at the tail, full at two thirds, a slimmer neck.
+    float s = clamp((_flow.x - uSpan.x) / max(uSpan.y - uSpan.x, 1e-3), 0.0, 1.0);
+    float k = (0.26 + 0.74 * smoothstep(0.0, 0.55, s)) * (1.0 - 0.30 * smoothstep(0.72, 0.96, s));
+    at -= normal * _look.x * 0.25 * (1.0 - k);
+  }
+  vec4 p = modelViewMatrix * vec4(at, 1.0);
   // Normals of a mesh stretched along one axis: divide by the scale twice, no inverse to go wrong when an axis is flat.
   vec3 s = vec3(dot(modelMatrix[0].xyz, modelMatrix[0].xyz), dot(modelMatrix[1].xyz, modelMatrix[1].xyz), dot(modelMatrix[2].xyz, modelMatrix[2].xyz));
   vNormalV = mat3(modelViewMatrix) * (normal / max(s, vec3(1e-8)));
@@ -126,8 +137,28 @@ float noise(vec2 p) {
   return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
 }
 
+/**
+ * Scales that overlap, as they are inked: x along (one a row), y round (one a scale), the free edge towards the tail. Returns (ink on the edge, light on the lip, a tone of its own).
+ */
+vec3 scales(vec2 p) {
+  vec3 found = vec3(0.0);
+  for (int k = 0; k < 3; k++) {
+    float row = floor(p.x) + 1.0 - float(k);
+    float shift = mod(row, 2.0) * 0.5;
+    float col = floor(p.y + shift);
+    vec2 d = vec2(row + 1.0 - p.x, (p.y + shift - col - 0.5) * 1.55);
+    float r = length(d) / 1.18;
+    if (r < 1.0) {
+      found = vec3(smoothstep(0.84, 0.93, r), smoothstep(0.52, 0.80, r) * step(0.0, d.x), hash(vec2(row, col)));
+      break;
+    }
+  }
+  return found;
+}
+
 void main() {
   bool closed = vLook.w > 0.75;
+  bool cel = closed && vLook.y > 0.5;
   if (closed && !gl_FrontFacing) discard;
   float cover = step(0.25, vLook.w);
   vec3 n = normalize(vNormalV + vec3(0.0, 0.0, 1e-6));
@@ -136,10 +167,11 @@ void main() {
   float outline = 1.0 - facing;
 
   float alpha = vColor.a * uFade;
-  float soft = vLook.x * 16.0;
+  float soft = cel ? 0.0 : vLook.x * 16.0;
   if (soft > 0.05) alpha *= pow(max(facing, 1e-3), soft);
   alpha *= mix(1.0, 0.10 + 1.4 * outline * outline * outline, vLook.z * (1.0 - cover));
-  alpha *= smoothstep(uSpan.x - 0.10, uSpan.x + 0.02, vFlow.x) * (1.0 - smoothstep(uSpan.y - 0.02, uSpan.y + 0.03, vFlow.x));
+  if (cel) alpha *= step(uSpan.x, vFlow.x) * step(vFlow.x, uSpan.y);
+  else alpha *= smoothstep(uSpan.x - 0.10, uSpan.x + 0.02, vFlow.x) * (1.0 - smoothstep(uSpan.y - 0.02, uSpan.y + 0.03, vFlow.x));
 
   vec2 at = vec2(vFlow.x * 7.0 - uTime * vFlow.w * 8.0, vFlow.y * 9.0);
   float grain = vFlow.z > 0.01 ? 0.62 * noise(at) + 0.38 * noise(at * 2.3 + 17.0) : 0.5;
@@ -149,6 +181,27 @@ void main() {
     c = mix(c, vec3(1.0), vLook.y * pow(facing, 14.0) * uFade * uFade);
   } else if (soft > 0.05) {
     alpha *= mix(1.0, smoothstep(0.15, 0.75, grain) * 1.3, vFlow.z);
+  } else if (cel) {
+    // Drawn as in a Japanese animated film: two tones with a sharp edge between them, one hard highlight, a thin light behind. _flow.w: rows of scales in thousands.
+    vec3 l = normalize(vec3(-0.45, 0.75, 0.55));
+    float lit = dot(n, l);
+    float rows = vFlow.w * 1000.0;
+    if (rows > 1.0) {
+      float belly = 1.0 - smoothstep(0.30, 0.33, vFlow.y);
+      vec3 mark = scales(vec2(vFlow.x * rows, vFlow.y * 7.0));
+      float far = smoothstep(0.9, 0.35, fwidth(vFlow.x * rows));
+      lit += (mark.z - 0.5) * 0.30 * far;
+      c = mix(c, c * 0.30, mark.x * 0.85 * far * (1.0 - belly));
+      c = mix(c, min(c * 1.45 + 0.10, vec3(1.0)), mark.y * (1.0 - mark.x) * 0.55 * far * (1.0 - belly));
+      float plate = fract(vFlow.x * rows * 0.55);
+      c = mix(c, c * 0.45, smoothstep(0.80, 0.90, plate) * far * belly);
+      c = mix(c, c * 0.30, (smoothstep(0.25, 0.30, vFlow.y) - smoothstep(0.33, 0.37, vFlow.y)) * far);
+    }
+    float edge = max(fwidth(lit), 0.01);
+    vec3 shade = c * mix(vec3(0.42, 0.42, 0.58), vec3(0.62, 0.52, 0.60), smoothstep(0.1, 0.9, c.r - c.b + 0.4));
+    c = mix(shade, c, smoothstep(0.02 - edge, 0.02 + edge, lit));
+    if (rows < 1.0) c += vLook.z * 0.55 * smoothstep(0.93, 0.96, dot(n, normalize(l + vec3(0.0, 0.0, 1.0))));
+    c += vLook.z * (vColor.rgb * 0.8 + 0.10) * smoothstep(0.70, 0.76, outline) * step(0.0, n.y + 0.35);
   } else {
     // Matter: a soft light from above, a wet highlight, its own light on the outline.
     vec3 l = normalize(vec3(-0.35, 0.85, 0.45));
@@ -175,6 +228,12 @@ interface Effect {
   material: ShaderMaterial;
 }
 
+/** A mesh made of bodies drawn in two tones (`_look`: hot and cover both up). */
+function isInked(look: BufferAttribute | InterleavedBufferAttribute): boolean {
+  for (let i = 0; i < look.count; i += 97) if (look.getY(i) < 0.5 || look.getW(i) < 0.75) return false;
+  return true;
+}
+
 export class ChibiEffects {
   private readonly marks: ReadonlyMap<string, Marks>;
   private readonly effects = new Map<string, Effect>();
@@ -199,19 +258,22 @@ export class ChibiEffects {
       mesh.visible = false;
       // A file written before the marks keeps its plain material.
       if (!mesh.geometry.attributes._look || !mesh.geometry.attributes._flow) return;
+      const inked = isInked(mesh.geometry.attributes._look);
       const material = new ShaderMaterial({
         uniforms: { uFade: { value: 1 }, uSpan: { value: new Vector2(-1, 2) }, uTime: this.time },
         vertexShader: VERTEX,
         fragmentShader: FRAGMENT,
-        side: DoubleSide,
+        // Inked bodies hide themselves and each other: their black line is a second skin seen from inside.
+        side: inked ? FrontSide : DoubleSide,
         transparent: true,
-        depthWrite: false,
+        depthWrite: inked,
         blending: NormalBlending,
         premultipliedAlpha: true,
         // Water and shells: their far side first, their near side over it.
         forceSinglePass: false,
       });
       mesh.material = material;
+      if (inked) mesh.renderOrder = -1;
       this.effects.set(mesh.name, { mesh, material });
     });
     if (lit && [...this.marks.values()].some((m) => m.lamps.length > 0)) {

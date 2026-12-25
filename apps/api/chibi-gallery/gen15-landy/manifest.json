@@ -1,0 +1,99 @@
+{
+  "number": 21,
+  "title": "Landy, the painter of dragons",
+  "date": "2026-12-25",
+  "method": "Drawn whole from a bust, modelled by hand, checked against TripoSR",
+  "rights": "Look taken from a third-party picture sent by the owner: personal use, not MIT, not shipped",
+  "summary": "Generation 15, from the owner's second picture, which shows a bust only: dark bob with magenta under it, black silk, a slender sword. She paints dragons of water, ember and ink in the manner of Japanese animation; the dragons and breaths are our own.",
+  "versions": [
+    {
+      "id": "v1",
+      "label": "v1, as drawn",
+      "note": "Skirt, shoes and sword are imagined, as are the profile and the back.",
+      "model": "00-landy.glb",
+      "images": [
+        {
+          "file": "01-comparison.jpg",
+          "caption": "Drawing, model and TripoSR at the same angles"
+        },
+        {
+          "file": "02-drawing.jpg",
+          "caption": "The drawing"
+        }
+      ],
+      "metrics": [
+        {
+          "label": "Outline",
+          "value": "0.867"
+        },
+        {
+          "label": "Outline, TripoSR",
+          "value": "0.903"
+        },
+        {
+          "label": "ΔE",
+          "value": "18.7"
+        },
+        {
+          "label": "ΔE, TripoSR",
+          "value": "19.4"
+        }
+      ],
+      "yaw": 0
+    },
+    {
+      "id": "anim",
+      "label": "Animated, with dragons",
+      "note": "Painted by an ink dragon, down from the river dragon, the ink circle, petals; three breaths; the river, the ember, the living painting with three dragons. Play them with the buttons under the stage, against another figure.",
+      "model": "00-landy.glb",
+      "images": [
+        {
+          "file": "01-moves.jpg",
+          "caption": "Every move"
+        }
+      ],
+      "metrics": [
+        {
+          "label": "Moves",
+          "value": "12"
+        }
+      ],
+      "yaw": 0,
+      "wear": {
+        "file": "wear.glb",
+        "items": [
+          {
+            "slot": "hat",
+            "title": "Flower pin, heart, earrings",
+            "title_fr": "Épingle à fleur, cœur, boucles d'oreilles"
+          },
+          {
+            "slot": "hair",
+            "title": "Bob, pink underneath",
+            "title_fr": "Carré, rose dessous"
+          },
+          {
+            "slot": "top",
+            "title": "Black silk, pale sleeves",
+            "title_fr": "Soie noire, manches pâles"
+          },
+          {
+            "slot": "bottom",
+            "title": "Skirt with embroidered flowers",
+            "title_fr": "Jupe aux fleurs brodées"
+          },
+          {
+            "slot": "shoes",
+            "title": "Black boots",
+            "title_fr": "Bottines noires"
+          },
+          {
+            "slot": "prop_r",
+            "title": "Slender sword, pink tassel",
+            "title_fr": "Épée fine au gland rose"
+          }
+        ]
+      }
+    }
+  ]
+}

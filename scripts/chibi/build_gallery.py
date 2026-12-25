@@ -38,6 +38,7 @@ STUDY = ROOT / "docs/reference/figurines/copies"
 LICENSED = "Licensed character: personal use only, not MIT, never shipped"
 PRIVATE = "Private likeness: moderators only, never published"
 ORIGINAL = "Original Melodiscape character (MIT)"
+ADVERT = "Look taken from a third-party picture sent by the owner: personal use, not MIT, not shipped"
 
 
 def wear_items(path: Path) -> list[dict]:
@@ -515,6 +516,30 @@ GENERATIONS = [
               metrics=[("Outline", "0.920"), ("Outline, TripoSR", "0.841"), ("ΔE", "19.8"), ("ΔE, TripoSR", "17.9")]),
             v("anim", "Animated, with powers", "Four entrances through doors, a combo from three places, the ten rings, everywhere at once, the tower with no way out. Play them with the buttons under the stage, against another figure.",
               model="gen13-vavahady/animated/vavahady.glb", images=[("gen13-vavahady/animated/moves.jpg", "Every move")], metrics=[("Moves", "12")]),
+        ],
+    },
+    {
+        "id": "gen14-sakamanga", "number": 20, "title": "Sakamanga, the elf of the cats", "date": "2026-12-25",
+        "method": "One picture, traced and modelled by hand, checked against TripoSR", "rights": ADVERT,
+        "summary": "Generation 14, from the owner's first picture: blue hair in two long tails, elf ears, a cat onesie with paws. Her powers were proposed here: the moon of the cats.",
+        "versions": [
+            v("v1", "v1, arms down", "The picture itself is not kept: it belongs to its maker. Profile and back are guesses.", model="gen14-sakamanga/morpho/model/sakamanga.glb",
+              images=[("gen14-sakamanga/morpho/comparison.jpg", "Model and TripoSR at the same angles, arms open as drawn"), ("gen14-sakamanga/morpho/front.jpg", "The model")],
+              metrics=[("Outline", "0.902"), ("Outline, TripoSR", "0.861"), ("ΔE", "16.5"), ("ΔE, TripoSR", "17.9")]),
+            v("anim", "Animated, with powers", "A crescent sets her down, a runaway ball of wool, a fall on her feet, a box; paw, paw and a curtain of hair; the paw of the moon, the runaway wool, the night of nine cats. Play them with the buttons under the stage, against another figure.",
+              model="gen14-sakamanga/animated/sakamanga.glb", images=[("gen14-sakamanga/animated/moves.jpg", "Every move")], metrics=[("Moves", "12")]),
+        ],
+    },
+    {
+        "id": "gen15-landy", "number": 21, "title": "Landy, the painter of dragons", "date": "2026-12-25",
+        "method": "Drawn whole from a bust, modelled by hand, checked against TripoSR", "rights": ADVERT,
+        "summary": "Generation 15, from the owner's second picture, which shows a bust only: dark bob with magenta under it, black silk, a slender sword. She paints dragons of water, ember and ink in the manner of Japanese animation; the dragons and breaths are our own.",
+        "versions": [
+            v("v1", "v1, as drawn", "Skirt, shoes and sword are imagined, as are the profile and the back.", model="gen15-landy/morpho/model/landy.glb",
+              images=[("gen15-landy/morpho/comparison.jpg", "Drawing, model and TripoSR at the same angles"), ("gen15-landy/src/drawing.jpg", "The drawing")],
+              metrics=[("Outline", "0.867"), ("Outline, TripoSR", "0.903"), ("ΔE", "18.7"), ("ΔE, TripoSR", "19.4")]),
+            v("anim", "Animated, with dragons", "Painted by an ink dragon, down from the river dragon, the ink circle, petals; three breaths; the river, the ember, the living painting with three dragons. Play them with the buttons under the stage, against another figure.",
+              model="gen15-landy/animated/landy.glb", images=[("gen15-landy/animated/moves.jpg", "Every move")], metrics=[("Moves", "12")]),
         ],
     },
     {

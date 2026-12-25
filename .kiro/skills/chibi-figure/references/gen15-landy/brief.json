@@ -1,0 +1,53 @@
+{
+ "views": {
+  "drawing": {
+   "drawn_at": 0,
+   "image": "src/cut.png"
+  },
+  "head": {
+   "drawn_at": 0,
+   "image": "src/head_enlarged.jpg"
+  }
+ },
+ "pose": {
+  "head": {
+   "turn": 0,
+   "tilt": 0,
+   "lean": 0
+  },
+  "gaze": {
+   "right_eye": [
+    0.0,
+    0.0
+   ],
+   "left_eye": [
+    0.0,
+    0.0
+   ]
+  },
+  "body": {
+   "turn": 0,
+   "shoulders": "level",
+   "hips": "level",
+   "weight": "both feet"
+  },
+  "arms": {
+   "right": "down and a little out, closed on the hilt, blade down",
+   "left": "down and a little out, hand open"
+  },
+  "feet": {
+   "right": -8,
+   "left": 8
+  }
+ },
+ "notes": "The owner's picture shows a bust only, belongs to an advertisement and is not kept here. A whole figure was drawn from what it shows (bob, magenta under it, black silk, white collar, flowers); skirt, shoes and sword are imagined. Drawn here, so the angle is known: front, 9 degrees above. The imagined views are the finished model.",
+ "triposr": [
+  "triposr/full.glb"
+ ],
+ "imagined": {
+  "face": "src/imagined/face.jpg",
+  "quarter": "src/imagined/quarter.jpg",
+  "side": "src/imagined/side.jpg",
+  "back": "src/imagined/back.jpg"
+ }
+}

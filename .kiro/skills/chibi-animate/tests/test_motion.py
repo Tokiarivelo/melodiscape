@@ -7,12 +7,12 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from motion import build, doors, face, fx, glb, hands, play, pose, shapes, skeleton, turns, wear  # noqa: E402
-from motion.cast import fanilo, feo, hammer, jack, jiro, lokanga, ondin, ravinala, rivotra, vavahady, voninafo  # noqa: E402
+from motion import build, cats, doors, dragon, face, fx, glb, hands, play, pose, shapes, skeleton, turns, wear  # noqa: E402
+from motion.cast import fanilo, feo, hammer, jack, jiro, landy, lokanga, ondin, ravinala, rivotra, sakamanga, vavahady, voninafo  # noqa: E402
 from motion.check import FLASHES, flashes  # noqa: E402
 from motion.clip import FPS, Clip, effect_tracks  # noqa: E402
 
-CAST = dict(ravinala=ravinala, ondin=ondin, hammer=hammer, feo=feo, jack=jack, voninafo=voninafo, fanilo=fanilo, lokanga=lokanga, jiro=jiro, rivotra=rivotra, vavahady=vavahady)
+CAST = dict(ravinala=ravinala, ondin=ondin, hammer=hammer, feo=feo, jack=jack, voninafo=voninafo, fanilo=fanilo, lokanga=lokanga, jiro=jiro, rivotra=rivotra, vavahady=vavahady, sakamanga=sakamanga, landy=landy)
 KINDS = {"idle", "entrance", "attack", "power", "ultimate", "hit", "down", "victory"}
 
 
@@ -314,6 +314,70 @@ class Doors(unittest.TestCase):
             np.testing.assert_allclose(X[-1, rings], X[0, rings] if c.loop else rig.rest[rings], atol=0.012, err_msg=c.name)
             far = max(far, np.linalg.norm(X[:, rings] - rig.rest[rings], axis=2).max())
         self.assertGreater(far, 1.0)
+
+
+class Dragons(unittest.TestCase):
+    P = dragon.coil((0, 0), 0.6, 0.6, 0.2, 1.2, 1.5)
+
+    def test_every_paint_makes_a_dragon_drawn_in_two_tones_with_its_line(self):
+        for paint in dragon.PAINT:
+            for p in (dragon.head(paint), dragon.arms(paint), dragon.tail(paint), dragon.body(paint, self.P, 0.06)):
+                self.assertTrue(np.isfinite(p.v).all())
+                self.assertLess(p.f.max(), len(p.v))
+                self.assertTrue((p.look[:, 1] == dragon.CEL).all() and (p.look[:, 3] == 1).all(), "a point that is not cel makes the whole mesh see-through")
+                dark = np.isclose(p.c, dragon.INK, atol=1e-6).all(1)
+                self.assertGreater(dark.mean(), 0.2, "no black line round " + paint)
+
+    def test_the_line_is_outside_and_faces_in(self):
+        ball = dragon.egg((1, 0, 0, 1), (0.1, 0.1, 0.1), (0, 0, 0))
+        q = fx.join(dragon.inked([ball], 0.01))
+        far = np.linalg.norm(q.v, axis=1)
+        line = np.isclose(q.c, dragon.INK, atol=1e-6).all(1)
+        self.assertAlmostEqual(far[line].mean() - far[~line].mean(), 0.01, 3)
+        a, b, c = (q.v[q.f[:, k]] for k in range(3))
+        out = (np.cross(b - a, c - a) * (a + b + c)).sum(1) > 0
+        inside = line[q.f[:, 0]]
+        self.assertTrue(out[~inside].mean() > 0.95 and out[inside].mean() < 0.05)
+
+    def test_the_head_swims_along_its_way_in_front_of_the_body(self):
+        c = Clip("x", "x", "power", 3.0)
+        dragon.fly(c, "water", self.P, 0.5, 2.0, 0.3)
+        head = dragon.head("water")
+        rows = [e for e in c.effects if len(e[0].v) == len(head.v)]
+        self.assertEqual(len(rows), 1)
+        t = np.arange(90) / FPS
+        at = effect_tracks(rows[0][1], t)["translation"]
+        for k in (0.8, 1.2, 1.7):
+            self.assertLess(np.linalg.norm(self.P - at[round(k * FPS)], axis=1).min(), 0.12)
+        self.assertLess(np.linalg.norm(at[59] - self.P[-1]), 0.2)
+
+    def test_one_head_serves_every_dragon_of_a_paint(self):
+        self.assertIs(dragon.head("fire", 0.8), dragon.head("fire", 0.8))
+
+
+class Cats(unittest.TestCase):
+    def test_a_garment_in_one_piece_is_cut_without_losing_a_face(self):
+        part = fx.tube(np.array([[0, y, 0] for y in np.linspace(0, 1, 9)]), np.full(9, 0.1), (1, 1, 1, 1))
+        part.name = "top_cloth"
+        top, low = hands.halves(part, "bottom_cloth", 0.5, 0.3)
+        self.assertEqual((top.name, low.name), ("top_cloth", "bottom_cloth"))
+        self.assertEqual(len(top.f) + len(low.f), len(part.f))
+        self.assertLess(low.v[low.f].mean(1)[:, 1].max(), 0.5)
+        self.assertGreaterEqual(top.v[top.f].mean(1)[:, 1].min(), 0.5)
+
+    def test_a_joint_follows_an_effect_and_comes_home(self):
+        rig = skeleton.build(sakamanga.SKELETON)
+        c = Clip("x", "x", "power", 2.0)
+        c.key(0.6, chest=(10, 0, 0)).key(1.4, chest=(0, 0, 0)).carry("tail_r1", (0.5, (0, 1, 1), 1), (1.0, (0, 1.5, 1), 1), (1.5, (0, 1, 1), 1))
+        free = c.poses(rig, ())[0]["free_tail_r1"]
+        self.assertTrue((free[18:44, 0] == 1).all() and free[5, 0] == 0 and free[-3, 0] == 0)
+        np.testing.assert_allclose(free[30, 1:4], (0, 1.5, 1), atol=0.02)
+
+    def test_every_cat_and_paw_is_whole(self):
+        sky, pad = fx.lin(120, 170, 255), fx.lin(255, 160, 190)
+        for p in (cats.great_paw(sky, sky, pad), cats.cat(sky, sky), cats.yarn(sky, sky), cats.carton(sky, sky)):
+            self.assertTrue(np.isfinite(p.v).all())
+            self.assertLess(p.f.max(), len(p.v))
 
 
 class Stance(unittest.TestCase):
