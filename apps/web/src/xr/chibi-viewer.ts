@@ -215,7 +215,9 @@ export function createChibiViewer(container: HTMLElement, { calm = false, onMove
 
   const setSide = (side: ChibiSide): void => {
     const a = SIDES[side] * DEG;
-    const distance = (radius / Math.sin((camera.fov * DEG) / 2)) * (player ? ACTION_ROOM : 1.05);
+    // On a phone held upright the width is what is short.
+    const room = Math.max(player ? ACTION_ROOM : 1.05, 1.15 / camera.aspect);
+    const distance = (radius / Math.sin((camera.fov * DEG) / 2)) * room;
     camera.position.set(Math.sin(a) * distance, controls.target.y + radius * 0.25, Math.cos(a) * distance);
     camera.near = distance / 100;
     camera.far = distance * 10;
