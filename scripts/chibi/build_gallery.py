@@ -99,6 +99,18 @@ GENERATIONS = [
               images=[("gen3-thor/gen/tripo_256/inspect_v3/sheet.png", "Every angle"),
                       ("gen3-thor/gen/tripo_256/cape_back_rubber_vs_v3.png", "Cape before / after")],
               metrics=[("IoU", "0.940"), ("ΔE", "16.8"), ("STL", "closed")], yaw=-90),
+            v("morpho", "Modelled part by part", "Every shape solved through the drawing's camera, the drawing's colours on the parts "
+              "(spec 19, tasks 2.47-2.49). Profile and back are guesses: only one drawing exists. In this viewer the steel mirrors "
+              "the studio, not the drawing's own room.",
+              model="gen3-thor/morpho/model/hammer_hero.glb",
+              images=[("gen3-thor/morpho/renders/drawing_draw.jpg", "The drawing"),
+                      ("gen3-thor/morpho/renders/model_draw.jpg", "The model at the drawing's angle"),
+                      ("gen3-thor/morpho/renders/prior_draw.jpg", "TripoSR at the drawing's angle"),
+                      ("gen3-thor/morpho/renders/turn.jpg", "Every angle"), ("gen3-thor/morpho/renders/close.jpg", "Close-ups")],
+              metrics=[("Outline", "0.957"), ("Outline, TripoSR", "0.948"), ("ΔE", "16.2"), ("STL", "closed")]),
+            v("anim", "Animated, with powers", "Entrance on lightning, a three-blow combo, the hammer thrown and called back, a thunderclap, a storm. Play them with the buttons under the stage (skill chibi-animate). Lighter mesh than the figurine.",
+              model="gen3-thor/animated/hammer_hero.glb", images=[("gen3-thor/animated/moves.jpg", "Every move, eight moments each")],
+              metrics=[("Moves", "8")]),
         ],
     },
     {
@@ -134,6 +146,14 @@ GENERATIONS = [
             v("v2", "Figurine finish (final)", model="gen5-jack-chibi/ai/corrected_v2/me_chibi.glb",
               images=[("gen5-jack-chibi/ai/views_v2.png", "Views"), ("gen5-jack-chibi/ai/headcmp_v2.png", "Head")],
               metrics=[("ΔE", "19.4"), ("STL", "closed")], yaw=-45),
+            v("morpho", "Modelled part by part", "Every drawing's true angle measured, tilted views redrawn straight, the head from its own "
+              "outlines, the relief of brow and sockets from TripoSR (spec 19, task 2.45).",
+              model="gen5-jack-chibi/morpho/model/gen5_jack.glb",
+              images=[("gen5-jack-chibi/morpho/renders/drawing_model_triposr.png", "Drawing, model and TripoSR at each true angle"),
+                      ("gen5-jack-chibi/morpho/renders/turnaround.png", "Every angle"),
+                      ("gen5-jack-chibi/morpho/renders/closeups.png", "Close-ups"),
+                      ("gen5-jack-chibi/morpho/renders/redrawn_views.png", "Tilted drawings and the same redrawn straight")],
+              metrics=[("Outline, five views", "0.955"), ("STL", "closed")]),
         ],
     },
     {
@@ -367,6 +387,14 @@ GENERATIONS = [
                       ("parts-v19/turnaround.png", "Every angle")],
               metrics=[("Rows off the photo", "0"), ("Body IoU", "0.889"), ("STL", "closed, 51.6 × 51.6 × 120 mm")],
               root="private"),
+            v("morpho", "Modelled by anatomy", "One skin for the head, cheek volume, two tilted drawings redrawn straight before any 3D "
+              "(spec 19, task 2.46).",
+              model="gen8-sheet/morpho/model/gen8.glb",
+              images=[(f"gen8-sheet/morpho/renders/{kind}_{view}.jpg", f"{name}, {view}") for view in ("face", "quarter", "side", "back")
+                      for kind, name in (("drawing", "Drawing"), ("model", "Model"))]
+              + [("gen8-sheet/morpho/renders/turn.jpg", "Every angle"), ("gen8-sheet/morpho/renders/close.jpg", "Close-ups")],
+              metrics=[("Outline, face", "0.949"), ("Outline, 3/4", "0.937"), ("Outline, profile", "0.915"), ("Outline, back", "0.939"),
+                       ("STL", "closed")]),
         ],
     },
     {
@@ -386,6 +414,42 @@ GENERATIONS = [
               model="echo-fox/model.glb", metrics=[("Triangles", "12 496")], root="forge"),
             v("hollow-regent", "The Hollow Regent", "Masked sovereign who steals the music as green fire.",
               model="hollow-regent/model.glb", metrics=[("Triangles", "15 318")], root="forge"),
+        ],
+    },
+    {
+        "id": "gen9-ondin", "number": 11, "title": "Ondin, the lighthouse keeper", "date": "2026-12-25",
+        "method": "Face traced on its enlarged drawing, figure modelled part by part, checked against TripoSR", "rights": ORIGINAL,
+        "summary": "Generation 9, an original character made to improve heads and faces: every line of the face is read on the drawing and laid "
+                   "on the head as a thin part. The drawing came from a local open-source image generator.",
+        "versions": [
+            v("v1", "v1, traced face", "First delivery. Owner: correct the cheek, the ear, the hood and the hand.",
+              images=[("gen9-ondin/morpho/v1/comparison.jpg", "Drawing, model and TripoSR"), ("gen9-ondin/morpho/v1/turn.jpg", "Every angle")],
+              metrics=[("Outline", "0.945"), ("ΔE", "16.4")]),
+            v("v2", "v2, cheek, ear, hood, hands", "Fuller cheeks, ear folds traced, one smooth pointed hood, mitten hands, socks and boots at "
+              "their height, a finer chain, light from the drawing's side. Profile and back are guesses.",
+              model="gen9-ondin/morpho/model/ondin.glb",
+              images=[("gen9-ondin/morpho/comparison.jpg", "Drawing, model and TripoSR at the same angles"),
+                      ("gen9-ondin/morpho/turn.jpg", "Every angle"), ("gen9-ondin/morpho/close.jpg", "Close-ups")],
+              metrics=[("Outline", "0.956"), ("Outline, TripoSR", "0.881"), ("ΔE", "13.2"), ("ΔE, TripoSR", "15.6"), ("STL", "closed, 88 × 60 × 120 mm")]),
+            v("anim", "Animated, with powers", "Entrance out of the waves, lantern and boot, the lighthouse beam, the spring tide, what sleeps in the deep. Play them with the buttons under the stage (skill chibi-animate). Lighter mesh than the figurine.",
+              model="gen9-ondin/animated/ondin.glb", images=[("gen9-ondin/animated/moves.jpg", "Every move, eight moments each")],
+              metrics=[("Moves", "8")]),
+        ],
+    },
+    {
+        "id": "gen10-ravinala", "number": 12, "title": "Kapiteny Ravinala, a captain from Madagascar", "date": "2026-12-25",
+        "method": "Own sketch refined into a drawing, face traced, figure modelled part by part, checked against TripoSR", "rights": ORIGINAL,
+        "summary": "Generation 10, an original character: zebu horns and the golden fan of the ravinala on a red helmet, green tunic, ivory sash, "
+                   "a pointed shield in white, red and green.",
+        "versions": [
+            v("v1", "v1, as drawn", "One drawing, seen from the front. Profile and back are guesses.",
+              model="gen10-ravinala/morpho/model/kapiteny_ravinala.glb",
+              images=[("gen10-ravinala/morpho/comparison.jpg", "Drawing, model and TripoSR at the same angles"),
+                      ("gen10-ravinala/morpho/turn.jpg", "Every angle"), ("gen10-ravinala/morpho/close.jpg", "Close-ups")],
+              metrics=[("Outline", "0.960"), ("Outline, TripoSR", "0.933"), ("ΔE", "12.4"), ("ΔE, TripoSR", "19.4"), ("STL", "closed, 61 × 46 × 120 mm")]),
+            v("anim", "Animated, with powers", "Entrance from the sky, fist, shield and horns, the zebu's charge, the ravinala fan, the baobab forest. Play them with the buttons under the stage (skill chibi-animate). Lighter mesh than the figurine.",
+              model="gen10-ravinala/animated/kapiteny_ravinala.glb", images=[("gen10-ravinala/animated/moves.jpg", "Every move, eight moments each")],
+              metrics=[("Moves", "8")]),
         ],
     },
     {
@@ -493,26 +557,37 @@ def _file_count(folder: Path) -> int:
     return sum(1 for f in folder.rglob("*") if f.is_file())
 
 
-def build(out: Path, private: Path | None, forge: Path | None) -> list[str]:
-    """Rebuild every generation whose sources are here; returns their ids."""
+def build(out: Path, private: Path | None, forge: Path | None, only: tuple[str, ...] = ()) -> list[str]:
+    """Rebuild every generation whose sources are here (or `only` those named); returns their ids. Where some sources are
+    missing, the committed versions stay as they are and only new versions whose own sources are here are added."""
     roots = {"refs": REFS, "study": STUDY if STUDY.is_dir() else None, "forge": forge}
     out.mkdir(parents=True, exist_ok=True)
     rebuilt: list[str] = []
     for gen in GENERATIONS:
+        if only and gen["id"] not in only:
+            continue
         gen_dir = out / gen["id"]
         bases = {ver["id"]: roots.get(ver["root"]) if ver["root"] != "private" else (private / gen["id"] if private
                  else None) for ver in gen["versions"]}
-        if gen_dir.exists() and any(b is None for b in bases.values()):
-            print(f"{gen['id']}: kept as it is (sources not on this machine)")
-            continue
-        if gen_dir.exists():
+        partial = gen_dir.exists() and any(b is None for b in bases.values())
+        versions, copied, wanted = [], 0, gen["versions"]
+        if partial:
+            try:
+                versions = json.loads((gen_dir / "manifest.json").read_text(encoding="utf-8"))["versions"]
+            except (OSError, ValueError, KeyError):
+                versions = []
+            known = {ver["id"] for ver in versions}
+            wanted = [ver for ver in gen["versions"] if versions and ver["id"] not in known and bases[ver["id"]] is not None]
+            if not wanted:
+                print(f"{gen['id']}: kept as it is (sources not on this machine)")
+                continue
+        elif gen_dir.exists():
             shutil.rmtree(gen_dir)
-        gen_dir.mkdir()
-        versions, copied = [], 0
-        for ver in gen["versions"]:
+        gen_dir.mkdir(exist_ok=True)
+        for ver in wanted:
             base = bases[ver["id"]]
             folder = gen_dir / ver["id"]
-            folder.mkdir()
+            folder.mkdir(exist_ok=True)
 
             def take(src: str, index: int) -> str | None:
                 nonlocal copied
@@ -544,13 +619,14 @@ def main() -> None:
                     help="private generations: <DIR>/<generation>/<version>/ (default CHIBI_PRIVATE_DIR or ~/chibi-private)")
     ap.add_argument("--forge", type=Path, default=None, help="output folder of build_forge_figurines.py --out")
     ap.add_argument("--mirror", type=Path, action="append", default=[], help="another gallery folder to keep in step")
+    ap.add_argument("--only", action="append", default=[], help="a generation id to rebuild, the others stay as they are")
     ap.add_argument("--no-mirror", action="store_true", help="write only --out")
     args = ap.parse_args()
     out = args.out.resolve()
     if ROOT / "apps/web/public" in [out, *out.parents]:
         sys.exit("refused: the gallery never goes under apps/web/public")
     mirrors = [] if args.no_mirror else [*api_gallery_dirs(), *(m.resolve() for m in args.mirror)]
-    mirror(out, build(out, args.private, args.forge), mirrors)
+    mirror(out, build(out, args.private, args.forge, tuple(args.only)), mirrors)
 
 
 if __name__ == "__main__":

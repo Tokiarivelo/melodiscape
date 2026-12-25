@@ -40,25 +40,39 @@ def star(cx, cz, r, inner=0.42):
 
 
 class Toy:
-    """skull/jaw/chin: (centre, radii); eye: x, a, b (half opening), r (ball); nose_z, mouth_z, mouth_w, ear: (place, scale)."""
+    """skull/jaw/chin: (centre, radii); eye: x, a, b (half opening), r (ball); nose_z, mouth_z, mouth_w, ear: (place, scale).
+    A designer-toy face: line (the mouth is one drawn line, no lips), soft (eyes set flush, a thin line round them), flat (> 2: a boxier jaw),
+    gaze (degrees both eyes look to the image's right), glint (u, w, radius of the main light, in irises), pupil (its share of the iris)."""
 
-    def __init__(self, skull, jaw, chin, eye, nose_z, mouth_z, mouth_w, ear=None, smile=9, skin=(240, 196, 168), iris=(66, 110, 150)):
+    def __init__(self, skull, jaw, chin, eye, nose_z, mouth_z, mouth_w, ear=None, smile=9, skin=(240, 196, 168), iris=(66, 110, 150), line=False, soft=False, flat=2.0, gaze=0.0,
+                 glint=(-0.36, 0.42, 0.24), pupil=0.55):
         self.__dict__.update(locals())
         E = eye
-        yb = surf(self.bald, E["x"], 0)
-        self.ball = V(E["x"], yb + E["r"] - 5, 0)
+        x0 = E["x"] - E.get("inward", 0)                                          # a wide ball set nearer the nose: no deep step at the inner corner
+        yb = surf(self.bald, x0, 0)
+        self.ball = V(x0, yb + E["r"] - 5, 0)
         self.ny = surf(self.bald, 0, nose_z)
         self.my = surf(self.bald, 0, mouth_z)
         x = np.linspace(-mouth_w, mouth_w, 11)
         z = mouth_z + smile * (x / mouth_w) ** 2
         self.lip = np.c_[x, [surf(self.bald, a, b) for a, b in zip(x, z)], z]
-        yaw = np.arctan2(E["x"], -(self.ball[1] - skull[0][1])) * 0.06
+        yaw = np.arctan2(E["x"], -(self.ball[1] - skull[0][1])) * 0.06 + E.get("inward", 0) / E["r"]
         self.axis = V(np.sin(yaw), -np.cos(yaw), 0)
 
     def bald(self, P):
         Q = np.c_[np.abs(P[:, 0]), P[:, 1:]]
-        d = sun(ell(Q, *self.skull), ell(Q, *self.jaw), 60)
+        jaw = ell(Q, *self.jaw)
+        if self.flat > 2:
+            q = np.abs(Q - V(*self.jaw[0])) / V(*self.jaw[1])
+            k = (q ** self.flat).sum(1) ** (1 / self.flat) + 1e-9
+            jaw = (k - 1) * np.linalg.norm(Q - V(*self.jaw[0]), axis=1) / k
+            jaw = np.where(k < 0.3, -0.7 * min(self.jaw[1]), jaw)
+        d = sun(ell(Q, *self.skull), jaw, 60)
         return sun(d, ell(Q, *self.chin), 45)
+
+    def look(self, s):
+        a, g = self.axis * [s, 1, 1], np.radians(self.gaze)
+        return V(a[0] * np.cos(g) - a[1] * np.sin(g), a[0] * np.sin(g) + a[1] * np.cos(g), 0)
 
     def opening(self, P):
         """Distance to the lids' edge in the front view (negative in the eye)."""
@@ -75,13 +89,20 @@ class Toy:
         E = self.eye
         s = E["a"] / 40
         n, m = self.ny, self.nose_z
-        d = ssub(d, ell(Q, (E["x"] - 6, self.ball[1] - E["r"] - 12, 4), (E["a"] * 1.15, 17, E["b"] * 1.1)), 26)   # socket
-        d = sun(d, np.linalg.norm(Q - self.ball, axis=1) - E["r"] - 4.5, 12)
+        if not self.soft:
+            d = ssub(d, ell(Q, (E["x"] - 6, self.ball[1] - E["r"] - 12, 4), (E["a"] * 1.15, 17, E["b"] * 1.1)), 26)   # socket
+        d = sun(d, np.linalg.norm(Q - self.ball, axis=1) - E["r"] - (2.5 - 0.55 * np.maximum(self.opening(P) - 5, 0) if self.soft else 4.5), 30 if self.soft else 12)
         o = self.opening(P)
         r = np.linalg.norm(Q - self.ball, axis=1) - E["r"] - 4.5
         front = Q[:, 1] < self.ball[1]
-        d = d + front * 1.8 * bump(o - 9 * s, 2.4) * smooth01(Q[:, 2] / 14) * bump(r, 9)          # upper crease
+        d = d + front * (0 if self.soft else 1.8) * bump(o - 9 * s, 2.4) * smooth01(Q[:, 2] / 14) * bump(r, 9)          # upper crease
         d = ssub(d, np.maximum(o, Q[:, 1] - self.ball[1] + E["r"] * 0.35), 3)
+        if self.line:                                                                             # a button, and one line for the mouth
+            d = sun(d, ell(Q, (0, n - 1, m), (15, 15, 13)), 12)
+            near = (np.abs(P[:, 0]) < self.mouth_w + 25) & (np.abs(P[:, 2] - self.mouth_z) < 45) & (P[:, 1] < 0)
+            if near.any():
+                d[near] = ssub(d[near], curve(P[near], self.drawn(), 24), 3)
+            return d
         d = sun(d, curve(Q, [(0, n + 7, m + 46, 7), (0, n + 1, m + 22, 9), (0, n - 5, m + 3, 13)], 10), 20)       # bridge, tip
         d = sun(d, ell(Q, (0, n - 6, m), (14, 13, 11.5)), 8)
         d = sun(d, ell(Q, (13, n + 1, m - 4), (9, 10, 8)), 7)
@@ -103,6 +124,9 @@ class Toy:
                 d[near] = sun(d[near], head.ear(q[near]) * k, 9)
         return d
 
+    def drawn(self):
+        return np.c_[self.lip - [0, 1.0, 0], 1.0 + 1.6 * (1 - np.linspace(-1, 1, 11) ** 2)]
+
     def lips(self):
         t = 1 - np.abs(np.linspace(-1, 1, 11)) ** 2
         s = self.mouth_w / 45
@@ -120,7 +144,16 @@ class Toy:
         red = 0.8 * bump(np.hypot(Q[:, 0] - ck[0], Q[:, 2] - ck[2]), 44) * (P[:, 1] < 0) + 0.45 * bump(np.linalg.norm(Q - [0, self.ny - 12, self.nose_z], axis=1), 16)
         if self.ear is not None:
             red = red + 0.6 * bump(np.linalg.norm(Q - V(*self.ear[0]) - [14, 24, 0], axis=1), 34)
+        if self.line:                                                              # one soft flush over the whole lower cheek
+            red = red * 0.7 + 0.42 * bump(np.hypot((Q[:, 0] - ck[0]) / 1.7, Q[:, 2] - ck[2] + 14), 46) * (P[:, 1] < 0)
         c = c * (1 + np.outer(red, [0.03, -0.26, -0.30]))
+        if self.line:
+            d = curve(P, self.drawn(), 24)
+            mix(c, 0.9 * smooth01((2.6 - d) / 2.2) * (P[:, 1] < 0), rgb(112, 58, 44))
+            o = self.opening(P)
+            mix(c, 0.9 * smooth01((3.0 - o) / 2.2) * (P[:, 1] < self.ball[1]), rgb(58, 36, 32))
+            mix(c, smooth01((-1.5 - o) / 1.5) * (P[:, 1] < self.ball[1]), rgb(214, 206, 204))                   # the lids' thickness reads as the white of the eye
+            return np.clip(c, 0, 1)
         up, lo = self.lips()
         for L, col in ((up, (196, 104, 96)), (lo, (214, 122, 112))):
             d = curve(P, L, 18)
@@ -136,15 +169,16 @@ class Toy:
         c = self.ball * [s, 1, 1]
         d = np.linalg.norm(P - c, axis=1) - self.eye["r"]
         R = self.eye["iris"]
-        a = self.axis * [s, 1, 1]
+        a = self.look(s)
         k = R * 1.12
         h = np.sqrt(self.eye["r"] ** 2 - k ** 2)
         rr = R * 1.5
-        return sun(d, np.linalg.norm(P - (c + a * (h - np.sqrt(rr ** 2 - k ** 2) + 1.5)), axis=1) - rr, 3)
+        d = sun(d, np.linalg.norm(P - (c + a * (h - np.sqrt(rr ** 2 - k ** 2) + 1.5)), axis=1) - rr, 3)
+        return np.maximum(d, self.opening(P) - 9) if self.soft else d                      # a wide ball may not come out at the temple
 
     def eye_colour(self, P, s):
         c0 = self.ball * [s, 1, 1]
-        a = self.axis * [s, 1, 1]
+        a = self.look(s)
         q = P - c0
         t = q @ a
         p = q - np.outer(t, a)
@@ -161,8 +195,8 @@ class Toy:
         m = smooth01((R + 1 - rho) / 2)
         c += m[:, None] * (iris - c)
         mix(c, 0.9 * bump(rho - R + 1.5, 3.0), base * 0.10)
-        mix(c, smooth01((0.55 * R - rho) / 1.6), rgb(6, 6, 8))
-        mix(c, smooth01((0.24 * R - np.hypot(u + 0.36 * R, w - 0.42 * R)) / 1.4), (1.0, 1.0, 1.0))        # painted lights, as on the toy
+        mix(c, smooth01((self.pupil * R - rho) / 1.6), rgb(6, 6, 8))
+        mix(c, smooth01((self.glint[2] * R - np.hypot(u - self.glint[0] * R, w - self.glint[1] * R)) / 1.4), (1.0, 1.0, 1.0))        # painted lights, as on the toy
         mix(c, 0.8 * smooth01((0.11 * R - np.hypot(u - 0.40 * R, w + 0.45 * R)) / 1.2), (1.0, 1.0, 1.0))
         c[t < 0] = rgb(244, 240, 238)
         return c

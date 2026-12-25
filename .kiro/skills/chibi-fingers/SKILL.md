@@ -5,6 +5,9 @@ description: Model chibi fingers as three-phalanx round-cone chains with a curl,
 
 # Chibi finger modeller
 
+> Order of work and the default code: `chibi-figure` § 2. There this part lives in `ai/morpho/hand.py`; the code named below is the
+> older `ai/parts/`. The measures and checks hold for both.
+
 Code: `ai/parts/fingers.py` (`finger_points`, `margin`).
 
 ## Method

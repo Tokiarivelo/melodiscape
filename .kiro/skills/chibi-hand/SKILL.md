@@ -5,6 +5,9 @@ description: Model chibi hands from the hand's skin blob on the front panel: pal
 
 # Chibi hand modeller
 
+> Order of work and the default code: `chibi-figure` § 2. There this part lives in `ai/morpho/hand.py`; the code named below is the
+> older `ai/parts/`. The measures and checks hold for both.
+
 Code: `ai/parts/hand.py` (`measure`, `margin`), fingers `ai/parts/fingers.py` (skill `chibi-fingers`).
 
 ## Method

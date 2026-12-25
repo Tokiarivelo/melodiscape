@@ -52,6 +52,25 @@ def studio():
     mx.inputs["B"].default_value = (0.035, 0.035, 0.04, 1)       # what shines sees a dark room, not a white one
     t.links.new(lp.outputs["Is Glossy Ray"], mx.inputs["Factor"])
     t.links.new(mx.outputs["Result"], bg.inputs[0])
+    drawn = sc.get("rig") == "drawn"                          # a drawing's own light: cool from the image's left, warm from its right, a dark room for the steel
+    if drawn:
+        mx.inputs["A"].default_value = (0.40, 0.40, 0.43, 1)
+        mx.inputs["B"].default_value = (0.020, 0.018, 0.022, 1)
+    if sc.get("rig") in ("right", "left"):                    # a drawing lit from its right (or its left): the other side falls in a warm shade
+        mx.inputs["A"].default_value = (0.47, 0.47, 0.49, 1)
+    if sc.get("rig") == "painted":                            # the light is in the paint already (drawnpaint): an even room, a little relief
+        mx.inputs["A"].default_value = (0.92, 0.92, 0.94, 1)
+        mx.inputs["B"].default_value = (0.10, 0.10, 0.11, 1)
+    if "drawn_room" in bpy.data.images:                       # what shines sees the drawing's own room, which stays with the camera: the figure turns, the reflections slide on it
+        env, mp, tc = t.nodes.new("ShaderNodeTexEnvironment"), t.nodes.new("ShaderNodeMapping"), t.nodes.new("ShaderNodeTexCoord")
+        env.image, mp.name = bpy.data.images["drawn_room"], "turn"
+        gain = t.nodes.new("ShaderNodeMix")
+        gain.data_type, gain.blend_type = "RGBA", "MULTIPLY"
+        gain.inputs["Factor"].default_value, gain.inputs["B"].default_value = 1.0, (2.5, 2.5, 2.5, 1)
+        t.links.new(tc.outputs["Generated"], mp.inputs["Vector"])
+        t.links.new(mp.outputs["Vector"], env.inputs["Vector"])
+        t.links.new(env.outputs["Color"], gain.inputs["A"])
+        t.links.new(gain.outputs["Result"], mx.inputs["B"])
     sc.render.engine = "CYCLES"
     sc.cycles.device = "CPU"
     sc.cycles.use_denoising = True
@@ -62,15 +81,26 @@ def studio():
     piv = bpy.data.objects.new("rig", None)
     sc.collection.objects.link(piv)
     piv.location = shots()["front"][2]
-    for loc, en, size in (((-900, -1500, 1050), 17, 620), ((1300, -1150, 250), 5, 1000), ((700, 1300, 900), 17, 700), ((-900, 1100, 500), 7, 700)):
+    lights = [((-900, -1500, 1050), 17, 620, (1, 1, 1)), ((1300, -1150, 250), 5, 1000, (1, 1, 1)), ((700, 1300, 900), 17, 700, (1, 1, 1)), ((-900, 1100, 500), 7, 700, (1, 1, 1))]
+    if drawn:
+        lights = [((-1300, -1350, 900), 15, 560, (0.80, 0.93, 1.0)), ((1500, -700, 700), 13, 480, (1.0, 0.80, 0.62)), ((1300, 900, 1100), 9, 500, (1.0, 0.86, 0.72)),
+                  ((-1300, 700, 900), 7, 500, (0.75, 0.90, 1.0)), ((200, -1700, 300), 3.2, 1100, (1.0, 0.95, 0.92))]
+    if sc.get("rig") in ("right", "left"):
+        lights = [((1150, -1450, 1000), 22, 560, (1, 0.98, 0.95)), ((-1300, -1150, 250), 3.2, 1000, (1, 0.96, 0.93)), ((700, 1300, 900), 14, 700, (1, 1, 1)), ((-900, 1100, 500), 6, 700, (1, 1, 1))]
+        if sc.get("rig") == "left":
+            lights = [((-x, y, z), *rest) for (x, y, z), *rest in lights]
+    if sc.get("rig") == "painted":
+        lights = [((-900, -1500, 1050), 9, 700, (0.95, 0.98, 1.0)), ((1300, -1000, 500), 5, 900, (1.0, 0.95, 0.90)), ((700, 1300, 900), 5, 700, (1, 1, 1)), ((-900, 1100, 500), 4, 700, (1, 1, 1))]
+    for loc, en, size, tint in lights:
         l = bpy.data.lights.new("l", "AREA")
         l.energy = en * 1.0e6
         l.size = size
+        l.color = tint
         o = bpy.data.objects.new("l", l)
         sc.collection.objects.link(o)
         o.parent = piv
         o.location = loc
-        o.visible_glossy = loc[0] != 1300                      # the fill lights the face, the eyes do not mirror it
+        o.visible_glossy = False if "drawn_room" in bpy.data.images else loc[0] not in (1300, -1300) if not drawn else loc[0] != 200                      # the fill lights the face, the eyes do not mirror it
         o.rotation_euler = (-Vector(loc)).to_track_quat("-Z", "Y").to_euler()
     cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
     sc.collection.objects.link(cam)
@@ -96,6 +126,9 @@ def shoot(piv, cam, shot, path, res, samples, far=0, roll=0.0, axes=None):
         cam.rotation_euler = Matrix([list(q) for q in zip(*axes)]).to_euler()
     cam.data.angle_y = 2 * math.atan(span / 2 / D)
     piv.rotation_euler = (0, 0, a)
+    turn = sc.world.node_tree.nodes.get("turn")
+    if turn:
+        turn.inputs["Rotation"].default_value = (0, 0, -a)
     sc.render.resolution_y, sc.render.resolution_x = res, int(res * asp)
     sc.cycles.samples = samples
     sc.render.filepath = path + ".tmp.png"

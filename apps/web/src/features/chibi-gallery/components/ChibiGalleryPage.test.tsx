@@ -3,9 +3,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@/lib/api-error';
 import type { SessionApi } from '@/features/auth';
 import type { ChibiGalleryApi, Generation } from '../api/chibi-gallery.api';
+import type { ChibiMove } from '@/xr/chibi-viewer';
 import { ChibiGalleryPage } from './ChibiGalleryPage';
 
-const viewer = { show: vi.fn(async () => true), setSide: vi.fn(), triangles: vi.fn(() => 1234), dispose: vi.fn() };
+const viewer = { show: vi.fn(async () => true), setSide: vi.fn(), triangles: vi.fn(() => 1234), moves: vi.fn((): ChibiMove[] => []), play: vi.fn(), dispose: vi.fn() };
 vi.mock('@/xr/chibi-viewer', () => ({ createChibiViewer: () => viewer }));
 
 afterEach(() => {
@@ -71,6 +72,15 @@ describe('ChibiGalleryPage', () => {
     await waitFor(() => expect(viewer.setSide).toHaveBeenCalledWith('back'));
     fireEvent.click(screen.getByRole('button', { name: /Figure <b>7<\/b>/ }));
     expect(await screen.findByText(/not on this server/)).toBeTruthy();
+  });
+
+  it('offers the moves of an animated figurine and plays the chosen one', async () => {
+    const move = (name: string, kind: ChibiMove['kind'], title: string): ChibiMove => ({ name, kind, title, titleFr: title, seconds: 2 });
+    viewer.moves.mockReturnValueOnce([move('idle', 'idle', 'Guard'), move('power_1', 'power', 'Spring tide'), move('power_2', 'power', 'Lighthouse')]);
+    render(<ChibiGalleryPage api={fakeApi([generation(8)])} sessionApi={MOD} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Power 2: Lighthouse' }));
+    expect(viewer.play).toHaveBeenCalledWith('power_2');
+    expect(screen.queryByRole('button', { name: /Guard/ })).toBeNull();
   });
 
   it('shows the API error (404) to a signed-in non-moderator, with no sign-in link', async () => {

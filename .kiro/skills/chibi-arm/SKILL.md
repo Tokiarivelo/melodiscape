@@ -5,6 +5,9 @@ description: Model chibi arms as round-cone chains along each arm's centre line 
 
 # Chibi arm modeller
 
+> Order of work and the default code: `chibi-figure` § 2. There this part lives in `ai/morpho/cloth.py` and the cast module; the code named below is the
+> older `ai/parts/`. The measures and checks hold for both.
+
 Code: `ai/parts/arm.py` (`measure`, `margin`); round cones `ai/parts/sdf.py`.
 
 ## Method

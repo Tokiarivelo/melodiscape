@@ -11,6 +11,7 @@ Everything needed to regenerate the figurine is in this folder:
 |---|---|
 | `src/sheet.png` | the reference sheet, 1312 × 1199: full-body figurine on the left, face, profile, back and 3/4 head panels on the right |
 | `raw/oriented.ply`, `raw/report.json` | TripoSR's raw mesh (CPU, 256³, vertices welded), upright, and the fitted reference camera (azimuth 90°, IoU 0.903) |
+| `src/views.json`, `src/marks.json` | the head drawings' boxes and landmarks: true angles 0, 29 and 61 degrees (`morpho.panels`, `morpho.angles`) |
 | `run.sh` | cut-outs, correction (v4 options), STL check, sheet comparison, every-angle QA |
 
 ```bash
@@ -21,6 +22,18 @@ FRESH=1 bash references/gen8-sheet/run.sh /tmp/gen8    # regenerate the raw mesh
 
 Outputs: `v4/boy.glb` (textured), `v4/boy_120mm.stl` (printable), `v4/boy.blend`, `v4/cmp/compare.png` (panels next to
 the model at the same framing), `v4/qa/sheet.png` (every angle). Gallery: `/chibi?gen=gen8-sheet&version=v4&view=front`.
+
+**Current model** (task 2.46): `ai/morpho/cast/gen8.py`, from `ai/`:
+
+```bash
+PY="$HOME/.venvs/bpy/bin/python -W ignore"; R=../references/gen8-sheet/src
+$PY -m morpho.panels $R/views.json /tmp/g8/panels
+$PY -m morpho.tilt /tmp/g8/panels --marks $R/marks.json --who gen8          # says which drawings are tilted; to redraw them: SKILL.md gate 2, step 6
+$PY -m morpho.cast.gen8 $R/sheet.png /tmp/g8/figure.blend
+$PY -m morpho.closeface /tmp/g8/figure.blend /tmp/g8/panels /tmp/g8/face.png --who gen8 --marks $R/marks.json
+```
+
+The versions below are the older TripoSR path.
 
 ## 1. Versions
 
@@ -124,7 +137,7 @@ moves no vertex more than 0.023 head heights.
 ## 5. Left after v4
 
 - A beige and khaki smear under the chin: the front photo's collar is projected onto the jaw's underside
-  (generations 7 and 8, see `SKILL.md` § 5). Next try: paint the jaw underside with skin before the projections.
+  (generations 7 and 8, see `LEGACY.md` § 5). Next try: paint the jaw underside with skin before the projections.
 - In profile, the neck is the generator's guess, smeared below the chin.
 - The ears are paler than the panel; the curls are bumps rather than the drawn spirals.
 - The real fix for all of these is a multi-view shape (pipeline v2, Hunyuan3D-2mv) from a sheet with a profile.
@@ -149,3 +162,9 @@ along Y". Then, from the side, the lips, the chin (a sawtooth under it) and the 
   eyes and mouth as projected texture and the subdivision last; the body stays the generator's.
 
 Grid sheet of this generation (private likeness, not committed): `~/chibi-private/gen8-sheet/grille/`.
+
+## `morpho/`: the current figure, modelled part by part
+
+Committed at the owner's request (2026-12-25). Same rights as the rest of this folder: **not MIT**, not for redistribution.
+`model/gen8.glb` (web), `model/gen8_120mm.stl.zip` (print, 120 mm, closed), `triposr/gen8.glb` (TripoSR's mesh, reduced, to compare), `renders/` (`drawing_*`, `model_*`, `prior_*` =
+TripoSR, at the same angles; `turn.jpg`, `close.jpg`). `before_*` and `after_*`: the two tilted drawings and the same redrawn straight. Numbers and what is left: `../../LOG.md`.

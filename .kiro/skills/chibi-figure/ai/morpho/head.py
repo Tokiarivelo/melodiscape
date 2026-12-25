@@ -16,6 +16,9 @@ LID = np.array([(31, -9.5, -8.5), (36, -11, 0.5), (42, -12.6, 7.5), (49, -14, 12
 LINE = [(110, -46), (95, -49), (80, -50), (60, -49), (40, -46), (25, -41), (10, -35), (0, -33.5), (-10, -35), (-20, -41), (-28, -49), (-37, -55),
         (-44.5, -57), (-53, -53), (-60, -45.5), (-66, -44), (-72, -48), (-78, -53), (-81, -54.3), (-86, -54.3), (-91, -51.5), (-95, -46), (-98.5, -42),
         (-102, -45), (-106, -46.6), (-111, -46.3), (-115, -43), (-120, -35), (-126, -30), (-133, -29.5), (-141, -25.5), (-147, -18), (-150.5, -10)]
+ORBIT = 13.0      # how deep the socket is dug under the brow: a shallow one looks calm, a deep one frowns
+BROW = 9.0         # how far the bone over the eyes stands out; a small child has almost none
+CREASE = -99.0    # from which x the fold over the eye is drawn: beside a flat bridge it reads as a scar
 MIDFACE = 3.0     # nose and mouth: the profile draws them 6 units higher than the front does; the head holds the middle
 WIDTH = [(100, 112), (80, 114), (60, 117), (40, 124), (30, 126), (20, 126), (0, 125), (-20, 122.5), (-40, 119), (-60, 116), (-80, 110), (-90, 105.8), (-100, 99.8), (-110, 92.5), (-120, 82), (-130, 66)]
 # the ear on the profile: (y, z, radius) round the helix, from its root to the lobe
@@ -24,6 +27,10 @@ HELIX = [(143, -22, 3.0), (138, -8, 4.4), (145, 2, 5.6), (157, 8, 6.2), (170, 4.
 ANTIHELIX = [(152, -3, 2.6), (163, -14, 4.2), (167, -29, 4.8), (162, -44, 5), (151, -53, 4.8), (139, -57, 4)]
 EAR_AT = (116.0, 118.0)           # where the ear leaves the cheek (x, y)
 EAR_RAKE, EAR_DROP = (11.0, 10.0), 0.0        # the lobe comes back to the head, the top stands out; the whole ear lower
+EAR_Y = 0.0                       # the whole ear further back (+) or forward (-) than the table
+EAR_SIZE = (1.0, 1.0)             # the ear's width (from its root) and height, shares of the drawn table
+NOSE = ()                        # more flesh on the nose: (centre, radii), right side mirrored
+EAR_ROOT = ()                    # more of its root, in the ear's plane (u, z, n, radius): a lobe that runs into the cheek
 EAR_U = V(0.581, 0.8139, 0.0)      # from the cheek to the ear's back rim: it stands off the head
 EAR_N = V(0.8139, -0.581, 0.0)     # what the ear faces
 
@@ -55,9 +62,12 @@ def ear_points(rows, lift):
     return out
 
 
-def ear(P):
+def ear_frame(P):
+    """Points in the ear's own frame: along the plate, up, out of it."""
     Q = P.copy()
-    Q[:, 2] += EAR_DROP
+    Q[:, 1] -= EAR_Y
+    Q[:, 2] = (Q[:, 2] + 34) / EAR_SIZE[1] - 34 + EAR_DROP
+    Q[:, 1] = EAR_AT[1] + (Q[:, 1] - EAR_AT[1]) / EAR_SIZE[0]
     z = Q[:, 2]
     # the front panel's rim is widest at the top and comes back to the head at the lobe; its lobe also ends higher
     Q[:, 0] = np.abs(Q[:, 0]) + smooth01((Q[:, 1] - 112) / 40) * (EAR_RAKE[0] * smooth01((-22 - z) / 55) - EAR_RAKE[1] * smooth01((z + 20) / 30))
@@ -66,12 +76,18 @@ def ear(P):
     u = (Q - o) @ EAR_U
     n = (Q - o) @ EAR_N
     z = Q[:, 2]
-    L = np.stack([u, z, n], 1)
+    return np.stack([u, z, n], 1), Q, o
+
+
+def ear(P):
+    L, Q, o = ear_frame(P)
     d = ell(L, (42, -33, -3), (38, 39, 6.5))                       # the plate
     d = sun(d, ell(L, (34, -37, -11), (24, 25, 9)), 10)            # the bowl's back, a dome behind the ear
     d = sun(d, ell(L, (20, -70, -1), (17, 13, 6.5)), 8)            # the lobe
     root = [tuple(o + EAR_U * u0 + EAR_N * n0 + V(0, 0, z0)) + (r0,) for u0, z0, n0, r0 in ((24, -34, -10, 13), (10, -34, -14, 15), (-8, -34, -22, 16))]
     d = sun(d, curve(Q, root, 40), 7)                              # its root in the skull: without it a raked ear floats beside the head
+    if EAR_ROOT:
+        d = sun(d, curve(Q, [tuple(o + EAR_U * u0 + EAR_N * n0 + V(0, 0, z0)) + (r0,) for u0, z0, n0, r0 in EAR_ROOT], 30), 9)
     d = sun(d, curve(Q, ear_points(HELIX, 1.5), 34), 5)
     d = ssub(d, ell(L, (31, -42, 5), (19, 13, 13)), 4)             # concha, its floor
     d = ssub(d, ell(L, (43, -26, 5), (12.5, 13, 12)), 4)             # concha, under the crus
@@ -105,21 +121,37 @@ def residue():
 
 def skin(P, ears=True, detail=True):
     """The whole head and neck, bald, eyes open: the volumes, drawn onto the two measured lines."""
-    zs, dy, wx = residue()
     x, y, z = np.abs(P[:, 0]), P[:, 1], P[:, 2]
+    if SHAPE:
+        return with_ears(SHAPE(P, detail), P) if ears else SHAPE(P, detail)
+    zs, dy, wx = residue()
     k = np.interp(z, zs, wx, left=1, right=1)
     side = smooth01((x - 40) / 40) * smooth01((150 - 45 * smooth01((z - 22) / 25) - y) / 45)
     Q = np.stack([x / (1 + (k - 1) * side), y - np.interp(z, zs, dy, left=0) * np.exp(-(x / 26) ** 2) * smooth01((45 - y) / 45), z], 1)
     d = volumes(Q, detail)
-    if ears:
-        near = (x > 80) & (y > 85) & (y < 210) & (z > -110) & (z < 45)
-        if near.any():
-            d[near] = sun(d[near], ear(P[near]), 6)
+    return with_ears(d, P) if ears else d
+
+
+def with_ears(d, P):
+    x, y, z = np.abs(P[:, 0]), P[:, 1], P[:, 2]
+    near = (x > 80) & (y > 85 + EAR_Y) & (y < 210 + EAR_Y) & (z > -110) & (z < 45)
+    if near.any():
+        d[near] = sun(d[near], ear(P[near]), 6)
     return d
+
+
+SHAPE = None                     # another way to build the head (oval.shape), with TILT: how fast its eyes turn back towards the temple
+TILT = 0.0
+
+
+def tilt(x, z):
+    return TILT * (np.clip(x, 24, 104) - EYE["x"]) * smooth01((44 - np.abs(z)) / 16)
 
 
 def recess(x, z):
     """How far the outer corner of the eye lies back, towards the temple: a round ball alone leaves it too far forward."""
+    if SHAPE:
+        return tilt(x, z)
     return 9.0 * smooth01((x - LID[-1, 0] + 15) / 18) * smooth01((36 - np.abs(z + 1)) / 20)
 
 
@@ -142,13 +174,15 @@ def volumes(P, detail=True, lids=True):
     d = sun(d, cone(Q, (0, 122, -60), (0, 116, -250), 53, 50), 24)                  # neck
     d = sun(d, ell(Q, (0, 112, -225), (104, 62, 66)), 34)                          # clavicles, top of the chest
     # brow and orbit
-    d = sun(d, cone(Q, (26, -25, 38), (84, 2, 35), 9, 9), 28)
-    d = ssub(d, ell(Q, (54, -32, 3), (33, 13, 16)), 34)
+    d = sun(d, cone(Q, (26, -25 + 9 - BROW, 38), (84, 2 + 9 - BROW, 35), 9, 9), 28)
+    d = ssub(d, ell(Q, (54, -32, 3), (33, ORBIT, 16)), 34)
     d = ssub(d, ell(Q, (87, -12, 0), (15, 12, 12)), 18)                           # the outer corner lies back on the temple
     # nose: bridge, tip, wings
     d = sun(d, cone(Q, (0, -17, 14), (0, -38, -33), 8, 10), 20)
     d = sun(d, ell(Q, (0, -43, -43), (15.5, 14.5, 12.5)), 10)
     d = sun(d, ell(Q, (21, -33, -50), (11.5, 14, 11)), 13)
+    for c, r in NOSE:
+        d = sun(d, ell(Q, c, r), 9)
     if detail:
         d = ssub(d, ell(Q, (12.5, -42, -59), (6.4, 8.5, 4.6)), 2.5)                     # nostrils
         d = ssub(d, cone(Q, (0, -58, -67), (0, -59, -77), 2.5, 4), 7)               # philtrum
@@ -161,20 +195,25 @@ def volumes(P, detail=True, lids=True):
         d[lips] = sun(d[lips], sun(up, lo, 1.2), 7)
         d += 1.6 * bump(np.hypot(x - 39, z + 101), 4) * (y < 20)                      # the corners sink
         d = ssub(d, cone(Q, (0, -41, -120), (16, -36, -119), 3.5, 2.5), 10)         # under the lower lip
-    # lids: a skin over the eyeball, opened along the measured outline, with a crease over the upper one
+    return open_lids(d, Q, detail) if lids else d
+
+
+def open_lids(d, Q, detail=True):
+    """Lids: a skin over the eyeball, opened along the measured outline, with a crease over the upper one."""
+    x, y, z = Q.T
     e = (EYE["x"], EYE["y"], EYE["z"])
-    if lids:
-        d = sun(d, ell(Q, e, (EYE["r"] + 4.0,) * 3), 9)
-    if detail and lids:
+    B = np.stack([x, y - tilt(x, z), z], 1)                                        # the eyeball's own frame
+    d = sun(d, ell(B, e, (EYE["r"] + 4.0,) * 3), 9)
+    if detail:
         near = (np.abs(x - 57) < 46) & (np.abs(z) < 38) & (y < 40)
         if near.any():
             o = lid_distance(x[near], z[near])
-            r = np.linalg.norm(Q[near] - V(*e), axis=1)
+            r = np.linalg.norm(B[near] - V(*e), axis=1)
             dn = d[near]
             above = smooth01((z[near] + 1) / 6)
-            dn = dn + 1.5 * bump(o - 8.5, 1.8) * above * bump(r - EYE["r"] - 4, 8)  # upper crease
+            dn = dn + 1.5 * bump(o - 8.5, 1.8) * above * smooth01((x[near] - CREASE) / 14) * bump(r - EYE["r"] - 4, 8)  # upper crease
             dn = dn - 1.3 * bump(o - 6.0, 5.0) * (1 - above) * bump(r - EYE["r"] - 4, 8)  # the soft roll under the eye
-            dn = ssub(dn, np.maximum((o - 0.5) * 0.9, y[near] - 22), 2.2)
+            dn = ssub(dn, np.maximum((o - 0.5) * 0.9, B[near][:, 1] - 22), 2.2)
             d[near] = dn
     return d
 

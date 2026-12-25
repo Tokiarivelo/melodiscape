@@ -1,7 +1,7 @@
 # Generation 1 reference — hooded armoured villain chibi (Doom)
 
 Reference output of the `chibi-figure` skill, kept so later generations can reuse the build, the renders and the
-models. See `../../SKILL.md` § 7 for the generation log (what was tried, what failed, what fixed it).
+models. See `../../`LOG.md` for the generation log (what was tried, what failed, what fixed it).
 
 **Licence:** this folder is **not** covered by the repository's MIT licence. The character is the property of its
 rights holders; this is non-commercial fan art kept only as a modelling reference. Do not ship it in the app, sell it

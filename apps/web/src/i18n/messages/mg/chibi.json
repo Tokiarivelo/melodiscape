@@ -27,5 +27,14 @@
   "signIn": "Hiditra",
   "idLabel": "ID",
   "copyLink": "Adikao ny rohy",
-  "linkCopied": "Voadika ny rohy."
+  "linkCopied": "Voadika ny rohy.",
+  "moves": "Fihetsika",
+  "moveHint": "Misafidiana fihetsika.",
+  "move.idle": "Fiambenana",
+  "move.entrance": "Fidirana",
+  "move.attack": "Combo",
+  "move.power": "Hery {number}",
+  "move.ultimate": "Hery faratampony",
+  "move.hit": "Voakapoka",
+  "move.victory": "Fandresena"
 }

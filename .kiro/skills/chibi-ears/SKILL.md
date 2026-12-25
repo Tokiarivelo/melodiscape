@@ -5,6 +5,9 @@ description: Model chibi ears from the profile panel's ear outline, standing off
 
 # Chibi ear modeller
 
+> Order of work and the default code: `chibi-figure` § 2. There this part lives in `ai/morpho/head.py` (`ear`, `EAR_*`); the code named below is the
+> older `ai/parts/`. The measures and checks hold for both.
+
 Code: `ai/parts/ears.py` (`margin`); measures in `ai/parts/sheet.py` (profile ear blob `g.ear_m`, signed distance
 `g.ear_sd`, front/back columns, face-panel ear width `g.ear_out`).
 

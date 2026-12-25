@@ -1,0 +1,269 @@
+/**
+ * The powers of an animated chibi: draws the effect meshes of its GLB (skill `chibi-animate`, `motion/fx.py`) as light and
+ * matter, and turns their marks into lamps for the stage. Everything follows from the move and its time: `show(move, t)`
+ * twice gives the same picture.
+ */
+import {
+  Color,
+  DoubleSide,
+  Mesh,
+  NormalBlending,
+  PointLight,
+  ShaderMaterial,
+  Vector2,
+  type AnimationClip,
+  type IUniform,
+  type Object3D,
+} from 'three';
+
+/** Effects of a move are separate meshes named `fx_...`: they do not count in the figure's size or triangles. */
+export const EFFECT = /^fx_/;
+/** The renderer pays for every lamp on every pixel: this many are shown, the strongest. */
+export const MAX_LAMPS = 3;
+/** Intensity of a lamp of strength 1, for a figure one unit high. */
+const LAMP_CANDELA = 1.5;
+const LAMP_REACH = 4;
+
+/** `[time, value, ...]` rows, times rising. */
+export type Track = readonly (readonly number[])[];
+
+interface Lamp {
+  color: Color;
+  keys: Track;
+}
+
+interface Marks {
+  fade: ReadonlyMap<string, Track>;
+  draw: ReadonlyMap<string, Track>;
+  lamps: Lamp[];
+  dark: Track;
+}
+
+function track(value: unknown, width: number): Track {
+  if (!Array.isArray(value)) return [];
+  const rows = value.filter((row): row is number[] => Array.isArray(row) && row.length === width && row.every((n) => Number.isFinite(n)));
+  return rows.length === value.length && rows.every((row, i) => i === 0 || row[0]! >= rows[i - 1]![0]!) ? rows : [];
+}
+
+function tracks(value: unknown, width: number): Map<string, Track> {
+  if (typeof value !== 'object' || value === null) return new Map();
+  return new Map(
+    Object.entries(value)
+      .map(([name, rows]) => [name, track(rows, width)] as const)
+      .filter(([, rows]) => rows.length > 0),
+  );
+}
+
+/** A clip's marks; the extras are data from a file: what is malformed is left out. */
+export function readMarks(clip: AnimationClip): Marks {
+  const extras = clip.userData as Record<string, unknown>;
+  const lamps: Lamp[] = [];
+  for (const raw of Array.isArray(extras.lights) ? (extras.lights as Record<string, unknown>[]) : []) {
+    const keys = track(raw?.keys, 5);
+    const rgb = track([[0, ...(Array.isArray(raw?.color) ? (raw.color as number[]) : [])]], 4)[0] as [number, number, number, number] | undefined;
+    if (keys.length > 0 && rgb) lamps.push({ color: new Color(rgb[1], rgb[2], rgb[3]), keys });
+  }
+  return { fade: tracks(extras.fade, 2), draw: tracks(extras.draw, 3), lamps, dark: track(extras.dark, 2) };
+}
+
+/** Value `column` of a track at time `t`: straight between two rows, still before the first and after the last. */
+export function valueAt(rows: Track, t: number, column = 1): number {
+  const last = rows.length - 1;
+  if (last < 0) return 0;
+  if (t <= rows[0]![0]!) return rows[0]![column]!;
+  if (t >= rows[last]![0]!) return rows[last]![column]!;
+  const i = rows.findIndex((row) => row[0]! > t);
+  const a = rows[i - 1]!;
+  const b = rows[i]!;
+  return a[column]! + ((b[column]! - a[column]!) * (t - a[0]!)) / (b[0]! - a[0]!);
+}
+
+const VERTEX = /* glsl */ `
+attribute vec4 color;
+attribute vec4 _look;
+attribute vec4 _flow;
+varying vec4 vColor;
+varying vec4 vLook;
+varying vec4 vFlow;
+varying vec3 vNormalV;
+varying vec3 vView;
+void main() {
+  vColor = color;
+  vLook = _look;
+  vFlow = _flow;
+  vec4 p = modelViewMatrix * vec4(position, 1.0);
+  // Normals of a mesh stretched along one axis: divide by the scale twice, no inverse to go wrong when an axis is flat.
+  vec3 s = vec3(dot(modelMatrix[0].xyz, modelMatrix[0].xyz), dot(modelMatrix[1].xyz, modelMatrix[1].xyz), dot(modelMatrix[2].xyz, modelMatrix[2].xyz));
+  vNormalV = mat3(modelViewMatrix) * (normal / max(s, vec3(1e-8)));
+  vView = -p.xyz;
+  gl_Position = projectionMatrix * p;
+}`;
+
+/**
+ * Premultiplied output: light adds to the picture (alpha 0), matter hides what is behind it.
+ * `_look`: soft, hot, rim, cover. `_flow`: along, across, noise amount, noise speed.
+ */
+const FRAGMENT = /* glsl */ `
+uniform float uFade;
+uniform float uTime;
+uniform vec2 uSpan;
+varying vec4 vColor;
+varying vec4 vLook;
+varying vec4 vFlow;
+varying vec3 vNormalV;
+varying vec3 vView;
+
+float hash(vec2 p) {
+  vec3 q = fract(vec3(p.xyx) * 0.1031);
+  q += dot(q, q.yzx + 33.33);
+  return fract((q.x + q.y) * q.z);
+}
+float noise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+
+void main() {
+  bool closed = vLook.w > 0.75;
+  if (closed && !gl_FrontFacing) discard;
+  float cover = step(0.25, vLook.w);
+  vec3 n = normalize(vNormalV + vec3(0.0, 0.0, 1e-6));
+  if (!gl_FrontFacing) n = -n;
+  float facing = clamp(abs(dot(n, normalize(vView))), 0.0, 1.0);
+  float outline = 1.0 - facing;
+
+  float alpha = vColor.a * uFade;
+  float soft = vLook.x * 16.0;
+  if (soft > 0.05) alpha *= pow(max(facing, 1e-3), soft);
+  alpha *= mix(1.0, 0.10 + 1.4 * outline * outline * outline, vLook.z * (1.0 - cover));
+  alpha *= smoothstep(uSpan.x - 0.10, uSpan.x + 0.02, vFlow.x) * (1.0 - smoothstep(uSpan.y - 0.02, uSpan.y + 0.03, vFlow.x));
+
+  vec2 at = vec2(vFlow.x * 7.0 - uTime * vFlow.w * 8.0, vFlow.y * 9.0);
+  float grain = vFlow.z > 0.01 ? 0.62 * noise(at) + 0.38 * noise(at * 2.3 + 17.0) : 0.5;
+  vec3 c = vColor.rgb;
+  if (cover < 0.5) {
+    alpha *= mix(1.0, 1.9 * smoothstep(0.18, 0.85, grain), vFlow.z);
+    c = mix(c, vec3(1.0), vLook.y * pow(facing, 14.0) * uFade * uFade);
+  } else if (soft > 0.05) {
+    alpha *= mix(1.0, smoothstep(0.15, 0.75, grain) * 1.3, vFlow.z);
+  } else {
+    // Matter: a soft light from above, a wet highlight, its own light on the outline.
+    vec3 l = normalize(vec3(-0.35, 0.85, 0.45));
+    float lit = 0.5 + 0.5 * dot(n, l);
+    c *= 0.42 + 0.72 * lit;
+    if (closed) c *= 1.0 - 0.45 * vFlow.z * smoothstep(0.35, 0.75, noise(vec2(vFlow.y * 26.0, vFlow.x * 3.0)));
+    else {
+      // An open sheet of water: foam runs up its face, its lip breaks into fingers.
+      c = mix(c, vec3(0.92, 0.98, 1.0), vFlow.z * smoothstep(0.52, 0.80, grain) * (0.15 + 0.65 * vFlow.x));
+      alpha *= mix(1.0, smoothstep(0.32, 0.60, grain), smoothstep(0.62, 0.95, vFlow.x) * vFlow.z);
+    }
+    c += vLook.z * (vColor.rgb * 0.9 + 0.12) * pow(outline, 2.5);
+    c += vLook.z * 0.5 * pow(max(dot(n, normalize(l + vec3(0.0, 0.0, 1.0))), 0.0), 40.0);
+  }
+  alpha = clamp(alpha, 0.0, 1.0);
+  if (alpha < 0.003) discard;
+  gl_FragColor = vec4(c, 1.0);
+  #include <colorspace_fragment>
+  gl_FragColor = vec4(gl_FragColor.rgb * alpha, alpha * cover);
+}`;
+
+interface Effect {
+  mesh: Mesh;
+  material: ShaderMaterial;
+}
+
+export class ChibiEffects {
+  private readonly marks: ReadonlyMap<string, Marks>;
+  private readonly effects = new Map<string, Effect>();
+  private readonly lamps: PointLight[] = [];
+  private readonly time: IUniform<number> = { value: 0 };
+  private readonly unit: number;
+
+  /** `height`: of the figure, in its own units; the lamps' strength and reach follow it. */
+  constructor(
+    private readonly root: Object3D,
+    clips: readonly AnimationClip[],
+    height: number,
+  ) {
+    this.marks = new Map(clips.map((clip) => [clip.name, readMarks(clip)]));
+    this.unit = height;
+    root.traverse((node) => {
+      const mesh = node as Mesh;
+      if (!mesh.isMesh || !EFFECT.test(mesh.name)) return;
+      mesh.visible = false;
+      // A file written before the marks keeps its plain material.
+      if (!mesh.geometry.attributes._look || !mesh.geometry.attributes._flow) return;
+      const material = new ShaderMaterial({
+        uniforms: { uFade: { value: 1 }, uSpan: { value: new Vector2(-1, 2) }, uTime: this.time },
+        vertexShader: VERTEX,
+        fragmentShader: FRAGMENT,
+        side: DoubleSide,
+        transparent: true,
+        depthWrite: false,
+        blending: NormalBlending,
+        premultipliedAlpha: true,
+        // Water and shells: their far side first, their near side over it.
+        forceSinglePass: false,
+      });
+      mesh.material = material;
+      this.effects.set(mesh.name, { mesh, material });
+    });
+    if ([...this.marks.values()].some((m) => m.lamps.length > 0)) {
+      // Always the same number of lamps: one more would compile every material again in the middle of a power.
+      for (let i = 0; i < MAX_LAMPS; i++) {
+        const lamp = new PointLight(0xffffff, 0, LAMP_REACH * height, 2);
+        this.lamps.push(lamp);
+        root.add(lamp);
+      }
+    }
+  }
+
+  /** Shows the effects of `move` at `t`; answers how far the studio goes down (0-1). */
+  show(move: string | null, t: number): number {
+    const marks = move === null ? undefined : this.marks.get(move);
+    const mine = `fx_${move ?? ''}_`;
+    this.time.value = t;
+    this.root.traverse((node) => {
+      if (!EFFECT.test(node.name) || !(node as Mesh).isMesh) return;
+      const s = node.scale;
+      const known = this.effects.get(node.name);
+      let fade = 1;
+      if (known && marks) {
+        const rows = marks.fade.get(node.name);
+        const span = marks.draw.get(node.name);
+        fade = rows ? valueAt(rows, t) : 1;
+        known.material.uniforms.uFade!.value = fade;
+        (known.material.uniforms.uSpan!.value as Vector2).set(span ? valueAt(span, t, 1) : -1, span ? valueAt(span, t, 2) : 2);
+      }
+      node.visible = marks !== undefined && isOwn(node.name, mine) && Math.max(s.x, s.y, s.z) > 1e-4 && fade > 0.003;
+    });
+    const lit = (marks?.lamps ?? [])
+      .filter((lamp) => t >= lamp.keys[0]![0]! && t <= lamp.keys[lamp.keys.length - 1]![0]!)
+      .map((lamp) => ({ lamp, power: valueAt(lamp.keys, t, 4) }))
+      .sort((a, b) => b.power - a.power);
+    this.lamps.forEach((light, i) => {
+      const one = lit[i];
+      light.intensity = one ? one.power * LAMP_CANDELA * this.unit * this.unit : 0;
+      if (!one) return;
+      light.color.copy(one.lamp.color);
+      light.position.set(valueAt(one.lamp.keys, t, 1), valueAt(one.lamp.keys, t, 2), valueAt(one.lamp.keys, t, 3));
+    });
+    return marks ? Math.min(1, Math.max(0, valueAt(marks.dark, t))) : 0;
+  }
+
+  dispose(): void {
+    for (const { material } of this.effects.values()) material.dispose();
+    for (const lamp of this.lamps) {
+      this.root.remove(lamp);
+      lamp.dispose();
+    }
+    this.effects.clear();
+  }
+}
+
+/** `fx_power_1_3` belongs to `power_1`: the move's name, then one number. */
+function isOwn(name: string, prefix: string): boolean {
+  return name.startsWith(prefix) && /^\d+$/.test(name.slice(prefix.length));
+}

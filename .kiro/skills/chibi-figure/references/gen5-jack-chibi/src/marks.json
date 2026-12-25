@@ -1,0 +1,6 @@
+{"half": {"pupil": 60, "eye_in": 28, "eye_out": 94, "wing": 37.5, "mouth": 52, "nose_tip": 0, "nose_base": 0, "lip": 0, "chin": 0},
+ "depth": {"nose_tip": -57, "nose_base": -47, "lip": -46, "chin": -30},
+ "views": {
+  "face": {"start": 0, "fixed": true, "points": {"pupil-": -65, "pupil+": 55, "eye_in-": -33, "eye_in+": 23, "eye_out-": -98, "eye_out+": 90, "wing-": -42.5, "wing+": 33, "mouth-": -58, "mouth+": 47, "nose_base": -5, "lip": -8, "chin": -8}},
+  "quarter": {"start": -30, "points": {"pupil-": -48, "pupil+": 57, "eye_in-": -19, "eye_in+": 32, "eye_out-": -81, "eye_out+": 82, "wing-": -20, "wing+": 46, "mouth-": -37, "mouth+": 51, "nose_base": 15, "lip": 16, "chin": 1}},
+  "side": {"start": 80, "points": {"pupil+": 5, "eye_out+": 34, "mouth+": 0, "wing+": -21, "nose_tip": -56, "nose_base": -47, "lip": -46, "chin": -31, "pupil-": -40}}}}

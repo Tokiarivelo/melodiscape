@@ -110,6 +110,41 @@
         }
       ],
       "yaw": -45
+    },
+    {
+      "id": "morpho",
+      "label": "Modelled part by part",
+      "note": "Every drawing's true angle measured, tilted views redrawn straight, the head from its own outlines, the relief of brow and sockets from TripoSR (spec 19, task 2.45).",
+      "model": "00-gen5_jack.glb",
+      "images": [
+        {
+          "file": "01-drawing_model_triposr.png",
+          "caption": "Drawing, model and TripoSR at each true angle"
+        },
+        {
+          "file": "02-turnaround.png",
+          "caption": "Every angle"
+        },
+        {
+          "file": "03-closeups.png",
+          "caption": "Close-ups"
+        },
+        {
+          "file": "04-redrawn_views.png",
+          "caption": "Tilted drawings and the same redrawn straight"
+        }
+      ],
+      "metrics": [
+        {
+          "label": "Outline, five views",
+          "value": "0.955"
+        },
+        {
+          "label": "STL",
+          "value": "closed"
+        }
+      ],
+      "yaw": 0
     }
   ]
 }

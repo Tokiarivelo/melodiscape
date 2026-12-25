@@ -141,19 +141,26 @@ def wash(field, v, k):
 class Stage:
     def __init__(self, parts=()):
         bpy.ops.wm.read_factory_settings(use_empty=True)
-        self.t0, self.parts = time.time(), parts
+        self.t0, self.parts, self.only, self.skip = time.time(), parts, (), ()        # only, skip: beginnings of names, to build one piece again or to share the work
 
     def want(self, k):
         return not self.parts or k in self.parts
 
+    def takes(self, name):
+        return (not self.only or name.startswith(tuple(self.only))) and not (self.skip and name.startswith(tuple(self.skip)))
+
     def vol(self, name, field, lo, hi, step, col, mat, smooth=2, ao=0.0):
         """Meshes a field; col is a colour or a function of the vertices; ao darkens the hollows (paint wash)."""
+        if not self.takes(name):
+            return None
         v, f = mesh(field, lo, hi, step)
         v = relax(v, f, smooth) if smooth else v
         c = col(v) if callable(col) else col
         return figure.add(name, v, f, c * wash(field, v, ao)[:, None] if ao else c, mat)
 
     def solid(self, name, parts, col, mat):
+        if not self.takes(name):
+            return None
         v, *f = parts
         o = figure.add(name, v, f, col(v) if callable(col) else col, mat)
         figure.recalc(o)

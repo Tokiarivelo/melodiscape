@@ -1,8 +1,10 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { useReducedMotion } from '@/features/theme';
 import { useT } from '@/i18n';
-import type { ChibiSide, ChibiViewer } from '@/xr/chibi-viewer';
+import type { ChibiMove, ChibiSide, ChibiViewer } from '@/xr/chibi-viewer';
+import { ChibiMoves } from './ChibiMoves';
 
 interface ChibiStageProps {
   url: string;
@@ -11,12 +13,15 @@ interface ChibiStageProps {
   onTriangles(count: number | null): void;
 }
 
-/** The 3D stage: mounts `xr/chibi-viewer` (browser only) and drives it; Three.js never renders in React. */
+/** The 3D stage: mounts `xr/chibi-viewer` (browser only) and drives it; Three.js never renders in React. An animated figure gets its move bar. */
 export function ChibiStage({ url, yaw, side, onTriangles }: ChibiStageProps) {
   const t = useT('chibi');
+  const calm = useReducedMotion();
   const ref = useRef<HTMLDivElement>(null);
   const [viewer, setViewer] = useState<ChibiViewer | null>(null);
   const [loaded, setLoaded] = useState<{ url: string; ok: boolean } | null>(null);
+  const [moves, setMoves] = useState<ChibiMove[]>([]);
+  const [playing, setPlaying] = useState<string | null>(null);
   const state = loaded?.url !== url ? 'loading' : loaded.ok ? 'ready' : 'failed';
 
   useEffect(() => {
@@ -26,14 +31,15 @@ export function ChibiStage({ url, yaw, side, onTriangles }: ChibiStageProps) {
     let cancelled = false;
     void import('@/xr/chibi-viewer').then(({ createChibiViewer }) => {
       if (cancelled) return;
-      made = createChibiViewer(container);
+      made = createChibiViewer(container, { calm, onMove: setPlaying });
       setViewer(made);
     });
     return () => {
       cancelled = true;
       made?.dispose();
+      setViewer(null);
     };
-  }, []);
+  }, [calm]);
 
   useEffect(() => {
     if (!viewer) return;
@@ -41,6 +47,7 @@ export function ChibiStage({ url, yaw, side, onTriangles }: ChibiStageProps) {
     void viewer.show(url, yaw).then((ok) => {
       if (stale) return;
       setLoaded({ url, ok });
+      setMoves(ok ? viewer.moves() : []);
       onTriangles(ok ? viewer.triangles() : null);
     });
     return () => {
@@ -53,8 +60,9 @@ export function ChibiStage({ url, yaw, side, onTriangles }: ChibiStageProps) {
   }, [viewer, side, state]);
 
   return (
-    <div className="relative h-full w-full">
-      <div aria-label={t('stage')} className="h-full w-full" ref={ref} role="img" />
+    <div className="relative flex h-full w-full flex-col">
+      <div aria-label={t('stage')} className="min-h-0 w-full flex-1" ref={ref} role="img" />
+      {state === 'ready' && moves.length > 0 && <ChibiMoves moves={moves} onPlay={(name) => viewer?.play(name)} playing={playing} />}
       {state !== 'ready' && (
         <p
           aria-live="polite"

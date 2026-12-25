@@ -27,5 +27,14 @@
   "signIn": "Sign in",
   "idLabel": "ID",
   "copyLink": "Copy link",
-  "linkCopied": "Link copied."
+  "linkCopied": "Link copied.",
+  "moves": "Moves",
+  "moveHint": "Pick a move.",
+  "move.idle": "Guard",
+  "move.entrance": "Entrance",
+  "move.attack": "Combo",
+  "move.power": "Power {number}",
+  "move.ultimate": "Ultimate",
+  "move.hit": "Hit",
+  "move.victory": "Victory"
 }

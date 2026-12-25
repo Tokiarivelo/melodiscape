@@ -5,6 +5,9 @@ description: Model chibi eyes: measure both eyes on the face panel and give them
 
 # Chibi eye modeller
 
+> Order of work and the default code: `chibi-figure` § 2. There this part lives in `ai/morpho/head.py` (`EYE`, `LID`), `ai/morpho/paint.py`; the code named below is the
+> older `ai/parts/`. The measures and checks hold for both.
+
 Code: `ai/parts/eyes.py` (`measure`, `relief`).
 
 ## Method

@@ -27,5 +27,14 @@
   "signIn": "Se connecter",
   "idLabel": "ID",
   "copyLink": "Copier le lien",
-  "linkCopied": "Lien copié."
+  "linkCopied": "Lien copié.",
+  "moves": "Mouvements",
+  "moveHint": "Choisissez un mouvement.",
+  "move.idle": "Garde",
+  "move.entrance": "Entrée",
+  "move.attack": "Combo",
+  "move.power": "Pouvoir {number}",
+  "move.ultimate": "Ultime",
+  "move.hit": "Touché",
+  "move.victory": "Victoire"
 }

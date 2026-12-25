@@ -57,7 +57,8 @@ nothing; a missing one costs a rework. Do not wait for `/<name>`; the slash form
 | `xr-verify` | Verifying any XR change in IWER and on a Quest, perf budget |
 | `deploy-ovh` | Deploying to the OVHcloud instance |
 | `review-change` | Reviewing a change before commit or PR |
-| `chibi-figure` | Generating a chibi figure / figurine / printable mini from reference images (Blender). Default with a view sheet: the anatomical modeller `ai/morpho/` (SKILL § 2e); otherwise pipeline v2, step by step in its `METHOD.md` (`pipeline/generate.py`). Update its generation log after each one |
+| `chibi-figure` | Generating a chibi figure / figurine / printable mini from reference images (Blender). Six gates in order: usable sheet, **drawings reconciled before any 3D** (`morpho.panels`), shape in clay, pose fitted, every angle on one board, close-ups and files. Sheet prompts in `PROMPTS.md`, causes of a poor likeness in `DIAGNOSIS.md`, history in `LOG.md` (append after each one), older paths in `LEGACY.md` |
+| `chibi-animate` | Making a finished chibi move: shared skeleton, skin rules per part, stage entrance, combo, two powers, ultimate, hit, victory, effects with light and lightning, lids and mouth, checks, buttons on `/chibi` |
 | `chibi-skull` | Chibi head part: bare skull (cranium imagined under the hair, face, jaw, neck) on the grid sheet, lower face outline to a round chin, face panel's rows; helmet heads, ledges at the brow, jowl corners, bosses across the face (face width) |
 | `chibi-hair` | Chibi head part: hair as its own shell on the skull (hairline all around, thickness by azimuth, thinning edge) |
 | `chibi-hairline` | Chibi head part: where the hair ends all around (face panel column by column, profile hair mask), temples narrowed in front of the side hair, colour by class, bare-scalp check; skin in the hair, flaps at the temples |
@@ -72,6 +73,17 @@ nothing; a missing one costs a rework. Do not wait for `/<name>`; the slash form
 | `chibi-foot` | Chibi body part: shoes (upper, sole rim, toe forward) standing in the plinth |
 | `chibi-clothes` | Chibi body part: garments as separate shells (vest, sleeves, trousers) |
 | `chibi-garment-patterns` | Chibi garments cut from flat sewing patterns and folded on the body: shirt collar (stand, fall), shirt front, pullover V neck and ribs; download photos and patterns when the reference is unclear |
+
+**Chibi rule (owner, 2026-12-24)**: no 3D before the sheet's panels have been compared with each other and redrawn on common rows, and before the
+true angle of each is known: a tilted profile or three-quarter is detected (`morpho.tilt`, run on
+every face of the sheet) and redrawn at the right angle first (`morpho.rectify`), and the model is compared with those straight views too; no
+"done" before the model has been measured and looked at from every angle the sheet shows. **Every generation goes through TripoSR,
+without exception (owner, 2026-12-25)**: it runs on the drawings before any modelling, its mesh guides the shape and depth, and the model is
+compared with it at every angle before delivery (`chibi-figure` § 2, gate 0). **For every generation too (owner, 2026-12-25)**: the angle of
+every view is detected; every view the sheet lacks is imagined as an image before the 3D; where the person looks, how, and how they stand (head turn,
+tilt and lean, gaze of each eye, shoulders, hips, arms, feet) are read first, and the figure is set to that pose, or the image is drawn again straight.
+All of it is written in `references/<gen>/brief.json`, and `morpho.brief` must pass before any modelling. The part skills (`chibi-*`) say what a good
+part is; the order of work is only in `chibi-figure` § 2.
 
 ## Custom agents (`.kiro/agents/`)
 

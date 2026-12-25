@@ -72,7 +72,8 @@ def main():
                 bpy.data.objects.remove(o)
         if any(n == "curls" for n in names):
             who = bpy.context.scene.get("cast")          # another character: its own hairline and proportions
-            place = importlib.import_module(".cast." + who, __package__).place if who else figure.to_figure
+            m = who and importlib.import_module(".cast." + who, __package__)
+            place = getattr(m, "HAIR_AT", m.place) if who else figure.to_figure          # HAIR_AT: a cast member whose hair is bent with its head
             v, f = hair.printed()
             figure.add("hair_print", place(v), f, (0, 0, 0), "mass")
         obs = [o for o in bpy.data.objects if o.type == "MESH"]
@@ -106,11 +107,13 @@ def main():
     for o in obs:
         if a.decimate < 1 and o.name not in ("curls",) and not o.name.startswith("lashes") and len(o.data.polygons) > 20000:
             m = o.modifiers.new("d", "DECIMATE")
-            m.ratio = max(a.decimate, 0.5) if o.name.startswith(("head", "eye")) else a.decimate   # the face's colour lives on its vertices
+            m.ratio = max(a.decimate, 0.5 if o.name != "plinth" else 0.3) if o.name.startswith(("head", "eye", "plinth")) else a.decimate   # the face's colour lives on its vertices
         o.matrix_world = Matrix.Scale(0.001, 4) @ Matrix.Translation((0, 0, -floor))
         o.select_set(True)
     bpy.ops.export_scene.gltf(filepath=a.out, export_apply=True, use_selection=True, export_vertex_color="MATERIAL", export_texcoords=False,
                               export_animations=False)
+    from .outward import no_veil, turn_out
+    print("%d parts turned out, %d veils off" % (len(turn_out(a.out)), no_veil(a.out)))
 
 
 if __name__ == "__main__":

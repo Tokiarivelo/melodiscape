@@ -1,4 +1,5 @@
 """The gallery builder keeps every folder an API reads in step (`python3 -m unittest scripts/chibi/test_build_gallery.py`)."""
+import json
 import os
 import sys
 import tempfile
@@ -52,6 +53,26 @@ class Mirrors(unittest.TestCase):
             self.assertEqual(sorted(p.name for p in (target / "new").iterdir()), ["f0", "f1"])
             self.assertTrue((target / "private" / "p").exists())
             self.assertEqual(len(list((target / "small").iterdir())), 3)   # never shrunk
+
+    def test_a_new_version_joins_a_generation_whose_old_sources_are_gone(self):
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            refs, out = d / "refs", d / "out"
+            refs.mkdir()
+            (refs / "new.glb").write_bytes(b"glb")
+            (out / "g" / "old").mkdir(parents=True)
+            (out / "g" / "old" / "00-a.glb").write_bytes(b"old")
+            (out / "g" / "manifest.json").write_text('{"number": 1, "versions": [{"id": "old", "model": "00-a.glb"}]}')
+            gens = [{"id": "g", "number": 1, "versions": [B.v("old", "Old", model="a.glb", root="private"), B.v("new", "New", model="new.glb")]},
+                    {"id": "other", "number": 2, "versions": [B.v("x", "X", model="new.glb")]}]
+            with mock.patch.object(B, "GENERATIONS", gens), mock.patch.object(B, "REFS", refs), mock.patch("sys.stdout"):
+                self.assertEqual(B.build(out, None, None, ("g",)), ["g"])
+                self.assertEqual(B.build(out, None, None, ("g",)), [])                 # nothing new: untouched
+            made = json.loads((out / "g" / "manifest.json").read_text())["versions"]
+            self.assertEqual([v["id"] for v in made], ["old", "new"])
+            self.assertEqual((out / "g" / "old" / "00-a.glb").read_bytes(), b"old")
+            self.assertEqual((out / "g" / "new" / "00-new.glb").read_bytes(), b"glb")
+            self.assertFalse((out / "other").exists())
 
 
 if __name__ == "__main__":

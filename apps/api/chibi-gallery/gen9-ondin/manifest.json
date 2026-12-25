@@ -1,0 +1,99 @@
+{
+  "number": 11,
+  "title": "Ondin, the lighthouse keeper",
+  "date": "2026-12-25",
+  "method": "Face traced on its enlarged drawing, figure modelled part by part, checked against TripoSR",
+  "rights": "Original Melodiscape character (MIT)",
+  "summary": "Generation 9, an original character made to improve heads and faces: every line of the face is read on the drawing and laid on the head as a thin part. The drawing came from a local open-source image generator.",
+  "versions": [
+    {
+      "id": "v1",
+      "label": "v1, traced face",
+      "note": "First delivery. Owner: correct the cheek, the ear, the hood and the hand.",
+      "model": null,
+      "images": [
+        {
+          "file": "01-comparison.jpg",
+          "caption": "Drawing, model and TripoSR"
+        },
+        {
+          "file": "02-turn.jpg",
+          "caption": "Every angle"
+        }
+      ],
+      "metrics": [
+        {
+          "label": "Outline",
+          "value": "0.945"
+        },
+        {
+          "label": "ΔE",
+          "value": "16.4"
+        }
+      ],
+      "yaw": 0
+    },
+    {
+      "id": "v2",
+      "label": "v2, cheek, ear, hood, hands",
+      "note": "Fuller cheeks, ear folds traced, one smooth pointed hood, mitten hands, socks and boots at their height, a finer chain, light from the drawing's side. Profile and back are guesses.",
+      "model": "00-ondin.glb",
+      "images": [
+        {
+          "file": "01-comparison.jpg",
+          "caption": "Drawing, model and TripoSR at the same angles"
+        },
+        {
+          "file": "02-turn.jpg",
+          "caption": "Every angle"
+        },
+        {
+          "file": "03-close.jpg",
+          "caption": "Close-ups"
+        }
+      ],
+      "metrics": [
+        {
+          "label": "Outline",
+          "value": "0.956"
+        },
+        {
+          "label": "Outline, TripoSR",
+          "value": "0.881"
+        },
+        {
+          "label": "ΔE",
+          "value": "13.2"
+        },
+        {
+          "label": "ΔE, TripoSR",
+          "value": "15.6"
+        },
+        {
+          "label": "STL",
+          "value": "closed, 88 × 60 × 120 mm"
+        }
+      ],
+      "yaw": 0
+    },
+    {
+      "id": "anim",
+      "label": "Animated, with powers",
+      "note": "Entrance out of the waves, lantern and boot, the lighthouse beam, the spring tide, what sleeps in the deep. Play them with the buttons under the stage (skill chibi-animate). Lighter mesh than the figurine.",
+      "model": "00-ondin.glb",
+      "images": [
+        {
+          "file": "01-moves.jpg",
+          "caption": "Every move, eight moments each"
+        }
+      ],
+      "metrics": [
+        {
+          "label": "Moves",
+          "value": "8"
+        }
+      ],
+      "yaw": 0
+    }
+  ]
+}

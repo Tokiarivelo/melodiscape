@@ -30,12 +30,29 @@ redistribute.
 
 User feedback: pass 1 "looks like glass, make it soft like rubber"; pass 2 "improve the cape and the colour, a bit
 dull". Pass 3 lessons (dark specks in a grid = marching-cubes dimples shown by the deeper red; milky sheen after the
-GLB round trip; two inspections into one folder corrupt the score) are in SKILL.md § 2b and § 5.
+GLB round trip; two inspections into one folder corrupt the score) are in LEGACY.md § 2b and § 5.
 
 Diagnostics kept: `cape_back_rubber_vs_v3.png`, `backtest/` (48 vs 512 samples), `bake_zoom.png`, `speck_zoom.png`,
 `cloth_mask_photo.png`, logs, `scores.log`, `rapport.md` (French method report given to the user after pass 1).
+
+## The same hero modelled part by part (2026-12-25, tasks 2.47 to 2.49)
+
+`ai/morpho/cast/gen3.py`, from `ai/`: `-m morpho.cast.gen3 - OUT.blend`, then `morpho.render` and `morpho.export` (parts can be built at once with
+`--parts head`, `helmet`, `body`, `cape,hammer` and put together by `morpho.join`). `model/thor.glb` above, turned, serves as the imagined
+front, side and back (`src/imagined/`, listed with the pose and the gaze in `brief.json`). Then the drawing's own colours go on the parts:
+`-m morpho.drawnpaint OUT.blend ../references/gen3-thor/src/thor_ref_cut.png morpho/cast/gen3-pins.json PAINTED.blend` (also writes `PAINTED_room.png`, what the steel mirrors: a web viewer needs it beside the GLB). Renders and models are not in this folder; numbers and what is left: `LOG.md`.
 
 ## Limits
 
 Soft geometry (eyes, smile and hair locks are shallow), invented back, projected texture only as sharp as the photo,
 no slicer test. Next fixes: sculpt on the mesh (eyes, smile, hair), not rebuild it.
+
+## `morpho/`: the current figure, modelled part by part
+
+Committed at the owner's request (2026-12-25). Same rights as the rest of this folder: **not MIT**, not for redistribution.
+`model/hammer_hero.glb` (web), `model/hammer_hero_120mm.stl.zip` (print, 120 mm, closed), `triposr/hammer_hero.glb` (TripoSR's mesh, reduced, to compare), `renders/` (`drawing_*`, `model_*`, `prior_*` =
+TripoSR, at the same angles; `turn.jpg`, `close.jpg`). `model/room.png` is the light its steel mirrors (`drawnpaint.room`). `drawing_*` other than `drawing_draw` are imagined views: only one drawing exists. Numbers and what is left: `../../LOG.md`.
+
+## Animated (task 2.53)
+
+`animated/hammer_hero.glb` (19 MB): the part-by-part model with a skeleton, a moving face and eight moves (skill `chibi-animate`), `animated/moves.jpg` shows them. Same rights as the rest of this folder: fan art, not MIT.

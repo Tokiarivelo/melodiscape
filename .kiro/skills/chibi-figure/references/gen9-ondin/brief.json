@@ -1,0 +1,49 @@
+{
+ "triposr": [
+  "triposr/full.glb"
+ ],
+ "views": {
+  "drawing": {
+   "image": "src/ondin_cut.png",
+   "drawn_at": -13
+  }
+ },
+ "imagined": {
+  "face": "src/imagined/face.jpg",
+  "quarter": "src/imagined/quarter.jpg",
+  "side": "src/imagined/side.jpg",
+  "back": "src/imagined/back.jpg"
+ },
+ "pose": {
+  "head": {
+   "turn": -13,
+   "tilt": -2.6,
+   "lean": -5
+  },
+  "gaze": {
+   "right_eye": [
+    0.27,
+    -0.06
+   ],
+   "left_eye": [
+    0.0,
+    -0.06
+   ]
+  },
+  "body": {
+   "turn": 0,
+   "shoulders": "level",
+   "hips": "level",
+   "weight": "both feet, boots side by side"
+  },
+  "arms": {
+   "right": "out to the side, forearm forward, fist round the lantern's chain",
+   "left": "hanging a little off the coat, hand loose"
+  },
+  "feet": {
+   "right": -26,
+   "left": 16
+  }
+ },
+ "notes": "-13 is the head's angle; the body faces the camera, which looks down 8 degrees. Head pose solved from landmarks, residuals up to 3.7 px. Profile and back are guesses drawn from TripoSR's mesh, reduced here to a light GLB."
+}

@@ -1,0 +1,6 @@
+{"sheet": "sheet.png",
+ "views": {"hero": {"box": [120, 0, 540, 520], "kind": "front", "weight": 3},
+           "face": {"box": [628, 64, 902, 380], "kind": "front", "weight": 1},
+           "side": {"box": [922, 56, 1198, 380], "kind": "side", "weight": 1},
+           "back": {"box": [632, 426, 904, 758], "kind": "back"},
+           "quarter": {"box": [926, 426, 1198, 758], "kind": "front", "weight": 1}}}

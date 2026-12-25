@@ -5,6 +5,9 @@ description: Cut chibi garments from flat sewing patterns and fold them on the b
 
 # Chibi garments from sewing patterns
 
+> Order of work and the default code: `chibi-figure` § 2. There this part lives in `ai/morpho/cloth.py` and the cast module; the code named below is the
+> older `ai/parts/`. The measures and checks hold for both.
+
 Code: `ai/parts/garment.py` (collar, shirt: body opening, plackets, buttons), the pullover in `ai/parts/clothes.py` (`vest`); wired in
 `ai/build_body.py`. Tests: `tests/test_garment.py`. Load `chibi-figure` first (rights), then `chibi-clothes` for
 the other garments (sleeves, trousers).

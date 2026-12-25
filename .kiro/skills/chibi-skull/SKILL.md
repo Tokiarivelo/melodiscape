@@ -5,6 +5,9 @@ description: Model the bare skull of a chibi head (cranium, face, jaw, neck) on 
 
 # Chibi skull modeller
 
+> Order of work and the default code: `chibi-figure` § 2. There this part lives in `ai/morpho/head.py` (`volumes`, `LINE`, `WIDTH`); the code named below is the
+> older `ai/parts/`. The measures and checks hold for both.
+
 Code: `ai/parts/skull.py` (outer head surface, neck), `ai/parts/hair.py` (`cranium`, `split`: the skull under the hair).
 
 ## Method

@@ -13,6 +13,25 @@ import torch
 from PIL import Image
 
 sys.path.insert(0, os.environ.get("TRIPOSR_DIR", os.path.expanduser("~/src/TripoSR")))  # git clone of VAST-AI-Research/TripoSR (MIT)
+
+
+def stand_ins():
+    """torchmcubes needs a compiler and rembg a model we do not use here (the cut-out is made before): small replacements when they are missing."""
+    import importlib.util
+    import types
+    if importlib.util.find_spec("torchmcubes") is None:
+        from skimage.measure import marching_cubes as mc
+
+        def marching_cubes(vol, iso):
+            v, f, _, _ = mc(vol.detach().cpu().numpy(), iso)
+            return torch.from_numpy(v[:, ::-1].copy().astype(np.float32)), torch.from_numpy(f[:, ::-1].copy().astype(np.int64))
+        sys.modules["torchmcubes"] = types.ModuleType("torchmcubes")
+        sys.modules["torchmcubes"].marching_cubes = marching_cubes
+    if importlib.util.find_spec("rembg") is None:
+        sys.modules["rembg"] = types.ModuleType("rembg")
+
+
+stand_ins()
 from tsr.system import TSR  # noqa: E402
 from tsr.utils import resize_foreground  # noqa: E402
 

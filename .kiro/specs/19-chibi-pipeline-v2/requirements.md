@@ -37,8 +37,12 @@ after renders of every correction.
 4.4 Every run is appended to a history; automatic metrics and human verdicts are stored apart.
 4.5 Personal likeness data (photos, sheets, models of real people) never enter the repository; the versioned
 regression set uses licensed references already committed at the owner's request and original characters.
+4.6 Before any 3D, the sheet's drawings are measured on one ruler, their contradictions (over 2 % of the head height) printed, and every
+panel redrawn on one weighted middle; the model is compared with the redrawn panels only (owner, 2026-12-24).
+4.7 A figure modelled from a sheet is measured on every view of the sheet, at computed cameras where the camera is known, on material
+classes (skin, dark, pale) and not on its silhouette alone.
 
 ## 5. Documentation
 
-5.1 The skill (`SKILL.md` § 2c) describes architecture, setup, engines, costs, limits, the generation
+5.1 The skill (`SKILL.md` § 2 for the default path, `LEGACY.md` § 2c for the engines) describes architecture, setup, engines, costs, limits, the generation
 and the validation procedure, updated in the same commit as each change.

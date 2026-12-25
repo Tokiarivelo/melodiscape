@@ -5,6 +5,9 @@ description: Model a chibi torso (trunk) from the full-figure front panel: width
 
 # Chibi torso modeller
 
+> Order of work and the default code: `chibi-figure` § 2. There this part lives in `ai/morpho/cloth.py` and the cast module; the code named below is the
+> older `ai/parts/`. The measures and checks hold for both.
+
 Code: `ai/parts/torso.py` (`prepare`, `margin`); measures `ai/parts/figure.py`.
 
 ## Method
