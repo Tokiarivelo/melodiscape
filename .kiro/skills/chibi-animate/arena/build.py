@@ -1,8 +1,10 @@
 """The arena: one page where every animated figure fights, meets a rival and changes clothes (published as a private-by-default artifact; no server needed).
 
 python3 build.py OUT_DIR ESBUILD      (from anywhere; ESBUILD: path of an esbuild binary, `npm i esbuild` in a scratch folder)
+The figures are packed (gzip): a host that keeps 256 MB a page has room for twenty, and a phone waits half as long.
 Figures, clothes and their titles come from the gallery (`apps/api/chibi-gallery`), texts and colours from `cast.json`, faces from `thumbs/`. The owner's likeness (generation 5) and the real child
 (generation 8) are not in it: this page is meant to be shared."""
+import gzip
 import json
 import shutil
 import subprocess
@@ -27,10 +29,10 @@ def main(out, esbuild):
         d.mkdir(parents=True, exist_ok=True)
         src = GALLERY / c.pop("gen") / "anim"
         figure = next(p for p in src.glob("00-*.glb"))
-        shutil.copyfile(figure, d / "figure.glb")
+        (d / "figure.glb").write_bytes(gzip.compress(figure.read_bytes(), 9, mtime=0))              # less than half the bytes; the page opens it (`read`)
         shutil.copyfile(src / "wear.glb", d / "wear.glb")
         shutil.copyfile(HERE / "thumbs" / f"{who}.jpg", d / "face.jpg")
-        c["size"], c["wear"] = figure.stat().st_size, titles(src / "wear.glb")
+        c["size"], c["wear"] = (d / "figure.glb").stat().st_size, titles(src / "wear.glb")
     page = (HERE / "index.html").read_text().replace("/*CAST*/{}", json.dumps(cast, ensure_ascii=False, separators=(",", ":")))
     (out / "index.html").write_text(page)
     subprocess.run([esbuild, HERE / "arena.ts", "--bundle", "--minify", "--format=iife", "--global-name=ChibiArena", f"--outfile={out / 'viewer.js'}", f"--alias:three={ROOT / 'apps/web/node_modules/three'}", "--log-level=error"], check=True)

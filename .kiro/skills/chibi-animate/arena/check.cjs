@@ -17,6 +17,7 @@ async function look(b, w, h, n, who, rival) {
   await p.waitForTimeout(900);
   await p.selectOption('#rival', rival);
   await ready(p);
+  if ((await p.inputValue('#rival')) !== rival) console.log(n, 'ERR the opponent did not come');
   await p.evaluate(() => arena.pose('power_1', 1.3));
   await p.waitForTimeout(500);
   await p.screenshot({ path: OUT + n + '1.png' });

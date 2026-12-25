@@ -108,7 +108,7 @@ Look at each new piece on the widest and the narrowest figure (the hammer hero, 
 ## 5g. The arena page: `arena/`
 
 `python3 arena/build.py OUT ESBUILD` makes a page with no server: figures and clothes from `/chibi`'s files, `cast.json` (names, colours, sentences), `thumbs/`. A new figure: one entry and one
-face there. No likeness of a real person in it: it is shared. `node arena/check.cjs OUT PREFIX` tests it at 390 and 1280 wide with the host's strict content policy (`--perf`: on a slow processor); then replace the files before the page.
+face there. No likeness of a real person in it: it is shared. `node arena/check.cjs OUT PREFIX` tests it at 390 and 1280 wide with the host's strict content policy (`--perf`: on a slow processor); then replace the files before the page. Figures are packed (gzip): the host refuses a page over 256 MB in all.
 
 ## 5f. Doors, and things that leave the body: `motion/doors.py`, `cast/vavahady.py`
 

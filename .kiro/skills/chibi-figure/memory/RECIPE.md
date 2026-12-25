@@ -128,7 +128,7 @@ Try it: `node look/look.cjs wear out.png --figures DIR --clothes DIR 'landy|idle
 2. `scripts/chibi/build_gallery.py`: one entry, versions `v1` and `anim`; `python3 scripts/chibi/build_gallery.py`. It is on `/chibi`.
 3. `chibi-animate/arena/`: `cast.json` (colours, note, a French sentence a move), `thumbs/NAME.jpg` (132 pixels: `look.cjs shot .. --clip 0.38,0.2,0.24 idle:0`), the grid's columns in `index.html`.
    `python3 arena/build.py OUT $ESBUILD`; `node arena/check.cjs OUT PREFIX`; open the pictures. The page is shared: no likeness of a real person in it.
-4. Online: figures first, page last, then load it once. Files of 3D are not served to visitors who only have a public link: tell the owner.
+4. Online: figures first, page last, then load it once. The host refuses a page over 256 MB in all: `build.py` packs the figures (gzip, 2.2 times smaller) and the page unpacks them in one go (`unpack`), never by the stream of the browser, which waits a frame for each of its hundreds of pieces. Files of 3D are not served to visitors who only have a public link: tell the owner.
 
 ## 13. Tests, memory, commit
 

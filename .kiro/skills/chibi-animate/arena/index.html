@@ -17,7 +17,7 @@ button,select{font:700 15px/1.2 "Nunito Sans",system-ui,sans-serif;color:var(--i
 button{cursor:pointer}button:disabled{opacity:.45;cursor:default}
 select{width:100%;text-overflow:ellipsis}
 button:hover:not(:disabled),select:hover{outline:2px solid var(--soft)}button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
-.who button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 2px 6px;font-size:13px}
+.who button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 1px 6px;font-size:12.5px}
 .who img{width:46px;height:46px;border-radius:8px;display:block}
 .who [aria-pressed=true]{background:var(--ink);color:#1d1626}
 #view{position:relative;overflow:hidden;background:#1c1d22}
@@ -51,7 +51,7 @@ progress{width:100%;height:10px;accent-color:var(--hot);display:block;margin-top
 #slots button{padding:0;min-height:46px;background:none}
 #note{margin:18px 0 0;color:var(--soft)}
 #bad{color:#ffb4a8;margin:0 0 12px}
-@media(max-width:860px){header{grid-template-columns:1fr;padding-block:8px;gap:6px}.who{grid-template-columns:repeat(6,minmax(0,1fr))}.who button{font-size:11px;letter-spacing:-.01em}.who img{width:38px;height:38px}.play{grid-template-rows:auto minmax(330px,52svh) auto;min-height:0}.now{min-height:76px;align-content:start}#moves{grid-template-columns:repeat(4,minmax(0,1fr))}#moves button{padding:4px;font-size:14px}#moves [data-k=victory]{grid-column:span 2}.row{grid-template-columns:1fr;gap:4px}#ways{grid-template-columns:repeat(2,minmax(0,1fr))}.more label.l{width:100%}.more select{flex:1}#slots{grid-template-columns:1fr}#slots li{grid-template-columns:84px minmax(0,1fr) 46px 34px}}
+@media(max-width:860px){header{grid-template-columns:1fr;padding-block:8px;gap:6px}.who{grid-template-columns:repeat(6,minmax(0,1fr))}.who button{font-size:10.5px;letter-spacing:-.02em}.who img{width:38px;height:38px}.play{grid-template-rows:auto minmax(330px,52svh) auto;min-height:0}.now{min-height:76px;align-content:start}#moves{grid-template-columns:repeat(4,minmax(0,1fr))}#moves button{padding:4px;font-size:14px}#moves [data-k=victory]{grid-column:span 2}.row{grid-template-columns:1fr;gap:4px}#ways{grid-template-columns:repeat(2,minmax(0,1fr))}.more label.l{width:100%}.more select{flex:1}#slots{grid-template-columns:1fr}#slots li{grid-template-columns:84px minmax(0,1fr) 46px 34px}}
 @media(prefers-reduced-motion:reduce){body,.foot{transition:none}}
 [hidden]{display:none!important}
 </style></head>
@@ -115,8 +115,9 @@ $('#slow').onchange=e=>view?.setSpeed(e.target.checked?.3:1);
 addEventListener('keydown',e=>{const k=order[+e.key-1];if(k&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!/SELECT|INPUT/.test(e.target.tagName))play(k)});
 
 $('#rival').append(el('option',{value:''},'Personne'),...Object.keys(CAST).map(k=>el('option',{value:k},CAST[k].name)));
-$('#rival').onchange=async e=>{const k=e.target.value;if(!view)return;if(k){$('#load').hidden=false;$('#prog').removeAttribute('value');$('#msg').textContent=CAST[k].name+' arrive'}
- const ok=await view.setRival(k?at(k,'figure'):null,0);if($('#rival').value==k){$('#load').hidden=true;if(k&&!ok)e.target.value=''}};
+let rivalUrl=null;$('#rival').onchange=async e=>{const k=e.target.value;if(!view)return;if(k){$('#load').hidden=false;$('#prog').removeAttribute('value');$('#msg').textContent=CAST[k].name+' arrive'}
+ let u=null;if(k)try{const r=await fetch(at(k,'figure'));if(r.ok)u=URL.createObjectURL(open(await r.arrayBuffer()))}catch{}if($('#rival').value!=k){if(u)URL.revokeObjectURL(u);return}
+ const ok=k&&!u?false:await view.setRival(u,0);if(rivalUrl)URL.revokeObjectURL(rivalUrl);rivalUrl=u;if($('#rival').value==k){$('#load').hidden=true;if(k&&!ok)e.target.value=''}};
 
 const offers=s=>Object.keys(CAST).filter(k=>CAST[k].wear[s]||(s=='prop_l'&&CAST[k].wear.prop_r)||(s=='prop_r'&&CAST[k].wear.prop_l));
 const pieceOf=(k,s)=>CAST[k].wear[s]||CAST[k].wear.prop_r||CAST[k].wear.prop_l;
@@ -136,7 +137,8 @@ $('#whole').onchange=e=>{const k=e.target.value;if(k)wearAll(s=>s=='hair'?null:C
 $('#luck').onclick=()=>wearAll(s=>{const l=offers(s);return s=='hair'?null:/cape|prop_l/.test(s)&&Math.random()<.7?'none':l[Math.floor(Math.random()*l.length)]});
 $('#own').onclick=()=>wearAll(()=>null);
 
-const read=async(url,size,me)=>{const r=await fetch(url);if(!r.ok)throw 0;const p=r.body.getReader(),all=[];let n=0;for(;;){const {done,value}=await p.read();if(done)break;all.push(value);n+=value.length;if(me==run)$('#prog').value=100*n/size}return new Blob(all)};
+const read=async(url,size,me)=>{const r=await fetch(url);if(!r.ok)throw 0;const p=r.body.getReader(),all=[];let n=0;for(;;){const {done,value}=await p.read();if(done)break;all.push(value);n+=value.length;if(me==run)$('#prog').value=100*n/size}return open(await new Blob(all).arrayBuffer())};
+const open=b=>new Blob([ChibiArena.unpack(new Uint8Array(b))]);
 const load=async k=>{who=k;const me=++run,c=CAST[k];queue=[];now=null;picks={};ask++;for(const v of ['bg','deep','hot','soft'])document.documentElement.style.setProperty('--'+v,c[v]);press($('#who'),cast[k]);$('#note').textContent=c.note;$('#bad').hidden=true;info={};label(null);wardrobe();
  $('#stage').style.opacity=0;$('#load').hidden=false;$('#msg').textContent='Chargement de '+c.name;$('#prog').value=0;
  try{const b=await read(at(k,'figure'),c.size,me);if(me!=run)return;
