@@ -6,7 +6,7 @@ import type { ChibiGalleryApi, Generation } from '../api/chibi-gallery.api';
 import type { ChibiMove } from '@/xr/chibi-viewer';
 import { ChibiGalleryPage } from './ChibiGalleryPage';
 
-const viewer = { show: vi.fn(async () => true), setSide: vi.fn(), triangles: vi.fn(() => 1234), moves: vi.fn((): ChibiMove[] => []), play: vi.fn(), dispose: vi.fn() };
+const viewer = { show: vi.fn(async () => true), setSide: vi.fn(), setRival: vi.fn(async () => true), triangles: vi.fn(() => 1234), moves: vi.fn((): ChibiMove[] => []), play: vi.fn(), dispose: vi.fn() };
 vi.mock('@/xr/chibi-viewer', () => ({ createChibiViewer: () => viewer }));
 
 afterEach(() => {
@@ -81,6 +81,17 @@ describe('ChibiGalleryPage', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Power 2: Lighthouse' }));
     expect(viewer.play).toHaveBeenCalledWith('power_2');
     expect(screen.queryByRole('button', { name: /Guard/ })).toBeNull();
+  });
+
+  it('puts another animated figurine opposite, and nobody when asked', async () => {
+    viewer.moves.mockReturnValue([{ name: 'combo', kind: 'attack', title: 'Combo', titleFr: 'Combo', seconds: 2 }]);
+    const animated = (n: number) => generation(n, { versions: [{ id: 'anim', label: 'Animated', note: '', modelUrl: `/gen${n}.glb`, yaw: 0, images: [], metrics: [] }] });
+    render(<ChibiGalleryPage api={fakeApi([animated(7), animated(8)])} sessionApi={MOD} />);
+    await waitFor(() => expect(viewer.setRival).toHaveBeenCalledWith('/gen7.glb', 0));
+    fireEvent.change(screen.getByRole('combobox', { name: 'Opponent' }), { target: { value: 'none' } });
+    await waitFor(() => expect(viewer.setRival).toHaveBeenLastCalledWith(null, 0));
+    expect(window.location.search).toContain('rival=none');
+    viewer.moves.mockReturnValue([]);
   });
 
   it('shows the API error (404) to a signed-in non-moderator, with no sign-in link', async () => {

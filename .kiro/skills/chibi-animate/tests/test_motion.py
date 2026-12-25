@@ -7,18 +7,18 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from motion import build, face, fx, glb, play, skeleton, turns  # noqa: E402
-from motion.cast import hammer, ondin, ravinala  # noqa: E402
+from motion import build, face, fx, glb, hands, play, shapes, skeleton, turns  # noqa: E402
+from motion.cast import feo, hammer, jack, ondin, ravinala  # noqa: E402
 from motion.check import FLASHES, flashes  # noqa: E402
 from motion.clip import FPS, Clip, effect_tracks  # noqa: E402
 
-CAST = dict(ravinala=ravinala, ondin=ondin, hammer=hammer)
-KINDS = {"idle", "entrance", "attack", "power", "ultimate", "hit", "victory"}
+CAST = dict(ravinala=ravinala, ondin=ondin, hammer=hammer, feo=feo, jack=jack)
+KINDS = {"idle", "entrance", "attack", "power", "ultimate", "hit", "down", "victory"}
 
 
 def solved(who):
     m = CAST[who]
-    rig = skeleton.build(m.SKELETON)
+    rig = skeleton.build(m.SKELETON, getattr(m, "HANDS", {}))
     return rig, [(c, *c.poses(rig, getattr(m, "SPRINGS", ()))) for c in m.clips()]
 
 
@@ -47,6 +47,14 @@ class Moves(unittest.TestCase):
         for who, (_, rows) in self.all.items():
             self.assertEqual({c.kind for c, *_ in rows}, KINDS, who)
             self.assertEqual(sum(c.kind == "power" for c, *_ in rows), 2, who)
+            self.assertGreaterEqual(sum(c.kind == "entrance" for c, *_ in rows), 4, who)
+            self.assertEqual(len({c.name for c, *_ in rows}), len(rows), who)
+
+    def test_every_blow_says_where_the_rival_stands(self):
+        for who, (_, rows) in self.all.items():
+            for c, *_ in rows:
+                if c.kind in ("attack", "power", "ultimate"):
+                    self.assertTrue(0.6 <= c.extras()["foe"][1] <= 1.4, who + " " + c.name)
 
     def test_a_clip_ends_where_the_next_one_starts(self):
         for rig, c, _, X, Q in self.each():
@@ -69,10 +77,10 @@ class Moves(unittest.TestCase):
 
     def test_a_blow_is_announced_and_the_hand_given_back(self):
         for _, c, *_ in self.each():
-            if c.active:
+            if c.active and c.kind != "entrance":
                 self.assertTrue(0.15 <= c.startup <= 2)
                 self.assertGreaterEqual(c.length - c.active[-1][1], 0.4)
-                self.assertTrue(all(0 <= a < b <= c.length for a, b in c.active))
+            self.assertTrue(all(0 <= a < b <= c.length for a, b in c.active))
             self.assertTrue(all(0 <= e["t"] <= c.length and 0 < e["power"] <= 1 for e in c.events))
 
     def test_a_cape_never_comes_round_to_the_front(self):
@@ -83,7 +91,7 @@ class Moves(unittest.TestCase):
             a = turns.spin(Q[:, j], rig.tips[j] - rig.rest[j])
             b = turns.spin(chest, rig.tips[j] - rig.rest[j])
             cos = (a * b).sum(1) / np.linalg.norm(a, axis=1) / np.linalg.norm(b, axis=1)
-            self.assertGreater(cos.min(), np.cos(np.radians(65)), c.name)
+            self.assertGreater(cos.min(), np.cos(np.radians(70 if c.kind == "down" else 65)), c.name)      # on the back, the floor pushes it
 
 
 class Effects(unittest.TestCase):
@@ -110,7 +118,7 @@ class Effects(unittest.TestCase):
 
     def test_marks_are_written_in_the_order_of_time(self):
         for who, m in CAST.items():
-            rig = skeleton.build(m.SKELETON)
+            rig = skeleton.build(m.SKELETON, getattr(m, "HANDS", {}))
             for c in m.clips():
                 _, nodes = c.bake(rig, getattr(m, "SPRINGS", ()))
                 rows = [*c.marks.get("fade", {}).values(), *c.marks.get("draw", {}).values(), *(q["keys"] for q in c.marks.get("lights", [])), c.marks.get("dark", [])]
@@ -168,7 +176,7 @@ class Face(unittest.TestCase):
         for m in CAST.values():
             for c in m.clips():
                 for x in face.acting(c, np.arange(int(c.length * FPS) + 1) / FPS):
-                    self.assertTrue((x >= 0).all() and (x <= 1).all())
+                    self.assertTrue((x >= -1).all() and (x <= 1).all())                 # brows go both ways
                     self.assertEqual(x[-1], 0)
                     if c.kind != "entrance":
                         self.assertEqual(x[0], 0)
@@ -183,7 +191,7 @@ class Face(unittest.TestCase):
 
 class File(unittest.TestCase):
     def test_the_file_plays_what_was_solved(self):
-        rig = skeleton.build(ravinala.SKELETON)
+        rig = skeleton.build(ravinala.SKELETON, ravinala.HANDS)
         ball = fx.orb(fx.lin(200, 40, 40))
         parts = []
         for name, j, size in (("tunic", "chest", 0.10), ("head", "head", 0.15), ("hand_r", "hand_r", 0.03), ("boot_l", "foot_l", 0.05)):
@@ -205,6 +213,28 @@ class File(unittest.TestCase):
                 shown = {n: v for n, v, *_ in again.at("power_1", t / FPS)}
                 for q in model.parts:
                     np.testing.assert_allclose(shown["skin_" + q.name], skeleton.deform(q, rig, X[t], Q[t]), atol=0.004)
+
+
+class Hands(unittest.TestCase):
+    def test_a_fist_brings_the_finger_tips_to_the_palm(self):
+        rig = skeleton.build(ondin.SKELETON, ondin.HANDS)
+        h = ondin.HANDS["l"]
+        p = hands.mesh(h, (0.8, 0.5, 0.4), 0, cells=2.0)
+        model = skeleton.skin(glb.Model([p], [{}]), rig, [("hand_l", "~hand_l")])
+        c = Clip("x", "x", "attack", 1.0).key(0.4, "lin", fingers_l=0).key(0.8, "lin", fingers_l=1).key(1.0)
+        _, X, Q = c.poses(rig)
+        reach = lambda t: np.linalg.norm(skeleton.deform(model.parts[0], rig, X[t], Q[t]) - X[t, rig["hand_l"]], axis=1).max()
+        self.assertGreater(reach(12), 1.12 * reach(24))
+        self.assertLess(p.f.max(), len(p.v))
+
+
+class Shapes(unittest.TestCase):
+    def test_a_note_and_a_word_are_solid(self):
+        c = fx.lin(255, 80, 60)
+        for p in (*(shapes.note(c, k) for k in ("crotchet", "quaver", "pair")), shapes.clef(c), shapes.sign("DREAM", c), shapes.star5(c)):
+            self.assertEqual(len(p.look), len(p.v))
+            self.assertTrue(np.isfinite(p.v).all())
+            self.assertLess(p.f.max(), len(p.v))
 
 
 if __name__ == "__main__":

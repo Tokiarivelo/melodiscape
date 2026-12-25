@@ -2,7 +2,7 @@
 import numpy as np
 from scipy.interpolate import CubicSpline
 
-from . import fx
+from . import fx, hands
 from .pose import EASE, bake, solve, tracks
 from .turns import euler, smooth_signs, spin
 
@@ -10,13 +10,14 @@ FPS = 30
 
 
 class Clip:
-    """title: shown name, English or (English, French). kind: idle, entrance, attack, power, ultimate, hit, victory. startup: seconds before the first hit; active: [(from, to), ...]; recovery: from this
+    """title: shown name, English or (English, French). kind: idle, entrance, attack, power, ultimate, hit, down, victory. startup: seconds before the first hit; active: [(from, to), ...]; recovery: from this
     time on nothing can hurt any more and the figure comes back. loop: the last frame is the first."""
 
     def __init__(self, name, title, kind, length, startup=None, active=(), loop=False, breath=1.0):
         self.title, self.titre = title if isinstance(title, tuple) else (title, title)
         self.name, self.kind, self.length, self.loop, self.breath = name, kind, length, loop, breath
         self.startup, self.active = startup if startup is not None else (active[0][0] if active else None), list(active)
+        self.rival, self.step_back, self.looks = None, None, {}
         self.keys, self.effects, self.events, self.lights, self.shade, self.wakes, self.marks = [], [], [], [], [], [], {}
         self.key(0)
 
@@ -55,10 +56,29 @@ class Clip:
         self.events.append(dict(t=round(t, 3), kind=kind, power=power))
         return self
 
+    def foe(self, azimuth, distance):
+        """Where the rival stands for this move: degrees from the figure's front towards its left, and how far (figure heights). The stage puts somebody there, who takes the hits."""
+        self.rival = [azimuth, distance]
+        return self
+
+    def view(self, *keys):
+        """The camera steps back (and comes home) for something large. keys: (time, how many times further)."""
+        self.step_back = [[round(float(v), 3) for v in k] for k in keys]
+        return self
+
+    def look(self, **ways):
+        """What the face does beside what it does by itself: lids, mouth or brows = [(time, value), ...]. Lids and mouth 0-1, the larger one wins; brows -1 a frown, 1 surprise, added."""
+        self.looks.update(ways)
+        return self
+
     def extras(self):
         e = dict(title=self.title, title_fr=self.titre, kind=self.kind, loop=self.loop, events=self.events)
         if self.active:
             e.update(startup=round(self.startup, 3), active=[[round(a, 3), round(b, 3)] for a, b in self.active], recovery=round(self.active[-1][1], 3))
+        if self.rival:
+            e["foe"] = self.rival
+        if self.step_back:
+            e["view"] = self.step_back
         e.update(self.marks)
         return e
 
@@ -102,6 +122,11 @@ class Clip:
         w = np.sin(a) * calm
         ch["chest"][:, 0] += -1.3 * w                                                  # it breathes, whatever it does
         ch["head"][:, 0] += 0.9 * w
+        for s, rest in rig.curl.items():
+            x = ch["fingers_" + s]
+            if not any("fingers_" + s in p for _, p, _ in self.keys):
+                x[:] = hands.acting(self, t, s, rest)
+            x += 0.045 * np.stack([np.sin(a + 0.8 * i + (s == "l")) - np.sin(0.8 * i + (s == "l")) for i in range(5)], 1) * (calm if np.ndim(calm) == 0 else calm[:, None]) * np.clip(1.4 - 1.4 * x, 0.15, 1)  # never quite still
         ch["at"][:, 1] += 0.002 * (np.cos(a) - 1) * calm * (ch["tuck"][:, 0] < 0.5)
         return ch, *solve(rig, ch, springs, FPS, self.loop)
 

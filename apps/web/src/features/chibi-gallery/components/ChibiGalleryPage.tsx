@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AUTH_ROUTES, useSession, type SessionApi } from '@/features/auth';
 import { Badge, Button, buttonClassName, FOCUS_RING, Panel, PanelHeader, Segmented, Skeleton } from '@/components/ui';
 import { useT } from '@/i18n';
@@ -15,6 +15,7 @@ import {
   writeSelectionToUrl,
   type ChibiSelection,
 } from '../lib/selection-url';
+import { rivalFor, rivalsOf, type Rival } from '../lib/rivals';
 import { ChibiStage } from './ChibiStage';
 
 interface ChibiGalleryPageProps {
@@ -43,13 +44,14 @@ export function ChibiGalleryPage({ api, sessionApi }: ChibiGalleryPageProps) {
   const generation =
     gallery.generations.find((g) => g.id === selection.generation) ?? gallery.generations.at(-1) ?? null;
   const version = generation?.versions.find((v) => v.id === selection.version) ?? generation?.versions.at(-1) ?? null;
+  const rivals = useMemo(() => rivalsOf(gallery.generations), [gallery.generations]);
   const side: ChibiSide = selection.side ?? 'front';
-  const resolved: ChibiSelection = { generation: generation?.id ?? null, version: version?.id ?? null, side };
+  const resolved: ChibiSelection = { generation: generation?.id ?? null, version: version?.id ?? null, side, rival: selection.rival };
 
   // The address always names what is shown (ids resolved, defaults written), once the gallery is loaded.
   useEffect(() => {
     if (resolved.generation) writeSelectionToUrl(resolved);
-  }, [resolved.generation, resolved.version, resolved.side]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [resolved.generation, resolved.version, resolved.side, resolved.rival]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const choose = (patch: Partial<ChibiSelection>) => setSelection({ ...resolved, ...patch });
 
@@ -111,8 +113,11 @@ export function ChibiGalleryPage({ api, sessionApi }: ChibiGalleryPageProps) {
           </Panel>
           <GenerationView
             generation={generation}
+            onRival={(id) => choose({ rival: id })}
             onSide={(s) => choose({ side: s })}
             onVersion={(v) => choose({ version: v })}
+            rival={rivalFor(rivals, generation.id, selection.rival)}
+            rivals={rivals}
             side={side}
             version={version}
           />
@@ -122,7 +127,13 @@ export function ChibiGalleryPage({ api, sessionApi }: ChibiGalleryPageProps) {
   );
 }
 
-interface GenerationViewProps {
+interface RivalProps {
+  rivals: readonly Rival[];
+  rival: Rival | null;
+  onRival(id: string): void;
+}
+
+interface GenerationViewProps extends RivalProps {
   generation: Generation;
   version: GenerationVersion | null;
   side: ChibiSide;
@@ -130,7 +141,7 @@ interface GenerationViewProps {
   onSide(side: ChibiSide): void;
 }
 
-function GenerationView({ generation, version, side, onVersion, onSide }: GenerationViewProps) {
+function GenerationView({ generation, version, side, onVersion, onSide, rivals, rival, onRival }: GenerationViewProps) {
   const t = useT('chibi');
   const versions = generation.versions;
 
@@ -146,7 +157,7 @@ function GenerationView({ generation, version, side, onVersion, onSide }: Genera
           <span>{generation.method}</span>
           <Badge tone="danger">{generation.rights}</Badge>
         </p>
-        <ChibiId generation={generation.id} side={side} version={version?.id ?? null} />
+        <ChibiId generation={generation.id} rival={null} side={side} version={version?.id ?? null} />
         {generation.summary && <p className="text-sm">{generation.summary}</p>}
       </div>
 
@@ -162,18 +173,18 @@ function GenerationView({ generation, version, side, onVersion, onSide }: Genera
           />
         </div>
       )}
-      {version && <VersionView key={`${generation.id}/${version.id}`} onSide={onSide} side={side} version={version} />}
+      {version && <VersionView key={`${generation.id}/${version.id}`} onRival={onRival} onSide={onSide} rival={rival} rivals={rivals} side={side} version={version} />}
     </section>
   );
 }
 
-interface VersionViewProps {
+interface VersionViewProps extends RivalProps {
   version: GenerationVersion;
   side: ChibiSide;
   onSide(side: ChibiSide): void;
 }
 
-function VersionView({ version, side, onSide }: VersionViewProps) {
+function VersionView({ version, side, onSide, rivals, rival, onRival }: VersionViewProps) {
   const t = useT('chibi');
   const [triangles, setTriangles] = useState<number | null>(null);
   const onTriangles = useCallback((count: number | null) => setTriangles(count), []);
@@ -201,7 +212,7 @@ function VersionView({ version, side, onSide }: VersionViewProps) {
             label={t('model')}
           >
             <div className="h-[56dvh] min-h-[320px] lg:h-[520px]">
-              <ChibiStage onTriangles={onTriangles} side={side} url={version.modelUrl} yaw={version.yaw} />
+              <ChibiStage onRival={onRival} onTriangles={onTriangles} rival={rival} rivals={rivals} side={side} url={version.modelUrl} yaw={version.yaw} />
             </div>
           </Panel>
         ) : (
@@ -246,12 +257,12 @@ function VersionView({ version, side, onSide }: VersionViewProps) {
 }
 
 /** The figurine's id (`<generation>/<version>`, the address's `gen` and `version`) and a button copying its link. */
-function ChibiId({ generation, version, side }: ChibiSelection & { generation: string }) {
+function ChibiId({ generation, version, side, rival }: ChibiSelection & { generation: string }) {
   const t = useT('chibi');
   const [copied, setCopied] = useState(false);
   const id = version ? `${generation}/${version}` : generation;
   const copy = () => {
-    void navigator.clipboard?.writeText(selectionLink({ generation, version, side })).then(
+    void navigator.clipboard?.writeText(selectionLink({ generation, version, side, rival })).then(
       () => setCopied(true),
       () => setCopied(false),
     );

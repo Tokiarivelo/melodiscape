@@ -5,6 +5,7 @@ from .. import fx
 from .. import powers as pw
 from ..clip import Clip
 from ..fx import lin
+from ..hands import hanging
 from . import common
 
 SKELETON = dict(
@@ -19,7 +20,9 @@ SKELETON = dict(
     limb=dict(arm=0.054, leg=0.07))
 SPRINGS = [("cape_1", 1.5, 7.0, 90.0, 38), ("cape_2", 1.5, 6.0, 55.0, 30), ("cape_3", 1.5, 5.0, 34.0, 30)]              # joint, gravity, damping, stiffness, degrees it may leave its rest
 
-PARTS = [("hammer", "=hammer"), ("handle", "=hammer"), ("hand_r", "=hand_r"), ("hand_l", "=hand_l"), ("bracer_r", "=fore_r"), ("bracer_l", "=fore_l"), ("cape_cowl", "=chest"), ("cape", "~cape_1 cape_2 cape_3"),
+SINK = dict(hammer=0.01)
+HANDS = dict(l=hanging((0.254, 0.528, 0.002), (0.270, 0.440, 0.036), 1, 0.00158, new="hand_l", rest=1))
+PARTS = [("hammer", "=hammer"), ("handle", "=hammer"), ("hand_r", "=hand_r"), ("hand_l", "~hand_l"), ("bracer_r", "=fore_r"), ("bracer_l", "=fore_l"), ("cape_cowl", "=chest"), ("cape", "~cape_1 cape_2 cape_3"),
          ("tunic", "~arms"), ("sleeves", "~arms"), ("straps", "on tunic"), ("discs", "with tunic"), ("trousers", "~legs"), ("skirt", "=body"), ("belt", "=body"), ("tab_*", "=body"), ("ring", "=body"), ("hip", "=body"),
          ("boot_r", "=foot_r"), ("sole_r", "=foot_r"), ("boot_l", "=foot_l"), ("sole_l", "=foot_l"), ("head", "~neck"), ("*", "=head")]
 
@@ -59,6 +62,7 @@ def entrance():
 def combo():
     """Across, back, and down."""
     c = Clip("combo", ("Combo: backhand, spin, anvil", "Combo : revers, volte, enclume"), "attack", 2.6, active=[(0.30, 0.42), (0.78, 0.94), (1.56, 1.68)])
+    c.foe(10, 0.70)
     c.key(0.18, "io", turn=20, hips=(4, -22, 0), chest=(4, -34, 0), head=(0, 40, 0), arm_r=(80, 130, 88, 120), arm_l=(50, 40, 80, 0), at=(0, -0.03, 0), foot_l=(0.02, 0, 0.05, 0), foot_r=(-0.02, 0, -0.04, 0))
     c.key(0.34, "snap", hips=(6, 26, 0), chest=(8, 40, 0), head=(0, -40, 0), arm_r=(82, 0, 84, -18), arm_l=(60, 110, 70, 90), at=(0, -0.04, 0.05), squash=0.03).key(0.46, "lin")
     c.key(0.62, "io", turn=80, hips=(4, 10, 0), chest=(4, 20, 0), at=(0, -0.05, 0)).key(0.92, "out", turn=400, hips=(4, 0, 0), chest=(4, -10, 0), head=(0, 10, 0), arm_r=(90, 82, 90, 78), arm_l=(80, 100, 85, 90), at=(0, -0.02, 0.02), foot_r=(0, 0.02, 0, 0))
@@ -80,6 +84,7 @@ def combo():
 def throw():
     """The hammer leaves the hand, draws a loop round the stage, and comes home."""
     c = Clip("power_1", ("Throw and recall", "Lancer et rappel"), "power", 3.0, active=[(0.52, 1.95)])
+    c.foe(8, 1.05)
     c.key(0.34, "io", turn=-20, hips=(-4, -22, 0), chest=(-8, -36, 0), head=(0, 44, 0), arm_r=(100, 150, 120, 165), arm_l=(80, 20, 90, 0), at=(0, -0.03, -0.03), foot_l=(0.02, 0.02, 0.05, -8), foot_r=(-0.02, 0, -0.04, 0), free_hammer=(0, -0.3, 0.7, 0.1, 0, 0, 0))
     c.key(0.52, "in", hips=(8, 20, 0), chest=(10, 36, 0), head=(0, -30, 0), arm_r=(90, 20, 90, 14), arm_l=(60, 120, 70, 110), at=(0, -0.03, 0.05), foot_l=(0.02, 0, 0.08, 0), squash=0.05, free_hammer=(0, 0.05, 0.60, 0.40, 90, 0, 0))
     spins = [(0.56, 0.12, 0.62, 0.50, 90), (0.78, 0.85, 0.75, 0.45, 450), (1.02, 0.95, 0.95, -0.35, 900), (1.26, 0.05, 1.10, -0.75, 1350), (1.50, -0.90, 0.95, -0.35, 1800), (1.74, -0.80, 0.72, 0.30, 2160), (1.95, -0.34, 0.60, 0.20, 2520)]
@@ -109,6 +114,7 @@ def throw():
 def thunderclap():
     """Up with a bolt, down with all of it."""
     c = Clip("power_2", ("Thunderclap", "Coup de tonnerre"), "power", 2.8, active=[(1.02, 1.35)])
+    c.foe(0, 0.78)
     c.key(0.28, "io", at=(0, -0.09, 0), hips=(12, 0, 0), chest=(14, 0, 0), arm_r=(50, 150, 40, 160), arm_l=(50, 150, 40, 160), squash=-0.10)
     c.key(0.62, "out", at=(0, 0.52, 0), tuck=1, hips=(-10, 0, 0), chest=(-22, 0, 0), head=(-10, 0, 0), arm_r=(148, 50, 166, 30), arm_l=(140, 50, 158, 30), foot_r=(0, 0.08, -0.06, 40), foot_l=(0, 0.05, -0.02, 30), squash=0.10).key(0.78, "io", at=(0, 0.55, 0))
     c.key(1.00, "in", at=(0, 0, 0.02), hips=(24, 0, 0), chest=(26, 0, 0), head=(-6, 0, 0), arm_r=(64, 0, 60, 0), arm_l=(60, 0, 66, -20), grip_r=SLAM, squash=0.14).key(1.05, "snap", at=(0, -0.105, 0.03), tuck=0, foot_r=(-0.04, 0, -0.04, 0), foot_l=(0.04, 0, 0.05, 0), squash=-0.18)
@@ -133,6 +139,7 @@ def thunderclap():
 def storm():
     """He calls the storm, spins it round himself, and lets it fall in one stroke."""
     c = Clip("ultimate", ("Storm", "Tempête"), "ultimate", 5.4, startup=0.95, active=[(0.95, 2.6), (3.05, 3.5)])
+    c.foe(0, 0.95)
     c.key(0.30, "io", at=(0, -0.06, 0), hips=(8, 0, 0), chest=(14, 0, 0), head=(16, 0, 0), arm_r=(66, 50, 76, 40), arm_l=(40, 60, 60, 20), squash=-0.07)
     c.key(0.55, "snap", at=(0, 0.01, 0), hips=(-6, 0, 0), chest=(-16, 0, 0), head=(-14, 0, 0), arm_r=UP, arm_l=(110, 90, 120, 80), squash=0.06).key(0.95, "io", squash=0)
     c.key(1.35, "io", at=(0, 0.22, 0), tuck=1, turn=0, arm_r=(98, 90, 100, 86), arm_l=(98, 90, 100, 86), foot_r=(0, 0.03, -0.02, 30), foot_l=(0, 0.0, 0.0, 25), chest=(-4, 0, 0), head=(0, 0, 0)).key(2.55, "io", turn=1080, at=(0, 0.34, 0))
@@ -183,5 +190,16 @@ def victory():
     return c.hit(1.22, 0.6, "thunder")
 
 
+def sign(c, t):
+    pw.strike(c, t, 0.45, -0.25, SKY, 2.2, 31, 0.8, 0.30, FLOOR)
+    pw.strike(c, t + 0.05, -0.48, -0.25, VIOLET, 2.0, 34, 0, 0.28, FLOOR)
+    pw.shock(c, t, (0, FLOOR, 0), SKY, 1.3)
+
+
+CARRY = (60, 85, 75, 70)
+LOOK = dict(colours=(SKY, VIOLET), floor=FLOOR, dust=DUST, sign=sign, tall=1.2, run=dict(arm_r=CARRY), fly=dict(arm_r=(95, 85, 110, 75)), walk=dict(arm_r="rest"), pose=dict(chest=(-8, 0, 0), head=(-6, 0, 0), arm_r=UP, arm_l=(24, 96, 60, -30)))
+MORE = common.entrances(LOOK, ("Entrance: faster than thunder", "Entrée : plus vite que le tonnerre"), ("Entrance: over the clouds", "Entrée : par-dessus les nuages"), ("Entrance: the bridge of light", "Entrée : le pont de lumière"))
+
+
 def clips():
-    return [common.idle(), entrance(), combo(), throw(), thunderclap(), storm(), common.hit(), victory()]
+    return [common.idle(), entrance(), *MORE, combo(), throw(), thunderclap(), storm(), common.hit(), common.down(right=(75, 60, 95, 50)), victory()]

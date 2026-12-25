@@ -9,7 +9,7 @@ import sys
 
 import numpy as np
 
-from . import glb, skeleton
+from . import glb, hands, skeleton
 from .clip import FPS
 
 DEPTH, SLIDE, HOME = 0.05, 0.02, 0.012
@@ -40,13 +40,15 @@ def flashes(lamps):
 
 def check(who, src):
     m = importlib.import_module(".cast." + who, __package__)
-    rig = skeleton.build(m.SKELETON)
-    model = skeleton.skin(glb.read(src), rig, m.PARTS)
+    own = getattr(m, "HANDS", {})
+    rig = skeleton.build(m.SKELETON, own)
+    model = skeleton.skin(hands.renew(glb.read(src), own), rig, m.PARTS)
     r = np.random.default_rng(0)
+    sink = getattr(m, "SINK", {})                                                       # a hammer that cracks the ground goes a little into it
     free = [s[0] for s in getattr(m, "SPRINGS", ()) if s[3] > 0]
     some = []
     for p in model.parts:
-        if p.name == "plinth" or rig.names[p.joints[0, 0]] in free:                    # cloth may lie on the floor
+        if p.name.startswith("plinth") or rig.names[p.joints[0, 0]] in free:                    # cloth may lie on the floor
             continue
         k = r.choice(len(p.v), min(len(p.v), 250), replace=False)
         some.append(glb.Part(p.name, p.v[k], p.n[k], p.c[k], p.f[:0], 0, p.joints[k], p.weights[k]))
@@ -60,6 +62,7 @@ def check(who, src):
                 continue
             for p in some:
                 d = rig.rest[skeleton.MOVER, 1] - skeleton.deform(p, rig, X[t], Q[t])[:, 1].min()
+                d -= sink.get(p.name, 0)
                 if d > low:
                     low, name = d, "%s at %.2f s" % (p.name, t / FPS)
         slide = 0.0

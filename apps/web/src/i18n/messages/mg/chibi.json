@@ -36,5 +36,9 @@
   "move.power": "Hery {number}",
   "move.ultimate": "Hery faratampony",
   "move.hit": "Voakapoka",
-  "move.victory": "Fandresena"
+  "move.victory": "Fandresena",
+  "move.entranceN": "Fidirana {number}",
+  "move.down": "Lavo",
+  "rival": "Mpifanandrina",
+  "rivalNone": "Tsy misy"
 }

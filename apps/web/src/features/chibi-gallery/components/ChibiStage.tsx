@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useReducedMotion } from '@/features/theme';
 import { useT } from '@/i18n';
 import type { ChibiMove, ChibiSide, ChibiViewer } from '@/xr/chibi-viewer';
+import type { Rival } from '../lib/rivals';
 import { ChibiMoves } from './ChibiMoves';
 
 interface ChibiStageProps {
@@ -11,10 +12,13 @@ interface ChibiStageProps {
   yaw: number;
   side: ChibiSide;
   onTriangles(count: number | null): void;
+  rivals: readonly Rival[];
+  rival: Rival | null;
+  onRival(id: string): void;
 }
 
 /** The 3D stage: mounts `xr/chibi-viewer` (browser only) and drives it; Three.js never renders in React. An animated figure gets its move bar. */
-export function ChibiStage({ url, yaw, side, onTriangles }: ChibiStageProps) {
+export function ChibiStage({ url, yaw, side, onTriangles, rivals, rival, onRival }: ChibiStageProps) {
   const t = useT('chibi');
   const calm = useReducedMotion();
   const ref = useRef<HTMLDivElement>(null);
@@ -59,10 +63,15 @@ export function ChibiStage({ url, yaw, side, onTriangles }: ChibiStageProps) {
     if (state === 'ready') viewer?.setSide(side);
   }, [viewer, side, state]);
 
+  const animated = state === 'ready' && moves.length > 0;
+  useEffect(() => {
+    if (animated) void viewer?.setRival(rival?.url ?? null, rival?.yaw ?? 0);
+  }, [viewer, animated, rival?.url, rival?.yaw]);
+
   return (
     <div className="relative flex h-full w-full flex-col">
       <div aria-label={t('stage')} className="min-h-0 w-full flex-1" ref={ref} role="img" />
-      {state === 'ready' && moves.length > 0 && <ChibiMoves moves={moves} onPlay={(name) => viewer?.play(name)} playing={playing} />}
+      {animated && <ChibiMoves moves={moves} onPlay={(name) => viewer?.play(name)} onRival={onRival} playing={playing} rival={rival} rivals={rivals} />}
       {state !== 'ready' && (
         <p
           aria-live="polite"

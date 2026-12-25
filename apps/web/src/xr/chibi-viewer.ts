@@ -28,6 +28,7 @@ import {
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { duelPlace, reactionsOf, stepBack, type DuelPlace, type Reaction } from './chibi-duel';
 import { ChibiEffects, EFFECT } from './chibi-effects';
 import { ChibiPlayer, type ChibiMove } from './chibi-player';
 import { FrameBudget } from './chibi-quality';
@@ -46,6 +47,8 @@ export interface ChibiViewerOptions {
 export interface ChibiViewer {
   /** Loads `url` (same-origin, the session cookie goes with it), turned by `yawDeg` so its face looks at `front`. */
   show(url: string, yawDeg: number): Promise<boolean>;
+  /** Puts an opponent in front of the figure, who takes the blows; null sends them away. Kept when another figure is shown. */
+  setRival(url: string | null, yawDeg: number): Promise<boolean>;
   setSide(side: ChibiSide): void;
   /** The moves of the shown model (none for a still figurine). */
   moves(): ChibiMove[];
@@ -62,6 +65,7 @@ export interface ChibiViewer {
 }
 
 const DEG = Math.PI / 180;
+const UP = new Vector3(0, 1, 0);
 const SIDES: Readonly<Record<ChibiSide, number>> = { front: 0, 'three-quarter': 35, side: 90, back: 180 };
 const BACKGROUND = new Color(0x1c1d22);
 const NIGHT = new Color(0x05060a);
@@ -76,6 +80,21 @@ const SHADOW_MAP = 1024;
 /** An animated figure needs room around it. */
 const ACTION_ROOM = 1.55;
 const MAX_STEP_S = 0.05;
+/** Two figures need more room than one. */
+const DUEL_ROOM = 1.3;
+/** How fast the opponent and the ring go to their places, and how fast a push dies out (per second). */
+const PLACE_RATE = 9;
+const PUSH_RATE = 3.2;
+
+/** A loaded figure: its place on the ring, its moves and its effects. */
+interface Figure {
+  root: Object3D;
+  holder: Group;
+  size: Vector3;
+  triangles: number;
+  player: ChibiPlayer | null;
+  effects: ChibiEffects | null;
+}
 
 function bodyMeshes(root: Object3D): Mesh[] {
   const found: Mesh[] = [];
@@ -163,35 +182,82 @@ export function createChibiViewer(container: HTMLElement, { calm = false, onMove
   controls.enableDamping = false;
   controls.maxPolarAngle = 95 * DEG;
 
-  const holder = new Group();
-  stage.add(holder);
+  /** Turned as a whole: a fight is seen from the side, an entrance from the front. */
+  const ring = new Group();
+  stage.add(ring);
   const loader = new GLTFLoader();
-  let shown: Object3D | null = null;
-  let tris: number | null = null;
-  let player: ChibiPlayer | null = null;
-  let effects: ChibiEffects | null = null;
+  let hero: Figure | null = null;
+  let rival: Figure | null = null;
+  let rivalFile: { url: string; yaw: number } | null = null;
+  let place: DuelPlace = duelPlace(undefined);
+  let reactions: Reaction[] = [];
+  let push = 0;
+  const centre = new Vector3();
+  let homeY = 0;
   const budget = new FrameBudget();
   let speed = 1;
   let radius = 1;
   let request = 0;
+  let rivalRequest = 0;
   let disposed = false;
   let frame = 0;
   let before = 0;
   let moving = false;
+
+  /** Where the opponent and the ring are after `seconds` (Infinity: at once). Without an opponent the ring comes home. */
+  const settle = (seconds: number): void => {
+    const near = 1 - Math.exp(-PLACE_RATE * seconds);
+    push *= Math.exp(-PUSH_RATE * Math.min(seconds, 10));
+    ring.rotation.y += ((rival ? place.ring : 0) * DEG - ring.rotation.y) * near;
+    if (!rival) {
+      ring.position.multiplyScalar(1 - near);
+      return;
+    }
+    const a = place.azimuth * DEG;
+    const at = rival.holder.position;
+    const far = place.distance + push;
+    at.x += (Math.sin(a) * far - at.x) * near;
+    at.z += (Math.cos(a) * far - at.z) * near;
+    rival.holder.rotation.y = Math.atan2(-at.x, -at.z);
+    centre.set(Math.sin(a), 0, Math.cos(a)).applyAxisAngle(UP, ring.rotation.y).multiplyScalar(-place.distance * place.middle);
+    ring.position.lerp(centre, near);
+  };
+
+  /** Everything that goes with the hero's move; answers whether the opponent still moves. */
+  const follow = (seconds: number): boolean => {
+    const player = hero?.player;
+    if (!hero || !player) return false;
+    while (rival?.player && reactions.length > 0 && player.time >= reactions[0]!.t) {
+      const next = reactions.shift()!;
+      push = next.push;
+      rival.player.play(rival.player.clip(next.move) ? next.move : 'hit');
+    }
+    const busy = rival?.player?.update(seconds) ?? false;
+    if (rival?.player) rival.effects?.show(rival.player.current, rival.player.time);
+    settle(seconds);
+    setStudio(hero.effects?.show(player.current, player.time) ?? 0);
+    const zoom = 1 / stepBack(player.clip(player.current), player.time);
+    if (Math.abs(zoom - camera.zoom) > 1e-4) {
+      camera.zoom = zoom;
+      camera.updateProjectionMatrix();
+    }
+    return busy;
+  };
 
   const render = (): void => {
     if (disposed || frame) return;
     frame = requestAnimationFrame((now) => {
       frame = 0;
       if (disposed) return;
-      if (moving && player) {
+      if (moving && hero?.player) {
         const passed = Math.max(0, (now - before) / 1000);
-        moving = player.update(Math.min(MAX_STEP_S, passed) * speed);
-        setStudio(effects?.show(player.current, player.time) ?? 0);
-        const step = budget.add(passed);
-        if (step === 'pixels') renderer.setPixelRatio(1);
-        else if (step === 'shadows') key.castShadow = false;
-        const shake = player.shake();
+        const step = Math.min(MAX_STEP_S, passed) * speed;
+        const alive = hero.player.update(step);
+        moving = follow(step) || alive;
+        const cut = budget.add(passed);
+        if (cut === 'pixels') renderer.setPixelRatio(1);
+        else if (cut === 'shadows') key.castShadow = false;
+        const shake = hero.player.shake();
         stage.position.set(shake.x * radius, shake.y * radius, 0);
       }
       before = now;
@@ -213,10 +279,12 @@ export function createChibiViewer(container: HTMLElement, { calm = false, onMove
   observer.observe(container);
   resize();
 
-  const setSide = (side: ChibiSide): void => {
+  let side: ChibiSide = 'front';
+  const setSide = (chosen: ChibiSide): void => {
+    side = chosen;
     const a = SIDES[side] * DEG;
     // On a phone held upright the width is what is short.
-    const room = Math.max(player ? ACTION_ROOM : 1.05, 1.15 / camera.aspect);
+    const room = Math.max(hero?.player ? ACTION_ROOM : 1.05, 1.15 / camera.aspect) * (rival ? DUEL_ROOM : 1);
     const distance = (radius / Math.sin((camera.fov * DEG) / 2)) * room;
     camera.position.set(Math.sin(a) * distance, controls.target.y + radius * 0.25, Math.cos(a) * distance);
     camera.near = distance / 100;
@@ -226,110 +294,207 @@ export function createChibiViewer(container: HTMLElement, { calm = false, onMove
     render();
   };
 
-  const play = (name: string): void => {
-    if (!player?.play(name)) return;
+  /** The opponent's part in a move of the hero. */
+  const stageMove = (name: string): void => {
+    const clip = hero?.player?.clip(name);
+    place = duelPlace(clip);
+    reactions = clip ? reactionsOf(clip) : [];
+  };
+
+  const start = (): void => {
     if (!moving) before = performance.now();
     moving = true;
     render();
   };
 
+  const play = (name: string): void => {
+    if (!hero?.player?.play(name)) return;
+    if (calm) rival?.player?.rest();
+    stageMove(name);
+    start();
+  };
+
   const pose = (name: string, seconds: number): void => {
-    if (!player?.pose(name, seconds)) return;
+    if (!hero?.player?.pose(name, seconds)) return;
     moving = false;
     stage.position.set(0, 0, 0);
-    setStudio(effects?.show(name, seconds) ?? 0);
+    stageMove(name);
+    const last = reactions.filter((r) => r.t <= seconds).at(-1);
+    reactions = [];
+    push = last ? last.push * Math.exp(-PUSH_RATE * (seconds - last.t)) : 0;
+    const rested = push;
+    settle(Infinity);
+    push = rested;
+    if (rival?.player) {
+      const move = last ? (rival.player.clip(last.move) ? last.move : 'hit') : 'idle';
+      const after = last ? seconds - last.t : 0;
+      rival.player.pose(after < (rival.player.clip(move)?.duration ?? 0) ? move : 'idle', after);
+      rival.effects?.show(rival.player.current, rival.player.time);
+    }
+    follow(0);
     render();
   };
 
-  const clear = (): void => {
-    player?.dispose();
-    player = null;
-    effects?.dispose();
-    effects = null;
-    setStudio(0);
-    moving = false;
-    stage.position.set(0, 0, 0);
-    if (!shown) return;
-    holder.remove(shown);
-    disposeTree(shown);
-    shown = null;
-    tris = null;
+  const load = async (url: string, yawDeg: number, isStale: () => boolean, asRival: boolean): Promise<Figure | null> => {
+    let root: Object3D;
+    let clips: AnimationClip[];
+    try {
+      const file = await loader.loadAsync(url);
+      root = file.scene;
+      clips = file.animations;
+    } catch {
+      return null;
+    }
+    if (isStale()) {
+      disposeTree(root);
+      return null;
+    }
+    root.rotation.y = yawDeg * DEG;
+    root.updateMatrixWorld(true);
+    const body = bodyMeshes(root);
+    const box = new Box3();
+    for (const mesh of body) box.expandByObject(mesh);
+    const size = box.getSize(new Vector3());
+    const centre = box.getCenter(new Vector3());
+    root.position.set(-centre.x, -box.min.y, -centre.z);
+    let count = 0;
+    for (const mesh of body) {
+      const index = mesh.geometry.index;
+      count += (index ? index.count : mesh.geometry.attributes.position!.count) / 3;
+      mesh.castShadow = mesh.receiveShadow = true;
+    }
+    const holder = new Group();
+    holder.add(root);
+    let player: ChibiPlayer | null = null;
+    let effects: ChibiEffects | null = null;
+    if (clips.length > 0) {
+      // A bone or an effect takes the mesh out of the box it was loaded with.
+      root.traverse((node) => (node.frustumCulled = false));
+      player = new ChibiPlayer(root, clips, calm, asRival ? undefined : heroMoved);
+      effects = new ChibiEffects(root, clips, size.y, !asRival);
+      effects.show(null, 0);
+    }
+    return { root, holder, size, triangles: Math.round(count), player, effects };
+  };
+
+  const heroMoved = (name: string | null): void => {
+    if (name === null) {
+      reactions = [];
+      place = duelPlace(undefined);
+    }
+    onMove?.(name);
+  };
+
+  const drop = (figure: Figure | null): void => {
+    if (!figure) return;
+    figure.player?.dispose();
+    figure.effects?.dispose();
+    ring.remove(figure.holder);
+    disposeTree(figure.root);
+  };
+
+  const sendAway = (): void => {
+    drop(rival);
+    rival = null;
+    push = 0;
+  };
+
+  const callRival = async (): Promise<boolean> => {
+    const mine = ++rivalRequest;
+    if (!rivalFile || !hero?.player) return false;
+    const { url, yaw } = rivalFile;
+    const stale = (): boolean => disposed || mine !== rivalRequest;
+    const made = await load(url, yaw, stale, true);
+    if (stale()) {
+      if (made) drop(made);
+      return false;
+    }
+    sendAway();
+    if (!made?.player) {
+      drop(made);
+      setSide(side);
+      return false;
+    }
+    rival = made;
+    ring.add(made.holder);
+    made.player.rest();
+    const a = place.azimuth * DEG;
+    made.holder.position.set(Math.sin(a) * place.distance, 0, Math.cos(a) * place.distance);
+    settle(moving ? 0 : Infinity);
+    setSide(side);
+    if (!calm) start();
+    return true;
   };
 
   return {
     async show(url, yawDeg) {
       const mine = ++request;
-      let root: Object3D | null = null;
-      let clips: AnimationClip[] = [];
-      try {
-        const file = await loader.loadAsync(url);
-        root = file.scene;
-        clips = file.animations;
-      } catch {
-        root = null;
-      }
-      if (disposed || mine !== request) {
-        if (root) disposeTree(root);
+      const stale = (): boolean => disposed || mine !== request;
+      const made = await load(url, yawDeg, stale, false);
+      if (stale()) {
+        if (made) drop(made);
         return false;
       }
-      clear();
-      if (!root) {
+      rivalRequest++;
+      sendAway();
+      drop(hero);
+      hero = made;
+      reactions = [];
+      setStudio(0);
+      moving = false;
+      stage.position.set(0, 0, 0);
+      ring.rotation.y = 0;
+      ring.position.set(0, 0, 0);
+      camera.zoom = 1;
+      if (!made) {
         render();
         return false;
       }
-      root.rotation.y = yawDeg * DEG;
-      root.updateMatrixWorld(true);
-      const body = bodyMeshes(root);
-      const box = new Box3();
-      for (const mesh of body) box.expandByObject(mesh);
-      const size = box.getSize(new Vector3());
-      const centre = box.getCenter(new Vector3());
-      root.position.set(-centre.x, -box.min.y, -centre.z);
-      holder.add(root);
-      shown = root;
-      let count = 0;
-      for (const mesh of body) {
-        const index = mesh.geometry.index;
-        count += (index ? index.count : mesh.geometry.attributes.position!.count) / 3;
-      }
-      tris = Math.round(count);
+      ring.add(made.holder);
+      const { size, player } = made;
       radius = Math.max(size.x, size.y, size.z) * 0.6;
-      ground.scale.setScalar(Math.max(size.x, size.z) * (clips.length > 0 ? 4 : 2.4));
-      const reach = size.y * (clips.length > 0 ? 1.5 : 0.9);
+      ground.scale.setScalar(Math.max(size.x, size.z) * (player ? 5 : 2.4));
+      const reach = size.y * (player ? 1.7 : 0.9);
       key.position.set(0.45, 1, 0.75).multiplyScalar(size.y * 2.2);
       key.target.position.set(0, size.y * 0.5, 0);
       Object.assign(key.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: size.y * 0.3, far: size.y * 5 });
       key.shadow.camera.updateProjectionMatrix();
       key.shadow.normalBias = 0.012 * size.y;
-      for (const mesh of body) mesh.castShadow = mesh.receiveShadow = true;
-      controls.target.set(0, size.y / 2, 0);
-      if (clips.length > 0) {
-        // A bone or an effect takes the mesh out of the box it was loaded with.
-        root.traverse((node) => (node.frustumCulled = false));
-        player = new ChibiPlayer(root, clips, calm, onMove);
-        effects = new ChibiEffects(root, clips, size.y);
-        const entrance = player.moves.find((m) => m.kind === 'entrance');
-        if (!calm) play(entrance?.name ?? player.moves[0]!.name);
-      }
+      homeY = size.y / 2;
+      controls.target.set(0, homeY, 0);
+      place = duelPlace(undefined);
+      if (player && !calm) play((player.moves.find((m) => m.kind === 'entrance') ?? player.moves[0]!).name);
       setSide('front');
+      if (rivalFile) void callRival();
       return true;
     },
+    setRival(url, yawDeg) {
+      rivalFile = url === null ? null : { url, yaw: yawDeg };
+      if (url !== null) return callRival();
+      rivalRequest++;
+      sendAway();
+      if (hero) setSide(side);
+      if (hero?.player && !calm) start();
+      return Promise.resolve(true);
+    },
     setSide,
-    moves: () => player?.moves ?? [],
+    moves: () => hero?.player?.moves ?? [],
     play,
     pose,
     setSpeed(next) {
       speed = Math.min(2, Math.max(0.05, next));
     },
-    time: () => player?.time ?? 0,
-    triangles: () => tris,
+    time: () => hero?.player?.time ?? 0,
+    triangles: () => hero?.triangles ?? null,
     dispose() {
       disposed = true;
       if (frame) cancelAnimationFrame(frame);
       observer.disconnect();
       controls.removeEventListener('change', render);
       controls.dispose();
-      clear();
+      sendAway();
+      drop(hero);
+      hero = null;
       ground.geometry.dispose();
       groundMaterial.dispose();
       environment.dispose();

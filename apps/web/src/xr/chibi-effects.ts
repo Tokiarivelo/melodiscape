@@ -39,7 +39,8 @@ interface Marks {
   dark: Track;
 }
 
-function track(value: unknown, width: number): Track {
+/** Rows of numbers from a file's extras; empty when one of them is malformed or out of order. */
+export function trackOf(value: unknown, width: number): Track {
   if (!Array.isArray(value)) return [];
   const rows = value.filter((row): row is number[] => Array.isArray(row) && row.length === width && row.every((n) => Number.isFinite(n)));
   return rows.length === value.length && rows.every((row, i) => i === 0 || row[0]! >= rows[i - 1]![0]!) ? rows : [];
@@ -49,7 +50,7 @@ function tracks(value: unknown, width: number): Map<string, Track> {
   if (typeof value !== 'object' || value === null) return new Map();
   return new Map(
     Object.entries(value)
-      .map(([name, rows]) => [name, track(rows, width)] as const)
+      .map(([name, rows]) => [name, trackOf(rows, width)] as const)
       .filter(([, rows]) => rows.length > 0),
   );
 }
@@ -59,11 +60,11 @@ export function readMarks(clip: AnimationClip): Marks {
   const extras = clip.userData as Record<string, unknown>;
   const lamps: Lamp[] = [];
   for (const raw of Array.isArray(extras.lights) ? (extras.lights as Record<string, unknown>[]) : []) {
-    const keys = track(raw?.keys, 5);
-    const rgb = track([[0, ...(Array.isArray(raw?.color) ? (raw.color as number[]) : [])]], 4)[0] as [number, number, number, number] | undefined;
+    const keys = trackOf(raw?.keys, 5);
+    const rgb = trackOf([[0, ...(Array.isArray(raw?.color) ? (raw.color as number[]) : [])]], 4)[0] as [number, number, number, number] | undefined;
     if (keys.length > 0 && rgb) lamps.push({ color: new Color(rgb[1], rgb[2], rgb[3]), keys });
   }
-  return { fade: tracks(extras.fade, 2), draw: tracks(extras.draw, 3), lamps, dark: track(extras.dark, 2) };
+  return { fade: tracks(extras.fade, 2), draw: tracks(extras.draw, 3), lamps, dark: trackOf(extras.dark, 2) };
 }
 
 /** Value `column` of a track at time `t`: straight between two rows, still before the first and after the last. */
@@ -181,11 +182,12 @@ export class ChibiEffects {
   private readonly time: IUniform<number> = { value: 0 };
   private readonly unit: number;
 
-  /** `height`: of the figure, in its own units; the lamps' strength and reach follow it. */
+  /** `height`: of the figure, in its own units; the lamps' strength and reach follow it. `lit`: false for a figure whose powers light nothing (the opponent). */
   constructor(
     private readonly root: Object3D,
     clips: readonly AnimationClip[],
     height: number,
+    lit = true,
   ) {
     this.marks = new Map(clips.map((clip) => [clip.name, readMarks(clip)]));
     this.unit = height;
@@ -210,7 +212,7 @@ export class ChibiEffects {
       mesh.material = material;
       this.effects.set(mesh.name, { mesh, material });
     });
-    if ([...this.marks.values()].some((m) => m.lamps.length > 0)) {
+    if (lit && [...this.marks.values()].some((m) => m.lamps.length > 0)) {
       // Always the same number of lamps: one more would compile every material again in the middle of a power.
       for (let i = 0; i < MAX_LAMPS; i++) {
         const lamp = new PointLight(0xffffff, 0, LAMP_REACH * height, 2);

@@ -36,5 +36,9 @@
   "move.power": "Pouvoir {number}",
   "move.ultimate": "Ultime",
   "move.hit": "Touché",
-  "move.victory": "Victoire"
+  "move.victory": "Victoire",
+  "move.entranceN": "Entrée {number}",
+  "move.down": "Mis à terre",
+  "rival": "Adversaire",
+  "rivalNone": "Personne"
 }

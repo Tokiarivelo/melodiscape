@@ -742,3 +742,12 @@ One entry per generation, roughly oldest first: what was asked, the steps, the n
   generation 8). Hidden by two-sided materials, it gave wrong light and dotted shadows. The five files are repaired (`morpho/outward.py`), the exporter turns parts out. Print files (STL) were right.
 - What fixed what: burnt faces = lamp 0.35 from the face, moved to 0.8; star on the forehead = moved 0.6 behind; triangles in the water = drawing order; lids of another colour = skin read on hidden places.
 - Left: Jack (generation 5) still has crossed arms and one hand never drawn, he needs an open pose modelled from an imagined drawing; fingers and brows do not move; no opponent; generation 8, a real child, stays still on purpose.
+
+### Jack with open arms, Feo and her music, hands, brows and an opponent — tasks 2.55 to 2.57, 2026-12-25
+- Asked: Jack with his arms open, his entrance and powers; a new chibi with headphones and a music player whose power is notes; then "fix what is not perfect yet": fingers, brows, an opponent.
+- **Jack**: only the arms, the shirt and the hands were drawn again over the sheet's figure (`ai/sketch.py`, then `ai/refine.py` at 0.45), the head is v4's. Outline 0.932 (TripoSR 0.899), colour 14.1 (16.9).
+- **Feo** (generation 11): sketch, refined drawing, face traced as for generation 10. Outline 0.890 (TripoSR 0.862), colour 13.8 (20.6). The camera is about 4 degrees above, not 10: found by the record's ellipse.
+- **A step under the chin** was not in the shape: `kit.mesh` skipped blocks where the bent field said "far". A distance field that was warped is no distance; the mesher now follows the surface into the next block.
+- The local image generator turned the player into a camera, a cup and an ice cream in the imagined side and back views: use those views for the hair, the hood and the thickness, never for props.
+- Animation: 12 moves each. An impact lamp too low reddens a brown skin: lower its strength before its place. A fall needs its feet 0.11 up while the back is on the ground, or heels go under the floor.
+- Left: hands that hold something do not open; profile and back of figures drawn once stay guesses.

@@ -7,6 +7,7 @@ hip and one with its arms down make the same punch. Lengths are in figure height
   arm_r, arm_l      (swing, plane, swing, plane) of the upper arm then the forearm, in the chest's frame: swing 0 hangs, 90 level, 180 up; plane 0 forward, 90 outwards,
                     180 back, negative across the body. REST gives back the modelled pose
   hand_r, hand_l    (pitch, yaw, roll) of the wrist           grip_r, grip_l   (how much 0-1, pitch, yaw, roll): the hand and what it holds, turned in the figure's frame
+  fingers_r, fingers_l   (index, middle, ring, little, thumb), or one number for all: 0 open as modelled, 1 a fist, below 0 stretched
   foot_r, foot_l    (x, y, z, pitch) of the foot from its place; knees bend by themselves        tuck   0-1: the feet leave the ground with the hips
   squash s          taller (+) or flatter (-), the volume kept      grow g   the whole figure larger or smaller; -1: not there yet
   free_NAME         (how much 0-1, x, y, z, pitch, yaw, roll): a joint let go, placed in the stage's frame (a thrown hammer)
@@ -17,8 +18,8 @@ from .skeleton import ARM, BODY, CHEST, HEAD, LEG, MOVER, ROOT, SIDE, SPINE
 from .turns import about, angles_of, between, euler, inv, mul, nlerp, spin, towards, unit
 
 REST = "rest"
-SIZE = dict(at=3, slide=2, turn=1, hips=3, chest=3, head=3, arm_r=4, arm_l=4, hand_r=3, hand_l=3, grip_r=4, grip_l=4, foot_r=4, foot_l=4, tuck=1, squash=1, grow=1)
-LAG = dict(chest=0.02, head=0.045, arm_r=0.03, arm_l=0.03, hand_r=0.06, hand_l=0.06)        # what hangs further out follows later
+SIZE = dict(at=3, slide=2, turn=1, hips=3, chest=3, head=3, arm_r=4, arm_l=4, hand_r=3, hand_l=3, grip_r=4, grip_l=4, fingers_r=5, fingers_l=5, foot_r=4, foot_l=4, tuck=1, squash=1, grow=1)
+LAG = dict(chest=0.02, head=0.045, arm_r=0.03, arm_l=0.03, hand_r=0.06, hand_l=0.06, fingers_r=0.05, fingers_l=0.05)        # what hangs further out follows later
 
 
 def size_of(k):
@@ -29,6 +30,8 @@ def rest_of(rig, k):
     if k in ("arm_r", "arm_l"):
         j, s = ARM[k[-1]], SIDE[k[-1]]
         return np.r_[angles_of(rig.rest[j + 1] - rig.rest[j], s), angles_of(rig.rest[j + 2] - rig.rest[j + 1], s)]
+    if k[:8] == "fingers_":
+        return np.full(5, rig.curl.get(k[-1], 0.0))
     return np.zeros(size_of(k))
 
 
@@ -51,6 +54,8 @@ def bake(rig, keys, length, fps=30, lag=True):
         for _, p, *_ in keys:
             if c in p:
                 now = rest_of(rig, c) if isinstance(p[c], str) else np.atleast_1d(np.array(p[c], float))
+                if c[:8] == "fingers_" and len(now) == 1:
+                    now = np.repeat(now, 5)
                 if len(now) != size_of(c):
                     raise ValueError("%s wants %d numbers" % (c, size_of(c)))
             val.append(now)
@@ -139,6 +144,10 @@ def solve(rig, ch, springs=(), fps=30, loop=False):
     for j in range(LEG["l"] + 3, J):
         p, n = rig.parents[j], rig.names[j]
         X[:, j], Q[:, j] = X[:, p] + spin(Q[:, p], off(j)), Q[:, p]
+        if j in rig.flex:
+            s, i, axis, closed = rig.flex[j]
+            Q[:, j] = mul(Q[:, p], about(axis, closed * ch["fingers_" + s][:, i]))
+            continue
         if n in swing:
             low = rig.tips[j][1] - 0.01                 # it was modelled just above the floor: so are the upper joints of a chain, that hold the lower ones off it
             Q[:, j] = hang(X[:, j], Q[:, p], rig.tips[j] - R[j], *swing[n][:3], fps, loop, low, *swing[n][3:])

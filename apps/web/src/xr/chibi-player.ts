@@ -5,8 +5,8 @@
  */
 import { AnimationMixer, LoopOnce, LoopRepeat, type AnimationAction, type AnimationClip, type Object3D } from 'three';
 
-export type ChibiMoveKind = 'idle' | 'entrance' | 'attack' | 'power' | 'ultimate' | 'hit' | 'victory';
-const KINDS: readonly string[] = ['idle', 'entrance', 'attack', 'power', 'ultimate', 'hit', 'victory'];
+export type ChibiMoveKind = 'idle' | 'entrance' | 'attack' | 'power' | 'ultimate' | 'hit' | 'down' | 'victory';
+const KINDS: readonly string[] = ['idle', 'entrance', 'attack', 'power', 'ultimate', 'hit', 'down', 'victory'];
 
 export interface ChibiMove {
   name: string;
@@ -80,6 +80,11 @@ export class ChibiPlayer {
   /** The move on stage, the guard included; null when everything is still. */
   get current(): string | null {
     return this.action?.getClip().name ?? null;
+  }
+
+  /** The clip of a move, for what else its extras say. */
+  clip(name: string | null): AnimationClip | undefined {
+    return name === null ? undefined : this.clips.get(name);
   }
 
   get time(): number {
