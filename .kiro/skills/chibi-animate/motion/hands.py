@@ -3,6 +3,7 @@
 Hand(wrist, turn, size, side): wrist in GLB units; turn: the 3 x 3 matrix given to `posed_hand` when the figure was modelled (figure frame: x right, y back, z up); size: GLB units
 for one unit of the drawn hand. rest: how closed the figure shows it (1: a fist). only: the fingers that may move (a hand that holds a thing keeps the others).
 new=PART: the modelled hand PART is a closed lump: it is replaced by an open hand of its colour, shown closed (`rest=1`), which can then really open."""
+import dataclasses
 from dataclasses import dataclass, field
 import os
 import sys
@@ -82,6 +83,27 @@ def renew(model, hands):
             old = model.parts[i]
             model.parts[i] = mesh(h, np.median(old.c[:, :3], 0), old.material)
     return model
+
+
+def ready(model, m):
+    """A light file made ready for its cast module `m`: its hands, and a garment in one piece cut in two at the waist (`CUT`), so that it is a top and a bottom in the wardrobe."""
+    model = renew(model, getattr(m, "HANDS", {}))
+    for name, (low, y, x) in getattr(m, "CUT", {}).items():
+        i = [p.name for p in model.parts].index(name)
+        model.parts[i:i + 1] = halves(model.parts[i], low, y, x)
+    return model
+
+
+def halves(part, low, y, x):
+    """What is under the height y and nearer to the middle than x (the sleeves hang lower than the waist) becomes `low`. Points and normals are kept: put together they look as before."""
+    f = np.asarray(part.f).reshape(-1, 3)
+    m = part.v[f].mean(1)
+    under = (m[:, 1] < y) & (np.abs(m[:, 0]) < x)
+    out = []
+    for name, keep in ((part.name, ~under), (low, under)):
+        used, g = np.unique(f[keep], return_inverse=True)
+        out.append(dataclasses.replace(part, name=name, v=part.v[used], n=part.n[used], c=part.c[used], f=g.reshape(-1, 3)))
+    return out
 
 
 def acting(c, t, side, rest):

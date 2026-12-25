@@ -148,7 +148,8 @@ def lock_field(c, n=5):
     """Distance to the bundle, read on dense points of each strand (a tree each: twenty times faster than segments)."""
     from scipy.spatial import cKDTree
     from ..kit import spline
-    S = [spline(s, 160) for s in strands(c, n)]
+    dense = max(160, int(np.linalg.norm(np.diff(np.asarray(c)[:, :3], axis=0), axis=1).sum() / 1.6))      # a long lock on 160 points shows beads
+    S = [spline(s, dense) for s in strands(c, n)]
     T = [(cKDTree(s[:, :3]), s[:, 3]) for s in S]
 
     def f(P):

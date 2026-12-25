@@ -1,6 +1,6 @@
 """The comparison sheet of a generation: the drawing, the model and TripoSR's mesh at the same angles, drawn by the same small renderer, with the two numbers of the log.
 
-python -m morpho.deliver MODEL.glb CUT.png RAW.obj OUT.jpg [--el 4] [--az 0] [--title NAME]    (about 40 s; CUT = the drawing on a transparent background)
+python -m morpho.deliver MODEL.glb CUT.png RAW.obj OUT.jpg [--el 4] [--az 0] [--title NAME] [--without plinth]    (about 40 s; CUT = the drawing on a transparent background)
 """
 import argparse
 import sys
@@ -27,11 +27,13 @@ def obj(path):
     return np.c_[V[:, 1], -V[:, 0], V[:, 2]], np.array(F), V[:, 3:]
 
 
-def model(path):
+def model(path, without=()):
     from motion import glb
     m = glb.read(path)
     v, f, c, part, n = [], [], [], [], 0
     for p in m.parts:
+        if without and p.name.startswith(tuple(without)):
+            continue
         v.append(np.c_[p.v[:, 0], -p.v[:, 2], p.v[:, 1]])
         f.append(p.f + n)
         part.append(np.full(len(p.f), len(part)))
@@ -132,7 +134,7 @@ def scores(ref, A, im, B):
     return both.sum() / (A | S).sum(), np.linalg.norm(lab(ref) - moved(lab(im), at), axis=-1)[both].mean()
 
 
-def sheet(glb_path, cut, raw, out, el=0.0, title="", az=0.0):
+def sheet(glb_path, cut, raw, out, el=0.0, title="", az=0.0, without=()):
     """az, el: where the drawing was seen from. TripoSR's mesh faces its drawing as it is."""
     q = Image.open(cut).convert("RGBA")
     if max(q.size) > 1280:
@@ -141,7 +143,7 @@ def sheet(glb_path, cut, raw, out, el=0.0, title="", az=0.0):
     paper.alpha_composite(q)
     ref, A = paper.convert("RGB"), nd.binary_fill_holes(np.asarray(q)[..., 3] > 127)
     rows, told = [], {}
-    for name, mesh in (("model", model(glb_path)), ("TripoSR", obj(raw))):
+    for name, mesh in (("model", model(glb_path, without)), ("TripoSR", obj(raw))):
         big, m = view(*mesh, az=az if name == "model" else 0, el=el, size=1100)
         im, B = fitted(big, nd.binary_fill_holes(m), A)
         told[name] = scores(ref, A, im, B)
@@ -175,5 +177,6 @@ if __name__ == "__main__":
     ap.add_argument("--el", type=float, default=0.0)
     ap.add_argument("--az", type=float, default=0.0, help="the figure is drawn turned by this much (see `morpho.angles`)")
     ap.add_argument("--title", default="")
+    ap.add_argument("--without", default="", help="parts the drawing does not show, `plinth` for one: they would lower the score")
     a = ap.parse_args()
-    sheet(a.model, a.cut, a.raw, a.out, a.el, a.title, a.az)
+    sheet(a.model, a.cut, a.raw, a.out, a.el, a.title, a.az, [x for x in a.without.split(",") if x])

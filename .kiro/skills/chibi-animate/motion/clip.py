@@ -19,6 +19,7 @@ class Clip:
         self.startup, self.active = startup if startup is not None else (active[0][0] if active else None), list(active)
         self.rival, self.step_back, self.looks = None, None, {}
         self.keys, self.effects, self.events, self.lights, self.shade, self.wakes, self.marks = [], [], [], [], [], [], {}
+        self.ways = {}
         self.key(0)
 
     def key(self, t, ease="io", **pose):
@@ -32,6 +33,17 @@ class Clip:
         fade: [(time, strength 0-1)], a straight line between two. draw: [(time, tail, head)]: only what lies between tail and head (0-1 along its form) is seen, so a bolt comes
         down, a crack runs, a trail follows its blade."""
         self.effects.append((mesh, keys, parent, follow, fade, draw))
+        return self
+
+    def carry(self, joint, *keys):
+        """A joint let go that follows an effect: keys as for `fx` (time, place, anything[, turn[, ease]]); it leaves its place at the first one and is back in it at the last. Unlike `free_NAME` in the poses,
+        the poses written in between do not cut its way."""
+        self.ways["free_" + joint] = keys
+        return self
+
+    def track(self, channel, rows):
+        """A channel given frame by frame, whatever the poses say: rows = f(times) -> (T, k)."""
+        self.ways[channel] = rows
         return self
 
     def wake(self, colour, t0, t1, joint, near, far, late=0.16, keep=0.22, power=1.0, band=None):
@@ -117,6 +129,13 @@ class Clip:
         ch = bake(rig, self.keys, self.length, FPS, lag=not self.loop)
         T = len(ch["at"])
         t = np.arange(T) / FPS
+        for n, keys in self.ways.items():
+            if callable(keys):
+                ch[n] = keys(t)
+                continue
+            place = effect_tracks([(k[0], k[1], 1, *k[3:]) for k in keys], t)["translation"]
+            on = ((t >= keys[0][0]) & (t <= keys[-1][0])).astype(float)
+            ch[n] = np.c_[on, place, np.zeros((T, 3))]
         a = 2 * np.pi * t * (max(1, round(self.length / 2.4)) / self.length if self.loop else 1 / 2.4)
         calm = self.breath * (1 if self.loop else np.clip(np.minimum(t, t[-1] - t) / 0.4, 0, 1))                    # none at both ends: the next clip starts from the modelled pose
         w = np.sin(a) * calm

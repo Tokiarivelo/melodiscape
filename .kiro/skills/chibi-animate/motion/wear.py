@@ -40,6 +40,11 @@ CAST = {
     "vavahady": dict(slots=dict(
         hair=("Swept hair, white lock", "Cheveux tirés, mèche blanche", ["hair*"]), top=("Long coat and tunic, the key", "Long manteau et tunique, la clé", ["top_*"]), gloves=("Ten bronze rings", "Dix anneaux de bronze", ["gloves_*"]),
         bottom=("Linen trousers, violet skirt", "Pantalon de lin, jupe violette", ["bottom_*"]), shoes=("Brown boots", "Bottes brunes", ["shoes_*"])), skin=["top_arm_*"]),
+    "sakamanga": dict(slots=dict(
+        hair=("Blue pigtails and pom-poms", "Couettes bleues et pompons", ["hair*", "hat_*"]), top=("Cat onesie, top", "Pyjama chat, haut", ["top_[!r]*"]), bottom=("Cat onesie, trousers", "Pyjama chat, pantalon", ["bottom_*", "top_rib_*"]), shoes=("Paw slippers", "Chaussons pattes", ["shoes_*"]))),
+    "landy": dict(slots=dict(
+        hat=("Flower pin, heart, earrings", "Épingle à fleur, cœur, boucles d'oreilles", ["hat_*"]), hair=("Bob, pink underneath", "Carré, rose dessous", ["hair*"]), top=("Black silk, pale sleeves", "Soie noire, manches pâles", ["top_*"]),
+        bottom=("Skirt with embroidered flowers", "Jupe aux fleurs brodées", ["bottom_*"]), shoes=("Black boots", "Bottines noires", ["shoes_*"]), prop_r=("Slender sword, pink tassel", "Épée fine au gland rose", ["prop_*"])), hold=dict(prop_r="hand"), skin=["top_skin", "top_arm_*", "bottom_leg*"], gloved="r"),
     "feo": dict(slots=dict(
         hat=("Coral headphones", "Casque audio corail", ["phones_*"]), hair=("Two puffs", "Deux chignons", ["hair", "puff_*", "tie_*"]), top=("Hoodie with a note", "Sweat à la note", ["hoodie", "hood", "pocket", "cord_*", "cuff_*", "note"]),
         bottom=("Trousers", "Pantalon", ["trousers"]), shoes=("Trainers", "Baskets", ["shoe_*", "midsole_*", "sole_*", "lace_*"]), prop_r=("Music player", "Lecteur de musique", ["player*"])), hold=dict(prop_r="hand"), with_={"cable*": ("hat", "prop_r")}),
@@ -186,11 +191,11 @@ def wear(who, src, out, ratio=0.35, least=900):
     m = importlib.import_module(".cast." + who, __package__)
     own = getattr(m, "HANDS", {})
     rig = skeleton.build(m.SKELETON, own)
-    told = measures(who, m, rig, skeleton.skin(hands.renew(glb.read(src), own), rig, m.PARTS))
+    told = measures(who, m, rig, skeleton.skin(hands.ready(glb.read(src), m), rig, m.PARTS))
     with tempfile.TemporaryDirectory() as d:
         small = os.path.join(d, "small.glb")
         lighter(src, small, ratio, least)
-        model = glb.read(small)
+        model = hands.ready(glb.read(small), m)
         model.parts = [thin(p) for p in model.parts]
         model = skeleton.skin(model, rig, m.PARTS)
     model.materials, model.extensions = [build.dress(x) for x in model.materials], []

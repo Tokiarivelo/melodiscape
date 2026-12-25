@@ -42,7 +42,7 @@ def check(who, src):
     m = importlib.import_module(".cast." + who, __package__)
     own = getattr(m, "HANDS", {})
     rig = skeleton.build(m.SKELETON, own)
-    model = skeleton.skin(hands.renew(glb.read(src), own), rig, m.PARTS)
+    model = skeleton.skin(hands.ready(glb.read(src), m), rig, m.PARTS)
     r = np.random.default_rng(0)
     sink = getattr(m, "SINK", {})                                                       # a hammer that cracks the ground goes a little into it
     free = [s[0] for s in getattr(m, "SPRINGS", ()) if s[3] > 0]

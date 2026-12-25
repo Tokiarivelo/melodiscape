@@ -261,6 +261,6 @@ def acting(c, t):
     for a in (1.3, 3.55) if c.loop else (c.length - 0.55,):
         lids = on_(lids, (a, 0), (a + 0.07, 1), (a + 0.11, 1), (a + 0.22, 0))
     way = lambda n: np.interp(t, [k[0] for k in c.looks[n]], [k[1] for k in c.looks[n]]) if n in c.looks else 0 * t
-    lids, voice, brows = np.maximum(lids, way("lids")), np.maximum(voice, way("mouth")), np.clip(brows + way("brows"), -1.2, 1.2)
+    lids, voice, brows = np.maximum(lids, way("lids")), np.maximum(voice, way("mouth")), np.clip(brows + way("brows"), -1, 1)
     ends = np.clip(np.minimum(t, t[-1] - t) / 0.12, 0, 1) if c.kind != "entrance" else np.clip((t[-1] - t) / 0.12, 0, 1)
     return lids * ends, voice * ends, brows * ends
