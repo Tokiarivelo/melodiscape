@@ -6,6 +6,10 @@ Manifest (written by `scripts/chibi/build_gallery.py`)::
      "versions": [{"id": "v2", "label": "…", "note": "…", "model": "boy.glb",
                    "images": [{"file": "compare.png", "caption": "…"}], "metrics": [{"label": "…", "value": "…"}]}]}
 
+A figure whose clothes others can wear adds::
+
+    "wear": {"file": "wear.glb", "items": [{"slot": "hat", "title": "…", "title_fr": "…"}]}
+
 A version's files sit in `<dir>/<generation>/<version>/`. Only files a manifest lists are ever served.
 """
 
@@ -14,7 +18,15 @@ import logging
 from pathlib import Path
 from typing import Any
 
-from music_world.chibi_gallery.domain.model import Generation, Image, Metric, Version, is_safe_segment
+from music_world.chibi_gallery.domain.model import (
+    WEAR_SLOTS,
+    Generation,
+    Image,
+    Metric,
+    Version,
+    WearItem,
+    is_safe_segment,
+)
 
 log = logging.getLogger(__name__)
 
@@ -28,6 +40,17 @@ def _yaw(raw: dict[str, Any]) -> int:
     value = raw.get("yaw", 0)
     ok = isinstance(value, int | float) and not isinstance(value, bool)
     return max(-180, min(180, int(value))) if ok else 0
+
+
+def _wear_items(raw: object) -> tuple[WearItem, ...]:
+    """The known slots only, one piece each."""
+    rows = [r for r in raw if isinstance(r, dict) and r.get("slot") in WEAR_SLOTS] if isinstance(raw, list) else []
+    by_slot = {r["slot"]: r for r in rows}
+    return tuple(
+        WearItem(slot, title, _text(by_slot[slot], "title_fr", 80) or title)
+        for slot in WEAR_SLOTS
+        if slot in by_slot and (title := _text(by_slot[slot], "title", 80))
+    )
 
 
 class FilesystemGalleryStore:
@@ -52,6 +75,9 @@ class FilesystemGalleryStore:
         metrics = tuple(
             Metric(_text(m, "label", 80), _text(m, "value", 80)) for m in raw.get("metrics", []) if isinstance(m, dict)
         )
+        wear = raw.get("wear")
+        wear = wear if isinstance(wear, dict) else {}
+        pieces = present(wear.get("file"))
         return Version(
             vid,
             _text(raw, "label", 80) or vid,
@@ -60,6 +86,8 @@ class FilesystemGalleryStore:
             _yaw(raw),
             images,
             metrics,
+            pieces,
+            _wear_items(wear.get("items")) if pieces else (),
         )
 
     def _load(self, gen_dir: Path) -> Generation | None:
@@ -98,7 +126,7 @@ class FilesystemGalleryStore:
             return None
         listed = self._load(gen_dir)
         match = next((v for v in listed.versions if v.id == version), None) if listed else None
-        if match is None or name not in {match.model, *(i.file for i in match.images)}:
+        if match is None or name not in {match.model, match.wear, *(i.file for i in match.images)}:
             return None
         path = (gen_dir / version / name).resolve()
         return path if path.is_relative_to(self._root.resolve()) and path.is_file() else None

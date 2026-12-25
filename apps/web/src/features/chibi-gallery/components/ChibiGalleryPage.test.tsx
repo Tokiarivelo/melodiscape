@@ -6,7 +6,7 @@ import type { ChibiGalleryApi, Generation } from '../api/chibi-gallery.api';
 import type { ChibiMove } from '@/xr/chibi-viewer';
 import { ChibiGalleryPage } from './ChibiGalleryPage';
 
-const viewer = { show: vi.fn(async () => true), setSide: vi.fn(), setRival: vi.fn(async () => true), triangles: vi.fn(() => 1234), moves: vi.fn((): ChibiMove[] => []), play: vi.fn(), dispose: vi.fn() };
+const viewer = { show: vi.fn(async () => true), setSide: vi.fn(), setRival: vi.fn(async () => true), triangles: vi.fn(() => 1234), moves: vi.fn((): ChibiMove[] => []), play: vi.fn(), dress: vi.fn<(request: unknown) => Promise<boolean>>(async () => true), dispose: vi.fn() };
 vi.mock('@/xr/chibi-viewer', () => ({ createChibiViewer: () => viewer }));
 
 afterEach(() => {
@@ -26,7 +26,7 @@ function generation(number: number, over: Partial<Generation> = {}): Generation 
     summary: '',
     filesAvailable: true,
     versions: [
-      { id: 'raw', label: 'Raw', note: '', modelUrl: `/api/admin/chibi/gen${number}/raw/raw.glb`, yaw: 0, images: [], metrics: [] },
+      { id: 'raw', label: 'Raw', note: '', modelUrl: `/api/admin/chibi/gen${number}/raw/raw.glb`, yaw: 0, images: [], metrics: [], wearUrl: null },
       {
         id: 'v2',
         label: 'v2',
@@ -35,6 +35,7 @@ function generation(number: number, over: Partial<Generation> = {}): Generation 
         yaw: -90,
         images: [{ url: `/api/admin/chibi/gen${number}/v2/compare.png`, caption: 'Sheet vs model' }],
         metrics: [{ label: 'IoU', value: '0.891' }],
+        wearUrl: null,
       },
     ],
     ...over,
@@ -85,7 +86,7 @@ describe('ChibiGalleryPage', () => {
 
   it('puts another animated figurine opposite, and nobody when asked', async () => {
     viewer.moves.mockReturnValue([{ name: 'combo', kind: 'attack', title: 'Combo', titleFr: 'Combo', seconds: 2 }]);
-    const animated = (n: number) => generation(n, { versions: [{ id: 'anim', label: 'Animated', note: '', modelUrl: `/gen${n}.glb`, yaw: 0, images: [], metrics: [] }] });
+    const animated = (n: number) => generation(n, { versions: [{ id: 'anim', label: 'Animated', note: '', modelUrl: `/gen${n}.glb`, yaw: 0, images: [], metrics: [], wearUrl: null }] });
     render(<ChibiGalleryPage api={fakeApi([animated(7), animated(8)])} sessionApi={MOD} />);
     await waitFor(() => expect(viewer.setRival).toHaveBeenCalledWith('/gen7.glb', 0));
     fireEvent.change(screen.getByRole('combobox', { name: 'Opponent' }), { target: { value: 'none' } });
@@ -133,5 +134,21 @@ describe('ChibiGalleryPage', () => {
     render(<ChibiGalleryPage api={fakeApi([generation(7), generation(8)])} sessionApi={MOD} />);
     expect(await screen.findByRole('heading', { name: 'Generation 8 — Figure <b>8</b>' })).toBeTruthy();
     await waitFor(() => expect(window.location.search).toBe('?gen=gen8&version=v2&view=front'));
+  });
+
+  it('dresses the figure from the wardrobe, writes it in the address, and gives its clothes back', async () => {
+    const move: ChibiMove = { name: 'idle', kind: 'idle', title: 'Guard', titleFr: 'Garde', seconds: 2 };
+    viewer.moves.mockReturnValue([move]);
+    const worn = (n: number, hat: string): Generation =>
+      generation(n, { versions: [{ id: 'anim', label: 'Animated', note: '', modelUrl: `/m${n}.glb`, yaw: 0, images: [], metrics: [], wearUrl: `/w${n}.glb`, wearItems: [{ slot: 'hat', title: hat, titleFr: hat }] }] });
+    render(<ChibiGalleryPage api={fakeApi([worn(1, 'Straw hat'), worn(2, 'Helmet')])} sessionApi={MOD} />);
+    fireEvent.change(await screen.findByLabelText('Headgear'), { target: { value: 'gen1' } });
+    await waitFor(() => expect(viewer.dress).toHaveBeenLastCalledWith({ own: '/w2.glb', hair: null, slots: { hat: { from: '/w1.glb', colour: null } } }));
+    fireEvent.change(screen.getByLabelText('Colour: Headgear'), { target: { value: '#112233' } });
+    await waitFor(() => expect(window.location.search).toContain('wear=hat.gen1.112233'));
+    fireEvent.click(screen.getByRole('button', { name: 'Own clothes' }));
+    await waitFor(() => expect(viewer.dress).toHaveBeenLastCalledWith(null));
+    expect(window.location.search).not.toContain('wear=');
+    viewer.moves.mockReturnValue([]);
   });
 });

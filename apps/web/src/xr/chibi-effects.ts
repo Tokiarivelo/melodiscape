@@ -181,6 +181,8 @@ export class ChibiEffects {
   private readonly lamps: PointLight[] = [];
   private readonly time: IUniform<number> = { value: 0 };
   private readonly unit: number;
+  /** False when the figure holds something else than its own lantern or staff: the glow of its guard belongs to that thing. */
+  armed = true;
 
   /** `height`: of the figure, in its own units; the lamps' strength and reach follow it. `lit`: false for a figure whose powers light nothing (the opponent). */
   constructor(
@@ -224,7 +226,7 @@ export class ChibiEffects {
 
   /** Shows the effects of `move` at `t`; answers how far the studio goes down (0-1). */
   show(move: string | null, t: number): number {
-    const marks = move === null ? undefined : this.marks.get(move);
+    const marks = move === null || (move === 'idle' && !this.armed) ? undefined : this.marks.get(move);
     const mine = `fx_${move ?? ''}_`;
     this.time.value = t;
     this.root.traverse((node) => {

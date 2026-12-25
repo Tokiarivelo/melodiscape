@@ -32,8 +32,23 @@ import { duelPlace, reactionsOf, stepBack, type DuelPlace, type Reaction } from 
 import { ChibiEffects, EFFECT } from './chibi-effects';
 import { ChibiPlayer, type ChibiMove } from './chibi-player';
 import { FrameBudget } from './chibi-quality';
+import { ChibiWardrobe, readWear, WEAR_SLOTS, type Outfit, type WearPack, type WearSlot } from './chibi-wardrobe';
 
 export type { ChibiMove } from './chibi-player';
+
+/** What one slot is given: the address of a file of pieces, `none`, or `own`; a colour (`#rrggbb`) for its main cloth. */
+export interface DressChoice {
+  from: string;
+  colour: string | null;
+}
+
+export interface DressRequest {
+  /** The file of pieces of the figure on stage: its measures. */
+  own: string;
+  slots: Partial<Record<WearSlot, DressChoice>>;
+  /** The file whose hair goes on a skull that has none under its helmet. */
+  hair: string | null;
+}
 
 export type ChibiSide = 'front' | 'three-quarter' | 'side' | 'back';
 
@@ -49,6 +64,8 @@ export interface ChibiViewer {
   show(url: string, yawDeg: number): Promise<boolean>;
   /** Puts an opponent in front of the figure, who takes the blows; null sends them away. Kept when another figure is shown. */
   setRival(url: string | null, yawDeg: number): Promise<boolean>;
+  /** Dresses the figure on stage; null gives its own clothes back. False when a file could not be read. Forgotten when another figure is shown. */
+  dress(request: DressRequest | null): Promise<boolean>;
   setSide(side: ChibiSide): void;
   /** The moves of the shown model (none for a still figurine). */
   moves(): ChibiMove[];
@@ -94,6 +111,7 @@ interface Figure {
   triangles: number;
   player: ChibiPlayer | null;
   effects: ChibiEffects | null;
+  wardrobe: ChibiWardrobe | null;
 }
 
 function bodyMeshes(root: Object3D): Mesh[] {
@@ -199,6 +217,9 @@ export function createChibiViewer(container: HTMLElement, { calm = false, onMove
   let radius = 1;
   let request = 0;
   let rivalRequest = 0;
+  let dressRequest = 0;
+  /** Files of pieces already read, by address. */
+  const packs = new Map<string, Promise<WearPack | null>>();
   let disposed = false;
   let frame = 0;
   let before = 0;
@@ -232,6 +253,7 @@ export function createChibiViewer(container: HTMLElement, { calm = false, onMove
       push = next.push;
       rival.player.play(rival.player.clip(next.move) ? next.move : 'hit');
     }
+    hero.wardrobe?.update();
     const busy = rival?.player?.update(seconds) ?? false;
     if (rival?.player) rival.effects?.show(rival.player.current, rival.player.time);
     settle(seconds);
@@ -374,7 +396,7 @@ export function createChibiViewer(container: HTMLElement, { calm = false, onMove
       effects = new ChibiEffects(root, clips, size.y, !asRival);
       effects.show(null, 0);
     }
-    return { root, holder, size, triangles: Math.round(count), player, effects };
+    return { root, holder, size, triangles: Math.round(count), player, effects, wardrobe: null };
   };
 
   const heroMoved = (name: string | null): void => {
@@ -387,10 +409,62 @@ export function createChibiViewer(container: HTMLElement, { calm = false, onMove
 
   const drop = (figure: Figure | null): void => {
     if (!figure) return;
+    figure.wardrobe?.dispose();
     figure.player?.dispose();
     figure.effects?.dispose();
     ring.remove(figure.holder);
     disposeTree(figure.root);
+  };
+
+  const packAt = (url: string): Promise<WearPack | null> => {
+    let pack = packs.get(url);
+    if (!pack) {
+      pack = loader.loadAsync(url).then(
+        ({ scene: root }) => {
+          const wear = readWear(root);
+          root.updateMatrixWorld(true);
+          return wear ? { wear, root } : null;
+        },
+        () => null,
+      );
+      packs.set(url, pack);
+      // A file that failed may be asked again.
+      void pack.then((p) => p ?? packs.delete(url));
+    }
+    return pack;
+  };
+
+  const dress = async (request: DressRequest | null): Promise<boolean> => {
+    const mine = ++dressRequest;
+    const on = hero;
+    if (!on?.player) return false;
+    if (!request) {
+      on.wardrobe?.clear();
+      if (on.effects) on.effects.armed = true;
+      render();
+      return true;
+    }
+    const files = new Set([request.own, ...(request.hair ? [request.hair] : [])]);
+    for (const choice of Object.values(request.slots)) if (choice.from !== 'own' && choice.from !== 'none') files.add(choice.from);
+    const read = new Map(await Promise.all([...files].map(async (url) => [url, await packAt(url)] as const)));
+    if (disposed || mine !== dressRequest || on !== hero) return false;
+    const own = read.get(request.own);
+    if (!own) return false;
+    on.wardrobe ??= new ChibiWardrobe(on.root, own.wear);
+    const outfit: Outfit = {};
+    let whole = true;
+    for (const slot of WEAR_SLOTS) {
+      const choice = request.slots[slot];
+      if (!choice) continue;
+      const from = choice.from === 'own' || choice.from === 'none' ? choice.from : read.get(choice.from);
+      if (from) outfit[slot] = { from, colour: choice.colour };
+      else whole = false;
+    }
+    on.wardrobe.dress(outfit, request.hair ? (read.get(request.hair) ?? null) : null);
+    on.wardrobe.update();
+    if (on.effects) on.effects.armed = (['prop_r', 'prop_l'] as const).every((s) => (outfit[s]?.from ?? 'own') === 'own');
+    render();
+    return whole;
   };
 
   const sendAway = (): void => {
@@ -477,6 +551,7 @@ export function createChibiViewer(container: HTMLElement, { calm = false, onMove
       if (hero?.player && !calm) start();
       return Promise.resolve(true);
     },
+    dress,
     setSide,
     moves: () => hero?.player?.moves ?? [],
     play,
@@ -495,6 +570,8 @@ export function createChibiViewer(container: HTMLElement, { calm = false, onMove
       sendAway();
       drop(hero);
       hero = null;
+      for (const pack of packs.values()) void pack.then((p) => p && disposeTree(p.root));
+      packs.clear();
       ground.geometry.dispose();
       groundMaterial.dispose();
       environment.dispose();

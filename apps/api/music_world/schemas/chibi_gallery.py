@@ -4,6 +4,8 @@ The files live in `CHIBI_GALLERY_DIR` (committed at `apps/api/chibi-gallery`, sh
 `apps/web/public`: some generations are private likenesses, served to moderators only.
 """
 
+from typing import Literal
+
 from pydantic import ConfigDict, Field
 
 from music_world.schemas.base import ContractModel
@@ -21,6 +23,17 @@ class ChibiImage(ContractModel):
     caption: str = Field(max_length=120)
 
 
+type ChibiWearSlot = Literal["hat", "hair", "top", "cape", "gloves", "bottom", "shoes", "prop_r", "prop_l"]
+
+
+class ChibiWearItem(ContractModel):
+    """One piece another figure can wear."""
+
+    slot: ChibiWearSlot
+    title: str = Field(max_length=80)
+    title_fr: str = Field(max_length=80)
+
+
 class ChibiVersion(ContractModel):
     id: str
     label: str = Field(max_length=80)
@@ -31,6 +44,11 @@ class ChibiVersion(ContractModel):
     )
     images: list[ChibiImage]
     metrics: list[ChibiMetric]
+    wear_url: str | None = Field(
+        default=None,
+        description="GLB of this figure's clothes and props as loose pieces, with the measures of its body.",
+    )
+    wear_items: list[ChibiWearItem] = Field(default_factory=list, max_length=9)
 
 
 class ChibiGeneration(ContractModel):

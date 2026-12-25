@@ -8,11 +8,13 @@ export interface ChibiSelection {
   side: ChibiSide | null;
   /** Generation id of the opponent, `none` for nobody, null for the page's choice. */
   rival: string | null;
+  /** The outfit in its address form (`lib/wardrobe`), null for the figure's own clothes. */
+  wear: string | null;
 }
 
 const isSide = (value: string | null): value is ChibiSide => CHIBI_SIDES.includes(value as ChibiSide);
 
-/** Reads `?gen=&version=&view=&rival=`; an unknown view is ignored (ids are checked against the gallery by the page). Pure. */
+/** Reads `?gen=&version=&view=&rival=&wear=`; an unknown view is ignored (ids are checked against the gallery by the page). Pure. */
 export function readSelection(search: string): ChibiSelection {
   const params = new URLSearchParams(search);
   const side = params.get(CHIBI_PARAMS.side);
@@ -21,6 +23,7 @@ export function readSelection(search: string): ChibiSelection {
     version: params.get(CHIBI_PARAMS.version) || null,
     side: isSide(side) ? side : null,
     rival: params.get(CHIBI_PARAMS.rival) || null,
+    wear: params.get(CHIBI_PARAMS.wear) || null,
   };
 }
 
@@ -32,6 +35,7 @@ export function selectionSearch(search: string, selection: ChibiSelection): stri
     [CHIBI_PARAMS.version, selection.version],
     [CHIBI_PARAMS.side, selection.side],
     [CHIBI_PARAMS.rival, selection.rival],
+    [CHIBI_PARAMS.wear, selection.wear],
   ];
   for (const [key, value] of entries) {
     if (value) params.set(key, value);

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useReducedMotion } from '@/features/theme';
 import { useT } from '@/i18n';
-import type { ChibiMove, ChibiSide, ChibiViewer } from '@/xr/chibi-viewer';
+import type { ChibiMove, ChibiSide, ChibiViewer, DressRequest } from '@/xr/chibi-viewer';
 import type { Rival } from '../lib/rivals';
 import { ChibiMoves } from './ChibiMoves';
 
@@ -15,10 +15,14 @@ interface ChibiStageProps {
   rivals: readonly Rival[];
   rival: Rival | null;
   onRival(id: string): void;
+  /** Clothes to put on; null for the figure's own. */
+  dress: DressRequest | null;
+  /** False when a piece could not be loaded. */
+  onDressed(whole: boolean): void;
 }
 
 /** The 3D stage: mounts `xr/chibi-viewer` (browser only) and drives it; Three.js never renders in React. An animated figure gets its move bar. */
-export function ChibiStage({ url, yaw, side, onTriangles, rivals, rival, onRival }: ChibiStageProps) {
+export function ChibiStage({ url, yaw, side, onTriangles, rivals, rival, onRival, dress, onDressed }: ChibiStageProps) {
   const t = useT('chibi');
   const calm = useReducedMotion();
   const ref = useRef<HTMLDivElement>(null);
@@ -67,6 +71,19 @@ export function ChibiStage({ url, yaw, side, onTriangles, rivals, rival, onRival
   useEffect(() => {
     if (animated) void viewer?.setRival(rival?.url ?? null, rival?.yaw ?? 0);
   }, [viewer, animated, rival?.url, rival?.yaw]);
+
+  const worn = useRef(false);
+  useEffect(() => {
+    if (!animated || !viewer || (!dress && !worn.current)) return;
+    worn.current = dress !== null;
+    let stale = false;
+    void viewer.dress(dress).then((whole) => {
+      if (!stale) onDressed(whole);
+    });
+    return () => {
+      stale = true;
+    };
+  }, [viewer, animated, url, dress, onDressed]);
 
   return (
     <div className="relative flex h-full w-full flex-col">
