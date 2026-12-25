@@ -112,6 +112,8 @@ def main():
         o.select_set(True)
     bpy.ops.export_scene.gltf(filepath=a.out, export_apply=True, use_selection=True, export_vertex_color="MATERIAL", export_texcoords=False,
                               export_animations=False)
+    from .outward import no_veil, turn_out
+    print("%d parts turned out, %d veils off" % (len(turn_out(a.out)), no_veil(a.out)))
 
 
 if __name__ == "__main__":

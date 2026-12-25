@@ -58,7 +58,7 @@ nothing; a missing one costs a rework. Do not wait for `/<name>`; the slash form
 | `deploy-ovh` | Deploying to the OVHcloud instance |
 | `review-change` | Reviewing a change before commit or PR |
 | `chibi-figure` | Generating a chibi figure / figurine / printable mini from reference images (Blender). Six gates in order: usable sheet, **drawings reconciled before any 3D** (`morpho.panels`), shape in clay, pose fitted, every angle on one board, close-ups and files. Sheet prompts in `PROMPTS.md`, causes of a poor likeness in `DIAGNOSIS.md`, history in `LOG.md` (append after each one), older paths in `LEGACY.md` |
-| `chibi-animate` | Making a finished chibi move: shared skeleton, skin rules per part, stage entrance, combo, two powers, ultimate, hit, victory, effects, checks, buttons on `/chibi` |
+| `chibi-animate` | Making a finished chibi move: shared skeleton, skin rules per part, stage entrance, combo, two powers, ultimate, hit, victory, effects with light and lightning, lids and mouth, checks, buttons on `/chibi` |
 | `chibi-skull` | Chibi head part: bare skull (cranium imagined under the hair, face, jaw, neck) on the grid sheet, lower face outline to a round chin, face panel's rows; helmet heads, ledges at the brow, jowl corners, bosses across the face (face width) |
 | `chibi-hair` | Chibi head part: hair as its own shell on the skull (hairline all around, thickness by azimuth, thinning edge) |
 | `chibi-hairline` | Chibi head part: where the hair ends all around (face panel column by column, profile hair mask), temples narrowed in front of the side hair, colour by class, bare-scalp check; skin in the hair, flaps at the temples |

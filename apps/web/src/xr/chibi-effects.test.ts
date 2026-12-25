@@ -1,0 +1,93 @@
+import { AnimationClip, BufferGeometry, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, PointLight, ShaderMaterial } from 'three';
+import { describe, expect, it } from 'vitest';
+import { ChibiEffects, MAX_LAMPS, readMarks, valueAt } from './chibi-effects';
+
+function clip(name: string, extras: Record<string, unknown>): AnimationClip {
+  const made = new AnimationClip(name, 1, []);
+  made.userData = extras;
+  return made;
+}
+
+function shape(name: string, marked = true): Mesh {
+  const geometry = new BufferGeometry();
+  geometry.setAttribute('position', new Float32BufferAttribute([0, 0, 0, 1, 0, 0, 0, 1, 0], 3));
+  if (marked) for (const key of ['_look', '_flow']) geometry.setAttribute(key, new Float32BufferAttribute(new Float32Array(12), 4));
+  const mesh = new Mesh(geometry, new MeshBasicMaterial());
+  mesh.name = name;
+  return mesh;
+}
+
+const lamp = (strength: number) => ({ color: [1, 0.5, 0], keys: [[0, 0, 1, 0, 0], [0.5, 0, 1, 2, strength], [1, 0, 1, 0, 0]] });
+
+function stage(extras: Record<string, unknown>) {
+  const root = new Group();
+  const bolt = shape('fx_power_1_0');
+  const other = shape('fx_power_10_0');
+  const body = shape('skin_head');
+  root.add(bolt, other, body);
+  const effects = new ChibiEffects(root, [clip('power_1', extras)], 2);
+  const lamps = root.children.filter((node): node is PointLight => (node as PointLight).isPointLight);
+  return { root, bolt, other, body, effects, lamps };
+}
+
+describe('valueAt', () => {
+  it('goes straight between two rows and stays still outside them', () => {
+    const rows = [[1, 0], [2, 10], [2, 4], [3, 6]];
+    expect([0, 1.5, 2, 2.5, 9].map((t) => valueAt(rows, t))).toEqual([0, 5, 4, 5, 6]);
+    expect(valueAt([], 1)).toBe(0);
+  });
+});
+
+describe('readMarks', () => {
+  it('leaves out what is malformed', () => {
+    const marks = readMarks(clip('x', { fade: { a: [[0, 1]], b: [[1, 0], [0, 1]], c: 'no' }, draw: 3, lights: [lamp(1), null, { color: [1], keys: [[0, 0, 0, 0, 1]] }], dark: [[0, 'x']] }));
+    expect([...marks.fade.keys()]).toEqual(['a']);
+    expect(marks.draw.size).toBe(0);
+    expect(marks.lamps).toHaveLength(1);
+    expect(marks.dark).toEqual([]);
+  });
+});
+
+describe('ChibiEffects', () => {
+  it('shows the effects of the move that is played, faded and drawn as the file says', () => {
+    const { bolt, other, body, effects } = stage({ fade: { fx_power_1_0: [[0, 0], [1, 1]] }, draw: { fx_power_1_0: [[0, -1, 0], [1, 0, 1]] }, dark: [[0, 0], [1, 0.8]] });
+    expect(bolt.visible).toBe(false);
+    expect(effects.show('power_1', 0.5)).toBeCloseTo(0.4);
+    expect([bolt.visible, other.visible, body.visible]).toEqual([true, false, true]);
+    const { uFade, uSpan } = (bolt.material as ShaderMaterial).uniforms;
+    expect(uFade!.value).toBeCloseTo(0.5);
+    expect(uSpan!.value.toArray()).toEqual([-0.5, 0.5]);
+    effects.show('power_1', 0);
+    expect(bolt.visible).toBe(false);
+    expect(effects.show(null, 0.5)).toBe(0);
+    expect(bolt.visible).toBe(false);
+  });
+
+  it('always has the same number of lamps and lights the strongest', () => {
+    const { effects, lamps } = stage({ lights: [lamp(0.1), lamp(0.9), lamp(0.5), lamp(0.7)] });
+    expect(lamps).toHaveLength(MAX_LAMPS);
+    effects.show('power_1', 0.5);
+    const strong = lamps.map((one) => one.intensity);
+    expect(strong[0]! / strong[2]!).toBeCloseTo(0.9 / 0.5);
+    expect(lamps[0]!.position.toArray()).toEqual([0, 1, 2]);
+    effects.show(null, 0.5);
+    expect(lamps.map((one) => one.intensity)).toEqual([0, 0, 0]);
+  });
+
+  it('keeps the plain material of an older file and adds no lamp for it', () => {
+    const root = new Group();
+    const old = shape('fx_combo_0', false);
+    root.add(old);
+    const effects = new ChibiEffects(root, [clip('combo', {})], 1);
+    expect(old.material).toBeInstanceOf(MeshBasicMaterial);
+    expect(root.children).toHaveLength(1);
+    effects.show('combo', 0);
+    expect(old.visible).toBe(true);
+  });
+
+  it('takes its lamps away', () => {
+    const { root, effects } = stage({ lights: [lamp(1)] });
+    effects.dispose();
+    expect(root.children).toHaveLength(3);
+  });
+});

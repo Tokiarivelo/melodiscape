@@ -55,4 +55,4 @@ TripoSR, at the same angles; `turn.jpg`, `close.jpg`). `model/room.png` is the l
 
 ## Animated (task 2.53)
 
-`animated/hammer_hero.glb` (13 MB): the part-by-part model with a skeleton and eight moves (skill `chibi-animate`), `animated/moves.jpg` shows them. Same rights as the rest of this folder: fan art, not MIT.
+`animated/hammer_hero.glb` (19 MB): the part-by-part model with a skeleton, a moving face and eight moves (skill `chibi-animate`), `animated/moves.jpg` shows them. Same rights as the rest of this folder: fan art, not MIT.

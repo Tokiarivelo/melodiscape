@@ -732,3 +732,13 @@ One entry per generation, roughly oldest first: what was asked, the steps, the n
 - `motion.check` first found a hammer 0.19 and a lantern 0.27 under the floor on the slams, invisible at thumbnail size: own grip for the slam, and swinging things land on the floor. Now all 24 pass (0.05 at most).
 - Also corrected: lights placed beside the lantern (`follow`), a cape that came round to the front (degrees per joint), breathing written in the file but not in the checks (one function for both).
 - Left out: generation 5 (crossed arms, one hand never modelled: needs an open pose) and generation 8 (a real child's likeness: no fight, no powers). Faces and fingers do not move yet.
+
+### Light, lightning and living faces — task 2.54, 2026-12-25
+- Asked: the powers "must be perfect, the lightning and everything, the light too", and what was listed as not perfect yet.
+- Seen first: effects were flat stickers with hard edges, nothing lit the figure or the ground, no shadow, no tone mapping, faces of wood.
+- Done: a shader for the effects (light adds, matter covers), fade and draw tracks, real lamps and a studio that goes down, trails along the real way of hammer, lantern, boot and horns, water as an open sheet with
+  foam, bolts by repeated halving with a second strike; lids, squint, blink and shout as morph targets found on the head by itself; a shadow; less work for slow devices.
+- Found on the way: **all parts of the figures exported by `morpho.export` looked inside themselves** (62 of 63 for the captain, 31 of 32 for the hammer hero, 56 of 59 for Ondin, 22 of 50 for generation 5, 12 of 28 for
+  generation 8). Hidden by two-sided materials, it gave wrong light and dotted shadows. The five files are repaired (`morpho/outward.py`), the exporter turns parts out. Print files (STL) were right.
+- What fixed what: burnt faces = lamp 0.35 from the face, moved to 0.8; star on the forehead = moved 0.6 behind; triangles in the water = drawing order; lids of another colour = skin read on hidden places.
+- Left: Jack (generation 5) still has crossed arms and one hand never drawn, he needs an open pose modelled from an imagined drawing; fingers and brows do not move; no opponent; generation 8, a real child, stays still on purpose.

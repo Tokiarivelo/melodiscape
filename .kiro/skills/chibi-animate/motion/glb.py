@@ -20,6 +20,9 @@ class Part:
     material: int = 0
     joints: np.ndarray | None = None                                                   # (N, 4) indices
     weights: np.ndarray | None = None                                                  # (N, 4), each row sums to 1
+    look: np.ndarray | None = None                                                     # effects: see `fx`
+    flow: np.ndarray | None = None
+    shapes: list = field(default_factory=list)                                          # faces: what each morph target adds to v
 
 
 @dataclass
@@ -114,8 +117,8 @@ def whole(w):
     return q
 
 
-def write(path, model, rig, clips, effects, fps=30):
-    """rig: names, parents, rest (world positions); clips: name -> {tracks: {(node name, path): (T, k)}, times, extras}; effects: name -> (Part, parent)."""
+def write(path, model, rig, clips, effects, fps=30, faces=()):
+    """rig: names, parents, rest (world positions); clips: name -> {tracks: {(node name, path): (T, k)}, times, extras}; effects: name -> (Part, parent); faces: parts with `shapes`, carried by the head."""
     W = Writer()
     g = dict(asset=dict(version="2.0", generator="chibi-animate"), scene=0, nodes=[], meshes=[], materials=[dict(m) for m in model.materials], animations=[])
     used = set(model.extensions) | {"KHR_mesh_quantization"}
@@ -143,14 +146,25 @@ def write(path, model, rig, clips, effects, fps=30):
         g["meshes"].append(dict(name=p.name, primitives=[dict(attributes=at, indices=W.index(p.f, len(p.v)), material=p.material)]))
         g["nodes"].append(dict(name="skin_" + p.name, mesh=len(g["meshes"]) - 1, skin=0))                          # a part may be called like its joint
         top.append(len(g["nodes"]) - 1)
+    for p in faces:
+        at = dict(POSITION=W.put(p.v - rig.rest[rig["head"]], 5126, 34962, bounds=True), NORMAL=W.padded(p.n, 5120, 127), COLOR_0=W.put(np.round(np.clip(p.c, 0, 1) * 255), 5121, 34962, True))
+        g["meshes"].append(dict(name=p.name, weights=[0] * len(p.shapes), primitives=[dict(attributes=at, indices=W.index(p.f, len(p.v)), material=p.material,
+                                                                                           targets=[dict(POSITION=W.put(d, 5126, 34962, bounds=True)) for d in p.shapes])]))
+        g["nodes"].append(dict(name=p.name, mesh=len(g["meshes"]) - 1))
+        g["nodes"][rig["head"]].setdefault("children", []).append(len(g["nodes"]) - 1)
     if effects:
         used.add("KHR_materials_unlit")
         g["materials"].append(dict(name="effect", pbrMetallicRoughness=dict(baseColorFactor=[1, 1, 1, 1], metallicFactor=0, roughnessFactor=1), alphaMode="BLEND", doubleSided=True,
                                    extensions=dict(KHR_materials_unlit={})))
+    kept = {}                                                                           # one mesh for all the effects that share it
     for name, (p, parent) in effects.items():
-        at = dict(POSITION=W.put(p.v, 5126, 34962, bounds=True), NORMAL=W.put(p.n, 5126, 34962), COLOR_0=W.put(np.round(np.clip(p.c, 0, 1) * 255), 5121, 34962, True))
-        g["meshes"].append(dict(name=name, primitives=[dict(attributes=at, indices=W.index(p.f, len(p.v)), material=len(g["materials"]) - 1)]))
-        g["nodes"].append(dict(name=name, mesh=len(g["meshes"]) - 1, scale=[0, 0, 0]))
+        if id(p) not in kept:
+            at = dict(POSITION=W.put(p.v, 5126, 34962, bounds=True), NORMAL=W.padded(p.n, 5120, 127), COLOR_0=W.put(np.round(np.clip(p.c, 0, 1) * 255), 5121, 34962, True))
+            if p.look is not None:
+                at.update(_LOOK=W.put(np.round(np.clip(p.look, 0, 1) * 255), 5121, 34962, True), _FLOW=W.put(np.round(np.clip(p.flow, -1, 1) * 32767), 5122, 34962, True))
+            g["meshes"].append(dict(name="mesh_" + name, primitives=[dict(attributes=at, indices=W.index(p.f, len(p.v)), material=len(g["materials"]) - 1)]))
+            kept[id(p)] = len(g["meshes"]) - 1
+        g["nodes"].append(dict(name=name, mesh=kept[id(p)], scale=[0, 0, 0]))
         k = len(g["nodes"]) - 1
         if parent:
             g["nodes"][rig.names.index(parent)].setdefault("children", []).append(k)
@@ -167,7 +181,7 @@ def write(path, model, rig, clips, effects, fps=30):
             still = np.ptp(x, 0).max() < 1e-6
             x = x[[0, -1]] if still else x
             t = W.put(np.array([[0], [(T - 1) / fps]]), 5126, bounds=True) if still else times
-            a["samplers"].append(dict(input=t, output=W.put(x, 5126), interpolation="LINEAR"))
+            a["samplers"].append(dict(input=t, output=W.put(x.reshape(-1, 1) if path_ == "weights" else x, 5126), interpolation="LINEAR"))
             a["channels"].append(dict(sampler=len(a["samplers"]) - 1, target=dict(node=number[node], path=path_)))
         g["animations"].append(a)
     while len(W.out) % 4:

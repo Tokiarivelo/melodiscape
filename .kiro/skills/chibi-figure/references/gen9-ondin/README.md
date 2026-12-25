@@ -10,7 +10,7 @@ locally with an open-source image generator (`ai/gen_figurine.py`'s set-up, `LEG
 | `morpho/` | the model as it is now: turn, close-ups, drawing / model / TripoSR at the same angles |
 | `morpho/model/` | `ondin.glb` (23 MB, colours) and `ondin_120mm.stl.zip` (one closed piece, 88 × 60 × 120 mm) |
 | `morpho/v1/` | the first delivery (task 2.50), kept to compare |
-| `animated/` | `ondin.glb` (17 MB, skeleton and eight moves with their powers, skill `chibi-animate`), `moves.jpg` every move |
+| `animated/` | `ondin.glb` (16 MB, skeleton, moving face and eight moves with their powers, skill `chibi-animate`), `moves.jpg` every move |
 | `brief.json` | angle, pose and gaze read before modelling (`morpho.brief`) |
 
 Rebuild, from `ai/`: `$PY -m morpho.cast.gen9 - OUT.blend`, then `$PY -m morpho.facescore OUT.blend ../references/gen9-ondin/src/ondin_cut.png SCORE.png --who gen9`

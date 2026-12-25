@@ -19,11 +19,13 @@ class Player:
         self.clips = {a["name"]: a for a in g.get("animations", ())}
         self.skin = g["skins"][0]
         self.ibm = accessor(g, self.data, self.skin["inverseBindMatrices"]).reshape(-1, 4, 4).transpose(0, 2, 1)
-        self.parts = []
+        self.parts, self.shapes = [], {}
         for i, n in enumerate(self.nodes):
             if "mesh" in n:
                 p = g["meshes"][n["mesh"]]["primitives"][0]
                 at = {k: accessor(g, self.data, v) for k, v in p["attributes"].items()}
+                if "targets" in p:
+                    self.shapes[i] = np.stack([accessor(g, self.data, q["POSITION"]) for q in p["targets"]])
                 self.parts.append((i, n["name"], at, accessor(g, self.data, p["indices"]).reshape(-1, 3).astype(np.int64)))
         self.cache = {name: [(c["target"]["node"], c["target"]["path"], accessor(g, self.data, a["samplers"][c["sampler"]]["input"])[:, 0], accessor(g, self.data, a["samplers"][c["sampler"]]["output"]))
                              for c in a["channels"]] for name, a in self.clips.items()}
@@ -36,6 +38,8 @@ class Player:
         for node, path, times, x in self.cache.get(name, ()):
             i = int(np.clip(np.searchsorted(times, t) - 1, 0, len(times) - 2))
             k = np.clip((t - times[i]) / (times[i + 1] - times[i]), 0, 1)
+            if path == "weights":
+                x = x.reshape(len(times), -1)
             v = x[i] + (x[i + 1] - x[i]) * k
             here[node][path] = v / np.linalg.norm(v) if path == "rotation" else v
         M = {}
@@ -47,7 +51,17 @@ class Player:
                 m[:3, 3] = here[i]["translation"]
                 M[i] = get(self.up[i]) @ m if i in self.up else m
             return M[i]
+        self.morph = [n.get("weights") for n in here]
         return np.stack([get(i) for i in range(len(self.nodes))])
+
+    def seen(self, name, node, t, c, look, flow):
+        """Colours of an effect at t with its fade and the drawn part of it; soft shapes are thinned, the viewer's shader does it by their outline."""
+        e = self.clips[name].get("extras", {})
+        read = lambda rows, k: np.interp(t, [r[0] for r in rows], [r[k] for r in rows])
+        a = c[:, 3] * (read(e["fade"][node], 1) if node in e.get("fade", {}) else 1) * np.where(look[:, 0] > 0.004, 0.45, 1) * np.where((look[:, 2] > 0.1) & (look[:, 3] < 0.25), 0.3, 1)
+        if node in e.get("draw", {}):
+            a = a * ((flow[:, 0] >= read(e["draw"][node], 1)) & (flow[:, 0] <= read(e["draw"][node], 2)))
+        return np.c_[c[:, :3], a]
 
     def at(self, name, t):
         """[(part name, points, faces, colours, effect?)] at time t."""
@@ -56,6 +70,8 @@ class Player:
         out = []
         for i, n, at, f in self.parts:
             v = at["POSITION"][:, :3]
+            if i in self.shapes and self.morph[i] is not None:
+                v = v + np.tensordot(self.morph[i], self.shapes[i], 1)
             if "JOINTS_0" in at:
                 m = np.einsum("nk,nkij->nij", at["WEIGHTS_0"], J[at["JOINTS_0"]])
                 v = np.einsum("nij,nj->ni", m[:, :3, :3], v) + m[:, :3, 3]
@@ -63,7 +79,11 @@ class Player:
                 continue
             else:
                 v = v @ M[i][:3, :3].T + M[i][:3, 3]
-            out.append((n, v, f, at["COLOR_0"], "JOINTS_0" not in at))
+            glow = n.startswith("fx_")
+            c = at["COLOR_0"]
+            if glow and "_LOOK" in at:
+                c = self.seen(name, n, t, c, at["_LOOK"], at["_FLOW"])
+            out.append((n, v, f, c, glow))
         return out
 
 

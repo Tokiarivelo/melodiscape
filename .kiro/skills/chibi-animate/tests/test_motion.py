@@ -7,9 +7,10 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from motion import fx, glb, play, skeleton, turns  # noqa: E402
+from motion import build, face, fx, glb, play, skeleton, turns  # noqa: E402
 from motion.cast import hammer, ondin, ravinala  # noqa: E402
-from motion.clip import FPS, effect_tracks  # noqa: E402
+from motion.check import FLASHES, flashes  # noqa: E402
+from motion.clip import FPS, Clip, effect_tracks  # noqa: E402
 
 CAST = dict(ravinala=ravinala, ondin=ondin, hammer=hammer)
 KINDS = {"idle", "entrance", "attack", "power", "ultimate", "hit", "victory"}
@@ -93,13 +94,100 @@ class Effects(unittest.TestCase):
         self.assertGreater(x["scale"][(t > 1.01) & (t < 1.99)].min(), 0.4)
 
 
+    def test_the_same_shape_is_made_once(self):
+        c = fx.lin(80, 160, 255)
+        self.assertIs(fx.bolt(c, 3), fx.bolt(c, 3))
+        self.assertIsNot(fx.bolt(c, 3), fx.bolt(c, 4))
+
+    def test_every_shape_says_how_it_is_drawn(self):
+        c = fx.lin(80, 160, 255)
+        for p in (fx.orb(c), fx.pool(c), fx.beam(c), fx.cone(c), fx.dome(c), fx.ring(c), fx.star(c), fx.sparks(c), fx.motes(c), fx.bolt(c), fx.crawl(c), fx.arcs(c), fx.cloud(c), fx.wave(c, c), fx.drops(c),
+                  fx.swirl(c), fx.tentacle(c, c), fx.fan(c, c), fx.baobab(c, c), fx.cracks(c), fx.streak(c)):
+            self.assertEqual((len(p.look), len(p.flow), len(p.n)), (len(p.v),) * 3)
+            self.assertTrue(np.isfinite(p.v).all() and np.isfinite(p.n).all())
+            self.assertLess(p.f.max(), len(p.v))
+            self.assertTrue((p.look >= 0).all() and (p.look <= 1).all() and (np.abs(p.flow) <= 1).all())
+
+    def test_marks_are_written_in_the_order_of_time(self):
+        for who, m in CAST.items():
+            rig = skeleton.build(m.SKELETON)
+            for c in m.clips():
+                _, nodes = c.bake(rig, getattr(m, "SPRINGS", ()))
+                rows = [*c.marks.get("fade", {}).values(), *c.marks.get("draw", {}).values(), *(q["keys"] for q in c.marks.get("lights", [])), c.marks.get("dark", [])]
+                self.assertLessEqual({*c.marks.get("fade", {}), *c.marks.get("draw", {})}, set(nodes))
+                for r in rows:
+                    self.assertTrue(all(a[0] <= b[0] for a, b in zip(r[:-1], r[1:])), who + " " + c.name)
+                self.assertLessEqual(flashes(c.marks.get("lights")), FLASHES, who + " " + c.name)
+
+    def test_flashes_are_counted(self):
+        one = lambda t: [[t, 0, 0, 0, 0], [t + 0.02, 0, 0, 0, 1], [t + 0.1, 0, 0, 0, 0]]
+        self.assertEqual(flashes([dict(keys=sum((one(0.2 * k) for k in range(5)), []))]), 5)
+        self.assertEqual(flashes([dict(keys=one(0) + one(1.5))]), 1)
+        self.assertEqual(flashes(None), 0)
+
+    def test_a_trail_follows_the_hand(self):
+        rig = skeleton.build(hammer.SKELETON)
+        c = Clip("x", "x", "attack", 1.0).key(0.5, "lin", turn=120).key(1.0, "lin", turn=0)
+        near, far = rig.rest[rig["hand_r"]], rig.tips[rig["hand_r"]]
+        c.wake(fx.lin(1, 2, 3), 0.2, 0.5, "hand_r", near, far)
+        _, nodes = c.bake(rig)
+        ((mesh, _),) = nodes.values()
+        _, X, _ = c.poses(rig)
+        for t in (0.2, 1 / 3, 0.5):
+            d = np.linalg.norm(mesh.v - X[round(t * FPS), rig["hand_r"]], axis=1).min()
+            self.assertLess(d, 0.02)
+
+
+def head(turned=0):
+    """A ball with two eyeballs that show through it, and a mouth line."""
+    q = turns.euler((0, turned, 0))
+    ball = lambda name, c, r, at: glb.Part(name, turns.spin(q, fx.ball(np.array(c), fx.BODY, 90, 60).v * r + at), fx.ball(np.array(c), fx.BODY, 90, 60).n, np.repeat([c], 5400, 0).astype(float), fx.ball(np.array(c), fx.BODY, 90, 60).f, 0)
+    skin, white = (0.8, 0.5, 0.4, 1), (1, 1, 1, 1)
+    return glb.Model([ball("head", skin, 0.2, (0, 0, 0)), *(ball("eye_" + s, white, 0.05, (x, 0.02, 0.165)) for s, x in (("l", 0.07), ("r", -0.07))), ball("mouth", (0.2, 0, 0, 1), 0.02, (0, -0.07, 0.176))], [{}])
+
+
+class Face(unittest.TestCase):
+    def test_a_closed_lid_covers_the_eye_and_an_open_one_nothing(self):
+        for turned in (0, -20):
+            m = head(turned)
+            lids = {p.name: p for p in face.parts(m, {})}
+            self.assertEqual(set(lids), {"face_lid_l", "face_lid_r", "face_mouth"})
+            p, eye = lids["face_lid_l"], m.parts[1]
+            front = face.Front([m.parts[2], m.parts[1]])
+            area = lambda v: np.linalg.norm(np.cross(v[p.f[:, 1]] - v[p.f[:, 0]], v[p.f[:, 2]] - v[p.f[:, 0]]), axis=1).sum() / 2
+            self.assertLess(area(p.v), 0.02 * area(p.v + p.shapes[-1]))
+            for part in p.shapes:                                                      # never inside the ball on its way
+                self.assertGreater(np.linalg.norm(p.v + part - eye.v.mean(0), axis=1).min(), 0.0495)
+            np.testing.assert_allclose(p.c[20, :3], (0.8 * 0.9, 0.5 * 0.9, 0.4 * 0.9), atol=0.06)                 # skin
+            self.assertGreater(np.median(p.n @ front.d), 0.5)
+
+    def test_weights_go_through_every_shape(self):
+        np.testing.assert_allclose(face.weights([0, 1 / 3, 0.5, 1]), [[0, 0, 0], [1, 0, 0], [0.5, 0.5, 0], [0, 0, 1]], atol=1e-9)
+
+    def test_a_face_starts_and_ends_at_rest(self):
+        for m in CAST.values():
+            for c in m.clips():
+                for x in face.acting(c, np.arange(int(c.length * FPS) + 1) / FPS):
+                    self.assertTrue((x >= 0).all() and (x <= 1).all())
+                    self.assertEqual(x[-1], 0)
+                    if c.kind != "entrance":
+                        self.assertEqual(x[0], 0)
+
+    def test_a_part_that_looks_inside_is_turned_out(self):
+        p = fx.ball(np.array([1, 1, 1, 1.0]), fx.BODY)
+        q = glb.Part("x", p.v + 3, -p.n, p.c, p.f[:, ::-1])
+        r = build.outward(q)
+        self.assertGreater(((r.v - 3) * r.n).sum(1).min(), 0)
+        np.testing.assert_array_equal(r.f, p.f)
+
+
 class File(unittest.TestCase):
     def test_the_file_plays_what_was_solved(self):
         rig = skeleton.build(ravinala.SKELETON)
         ball = fx.orb(fx.lin(200, 40, 40))
         parts = []
         for name, j, size in (("tunic", "chest", 0.10), ("head", "head", 0.15), ("hand_r", "hand_r", 0.03), ("boot_l", "foot_l", 0.05)):
-            v = (ball.v * size + rig.rest[rig[j]]).astype(np.float32)
+            v = (ball.v / np.abs(ball.v).max() * size + rig.rest[rig[j]]).astype(np.float32)
             parts.append(glb.Part(name, v, ball.n, ball.c, ball.f, 0))
         model = skeleton.skin(glb.Model(parts, [{"pbrMetallicRoughness": {}}]), rig, ravinala.PARTS)
         for p in model.parts:

@@ -2,7 +2,7 @@
 
 python -m motion.check WHO IN.glb      (from .kiro/skills/chibi-animate/)
 Rules: a clip ends in the modelled pose (the next one starts there); a planted foot does not slide; nothing stiff goes more than 0.05 under the floor; no joint turns faster than a blow
-does; a first hit comes 0.15 to 2 s after the start (a sign first, but not a yawn) and the figure has at least 0.4 s to come back."""
+does; light does not flash more than three times in any second (people with photosensitive epilepsy watch too); a first hit comes 0.15 to 2 s after the start (a sign first, but not a yawn) and the figure has at least 0.4 s to come back."""
 import argparse
 import importlib
 import sys
@@ -13,6 +13,29 @@ from . import glb, skeleton
 from .clip import FPS
 
 DEPTH, SLIDE, HOME = 0.05, 0.02, 0.012
+FLASH, FLASHES = 0.5, 3                                                                 # a rise of the light this strong is a flash; so many in a second at most
+
+
+def flashes(lamps):
+    """The largest number of flashes in one second, from a clip's lamps ([{keys: [[t, x, y, z, strength], ...]}]); the viewer shows the three strongest."""
+    if not lamps:
+        return 0
+    t = np.arange(0, max(k["keys"][-1][0] for k in lamps) + 0.1, 0.01)
+    rows = np.stack([np.interp(t, [k[0] for k in q["keys"]], [k[4] for k in q["keys"]], 0, 0) for q in lamps])
+    x = np.sort(rows, 0)[-3:].sum(0)
+    at, low, high = [], x[0], x[0]                                                      # a flash: up by FLASH, then down by half of it before the next one counts
+    up = False
+    for s, v in zip(t, x):
+        if not up:
+            low = min(low, v)
+            if v - low >= FLASH:
+                at.append(s)
+                up, high = True, v
+        else:
+            high = max(high, v)
+            if high - v >= 0.5 * FLASH:
+                up, low = False, v
+    return max((sum(a <= b < a + 1 for b in at) for a in at), default=0)
 
 
 def check(who, src):
@@ -56,6 +79,10 @@ def check(who, src):
             bad.append("does not come home: %.3f" % home)
         if c.active and not (0.15 <= c.startup <= 2 and c.length - c.active[-1][1] >= 0.4):
             bad.append("startup %.2f s, recovery %.2f s" % (c.startup, c.length - c.active[-1][1]))
+        c.bake(rig, getattr(m, "SPRINGS", ()))
+        n = flashes(c.marks.get("lights"))
+        if n > FLASHES:
+            bad.append("%d flashes in a second" % n)
         out.append((c.name, c.length, low, slide, home, bad))
     return out
 

@@ -77,6 +77,31 @@ export class ChibiPlayer {
     this.mixer.addEventListener('finished', () => this.rest());
   }
 
+  /** The move on stage, the guard included; null when everything is still. */
+  get current(): string | null {
+    return this.action?.getClip().name ?? null;
+  }
+
+  get time(): number {
+    return this.action?.time ?? 0;
+  }
+
+  /** Holds a move still at one of its moments, to look at it closely; `play` or `rest` goes on from there. */
+  pose(name: string, seconds: number): boolean {
+    const clip = this.clips.get(name);
+    if (!clip) return false;
+    this.mixer.stopAllAction();
+    this.action = this.mixer.clipAction(clip).reset().setLoop(LoopOnce, 1).setEffectiveWeight(1).play();
+    this.action.clampWhenFinished = true;
+    this.action.time = Math.min(clip.duration - 1e-3, Math.max(0, seconds));
+    this.blows = [];
+    this.held = 0;
+    this.shakePower = 0;
+    this.mixer.update(0);
+    this.onMove(this.kindOf(name) === 'idle' ? null : name);
+    return true;
+  }
+
   play(name: string): boolean {
     const clip = this.clips.get(name);
     if (!clip) return false;

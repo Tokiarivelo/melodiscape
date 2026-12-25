@@ -915,3 +915,5 @@ repository:
 
 - New skill `chibi-animate`: one skeleton for every chibi, moves written as numbers, two powers and an ultimate per character. Its checker found props 0.2 to 0.3 under
   the floor that the pictures had not shown. Steering: a row in rules.md, a pointer in chibi-figure.
+- Powers with light (task 2.54): the skill's rule "look at it in the real viewer, at the sign, the blow and the end" found what strips could not show: every stored figure was modelled inside out. Now a tool, a
+  test and an exporter step.

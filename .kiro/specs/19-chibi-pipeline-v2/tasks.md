@@ -68,6 +68,7 @@ One task = one commit (`19-chibi-pipeline-v2: <n> <summary>`). One phase = one b
 - [x] 2.51 Ondin's cheek, ear, hood, hands, boots and light corrected on the drawing (outline 0.956, colour 13.2); renders and models of generations 3, 8 and 9 in the repository and on `/chibi` (`build_gallery.py --only`, new versions beside old ones); owner request
 - [x] 2.52 Generation 10, Kapiteny Ravinala, an original captain from Madagascar (`cast/gen10.py`, drawn lips, broad nose and thick iris rim in `cast/traced.py`, light from the left in `render.py`); tests/test_traced.py; on `/chibi`; owner request
 - [x] 2.53 Skill `chibi-animate`: one skeleton for every chibi, skin rules per part, poses as numbers, springs, effects, eight moves (entrance, combo, two powers, ultimate, hit, victory, guard) for the captain, Ondin and the hammer hero; players and move bar on `/chibi`; tests/test_motion.py, chibi-player.test.ts; owner request
+- [x] 2.54 Powers with light: effect shader, fade and draw tracks, real lamps, studio that goes down, shadow, trails, new lightning and water (`motion/fx.py`, `powers.py`, `xr/chibi-effects.ts`, `chibi-quality.ts`), lids and mouth that move (`motion/face.py`), flash limit in `motion.check`, parts turned out and sheen removed (`morpho/outward.py`, five stored models); tests/test_motion.py, tests/test_outward.py, chibi-effects.test.ts, chibi-quality.test.ts; owner request
   - _Requirements: 4.6, 4.7, 5.1_
 
 ## Phase G4 — Blender modules (`phase-G4-chibi-modules`)

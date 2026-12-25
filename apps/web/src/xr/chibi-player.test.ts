@@ -52,6 +52,16 @@ describe('ChibiPlayer', () => {
     expect(root.position.x).toBe(0);
   });
 
+  it('shows one moment of a move, the same every time', () => {
+    const root = new Object3D();
+    const player = new ChibiPlayer(root, [IDLE(), BLOW()], true);
+    for (let i = 0; i < 2; i++) {
+      player.pose('combo', 0.7);
+      expect(root.position.x).toBeCloseTo(0.7);
+      expect([player.current, player.time]).toEqual(['combo', expect.closeTo(0.7)]);
+    }
+  });
+
   it('ignores a move the file does not have', () => {
     const player = new ChibiPlayer(new Object3D(), [IDLE()], false);
     expect(player.play('ultimate')).toBe(false);

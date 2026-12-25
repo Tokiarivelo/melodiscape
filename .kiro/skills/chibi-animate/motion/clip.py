@@ -1,6 +1,8 @@
 """A clip: poses on a time line, effects, and what a game must know (when it hits, when the player gets the hand back)."""
 import numpy as np
+from scipy.interpolate import CubicSpline
 
+from . import fx
 from .pose import EASE, bake, solve, tracks
 from .turns import euler, smooth_signs, spin
 
@@ -15,7 +17,7 @@ class Clip:
         self.title, self.titre = title if isinstance(title, tuple) else (title, title)
         self.name, self.kind, self.length, self.loop, self.breath = name, kind, length, loop, breath
         self.startup, self.active = startup if startup is not None else (active[0][0] if active else None), list(active)
-        self.keys, self.effects, self.events = [], [], []
+        self.keys, self.effects, self.events, self.lights, self.shade, self.wakes, self.marks = [], [], [], [], [], [], {}
         self.key(0)
 
     def key(self, t, ease="io", **pose):
@@ -23,10 +25,29 @@ class Clip:
         self.keys.append((t, pose, ease))
         return self
 
-    def fx(self, mesh, *keys, parent=None, follow=None):
+    def fx(self, mesh, *keys, parent=None, follow=None, fade=None, draw=None):
         """An effect. keys: (time, place, scale[, turn (pitch, yaw, roll)[, ease]]); scale a number or three. It does not exist before the first nor after the last.
-        parent: a joint that carries it, turns included. follow=(joint, point of the modelled figure): its places are counted from that point, it keeps its own turns."""
-        self.effects.append((mesh, keys, parent, follow))
+        parent: a joint that carries it, turns included. follow=(joint, point of the modelled figure): its places are counted from that point, it keeps its own turns.
+        fade: [(time, strength 0-1)], a straight line between two. draw: [(time, tail, head)]: only what lies between tail and head (0-1 along its form) is seen, so a bolt comes
+        down, a crack runs, a trail follows its blade."""
+        self.effects.append((mesh, keys, parent, follow, fade, draw))
+        return self
+
+    def wake(self, colour, t0, t1, joint, near, far, late=0.16, keep=0.22, power=1.0, band=None):
+        """The trail a thing leaves, along the way it really goes: the ribbon between two points of the modelled figure (`near` the hand, `far` its tip) carried by a joint from t0
+        to t1. keep: seconds of way seen behind it; late: how long the end takes to go out.
+        band: for a thing that spins in its flight, half the height of a level ribbon round `near`, whatever its turns."""
+        self.wakes.append((colour, t0, t1, joint, near, far, late, keep, power, band))
+        return self
+
+    def light(self, colour, *keys, follow=None):
+        """What an effect throws on the figure and on the ground. keys: (time, place, strength); 1 lights the figure like the studio does. At most three at a time are shown."""
+        self.lights.append((colour, keys, follow))
+        return self
+
+    def dark(self, *keys):
+        """The studio goes down so that the light is seen. keys: (time, share 0-1)."""
+        self.shade = [(0, 0)] + list(keys) if keys[0][0] > 0 else list(keys)
         return self
 
     def hit(self, t, power=0.5, kind="impact"):
@@ -38,6 +59,7 @@ class Clip:
         e = dict(title=self.title, title_fr=self.titre, kind=self.kind, loop=self.loop, events=self.events)
         if self.active:
             e.update(startup=round(self.startup, 3), active=[[round(a, 3), round(b, 3)] for a, b in self.active], recovery=round(self.active[-1][1], 3))
+        e.update(self.marks)
         return e
 
     def bake(self, rig, springs=()):
@@ -45,16 +67,29 @@ class Clip:
         ch, X, Q = self.poses(rig, springs)
         t = np.arange(len(X)) / FPS
         out, nodes = tracks(rig, ch, X, Q), {}
-        for i, (mesh, keys, parent, follow) in enumerate(self.effects):
+        point = lambda f, at: X[at, rig[f[0]]] + spin(Q[at, rig[f[0]]], np.array(f[1], float) - rig.rest[rig[f[0]]])
+        fades, draws = {}, {}
+        for i, (mesh, keys, parent, follow, fade, draw) in enumerate(self.effects + [trail_of(rig, X, Q, *w) for w in self.wakes]):
             n = "fx_%s_%d" % (self.name, i)
             nodes[n] = (mesh, parent)
             x = effect_tracks(keys, t)
             if parent:                                                                  # its place is written in the figure's frame, as the rest
                 x["translation"] = x["translation"] - rig.rest[rig[parent]]
             if follow:
-                j = rig[follow[0]]
-                x["translation"] = x["translation"] + X[:, j] + spin(Q[:, j], np.array(follow[1], float) - rig.rest[j])
+                x["translation"] = x["translation"] + point(follow, slice(None))
+            if fade:
+                fades[n] = [[round(float(v), 3) for v in k] for k in fade]
+            if draw:
+                draws[n] = [[round(float(v), 3) for v in k] for k in draw]
             out.update({(n, k): v for k, v in x.items()})
+        lamps = []
+        for colour, keys, follow in self.lights:
+            if follow:                                                                  # ten places a second are enough for a light
+                u = np.unique(np.r_[[k[0] for k in keys], np.arange(keys[0][0], keys[-1][0], 0.1)])
+                at = point(follow, np.clip(np.round(u * FPS).astype(int), 0, len(X) - 1))
+                keys = [(a, np.array([np.interp(a, [k[0] for k in keys], [k[1][m] for k in keys]) for m in range(3)]) + b, np.interp(a, [k[0] for k in keys], [k[2] for k in keys])) for a, b in zip(u, at)]
+            lamps.append(dict(color=[round(float(v), 4) for v in colour[:3]], keys=[[round(float(v), 3) for v in (k[0], *k[1], k[2])] for k in keys]))
+        self.marks = {k: v for k, v in dict(fade=fades, draw=draws, lights=lamps, dark=[[round(float(v), 3) for v in k] for k in self.shade]).items() if v}
         return out, nodes
 
     def poses(self, rig, springs=()):
@@ -83,3 +118,20 @@ def effect_tracks(keys, t):
         a, b, c = (np.where(k, u[i] + (v[i] - u[i]) * r, x) for i, x in ((1, a), (2, b), (3, c)))
     b = b * ((t >= full[0][0]) & (t <= full[-1][0]))[:, None]
     return {"translation": a, "scale": b, "rotation": smooth_signs(euler(c))}
+
+
+def trail_of(rig, X, Q, colour, t0, t1, joint, near, far, late, keep, power, band):
+    """A `wake` as an effect: its ribbon, its time on stage, the part of it that is seen."""
+    j = rig[joint]
+    k = np.arange(max(0, int(np.floor(t0 * FPS)) - 1), min(len(X) - 1, int(np.ceil(t1 * FPS)) + 1) + 1)
+    n = int(np.clip((t1 - t0) * 150, 16, 220))
+    u = np.linspace(t0, t1, n)
+    way = lambda p: CubicSpline(k / FPS, X[k, j] + spin(Q[k, j], np.array(p, float) - rig.rest[j]))(u)
+    a, b = (way(near), way(far)) if band is None else (CubicSpline(k / FPS, X[k, j])(u) + [0, s * band, 0] for s in (-1, 1))
+    span = t1 - t0
+    head = lambda t: [t, (t - t0 - keep) / span, (t - t0) / span]
+    end = t1 + late
+    draw = [[t0, -0.1, 0.0], *([[t0 + keep, 0.0, keep / span]] if keep < span else []), head(t1), [end, 1.1, 1.0 + late / span]]
+    draw = [[t, max(-0.1, x), y] for t, x, y in draw]
+    mesh = fx.ribbon(a, b, colour, power) if band is None else fx.join([fx.ribbon((a + b) / 2, b, colour, power), fx.ribbon((a + b) / 2, a, colour, power)])
+    return mesh, [(t0, (0, 0, 0), 1), (end, (0, 0, 0), 1)], None, None, [(t0, 1), (t1, 1), (end, 0)], draw
