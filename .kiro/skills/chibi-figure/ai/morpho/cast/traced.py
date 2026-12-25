@@ -60,21 +60,22 @@ def line(q, pts, wide):
 
 
 class Rows:
-    """A closed form by its rows (z, half width, front, back): fuller than an ellipse by `n`, its ends round, distances true to first order."""
+    """A closed form by its rows (z, half width, front, back[, fullness of its front quarters, middle's shift]): fuller than an ellipse by `n`, its ends round, distances true to first order."""
 
     def __init__(self, rows, n=2.2):
-        self.a, self.n = np.array(sorted(rows), float), n
+        self.a, self.n = np.array([(*r, n, 0)[:6] if len(r) == 4 else r for r in sorted(rows)], float), n
         self.z = np.linspace(self.a[0, 0], self.a[-1, 0], 900)
         self.t = pchip(self.a[:, 0], self.a[:, 1:], self.z)
 
     def at(self, z):
-        return [np.interp(z, self.z, self.t[:, i]) for i in range(3)]
+        return [np.interp(z, self.z, self.t[:, i]) for i in range(5)]
 
     def _k(self, x, y, z):
-        w, f, b = self.at(z)
+        w, f, b, m, s = self.at(z)
         c = (f + b) / 2
         r = np.maximum((b - f) / 2, 1)
-        return ((np.abs(x) / np.maximum(w, 1)) ** self.n + (np.abs(y - c) / r) ** self.n + 1e-9) ** (1 / self.n)
+        m = np.where(y < c, m, self.n)                                                # full cheeks: the front quarters alone
+        return ((np.abs(x - s) / np.maximum(w, 1)) ** m + (np.abs(y - c) / r) ** m + 1e-9) ** (1 / m)
 
     def __call__(self, P):
         lo, hi = self.a[0, 0] + 0.5, self.a[-1, 0] - 0.5
@@ -140,7 +141,7 @@ class Traced:
             d = d - out * np.exp(-((np.abs(P[:, 0]) - x) / rx) ** 2 - ((P[:, 2] - z) / rz) ** 2) * smooth01((20 - P[:, 1]) / 60)
         n = self.nose
         d = sun(d, ell(P, n + [0, 0, 3], (16, 17, 12.5)), 12)
-        d = sun(d, ell(P, n + [0, 5, 26], (9, 9, 26)), 24)
+        d = sun(d, ell(P, n + [0, 9, 22], (8, 8, 20)), 24)
         for c, nn, b in self.ball.values():
             r = np.linalg.norm(P - c, axis=1)
             near = r < 75
@@ -194,7 +195,7 @@ class Traced:
         mix(c, 0.9 * bump((rho - 1 + 0.045) * R, 1.7), rgb(*I["rim"]))
         px, py, pr = e["pupil"]
         d = np.hypot(q[:, 0] - px, q[:, 1] - py) / pr
-        mix(c, smooth01((1.05 - d) / 0.16), rgb(*I["pupil"]))
+        mix(c, smooth01((1.08 - d) / 0.34), rgb(*I["pupil"]))
         for g in e["lights"]:
             mix(c, smooth01(0.5 - poly(*q.T, closed(g)) / self.px / 1.2), (0.98, 0.98, 0.98))
         return c

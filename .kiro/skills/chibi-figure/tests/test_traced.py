@@ -8,7 +8,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "ai"))
 import bpy  # noqa: E402,F401
 from morpho import facescore  # noqa: E402
-from morpho.cast import gen9, traced  # noqa: E402
+from morpho.cast import gen9, stage, traced  # noqa: E402
 
 F = gen9.FACE
 
@@ -55,6 +55,20 @@ class Traced(unittest.TestCase):
     def test_the_figure_keeps_the_drawings_pose(self):
         self.assertTrue(np.allclose(gen9.HEAD @ gen9.HEAD.T, np.eye(3)))
         self.assertLess((gen9.HEAD @ [0, -1, 0])[0], -0.15)                          # turned to the image's left
+
+
+    def test_full_cheeks_and_a_shifted_jaw(self):
+        plain, full = traced.Rows([(-50, 60, -50, 50), (50, 60, -50, 50)]), traced.Rows([(-50, 60, -50, 50, 3.4, 8), (50, 60, -50, 50, 3.4, 8)])
+        corner = np.array([[50.0, -42, 0]])
+        self.assertGreater(plain(corner)[0], 0)
+        self.assertLess(full(corner)[0], 0)                                             # the front quarter is fuller
+        self.assertLess(full(np.array([[66.0, 0, 0]]))[0], 0)                          # and the row has moved with its middle
+        self.assertGreater(full(np.array([[-60.0, 0, 0]]))[0], 0)
+
+    def test_a_stage_builds_only_what_it_is_asked(self):
+        st = stage.Stage()
+        st.only, st.skip = ("coat", "cuff"), ("cuff_l",)
+        self.assertEqual([n for n in ("coat", "cuff_l", "cuff_r", "hair") if st.takes(n)], ["coat", "cuff_r"])
 
 
 class FaceScore(unittest.TestCase):

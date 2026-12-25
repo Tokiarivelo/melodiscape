@@ -858,6 +858,77 @@
         }
       ],
       "yaw": 0
+    },
+    {
+      "id": "morpho",
+      "label": "Modelled by anatomy",
+      "note": "One skin for the head, cheek volume, two tilted drawings redrawn straight before any 3D (spec 19, task 2.46).",
+      "model": "00-gen8.glb",
+      "images": [
+        {
+          "file": "01-drawing_face.jpg",
+          "caption": "Drawing, face"
+        },
+        {
+          "file": "02-model_face.jpg",
+          "caption": "Model, face"
+        },
+        {
+          "file": "03-drawing_quarter.jpg",
+          "caption": "Drawing, quarter"
+        },
+        {
+          "file": "04-model_quarter.jpg",
+          "caption": "Model, quarter"
+        },
+        {
+          "file": "05-drawing_side.jpg",
+          "caption": "Drawing, side"
+        },
+        {
+          "file": "06-model_side.jpg",
+          "caption": "Model, side"
+        },
+        {
+          "file": "07-drawing_back.jpg",
+          "caption": "Drawing, back"
+        },
+        {
+          "file": "08-model_back.jpg",
+          "caption": "Model, back"
+        },
+        {
+          "file": "09-turn.jpg",
+          "caption": "Every angle"
+        },
+        {
+          "file": "10-close.jpg",
+          "caption": "Close-ups"
+        }
+      ],
+      "metrics": [
+        {
+          "label": "Outline, face",
+          "value": "0.949"
+        },
+        {
+          "label": "Outline, 3/4",
+          "value": "0.937"
+        },
+        {
+          "label": "Outline, profile",
+          "value": "0.915"
+        },
+        {
+          "label": "Outline, back",
+          "value": "0.939"
+        },
+        {
+          "label": "STL",
+          "value": "closed"
+        }
+      ],
+      "yaw": 0
     }
   ]
 }

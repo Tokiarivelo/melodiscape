@@ -82,6 +82,8 @@ others.
   each eye on its own, then `Traced` lays them on the head along the drawing's sight lines. The bare head is a table of measured rows, not a sum of balls. Lines are thin parts with their
   own fine mesh: painted on the skin they get saw teeth. The eyeball follows the lids' own surface, 2.4 units under it: a ball leaves pits at the corners.
   Then `$PY -m morpho.facescore FIG.blend CUT.png OUT.png --who <gen>`: the gap of the lines, for each eye, the brows, the mouth and the jaw. The outline score sees none of them.
+- **The rest of a one-drawing figure is traced too** (`gen9`): ear rim and folds, hood flaps, hands are the drawing's points sent through its camera, not generic parts. Light the render from the drawing's side
+  (`scene["rig"] = "right"`) before judging colours. `--only NAME` rebuilds one piece; several processes with `--only` / `--skip` share a build.
 - `hair.STYLE`: `"clumps"` for a child's soft locks, `"ringlets"` for tight curls. Hair that is another kind needs another style, not
   another number.
 - **The head is drawn from its own outlines** (`oval.py`): a row table (width, front, back, squareness), the middle line set back to the true angle, nose, lips, neck. Never

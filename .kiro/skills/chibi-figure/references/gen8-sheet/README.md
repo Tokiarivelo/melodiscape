@@ -162,3 +162,9 @@ along Y". Then, from the side, the lips, the chin (a sawtooth under it) and the 
   eyes and mouth as projected texture and the subdivision last; the body stays the generator's.
 
 Grid sheet of this generation (private likeness, not committed): `~/chibi-private/gen8-sheet/grille/`.
+
+## `morpho/`: the current figure, modelled part by part
+
+Committed at the owner's request (2026-12-25). Same rights as the rest of this folder: **not MIT**, not for redistribution.
+`model/gen8.glb` (web), `model/gen8_120mm.stl.zip` (print, 120 mm, closed), `triposr/gen8.glb` (TripoSR's mesh, reduced, to compare), `renders/` (`drawing_*`, `model_*`, `prior_*` =
+TripoSR, at the same angles; `turn.jpg`, `close.jpg`). `before_*` and `after_*`: the two tilted drawings and the same redrawn straight. Numbers and what is left: `../../LOG.md`.

@@ -100,6 +100,53 @@
         }
       ],
       "yaw": -90
+    },
+    {
+      "id": "morpho",
+      "label": "Modelled part by part",
+      "note": "Every shape solved through the drawing's camera, the drawing's colours on the parts (spec 19, tasks 2.47-2.49). Profile and back are guesses: only one drawing exists. In this viewer the steel mirrors the studio, not the drawing's own room.",
+      "model": "00-hammer_hero.glb",
+      "images": [
+        {
+          "file": "01-drawing_draw.jpg",
+          "caption": "The drawing"
+        },
+        {
+          "file": "02-model_draw.jpg",
+          "caption": "The model at the drawing's angle"
+        },
+        {
+          "file": "03-prior_draw.jpg",
+          "caption": "TripoSR at the drawing's angle"
+        },
+        {
+          "file": "04-turn.jpg",
+          "caption": "Every angle"
+        },
+        {
+          "file": "05-close.jpg",
+          "caption": "Close-ups"
+        }
+      ],
+      "metrics": [
+        {
+          "label": "Outline",
+          "value": "0.957"
+        },
+        {
+          "label": "Outline, TripoSR",
+          "value": "0.948"
+        },
+        {
+          "label": "ΔE",
+          "value": "16.2"
+        },
+        {
+          "label": "STL",
+          "value": "closed"
+        }
+      ],
+      "yaw": 0
     }
   ]
 }

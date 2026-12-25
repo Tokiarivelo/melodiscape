@@ -46,3 +46,9 @@ front, side and back (`src/imagined/`, listed with the pose and the gaze in `bri
 
 Soft geometry (eyes, smile and hair locks are shallow), invented back, projected texture only as sharp as the photo,
 no slicer test. Next fixes: sculpt on the mesh (eyes, smile, hair), not rebuild it.
+
+## `morpho/`: the current figure, modelled part by part
+
+Committed at the owner's request (2026-12-25). Same rights as the rest of this folder: **not MIT**, not for redistribution.
+`model/hammer_hero.glb` (web), `model/hammer_hero_120mm.stl.zip` (print, 120 mm, closed), `triposr/hammer_hero.glb` (TripoSR's mesh, reduced, to compare), `renders/` (`drawing_*`, `model_*`, `prior_*` =
+TripoSR, at the same angles; `turn.jpg`, `close.jpg`). `model/room.png` is the light its steel mirrors (`drawnpaint.room`). `drawing_*` other than `drawing_draw` are imagined views: only one drawing exists. Numbers and what is left: `../../LOG.md`.

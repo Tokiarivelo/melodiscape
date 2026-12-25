@@ -6,14 +6,15 @@ Frame: 1 unit = 1 pixel of the drawing at twice its size (1024 x 1280); the sole
 import argparse
 import os
 
+import bpy
 import numpy as np
 
 from .. import figure
 from ..drawnpaint import camera
 from ..kit import V, bump, curve, ell, evaluate, mesh, noise, pchip, relax, smooth01, spline, ssub, sun
-from .stage import Stage, box, column, disc, frame, lathe, local, posed_hand, rgb, ridge, ring, rot
+from .stage import Stage, box, column, disc, frame, lathe, local, rgb, ridge, ring, rot
 from .toy import poly, surf
-from .traced import Rows, Traced, closed, pose, relief
+from .traced import Rows, Traced, closed, line, pose, relief
 
 FACE_BOX = (330, 230, 780, 590)                                                    # the face on the drawing, for `morpho.facescore`
 FACE_PARTS = {"right eye": (388, 385, 478, 472), "left eye": (545, 380, 648, 468), "brows": (380, 330, 645, 382), "mouth": (480, 495, 555, 530), "jaw": (385, 480, 690, 575)}
@@ -22,7 +23,7 @@ SEE = camera(CAM)[0]
 HEAD, AT = pose(-13, -2.6, -5), V(4, 0, 724)
 ZOOM, OX, OY = 1.28, 100, 20                                                       # the enlarged head picture in the drawing
 TEAL, YELLOW, HAIR = (34, 104, 106), (242, 180, 48), (104, 46, 34)
-BRASS, BROWN, BLACK = (150, 108, 50), (92, 46, 38), (30, 30, 34)
+BRASS, BROWN, BLACK = (132, 98, 52), (92, 46, 38), (30, 30, 34)
 
 
 def place(v):
@@ -36,42 +37,57 @@ def to_head(P):
 
 
 # z: half width, front, back; the outlines of the drawing for the widths, TripoSR's profile for the depths
-BALD = [(-137, 14, -78, -10), (-131, 54, -100, 24), (-120, 83, -112, 52), (-105, 107, -121, 84), (-90, 121, -126, 108), (-70, 135, -129, 130), (-40, 151, -129, 152), (0, 165, -126, 172),
+# last two: how full the cheeks are, and the jaw's shift to the image's left (the drawing's two outlines are not even)
+BALD = [(-140, 16, -78, -10, 2.2, -12), (-133, 58, -100, 24, 2.6, -12), (-121, 88, -112, 52, 3.0, -11), (-105, 111, -121, 84, 3.0, -10), (-90, 125, -126, 108, 3.0, -9), (-70, 138, -129, 130, 2.9, -7), (-40, 152, -129, 152, 2.5, -3), (0, 165, -126, 172),
         (45, 176, -131, 184), (90, 180, -128, 184), (130, 182, -132, 182), (180, 176, -120, 174), (222, 150, -92, 150), (252, 106, -54, 108), (272, 52, -8, 60), (280, 12, 14, 36)]
 FACE = Traced(os.path.join(os.path.dirname(__file__), "gen9-face.json"), BALD, to_head, ZOOM)
 
 # ---- ears: the drawn outline on a plate hinged at the head's side
-EAR = closed([(-22, 34), (0, 48), (20, 53), (42, 44), (56, 22), (60, -4), (52, -30), (32, -52), (8, -62), (-22, -60)])
 EAR_AT, EAR_R = V(160, 18, -8), rot(z=34)
 
 
+def ear_plane():
+    """The drawing's pixels to the ear's plate (x outwards, z up), through the drawing's camera."""
+    g = np.array([(0, 0), (50, 0), (0, 50), (50, 50)], float)
+    px = to_head(np.stack([g[:, 0], 0.1 * g[:, 0] - 6, g[:, 1]], 1) @ EAR_R.T + EAR_AT) / ZOOM + [OX, OY]
+    M = np.linalg.lstsq(np.c_[px, np.ones(4)], g, rcond=None)[0]
+    return lambda pts: np.c_[np.array(pts, float), np.ones(len(pts))] @ M
+
+
+ON_EAR = ear_plane()
+EAR = closed(ON_EAR([(706, 384), (722, 382), (736, 382), (749, 388), (757, 401), (762, 420), (760, 441), (752, 458), (740, 471), (722, 483), (702, 488), (683, 488), (672, 470), (676, 430), (690, 394)]))
+HELIX = ON_EAR([(712, 407), (722, 403), (735, 402), (745, 411), (749, 426), (745, 446)])                # the fold inside the rim
+CONCHA = closed(ON_EAR([(700, 420), (714, 417), (726, 422), (732, 435), (727, 448), (714, 456), (699, 459), (690, 440)]))
+
+
+def ear_at(P):
+    q = (np.c_[np.abs(P[:, 0]), P[:, 1:]] - EAR_AT) @ EAR_R                              # x along the plate, outwards; -y its face
+    f = q[:, [0, 2]]
+    return q, poly(*f.T, EAR), line(f, HELIX, [1, 2, 2.5, 2.5, 2, 1]), poly(*f.T, CONCHA)
+
+
 def ear(P):
-    Q = np.c_[np.abs(P[:, 0]), P[:, 1:]]
-    q = (Q - EAR_AT) @ EAR_R                                                        # x along the plate, outwards; -y its face
-    d2 = poly(q[:, 0], q[:, 2], EAR)
-    t = np.clip(-d2 / 13, 0, 1)
+    q, d2, h, c = ear_at(P)
     y = q[:, 1] - 0.10 * q[:, 0]
-    d = np.maximum(np.abs(y) - 12 * np.sqrt(np.clip(1 - (1 - t) ** 2, 0, 1)) - 1.0, d2 * 0.8)
-    bowl = ell(np.c_[q[:, 0], y, q[:, 2]], (14, -15, -4), (24, 13, 32))
-    d = ssub(d, bowl, 7)
-    d = d + 3.0 * bump(d2 + 16, 4) * (y < 0) * smooth01((q[:, 2] + 34) / 24)        # the groove inside the rim
-    return sun(d, ell(np.c_[q[:, 0], y, q[:, 2]], (-3, -9, -10), (9, 7, 13)), 6)
+    dome = 12 * np.sqrt(np.clip(1 - (1 - np.clip(-d2 / 12, 0, 1)) ** 2, 0, 1))
+    cut = 5.0 * np.exp(-(np.maximum(h, 0) / 4.5) ** 2) + 9.0 * smooth01(-c / 9 + 0.15)
+    return np.maximum(np.maximum(0.8 * (-y - dome + cut), y - dome), d2 * 0.8)
 
 
 def skin(P):
     d = FACE.skin_field(P)
     near = np.abs(P[:, 0]) > 110
     if near.any():
-        d[near] = sun(d[near], ear(P[near]), 9)
+        d[near] = sun(d[near], ear(P[near]), 7)
     return sun(d, column(P, [(-235, 0, 20, 56, 54), (-60, 0, 20, 52, 54)], 2.0), 12)
 
 
 def skin_colour(v):
     c = FACE.colour(v)
-    e = ear(v)
-    Q = (np.c_[np.abs(v[:, 0]), v[:, 1:]] - EAR_AT) @ EAR_R
-    m = 0.55 * bump(np.hypot(Q[:, 0] - 14, (Q[:, 2] + 4) * 0.8), 26) * smooth01((3 - e) / 3) * (np.abs(v[:, 0]) > 150)
-    return c * (1 + np.outer(m, [-0.06, -0.34, -0.38]))
+    q, d2, h, k = ear_at(v)
+    on = smooth01((4 - d2) / 4) * (np.abs(v[:, 0]) > 140) * smooth01((6 - q[:, 1]) / 6)
+    m = on * (0.42 * np.exp(-(np.maximum(h, 0) / 5) ** 2) + 0.44 * smooth01(-k / 8 + 0.2))
+    return c * (1 - np.outer(m, [0.14, 0.42, 0.52]))
 
 
 # ---- hair: the fringe traced lock by lock, a mass behind
@@ -86,7 +102,7 @@ LOCKS = [("side_r", F((420, 235), (380, 262), (345, 292), (327, 340), (328, 380)
           [(480, 228), (492, 280), (530, 325), (577, 348)]),
          ("fringe", F((505, 225), (522, 270), (537, 283), (560, 287), (590, 312), (620, 330), (645, 342), (664, 366), (684, 384), (700, 384), (722, 340), (712, 280), (660, 230)), 24,
           [(520, 228), (570, 275), (640, 325), (690, 380)]),
-         ("side_l", F((640, 235), (640, 300), (652, 338), (668, 366), (677, 392), (677, 425), (672, 452), (672, 452), (690, 449), (706, 440), (714, 428), (722, 400), (735, 384), (748, 356), (753, 320), (745, 280), (720, 240)), 29,
+         ("side_l", F((640, 235), (640, 300), (652, 338), (668, 366), (677, 392), (677, 425), (672, 453), (672, 453), (687, 449), (700, 439), (702, 445), (702, 445), (711, 430), (716, 408), (719, 389), (729, 366), (738, 335), (738, 285), (720, 240)), 29,
           [(680, 240), (695, 330), (697, 400), (686, 449)])]
 
 
@@ -111,7 +127,7 @@ def lock(k):
     def f(P):
         q = to_head(P)
         b = FACE.bald(P)
-        d2 = np.maximum(poly(*q.T, out) / ZOOM, np.maximum(P[:, 1] - 30 + 85 * smooth01((24 - P[:, 2]) / 48), P[:, 2] - 215))        # it stops before the ear and under the hat
+        d2 = np.maximum(poly(*q.T, out) / ZOOM, np.maximum(P[:, 1] - 4 + 58 * smooth01((40 - P[:, 2]) / 64), P[:, 2] - 215))        # it stops before the ear and under the hat
         return 0.5 * (relief(P, q, b, d2, high, 15, 6) + 1.5 * strands(q, guide) * smooth01((b - 6) / 8))
     return f
 
@@ -125,7 +141,9 @@ def mass(P):
     x = np.arctan2(P[:, 0], P[:, 1])
     groove = np.abs(np.cos(x * 13 + 0.6 * np.sin(P[:, 2] / 37) + 0.5 * np.sin(x * 5))) ** 6
     d = b - (17 + 6 * bump(a - 90, 45)) * np.sqrt(np.clip(1 - (1 - np.clip(-e / 24, 0, 1)) ** 2, 0, 1)) + 1.6 * groove
-    return 0.5 * np.maximum(np.maximum(np.maximum(d, e * 0.8), -b - 4), P[:, 2] - 225)
+    d = np.maximum(np.maximum(np.maximum(d, e * 0.8), -b - 4), P[:, 2] - 225)
+    q = local(P, HAT, HAT_R)
+    return 0.5 * np.where(q[:, 2] > -12, np.maximum(d, HAT_FORM(q) + 14), d)                 # under the hat, never through it
 
 
 def hair_colour(v):
@@ -134,18 +152,22 @@ def hair_colour(v):
 
 
 # ---- hat: crown and brim leaned back; the brim's rim is a tilted, nearly round ring
-HAT, HAT_R = V(-2, 24, 181), rot(x=-20, y=1.5)
+HAT, HAT_R = V(-6, 24, 181), rot(x=-20, y=1.5)
 BRIM = [(0, 262, -75), (40, 310, -90), (75, 390, -120), (100, 410, -140), (130, 396, -168), (160, 372, -192), (180, 362, -198)]      # azimuth from the front, how far out, how high its rim
+
+
+HAT_FORM = Rows([(-30, 205, -212, 205), (0, 205, -208, 205), (40, 201, -196, 202), (74, 189, -180, 196), (105, 173, -160, 176), (132, 143, -131, 149), (146, 116, -106, 122)], 2.1)
+DENTS = [([(500, 112), (512, 98), (534, 88), (552, 85)], 9), ([(554, 118), (582, 103), (612, 96), (634, 101)], 9), ([(408, 132), (436, 112), (462, 97)], 7)]      # as drawn
 
 
 def crown(P):
     q = local(P, HAT, HAT_R)
-    d = Rows([(-6, 199, -190, 204), (30, 198, -189, 203), (70, 189, -180, 196), (105, 173, -160, 176), (132, 143, -131, 149), (146, 116, -106, 122)], 2.1)(q)
+    d = HAT_FORM(q)
     d = sun(d, ell(q, (0, 6, 98), (158, 152, 71)), 12)
-    for x, y, z, rx, rz, t, k in ((-108, -96, 112, 50, 11, 30, 15), (22, -100, 122, 52, 12, 40, 14), (88, -104, 112, 60, 12, -6, 17)):     # the drawing's three dents
-        c, s = np.cos(np.radians(t)), np.sin(np.radians(t))
-        u, w = (q[:, 0] - x) * c + (q[:, 2] - z) * s, -(q[:, 0] - x) * s + (q[:, 2] - z) * c
-        d = d + k * np.exp(-(u / rx) ** 2 - (w / rz) ** 2) * (q[:, 1] < 10)
+    near = d < 40
+    p = SEE(place(P[near]))[:, :2]
+    for pts, k in DENTS:
+        d[near] += k * np.exp(-(np.maximum(line(p, pts, 0.1), 0) / 11) ** 2) * smooth01((50 - q[near, 1]) / 90)
     return d
 
 
@@ -159,17 +181,16 @@ def brim_line(q):
 def hat(P):
     q = local(P, HAT, HAT_R)
     r, z1 = brim_line(q)
-    rho = np.hypot(q[:, 0], q[:, 1])
+    rho = np.hypot(q[:, 0] - 4, q[:, 1])
     t = np.clip((rho - 196) / np.maximum(r - 196, 1), 0, 1)
-    mid = z1 * (0.55 * t + 0.45 * t ** 2)
+    mid = z1 * (0.55 * t + 0.45 * t ** 2) - 14 * (1 - t)
     sheet = np.abs(q[:, 2] - mid) * 0.86 - 4.2
     d = np.maximum(np.maximum(sheet, rho - r), 188 - rho)
     d = sun(d, np.hypot(rho - r, q[:, 2] - z1) - 6.2, 3)                            # a rolled rim
     c = crown(P)
-    shell = np.maximum(np.maximum(c, -c - 11), -q[:, 2] - 4)
-    band = np.maximum(np.abs(c - 1.5) - 4.0, np.abs(q[:, 2] - 14) - 15)
-    d = sun(sun(d, shell, 9), band, 2.5)
-    return d + 1.0 * bump(q[:, 2] - 27, 1.2) * (c > -2) * (rho < 230)
+    shell = np.maximum(np.maximum(c, -c - 11), -q[:, 2] - 28)
+    d = sun(d, shell, 5)
+    return d - 2.2 * bump(q[:, 2] + 9, 5) * (c > -3) * (c < 9)              # the piping where the brim starts
 
 
 # ---- body
@@ -192,8 +213,10 @@ def edges(z):
     return np.interp(z, zz, [-94, -78, -70, -63, -58, -54, -56]), np.interp(z, zz, [50, 40, 32, 28, 26, 32, 40])
 
 
-FLAPS = [closed(p, 160) for p in ([(452, 552), (428, 574), (404, 606), (404, 606), (428, 605), (452, 596), (466, 604), (488, 588), (489, 552)],
-                                  [(588, 560), (592, 590), (610, 602), (650, 600), (678, 612), (694, 616), (694, 616), (684, 586), (668, 548), (630, 540)])]
+# the hood's two flaps on the drawing: long, smooth, each one ending in a point on the shoulder
+FLAPS = [closed(p, 200) for p in ([(452, 540), (430, 565), (415, 585), (403, 603), (403, 603), (412, 608), (426, 603), (438, 595), (447, 588), (455, 600), (461, 617), (461, 617), (479, 609), (484, 590), (480, 565), (470, 540)],
+                                  [(610, 540), (650, 530), (658, 546), (669, 567), (682, 590), (694, 611), (694, 611), (686, 618), (672, 610), (655, 601), (640, 596), (628, 588), (614, 585), (602, 591), (598, 601), (587, 607), (583, 598), (589, 582), (603, 566), (606, 552)])]
+CAPE = Rows([(505, 166, -128, 120), (530, 153, -117, 122), (554, 137, -106, 126), (580, 121, -90, 130), (605, 105, -68, 128), (632, 90, -44, 116)], 2.3)
 
 
 def bulk(P):
@@ -207,16 +230,14 @@ def coat(P):
     s = np.abs(d + 5) - 5
     s = np.maximum(s, np.where(P[:, 1] < 30, np.minimum(P[:, 0] - lo, hi - P[:, 0]), -9) * 0.95)
     s = np.maximum(s, 227 - P[:, 2] - 6 * smooth01((np.abs(P[:, 0]) - 60) / 120))
-    n = np.maximum(np.abs(d - 0.5) - 2.6, np.maximum(-np.where(P[:, 1] < 0, np.minimum(np.abs(P[:, 0] - lo + 6.5), np.abs(P[:, 0] - hi - 6.5)), 99) * -1 - 6.5, 227 - P[:, 2]))
-    s = sun(s, n, 2)
+    s = s + 1.3 * bump(np.minimum(P[:, 0] - lo, hi - P[:, 0]) + 13, 1.6) * (P[:, 1] < 0) * smooth01((d + 4) / 4)      # the seam along the edges
     for k, a in SLEEVES.items():
         c, ax = CUFF[k]
         ax = ax / np.linalg.norm(ax)
         t = (P - c) @ ax
         r = curve(P, a, 20)
         w = np.maximum(r + 2.2 * ridge(P, 95, 7 + k, (1, 1, 0.6)) - 1, t - 2)
-        s = sun(s, w, 13)
-        s = s + 1.2 * bump(r + 1.0, 2.0) * 0
+        s = sun(s, w, 8)
     return s
 
 
@@ -231,16 +252,17 @@ def cuff(P, k):
 
 
 def collar(P):
-    """The hood lying on the shoulders: a roll round the nape, a sack behind, its two flaps traced on the drawing."""
-    Q = np.c_[np.abs(P[:, 0] + 2), P[:, 1:]]
-    roll = curve(Q, [(98, -50, 556, 8), (110, -8, 562, 16), (106, 40, 570, 24), (70, 92, 580, 30), (0, 116, 586, 33)], 24)
-    roll = sun(roll, ell(Q, (0, 112, 552), (92, 40, 58)), 24)
-    under = sun(bulk(P), roll, 26)
+    """The hood lying on the shoulders: one smooth cape cut along the two drawn flaps, a roll round the nape, a sack behind."""
+    Q = np.c_[np.abs(P[:, 0] - 4), P[:, 1:]]
     q = SEE(P)[:, :2]
-    d = roll
-    for f in FLAPS:
-        d = sun(d, relief(P, q, under, np.maximum(poly(*q.T, f), P[:, 1] - 10), 11, 9), 5)
-    return d + 1.0 * ridge(P, 90, 12, (1, 1, 0.8)) - 0.6
+    cape = CAPE(P - [2, 0, 0])
+    side = np.max([-poly(*q.T, f) for f in FLAPS], 0)                                   # inside a flap: positive
+    front = -sun(-(np.maximum(cape, -cape - 15)), side, 7)
+    front = np.maximum(front, P[:, 1] - 34)
+    back = np.maximum(np.maximum(cape, -cape - 15), np.maximum(24 - P[:, 1], 546 - 42 * smooth01((132 - np.abs(P[:, 0])) / 90) - P[:, 2]))
+    roll = curve(Q, [(84, 26, 588, 14), (74, 70, 594, 24), (44, 100, 598, 30), (0, 112, 600, 32)], 24)
+    sack = ell(Q, (0, 112, 548), (96, 40, 56))
+    return sun(sun(front, back, 8), sun(roll, sack, 24), 14)
 
 
 def seen(pts):
@@ -258,22 +280,23 @@ VEST = [(344, -6, 10, 118, 98), (400, -6, 10, 112, 98), (480, -4, 10, 104, 92), 
 def breeches(P):
     Q = np.c_[np.abs(P[:, 0]), P[:, 1:]]
     d = column(P, [(216, -4, 10, 120, 96), (262, -4, 10, 152, 118), (300, -4, 10, 142, 112), (358, -4, 10, 117, 99)], 2.2)
-    d = sun(d, ell(Q, (88, 4, 192), (94, 104, 67)), 22)
+    d = sun(d, ell(Q, (88, 4, 192), (95, 104, 72)), 22)
+    d = -sun(-d, P[:, 2] - 139, 16)                                                     # gathered flat over the socks
     d = d + 5 * bump(P[:, 0], 7) * smooth01((262 - P[:, 2]) / 40)
     a = np.arctan2(Q[:, 0] - 88, -Q[:, 1])
-    return d + 3.0 * np.abs(np.sin(a * 5 + 1)) ** 3 * smooth01((196 - P[:, 2]) / 40)
+    return d + 3.0 * np.abs(np.sin(a * 5 + 1)) ** 3 * smooth01((186 - P[:, 2]) / 40)
 
 
 def boot(P, k):
     """k: -1 the image's left one, its toe turned out more."""
     q = local(P * [k, 1, 1], (70, 8, 0), rot(z=26 if k < 0 else 16))
-    d = ell(q, (2, -62, 30), (50, 56, 38))
-    d = sun(d, column(q, [(8, 0, 6, 46, 46), (60, 0, 4, 50, 50), (104, 0, 4, 53, 53), (128, 0, 4, 60, 58)], 2.1), 16)
+    d = ell(q, (2, -62, 30), (53, 56, 38))
+    d = sun(d, column(q, [(8, 0, 6, 47, 46), (60, 0, 4, 52, 50), (84, 0, 4, 54, 52), (92, 0, 4, 57, 55), (102, 0, 4, 63, 61), (111, 0, 4, 63, 61)], 2.1), 16)
     d = np.maximum(d, 7 - q[:, 2])
-    cut = column(q, [(110, 0, 4, 48, 47), (140, 0, 4, 54, 52)], 2.1)
-    d = ssub(d, np.maximum(cut, 112 - q[:, 2]), 3)
+    cut = column(q, [(88, 0, 4, 48, 47), (122, 0, 4, 58, 56)], 2.1)
+    d = ssub(d, np.maximum(cut, 90 - q[:, 2]), 4)
     d = d + 1.6 * bump(q[:, 1] + 34 + 0.012 * q[:, 0] ** 2, 2.2) * (q[:, 2] > 12)
-    return d - 1.6 * bump(q[:, 2] - 106, 5)
+    return d
 
 
 def sole(P, k):
@@ -283,28 +306,36 @@ def sole(P, k):
     return np.linalg.norm(np.maximum(e, 0), axis=1) + np.minimum(e.max(1), 0) - 3
 
 
-HANDS = {-1: (V(-204, -88, 394), V(-0.70, -0.70, -0.14), 1.0), 1: (V(204, -14, 316), V(0.10, -0.10, -0.98), 1.08)}
+def at(px, py, y):
+    return V(X(px), y, Z(py, y))
 
 
-def hand_frame(k):
-    c, ax, s = HANDS[k]
-    ax = ax / np.linalg.norm(ax)
-    return c, frame(-ax, (0, 1, 0) if k > 0 else (0, 0, 1)), s
+def capsules(P, pts):
+    return curve(P, [(*at(x, py, y), r) for x, py, y, r in pts], 16)
 
 
 def hand(P, k):
-    c, R, s = hand_frame(k)
-    return np.maximum(posed_hand(P, c, R, s, k, k < 0), local(P, c, R)[:, 2] - 42)                 # the forearm ends in the cuff
+    """Both hands as drawn: a round mitten with its thumb, and a chubby fist round the chain."""
+    if k > 0:
+        d = capsules(P, [(748, 842, -12, 23), (757, 876, -13, 27), (759, 900, -14, 24), (755, 915, -15, 15)])
+        for y in (-27, -14, -1):                                                        # the fingers only show from the side
+            d = d + 1.8 * bump(P[:, 1] - y, 2.6) * smooth01((P[:, 0] - X(764)) / 8) * smooth01((Z(884) - P[:, 2]) / 14)
+        return sun(d, capsules(P, [(742, 864, -22, 15), (733, 888, -35, 11.5), (738, 908, -38, 8.5)]), 5)
+    d = capsules(P, [(334, 768, -76, 25), (312, 778, -88, 31), (290, 789, -100, 28)])
+    d = sun(d, capsules(P, [(294, 759, -100, 14), (283, 758, -108, 14)]), 5)
+    d = sun(d, capsules(P, [(272, 779, -104, 13), (259, 773, -112, 12.5)]), 3)
+    d = sun(d, capsules(P, [(272, 796, -118, 14), (290, 803, -122, 13)]), 4)
+    return sun(d, capsules(P, [(302, 774, -114, 11), (286, 777, -130, 10.5)]), 4)
 
 
-GRIP, LAMP = V(-268, -142, 374), V(-317, -132, 0)
+GRIP, LAMP = at(258, 780, -118), V(-317, -132, 0)
 
 
 def chain_links():
-    p = spline(np.array([GRIP, (-289, -146, 325), (-307, -140, 262), LAMP + [0, 0, 220]], float), 300)
+    p = spline(np.array([GRIP, (-296, -138, 343), (-307, -140, 296), (-314, -136, 250), LAMP + [0, 0, 212]], float), 300)
     s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]
     out = []
-    for i, t in enumerate(np.arange(4, s[-1], 11.0)):
+    for i, t in enumerate(np.arange(4, s[-1], 8.6)):
         j = min(np.searchsorted(s, t), 298)
         out.append((p[j], (p[j + 1] - p[j]) / np.linalg.norm(p[j + 1] - p[j]), i % 2))
     return out
@@ -317,13 +348,14 @@ def links(P):
         if near.any():
             q = local(P[near], c, frame(ax))
             a, b = (q[:, 0], q[:, 1]) if odd else (q[:, 1], q[:, 0])
-            z = q[:, 2] - np.clip(q[:, 2], -4, 4)
-            d[near] = np.minimum(d[near], np.hypot(np.hypot(a, z) - 5.2, b) - 2.3)
+            z = q[:, 2] - np.clip(q[:, 2], -3.2, 3.2)
+            d[near] = np.minimum(d[near], np.hypot(np.hypot(a, z) - 4.0, b) - 1.9)
     return d
 
 
-def build(_, out, parts=(), fine=1.0, curls=1.0):
+def build(_, out, parts=(), fine=1.0, only=(), skip=()):
     st = Stage(parts)
+    st.only, st.skip = only, skip
     head = lambda name, f, lo, hi, step, col, mat, smooth=2: figure.add(name, *(lambda v, t: (place(v), t, col(v) if callable(col) else rgb(*col)))(*(lambda v, t: (relax(v, t, smooth) if smooth else v, t))(*mesh(f, lo, hi, step / fine))), mat)
     around = lambda pts, k: (tuple(pts.min(0) - k), tuple(pts.max(0) + k))
     if st.want("head") or st.want("face"):
@@ -349,9 +381,9 @@ def build(_, out, parts=(), fine=1.0, curls=1.0):
         for k, n in ((-1, "r"), (1, "l")):
             c = CUFF[k][0]
             st.vol("cuff_" + n, lambda P: cuff(P, k), tuple(c - 85), tuple(c + 85), 1.3, rgb(*YELLOW), "rubber", 2, 0.35)
-            c, R, s = hand_frame(k)
-            st.vol("hand_" + n, lambda P: hand(P, k), tuple(c - 118), tuple(c + 118), 1.2, rgb(244, 206, 178), "toyskin", 2, 0.4)
-        st.vol("collar", collar, (-160, -125, 480), (160, 175, 655), 1.6, rgb(*YELLOW), "rubber", 10, 0.45)
+            pts = np.array([at(334, 740, -76), at(240, 826, -140)] if k < 0 else [at(790, 830, 20), at(715, 935, -56)])
+            st.vol("hand_" + n, lambda P: hand(P, k), tuple(pts.min(0) - 14), tuple(pts.max(0) + 14), 1.0, rgb(247, 205, 174), "toyskin", 2, 0.5)
+        st.vol("collar", collar, (-175, -135, 480), (180, 175, 650), 1.3, rgb(*YELLOW), "rubber", 4, 0.45)
         trims = {"pocket_r": [(386, 776), (386, 776), (417, 779), (417, 779), (384, 872), (384, 872), (354, 864), (354, 864)],
                  "pocket_l": [(640, 789), (640, 789), (681, 790), (681, 790), (708, 876), (708, 876), (673, 887), (673, 887)]}
         for n, p in trims.items():
@@ -361,7 +393,7 @@ def build(_, out, parts=(), fine=1.0, curls=1.0):
             y = np.arange(-190, 0, 1.0)
             q = np.stack([0 * y + X(px), y, Z(py, y)], 1)
             i = np.flatnonzero(np.minimum(evaluate(bulk, q), evaluate(collar, q)) < 0)[0]
-            c, R = q[i] - [0, 9 if n == "knob" else 0, 0], frame((X(px) * 0.004, -1, 0.10))
+            c, R = q[i] - [0, 12 if n == "knob" else 0, 0], frame((X(px) * 0.004, -1, 0.10))
             st.vol(n, lambda P: ssub(disc(P, c, R, r, 8, 4), np.maximum(np.hypot(*local(P, c, R)[:, :2].T) - r * 0.62, 5.5 - local(P, c, R)[:, 2]), 2), tuple(c - 30), tuple(c + 30), 0.9, rgb(*BLACK), "toyhair", 1)
         on = lambda px, py, up=2.0: (lambda q: q[np.flatnonzero(np.minimum(evaluate(bulk, q), evaluate(collar, q)) < up)[0]])(np.stack([0 * np.arange(-190, 0, 1.0) + X(px), np.arange(-190, 0, 1.0), Z(py, np.arange(-190, 0, 1.0))], 1))
         st.vol("cord", lambda P: curve(P, [(*on(*p), 2.8) for p in ((614, 612), (613, 640), (615, 670), (619, 700))], 24), (40, -190, 430), (110, -40, 580), 0.9, rgb(70, 34, 26), "leather", 1)
@@ -369,11 +401,11 @@ def build(_, out, parts=(), fine=1.0, curls=1.0):
             p, q = on(*a), on(*b)
             st.vol(n, lambda P: curve(P, [(*p, 5), (*((p + q) / 2 + [0, -2, 0]), 6.2), (*q, 5)], 8), tuple(np.minimum(p, q) - 12), tuple(np.maximum(p, q) + 12), 0.8, rgb(*BLACK), "toyhair", 1)
         vest = lambda P: column(P, VEST, 2.2)
-        neck = lambda P: np.maximum(np.maximum(P[:, 2] - Z(618, -95), 0) * 0 + poly(*SEE(P)[:, :2].T, np.array([(487, 560), (521, 655), (578, 560)], float)), P[:, 1])
+        neck = lambda P: np.maximum(np.maximum(P[:, 2] - Z(618, -95), 0) * 0 + poly(*SEE(P)[:, :2].T, np.array([(478, 550), (487, 585), (521, 655), (570, 606), (602, 575), (602, 550)], float)), P[:, 1])
         st.vol("vest", lambda P: ssub(vest(P) + 1.4 * bump(P[:, 0] + 22, 1.6) * (P[:, 1] < 0), np.maximum(neck(P), -vest(P) - 7), 2) - 3.0 * bump(neck(P) - 9, 7) * (P[:, 1] < -20), (-135, -115, 332), (135, 125, 600), 1.5, rgb(42, 104, 110), "cotton", 2, 0.4)
         st.vol("shirt", lambda P: np.maximum(vest(P) + 5, -vest(P) - 12) + 0.8 * bump(P[:, 0] + 20, 1.4), (-90, -115, 440), (90, 60, 600), 1.4, rgb(232, 226, 218), "cotton")
         for k, n in ((-1, "r"), (1, "l")):                                             # the shirt's two points
-            p = seen([(493, 566), (493, 566), (512, 590), (524, 601), (524, 601), (510, 604), (492, 597), (492, 597)] if k < 0 else [(592, 566), (592, 566), (560, 588), (540, 601), (540, 601), (568, 600), (586, 588), (586, 588)])
+            p = seen([(493, 566), (493, 566), (512, 590), (524, 601), (524, 601), (510, 604), (492, 597), (492, 597)] if k < 0 else [(593, 570), (593, 570), (560, 588), (540, 601), (540, 601), (568, 600), (586, 588), (586, 588)])
             st.vol("point_" + n, lambda P: relief(P, None, np.minimum(vest(P), column(P, [(480, 0, 20, 62, 60), (640, 0, 16, 60, 60)], 2.0)), poly(*SEE(P)[:, :2].T, p), 7, 5), (-60, -120, 500), (65, 0, 620), 1.0, rgb(240, 236, 230), "cotton", 1)
         for i, py in enumerate((675,)):
             c = on(518, py) * [1, 0, 1]
@@ -395,14 +427,14 @@ def build(_, out, parts=(), fine=1.0, curls=1.0):
         st.vol("fly", lambda P: relief(P, None, breeches(P), poly(*SEE(P)[:, :2].T, fly), 3.5, 4), (-55, -140, 215), (15, -40, 345), 1.0, rgb(38, 98, 102), "rubber", 1)
         for k, n in ((-1, "r"), (1, "l")):
             lo, hi = (min(0, k * 185), -140, -4), (max(0, k * 185), 90, 140)
-            st.vol("sock_" + n, lambda P: column(P * [k, 1, 1], [(90, 72, 10, 43, 42), (170, 74, 10, 46, 46)], 2.0) + 1.5 * bump((P[:, 2] - 128) % 14 - 7, 3), lo[:2] + (90,), hi[:2] + (172,), 1.5, rgb(26, 52, 66), "wool")
+            st.vol("sock_" + n, lambda P: column(P * [k, 1, 1], [(90, 72, 10, 47, 45), (170, 74, 10, 50, 49)], 2.0) + 1.5 * bump((P[:, 2] - 128) % 14 - 7, 3), lo[:2] + (90,), hi[:2] + (172,), 1.5, rgb(22, 46, 66), "wool")
             st.vol("boot_" + n, lambda P: boot(P, k), lo, hi, 1.4, lambda v: rgb(*BROWN) * (1 + 0.06 * noise(v, 40, 3))[:, None], "leather", 2, 0.45)
             st.vol("sole_" + n, lambda P: sole(P, k), lo, hi[:2] + (20,), 1.3, rgb(46, 24, 22), "rubber")
-            c = V(*((-88, 0, 98) if k < 0 else (98, 0, 98)))
-            c[1] = [y for y in np.arange(-120, 40, 1.0) if boot(np.array([[c[0], y, 98.0]]), k)[0] < 0][0] - 2
-            st.vol("bootring_" + n, lambda P: ring(P, c, frame((0.1 * k, -1, 0.15)), 10, 3), tuple(c - 18), tuple(c + 18), 0.8, rgb(*BRASS), "bronze", 1)
+            c = V(*((-96, 0, 97) if k < 0 else (90, 0, 97)))
+            c[1] = [y for y in np.arange(-120, 40, 1.0) if boot(np.array([[c[0], y, 97.0]]), k)[0] < 0][0] - 4
+            st.vol("bootring_" + n, lambda P: ring(P, c, frame((0.25 * k, -1, 0.1)), 13, 3.4), tuple(c - 18), tuple(c + 18), 0.8, rgb(*BRASS), "bronze", 1)
         n = 64
-        st.solid("plinth", lathe([(0.5, -34)] + [(r, -34) for r in np.linspace(20, 217, n)] + [(220, -31), (221, -6), (218, -1)] + [(r, 0) for r in np.linspace(214, 0.5, n)], (0, 0, 0), 260), rgb(58, 36, 36), "lacquer")
+        st.solid("plinth", lathe([(0.5, -38)] + [(r, -38) for r in np.linspace(20, 217, n)] + [(220, -35), (221, -6), (218, -1)] + [(r, 0) for r in np.linspace(214, 0.5, n)], (0, 0, 0), 260), rgb(66, 42, 40), "lacquer")
         st.say("body")
     if st.want("lantern"):
         b = float(-12)
@@ -411,12 +443,13 @@ def build(_, out, parts=(), fine=1.0, curls=1.0):
         st.solid("lamp_foot", lathe(prof + [(0.5, b + 74)], LAMP, 120), rgb(*BRASS), "bronze")
         st.solid("lamp_roof", lathe([(0.5, b + 142)] + top, LAMP, 120), rgb(*BRASS), "bronze")
         st.vol("lamp_glass", lambda P: column(P, [(b + 70, LAMP[0], LAMP[1], 27, 27), (b + 146, LAMP[0], LAMP[1], 27, 27)], 2.0) + 0.9 * np.abs(np.sin((P[:, 0] + P[:, 2]) * 0.55) * np.sin((P[:, 0] - P[:, 2]) * 0.55)),
-               tuple(LAMP + [-34, -34, b + 66]), tuple(LAMP + [34, 34, b + 150]), 0.9, rgb(255, 226, 160), "lacquer", 1)
+               tuple(LAMP + [-34, -34, b + 66]), tuple(LAMP + [34, 34, b + 150]), 0.9, rgb(206, 200, 184), "lacquer", 1)
         bars = [V(np.sin(a), -np.cos(a), 0) * 31 for a in np.radians(np.arange(0, 360, 60) + 30)]
         st.vol("lamp_bars", lambda P: np.min([curve(P, [(*(LAMP + q + [0, 0, b + 66]), 3.4), (*(LAMP + q + [0, 0, b + 150]), 3.4)], 3) for q in bars], 0), tuple(LAMP + [-40, -40, b + 60]), tuple(LAMP + [40, 40, b + 156]), 1.0, rgb(*BRASS), "bronze")
         st.vol("lamp_ring", lambda P: ring(P, LAMP + [0, 0, b + 212], frame((0, -1, 0)), 15, 3.2), tuple(LAMP + [-22, -8, b + 190]), tuple(LAMP + [22, 8, b + 234]), 0.8, rgb(*BRASS), "bronze", 1)
-        st.vol("chain", links, (-345, -170, 170), (-262, -110, 392), 0.7, rgb(110, 78, 38), "bronze", 1)
+        st.vol("chain", links, (-345, -170, 170), (-262, -110, 392), 0.7, rgb(100, 74, 40), "bronze", 1)
         st.say("lantern")
+    bpy.context.scene["rig"] = "right"                                                   # the drawing is lit from its right
     c = (4, 0, 700)
     st.save(out, {"draw": (0, 8, (-28, 0, 511), 1280, 0.8), "front": (-13, 4, (-20, 0, 510), 1290, 0.8), "face": (0, 8, (-10, 0, 700), 420, 1.2), "face_front": (-13, 3, c, 420, 1.2), "face_side": (77, 3, c, 480, 1.2), "face_quarter": (32, 3, c, 440, 1.2),
                   "head": (0, 8, (0, 0, 800), 640, 1.35), "back": (167, 4, (0, 0, 510), 1290, 0.8), "side": (77, 4, (0, 0, 510), 1290, 0.8), "quarter": (32, 4, (0, 0, 510), 1290, 0.8), "lamp": (0, 8, (-290, -130, 190), 460, 0.7)})
@@ -428,6 +461,7 @@ if __name__ == "__main__":
     ap.add_argument("out")
     ap.add_argument("--parts", default="")
     ap.add_argument("--fine", type=float, default=1.0)
-    ap.add_argument("--curls", type=float, default=1.0)
+    ap.add_argument("--only", default="", help="beginnings of names: coat,cuff")
+    ap.add_argument("--skip", default="")
     a = ap.parse_args()
-    build(a.sheet, a.out, [p for p in a.parts.split(",") if p], a.fine, a.curls)
+    build(a.sheet, a.out, [p for p in a.parts.split(",") if p], a.fine, *([p for p in v.split(",") if p] for v in (a.only, a.skip)))

@@ -703,3 +703,15 @@ One entry per generation, roughly oldest first: what was asked, the steps, the n
 - Failed first: locks extruded through the hat (limit them in depth too); a background remover that ate the brim on the enlarged head (take the mask from the whole figure); a mouth line sunk in the skin (broken line);
   a belt loop touching nothing, found by `export.py`'s warning; a point viewer that let the far side show through as black specks and spoiled TripoSR's score (fill the gaps before scoring).
 - Left: lower cheek a little less full on the image's left, simple ear hollow, thick hood flaps hiding the shoulder toggle, fingers where the drawing has a mitten. Profile and back are guesses.
+
+### Generation 9 again, Ondin's cheek, ear, hood and hands — task 2.51, 2026-12-25
+- Asked: "correct the cheek, the ear, the hood and the hand, and what is not identical yet"; put everything in the repository; show it on `/chibi`.
+- Numbers: outline 0.945 -> **0.956** (TripoSR 0.881); colour distance over the figure 16.4 -> **13.2** (TripoSR 15.6): the model now passes TripoSR on both.
+  Face lines: right eye 1.67, left eye 0.73, brows 2.04, mouth 0.48, jaw 3.32 (TripoSR 2.75, 2.98, 4.52, 2.79, 4.01).
+- Cheek: `Rows` takes a fullness for the front quarters and a shift of the middle. An ellipse cannot hold a toy cheek; the drawn jaw is not centred under the eyes.
+- Ear: its rim, helix and concha are points of the drawing sent through the camera to the ear's own plane. A generic ear, however good, was never this one.
+- Hood: the cape's rows cut along two traced flap lines, a roll behind, a sack under it. Hand: a round mitten with a thumb, a fist closed on the chain; five fingers were wrong for this toy.
+- Colour: a third of the distance was the light. The drawing is lit from its right; `scene["rig"] = "right"` does the same.
+- Failed first: hair through the hat (kept under the hat's own form), a slit on the crown (a dent that stopped at once: fade it), a chain that missed the lantern.
+- Left: the hat's highlight is softer and its dents fainter, the hood's fold is thinner, the grain of the painted cloth is absent; profile and back follow TripoSR.
+- Gallery: `build_gallery.py` adds a new version to a generation whose old sources are gone, `--only GEN`. Generations 3, 5 and 8 got their `morpho` version, generation 9 is new.
