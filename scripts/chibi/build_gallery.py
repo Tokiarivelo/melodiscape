@@ -506,6 +506,18 @@ GENERATIONS = [
     scout(18, "rivotra", "Rivotra, the wind", "Small horns, long tunic with crossed straps, a staff with a wheel of leaves that turns.",
           "the whirlwind, the headwind, the cyclone", ("0.808", "23.4"), ("0.849", "19.4")),
     {
+        "id": "gen13-vavahady", "number": 19, "title": "Vavahady, the doorway", "date": "2026-12-25",
+        "method": "Drawn after free photographs, modelled by hand, checked against TripoSR", "rights": ORIGINAL,
+        "summary": "Generation 13, an original teleporter: long sand coat with a violet lining, a white lock, an old key, ten bronze rings that leave his arms to open doors.",
+        "versions": [
+            v("v1", "v1, as drawn", "One drawing, seen from the front and 9 degrees above. Profile and back are guesses.", model="gen13-vavahady/morpho/model/vavahady.glb",
+              images=[("gen13-vavahady/morpho/comparison.jpg", "Drawing, model and TripoSR at the same angles"), ("gen13-vavahady/src/drawing.jpg", "The drawing")],
+              metrics=[("Outline", "0.920"), ("Outline, TripoSR", "0.841"), ("ΔE", "19.8"), ("ΔE, TripoSR", "17.9")]),
+            v("anim", "Animated, with powers", "Four entrances through doors, a combo from three places, the ten rings, everywhere at once, the tower with no way out. Play them with the buttons under the stage, against another figure.",
+              model="gen13-vavahady/animated/vavahady.glb", images=[("gen13-vavahady/animated/moves.jpg", "Every move")], metrics=[("Moves", "12")]),
+        ],
+    },
+    {
         "id": "bench1-doom-engines", "number": 10, "title": "Engine bench on the hooded villain", "date": "2026-12-15",
         "method": "Spec 19 bench: TripoSR vs Hunyuan3D-2mv, same references, same QA", "rights": LICENSED,
         "summary": "Generation 4's references fed to two engines and scored by qa_views.py at each reference's own "

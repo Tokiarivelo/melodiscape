@@ -1,0 +1,53 @@
+{
+ "views": {
+  "drawing": {
+   "drawn_at": 0,
+   "image": "src/cut.png"
+  },
+  "head": {
+   "image": "src/head_enlarged.jpg",
+   "drawn_at": 0
+  }
+ },
+ "pose": {
+  "head": {
+   "turn": 0,
+   "tilt": 0,
+   "lean": 0
+  },
+  "gaze": {
+   "right_eye": [
+    0.0,
+    0.0
+   ],
+   "left_eye": [
+    0.0,
+    0.0
+   ]
+  },
+  "body": {
+   "turn": 0,
+   "shoulders": "level",
+   "hips": "level",
+   "weight": "both feet"
+  },
+  "arms": {
+   "right": "down, hand open, a little away from the coat",
+   "left": "the same, mirrored"
+  },
+  "feet": {
+   "right": -8,
+   "left": 8
+  }
+ },
+ "notes": "Drawn here, so the angle is known: seen from the front, 9 degrees above. The imagined views are TripoSR's mesh turned straight: from them, how far the hair comes forward in profile and how the coat widens behind.",
+ "triposr": [
+  "triposr/full.glb"
+ ],
+ "imagined": {
+  "face": "src/imagined/face.jpg",
+  "quarter": "src/imagined/quarter.jpg",
+  "side": "src/imagined/side.jpg",
+  "back": "src/imagined/back.jpg"
+ }
+}

@@ -37,6 +37,9 @@ CAST = {
     "lokanga": scout(("White helmet, golden horns", "Casque blanc, cornes dorées"), ("Open jacket, green vest", "Veste ouverte, gilet vert"), ("Green trousers", "Pantalon vert"), ("Boots with buckles", "Bottes à boucles"), ("Harp of horn", "Harpe de corne"), "hang"),
     "jiro": scout(("Straw hat", "Chapeau de paille"), ("Long leather jacket", "Longue veste de cuir"), ("Burgundy trousers", "Pantalon bordeaux"), ("Boots, tan cuffs", "Bottes à revers fauves"), ("Bronze lamp", "Lampe de bronze"), "hang"),
     "rivotra": scout(("Small horns", "Petites cornes"), ("Long tunic, crossed straps", "Longue tunique, sangles croisées"), ("Short breeches", "Culotte courte"), ("High boots", "Bottes hautes"), ("Staff of the wind wheel", "Bâton à la roue de vent"), "upright", "l"),
+    "vavahady": dict(slots=dict(
+        hair=("Swept hair, white lock", "Cheveux tirés, mèche blanche", ["hair*"]), top=("Long coat and tunic, the key", "Long manteau et tunique, la clé", ["top_*"]), gloves=("Ten bronze rings", "Dix anneaux de bronze", ["gloves_*"]),
+        bottom=("Linen trousers, violet skirt", "Pantalon de lin, jupe violette", ["bottom_*"]), shoes=("Brown boots", "Bottes brunes", ["shoes_*"])), skin=["top_arm_*"]),
     "feo": dict(slots=dict(
         hat=("Coral headphones", "Casque audio corail", ["phones_*"]), hair=("Two puffs", "Deux chignons", ["hair", "puff_*", "tie_*"]), top=("Hoodie with a note", "Sweat à la note", ["hoodie", "hood", "pocket", "cord_*", "cuff_*", "note"]),
         bottom=("Trousers", "Pantalon", ["trousers"]), shoes=("Trainers", "Baskets", ["shoe_*", "midsole_*", "sole_*", "lace_*"]), prop_r=("Music player", "Lecteur de musique", ["player*"])), hold=dict(prop_r="hand"), with_={"cable*": ("hat", "prop_r")}),

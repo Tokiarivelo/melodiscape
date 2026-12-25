@@ -149,7 +149,8 @@ class Traced:
             r = np.linalg.norm(P - c, axis=1)
             near = r < 75
             if near.any():
-                d[near] = sun(d[near], np.linalg.norm(P[near] - b, axis=1) - J["ball"] - 2.6 + 0.05 * np.maximum(r[near] - 48, 0) ** 1.5, 16)
+                e = sun(d[near], np.linalg.norm(P[near] - b, axis=1) - J["ball"] - 2.6 + 0.05 * np.maximum(r[near] - 48, 0) ** 1.5, 16)
+                d[near] = d[near] + (e - d[near]) * (smooth01((75 - r[near]) / J["fade"]) if "fade" in J else 1)      # a narrow jaw shows where the ball stops: let it die out
         return d
 
     def skin_field(self, P):

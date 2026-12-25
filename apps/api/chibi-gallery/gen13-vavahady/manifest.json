@@ -1,0 +1,94 @@
+{
+  "number": 19,
+  "title": "Vavahady, the doorway",
+  "date": "2026-12-25",
+  "method": "Drawn after free photographs, modelled by hand, checked against TripoSR",
+  "rights": "Original Melodiscape character (MIT)",
+  "summary": "Generation 13, an original teleporter: long sand coat with a violet lining, a white lock, an old key, ten bronze rings that leave his arms to open doors.",
+  "versions": [
+    {
+      "id": "v1",
+      "label": "v1, as drawn",
+      "note": "One drawing, seen from the front and 9 degrees above. Profile and back are guesses.",
+      "model": "00-vavahady.glb",
+      "images": [
+        {
+          "file": "01-comparison.jpg",
+          "caption": "Drawing, model and TripoSR at the same angles"
+        },
+        {
+          "file": "02-drawing.jpg",
+          "caption": "The drawing"
+        }
+      ],
+      "metrics": [
+        {
+          "label": "Outline",
+          "value": "0.920"
+        },
+        {
+          "label": "Outline, TripoSR",
+          "value": "0.841"
+        },
+        {
+          "label": "ΔE",
+          "value": "19.8"
+        },
+        {
+          "label": "ΔE, TripoSR",
+          "value": "17.9"
+        }
+      ],
+      "yaw": 0
+    },
+    {
+      "id": "anim",
+      "label": "Animated, with powers",
+      "note": "Four entrances through doors, a combo from three places, the ten rings, everywhere at once, the tower with no way out. Play them with the buttons under the stage, against another figure.",
+      "model": "00-vavahady.glb",
+      "images": [
+        {
+          "file": "01-moves.jpg",
+          "caption": "Every move"
+        }
+      ],
+      "metrics": [
+        {
+          "label": "Moves",
+          "value": "12"
+        }
+      ],
+      "yaw": 0,
+      "wear": {
+        "file": "wear.glb",
+        "items": [
+          {
+            "slot": "hair",
+            "title": "Swept hair, white lock",
+            "title_fr": "Cheveux tirés, mèche blanche"
+          },
+          {
+            "slot": "top",
+            "title": "Long coat and tunic, the key",
+            "title_fr": "Long manteau et tunique, la clé"
+          },
+          {
+            "slot": "gloves",
+            "title": "Ten bronze rings",
+            "title_fr": "Dix anneaux de bronze"
+          },
+          {
+            "slot": "bottom",
+            "title": "Linen trousers, violet skirt",
+            "title_fr": "Pantalon de lin, jupe violette"
+          },
+          {
+            "slot": "shoes",
+            "title": "Brown boots",
+            "title_fr": "Bottes brunes"
+          }
+        ]
+      }
+    }
+  ]
+}

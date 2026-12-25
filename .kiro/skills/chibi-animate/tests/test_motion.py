@@ -7,12 +7,12 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from motion import build, face, fx, glb, hands, play, pose, shapes, skeleton, turns, wear  # noqa: E402
-from motion.cast import fanilo, feo, hammer, jack, jiro, lokanga, ondin, ravinala, rivotra, voninafo  # noqa: E402
+from motion import build, doors, face, fx, glb, hands, play, pose, shapes, skeleton, turns, wear  # noqa: E402
+from motion.cast import fanilo, feo, hammer, jack, jiro, lokanga, ondin, ravinala, rivotra, vavahady, voninafo  # noqa: E402
 from motion.check import FLASHES, flashes  # noqa: E402
 from motion.clip import FPS, Clip, effect_tracks  # noqa: E402
 
-CAST = dict(ravinala=ravinala, ondin=ondin, hammer=hammer, feo=feo, jack=jack, voninafo=voninafo, fanilo=fanilo, lokanga=lokanga, jiro=jiro, rivotra=rivotra)
+CAST = dict(ravinala=ravinala, ondin=ondin, hammer=hammer, feo=feo, jack=jack, voninafo=voninafo, fanilo=fanilo, lokanga=lokanga, jiro=jiro, rivotra=rivotra, vavahady=vavahady)
 KINDS = {"idle", "entrance", "attack", "power", "ultimate", "hit", "down", "victory"}
 
 
@@ -281,6 +281,39 @@ class Wardrobe(unittest.TestCase):
         self.assertGreater(len(thin.f), 500)
         self.assertLess(thin.f.max(), len(thin.v))
         np.testing.assert_allclose(thin.v.mean(0), v.mean(0), atol=2e-3)
+
+
+class Doors(unittest.TestCase):
+    def test_doors_are_shapes_like_the_others(self):
+        c = fx.lin(80, 160, 255)
+        for p in (doors.rim(c), doors.night(c, c), doors.hoop(c)):
+            self.assertEqual((len(p.look), len(p.flow), len(p.n)), (len(p.v),) * 3)
+            self.assertTrue(np.isfinite(p.v).all() and np.isfinite(p.n).all())
+            self.assertLess(p.f.max(), len(p.v))
+
+    def test_nobody_is_seen_between_two_doors(self):
+        c = Clip("x", "x", "attack", 2.0)
+        doors.blink(c, 0.8, (0, 0), (0.5, 0.7), fx.lin(200, 90, 255), fx.lin(9, 9, 20))
+        ch = pose.bake(skeleton.build(vavahady.SKELETON, vavahady.HANDS), c.keys, 2.0)
+        t = np.arange(len(ch["grow"])) / FPS
+        moving = np.abs(np.diff(ch["slide"], axis=0)).max(1) > 1e-6
+        self.assertTrue(moving.any())
+        self.assertLess(ch["grow"][:-1][moving].max(), -0.9)
+        self.assertEqual(ch["grow"][t > 1.1].min(), 0)
+        np.testing.assert_allclose(ch["slide"][-1], (0.5, 0.7))
+
+    def test_ten_rings_leave_and_come_home_without_touching_the_ground(self):
+        rig = skeleton.build(vavahady.SKELETON, vavahady.HANDS)
+        rings = [rig["ring_" + n] for n in vavahady.RINGS]
+        self.assertEqual(len(rings), 10)
+        far = 0
+        for c in vavahady.clips():
+            ch, X, _ = c.poses(rig, ())
+            here = ch["grow"][:, 0] > -0.5
+            self.assertGreater(X[here][:, rings, 1].min(), rig.rest[skeleton.MOVER, 1], c.name)
+            np.testing.assert_allclose(X[-1, rings], X[0, rings] if c.loop else rig.rest[rings], atol=0.012, err_msg=c.name)
+            far = max(far, np.linalg.norm(X[:, rings] - rig.rest[rings], axis=2).max())
+        self.assertGreater(far, 1.0)
 
 
 class Stance(unittest.TestCase):

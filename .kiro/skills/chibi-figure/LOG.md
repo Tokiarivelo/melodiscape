@@ -762,3 +762,15 @@ One entry per generation, roughly oldest first: what was asked, the steps, the n
 - Rivotra, last: wheel over the face, crumpled left sleeve (104 degrees of bend at the elbow; 60 is right), spokes lost in the light file, an emblem to redraw. All seen on the sheet, none by the checks.
 - Wardrobe: ten figures, 87 pieces. First tries: hats sunk in the hair (the crown must be measured with the hair worn), skull through borrowed hair (a box is not enough: radius in every direction), a staff that leaned with the wrist.
 - Left: profile and back are guesses; the harp's strings are invented; a borrowed cape does not flow; hands in gloves are the wearer's own hands in another colour.
+
+### Vavahady, the doorway — task 2.60, 2026-12-25
+- Asked: a teleporter who combines three film and comic heroes and "the ten rings", pictures to be downloaded. Made as an **original character**: archetypes only, no name, costume, gesture or picture of theirs.
+- Photographs: the usual picture sites are closed here; **Open Images** (`storage.googleapis.com/openimages`, pictures on `open-images-dataset.s3.amazonaws.com`) is open, with author and licence for each: two coats, a bangle, sparklers, a
+  grinder's sparks. Cropped so that nobody is shown, credited in `src/photos/CREDITS.md`.
+- Drawing: `ai/sketch.py` on the scouts' proportions, `ai/refine.py` at 0.42 and 0.50, the best parts of two pictures joined, key and beard drawn again, refined at 0.24. Because the drawing stands on the scouts' body, their
+  joints, hands, trousers and boots served again.
+- **Outline 0.920** (TripoSR 0.841), the best of the original figures; colour 19.8 (17.9). TripoSR gave the profile of the hair (it comes forward over the brow) and the coat that widens behind.
+- Fixed on the way: an arc on the cheek (the eyeball's bulge ended all at once on a narrow jaw: `fade` in the face file); bare smooth skull between the locks (three locks a side combed straight back from the temples); cut roots in front (first point sunk 15 under the
+  hair); a saw-toothed painted border on the coat (now a ribbon, a part of its own); beard drawn on a mesh too thick.
+- Moves: each ring has a joint (`free_ring_*`). A ring worn has no place in the air: `settle` gives it the one it leaves for or comes from, or it dips to the floor on its way. A tall door must not roll: it leans. Sinking under the floor was found by `motion.check`.
+- Left: profile and back are guesses; no print file.

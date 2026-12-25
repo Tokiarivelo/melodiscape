@@ -33,7 +33,7 @@ export function ChibiWardrobe({ id, wardrobe, picks, onPicks, whole }: ChibiWard
         <div className="flex flex-wrap items-center gap-2">
           <select
             aria-label={t('wearAll')}
-            className={`${FIELD} max-w-full flex-1 truncate sm:max-w-72`}
+            className={`${FIELD} min-w-0 basis-48 flex-1 truncate sm:max-w-72`}
             onChange={(e) => e.target.value && onPicks(e.target.value === id ? {} : wholeOutfit(e.target.value, wardrobe))}
             value=""
           >
@@ -51,16 +51,16 @@ export function ChibiWardrobe({ id, wardrobe, picks, onPicks, whole }: ChibiWard
             {t('wearOwnAll')}
           </Button>
         </div>
-        <ul className="grid gap-x-6 gap-y-2 md:grid-cols-2">
+        <ul className="grid grid-cols-1 gap-x-6 gap-y-2 md:grid-cols-2">
           {WEAR_SLOT_ORDER.filter((slot) => wardrobe[slot].length > 0).map((slot) => {
             const pick = picks[slot] ?? { from: WEAR_OWN, colour: null };
             const name = t(`slot.${slot}`);
             return (
-              <li className="flex items-center gap-2" key={slot}>
+              <li className="flex min-w-0 items-center gap-2" key={slot}>
                 <label className="w-24 shrink-0 text-sm text-[var(--mw-text-muted)]" htmlFor={`wear-${slot}`}>
                   {name}
                 </label>
-                <select className={`${FIELD} flex-1 truncate`} id={`wear-${slot}`} onChange={(e) => set(slot, { from: e.target.value })} value={pick.from}>
+                <select className={`${FIELD} min-w-0 flex-1 truncate`} id={`wear-${slot}`} onChange={(e) => set(slot, { from: e.target.value })} value={pick.from}>
                   <option value={WEAR_OWN}>{t('wearOwn')}</option>
                   {BARE_SLOTS.includes(slot) && <option value={WEAR_NONE}>{t('wearNone')}</option>}
                   {wardrobe[slot]

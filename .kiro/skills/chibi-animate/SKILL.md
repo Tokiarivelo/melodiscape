@@ -103,6 +103,13 @@ Look at every move against the largest and the smallest figure: a fist in the ai
 `apps/web/src/xr/chibi-wardrobe.ts` does the fitting in the viewer: trunk by heights and widths of the joints, limbs along their bones, hats by the box of the crown **with the hair worn**, hair by the skull's radius in every direction.
 Look at each new piece on the widest and the narrowest figure (the hammer hero, Jack), at rest, in `combo`, `down` and from the back. **Generation 8 (a real child) is never in this table.**
 
+## 5f. Doors, and things that leave the body: `motion/doors.py`, `cast/vavahady.py`
+
+`door(c, t0, t1, at, radius, colour, deep, turn)` opens a rim of sparks with a night behind it (radius as three numbers for a tall one: it then does not spin); `blink(c, t, a, b, ...)` shuts the figure in one and lets it out of another:
+the figure shrinks to nothing (`grow=-1`) and only then changes `slide`. Give the pose it comes out with in `pose=`. A clip that goes higher than 1.4 needs `c.view`.
+Things worn that must fly (ten rings): one part and one `extra` joint each, parent = the limb, then `free_NAME=(1, x, y, z, pitch, yaw, roll)`; `ringed` and `round_him` lay them on a standing or a lying circle, `turning` writes the keys of a round.
+End with `settle(clip)`: it gives a worn thing the place it comes from, or it dips to the floor while its weight changes. On another body, a borrowed ring follows the forearm: the viewer goes up to the nearest joint both have.
+
 ## 5e. A stance that is not the model's rest
 
 `Skeleton(stance=...)`: the pose of the drawing when it is not the pose the parts were modelled in; `rest` in a clip then means the stance. `$PY -m motion.still WHO in.glb out.glb` writes the figure in it, for comparisons and printing.
