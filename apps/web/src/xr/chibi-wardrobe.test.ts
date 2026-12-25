@@ -1,6 +1,6 @@
 import { Bone, BufferGeometry, Color, Float32BufferAttribute, Group, Matrix4, Mesh, MeshBasicMaterial, Quaternion, Skeleton, SkinnedMesh, Uint16BufferAttribute, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
-import { bodyWarps, ChibiWardrobe, levelOf, mainColour, radiusAt, repaint, sharedJoint, type BodyFit, type Wear } from './chibi-wardrobe';
+import { bodyWarps, ChibiWardrobe, dyedOf, levelOf, mainColour, radiusAt, repaint, sharedJoint, type BodyFit, type Wear } from './chibi-wardrobe';
 
 const PARENTS: BodyFit['parents'] = { root: null, mover: 'root', body: 'mover', spine: 'body', chest: 'spine', head: 'chest', cape: 'chest', arm_r: 'chest', fore_r: 'arm_r', hand_r: 'fore_r', arm_l: 'chest', fore_l: 'arm_l', hand_l: 'fore_l', thigh_r: 'body', shin_r: 'thigh_r', foot_r: 'shin_r', thigh_l: 'body', shin_l: 'thigh_l', foot_l: 'shin_l' };
 
@@ -102,12 +102,26 @@ describe('colours', () => {
   const cloth = new Float32BufferAttribute([0.5, 0.1, 0.1, 1, 0.25, 0.05, 0.05, 1, 0.5, 0.1, 0.1, 1, 0.8, 0.8, 0.8, 1], 4);
 
   it('finds the cloth, and repaints it alone with its shadows', () => {
-    const main = mainColour([cloth]);
+    const main = mainColour([{ colours: cloth, area: Array(cloth.count).fill(1) }]);
     expect(main.r).toBeGreaterThan(main.g * 3);
     const out = repaint(cloth, new Color(0.5, 0.1, 0.1), new Color(0, 0, 0.6));
     expect(out.getZ(0)).toBeCloseTo(0.6, 2);
     expect(out.getZ(1)).toBeCloseTo(0.3, 2);
     expect([out.getX(3), out.getY(3), out.getZ(3)].map((c) => +c.toFixed(2))).toEqual([0.8, 0.8, 0.8]);
+  });
+});
+
+describe('dyedOf', () => {
+  it('measures the cloth by its surface, not by its points', () => {
+    // One large yellow triangle, and a small brown strap cut in twenty.
+    const at: number[] = [0, 0, 0, 1, 0, 0, 0, 1, 0];
+    const dye: number[] = [0.8, 0.6, 0, 0.8, 0.6, 0, 0.8, 0.6, 0];
+    for (let i = 0; i < 20; i++) {
+      at.push(0, 0, 0, 0.05, 0, 0, 0, 0.05, 0);
+      for (let k = 0; k < 3; k++) dye.push(0.3, 0.05, 0.02);
+    }
+    const strapped = new BufferGeometry().setAttribute('position', new Float32BufferAttribute(at, 3)).setAttribute('color', new Float32BufferAttribute(dye, 3));
+    expect(mainColour([dyedOf(new Mesh(strapped))]).g).toBeCloseTo(0.6, 2);
   });
 });
 

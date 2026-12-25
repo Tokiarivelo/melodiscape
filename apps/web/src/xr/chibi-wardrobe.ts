@@ -243,17 +243,45 @@ export function sharedJoint(name: string, parents: BodyFit['parents'], known: Re
 const hsl = { h: 0, s: 0, l: 0 };
 const scratch = new Color();
 
-/** The colour most points of a piece have (linear), dark seams and highlights left aside. Pure. */
-export function mainColour(colours: { count: number; getX(i: number): number; getY(i: number): number; getZ(i: number): number }[]): Color {
+/** The colours of a piece, and how much of its surface each point stands for. */
+export interface Dyed {
+  colours: { count: number; getX(i: number): number; getY(i: number): number; getZ(i: number): number };
+  area: ArrayLike<number>;
+}
+
+/** The colours of a mesh with the surface around each point: a thin strap has more points than a wide sleeve. */
+export function dyedOf(mesh: Mesh): Dyed {
+  const { index, attributes } = mesh.geometry;
+  const p = attributes.position as BufferAttribute;
+  const area = new Float32Array(p.count);
+  // Positions may be packed: a skinned mesh keeps its true size in the inverse bind matrix.
+  const bind = (mesh as SkinnedMesh).isSkinnedMesh ? (mesh as SkinnedMesh).skeleton.boneInverses[0] : mesh.matrixWorld;
+  const size = Math.abs(bind?.determinant() ?? 1) ** (2 / 3);
+  const [a, b, c] = [new Vector3(), new Vector3(), new Vector3()];
+  const n = index?.count ?? p.count;
+  for (let i = 0; i + 2 < n; i += 3) {
+    const [x, y, z] = index ? [index.getX(i), index.getX(i + 1), index.getX(i + 2)] : [i, i + 1, i + 2];
+    a.fromBufferAttribute(p, x);
+    const face = b.fromBufferAttribute(p, y).sub(a).cross(c.fromBufferAttribute(p, z).sub(a)).length() * size;
+    area[x]! += face;
+    area[y]! += face;
+    area[z]! += face;
+  }
+  return { colours: attributes.color as BufferAttribute, area };
+}
+
+/** The colour that covers most of a piece (linear), dark seams and highlights left aside. Pure. */
+export function mainColour(pieces: readonly Dyed[]): Color {
   const bins = new Map<number, [number, number, number, number]>();
-  for (const c of colours) {
-    const step = Math.max(1, Math.floor(c.count / 4000));
-    for (let i = 0; i < c.count; i += step) {
+  for (const { colours: c, area } of pieces) {
+    for (let i = 0; i < c.count; i++) {
+      const w = area[i] ?? 0;
+      if (w === 0) continue;
       const [r, g, b] = [c.getX(i), c.getY(i), c.getZ(i)];
       scratch.setRGB(r, g, b).getHSL(hsl);
       const key = hsl.s < 0.12 ? 100 + Math.round(Math.sqrt(hsl.l) * 5) : Math.round(hsl.h * 16) % 16;
       const bin = bins.get(key) ?? [0, 0, 0, 0];
-      bins.set(key, [bin[0] + r, bin[1] + g, bin[2] + b, bin[3] + 1]);
+      bins.set(key, [bin[0] + r * w, bin[1] + g * w, bin[2] + b * w, bin[3] + w]);
     }
   }
   let best: [number, number, number, number] = [1, 1, 1, 1];
@@ -454,7 +482,7 @@ export class ChibiWardrobe {
   private paint(meshes: Mesh[], colour: string): void {
     const of = (m: Mesh): BufferAttribute => m.geometry.getAttribute('color') as BufferAttribute;
     if (meshes.length === 0) return;
-    const from = mainColour(meshes.map(of));
+    const from = mainColour(meshes.map(dyedOf));
     const to = new Color(colour);
     for (const m of meshes) this.setColour(m, repaint(of(m), from, to));
   }
@@ -469,7 +497,7 @@ export class ChibiWardrobe {
       return mesh?.isSkinnedMesh ? [{ name, mesh }] : [];
     });
     const colourOf = (m: Mesh): BufferAttribute => m.geometry.getAttribute('color') as BufferAttribute;
-    const dyed = pieces.filter((p) => !pack.wear.skinParts.includes(p.name)).map((p) => colourOf(p.mesh));
+    const dyed = pieces.filter((p) => !pack.wear.skinParts.includes(p.name)).map((p) => dyedOf(p.mesh));
     const main = colour && dyed.length > 0 ? mainColour(dyed) : null;
     const tint = (name: string, mesh: Mesh): BufferAttribute => {
       if (pack.wear.skinParts.includes(name)) return repaint(colourOf(mesh), new Color(...pack.wear.skin), new Color(...this.wear.skin), Infinity);

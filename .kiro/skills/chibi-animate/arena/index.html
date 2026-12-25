@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>L'arène des chibis</title>
+<meta name="claude:search" content="Une arène 3D où dix figurines chibi jouent leurs mouvements : Ravinala, Ondin, le héros au marteau, Vavahady le téléporteur aux dix anneaux, Feo et sa musique, Voninafo, Fanilo, Lokanga, Jiro et Rivotra. On choisit un personnage, un adversaire qui reçoit les coups, une des quatre entrées, le combo, les pouvoirs, l'ultime, et on change chaque vêtement, chaque objet et sa couleur.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Titan+One&family=Nunito+Sans:wght@400;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#33204f;--deep:#1f1233;--hot:#ffbc54;--ink:#fbf6e6;--soft:#cfc0e4}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--deep)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Nunito Sans",system-ui,sans-serif;overflow-x:clip;transition:background .4s}
+.play{min-height:100svh;display:grid;grid-template-rows:auto minmax(330px,1fr) auto}
+header{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:10px 28px;padding:12px clamp(12px,3vw,40px)}
+h1{font:400 clamp(22px,2.6vw,34px)/1.05 "Titan One",system-ui,sans-serif;margin:0}
+h2,h3{font:400 20px/1.15 "Titan One",system-ui,sans-serif;margin:0}
+.who{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px}
+button,select{font:700 15px/1.2 "Nunito Sans",system-ui,sans-serif;color:var(--ink);background:var(--deep);border:0;border-radius:10px;min-height:48px;padding:8px 12px;touch-action:manipulation}
+button{cursor:pointer}button:disabled{opacity:.45;cursor:default}
+select{width:100%;text-overflow:ellipsis}
+button:hover:not(:disabled),select:hover{outline:2px solid var(--soft)}button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.who button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 2px 6px;font-size:13px}
+.who img{width:46px;height:46px;border-radius:8px;display:block}
+.who [aria-pressed=true]{background:var(--ink);color:#1d1626}
+#view{position:relative;overflow:hidden;background:#1c1d22}
+#view canvas{display:block;touch-action:pan-y!important}
+#stage{position:absolute;inset:0}
+#load{position:absolute;left:50%;bottom:10%;transform:translateX(-50%);width:min(280px,70%);text-align:center}
+progress{width:100%;height:10px;accent-color:var(--hot);display:block;margin-top:6px}
+.foot{background:var(--deep);padding:12px clamp(12px,3vw,40px) 18px;transition:background .4s}
+.foot button,.foot select{background:var(--bg)}
+.now{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 16px;min-height:34px}
+#title{font-size:clamp(19px,2.2vw,27px)}
+#say{margin:0;color:var(--soft)}
+.time{position:relative;height:12px;margin:8px 0 12px;border-radius:6px;background:rgb(255 255 255/.14);overflow:hidden}
+.time i{position:absolute;top:0;bottom:0;background:var(--hot)}
+.time b{position:absolute;top:0;bottom:0;width:4px;margin-left:-2px;background:#fff}
+#moves{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+#moves [data-k=ultimate]{background:var(--hot);color:#1c1408}
+#moves [aria-pressed=true],#ways [aria-pressed=true]{box-shadow:inset 0 0 0 3px var(--ink)}
+.row{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 14px;align-items:center;margin-top:10px}
+.row>span,label.l{color:var(--soft)}
+#ways{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}#ways button{min-height:44px;font-size:14px}
+.more{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin-top:12px}
+.more label{display:flex;align-items:center;gap:9px;min-height:44px}.more input{width:20px;height:20px;accent-color:var(--hot)}
+.more select{width:210px;min-height:44px}
+#wear{padding:20px clamp(12px,3vw,40px) 34px;max-width:1180px;margin:0 auto}
+#wear .all{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 16px}#wear .all select{flex:1 1 220px;max-width:340px}
+#slots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 28px;margin:0;padding:0;list-style:none}
+#slots li{display:grid;grid-template-columns:104px minmax(0,1fr) 46px 40px;gap:8px;align-items:center}
+#slots input{width:46px;height:46px;border:0;border-radius:10px;padding:4px;background:var(--deep);cursor:pointer}
+#slots .asis{opacity:.35}
+#slots button{padding:0;min-height:46px;background:none}
+#note{margin:18px 0 0;color:var(--soft)}
+#bad{color:#ffb4a8;margin:0 0 12px}
+@media(max-width:860px){header{grid-template-columns:1fr;padding-block:8px;gap:6px}.who{grid-template-columns:repeat(5,minmax(0,1fr))}.who button{font-size:12.5px}.who img{width:38px;height:38px}.play{grid-template-rows:auto minmax(330px,52svh) auto;min-height:0}.now{min-height:76px;align-content:start}#moves{grid-template-columns:repeat(4,minmax(0,1fr))}#moves button{padding:4px;font-size:14px}#moves [data-k=victory]{grid-column:span 2}.row{grid-template-columns:1fr;gap:4px}#ways{grid-template-columns:repeat(2,minmax(0,1fr))}.more label.l{width:100%}.more select{flex:1}#slots{grid-template-columns:1fr}#slots li{grid-template-columns:84px minmax(0,1fr) 46px 34px}}
+@media(prefers-reduced-motion:reduce){body,.foot{transition:none}}
+[hidden]{display:none!important}
+</style></head>
+<body>
+<main>
+<div class="play">
+<header><h1>L'arène des chibis</h1><div class="who" id="who" role="group" aria-label="Personnage"></div></header>
+<div id="view"><div id="stage" role="img" aria-label="Personnage en 3D, à faire tourner"></div><div id="load"><span id="msg">Chargement</span><progress id="prog" max="100" value="0" aria-label="Chargement"></progress></div></div>
+<div class="foot">
+<div class="now"><h2 id="title" aria-live="polite">En garde</h2><p id="say"></p></div>
+<div class="time" aria-hidden="true"><span id="hits"></span><b id="head" style="left:0"></b></div>
+<div id="moves" role="group" aria-label="Mouvements"></div>
+<div class="row"><span id="wl">Entrées</span><div id="ways" role="group" aria-labelledby="wl"></div></div>
+<div class="more"><label class="l">Adversaire<select id="rival"></select></label><button id="all">Tout enchaîner</button><label><input type="checkbox" id="slow">Ralenti</label></div>
+</div>
+</div>
+<section id="wear" aria-labelledby="wt">
+<h2 id="wt">Tenue</h2>
+<div class="all"><select id="whole" aria-label="Prendre toute la tenue d'un personnage"></select><button id="luck">Au hasard</button><button id="own">Sa propre tenue</button></div>
+<p id="bad" role="alert" hidden>Une pièce n'a pas pu être chargée.</p>
+<ul id="slots"></ul>
+<p id="note"></p>
+</section>
+</main>
+<script>
+{
+// The loader reads the models' own pictures back through blob: addresses; answer them from memory, without the network.
+const kept=new Map(),make=URL.createObjectURL.bind(URL),drop=URL.revokeObjectURL.bind(URL),get=window.fetch.bind(window);
+URL.createObjectURL=b=>{const u=make(b);kept.set(u,b);return u};
+URL.revokeObjectURL=u=>{kept.delete(u);drop(u)};
+window.fetch=(q,o)=>{const b=kept.get(typeof q=='string'?q:q.url);return b?Promise.resolve(new Response(b)):get(q,o)};
+}
+</script>
+<script src="viewer.js"></script>
+<script>
+{
+const CAST=/*CAST*/{};
+const $=s=>document.querySelector(s),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const NAMES={combo:'Combo',power_1:'Pouvoir 1',power_2:'Pouvoir 2',ultimate:'Ultime',hit:'Touché',down:'À terre',victory:'Victoire'};
+const WAYS=['entrance','entrance_2','entrance_3','entrance_4'];
+const SLOTS={hat:'Tête',hair:'Cheveux',top:'Haut',cape:'Cape',gloves:'Mains',bottom:'Bas',shoes:'Pieds',prop_r:'Main droite',prop_l:'Main gauche'},BARE=['hat','hair','cape','gloves','prop_r','prop_l'];
+const el=(n,o={},...c)=>{const e=Object.assign(document.createElement(n),o);e.append(...c);return e};
+const press=(g,b)=>g.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+const put=(box,html,f)=>{const b=el('button',{type:'button'},...html);b.setAttribute('aria-pressed',false);b.onclick=f;box.append(b);return b};
+const at=(who,f)=>who+'/'+f+'.glb';
+let who='vavahady',queue=[],run=0,now=null,info={},view=null,looking=false,picks={},ask=0;
+const cast={},moves={},order=Object.keys(NAMES);
+const fail=()=>{$('#load').hidden=false;$('#msg').textContent='La 3D ne peut pas s\'afficher ici.';$('#prog').hidden=true};
+const short=t=>{const s=t.replace(/^Entrée : /,'');return s[0].toUpperCase()+s.slice(1)};
+const label=k=>{const m=info[k]||{},rest=!k||k=='idle';$('#title').textContent=rest?'En garde':(m.title_fr||NAMES[k]);$('#say').textContent=rest?'Choisis un mouvement ou une entrée.':CAST[who].say[k]||'';press($('#moves'),moves[k]);press($('#ways'),moves[k]);
+ $('#hits').textContent='';for(const [a,b] of m.active||[]){const i=el('i');i.style.left=100*a/m.seconds+'%';i.style.width=100*(b-a)/m.seconds+'%';$('#hits').append(i)}$('#head').style.left=0};
+// The bar follows the move; it sleeps when nothing is played.
+const follow=()=>{if(!now||now=='idle'){looking=false;return}$('#head').style.left=100*Math.min(1,view.time()/(info[now]?.seconds||1))+'%';requestAnimationFrame(follow)};
+const onMove=k=>{if(!k&&queue.length){const n=queue.shift();setTimeout(()=>view.play(n));return}now=k;label(k);if(k&&!looking){looking=true;requestAnimationFrame(follow)}};
+const play=k=>{queue=[];view?.play(k)};
+for(const k in CAST)cast[k]=put($('#who'),[el('img',{src:k+'/face.jpg',alt:''}),CAST[k].name],()=>{if(k!=who)load(k)});
+order.forEach((k,i)=>{moves[k]=put($('#moves'),[NAMES[k]],()=>play(k));moves[k].dataset.k=k;moves[k].title='Touche '+(i+1)});
+for(const k of WAYS){moves[k]=put($('#ways'),['Entrée'],()=>play(k));moves[k].dataset.k=k}
+$('#all').onclick=()=>{if(!view)return;queue=['combo','power_1','power_2','ultimate','victory'];view.play(WAYS[Math.floor(Math.random()*4)])};
+$('#slow').onchange=e=>view?.setSpeed(e.target.checked?.3:1);
+addEventListener('keydown',e=>{const k=order[+e.key-1];if(k&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!/SELECT|INPUT/.test(e.target.tagName))play(k)});
+
+$('#rival').append(el('option',{value:''},'Personne'),...Object.keys(CAST).map(k=>el('option',{value:k},CAST[k].name)));
+$('#rival').onchange=async e=>{const k=e.target.value;if(!view)return;if(k){$('#load').hidden=false;$('#prog').removeAttribute('value');$('#msg').textContent=CAST[k].name+' arrive'}
+ const ok=await view.setRival(k?at(k,'figure'):null,0);if($('#rival').value==k){$('#load').hidden=true;if(k&&!ok)e.target.value=''}};
+
+const offers=s=>Object.keys(CAST).filter(k=>CAST[k].wear[s]||(s=='prop_l'&&CAST[k].wear.prop_r)||(s=='prop_r'&&CAST[k].wear.prop_l));
+const pieceOf=(k,s)=>CAST[k].wear[s]||CAST[k].wear.prop_r||CAST[k].wear.prop_l;
+const dress=async()=>{const me=++ask,slots={};for(const s in picks){const p=picks[s];if(p.from=='own'&&!p.colour)continue;slots[s]={from:p.from=='own'||p.from=='none'?p.from:at(p.from,'wear'),colour:p.colour}}
+ const own=!Object.keys(slots).length;$('#own').disabled=own;const ok=await view?.dress(own?null:{own:at(who,'wear'),slots,hair:at('voninafo','wear')});if(me==ask)$('#bad').hidden=ok!==false};
+const wardrobe=()=>{$('#whole').textContent='';$('#whole').append(el('option',{value:''},'Toute la tenue de…'),...Object.keys(CAST).filter(k=>k!=who).map(k=>el('option',{value:k},CAST[k].name)));
+ $('#slots').textContent='';for(const s in SLOTS){const p=picks[s]||{from:'own',colour:null},list=offers(s).filter(k=>k!=who||(s=='prop_l'&&!CAST[k].wear.prop_l)||(s=='prop_r'&&!CAST[k].wear.prop_r));
+  const pick=el('select',{id:'s-'+s},el('option',{value:'own'},CAST[who].wear[s]?'Sa pièce : '+CAST[who].wear[s]:'Rien de plus'),...(BARE.includes(s)&&CAST[who].wear[s]?[el('option',{value:'none'},'Sans')]:[]),...list.map(k=>el('option',{value:k},pieceOf(k,s)+' ('+CAST[k].name+')')));
+  pick.value=p.from;if(!pick.value)pick.value='own';
+  const colour=el('input',{type:'color',value:p.colour||'#8a6bd1'}),back=el('button',{type:'button',title:'Couleur d\'origine'},'↺');colour.setAttribute('aria-label','Couleur : '+SLOTS[s]);back.setAttribute('aria-label','Couleur d\'origine : '+SLOTS[s]);const mark=c=>{back.style.visibility=c?'visible':'hidden';colour.classList.toggle('asis',!c)};mark(p.colour);
+  const set=o=>{picks[s]={from:'own',colour:null,...picks[s],...o};mark(picks[s].colour);colour.disabled=picks[s].from=='none'||(picks[s].from=='own'&&!CAST[who].wear[s]);dress()};
+  colour.disabled=p.from=='none'||(p.from=='own'&&!CAST[who].wear[s]);pick.onchange=()=>set({from:pick.value});colour.onchange=()=>set({colour:colour.value});back.onclick=()=>set({colour:null});
+  $('#slots').append(el('li',{},el('label',{htmlFor:'s-'+s,className:'l'},SLOTS[s]),pick,colour,back))}
+ $('#own').disabled=!Object.values(picks).some(p=>p.from!='own'||p.colour)};
+const wearAll=f=>{picks={};for(const s in SLOTS){const from=f(s);if(from)picks[s]={from,colour:null}}wardrobe();dress()};
+$('#whole').onchange=e=>{const k=e.target.value;if(k)wearAll(s=>s=='hair'?null:CAST[k].wear[s]?k:BARE.includes(s)?'none':null)};
+$('#luck').onclick=()=>wearAll(s=>{const l=offers(s);return s=='hair'?null:/cape|prop_l/.test(s)&&Math.random()<.7?'none':l[Math.floor(Math.random()*l.length)]});
+$('#own').onclick=()=>wearAll(()=>null);
+
+const read=async(url,size,me)=>{const r=await fetch(url);if(!r.ok)throw 0;const p=r.body.getReader(),all=[];let n=0;for(;;){const {done,value}=await p.read();if(done)break;all.push(value);n+=value.length;if(me==run)$('#prog').value=100*n/size}return new Blob(all)};
+const load=async k=>{who=k;const me=++run,c=CAST[k];queue=[];now=null;picks={};ask++;for(const v of ['bg','deep','hot','soft'])document.documentElement.style.setProperty('--'+v,c[v]);press($('#who'),cast[k]);$('#note').textContent=c.note;$('#bad').hidden=true;info={};label(null);wardrobe();
+ $('#stage').style.opacity=0;$('#load').hidden=false;$('#msg').textContent='Chargement de '+c.name;$('#prog').value=0;
+ try{const b=await read(at(k,'figure'),c.size,me);if(me!=run)return;
+  const n=new DataView(await b.slice(12,16).arrayBuffer()).getUint32(0,true),g=JSON.parse(await b.slice(20,20+n).text());
+  for(const a of g.animations)info[a.name]={...a.extras,seconds:Math.max(...a.samplers.map(s=>g.accessors[s.input].max[0]))};
+  for(const w of WAYS)moves[w].textContent=short(info[w].title_fr);
+  const u=URL.createObjectURL(b),ok=await view.show(u,0);URL.revokeObjectURL(u);if(me!=run)return;if(!ok)throw 0;
+  $('#load').hidden=true;$('#stage').style.opacity=1;if(Object.keys(picks).length)dress()}catch{if(me==run)fail()}};
+try{view=ChibiArena.createChibiViewer($('#stage'),{calm,onMove})}catch{fail()}
+if(view){window.arena=view;load(CAST[location.hash.slice(1)]?location.hash.slice(1):who)}
+}
+</script>
+</body></html>
