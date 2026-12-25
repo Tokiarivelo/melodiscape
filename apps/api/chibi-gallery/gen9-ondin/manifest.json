@@ -75,6 +75,25 @@
         }
       ],
       "yaw": 0
+    },
+    {
+      "id": "anim",
+      "label": "Animated, with powers",
+      "note": "Entrance out of the waves, lantern and boot, the lighthouse beam, the spring tide, what sleeps in the deep. Play them with the buttons under the stage (skill chibi-animate). Lighter mesh than the figurine.",
+      "model": "00-ondin.glb",
+      "images": [
+        {
+          "file": "01-moves.jpg",
+          "caption": "Every move, eight moments each"
+        }
+      ],
+      "metrics": [
+        {
+          "label": "Moves",
+          "value": "8"
+        }
+      ],
+      "yaw": 0
     }
   ]
 }

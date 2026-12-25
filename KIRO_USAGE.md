@@ -910,3 +910,8 @@ repository:
 - Generation 5 rebuilt against all five views of its sheet. The new `morpho.panels` showed that the sheet's own drawings place the chin 14 % of a
   head apart; clay renders showed a crease that colour hid. Steering: rules.md (chibi rule and row), chibi-figure split into one path
   (125 KB to 11 KB) plus PROMPTS, DIAGNOSIS, LEGACY and LOG, a pointer in the 14 part skills, spec 19 requirements 4.6 and 4.7.
+
+## 2026-12-25 — spec 19 task 2.53 (Claude Code)
+
+- New skill `chibi-animate`: one skeleton for every chibi, moves written as numbers, two powers and an ultimate per character. Its checker found props 0.2 to 0.3 under
+  the floor that the pictures had not shown. Steering: a row in rules.md, a pointer in chibi-figure.

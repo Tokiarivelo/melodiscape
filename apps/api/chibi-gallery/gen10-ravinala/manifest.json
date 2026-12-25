@@ -48,6 +48,25 @@
         }
       ],
       "yaw": 0
+    },
+    {
+      "id": "anim",
+      "label": "Animated, with powers",
+      "note": "Entrance from the sky, fist, shield and horns, the zebu's charge, the ravinala fan, the baobab forest. Play them with the buttons under the stage (skill chibi-animate). Lighter mesh than the figurine.",
+      "model": "00-kapiteny_ravinala.glb",
+      "images": [
+        {
+          "file": "01-moves.jpg",
+          "caption": "Every move, eight moments each"
+        }
+      ],
+      "metrics": [
+        {
+          "label": "Moves",
+          "value": "8"
+        }
+      ],
+      "yaw": 0
     }
   ]
 }

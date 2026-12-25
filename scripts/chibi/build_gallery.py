@@ -108,6 +108,9 @@ GENERATIONS = [
                       ("gen3-thor/morpho/renders/prior_draw.jpg", "TripoSR at the drawing's angle"),
                       ("gen3-thor/morpho/renders/turn.jpg", "Every angle"), ("gen3-thor/morpho/renders/close.jpg", "Close-ups")],
               metrics=[("Outline", "0.957"), ("Outline, TripoSR", "0.948"), ("ΔE", "16.2"), ("STL", "closed")]),
+            v("anim", "Animated, with powers", "Entrance on lightning, a three-blow combo, the hammer thrown and called back, a thunderclap, a storm. Play them with the buttons under the stage (skill chibi-animate). Lighter mesh than the figurine.",
+              model="gen3-thor/animated/hammer_hero.glb", images=[("gen3-thor/animated/moves.jpg", "Every move, eight moments each")],
+              metrics=[("Moves", "8")]),
         ],
     },
     {
@@ -428,6 +431,9 @@ GENERATIONS = [
               images=[("gen9-ondin/morpho/comparison.jpg", "Drawing, model and TripoSR at the same angles"),
                       ("gen9-ondin/morpho/turn.jpg", "Every angle"), ("gen9-ondin/morpho/close.jpg", "Close-ups")],
               metrics=[("Outline", "0.956"), ("Outline, TripoSR", "0.881"), ("ΔE", "13.2"), ("ΔE, TripoSR", "15.6"), ("STL", "closed, 88 × 60 × 120 mm")]),
+            v("anim", "Animated, with powers", "Entrance out of the waves, lantern and boot, the lighthouse beam, the spring tide, what sleeps in the deep. Play them with the buttons under the stage (skill chibi-animate). Lighter mesh than the figurine.",
+              model="gen9-ondin/animated/ondin.glb", images=[("gen9-ondin/animated/moves.jpg", "Every move, eight moments each")],
+              metrics=[("Moves", "8")]),
         ],
     },
     {
@@ -441,6 +447,9 @@ GENERATIONS = [
               images=[("gen10-ravinala/morpho/comparison.jpg", "Drawing, model and TripoSR at the same angles"),
                       ("gen10-ravinala/morpho/turn.jpg", "Every angle"), ("gen10-ravinala/morpho/close.jpg", "Close-ups")],
               metrics=[("Outline", "0.960"), ("Outline, TripoSR", "0.933"), ("ΔE", "12.4"), ("ΔE, TripoSR", "19.4"), ("STL", "closed, 61 × 46 × 120 mm")]),
+            v("anim", "Animated, with powers", "Entrance from the sky, fist, shield and horns, the zebu's charge, the ravinala fan, the baobab forest. Play them with the buttons under the stage (skill chibi-animate). Lighter mesh than the figurine.",
+              model="gen10-ravinala/animated/kapiteny_ravinala.glb", images=[("gen10-ravinala/animated/moves.jpg", "Every move, eight moments each")],
+              metrics=[("Moves", "8")]),
         ],
     },
     {

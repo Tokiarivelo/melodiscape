@@ -10,19 +10,20 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 1. Repository state
 
-- Branch `claude/jolly-knuth-9tth8a` (from `main` after PR #108): spec 19 tasks 2.44–2.52, pushed, PR #109 to `main` opened at the owner's request (2026-12-25); not merged.
+- Branch `claude/jolly-knuth-9tth8a` (from `main` after PR #108): spec 19 tasks 2.44–2.53, pushed, PR #109 to `main` opened at the owner's request (2026-12-25); not merged.
 - PR #105 (`phase-G3-chibi-collar-points`, tasks 2.36–2.40 on the older `ai/parts/`) is merged, worktree in
   `.claude/worktrees/`; it holds `scripts/chibi/gallery_version.py`.
 - Not ours, left uncommitted: `apps/web/src/app/oauth/complete/route.ts`, `infra/.env.example`,
   `infra/docker-compose.yml`, `ai/parts/garment.py`, the v20–v22 entries in `scripts/chibi/build_gallery.py`, the gen8-sheet gallery manifest
   and versions v28–v30, the `morpho-v1` / `morpho-v2` gallery versions and their manifests, the local reference viewer under
   `apps/web/src/{app/(bare)/forge/reference,app/dev-reference,features/forge-reference,xr/forge/reference-viewer.ts}`.
-- Tests 2026-12-25: `~/.venvs/bpy/bin/python -m unittest discover tests` (from `.kiro/skills/chibi-figure`) 159 OK;
+- Tests 2026-12-25: `~/.venvs/bpy/bin/python -m unittest discover tests` (from `.kiro/skills/chibi-figure`) 162 OK; `.kiro/skills/chibi-animate/tests` 10 OK;
   `scripts/agents/validate-architecture.sh` OK. Web and API not running.
 - Owner's files: `~/Téléchargements/chibi-morpho/<character>/` and `~/Téléchargements/chibi-boy-gen8/parties-v30/`.
 
-## 2. Last session (2026-12-25, Claude Code, spec 19 tasks 2.44–2.51: every angle of the sheet)
+## 2. Last session (2026-12-25, Claude Code, spec 19 tasks 2.44–2.53: every angle of the sheet, then motion)
 
+- 2.53, skill `chibi-animate`: skeleton, entrance, combo, powers and ultimate for generations 10, 9 and 3 (`references/<gen>/animated/`), buttons on `/chibi` (`xr/chibi-player.ts`). Next: generation 5 in an open pose, faces that move.
 - 2.52, generation 10, Kapiteny Ravinala, an original captain (`cast/gen10.py`, `references/gen10-ravinala/`): outline 0.960, colour 12.4 (TripoSR 0.933, 19.4).
 - 2.51, Ondin corrected (cheek, ear, hood, hands, light): outline 0.956, colour 13.2, both past TripoSR. At the owner's request the renders and models of generations 3, 8 and 9 are committed and on `/chibi` (`gen3-thor/morpho`, `gen5-self/morpho`, `gen8-sheet/morpho`, `gen9-ondin/v2`).
 - 2.50, heads and faces: lines traced on the enlarged drawing (`cast/traced.py`), face-only score (`facescore.py`), shown on generation 9, Ondin, an original character (`references/gen9-ondin/`): outline 0.945,
@@ -63,7 +64,7 @@ Read docs/handoff.md and continue with the next actions.
 | Task | Owner | Status | Note |
 |---|---|---|---|
 | 19-chibi-pipeline-v2 2.41 | Claude Code | done | `ai/morpho/` |
-| 19-chibi-pipeline-v2 2.42–2.51 | Claude Code | done | `ai/morpho/cast/`, `panels.py`, `boards.py`, `angles.py`, `oval.py`, `prior.py`, `facescore.py` |
+| 19-chibi-pipeline-v2 2.42–2.53 | Claude Code | done | `ai/morpho/cast/`, `panels.py`, `boards.py`, `angles.py`, `oval.py`, `prior.py`, `facescore.py`, `chibi-animate/motion/` |
 | Chibi v30 verdict | Human | todo | § 3 |
 | 19-chibi-pipeline-v2 2.4 | — | todo | head alone; superseded by 2.12? |
 | Chibi bench 2 verdict + new sheet | Human | todo | gallery link in § 3 |
@@ -97,7 +98,7 @@ Read docs/handoff.md and continue with the next actions.
 
 | Spec | Status | Next task | Section to read |
 |---|---|---|---|
-| 19-chibi-pipeline-v2 | 0–1, 2.1–2.3, 2.5–2.35, 2.36–2.51 done | 2.4 | tasks.md; chibi-figure SKILL.md § 2 |
+| 19-chibi-pipeline-v2 | 0–1, 2.1–2.3, 2.5–2.35, 2.36–2.53 done | 2.4 | tasks.md; chibi-figure SKILL.md § 2 |
 | 18-music-forge | phases 0–14.5 done | human visual/Quest checks | design.md § phases 11–14e |
 | 16-pico-port | 1.1–1.2, 2.1–2.7 done | 1.3, then 3.1 | tasks.md § P3; design.md § Headset tier cuts |
 | 01-foundation | 1–5, 6.1 done | 6.2 / 7, credentials | design.md § Infra |

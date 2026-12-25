@@ -724,3 +724,11 @@ One entry per generation, roughly oldest first: what was asked, the steps, the n
 - Sash, collar, shield and medals are drawn on the body's front in the enlarged picture's own pixels and laid on the tunic by the camera: first build at 0.945, second at 0.960.
 - Failed first: a helmet edge measured without its perspective (hair gone, forehead bare), a tunic closed under the collar (green in the neck), shoulder boards flat and buried (bend them, raise them), two TripoSR runs at once (out of memory).
 - Left: smoother folds than drawn, shield fields without their painted shading, darker nostrils; profile, back and the arm behind the shield are guesses.
+
+### Three figures that move: skeleton, entrances, powers — task 2.53, 2026-12-25
+- Asked: "a skill and skeleton code to animate the characters; powers, a stage entrance; look at the powers of the arena and fighting games". New skill `chibi-animate`, code in `chibi-animate/motion/`.
+- Read first: how these games time a move (cast point and backswing; startup, active, recovery; hit stop of 8 to 16 frames; a freeze before the strongest move). Kept: the grammar. Not kept: any character's moves.
+- Generations 10, 9 and 3 have eight moves each (24), 13 to 17 MB a file, 340 000 points, skinned to 18 shared joints plus a lantern, a hammer and a cape of three.
+- `motion.check` first found a hammer 0.19 and a lantern 0.27 under the floor on the slams, invisible at thumbnail size: own grip for the slam, and swinging things land on the floor. Now all 24 pass (0.05 at most).
+- Also corrected: lights placed beside the lantern (`follow`), a cape that came round to the front (degrees per joint), breathing written in the file but not in the checks (one function for both).
+- Left out: generation 5 (crossed arms, one hand never modelled: needs an open pose) and generation 8 (a real child's likeness: no fight, no powers). Faces and fingers do not move yet.
