@@ -117,7 +117,7 @@ the figure shrinks to nothing (`grow=-1`) and only then changes `slide`. Give th
 Things worn that must fly (ten rings): one part and one `extra` joint each, parent = the limb, then `free_NAME=(1, x, y, z, pitch, yaw, roll)`; `ringed` and `round_him` lay them on a standing or a lying circle, `turning` writes the keys of a round.
 End with `settle(clip)`: it gives a worn thing the place it comes from, or it dips to the floor while its weight changes. On another body, a borrowed ring follows the forearm: the viewer goes up to the nearest joint both have.
 
-## 5h. Dragons and breaths, as in Japanese animation: `motion/dragon.py`
+## 5h. Dragons and breaths, anime: `motion/dragon.py`
 
 `fly(c, paint, way, t0, t1, size, long)` swims a dragon (`way`, `coil`, `chain`); paints `water`, `fire`, `ink`, `petal`. The body is laid along its whole way, a moving window of it is seen; head, arms
 and tail ride with it. `cut(c, paint, ...)` is a brush stroke that follows the blade, `breath` the air drawn in before it, `seal` the red stamp.
