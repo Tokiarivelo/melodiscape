@@ -663,3 +663,15 @@ One entry per generation, roughly oldest first: what was asked, the steps, the n
 - Failed first: horizontal ripples in the locks (too few points on the curve, then not enough relaxing); back locks through the helmet; the cowl over the two chest discs; the shoulder through the cape.
 - Web files: positions on 16 bits and normals on 8 (`KHR_mesh_quantization`) take a third off a GLB and change nothing to see. The cape's sheen turns white in a web viewer: switch it off there.
 - Left: painted light and dark reflections of the drawn steel, plates on the left bracer, front locks flicking outwards, the buckle and small chain under the belt. Nothing checks the profile and the back.
+
+### Generation 3, third time: the face and the paint of the drawing — task 2.48, 2026-12-25
+
+- Owner: "the render of Thor is not like the reference; the head, the eyes, the cheeks, the face". Two new rules the same day: every generation goes through TripoSR, and every generation starts from
+  a brief (angle of each view, imagined images for the missing ones, where the person looks and how they stand). Both are in the rules and § 2, and `morpho.brief` fails when something is missing.
+- The face had been judged at the drawing's own size (400 pixels for the whole figure). Read again at eight times that size under a grid: it was too round, 18 pixels too long, the near eye too wide, the irises misplaced.
+  `gen3.Drawn` holds the new numbers: a wide block with round lower corners, eyes set flush and turned 19 degrees outwards, an iris offset for each eye (they are not the same: that is the gaze).
+- Grey steel under a studio never looks like painted steel. `morpho.drawnpaint` lays the drawing's own colours on each part, bent onto it by about 80 pairs of points; the eyes are kept, the skin takes the broad tone only.
+- Failed first: a mirror-like helmet (black in the dark room); meshes wound inside out (0 % painted); holes in the visibility map on coarse cloth (spots: cover the triangles, not the vertices); a blur that falls to black
+  far from the known pixels (leopard hair); two layers of one cloth toned apart (camouflage sleeves: give them one tone, `same`).
+- Measured at 21 degrees: colour distance to the drawing (mean Lab, both figures scaled to one box) 23.7 before, 17.8 now, TripoSR 22.1. Outline 0.911 (0.915 before), TripoSR 0.948: the gain is inside the outline, not on it.
+- Left: the light is in the paint, so the reflections do not move; the back of the helmet is plain; the near lock is too wide, the wings' edge a little ragged, too many bands on the boots. Nothing checks the profile and the back.

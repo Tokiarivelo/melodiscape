@@ -52,6 +52,13 @@ def studio():
     mx.inputs["B"].default_value = (0.035, 0.035, 0.04, 1)       # what shines sees a dark room, not a white one
     t.links.new(lp.outputs["Is Glossy Ray"], mx.inputs["Factor"])
     t.links.new(mx.outputs["Result"], bg.inputs[0])
+    drawn = sc.get("rig") == "drawn"                          # a drawing's own light: cool from the image's left, warm from its right, a dark room for the steel
+    if drawn:
+        mx.inputs["A"].default_value = (0.40, 0.40, 0.43, 1)
+        mx.inputs["B"].default_value = (0.020, 0.018, 0.022, 1)
+    if sc.get("rig") == "painted":                            # the light is in the paint already (drawnpaint): an even room, a little relief
+        mx.inputs["A"].default_value = (0.92, 0.92, 0.94, 1)
+        mx.inputs["B"].default_value = (0.10, 0.10, 0.11, 1)
     sc.render.engine = "CYCLES"
     sc.cycles.device = "CPU"
     sc.cycles.use_denoising = True
@@ -62,15 +69,22 @@ def studio():
     piv = bpy.data.objects.new("rig", None)
     sc.collection.objects.link(piv)
     piv.location = shots()["front"][2]
-    for loc, en, size in (((-900, -1500, 1050), 17, 620), ((1300, -1150, 250), 5, 1000), ((700, 1300, 900), 17, 700), ((-900, 1100, 500), 7, 700)):
+    lights = [((-900, -1500, 1050), 17, 620, (1, 1, 1)), ((1300, -1150, 250), 5, 1000, (1, 1, 1)), ((700, 1300, 900), 17, 700, (1, 1, 1)), ((-900, 1100, 500), 7, 700, (1, 1, 1))]
+    if drawn:
+        lights = [((-1300, -1350, 900), 15, 560, (0.80, 0.93, 1.0)), ((1500, -700, 700), 13, 480, (1.0, 0.80, 0.62)), ((1300, 900, 1100), 9, 500, (1.0, 0.86, 0.72)),
+                  ((-1300, 700, 900), 7, 500, (0.75, 0.90, 1.0)), ((200, -1700, 300), 3.2, 1100, (1.0, 0.95, 0.92))]
+    if sc.get("rig") == "painted":
+        lights = [((-900, -1500, 1050), 9, 700, (0.95, 0.98, 1.0)), ((1300, -1000, 500), 5, 900, (1.0, 0.95, 0.90)), ((700, 1300, 900), 5, 700, (1, 1, 1)), ((-900, 1100, 500), 4, 700, (1, 1, 1))]
+    for loc, en, size, tint in lights:
         l = bpy.data.lights.new("l", "AREA")
         l.energy = en * 1.0e6
         l.size = size
+        l.color = tint
         o = bpy.data.objects.new("l", l)
         sc.collection.objects.link(o)
         o.parent = piv
         o.location = loc
-        o.visible_glossy = loc[0] != 1300                      # the fill lights the face, the eyes do not mirror it
+        o.visible_glossy = loc[0] != 1300 if not drawn else loc[0] != 200                      # the fill lights the face, the eyes do not mirror it
         o.rotation_euler = (-Vector(loc)).to_track_quat("-Z", "Y").to_euler()
     cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
     sc.collection.objects.link(cam)

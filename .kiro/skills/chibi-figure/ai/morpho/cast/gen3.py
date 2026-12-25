@@ -15,10 +15,124 @@ from .toy import Toy, surf
 AT = V(36, -8, 934)
 BLOND, LEATHER, DARK, STEEL = (236, 184, 100), (122, 86, 62), (54, 58, 64), (188, 192, 198)
 SKIN = (244, 198, 168)
-FACE = Toy(((0, 20, 88), (258, 248, 258)), ((0, -24, -80), (236, 200, 128)), ((0, -120, -150), (110, 60, 52)), dict(x=124, a=70, b=67, r=125, inward=16, iris=52, top=0.94),
-           nose_z=-80, mouth_z=-122, mouth_w=56, ear=None, smile=15, skin=SKIN, iris=(38, 78, 94), line=True, soft=True, flat=2.7, gaze=7, glint=(0.30, 0.42, 0.31), pupil=0.62)
-EYE_BOX = FACE.eye["r"] + 14                                                        # the cornea stands out of the ball: a shorter box cuts it open
+SKULL = Toy(((0, 20, 88), (258, 248, 258)), ((0, -24, -80), (236, 200, 128)), ((0, -120, -150), (110, 60, 52)), dict(x=124, a=70, b=67, r=100, iris=52, top=0.94),
+            nose_z=-80, mouth_z=-122, mouth_w=56, line=True, soft=True, flat=2.7)       # what the helmet sits on
+
+
+class Drawn(Toy):
+    """The face as the drawing has it, every number read on it at eight times its size and carried back through its 21 degrees:
+    a wide block, flat in front, its lower corners round; eyes like discs set flush, 19 degrees apart from straight ahead."""
+    BOX, POW = (V(0, 10, -20), V(255, 214, 180)), (2.3, 2.45)                    # centre, half sizes; roundness seen from above, from the front
+    EYE = dict(x=128, z=5, a=74, b=68, r=170, yaw=19.0, iris=53, top=1.0)
+    PUPIL = 0.76
+    LOOK = {1: (15, -8, 5, 0.49, 0.48), -1: (27, 4, 0, -0.03, 0.48)}              # by side: iris off the eye's centre, pupil off the iris (u, w), main light (irises)
+
+    def __init__(self):
+        self.line, self.soft, self.skin, self.iris, self.eye = True, True, SKIN, (44, 82, 98), self.EYE
+        self.nose_z, self.mouth_z, self.mouth_w, self.ear = -74, -113, 52, None
+        E, a = self.EYE, np.radians(self.EYE["yaw"])
+        self.axis = V(np.sin(a), -np.cos(a), 0)
+        self.face = V(E["x"], surf(self.bald, E["x"], E["z"]), E["z"])           # the middle of the eye, on the skin
+        self.ball = self.face - self.axis * (E["r"] + 1.0)
+        self.ny = surf(self.bald, 0, self.nose_z)
+        x = np.linspace(-self.mouth_w, self.mouth_w, 13)
+        z = self.mouth_z + 15 * np.abs(x / self.mouth_w) ** 2.2
+        self.lip = np.c_[x, [surf(self.bald, a, b) for a, b in zip(x, z)], z]
+
+    def bald(self, P):
+        (c, h), (n, m) = self.BOX, self.POW
+        y = P[:, 1] + 46 * smooth01((-P[:, 2] - 80) / 100) - c[1]                 # the lower face comes forward
+        z = P[:, 2] - c[2]
+        up = z > 0
+        k = (((np.abs(P[:, 0]) / h[0]) ** n + (np.abs(y) / h[1]) ** n) ** (m / n) + np.where(up, 0, np.abs(z) / h[2]) ** m) ** (1 / m) + 1e-9
+        d = (k - 1) * np.sqrt(P[:, 0] ** 2 + y ** 2 + np.where(up, 0, z) ** 2) / k
+        d = np.where(k < 0.25, -40.0, d)
+        return np.maximum(d, SKULL.bald(P) + 3 - 60 * smooth01((70 - P[:, 2]) / 50))                        # inside the helmet above the rim
+
+    def side(self, s):
+        """The eye's own axes: across (to the image's right), up, out."""
+        a = self.axis * [s, 1, 1]
+        return V(-a[1], a[0], 0), V(0, 0, 1), a
+
+    def opening(self, P):
+        """Distance to the lids' edge, measured on the plane of the eye (negative inside)."""
+        E = self.eye
+        s = np.where(P[:, 0] < 0, -1.0, 1.0)
+        Q = np.c_[np.abs(P[:, 0]), P[:, 1:]] - self.face
+        u = (Q @ V(-self.axis[1], self.axis[0], 0)) / (E["a"] / np.cos(np.radians(E["yaw"])) * 1.03)
+        z = Q[:, 2] - 0.08 * E["b"] * u
+        k = (np.abs(u) ** 2.15 + np.abs(z / E["b"]) ** 2.15) ** (1 / 2.15) + 1e-6
+        return (k - 1) * E["b"] + 0 * s
+
+    def skin_field(self, P):
+        Q = np.c_[np.abs(P[:, 0]), P[:, 1:]]
+        d = self.bald(P)
+        o = self.opening(P)
+        front = Q[:, 1] < self.face[1] + 70
+        d = sun(d, np.linalg.norm(Q - self.ball, axis=1) - self.eye["r"] - 3.0 + 0.5 * np.maximum(o - 4, 0) + 400 * ~front, 26)      # flush lids
+        d = ssub(d, np.maximum(o, Q[:, 1] - self.face[1] - 60), 2.5)
+        n, m = self.ny, self.nose_z
+        d = sun(d, ell(P, (0, n - 7, m), (15, 17, 12)), 12)                                                   # a small nose, turned up
+        d = sun(d, ell(P, (0, n - 1, m + 15), (9, 9, 15)), 16)
+        near = (np.abs(P[:, 0]) < self.mouth_w + 25) & (np.abs(P[:, 2] - self.mouth_z) < 45) & (P[:, 1] < 0)
+        if near.any():
+            d[near] = ssub(d[near], curve(P[near], self.drawn(), 24), 2.5)
+        return d
+
+    def drawn(self):
+        t = np.linspace(-1, 1, 13) ** 2
+        return np.c_[self.lip - [0, 0.6, 0], 1.0 - 0.3 * t + 1.0 * (t > 0.95)]
+
+    def colour(self, P, N=None):
+        f = P[:, 1] < 0
+        c = np.repeat(rgb(*self.skin)[None], len(P), 0) * (1 + 0.02 * noise(P, 60, 3))[:, None]
+        low = smooth01((-P[:, 2] - 70) / 55) * smooth01((P[:, 2] + 215) / 60)                               # the drawing's flush: a band over the whole lower face
+        ck = np.exp(-((np.abs(P[:, 0]) - 165) / 62) ** 2 - ((P[:, 2] + 112) / 40) ** 2)
+        red = f * np.clip(0.55 * low + 0.75 * ck, 0, 1) + 0.35 * bump(np.linalg.norm(P - [0, self.ny - 16, self.nose_z], axis=1), 16)
+        c = c * (1 + np.outer(red, [-0.06, -0.36, -0.48]))
+        d = curve(P, self.drawn(), 24)
+        mix(c, 0.9 * smooth01((1.6 - d) / 1.5) * f, rgb(120, 54, 40))
+        o, z = self.opening(P), P[:, 2] - self.eye["z"]
+        w = 1.6 + 4.6 * smooth01((z + 8) / 34)                                                             # the lid's line: thick above, a hair below
+        mix(c, (0.55 + 0.4 * smooth01((z + 10) / 30)) * smooth01((w - o) / 1.8) * f, rgb(62, 34, 34))
+        mix(c, smooth01((-2.0 - o) / 1.5) * f, rgb(196, 186, 186))
+        return np.clip(c, 0, 1)
+
+    def eyeball(self, P, s):
+        d = np.linalg.norm(P - self.ball * [s, 1, 1], axis=1) - self.eye["r"]
+        return np.maximum(np.maximum(d, self.opening(P) - 8), P[:, 1] - self.face[1] - 45)
+
+    def eye_colour(self, P, s):
+        U, _, a = self.side(s)
+        q = P - self.face * [s, 1, 1]
+        gu, pu, pw, lu, lw = self.LOOK[s]
+        R = self.eye["iris"]
+        u, w = q @ U - gu, q[:, 2]
+        rho, phi = np.hypot(u, w), np.arctan2(w, u)
+        o = self.opening(P)
+        c = np.repeat(rgb(240, 240, 242)[None], len(P), 0)
+        mix(c, 0.75 * smooth01((o + 26) / 26) * smooth01((w + 30) / 60), rgb(120, 104, 108))                 # the lid's shadow, above and at the back
+        mix(c, 0.40 * smooth01((-u - 1.05 * R) / 40), rgb(176, 166, 170))
+        mix(c, 0.8 * bump(rho - R - 3, 5), rgb(252, 252, 253))
+        base = rgb(*self.iris)
+        streak = 0.5 + 0.5 * np.sin(phi * 47 + 3 * np.sin(phi * 9)) * np.sin(phi * 19 + 1)
+        iris = base * (0.55 + 0.12 * streak[:, None] + 0.75 * smooth01((-w + 0.2 * R) / (1.1 * R))[:, None])
+        m = smooth01((R + 0.8 - rho) / 1.6)
+        c += m[:, None] * (iris - c)
+        mix(c, 0.85 * bump(rho - R + 1.2, 2.4), base * 0.10)
+        mix(c, smooth01((self.PUPIL * R - np.hypot(u - pu, w - pw)) / 1.6), rgb(5, 5, 9))
+        mix(c, smooth01((0.285 * R - np.hypot(u - lu * R, w - lw * R)) / 1.4), (1.0, 1.0, 1.0))
+        return c
+
+
+FACE = Drawn()
+EYE_BOX = 105                                                                       # half the box an eye is meshed in, round its middle
 RIM = [(0, 50), (5, 62), (18, 90), (36, 108), (54, 106), (68, 86), (76, 30), (83, -60), (92, -140), (102, -70), (112, 10), (124, -10), (180, -40)]
+
+
+ARCH = [(100, 112), (108, 176), (128, 232), (166, 268), (212, 258), (250, 214), (270, 150), (276, 84)]            # the raised double band round each brow boss
+BOSS_AT = (178, 210)
+BLADE = [(0, 66, 3), (20, 112, 13), (40, 158, 17), (56, 204, 13), (66, 240, 2)]                      # the V is two feather blades, pointed at the top: x, z, half width
 
 
 def place(v):
@@ -58,7 +172,7 @@ def band(d, w, h, e=2.5):
 
 def helmet(P):
     x, z = np.abs(P[:, 0]), P[:, 2]
-    base = FACE.bald(P)
+    base = SKULL.bald(P)
     az = azimuth(P)
     e = pchip(*np.array(RIM, float).T, az) - z
     off = 15 * smooth01((60 - z) / 150) * smooth01((az - 62) / 12) * smooth01((122 - az) / 14)        # the cheek plate stands off the hair
@@ -69,9 +183,12 @@ def helmet(P):
     g = band(np.abs(eq + 15), 15, 9) + band(np.abs(eq + 15), 7, 4)                                    # rolled rim, two steps
     v = path2(q, zq, [(0, 62), (30, 122), (60, 196), (66, 250), (84, 320)])
     g = np.maximum(g, f * band(v, 13, 9) + f * band(v, 5, 3))                                         # the V
-    g = np.maximum(g, f * band(path2(q, zq, [(0, 84), (16, 130), (34, 180)]), 6, 6))
-    arch = path2(q, zq, [(96, 124), (104, 190), (130, 238), (176, 246), (222, 206), (244, 150)])
-    g = np.maximum(g, f * band(arch, 9, 7) + f * band(arch, 3.5, 3))
+    b = path2(q, zq, [p[:2] for p in BLADE])
+    wide = np.interp(zq, [p[1] for p in BLADE], [p[2] for p in BLADE], left=0, right=0)
+    barb = 5 * bump(((zq + 0.8 * q) % 34) - 17, 4) * (q > np.interp(zq, [p[1] for p in BLADE], [p[0] for p in BLADE])) * (zq > 120)     # barbs on the outer edge
+    g = np.maximum(g, f * (14 * smooth01((wide - barb - b) / 3 + 0.5) * (1 - 0.35 * np.clip(b / (wide + 1e-6), 0, 1))) * (wide > 0))
+    arch = path2(q, zq, ARCH)
+    g = np.maximum(g, f * band(arch, 12, 6) + f * band(np.abs(arch - 6), 3.4, 5))
     crest = f * smooth01((v - 0) / 8) * (q < np.interp(zq, [62, 122, 196, 250, 320], [0, 30, 60, 66, 84]))
     g = np.maximum(g, 5 * crest)                                                                     # the central plate
     back = ~f
@@ -87,13 +204,13 @@ def helmet_colour(v, base):
     x, z = np.abs(v[:, 0]), v[:, 2]
     f = v[:, 1] < 0
     V_ = path2(x, z, [(0, 62), (30, 122), (60, 196), (66, 250), (84, 320)])
-    arch = path2(x, z, [(96, 124), (104, 190), (130, 238), (176, 246), (222, 206), (244, 150)])
+    arch = path2(x, z, ARCH)
     e = pchip(*np.array(RIM, float).T, azimuth(v)) - z
     right = np.interp(x, [0, 30, 60, 66, 84], [62, 122, 196, 250, 320])
     field = f * smooth01((V_ - 15) / 8) * smooth01((arch - 10) / 8) * smooth01((-e - 34) / 8) * (z < 320)
     outside = field * (x > np.interp(z, [62, 122, 196, 250, 320], [0, 30, 60, 66, 84])) * (z - right > -400)
     c = base.copy()
-    mix(c, 0.42 * outside * smooth01((300 - z) / 60), rgb(74, 66, 66))
+    mix(c, 0.72 * outside * smooth01((300 - z) / 60), rgb(52, 44, 44))
     edge = f * np.maximum(bump(V_, 6), bump(arch, 5)) + bump(e + 15, 9)
     return mix(c, 0.6 * np.clip(edge, 0, 1), rgb(236, 238, 242))
 
@@ -101,7 +218,7 @@ def helmet_colour(v, base):
 def helmet_parts(P):
     Q = np.c_[np.abs(P[:, 0]), P[:, 1:]]
     d = None
-    for (x, z), r in (((168, 186), 40),):                                                            # brow bosses
+    for (x, z), r in ((BOSS_AT, 43),):                                                            # brow bosses
         y = BOSS[0]
         n = BOSS[1]
         c = V(x, y, z) + n * 4
@@ -114,8 +231,9 @@ def helmet_parts(P):
 
 
 def _boss():
-    y = surf(FACE.bald, 168, 186)
-    p = [V(168, y, 186), V(172, surf(FACE.bald, 172, 186), 186), V(168, surf(FACE.bald, 168, 190), 190)]
+    x, z = BOSS_AT
+    y = surf(SKULL.bald, *BOSS_AT)
+    p = [V(x, y, z), V(x + 4, surf(SKULL.bald, x + 4, z), z), V(x, surf(SKULL.bald, x, z + 4), z + 4)]
     n = np.cross(p[1] - p[0], p[2] - p[0])
     n = n / np.linalg.norm(n)
     n = n if n[1] < 0 else -n
@@ -123,7 +241,7 @@ def _boss():
 
 
 BOSS = _boss()
-SIDE = radial(FACE.bald, 90, -6) + 8
+SIDE = radial(SKULL.bald, 90, -6) + 8
 
 
 HORN = [(226, 24, 112, 56), (272, 14, 142, 66), (314, 6, 192, 60), (342, 0, 252, 47), (348, -4, 314, 32), (338, -6, 368, 16), (328, -6, 402, 3)]
@@ -152,41 +270,49 @@ def wing(P):
 
 
 def wing_colour(v):
-    t = smooth01((v[:, 2] - 200) / 170) * 0.8 + 0.30 * noise(v * [1, 1, 0.4], 26, 5)
-    c = np.repeat(rgb(62, 48, 44)[None], len(v), 0)
+    t = smooth01((v[:, 2] - 230) / 150) * 0.7 + 0.30 * noise(v * [1, 1, 0.4], 26, 5)
+    c = np.repeat(rgb(40, 32, 32)[None], len(v), 0)
     return mix(c, np.clip(t, 0, 1) * 0.55, rgb(158, 132, 118)) * (1 + 0.10 * noise(v, 12, 6))[:, None]
 
 
+FRONT_LOCK = [(226, -118, 112, 24), (236, -108, 60, 24), (247, -96, 10, 23), (254, -92, -45, 30), (252, -112, -92, 38), (246, -122, -132, 41), (243, -120, -166, 34), (250, -116, -194, 21), (264, -122, -212, 11),
+              (284, -132, -222, 3)]                                                     # x, y, z, half width: a slow S that leaves the cheek and flicks outwards, read on both sides of the drawing
+
+
 def locks():
-    """Few, wide, smooth locks: a big one in front of each cheek that flicks outwards, the others a curtain behind."""
-    out = []
+    """Few, wide, smooth locks: a big S in front of each cheek, the others a curtain behind."""
+    out = [[(s * x, y, z, w) for x, y, z, w in FRONT_LOCK] for s in (-1, 1)]
     for s in (-1, 1):
-        for i, (az, low, wide, flick) in enumerate(((60, -244, 40, 46), (79, -238, 38, 14), (104, -214, 40, 4), (128, -210, 42, 6), (152, -206, 42, 4), (174, -210, 40, 6))):
-            r = lambda z, k: radial(FACE.bald, az, z) + k
+        for az, low, wide, flick in ((80, -238, 38, 14), (104, -214, 40, 4), (128, -210, 42, 6), (152, -206, 42, 4), (174, -210, 40, 6)):
+            r = lambda z, k: radial(SKULL.bald, az, z) + k
             a = np.radians(az)
             pts = []
-            back = -10 * (i == 1) - 20 * (i == 2)                                  # under the helmet's cheek plate
-            for z, k, w in ((118, -34 if i < 2 else -40, 0.55 if i < 2 else 0.4), (40, -16 if i < 2 else -26, 0.92 if i < 2 else 0.72), (-50, -4 + back, 1.0), (-128, 8 + back, 1.0), (-190 if i < 2 else -176, 14 + 0.25 * flick, 0.72), (low, 10 + flick, 0.10 if i < 2 else 0.34)):
+            back = -14 if az < 110 else 0                                          # under the helmet's cheek plate
+            for z, k, w in ((118, -40, 0.4), (40, -26, 0.72), (-50, -4 + back, 1.0), (-128, 8 + back, 1.0), (-180, 14 + 0.25 * flick, 0.72), (low, 10 + flick, 0.22)):
                 q = max(r(max(z, -110), k), 168)
-                da = 0.05 * s * np.sin(z / 60) * (i == 0)                          # the front lock is a slow S
-                pts.append((s * q * np.sin(a + s * da), 20 - q * np.cos(a + s * da), z, w * wide))
+                pts.append((s * q * np.sin(a), 20 - q * np.cos(a), z, w * wide))
             out.append(pts)
-    for s in (-1, 1):                                                              # the fringe under the rim, swept aside
-        q = []
-        for x, z, w in ((26, 86, 4), (70, 106, 9), (130, 114, 12), (190, 92, 15), (226, 30, 16)):
-            q.append((s * x, surf(FACE.bald, x, z) - 3, z, w))
-        out.append(q)
     return out
 
 
 def hair_field(L):
     def f(P):
         d = None
-        for p in L:
-            e = curve(P, p, 48)
+        for i, p in enumerate(L):
+            q, g = P, 0
+            if i < 2:                                                              # a ribbon: thin across the cheek's normal, three ridges along it
+                p_ = np.array(p, float)[::-1]
+                s = np.sign(p_[0, 0])
+                n = V(0.80 * s, -0.60, 0)
+                c = np.stack([np.interp(P[:, 2], p_[:, 2], p_[:, k]) for k in (0, 1)] + [P[:, 2]], 1)
+                w = np.interp(P[:, 2], p_[:, 2], p_[:, 3])
+                h, u = (P - c) @ n, (P - c) @ V(0.60 * s, 0.80, 0)
+                q = P + np.outer(0.75 * h, n)
+                g = np.minimum(0.09 * w, 3.2) * (bump(u / (w + 1e-6) - 0.30, 0.10) + bump(u / (w + 1e-6) + 0.38, 0.10))
+            e = curve(q, p, 48) + g
             d = e if d is None else sun(d, e, 9)
         a = np.arctan2(P[:, 0], -(P[:, 1] - 20))
-        return d + 1.1 * np.sin(a * 62 + 2 * np.sin(P[:, 2] / 60) + 1.5 * noise(P * [1, 1, 0.3], 90, 3)) * smooth01((np.abs(P[:, 0]) - 60) / 60 + (P[:, 1] > 0)) * smooth01((70 - P[:, 2]) / 40)
+        return d + (0.9 * (P[:, 1] > -60)) * np.sin(a * 62 + 2 * np.sin(P[:, 2] / 60) + 1.5 * noise(P * [1, 1, 0.3], 90, 3)) * smooth01((np.abs(P[:, 0]) - 60) / 60 + (P[:, 1] > 0)) * smooth01((70 - P[:, 2]) / 40)
     return f
 
 
@@ -222,7 +348,7 @@ def grip(s):
 
 HANDLE = V(-0.65, -0.25, -0.718)
 HANDLE /= np.linalg.norm(HANDLE)
-HAND_R = V(-214, -80, 400)
+HAND_R = V(-196, -80, 400)
 LONG = V(0.735, 0.02, -0.67)
 LONG -= HANDLE * (LONG @ HANDLE)
 LONG /= np.linalg.norm(LONG)
@@ -263,19 +389,24 @@ def fist(P):
 
 
 def bracer(P, s):
+    """Snug on the forearm, wider at the elbow: overlapping plates with raised edges, a rolled cuff at the wrist."""
     b, ax = grip(s)
     a = V(*ARMS[s][2][:3])
     ln = np.linalg.norm(b - a)
     ax = (b - a) / ln
-    c = a + (b - a) * 0.55
-    q = local(P, c, frame(ax))
+    q = local(P, a + (b - a) * 0.50, frame(ax))
     r = np.hypot(q[:, 0], q[:, 1])
-    h = ln * 0.52
-    w = (57 if s > 0 else 46) - 6 * q[:, 2] / h
-    d = np.maximum(np.abs(r - w) - 4, np.abs(q[:, 2]) - h)
-    an = np.arctan2(q[:, 1], q[:, 0])
-    d = d - 3 * bump(np.abs(q[:, 2]) - h + 7, 5) - 2.6 * bump(np.abs((an * 6 / np.pi) % 2 - 1) * 26, 5) * (np.abs(q[:, 2]) < h - 10)
-    return d
+    h = ln * 0.56
+    w = (52 if s > 0 else 45) - 5 * q[:, 2] / h
+    an = np.degrees(np.arctan2(q[:, 1], q[:, 0]))
+    end = q[:, 2] + 9 * np.cos(np.radians(3 * an))                                   # the elbow edge is cut in points
+    d = np.maximum(np.abs(r - w) - 4, np.maximum(q[:, 2] - h, -end - h))
+    if s > 0:
+        t = (an + 22) % 60
+        d = d - 4.5 * smooth01((t - 6) / 4) * smooth01((58 - t) / 3) * (np.abs(q[:, 2]) < h - 13) - 2.0 * bump(t - 7, 3)
+    else:
+        d = d - 3.5 * smooth01(((q[:, 2] + h) % (0.67 * h)) / (0.5 * h))                      # three leather bands, each over the next
+    return d - 4 * bump(q[:, 2] - h + 7, 6) - 2.5 * bump(end + h - 6, 4)
 
 
 def skirt(P):
@@ -293,7 +424,7 @@ def skirt(P):
 
 
 LEG = [(330, 74, 8, 76, 88), (280, 92, 6, 74, 80), (230, 110, 4, 69, 72), (196, 120, 4, 53, 55), (60, 129, 4, 46, 48)]
-LX, TOE = 6, {1: 10, -1: 32}                                                       # the stance's middle, how far each toe points out
+LX, TOE = 12, {1: 18, -1: 32}                                                       # the stance's middle, how far each toe points out
 
 
 def trousers(P):
@@ -383,7 +514,7 @@ def cape():
 def cowl(P):
     """The cape's thick folds round the neck, gathered under the two chest discs, fuller on the shoulder it hangs from."""
     d = None
-    for o, z0, r in ((0, 4, 1.0), (24, -14, 0.92), (48, -36, 0.82), (70, -62, 0.66)):
+    for o, z0, r in ((0, 6, 1.0), (24, -8, 0.95), (48, -24, 0.86)):
         c = [(96, -84, 660 - 0.35 * o, 8), (138 + 0.9 * o, -58, 690 + z0, 18), (152 + o, 16, 712 + z0, 24), (104 + 0.8 * o, 92 + 0.6 * o, 722 + z0, 25),
              (0, 112 + 0.7 * o, 726 + z0, 25), (-100 - 0.6 * o, 84 + 0.6 * o, 718 + z0, 24), (-138 - 0.5 * o, 14, 700 + z0, 19), (-122 - 0.35 * o, -52, 682 + 0.8 * z0, 13), (-96, -80, 658 - 0.25 * o, 7)]
         e = curve(P, [(x, y, z, q * r) for x, y, z, q in c], 60)
@@ -430,31 +561,31 @@ def handle(P):
 def build(_, out, parts=(), fine=1.0, curls=1.0):
     st = Stage(parts)
     at = place
-    steel = lambda v: rgb(*STEEL) * (1 + 0.07 * noise(v * [1, 1, 6], 60, 4) + 0.10 * noise(v, 90, 5))[:, None]
+    steel = lambda v: rgb(*STEEL) * (1 + 0.07 * noise(v, 90, 5))[:, None]
     if st.want("head"):
         v, f = mesh(FACE.skin_field, (-290, -290, -225), (290, 290, 370), 1.9 / fine)
         v = relax(v, f, 2)
         c = FACE.colour(v, None)
         for s in (-1, 1):                                                             # brows, half under the rim
-            b = path2(v[:, 0] * s, v[:, 2], [(74, 76), (110, 90), (150, 92), (186, 78)])
-            mix(c, 0.75 * smooth01((6.5 - b) / 3) * (v[:, 1] < 0), rgb(168, 112, 58))
-        figure.add("head", at(v), f, c, "skin")
+            b = path2(v[:, 0] * s, v[:, 2], [(50, 78), (88, 98), (130, 120), (170, 136)])
+            mix(c, 0.85 * smooth01((5.5 - b) / 2.5) * (v[:, 1] < 0), rgb(150, 86, 40))
+        figure.add("head", at(v), f, c, "toyskin")
         for s, n in ((-1, "r"), (1, "l")):
-            b = FACE.ball * [s, 1, 1]
-            v, f = mesh(lambda P: FACE.eyeball(P, s), tuple(b - EYE_BOX), tuple(b + EYE_BOX), 1.3)
-            figure.add("eye_" + n, at(v), f, FACE.eye_colour(v, s), "eye")
+            b = FACE.face * [s, 1, 1]
+            v, f = mesh(lambda P: FACE.eyeball(P, s), tuple(b - EYE_BOX), tuple(b + EYE_BOX), 1.2)
+            figure.add("eye_" + n, at(v), f, FACE.eye_colour(v, s), "toyeye")
         L = locks()
         v, f = mesh(hair_field(L), (-345, -300, -275), (345, 350, 150), 1.9)
-        c = rgb(*BLOND) * (0.62 + 0.50 * smooth01((60 - v[:, 2]) / 200) + 0.16 * noise(v * [1, 1, 0.15], 16, 7))[:, None]
-        figure.add("hair", at(relax(v, f, 5)), f, c, "button")
+        c = rgb(*BLOND) * (0.60 + 0.45 * smooth01((60 - v[:, 2]) / 200) + 0.14 * noise(v * [1, 1, 0.12], 22, 7))[:, None] * wash(hair_field(L), v, 0.75)[:, None] ** [0.8, 1.0, 1.3]
+        figure.add("hair", at(relax(v, f, 5)), f, c, "toyhair")
         st.say("head and hair")
     if st.want("helmet"):
         v, f = mesh(helmet, (-335, -330, -155), (335, 330, 392), 1.7 / fine)
-        figure.add("helmet", at(relax(v, f, 2)), f, helmet_colour(v, steel(v)) * wash(helmet, v, 0.7)[:, None], "chrome")
+        figure.add("helmet", at(relax(v, f, 2)), f, helmet_colour(v, steel(v)) * wash(helmet, v, 0.8)[:, None], "mirror")
         v, f = mesh(helmet_parts, (-360, -340, -70), (360, 90, 250), 1.5)
-        figure.add("bosses", at(relax(v, f, 1)), f, rgb(222, 224, 228) * wash(helmet_parts, v, 0.6)[:, None], "chrome")
+        figure.add("bosses", at(relax(v, f, 1)), f, rgb(232, 234, 238) * wash(helmet_parts, v, 0.6)[:, None], "chrome")
         v, f = mesh(wing, (-425, -80, 20), (425, 110, 418), 1.6)
-        figure.add("wings", at(relax(v, f, 1)), f, wing_colour(v), "button")
+        figure.add("wings", at(relax(v, f, 1)), f, wing_colour(v), "feather")
         st.say("helmet")
     if st.want("body"):
         st.vol("tunic", tunic, (-305, -145, 340), (305, 150, 745), 1.6 / fine, lambda v: rgb(*DARK) * (1 + 0.10 * noise(v, 50, 2) + 0.05 * noise(v, 7, 3))[:, None], "leather", 2, 0.6)
@@ -468,7 +599,7 @@ def build(_, out, parts=(), fine=1.0, curls=1.0):
 
         def discs(P):
             d = None
-            for x, z, r, fld in ((-88, 648, 43, F), (80, 652, 52, F), (0, 440, 56, belt), (-112, 440, 34, belt), (112, 440, 34, belt)):
+            for x, z, r, fld in ((-88, 648, 43, F), (62, 650, 52, F), (-30, 446, 55, belt), (112, 442, 30, belt)):
                 p = on_front(fld, x, z)
                 a = on_front(fld, x + 4 * np.sign(x or 1), z)
                 n = np.cross(a - p, V(0, 0, 1))
@@ -478,13 +609,18 @@ def build(_, out, parts=(), fine=1.0, curls=1.0):
                 d = e if d is None else np.minimum(d, e)
             return d
         st.vol("discs", discs, (-170, -190, 370), (170, -20, 710), 1.2, rgb(200, 203, 208), "steel", 1, 0.7)
-        for i, (x, tip, lean) in enumerate(((-128, 262, -26), (70, 268, 4), (122, 250, 30))):
+        for i, (x, tip, lean) in enumerate(((-128, 262, -26), (52, 318, 4), (118, 262, 62))):
             y = surf(skirt, x, 380) - 4
             p = [(x, y, 402), (x + lean * 0.45, y - 9, 335), (x + lean, y - 12, tip)]
             R = frame(V(*p[-1]) - V(*p[0]), (0, 1, 0))
             c, h = (V(*p[0]) + V(*p[-1])) / 2, np.linalg.norm(V(*p[-1]) - V(*p[0])) / 2
             st.vol("tab_%d" % i, lambda P: np.maximum(box(P, c, (15, 5, h), 4, R) + 1.3 * bump(np.abs(local(P, c, R)[:, 0]) - 10.5, 1.5), (np.abs(local(P, c, R)[:, 0]) + local(P, c, R)[:, 2] - h) / 1.41),
                    tuple(c - h - 20), tuple(c + h + 20), 1.3, rgb(146, 104, 76), "leather", 1)
+        y = surf(skirt, 56, 318) - 16
+        ringed = lambda P: np.hypot(np.hypot(P[:, 0] - 58, P[:, 2] - 297) - 15, P[:, 1] - y) - 4.6                       # the small buckle under the short tab
+        st.vol("ring", lambda P: np.minimum(ringed(P), box(P, V(56, y + 4, 314), (12, 5, 7), 3)), (30, y - 16, 272), (86, y + 30, 330), 1.0, rgb(205, 206, 210), "steel", 1)
+        hip = lambda P: np.maximum(np.abs(belt(P) - 4) - 7, np.maximum(np.abs(P[:, 2] - 446) - 47, np.abs(P[:, 0] + 128 - 0.1 * (P[:, 2] - 446)) - 34))
+        st.vol("hip", hip, (-185, -150, 385), (-80, 40, 506), 1.4, rgb(186, 192, 198), "steel", 2, 0.6)
         for s, n in ((-1, "r"), (1, "l")):
             b, ax = grip(s)
             st.vol("bracer_" + n, lambda P: bracer(P, s), tuple(b - 130), tuple(b + 150), 1.4, steel if s > 0 else rgb(116, 104, 100), "chrome" if s > 0 else "steel", 2, 0.7)
@@ -509,6 +645,8 @@ def build(_, out, parts=(), fine=1.0, curls=1.0):
         lo, hi = np.minimum(HAND_R, HEAD_C) - 110, np.maximum(HAND_R, HEAD_C) + 110
         st.vol("handle", handle, tuple(lo), tuple(hi), 1.3, lambda v: rgb(96, 66, 50) * (1 + 0.12 * noise(v, 20, 3))[:, None], "leather", 1)
         st.say("hammer")
+    import bpy
+    bpy.context.scene["rig"] = "drawn"
     st.save(out, {"ref": (21, 3, (20, 0, 680), 1500, 0.80), "face": (8, 2, (0, -100, 930), 560, 0.95), "head": (0, 2, (0, 0, 1000), 760, 0.98), "head_quarter": (38, 3, (0, 0, 1000), 760, 0.98),
                   "head_side": (90, 2, (0, 20, 1000), 760, 0.98), "torso": (10, 4, (0, -40, 520), 430, 1.3), "hand": (20, 6, (262, -60, 370), 260, 0.95),
                   "hammer": (-20, 8, (-320, -110, 290), 460, 1.0), "shoes": (24, 12, (0, -20, 110), 320, 1.4), "legs": (20, 5, (0, 0, 230), 480, 1.1)})

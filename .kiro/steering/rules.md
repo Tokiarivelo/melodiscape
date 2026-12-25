@@ -76,7 +76,12 @@ nothing; a missing one costs a rework. Do not wait for `/<name>`; the slash form
 **Chibi rule (owner, 2026-12-24)**: no 3D before the sheet's panels have been compared with each other and redrawn on common rows, and before the
 true angle of each is known: a tilted profile or three-quarter is detected (`morpho.tilt`, run on
 every face of the sheet) and redrawn at the right angle first (`morpho.rectify`), and the model is compared with those straight views too; no
-"done" before the model has been measured and looked at from every angle the sheet shows. The part skills (`chibi-*`) say what a good
+"done" before the model has been measured and looked at from every angle the sheet shows. **Every generation goes through TripoSR,
+without exception (owner, 2026-12-25)**: it runs on the drawings before any modelling, its mesh guides the shape and depth, and the model is
+compared with it at every angle before delivery (`chibi-figure` § 2, gate 0). **For every generation too (owner, 2026-12-25)**: the angle of
+every view is detected; every view the sheet lacks is imagined as an image before the 3D; where the person looks, how, and how they stand (head turn,
+tilt and lean, gaze of each eye, shoulders, hips, arms, feet) are read first, and the figure is set to that pose, or the image is drawn again straight.
+All of it is written in `references/<gen>/brief.json`, and `morpho.brief` must pass before any modelling. The part skills (`chibi-*`) say what a good
 part is; the order of work is only in `chibi-figure` § 2.
 
 ## Custom agents (`.kiro/agents/`)

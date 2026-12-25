@@ -32,7 +32,22 @@ sentence rather than add one: this file stays under 20 KB, because every agent p
 (add `"rembg[cpu]"` for photos). `PY=~/.venvs/bpy/bin/python`, every command below from `ai/`. If `import bpy` hangs on a laptop, a
 network mount is dead: `XDG_RUNTIME_DIR=<an empty 700 folder>`. No GPU is needed: Cycles on the CPU.
 
-## 2. The path (six gates, in order; a gate that fails sends you back, never forward)
+## 2. The path (TripoSR first, then six gates, in order; a gate that fails sends you back, never forward)
+
+**Gate 0 - TripoSR, for every generation, no exception (owner's rule).** Before any modelling: `~/.venvs/tsr/bin/python run_tripo.py CUT.png OUT --res 320`
+on the whole figure and on each head (1 to 4 minutes on a CPU, setup in `LEGACY.md` § 2b). Then:
+1. One drawing only: lay it on that mesh and turn it to 0, 45, 90 and 180 degrees; these are the sheet you lack. Several drawings: gate 2.
+2. The mesh guides what no drawing shows (depth, profile, back). What a drawing does show is measured on the drawing, enlarged eight times under a grid, and
+   carried back through its angle: eyes, pupils, jaw, locks. Never keep a number because it looked right.
+3. Before delivery: drawing, model and TripoSR side by side at every angle, outline scored the same way for both. Where TripoSR is closer to the drawing, the model is not finished.
+4. **The brief, before any modelling (owner's rule)**: `references/<gen>/brief.json`, checked by `$PY -m morpho.brief BRIEF.json` (it lists what is missing and fails). It holds:
+   - `views`: every drawing with the angle it is really drawn at (`morpho.angles`, `morpho.tilt`; one drawing: TripoSR's mesh turned until it covers it);
+   - `imagined`: an image for each of front, three-quarter, profile and back that no drawing shows straight, and for any part hidden everywhere (a hand, the soles). Look at them
+     beside the drawing: an imagined view that contradicts it is drawn again, not modelled;
+   - `pose`: head turn, tilt and lean; **the gaze**: how far each iris sits from the middle of its opening, measured for each eye on its own (they differ in a turned drawing); body turn,
+     shoulders, hips, weight, each arm and hand, each foot. The model takes that pose; the camera of every comparison is the drawing's.
+   A pose that cannot be modelled as drawn (crossed limbs hidden, a cut-off body): draw the whole image again straight first and say so.
+TripoSR cannot run (network, disk): say so and stop there; do not deliver a figure without it.
 
 **Gate 1 - the sheet is worth modelling.** Look at every panel at full size. Four views of the head and the whole figure, no label on
 the head, heads at least 500 px high. If not, ask for another sheet (`PROMPTS.md` § 1) or say which angles will be guessed.
@@ -67,6 +82,8 @@ others.
   another number.
 - **The head is drawn from its own outlines** (`oval.py`): a row table (width, front, back, squareness), the middle line set back to the true angle, nose, lips, neck. Never
   start from another character's head and push it with corrections: that is where gen 5's cheek bump came from.
+- **A drawing with painted light** (steel, leather, glow): once the shapes fit, `$PY -m morpho.drawnpaint FIG.blend CUT.png PINS.json OUT.blend` lays its colours on each part, bent onto the
+  model by about 80 pins (`cast/gen3-pins.json`); eyes are kept, skin takes the broad tone only, unseen sides take the drawing's colour for the same direction. Not for a photo of a person: there colour is de-lit.
 - **What lies between the outlines is borrowed**: `$PY -m morpho.prior --teach morpho/cast/<gen>.json DIR DIR` keeps the brow, sockets and upper cheeks that several TripoSR heads
   agree on. Nose, lips, lids, chin, ears and every outline stay measured.
 - **The clay from every angle, 15 seconds a round**: `$PY -m morpho.turn <gen> OUT.png --panels PANELS_DIR --marks MARKS.json --az=-90,-66,-27,0,27,50,90`. `OUT_over.png` lays the model's

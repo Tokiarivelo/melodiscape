@@ -29,14 +29,26 @@ class Cast(unittest.TestCase):
         self.assertEqual((gen2.FACE.line, gen2.FACE.soft, gen2.FACE.flat, gen2.FACE.gaze), (False, False, 2.0, 0.0))    # the options leave the shield hero as he was
         F = gen3.FACE
         for s in (-1, 1):
-            b = F.ball * [s, 1, 1]
+            b = F.face * [s, 1, 1]
             v, _ = kit.mesh(lambda P: F.eyeball(P, s), tuple(b - gen3.EYE_BOX), tuple(b + gen3.EYE_BOX), 3.0)
-            self.assertLess(np.abs(v - b).max(), gen3.EYE_BOX - 0.5)                                                       # the meshing box cuts nothing off the ball
-            skin = F.skin_field(v)
-            out = v[(skin > 1.5) & (v[:, 1] < 0)]
+            out = v[(F.skin_field(v) > 1.5) & (v[:, 1] < 0)]
+            self.assertLess(np.abs(out - b)[:, [0, 2]].max(), gen3.EYE_BOX - 5)                                           # what shows is never cut by the meshing box
             self.assertGreater(len(out), 200)                                                                            # the eye shows
-            e = np.hypot((np.abs(out[:, 0]) - F.eye["x"]) / F.eye["a"], out[:, 2] / F.eye["b"])
-            self.assertLess(e.max(), 1.25)                                                                               # and only inside its opening, not at the temple
+            self.assertLess(F.opening(out).max(), 6)                                                                     # and only inside its opening (units beyond the lid), not at the temple
+        r = [gen3.FACE.LOOK[s][0] for s in (-1, 1)]
+        self.assertGreater(min(r), 0)                                                                                    # both eyes look the same way, each by its own amount
+        self.assertNotEqual(*r)
+
+    def test_drawn_paint_bends_onto_its_pins_and_never_blurs_to_black(self):
+        import json
+        from morpho import drawnpaint as D
+        J = json.load(open(os.path.join(os.path.dirname(D.__file__), "cast", "gen3-pins.json")))
+        p = np.array(J["pins"])
+        gap = np.linalg.norm(D.bend(p)(p[:, 2:]) - p[:, :2], axis=1)
+        self.assertLess(np.median(gap), 8)
+        im, m = np.full((60, 200, 3), 0.5), np.zeros((60, 200), bool)
+        m[20:30, 5:15] = True
+        self.assertGreater(D.blurred(im, m, 3).min(), 0.45)                                                               # far from any known pixel too
 
     def test_wings_are_nearly_as_deep_as_wide(self):
         from morpho.cast import gen3
