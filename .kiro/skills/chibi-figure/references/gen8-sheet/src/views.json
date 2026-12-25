@@ -1,0 +1,6 @@
+{"sheet": "sheet.png",
+ "views": {"hero": {"box": [112, 0, 520, 520], "kind": "front", "weight": 3, "set": {"chin": 447}},
+           "face": {"box": [624, 81, 954, 538], "kind": "front", "weight": 1, "set": {"chin": 359}},
+           "side": {"box": [977, 81, 1291, 538], "kind": "side", "weight": 1, "set": {"nose": 276, "lip_top": 279, "mouth": 298, "lip_low": 311, "chin": 343}},
+           "back": {"box": [626, 612, 955, 1086], "kind": "back"},
+           "quarter": {"box": [978, 613, 1292, 1086], "kind": "front", "weight": 1, "set": {"nose": 265, "lip_top": 279.5, "mouth": 291, "lip_low": 304, "chin": 331}}}}

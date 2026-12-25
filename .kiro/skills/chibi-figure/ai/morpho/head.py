@@ -16,6 +16,9 @@ LID = np.array([(31, -9.5, -8.5), (36, -11, 0.5), (42, -12.6, 7.5), (49, -14, 12
 LINE = [(110, -46), (95, -49), (80, -50), (60, -49), (40, -46), (25, -41), (10, -35), (0, -33.5), (-10, -35), (-20, -41), (-28, -49), (-37, -55),
         (-44.5, -57), (-53, -53), (-60, -45.5), (-66, -44), (-72, -48), (-78, -53), (-81, -54.3), (-86, -54.3), (-91, -51.5), (-95, -46), (-98.5, -42),
         (-102, -45), (-106, -46.6), (-111, -46.3), (-115, -43), (-120, -35), (-126, -30), (-133, -29.5), (-141, -25.5), (-147, -18), (-150.5, -10)]
+ORBIT = 13.0      # how deep the socket is dug under the brow: a shallow one looks calm, a deep one frowns
+BROW = 9.0         # how far the bone over the eyes stands out; a small child has almost none
+CREASE = -99.0    # from which x the fold over the eye is drawn: beside a flat bridge it reads as a scar
 MIDFACE = 3.0     # nose and mouth: the profile draws them 6 units higher than the front does; the head holds the middle
 WIDTH = [(100, 112), (80, 114), (60, 117), (40, 124), (30, 126), (20, 126), (0, 125), (-20, 122.5), (-40, 119), (-60, 116), (-80, 110), (-90, 105.8), (-100, 99.8), (-110, 92.5), (-120, 82), (-130, 66)]
 # the ear on the profile: (y, z, radius) round the helix, from its root to the lobe
@@ -171,8 +174,8 @@ def volumes(P, detail=True, lids=True):
     d = sun(d, cone(Q, (0, 122, -60), (0, 116, -250), 53, 50), 24)                  # neck
     d = sun(d, ell(Q, (0, 112, -225), (104, 62, 66)), 34)                          # clavicles, top of the chest
     # brow and orbit
-    d = sun(d, cone(Q, (26, -25, 38), (84, 2, 35), 9, 9), 28)
-    d = ssub(d, ell(Q, (54, -32, 3), (33, 13, 16)), 34)
+    d = sun(d, cone(Q, (26, -25 + 9 - BROW, 38), (84, 2 + 9 - BROW, 35), 9, 9), 28)
+    d = ssub(d, ell(Q, (54, -32, 3), (33, ORBIT, 16)), 34)
     d = ssub(d, ell(Q, (87, -12, 0), (15, 12, 12)), 18)                           # the outer corner lies back on the temple
     # nose: bridge, tip, wings
     d = sun(d, cone(Q, (0, -17, 14), (0, -38, -33), 8, 10), 20)
@@ -208,7 +211,7 @@ def open_lids(d, Q, detail=True):
             r = np.linalg.norm(B[near] - V(*e), axis=1)
             dn = d[near]
             above = smooth01((z[near] + 1) / 6)
-            dn = dn + 1.5 * bump(o - 8.5, 1.8) * above * bump(r - EYE["r"] - 4, 8)  # upper crease
+            dn = dn + 1.5 * bump(o - 8.5, 1.8) * above * smooth01((x[near] - CREASE) / 14) * bump(r - EYE["r"] - 4, 8)  # upper crease
             dn = dn - 1.3 * bump(o - 6.0, 5.0) * (1 - above) * bump(r - EYE["r"] - 4, 8)  # the soft roll under the eye
             dn = ssub(dn, np.maximum((o - 0.5) * 0.9, B[near][:, 1] - 22), 2.2)
             d[near] = dn

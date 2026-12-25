@@ -13,17 +13,16 @@ from pathlib import Path
 
 import numpy as np
 
-from . import head
+from . import boards, head
 from .kit import mesh, relax
 
-H = 231.4                     # head units from the eyes to the hair's top, as in boards.py
 KEY = np.array([-0.45, -0.62, 0.64])
 
 
 def clay(who, step=2.6):
     """The bald head in the grown head's own units, eyes closed by their balls: vertices, faces, normals."""
     head.residue.cache_clear()
-    parts = [mesh(head.skin, (-185, -80, -235), (185, 255, 235), step)]
+    parts = [mesh(head.skin, (-185, -95, -262), (185, 255, 235), step)]
     parts += [mesh(lambda P: head.eyeball(P, s), (s * 60 - 42, -30, -42), (s * 60 + 42, 70, 42), 2.0) for s in (-1, 1)]
     V_, F_, N_ = [], [], []
     for i, (v, f) in enumerate(parts):
@@ -108,7 +107,7 @@ def over(panels, marks, p, n, k=2.4):
     box, out, gap = (-165, 165, -195, 110), [], {}
     for name, a in ang.items():
         im = Image.open(Path(panels) / (name + ".png")).convert("RGB")
-        s = meta["size"] / H
+        s = meta["size"] / boards.H
         u0 = off[name] - np.sin(np.radians(a)) * (tip - y["nose_tip"]) + np.sin(np.radians(a)) * 60            # the view turns about y = 60
         w, h = round((box[1] - box[0]) * k), round((box[3] - box[2]) * k)
         x, z = im.width / 2 + (box[0] + u0) * s, 1.12 * meta["size"] - box[3] * s
@@ -145,6 +144,7 @@ def main():
     a = ap.parse_args()
     from PIL import Image, ImageDraw
     who = importlib.import_module(".cast." + a.who, __package__)
+    boards.use(who)
     p, n = points(*clay(who, a.step))
     box, k = (-190, 190, -190, 170), 1.3
     ims = []
@@ -157,9 +157,9 @@ def main():
         meta = json.loads((Path(a.panels) / "panels.json").read_text())
         for name in ("quarter", "face", "side"):
             im = Image.open(Path(a.panels) / (name + ".png")).convert("RGB")
-            s = meta["size"] / H / k
+            s = meta["size"] / boards.H / k
             im = im.resize((round(im.width / s), round(im.height / s)), Image.LANCZOS)
-            y, x = round((1.12 * H - box[3]) * k), im.width // 2 + round(box[0] * k)
+            y, x = round((1.12 * boards.H - box[3]) * k), im.width // 2 + round(box[0] * k)
             ims.append((name, im.crop((x, y, x + round(380 * k), y + round(360 * k)))))
     for az in map(float, a.az.split(",")):
         im, m = view(p, n, az, a.el, k, box)

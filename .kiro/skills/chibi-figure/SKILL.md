@@ -48,10 +48,15 @@ others.
 5. **The true angle of every drawing (owner's rule).** Write 8 to 12 landmarks a head in `src/marks.json`, then `$PY -m morpho.angles MARKS.json`: one symmetric
    head explains them all and gives each angle. A "profile" that shows the far brow or lashes is not at 90 degrees (gen 5: 66; its quarter: -27, not -45). Read as a
    true profile it flattens the nose and pushes the far cheek out as a bump.
-6. **A drawing over 5 degrees off is redrawn at the right angle before any modelling.** Cut the heads out (`$PY -m morpho.prior --cut PANELS_DIR CUTS`), TripoSR on each
+   **Then `$PY -m morpho.tilt PANELS_DIR --marks MARKS.json [--heads DIR] [--who <gen>]`, always, for every face of the sheet**: it says which drawings are TILTED ("the other side of
+   the face shows") and writes `PANELS_DIR/angles.json`. `boards` and `lineup` refuse to run without it. `--heads DIR` (one TripoSR head a drawing: `DIR/face|quarter|side/raw.obj`)
+   measures the angle a second time without any landmark; when the two differ by more than 15 degrees, look at the marks again.
+6. **A drawing over 5 degrees off is redrawn at the right angle before any modelling; a straight one is kept as it is.** Cut the heads out (`$PY -m morpho.prior --cut PANELS_DIR CUTS`), TripoSR on each
    (`ai/run_tripo.py CUTS/face.png OUT --res 320`, 1 to 4 minutes on a CPU, setup in `LEGACY.md` § 2b),
-   `$PY -m morpho.prior RAW.obj PANELS_DIR PRIOR_DIR --who <gen> --marks MARKS.json --az ANGLE`, then `$PY -m morpho.rectify PRIOR_DIR PANELS_DIR OUT.png --marks MARKS.json`:
-   drawings as given above, the same views at exactly 0, 45, 90 and 180 degrees below. Show it to the owner. It is a guide for depth, not a texture; its chin is too short.
+   `$PY -m morpho.prior RAW.obj PANELS_DIR PRIOR_DIR --who <gen> --marks MARKS.json --az ANGLE`, once a head, then
+   `$PY -m morpho.rectify face=DIR,quarter=DIR,side=DIR PANELS_DIR STRAIGHT_DIR --marks MARKS.json --who <gen> --az=0,45,90,180` (1 minute; `-45` when the sheet looks the other way).
+   `STRAIGHT_DIR/sheet.png`: the drawings as given above, the same views at exactly 0, 45, 90 and 180 degrees below. Show it to the owner. STRAIGHT_DIR is a panels folder: `closeface` and
+   `lineup` read it without `--marks`. It is a guide for depth (bridge, tip, lips, ear, hairline on a true profile), not a texture; its chin is too short, its far eye soft.
 
 **Gate 3 - the shape, in clay.** One module per character, `ai/morpho/cast/<gen>.py`, in the sheet's own pixels:
 - **Camera first.** A sheet looks down a few degrees: sin(EL) = height / width of the plinth's top ellipse (gen 5: 6.5 degrees). Tables read on the
@@ -66,6 +71,10 @@ others.
   agree on. Nose, lips, lids, chin, ears and every outline stay measured.
 - **The clay from every angle, 15 seconds a round**: `$PY -m morpho.turn <gen> OUT.png --panels PANELS_DIR --marks MARKS.json --az=-90,-66,-27,0,27,50,90`. `OUT_over.png` lays the model's
   outline on each drawing at its true angle. No colour before this is clean: a photo on the cheek hides a bump.
+- **Cheeks have no outline on any sheet**: a head that fits every line can still be a flat plate in front. Look at the clay at 29 and 61 degrees, then give them volume (`oval.CHEEK`), and melt the
+  nose into them (`NOSE["soft"]`). Volumes summed round forward eyes leave grooves: one skin (`oval.shape`) for a child as for an adult.
+- **The face alone, before any hair**: `$PY -m morpho.closeface OUT.blend PANELS_DIR OUT.png --who <gen> --marks MARKS.json`: each drawing at its own angle, the model, the drawing's lines on the model, gaps per
+  row on a 20-unit grid. The five-view score did not see eyes 22 units too deep; this does. The same gap on every row is a shift, a gap that changes sign is a shape.
 - `$PY -m morpho.cast.<gen> SHEET OUT.blend --panels PANELS_DIR [--parts head,hair]`, then
   `$PY -m morpho.render OUT.blend PNG --shots head,head_side,ear --clay`. A crease, a wedge nose or a dent hides under colour and
   shows at once in clay.
@@ -96,13 +105,15 @@ time on 16 GB (two renders and the boards together were killed). A whole example
 - `kit.py` signed distance volumes with smooth unions, `mesh`, `sheet`, `tubes`, `curve`. `head.py` skull, fat, orbits, eyeballs under real lids,
   nose, lips, ears; `residue()` moves the skin the last units onto `LINE` and `WIDTH`. `paint.py` the face photo de-lit, for pigment only.
   `hair.py`, `cloth.py`, `hand.py`. `cast/stage.py` shared solids and scene; `cast/toy.py` round toy heads. `figure.py` is generation 8.
-- `faceboard.py`: a finer ruler for the face alone (jaw, ear rims, eye whites, iris), front and profile.
+- Each cast module gives its head height `H` (eyes to the hair's top); tools read it through `boards.use(who)`. Generation 8 is `cast/gen8.py`, built through `figure.py`.
+- `closeface.py`: the face at every drawing's true angle. `faceboard.py`: a finer ruler for the face alone (jaw, ear rims, eye whites, iris), front and profile.
 - A human head reuses `head.py` through `grow` (wider nose, jaw, chin) and `pose`. The same warp goes to the photo and the hair.
 
 Pitfalls, each seen at least once:
 - **The turn fades down the neck, not the chin.** It started above the chin: the jaw stayed behind and one cheek was missing (gen 5).
 - **A correction table must return to zero at both ends**, else it is a crease across the cheek; and width rows must not include the lobes.
 - `under_collar` presses the bust inside the neckline: gate it by height in the head's frame, or a leaning head gets its jaw pressed.
+- Black holes in an eye or on the nose tip: the part's meshing box is too short, not a colour. Bare dark patches in the hair: the scalp's distances are too short there (`oval.FLAT`).
 - **The photo must have the head's own scale**: a leftover factor of 1.079 painted the lips 7 units under the sculpted ones (orange rim, crooked smile). Look at mouth and nostrils straight on after any change of units.
 - Silhouette IoU with a fitted camera hides errors: a head too small behind a plinth too tall scored 0.92. The figure's camera is computed.
 - A quarter view's angle comes from the pupils' distance (`acos(quarter / face)`); a fit runs away to 63 degrees.
@@ -124,7 +135,7 @@ path, apply their checks to the matching `ai/morpho/` module.
 ## 6. Checklist before saying done
 
 - [ ] `aligned.png` looked at; contradictions listed; the redrawn panels used everywhere.
-- [ ] Every drawing's true angle solved; tilted ones redrawn (`rectify`) and shown.
+- [ ] `morpho.tilt` run on every drawing; each tilted one redrawn (`rectify`) and shown; the model compared with the straight views too (`closeface`, `lineup` on STRAIGHT_DIR).
 - [ ] Clay looked at from the front, side, back and three-quarter; no crease, dent, ledge or floating part.
 - [ ] Pose from `posefit`, not by eye. Board on all views; last round moved the mean by less than 0.005.
 - [ ] Side by side at the same size on every angle, and close-ups of face, ear, hands, shoes.

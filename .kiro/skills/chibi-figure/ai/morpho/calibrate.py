@@ -29,6 +29,9 @@ def gather(rays, old, gain=0.8, step=9.0, cap=14.0):
         w = np.exp((new[:, :3] @ d - 1) / (1 - np.cos(np.radians(12))))
         g = (w @ new[:, 3]) / (w.sum() + 0.2)
         out.append([*d, (old[i, 3] if i < len(old) else 0) + gain * g])
+    for r in out:
+        if r[2] < -0.35 and abs(r[0]) > 0.45:                       # beside the lobes no lock may be asked to stand out: it would hang alone under the ear
+            r[3] = min(r[3], 0.0)
     return np.round(out, 3).tolist()
 
 

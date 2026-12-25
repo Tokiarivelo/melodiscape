@@ -1,6 +1,7 @@
 """Every head drawing beside the finished head rendered from the very same angle, at the same size, on the same rows: the picture to judge by eye.
 
 ~/.venvs/bpy/bin/python -m morpho.lineup FIGURE.blend PANELS_DIR OUT_DIR --who gen5 --marks MARKS.json [--prior PRIOR_DIR] [--res 700]     (from ai/)
+(--marks left out: PANELS_DIR is the folder of straight views written by morpho.rectify, compared at exactly 0, 45, 90 and 180 degrees)
 Writes OUT_DIR/drawing_<view>.png, model_<view>.png, prior_<view>.png (the image-to-3D head, when given) and lineup.png.
 """
 import argparse
@@ -11,11 +12,12 @@ from pathlib import Path
 import bpy  # noqa: I001
 import numpy as np
 
-from .angles import solve
-from .boards import H, drawn
+from . import boards
+from .boards import drawn
 from .render import shoot, studio
+from .tilt import require, views
 
-TOP, LOW = 1.12 * H, -215.0                       # head units seen: the hair's top to the collar
+TOP, LOW = 1.12 * boards.H, -215.0                # head units seen: the hair's top to the collar
 
 
 def camera(who, az):
@@ -40,16 +42,21 @@ def main():
     for n in ("blend", "panels", "out"):
         ap.add_argument(n)
     ap.add_argument("--who", required=True)
-    ap.add_argument("--marks", required=True)
+    ap.add_argument("--marks", default="", help="none: PANELS_DIR is a folder of straight views written by morpho.rectify")
     ap.add_argument("--prior", default="")
     ap.add_argument("--res", type=int, default=700)
     ap.add_argument("--samples", type=int, default=20)
     a = ap.parse_args()
     from PIL import Image
     who = importlib.import_module(".cast." + a.who, __package__)
+    global TOP, LOW
+    boards.use(who)
+    H = boards.H
+    TOP, LOW = 1.12 * H, getattr(who, "LOW", LOW)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
-    ang = {**solve(json.loads(Path(a.marks).read_text()))[0], "back": 180.0}
+    require(a.panels)
+    ang, _ = views(a.panels, a.marks)
     meta = json.loads((Path(a.panels) / "panels.json").read_text())
     s, w = meta["size"] / H, round(a.res * 0.98)
     k = a.res / (TOP - LOW)

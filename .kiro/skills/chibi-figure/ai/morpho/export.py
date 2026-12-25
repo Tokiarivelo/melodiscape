@@ -72,7 +72,8 @@ def main():
                 bpy.data.objects.remove(o)
         if any(n == "curls" for n in names):
             who = bpy.context.scene.get("cast")          # another character: its own hairline and proportions
-            place = importlib.import_module(".cast." + who, __package__).place if who else figure.to_figure
+            m = who and importlib.import_module(".cast." + who, __package__)
+            place = getattr(m, "HAIR_AT", m.place) if who else figure.to_figure          # HAIR_AT: a cast member whose hair is bent with its head
             v, f = hair.printed()
             figure.add("hair_print", place(v), f, (0, 0, 0), "mass")
         obs = [o for o in bpy.data.objects if o.type == "MESH"]

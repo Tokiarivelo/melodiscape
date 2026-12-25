@@ -173,7 +173,7 @@ def ringlets(seed, density, K, thick):
         layer(0.60, 1.1, 1.0, RING["strands"] * 0.6, 1.0)
     layer(0.78, wide, wide, RING["strands"], 1.0)
     layer(1.0, 1.05 * wide, wide, RING["strands"] * 1.2, 0.95)
-    layer(0.96, 1.5, 0.8, 4, 0.62, 12)
+    layer(*RING.get("loose", (0.96, 1.5, 0.8, 4, 0.62)), 12)            # single loops off the outline: lift, spacing, size, strands, gauge
     y = sv[:, 1] - head.EAR_Y                                         # round the ear a whole lock has no room: small ones, so no bare cap shows
     by = (np.abs(sv[:, 0]) > 70) & (y > 80) & (y < 225) & (sv[:, 2] < 60)
     sv, n, T, e = sv[by], n[by], T[by], e[by]

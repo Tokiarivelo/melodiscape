@@ -14,13 +14,15 @@ from .kit import bump, cone, ell, pchip, smooth01, ssub, sun
 ROWS = {}                     # and "square": 2, the front is an ellipse; more, fuller cheeks between the front and the side
 LINE = []                     # the middle line's front, without the nose: z, y, how far sideways it is felt
 CROWN = ((0, 108, 78), (119, 136, 138), 78, 140)      # the skull's top is an ellipsoid (centre, radii): from which row it comes in, where it rules alone
-NOSE = {}                     # bridge ((a), (b), ra, rb), tip (centre, radii), wing (centre, radii), nostril (centre, radii)
+NOSE = {}                     # bridge ((a), (b), ra, rb), tip (centre, radii), wing (centre, radii), nostril (centre, radii); "soft": how far bridge, wings and nose melt into what is under them
+CHEEK = ()                    # soft apples between the front and the side, where no outline of the sheet looks: ((x, z), (reach x, z), how far out)
 LIPS = {}                     # curves x -> z: "top", "seam", "low"; "bulge" (upper, lower)
 NECK = ((0, 110, -60), (0, 106, -262), 57, 59)
 NECK_FLAT = 1.0               # over 1: the neck is narrower from the side than from the front
 CHEST = ((0, 112, -240), (108, 62, 66))
 FOLD = ()                     # the line from the nose's wing to beside the mouth: points (x, z), depth
 RELIEF = {}                   # what image-to-3D heads agree on between the outlines (morpho.prior --teach): x0, z0, step, rows of y offsets, + = forward
+FLAT = 90.0                    # the widest half width whose flat side still measures true distances: under it, whatever grows on the side comes out too thick
 _T = {}
 
 
@@ -57,7 +59,7 @@ def base(x, y, z):
     gx = (section(x + h, push(y, c), c) - s) / h
     gy = (section(x, push(y + h, c), c) - s) / h
     gz = (section(x, push(y, np.minimum(c + h, hi)), np.minimum(c + h, hi)) - section(x, push(y, c - h), c - h)) / (np.minimum(c + h, hi) - c + h)
-    d = (s - 1) / np.maximum(np.sqrt(gx ** 2 + gy ** 2 + gz ** 2), 1 / 90)
+    d = (s - 1) / np.maximum(np.sqrt(gx ** 2 + gy ** 2 + gz ** 2), 1 / FLAT)
     pole = 0.5 * (np.hypot(x, y - 9) - 6 - 10 * np.sqrt(np.maximum(z - lo, 0)))                                              # first order is wrong far beside it
     d += smooth01((lo + 40 - z) / 30) * (np.maximum(d, pole) - d)                                                            # faded: a step here is a crease on the throat
     d = np.where(z < lo, np.hypot(np.maximum(d, 0), z - c), d)
@@ -104,10 +106,13 @@ def shape(P, detail=True, lids=True):
     x, y, z = np.abs(P[:, 0]), P[:, 1], P[:, 2]
     Q = np.stack([x, y, z], 1)
     d = base(x, y, z)
+    for (cx, cz), (rx, rz), out in CHEEK:
+        d -= out * np.exp(-((x - cx) / rx) ** 2 - ((z - cz) / rz) ** 2) * smooth01((70 - y) / 50)
     a, b, c, e = NOSE["bridge"]
-    d = sun(d, cone(Q, a, b, c, e), 22)
-    n = sun(ell(Q, *NOSE["tip"]), ell(Q, *NOSE["wing"]), 13)
-    d = sun(d, n, 9)
+    k = NOSE.get("soft", (22, 13, 9))
+    d = sun(d, cone(Q, a, b, c, e), k[0])
+    n = sun(ell(Q, *NOSE["tip"]), ell(Q, *NOSE["wing"]), k[1])
+    d = sun(d, n, k[2])
     y0 = NECK[0][1]
     d = sun(d, cone(np.stack([x, y0 + (y - y0) * NECK_FLAT, z], 1), *NECK), 14)
     d = sun(d, ell(Q, *CHEST), 30)

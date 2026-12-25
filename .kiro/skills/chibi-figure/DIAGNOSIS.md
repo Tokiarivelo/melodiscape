@@ -20,9 +20,14 @@ Found by comparing generation 5 with its sheet on five views instead of two. Fix
 | The face photo is one front projection | cheeks and temples in one tone; pores only in front | **open**: project the profile too |
 
 | The profile was taken for 90 degrees, the three-quarter for 45 or for the pupils' ratio | nose flattened, far cheek pushed out, ears and hairline 40 units too far back | fixed: `morpho/angles.py` (66 and -27), `rectify.py` redraws them |
+| Nothing forced the angles to be checked | a drawing that shows the other side of the face still went in as a profile | fixed: `morpho/tilt.py`, two independent measures; `boards` and `lineup` refuse to run without its `angles.json` |
+| Two drawings mixed on a redrawn view | double nostrils, ghost eyes at 45 degrees | fixed: one drawing rules each view (`rectify.distance`), the others only fill |
 | Generation 5 wore a child's head, pushed row by row onto its outlines | a bump on the cheek, boxes at the temples, hidden by the photo | fixed: `morpho/oval.py`, a head from its own outlines, tested at six angles |
 | The clay was looked at in Cycles, minutes a view, so rarely | the bump was delivered | fixed: `morpho/turn.py`, every angle in 15 s |
 | The photo kept the old head's scale | lips and nostrils painted 7 units under the sculpted ones | fixed, with a test |
+| The five-view score weighs whole heads | generation 8's face was wrong (eyes, cheeks) with a fair score | fixed: `morpho/closeface.py`, the face alone at each true angle |
+| No outline draws a cheek | a flat front plate that fits every line | fixed: `oval.CHEEK`, judged in clay at 29 and 61 degrees |
+| Every tool held generation 5's head height | generation 8 measured at the wrong scale | fixed: `boards.use(who)` |
 | Between two outlines the surface was a guess | flat brow, no eye sockets | fixed: `morpho/prior.py`, relief borrowed from TripoSR |
 
 ## TripoSR against the modeller (owner's question, same boards, same angles)

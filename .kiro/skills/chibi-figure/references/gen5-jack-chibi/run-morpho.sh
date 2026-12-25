@@ -10,6 +10,7 @@ sheet=$here/src/sheet.png
 cd "$here/../../ai"
 
 $py -m morpho.panels "$here/src/views.json" "$out/panels"
+$py -m morpho.tilt "$out/panels" --marks "$here/src/marks.json" --who gen5          # which drawings are tilted; boards and lineup ask for it
 $py -c "import sys; from PIL import Image; Image.open(sys.argv[1]).convert('RGB').crop((0, 0, 611, 1286)).save(sys.argv[2])" "$sheet" "$out/figure.png"
 
 $py -m morpho.cast.gen5 "$sheet" "$out/head.blend" --panels "$out/panels" --parts head,hair & a=$!

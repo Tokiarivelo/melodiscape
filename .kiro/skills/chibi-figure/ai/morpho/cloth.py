@@ -252,7 +252,7 @@ def collar(push, body):
         g[..., 0] = O + s * g[..., 0]
         out.append(sheet(g[:, ::s], 2.6))
     # the fronts: from the neck opening out under the vest, a stitched placket along the opening
-    e = spline([(56, -44, 634), (55, -56, 616), (46, -68, 602), (31, -80, 588), (17, -91, 576), (9, -97, 566), (4, -101, 545), (3, -101, 515)], 120)
+    e = spline([(56, -44, 634), (55, -56, 616), (46, -68, 602), (31, -80, 588), (15, -91, 577), (2, -97, 568), (-7, -101, 550), (-8, -101, 515)], 120)     # the fronts cross over the vest: no gap to look into
     o = spline([(108, -26, 606), (104, -48, 592), (92, -64, 576), (72, -80, 556), (52, -90, 540), (40, -96, 528), (36, -99, 518), (34, -99, 508)], 120)
     q = np.linspace(0, 1, 46)[:, None, None]
     F = (1 - q) * e[None] + q * o[None]
@@ -265,13 +265,18 @@ def collar(push, body):
         from scipy.ndimage import gaussian_filter
         g[..., 1] = gaussian_filter(y, 3, mode="nearest")
         if s > 0:
-            g[..., 1] -= 2.6                              # one front laps over the other
+            g[..., 1] -= lap(g[..., 0] - O - 9, g[..., 2])    # one front laps over the other
         n = grid_normals(g)
         sg = np.sign(-(n[..., 1]).sum())
         d = np.arange(46)[:, None] * np.linalg.norm(o - e, axis=1)[None] / 45
         g = g + sg * n * (2.2 * smooth01((13.5 - d) / 1.6) - 0.9 * bump(d - 11, 0.9) - 0.8 * bump(d - 2.5, 0.9))[..., None]
         out.append(sheet(g if sg > 0 else g[:, ::-1], 3.0))
     return out
+
+
+def lap(x, z):
+    """How far the upper front stands before the lower one: most where they cross, nothing more under the vest."""
+    return 2.6 + 3.2 * smooth01((585 - z) / 20) * smooth01((34 - np.abs(x)) / 14) * smooth01((z - 543) / 8)
 
 
 BUTTONS = [(24, 562), (-24, 591)]       # (x, z) on the fronts

@@ -4,7 +4,7 @@ TripoSR sees one drawing: its outline there is right and everything else is its 
 outline and guesses what lies between them (cheeks, eye sockets, the way to the nose). So: outlines from the drawings, the ground between from here.
 
 ~/.venvs/bpy/bin/python -m morpho.prior RAW.obj PANELS_DIR OUT_DIR --who gen5 --marks MARKS.json [--az 0]     (from ai/)
-`morpho.prior --cut PANELS_DIR OUT_DIR` makes the cut-outs, run_tripo.py (its own venv) RAW.obj; --az is the solved angle of the drawing it was made from. Writes prior.npz (vertices, faces, colours in the head frame),
+`morpho.prior --cut PANELS_DIR OUT_DIR [share kept under the chin]` makes the cut-outs, run_tripo.py (its own venv) RAW.obj; --az is the solved angle of the drawing it was made from. Writes prior.npz (vertices, faces, colours in the head frame),
 board.png and relief.png (model | prior | gap), and prints the overlaps with every drawing and, region by region, how the two reliefs agree. Then `morpho.prior --teach morpho/cast/gen5.json DIR [DIR ...]` keeps what several runs agree on.
 """
 import argparse
@@ -16,7 +16,8 @@ from pathlib import Path
 import bpy  # noqa: F401
 import numpy as np
 
-from .boards import H, SKIN, drawn, fit, head_board, iou, label, look, splat, srgb
+from . import boards
+from .boards import SKIN, drawn, fit, head_board, iou, label, look, splat, srgb
 
 REGIONS = {"forehead": (-70, 70, 35, 80), "brow": (-85, 85, 14, 34), "eyes": (-90, 90, -14, 13), "nose": (-42, 42, -75, -15), "cheeks": (42, 100, -80, -18),
            "muzzle": (-50, 50, -118, -78), "chin": (-45, 45, -160, -122), "jaw": (50, 95, -130, -82)}
@@ -45,12 +46,12 @@ def register(p, col, panels, angles, use=("face", "side", "quarter")):
     """Size, turn, nod and place that lay it on the drawings at their true angles: skin and outline, all views at once."""
     from PIL import Image
     meta = json.loads((Path(panels) / "panels.json").read_text())
-    k, s = 0.5, meta["size"] / H / 0.5
+    k, s = 0.5, meta["size"] / boards.H / 0.5
     ref = {}
     for n in use:
         im = Image.open(Path(panels) / (n + ".png")).convert("RGB")
         r = drawn(im.resize((round(im.width / s), round(im.height / s)), Image.LANCZOS))
-        ref[n] = r[:int((1.12 + meta["consensus"]["chin"]) * H * k)]
+        ref[n] = r[:int((1.12 + meta["consensus"]["chin"]) * boards.H * k)]
     lab = label(srgb(np.asarray(col) ** 2.2))
     few = np.random.default_rng(0).choice(len(p), min(len(p), 60000), replace=False)
     lo, hi = p.min(0), p.max(0)
@@ -70,7 +71,7 @@ def register(p, col, panels, angles, use=("face", "side", "quarter")):
             u, z, d = look(q - [0, 60, 0], angles[n], 0, 0)
             r, best = ref[n], 9
             for du in slide[n] + np.array([-8, -4, 0, 4, 8]):                                    # a panel's sideways place on its page means nothing
-                m = splat(np.c_[r.shape[1] / 2 + (u + du) * k, 1.12 * H * k - z * k], d, lab[few], r.shape)
+                m = splat(np.c_[r.shape[1] / 2 + (u + du) * k, 1.12 * boards.H * k - z * k], d, lab[few], r.shape)
                 g = 2 - iou(m == SKIN, r == SKIN) - iou(m > 0, r > 0)
                 if g < best:
                     best, at = g, du
@@ -86,7 +87,7 @@ def register(p, col, panels, angles, use=("face", "side", "quarter")):
 
 def _slide(q, lab, r, az, du, k):
     u, z, d = look(q - [0, 60, 0], az, 0, 0)
-    m = splat(np.c_[r.shape[1] / 2 + (u + du) * k, 1.12 * H * k - z * k], d, lab, r.shape)
+    m = splat(np.c_[r.shape[1] / 2 + (u + du) * k, 1.12 * boards.H * k - z * k], d, lab, r.shape)
     return -iou(m > 0, r > 0)
 
 
@@ -165,8 +166,9 @@ def teach(folders, step=6.0, gain=0.8, cap=4.5):
     return dict(x0=0.0, z0=-138.0, step=step, rows=np.round(m[r, c] * trust(X, Z), 1).tolist()), m
 
 
-def cut(panels, out):
-    """Each head drawing alone on a transparent ground: TripoSR gives a head alone its whole grid, and a head on a figure a quarter of it."""
+def cut(panels, out, low=0.0):
+    """Each head drawing alone on a transparent ground: TripoSR gives a head alone its whole grid, and a head on a figure a quarter of it.
+    low: share of the head height kept under the chin (0: all of the panel); white knitwear on a white page tears the cut, so leave it out."""
     from PIL import Image
     from scipy import ndimage as nd
     Path(out).mkdir(parents=True, exist_ok=True)
@@ -175,14 +177,21 @@ def cut(panels, out):
         m = nd.binary_fill_holes(nd.binary_opening(drawn(im) > 0))
         lab, _ = nd.label(m)
         m = lab == np.argmax(np.bincount(lab.ravel())[1:]) + 1
+        p = np.asarray(im, float)
+        page = (p.min(-1) > 190) & (np.ptp(p, axis=-1) < 30)                        # the page seen through the outer curls
+        page &= ~nd.binary_dilation((p[..., 0] > 105) & (p[..., 0] - p[..., 2] > 38), iterations=9)      # an eye near the outline is no page
+        m &= ~(nd.binary_dilation(page) & (nd.distance_transform_edt(m) < 0.035 * im.height))
+        if low:
+            meta = json.loads((Path(panels) / "panels.json").read_text())
+            m[int((1.12 + meta["consensus"]["chin"] + low) * meta["size"]):] = False
         a = np.clip(nd.gaussian_filter(nd.binary_erosion(m).astype(float), 1.0) * 255, 0, 255).astype(np.uint8)
         Image.fromarray(np.dstack([np.asarray(im), a])).crop(Image.fromarray(a).getbbox()).save(Path(out) / (n + ".png"))
 
 
 def main():
-    if "--cut" in sys.argv:                                   # morpho.prior --cut PANELS_DIR OUT_DIR
+    if "--cut" in sys.argv:                                   # morpho.prior --cut PANELS_DIR OUT_DIR [0.2]
         i = sys.argv.index("--cut")
-        cut(*sys.argv[i + 1:i + 3])
+        cut(*sys.argv[i + 1:i + 3], *map(float, sys.argv[i + 3:i + 4]))
         return
     if "--teach" in sys.argv:                                 # morpho.prior --teach CAST.json DIR [DIR ...]
         i = sys.argv.index("--teach")
@@ -203,6 +212,7 @@ def main():
     from .angles import solve
     from .turn import clay
     who = importlib.import_module(".cast." + a.who, __package__)
+    boards.use(who)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     ang = {"back": 180.0, **solve(json.loads(Path(a.marks).read_text()))[0]}

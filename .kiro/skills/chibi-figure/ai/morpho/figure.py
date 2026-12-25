@@ -20,6 +20,7 @@ PANEL = dict(cx=318, cy=296.5, roll=-4.6, scale=1.0)
 # the front panel's rows the volumes do not follow: the profile has the nose and the mouth a little higher (z, panel minus head)
 ROWS = [(-160, 0), (-150, 0), (-134, -2), (-122, -3), (-115.5, -5), (-103, -2.6), (-98.5, -2.2), (-91, -6), (-80, -6.4), (-72, -6), (-66, -4),
         (-57, -3.5), (-44, -2.5), (-25, 0), (160, 0)]
+CAST = ""                                                    # the cast module that builds through this one (gen8)
 MAT = dict(skin=dict(rough=0.52, sss=0.10, spec=0.20), eye=dict(rough=0.10, coat=1.0), hair=dict(rough=0.30, spec=0.6),
            mass=dict(rough=0.95, spec=0.05), wool=dict(rough=0.92, spec=0.12, sheen=0.25), cotton=dict(rough=0.85, spec=0.15),
            denim=dict(rough=0.9, spec=0.12), leather=dict(rough=0.34, spec=0.5), rubber=dict(rough=0.6, spec=0.3),
@@ -132,12 +133,12 @@ def build(sheet, out, parts, fine=1.0, curls=1.0):
                             lambda z: -2.0 - 2.4 * smooth01((-z - 15) / 25) * smooth01((z + 150) / 25), rows=ROWS)
     want = lambda k: not parts or k in parts
     if want("head"):
-        v, f = mesh(head.skin, (-185, -75, -262), (185, 255, 235), 1.4 / fine)
+        v, f = mesh(head.skin, (-185, -95, -262), (185, 255, 235), 1.4 / fine)
         v = relax(v, f, 3)
         n = grad(head.skin, v)
         add("head", to_figure(v), f, paint.head_skin(v, n, photo), "skin")
         for s, side in ((-1, "r"), (1, "l")):
-            v, f = mesh(lambda P: head.eyeball(P, s), (s * 55 - 40, -30, -40), (s * 55 + 40, 60, 40), 0.9)
+            v, f = mesh(lambda P: head.eyeball(P, s), (s * 55 - 40, head.EYE["y"] - 48.8, -40), (s * 55 + 40, head.EYE["y"] + 41.2, 40), 0.9)
             add("eye_" + side, to_figure(v), f, paint.eye(v, s), "eye")
             v, f = hair.lashes(s)
             recalc(add("lashes_" + side, to_figure(v), f, (0.006,) * 3, "hair"))
@@ -147,7 +148,7 @@ def build(sheet, out, parts, fine=1.0, curls=1.0):
         v, f = h["cap"]
         add("hair_mass", to_figure(v), f, (0.006, 0.004, 0.0035), "mass")
         v, q, tone = h["curls"]
-        add("curls", to_figure(v), q, np.outer(0.5 + 1.3 * tone, to_linear(srgb(58, 41, 36))), "hair")
+        add("curls", to_figure(v), q, np.outer(0.18 + 2.9 * tone ** 2.2, to_linear(srgb(62, 43, 37))), "hair")
         say("hair, %d vertices" % len(v))
     if want("vest"):
         v, q, c = cloth.vest()
@@ -156,6 +157,7 @@ def build(sheet, out, parts, fine=1.0, curls=1.0):
             recalc(add("shirt_%d" % i, v2, q2, cloth.khaki(v2), "cotton"))
         for i, (x, z) in enumerate(cloth.BUTTONS):
             y = min(cloth.front_of(f, np.array([x]), np.array([z]), g)[0] for f, g in ((cloth.trunk_field, -7.5), (bust, 3.2)))
+            y -= cloth.lap(x - 14, z) - 2.6 if x > 14 else 0                # on the upper front
             v2, q2, t2 = cloth.button((x, y - 5.6, z), (0, -1, 0.35))
             recalc(add("button_%d" % i, v2, [q2, t2], to_linear(srgb(120, 108, 84)), "button"))
         say("vest and shirt")
@@ -182,6 +184,8 @@ def build(sheet, out, parts, fine=1.0, curls=1.0):
         v, q, t = cloth.plinth()
         recalc(add("plinth", v, [q, t], to_linear(srgb(34, 33, 34)), "lacquer"))
         say("legs, shoes, plinth")
+    if CAST:
+        bpy.context.scene["cast"] = CAST                      # the export then reads that character's own tables
     bpy.ops.wm.save_as_mainfile(filepath=out, compress=True)
     say("saved " + out)
 

@@ -243,6 +243,12 @@ def hero_board(who, png, pts, col, hair, k=0.8):
     return res, (np.asarray(im), PAINT[ref], PAINT[mod], difference(ref, mod))
 
 
+def use(who):
+    """A cast module with its own H (a child's head: other proportions, other units) sets the ruler of every tool."""
+    global H
+    H = getattr(who, "H", 231.4)
+
+
 def call(q):
     return one(q)
 
@@ -257,8 +263,11 @@ def main():
     ap.add_argument("--views", default="face,side,back,quarter")
     ap.add_argument("--marks", default="", help="landmarks of the drawings: each is then compared at its true angle")
     a = ap.parse_args()
+    from .tilt import require
+    require(a.panels)
     from PIL import Image
     who = importlib.import_module(".cast." + a.who, __package__)
+    use(who)
     bpy.ops.wm.open_mainfile(filepath=a.blend)
     pts, col, hair = cloud(0.7)
     meta = json.loads((Path(a.panels) / "panels.json").read_text())

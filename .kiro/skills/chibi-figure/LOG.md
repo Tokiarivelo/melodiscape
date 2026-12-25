@@ -624,3 +624,30 @@ One entry per generation, roughly oldest first: what was asked, the steps, the n
   (the skin seen from behind drops from 0.484 to 0.437: the nape and the backs of the ears are more covered).
 - Left: curls less loose and less shiny than drawn; TripoSR's chin 25 units short, so the redrawn profile is right down to the lip only; ears a compromise between the
   face and the back drawing (they differ by about 5 units).
+
+### Generation 8, the red vest, true angles and TripoSR — task 2.46, 2026-12-25
+
+- Owner: the same work for the other character, the one with the red vest, TripoSR included; then "the face is not really identical in its shape yet: the cheeks, the eyes,
+  the whole facial part".
+- Sheet: the "profile" is drawn from 61 degrees, the three-quarter from 29 (`morpho.angles`; the best fits of TripoSR's heads say 55 to 61 and 25 to 30, found without the marks).
+- Causes of the face, found with a new ruler, `morpho.closeface` (the face alone, each drawing at its own angle, its lines laid on the model): the eyes too deep, the brow a ridge, the
+  cheeks hollow below, the nose 5 units and the mouth 3 to 7 units too high, the ears 45 units too far back. The old boards score whole heads: hair hid it.
+- The head is now one skin from its own outlines (`oval.py`, tables in `cast/gen8.py`), eyes 22 units further forward. Cheeks have their own soft volume (`oval.CHEEK`): no outline of the sheet draws it,
+  the front stayed a flat plate and only `morpho.turn` in clay showed it. The nose melts into the face (`NOSE["soft"]`) instead of a ball on a plate.
+- Face outline, drawing against model: front within 7 units on every row from the brow to the chin's corner (z 20 to -130), three-quarter 7 to 11 units on the same side everywhere (a shift, not a shape).
+- Five views, outline / skin: face 0.953 / 0.857, profile 0.923 / 0.740, three-quarter 0.930 / 0.795, back 0.931 / 0.151, figure 0.888 / 0.618; mean 0.925 / 0.632. Before: 0.927 / 0.692. **The mean did not
+  rise although the face is visibly closer**: it is hair, and the ears seen from behind. Look at `closeface`, not at the mean, for a face.
+- TripoSR, heads alone, each on its own drawing: face 0.953 / 0.866, profile 0.928 / 0.820, three-quarter 0.946 / 0.810, back 0.915 / 0.488: as good or a little better in the one view it saw, no lids, no
+  separate hair, lips and eyes smeared. Whole figure: good proportions, face lost, shoes melted. Used for: the angles, the depth of eyes and ears, a relief of -3.2 to +1.5 units (`--teach`).
+- Owner, then: "sometimes a part of the other side of the face shows in the side view; detect it before the render, draw the fully turned view, and do it for every face". `morpho.tilt` does the
+  first (face +2 and back 180: straight; three-quarter 29 by the landmarks, 28 by the outlines: 16 off; "profile" 61 and 65: 29 off, the other side shows; generation 5: 18 and 24 off), and is now
+  asked for by `boards` and `lineup`. `morpho.rectify` redraws the tilted ones only, into a folder that `closeface` and `lineup` read as straight panels.
+- What the straight profile changed on the model: the ear 14 units further forward, the sideburn with it, the nose bridge hollower under the pupils. Outline / skin after it: face 0.949 / 0.846,
+  profile 0.915 / 0.762, three-quarter 0.937 / 0.803, back 0.939 / 0.170, figure 0.887 / 0.612; mean 0.926 / 0.639.
+- Failed in the redrawing: laying the drawings on our own model as a second round (registration on a head that differs by up to 20 units: squeezed face, hair on the cheek; removed); two drawings as
+  far from 45 degrees blended into a double nostril (now the one that shows more of the face rules).
+- Failed first: warping the old volume head forward (grooves round the eyes); a meshing box that cut the nose tip and the eyeballs (black holes); distances too short on the wide sides of the oval (`oval.FLAT`), so
+  the dark cap under the hair came out 1.4 times too thick and covered the curls at the temples; hair calibration asking for locks under the lobes; two builds measured at once, out of memory.
+- Also: shirt fronts now cross over the vest as drawn; `boards.use(who)`: every tool reads the character's own head height; the print file of generation 8 takes its own hairline.
+- Left: the far eye shows more at 61 degrees than drawn (the drawings disagree by up to 25 units there); curls tighter than the drawn loops; the crown a little narrow on top; nape hair 40 to 70 units short of
+  the drawing under the ear in the two turned views, which the back drawing contradicts; body depth guessed.

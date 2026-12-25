@@ -74,7 +74,8 @@ nothing; a missing one costs a rework. Do not wait for `/<name>`; the slash form
 | `chibi-garment-patterns` | Chibi garments cut from flat sewing patterns and folded on the body: shirt collar (stand, fall), shirt front, pullover V neck and ribs; download photos and patterns when the reference is unclear |
 
 **Chibi rule (owner, 2026-12-24)**: no 3D before the sheet's panels have been compared with each other and redrawn on common rows, and before the
-true angle of each is known: a tilted profile or three-quarter is redrawn at the right angle first (`morpho.angles`, `morpho.rectify`); no
+true angle of each is known: a tilted profile or three-quarter is detected (`morpho.tilt`, run on
+every face of the sheet) and redrawn at the right angle first (`morpho.rectify`), and the model is compared with those straight views too; no
 "done" before the model has been measured and looked at from every angle the sheet shows. The part skills (`chibi-*`) say what a good
 part is; the order of work is only in `chibi-figure` § 2.
 

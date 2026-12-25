@@ -140,6 +140,7 @@ def eye(P, side):
     c = np.repeat(white[None], len(P), 0)
     corner = smooth01((rho - 20) / 14)
     c += (corner * 0.55)[:, None] * (to_linear(srgb(214, 160, 146)) - c)
+    c *= (1 - head.EYE.get("shade", 0) * smooth01((perp[:, 2] - 1) / 11))[:, None]               # the upper lid's shadow on the white
     streak = 0.5 + 0.5 * np.sin(phi * 41 + 3 * np.sin(phi * 7)) * np.sin(phi * 23 + 1)
     iris = to_linear(srgb(52, 26, 16)) + np.outer(streak * 0.5 + 0.9 * smooth01((-perp[:, 2] + 2) / 12), to_linear(srgb(66, 34, 18)) * 0.55)
     iris *= (1 - 0.62 * smooth01((perp[:, 2] + 3) / 9))[:, None]              # under the upper lid the iris is nearly black

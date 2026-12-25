@@ -11,6 +11,7 @@ Everything needed to regenerate the figurine is in this folder:
 |---|---|
 | `src/sheet.png` | the reference sheet, 1312 × 1199: full-body figurine on the left, face, profile, back and 3/4 head panels on the right |
 | `raw/oriented.ply`, `raw/report.json` | TripoSR's raw mesh (CPU, 256³, vertices welded), upright, and the fitted reference camera (azimuth 90°, IoU 0.903) |
+| `src/views.json`, `src/marks.json` | the head drawings' boxes and landmarks: true angles 0, 29 and 61 degrees (`morpho.panels`, `morpho.angles`) |
 | `run.sh` | cut-outs, correction (v4 options), STL check, sheet comparison, every-angle QA |
 
 ```bash
@@ -21,6 +22,18 @@ FRESH=1 bash references/gen8-sheet/run.sh /tmp/gen8    # regenerate the raw mesh
 
 Outputs: `v4/boy.glb` (textured), `v4/boy_120mm.stl` (printable), `v4/boy.blend`, `v4/cmp/compare.png` (panels next to
 the model at the same framing), `v4/qa/sheet.png` (every angle). Gallery: `/chibi?gen=gen8-sheet&version=v4&view=front`.
+
+**Current model** (task 2.46): `ai/morpho/cast/gen8.py`, from `ai/`:
+
+```bash
+PY="$HOME/.venvs/bpy/bin/python -W ignore"; R=../references/gen8-sheet/src
+$PY -m morpho.panels $R/views.json /tmp/g8/panels
+$PY -m morpho.tilt /tmp/g8/panels --marks $R/marks.json --who gen8          # says which drawings are tilted; to redraw them: SKILL.md gate 2, step 6
+$PY -m morpho.cast.gen8 $R/sheet.png /tmp/g8/figure.blend
+$PY -m morpho.closeface /tmp/g8/figure.blend /tmp/g8/panels /tmp/g8/face.png --who gen8 --marks $R/marks.json
+```
+
+The versions below are the older TripoSR path.
 
 ## 1. Versions
 
