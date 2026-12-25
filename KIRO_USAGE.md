@@ -917,3 +917,9 @@ repository:
   the floor that the pictures had not shown. Steering: a row in rules.md, a pointer in chibi-figure.
 - Powers with light (task 2.54): the skill's rule "look at it in the real viewer, at the sign, the blow and the end" found what strips could not show: every stored figure was modelled inside out. Now a tool, a
   test and an exporter step.
+
+## 2026-12-25 — spec 19 tasks 2.55 to 2.62 (Claude Code)
+
+- Eight more figures or poses that move, a wardrobe shared by all, an original teleporter, an arena page. A picture of the page showed a colour laid on the straps instead of the
+  tunic: points were counted, not surface; now a test. Steering: chibi-animate §§ 5b to 5g.
+- Memory for agents that start with none: one card per generation, an index, a search, and a test that fails without the card. Steering: rules.md (chibi rule), chibi-figure `memory/`.
