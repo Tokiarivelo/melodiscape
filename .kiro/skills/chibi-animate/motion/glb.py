@@ -117,7 +117,7 @@ def whole(w):
     return q
 
 
-def write(path, model, rig, clips, effects, fps=30, faces=()):
+def write(path, model, rig, clips, effects, fps=30, faces=(), extras=None):
     """rig: names, parents, rest (world positions); clips: name -> {tracks: {(node name, path): (T, k)}, times, extras}; effects: name -> (Part, parent); faces: parts with `shapes`, carried by the head."""
     W = Writer()
     g = dict(asset=dict(version="2.0", generator="chibi-animate"), scene=0, nodes=[], meshes=[], materials=[dict(m) for m in model.materials], animations=[])
@@ -186,7 +186,7 @@ def write(path, model, rig, clips, effects, fps=30, faces=()):
         g["animations"].append(a)
     while len(W.out) % 4:
         W.out.append(0)
-    g.update(scenes=[dict(nodes=top)], skins=[skin], buffers=[dict(byteLength=len(W.out))], bufferViews=W.views, accessors=W.accessors, extensionsUsed=sorted(used),
+    g.update(scenes=[dict(nodes=top, **(dict(extras=extras) if extras else {}))], skins=[skin], buffers=[dict(byteLength=len(W.out))], bufferViews=W.views, accessors=W.accessors, extensionsUsed=sorted(used),
              extensionsRequired=["KHR_mesh_quantization"])
     if not g["animations"]:
         del g["animations"]

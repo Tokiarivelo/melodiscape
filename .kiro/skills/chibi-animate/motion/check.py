@@ -9,7 +9,7 @@ import sys
 
 import numpy as np
 
-from . import glb, hands, skeleton
+from . import glb, hands, pose, skeleton
 from .clip import FPS
 
 DEPTH, SLIDE, HOME = 0.05, 0.02, 0.012
@@ -53,6 +53,7 @@ def check(who, src):
         k = r.choice(len(p.v), min(len(p.v), 250), replace=False)
         some.append(glb.Part(p.name, p.v[k], p.n[k], p.c[k], p.f[:0], 0, p.joints[k], p.weights[k]))
     out = []
+    rest = pose.solve(rig, pose.bake(rig, [(0, {})], 0))[0][0]                          # the modelled pose, or the stance
     for c in m.clips():
         ch, X, Q = c.poses(rig, getattr(m, "SPRINGS", ()))
         T = len(X)
@@ -72,7 +73,7 @@ def check(who, src):
             still = down[1:] & down[:-1] & (np.abs(np.diff(ch["turn"][:, 0])) < 0.5) & (np.abs(np.diff(ch["slide"], axis=0)).max(1) < 1e-3) & (np.abs(np.diff(ch["foot_" + s], axis=0)).max(1) < 1e-3)
             step = np.linalg.norm(np.diff(f, axis=0)[:, [0, 2]], axis=1)
             slide = max(slide, float((step * still).max()))
-        home = float(np.abs(X[-1] - X[0] if c.loop else X[-1] - rig.rest)[: skeleton.LEG["l"] + 3].max())
+        home = float(np.abs(X[-1] - X[0] if c.loop else X[-1] - rest)[: skeleton.LEG["l"] + 3].max())
         bad = []
         if low > DEPTH:
             bad.append("%.3f under the floor (%s)" % (low, name))

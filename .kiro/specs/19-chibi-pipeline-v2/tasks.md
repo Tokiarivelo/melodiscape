@@ -72,6 +72,8 @@ One task = one commit (`19-chibi-pipeline-v2: <n> <summary>`). One phase = one b
 - [x] 2.55 Jack with open arms and two hands (`cast/gen5.py --pose open`, drawn by `ai/sketch.py` and `ai/refine.py`, no part left out by `kit.mesh`), animated: `motion/cast/jack.py`; `morpho/deliver.py` (drawing, model and TripoSR on one sheet with the scores); tests/test_sketch.py; on `/chibi`; owner request
 - [x] 2.56 Generation 11, Feo, an original character with headphones and a music player (`cast/gen11.py`), powers made of notes (`motion/shapes.py`, `motion/cast/feo.py`); on `/chibi`; owner request
 - [x] 2.57 Fingers (`motion/hands.py`), brows (`motion/face.py`), a fall, four entrances for every character (`cast/common.py`), an opponent who takes the blows (`xr/chibi-duel.ts`, picker and `?rival=` on `/chibi`); tests/test_motion.py, chibi-duel.test.ts, rivals.test.ts; owner request
+- [x] 2.58 Generation 12: five scouts from one picture (`cast/gen12.py`, `gen12_wear.py`), TripoSR, briefs, own stance, powers and entrances each (`motion/cast/scout.py` and five modules), `motion/still.py`; ten figures checked; owner request
+- [x] 2.59 Wardrobe: every figure wears any piece of any other, in any colour (`motion/wear.py`, `xr/chibi-wardrobe.ts`, `wearUrl` and `wearItems` in the gallery contract, panel and `?wear=` on `/chibi`); tests on the three sides; owner request
   - _Requirements: 4.6, 4.7, 5.1_
 
 ## Phase G4 — Blender modules (`phase-G4-chibi-modules`)

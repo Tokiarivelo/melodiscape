@@ -5,11 +5,12 @@ hip and one with its arms down make the same punch. Lengths are in figure height
   at (x, y, z)      the hips moved, in the turned frame       slide (x, z)   where the figure stands on the stage
   turn y            the whole figure turned to its left       hips, chest, head (pitch, yaw, roll)   forward, to its left, leaning to its left; each on top of the one before
   arm_r, arm_l      (swing, plane, swing, plane) of the upper arm then the forearm, in the chest's frame: swing 0 hangs, 90 level, 180 up; plane 0 forward, 90 outwards,
-                    180 back, negative across the body. REST gives back the modelled pose
+                    180 back, negative across the body. REST gives back the modelled pose, or the `stance` of the skeleton
   hand_r, hand_l    (pitch, yaw, roll) of the wrist           grip_r, grip_l   (how much 0-1, pitch, yaw, roll): the hand and what it holds, turned in the figure's frame
   fingers_r, fingers_l   (index, middle, ring, little, thumb), or one number for all: 0 open as modelled, 1 a fist, below 0 stretched
   foot_r, foot_l    (x, y, z, pitch) of the foot from its place; knees bend by themselves        tuck   0-1: the feet leave the ground with the hips
   squash s          taller (+) or flatter (-), the volume kept      grow g   the whole figure larger or smaller; -1: not there yet
+  roll_NAME a       a wheel turned about its own axle (`axles` of the skeleton), degrees
   free_NAME         (how much 0-1, x, y, z, pitch, yaw, roll): a joint let go, placed in the stage's frame (a thrown hammer)
 """
 import numpy as np
@@ -23,10 +24,12 @@ LAG = dict(chest=0.02, head=0.045, arm_r=0.03, arm_l=0.03, hand_r=0.06, hand_l=0
 
 
 def size_of(k):
-    return SIZE[k] if k in SIZE else 7
+    return SIZE[k] if k in SIZE else 1 if k[:5] == "roll_" else 7
 
 
 def rest_of(rig, k):
+    if k in rig.stance:
+        return rig.stance[k]
     if k in ("arm_r", "arm_l"):
         j, s = ARM[k[-1]], SIDE[k[-1]]
         return np.r_[angles_of(rig.rest[j + 1] - rig.rest[j], s), angles_of(rig.rest[j + 2] - rig.rest[j + 1], s)]
@@ -151,6 +154,8 @@ def solve(rig, ch, springs=(), fps=30, loop=False):
         if n in swing:
             low = rig.tips[j][1] - 0.01                 # it was modelled just above the floor: so are the upper joints of a chain, that hold the lower ones off it
             Q[:, j] = hang(X[:, j], Q[:, p], rig.tips[j] - R[j], *swing[n][:3], fps, loop, low, *swing[n][3:])
+        if "roll_" + n in ch:
+            Q[:, j] = mul(Q[:, p], about(rig.axles[n], ch["roll_" + n][:, 0]))
         if "free_" + n in ch:
             w = ch["free_" + n]
             X[:, j] = X[:, j] + (w[:, 1:4] - X[:, j]) * w[:, :1]

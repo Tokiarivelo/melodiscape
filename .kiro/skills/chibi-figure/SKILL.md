@@ -132,6 +132,8 @@ time on 16 GB (two renders and the boards together were killed). A whole example
   nose, lips, ears; `residue()` moves the skin the last units onto `LINE` and `WIDTH`. `paint.py` the face photo de-lit, for pigment only.
   `hair.py`, `cloth.py`, `hand.py`. `cast/stage.py` shared solids and scene; `cast/toy.py` round toy heads (`line`, `soft`, `flat`, `gaze` for a drawn face). `figure.py` is generation 8.
 - Each cast module gives its head height `H` (eyes to the hair's top); tools read it through `boards.use(who)`. Generation 8 is `cast/gen8.py`, built through `figure.py`.
+- `deliver.py`: the comparison sheet of a finished generation (`--az`, `--el`: the drawing's own angle; the outlines are laid by best overlap). `ai/sketch.py` and `ai/refine.py`: a first drawing of an original character when nobody drew it.
+- One body, several outfits: `cast/gen12.py` (the boy) and `cast/gen12_wear.py` (`ITEMS`, one function a piece). `--only NAME` builds parts whose name starts so.
 - `closeface.py`: the face at every drawing's true angle. `faceboard.py`: a finer ruler for the face alone (jaw, ear rims, eye whites, iris), front and profile.
 - A human head reuses `head.py` through `grow` (wider nose, jaw, chin) and `pose`. The same warp goes to the photo and the hair.
 

@@ -66,7 +66,42 @@
           "value": "12"
         }
       ],
-      "yaw": 0
+      "yaw": 0,
+      "wear": {
+        "file": "wear.glb",
+        "items": [
+          {
+            "slot": "hat",
+            "title": "Red helmet, zebu horns",
+            "title_fr": "Casque rouge, cornes de zébu"
+          },
+          {
+            "slot": "top",
+            "title": "Star tunic",
+            "title_fr": "Tunique à l'étoile"
+          },
+          {
+            "slot": "gloves",
+            "title": "Bracers",
+            "title_fr": "Brassards"
+          },
+          {
+            "slot": "bottom",
+            "title": "Straight trousers",
+            "title_fr": "Pantalon droit"
+          },
+          {
+            "slot": "shoes",
+            "title": "Boots",
+            "title_fr": "Bottes"
+          },
+          {
+            "slot": "prop_l",
+            "title": "Shield of the traveller's tree",
+            "title_fr": "Bouclier du ravinala"
+          }
+        ]
+      }
     }
   ]
 }

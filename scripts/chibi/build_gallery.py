@@ -40,10 +40,34 @@ PRIVATE = "Private likeness: moderators only, never published"
 ORIGINAL = "Original Melodiscape character (MIT)"
 
 
+def wear_items(path: Path) -> list[dict]:
+    """The pieces of a wardrobe file (`motion.wear`, skill chibi-animate) others can wear, read from its scene extras. Hair cut for its own helmet is left out."""
+    raw = path.read_bytes()
+    told = json.loads(raw[20:20 + int.from_bytes(raw[12:16], "little")])["scenes"][0]["extras"]["wear"]
+    return [{"slot": slot, "title": x["title"], "title_fr": x["titleFr"]} for slot, x in told["slots"].items() if slot != "hair" or not told["bald"]]
+
+
 def v(vid, label, note="", model=None, images=(), metrics=(), yaw=0, root="refs"):
     """A version: `model` and each image are (source path, caption); sources are relative to `root`."""
     return {"id": vid, "label": label, "note": note, "model": model, "images": list(images),
             "metrics": [{"label": k, "value": val} for k, val in metrics], "yaw": yaw, "root": root}
+
+
+def scout(number, who, title, outfit, moves, model, triposr):
+    """One of the five variants of generation 12: same boy, his own clothes, thing in hand and powers."""
+    d = f"gen12-scouts/{who}"
+    return {
+        "id": f"gen12-{who}", "number": number, "title": title, "date": "2026-12-25",
+        "method": "Five drawings, one boy modelled once, each outfit cut as loose pieces, checked against TripoSR", "rights": ORIGINAL,
+        "summary": f"Generation 12, one of five scouts who share a face and a body. {outfit}",
+        "versions": [
+            v("v1", "v1, as drawn", "One drawing, seen from the front and a little above. Profile and back are guesses.", model=f"{d}/morpho/model/{who}.glb",
+              images=[(f"{d}/morpho/comparison.jpg", "Drawing, model and TripoSR at the same angles")],
+              metrics=[("Outline", model[0]), ("Outline, TripoSR", triposr[0]), ("ΔE", model[1]), ("ΔE, TripoSR", triposr[1])]),
+            v("anim", "Animated, with powers", f"Four entrances, a combo, {moves}. Play them with the buttons under the stage, against another figure; dress him from the wardrobe.",
+              model=f"{d}/animated/{who}.glb", images=[(f"{d}/animated/moves.jpg", "Every move")], metrics=[("Moves", "12")]),
+        ],
+    }
 
 
 GENERATIONS = [
@@ -471,6 +495,16 @@ GENERATIONS = [
               metrics=[("Moves", "12")]),
         ],
     },
+    scout(14, "voninafo", "Voninafo, the flower of fire", "Yellow cap with ivory horns, tunic with red bands, a staff that ends in a red bud.",
+          "the seed that opens, the ring of fire, the great lotus", ("0.834", "23.9"), ("0.905", "20.1")),
+    scout(15, "fanilo", "Fanilo, the lantern bearer", "White hat with a golden spear, shirt and strap, a red lantern and a duster.",
+          "three lights thrown, the duster's whirl, the night of lanterns", ("0.839", "24.8"), ("0.837", "19.8")),
+    scout(16, "lokanga", "Lokanga, the harp of mist", "White helmet with golden horns, open jacket, a harp made of a horn. The drawing shows the horn only: its strings are invented.",
+          "the notes that cut, gone in the mist, the two great harps", ("0.835", "24.0"), ("0.862", "21.3")),
+    scout(17, "jiro", "Jiro, the lamp", "Straw hat, long leather jacket, a bronze lamp.",
+          "the lamp's flash, the dome of light, the lighthouse in the sky", ("0.891", "25.6"), ("0.876", "18.0")),
+    scout(18, "rivotra", "Rivotra, the wind", "Small horns, long tunic with crossed straps, a staff with a wheel of leaves that turns.",
+          "the whirlwind, the headwind, the cyclone", ("0.808", "23.4"), ("0.849", "19.4")),
     {
         "id": "bench1-doom-engines", "number": 10, "title": "Engine bench on the hooded villain", "date": "2026-12-15",
         "method": "Spec 19 bench: TripoSR vs Hunyuan3D-2mv, same references, same QA", "rights": LICENSED,
@@ -621,7 +655,13 @@ def build(out: Path, private: Path | None, forge: Path | None, only: tuple[str, 
 
             model = take(ver["model"], 0) if ver["model"] else None
             images = [{"file": n, "caption": cap} for i, (src, cap) in enumerate(ver["images"], 1) if (n := take(src, i))]
-            versions.append({k: val for k, val in ver.items() if k != "root"} | {"model": model, "images": images})
+            pieces = base / Path(ver["model"]).parent / "wear.glb" if base and ver["id"] == "anim" else None
+            wear = {}
+            if pieces and pieces.is_file():
+                shutil.copyfile(pieces, folder / "wear.glb")
+                copied += 1
+                wear = {"wear": {"file": "wear.glb", "items": wear_items(pieces)}}
+            versions.append({k: val for k, val in ver.items() if k != "root"} | {"model": model, "images": images} | wear)
         manifest = {k: val for k, val in gen.items() if k != "id"} | {"versions": versions}
         (gen_dir / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
         print(f"{gen['id']}: {len(versions)} versions, {copied} files")

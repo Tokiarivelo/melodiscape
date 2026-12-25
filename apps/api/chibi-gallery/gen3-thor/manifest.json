@@ -165,7 +165,47 @@
           "value": "12"
         }
       ],
-      "yaw": 0
+      "yaw": 0,
+      "wear": {
+        "file": "wear.glb",
+        "items": [
+          {
+            "slot": "hat",
+            "title": "Winged helmet",
+            "title_fr": "Casque ailé"
+          },
+          {
+            "slot": "top",
+            "title": "Tunic with discs",
+            "title_fr": "Tunique à disques"
+          },
+          {
+            "slot": "cape",
+            "title": "Red cape",
+            "title_fr": "Cape rouge"
+          },
+          {
+            "slot": "gloves",
+            "title": "Steel bracers",
+            "title_fr": "Brassards d'acier"
+          },
+          {
+            "slot": "bottom",
+            "title": "Dark trousers",
+            "title_fr": "Pantalon sombre"
+          },
+          {
+            "slot": "shoes",
+            "title": "Steel boots",
+            "title_fr": "Bottes d'acier"
+          },
+          {
+            "slot": "prop_r",
+            "title": "Hammer",
+            "title_fr": "Marteau"
+          }
+        ]
+      }
     }
   ]
 }

@@ -93,7 +93,37 @@
           "value": "12"
         }
       ],
-      "yaw": 0
+      "yaw": 0,
+      "wear": {
+        "file": "wear.glb",
+        "items": [
+          {
+            "slot": "hat",
+            "title": "Wide hat",
+            "title_fr": "Grand chapeau"
+          },
+          {
+            "slot": "top",
+            "title": "Coat and vest",
+            "title_fr": "Manteau et gilet"
+          },
+          {
+            "slot": "bottom",
+            "title": "Breeches and socks",
+            "title_fr": "Culotte et chaussettes"
+          },
+          {
+            "slot": "shoes",
+            "title": "Boots with a rim",
+            "title_fr": "Bottes à bourrelet"
+          },
+          {
+            "slot": "prop_r",
+            "title": "Lantern on a chain",
+            "title_fr": "Lanterne à chaîne"
+          }
+        ]
+      }
     }
   ]
 }

@@ -198,7 +198,37 @@
           "value": "12"
         }
       ],
-      "yaw": 0
+      "yaw": 0,
+      "wear": {
+        "file": "wear.glb",
+        "items": [
+          {
+            "slot": "hair",
+            "title": "Curls",
+            "title_fr": "Boucles"
+          },
+          {
+            "slot": "top",
+            "title": "Printed T-shirt",
+            "title_fr": "T-shirt imprimé"
+          },
+          {
+            "slot": "gloves",
+            "title": "Watch",
+            "title_fr": "Montre"
+          },
+          {
+            "slot": "bottom",
+            "title": "Trousers with pockets",
+            "title_fr": "Pantalon à poches"
+          },
+          {
+            "slot": "shoes",
+            "title": "Trainers with laces",
+            "title_fr": "Baskets à lacets"
+          }
+        ]
+      }
     }
   ]
 }

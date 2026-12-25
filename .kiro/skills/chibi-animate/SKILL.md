@@ -93,6 +93,21 @@ size: 0.00098 for a figure one unit high; `glove=True` has no nails. Channels `f
 active window makes them play `hit`, from 0.8 of power (or kind `launch`) `down`; kinds `freeze`, `throw`, `catch`, `rise` hurt nobody. `c.view((t, k), ...)` takes the camera back for something large.
 Look at every move against the largest and the smallest figure: a fist in the air shows at once.
 
+## 5d. The wardrobe: everything one figure wears, on any other
+
+`$PY -m motion.wear WHO light.glb wear.glb` writes the loose pieces of a figure (2 to 5 MB) with the measures of its body; keep it as `wear.glb` beside the animated file, `build_gallery.py` takes it from there.
+1. Add the figure to `CAST` in `motion/wear.py`: slot -> (title, French title, part names). Slots: hat, hair, top, cape, gloves, bottom, shoes, prop_r, prop_l. A part in no slot is the body and stays.
+2. `hold` says how a thing behaves in a hand that is not its owner's: `hand` (goes with it), `hang` (a lantern stays plumb), `upright` (a staff stays near the vertical). No `HANDS` chain: give the `grips` by hand.
+3. `bald=True` when the hair was modelled for its own hat only: under another hat the figure borrows whole hair in its own colour, and its own hair is not lent.
+4. `skin`: parts that are the owner's bare arms or legs; they take the wearer's skin.
+`apps/web/src/xr/chibi-wardrobe.ts` does the fitting in the viewer: trunk by heights and widths of the joints, limbs along their bones, hats by the box of the crown **with the hair worn**, hair by the skull's radius in every direction.
+Look at each new piece on the widest and the narrowest figure (the hammer hero, Jack), at rest, in `combo`, `down` and from the back. **Generation 8 (a real child) is never in this table.**
+
+## 5e. A stance that is not the model's rest
+
+`Skeleton(stance=...)`: the pose of the drawing when it is not the pose the parts were modelled in; `rest` in a clip then means the stance. `$PY -m motion.still WHO in.glb out.glb` writes the figure in it, for comparisons and printing.
+Several outfits on one body share a cast module (`cast/scout.py`): joints, hands, entrances; each has its own stance, thing in hand and powers.
+
 ## 6. Pose channels (`motion/pose.py` lists them all)
 
 `at` x y z (body, feet stay planted), `slide` (whole figure), `turn` degrees, `hips` / `chest` / `head` pitch yaw roll, `arm_r` / `arm_l` = (swing, plane, swing, plane) of the upper
@@ -126,10 +141,17 @@ plain unlit meshes without fade or lamps; they do not exist outside their keys.
 - **White rim under a shut lid**: the lid must reach past the white (`under`); lashes painted on the skin are a part of their own (`lashes_`).
 - **The opponent hid the hero**: the ring is seen from the side (74 degrees), never from behind one of them.
 
+- **A wheel lost its spokes, a medal its red centre**: colour lives on the points, and flat ground is the first thing a decimation removes. `lighten` keeps small parts whole; name the others: `--keep prop_wheel=0.6`.
+- **Curls do not decimate** (thousands of open tubes): `wear.thin` merges near points instead.
+- **The guard did not come home**: two keys of `idle` still held the arm of an older stance. After any change of stance, `motion.check` on that figure.
+- **An emblem with four hooked arms in a ring** reads as something nobody wants on a chest. Round flowers, eight petals; look at every emblem at thumbnail size.
+- **A flame hung in the air** after its staff was put away: the glow of the guard belongs to the thing in the hand (`ChibiEffects.armed`).
+
 ## 8. In the web viewer
 
 `apps/web/src/xr/chibi-player.ts` plays the clips (guard between two moves, hit stop, shake) and `chibi-viewer.ts` draws only while something moves. Titles, kinds, hits and active windows
 are in each animation's `extras` (`title`, `title_fr`, `kind`, `loop`, `events`, `startup`, `active`, `recovery`): a game can read them. With reduced motion nothing starts alone, nothing shakes.
 Effects also have `fade`, `draw`, `lights` and `dark` in their `extras`. Three lamps at most are lit, the strongest; the key lamp throws a shadow. When frames stay under 34 a second the viewer gives up sharp pixels,
 then shadows (`chibi-quality.ts`).
-Limits: no health bar, the opponent only takes blows; hands that hold a prop do not open.
+`dress()` puts pieces of other figures on; `/chibi` has a panel for it and keeps the outfit in the address (`?wear=hat.gen11-feo.ff0000~top.none`).
+Limits: a borrowed cape is stiff, powers and effects stay the figure's own; no health bar, the opponent only takes blows; hands that hold a prop do not open.

@@ -751,3 +751,14 @@ One entry per generation, roughly oldest first: what was asked, the steps, the n
 - The local image generator turned the player into a camera, a cup and an ice cream in the imagined side and back views: use those views for the hair, the hood and the thickness, never for props.
 - Animation: 12 moves each. An impact lamp too low reddens a brown skin: lower its strength before its place. A fall needs its feet 0.11 up while the back is on the ground, or heels go under the floor.
 - Left: hands that hold something do not open; profile and back of figures drawn once stay guesses.
+
+### Five scouts and a wardrobe for everybody — tasks 2.58 and 2.59, 2026-12-25
+- Asked: "add these variants (one picture, five boys), let me choose the clothes and the things of every character, everything"; then "their own powers too, more entrances".
+- The picture was cut in five and each boy enlarged. TripoSR on each. **One boy was modelled once** (face, hair, body: `cast/gen12.py`), each outfit as loose pieces (`cast/gen12_wear.py`, `ITEMS`), 200 to 500 s a top at full detail.
+- Angle: camera 8 degrees above; drawn at 24, 24, -12, 12, 12 degrees. For Lokanga 12 and 24 fit as well as each other.
+- Outline: 0.834, 0.839, 0.835, 0.891, 0.808 (TripoSR 0.905, 0.837, 0.862, 0.876, 0.849). TripoSR wins where a thin thing is held out, for it copies the outline it sees; its faces are blind and its backs empty. Colour distance stays
+  worse than TripoSR (24 to 26 against 18 to 21): the drawings are lit from one side, the model is not.
+- `morpho.deliver` measured wrong while a staff moved the middle of the figure: the outlines are now laid on each other by their best overlap (`laid`), and the model turned to the drawing's angle (`--az`).
+- Rivotra, last: wheel over the face, crumpled left sleeve (104 degrees of bend at the elbow; 60 is right), spokes lost in the light file, an emblem to redraw. All seen on the sheet, none by the checks.
+- Wardrobe: ten figures, 87 pieces. First tries: hats sunk in the hair (the crown must be measured with the hair worn), skull through borrowed hair (a box is not enough: radius in every direction), a staff that leaned with the wrist.
+- Left: profile and back are guesses; the harp's strings are invented; a borrowed cape does not flow; hands in gloves are the wearer's own hands in another colour.

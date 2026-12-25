@@ -7,12 +7,12 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from motion import build, face, fx, glb, hands, play, shapes, skeleton, turns  # noqa: E402
-from motion.cast import feo, hammer, jack, ondin, ravinala  # noqa: E402
+from motion import build, face, fx, glb, hands, play, pose, shapes, skeleton, turns, wear  # noqa: E402
+from motion.cast import fanilo, feo, hammer, jack, jiro, lokanga, ondin, ravinala, rivotra, voninafo  # noqa: E402
 from motion.check import FLASHES, flashes  # noqa: E402
 from motion.clip import FPS, Clip, effect_tracks  # noqa: E402
 
-CAST = dict(ravinala=ravinala, ondin=ondin, hammer=hammer, feo=feo, jack=jack)
+CAST = dict(ravinala=ravinala, ondin=ondin, hammer=hammer, feo=feo, jack=jack, voninafo=voninafo, fanilo=fanilo, lokanga=lokanga, jiro=jiro, rivotra=rivotra)
 KINDS = {"idle", "entrance", "attack", "power", "ultimate", "hit", "down", "victory"}
 
 
@@ -58,9 +58,10 @@ class Moves(unittest.TestCase):
 
     def test_a_clip_ends_where_the_next_one_starts(self):
         for rig, c, _, X, Q in self.each():
-            np.testing.assert_allclose(X[-1][:18], rig.rest[:18], atol=0.012, err_msg=self.told)
+            home = pose.solve(rig, pose.bake(rig, [(0, {})], 0, lag=False))[0][0][:18]                    # the stance: the arms of the drawing, not of the model
+            np.testing.assert_allclose(X[-1][:18], home, atol=0.012, err_msg=self.told)
             if c.kind != "entrance":                                                   # an entrance starts from nothing
-                np.testing.assert_allclose(X[0][:18], rig.rest[:18], atol=0.012, err_msg=self.told)
+                np.testing.assert_allclose(X[0][:18], home, atol=0.012, err_msg=self.told)
 
     def test_bones_keep_their_length(self):
         for rig, _, _, X, _ in self.each():
@@ -235,6 +236,62 @@ class Shapes(unittest.TestCase):
             self.assertEqual(len(p.look), len(p.v))
             self.assertTrue(np.isfinite(p.v).all())
             self.assertLess(p.f.max(), len(p.v))
+
+
+
+class Wardrobe(unittest.TestCase):
+    def test_every_figure_has_a_table_with_known_slots_and_two_titles(self):
+        self.assertEqual(set(wear.CAST), set(CAST))                                   # the real child of generation 8 is not in it, on purpose
+        for who, c in wear.CAST.items():
+            self.assertLessEqual(set(c["slots"]), set(wear.SLOTS), who)
+            self.assertTrue(all(en and fr and parts for en, fr, parts in c["slots"].values()), who)
+            self.assertEqual({s for s in c["slots"] if s.startswith("prop")}, set(c.get("hold", {})), who)
+
+    def test_a_part_goes_to_one_slot_a_cable_to_two_and_the_body_to_none(self):
+        self.assertEqual(wear.slot_of("feo", "puff_l"), ("hair",))
+        self.assertEqual(wear.slot_of("feo", "cable"), ("hat", "prop_r"))
+        self.assertEqual(wear.slot_of("jiro", "head"), ())
+        self.assertEqual(wear.slot_of("ondin", "hand_r"), ())
+
+    def test_every_hand_can_hold(self):
+        for who, m in CAST.items():
+            holds, closed = wear.grips(who, m, skeleton.build(m.SKELETON, getattr(m, "HANDS", {})))
+            for s in "rl":
+                up, out = np.array(holds[s]["up"]), np.array(holds[s]["out"])
+                self.assertAlmostEqual(np.linalg.norm(up), 1, 2, who)
+                self.assertGreater(np.linalg.norm(np.cross(up, out)), 0.5, who)
+            self.assertTrue(all(abs(np.linalg.norm(q) - 1) < 1e-2 for q in closed.values()), who)
+
+    def test_the_skull_of_a_ball_is_a_ball(self):
+        d = np.random.default_rng(0).normal(size=(20000, 3))
+        v = 0.2 * d / np.linalg.norm(d, axis=1, keepdims=True) + [0, 0.9, 0]
+        ball = glb.Model([glb.Part("head", v, v, v, np.zeros((1, 3), int))], [])
+        rows = np.array(wear.shell(ball, dict(x=0, w=0.2, back=-0.2, front=0.2, eye=0.9, top=1.1)))
+        self.assertEqual(rows.shape, (wear.ROWS, wear.COLS))
+        np.testing.assert_allclose(rows, 0.2, atol=2e-3)
+
+    def test_curls_are_thinned_without_losing_their_place(self):
+        n = 90
+        u, w = np.meshgrid(np.linspace(0, 1, n), np.linspace(0, 1, n))
+        v = np.c_[u.ravel(), w.ravel(), 0 * u.ravel()] * 0.1
+        i = (np.arange(n - 1)[:, None] * n + np.arange(n - 1)).ravel()
+        f = np.r_[np.c_[i, i + 1, i + n], np.c_[i + 1, i + n + 1, i + n]]
+        thin = wear.thin(glb.Part("curls", v, np.tile([0, 0, 1.0], (len(v), 1)), np.ones((len(v), 4)), f), 1000)
+        self.assertLessEqual(len(thin.v), 1000)
+        self.assertGreater(len(thin.f), 500)
+        self.assertLess(thin.f.max(), len(thin.v))
+        np.testing.assert_allclose(thin.v.mean(0), v.mean(0), atol=2e-3)
+
+
+class Stance(unittest.TestCase):
+    def test_rest_is_the_stance_and_a_wheel_turns_about_its_axle(self):
+        rig = skeleton.build(rivotra.SKELETON, rivotra.HANDS)
+        np.testing.assert_allclose(pose.rest_of(rig, "arm_r"), rivotra.STANCE["arm_r"])
+        solve = lambda **p: [x[0] for x in pose.solve(rig, pose.bake(rig, [(0, p)], 0, lag=False))]
+        (X0, Q0), (X1, Q1) = solve(), solve(roll_wheel=(90,))
+        j = rig["wheel"]
+        np.testing.assert_allclose(X0[j], X1[j], atol=1e-9)
+        self.assertAlmostEqual(abs(float(Q0[j] @ Q1[j])), np.cos(np.radians(45)), 6)
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 """The comparison sheet of a generation: the drawing, the model and TripoSR's mesh at the same angles, drawn by the same small renderer, with the two numbers of the log.
 
-python -m morpho.deliver MODEL.glb CUT.png RAW.obj OUT.jpg [--el 4] [--title NAME]    (about 40 s; CUT = the drawing on a transparent background)
+python -m morpho.deliver MODEL.glb CUT.png RAW.obj OUT.jpg [--el 4] [--az 0] [--title NAME]    (about 40 s; CUT = the drawing on a transparent background)
 """
 import argparse
 import sys
@@ -107,14 +107,33 @@ def fitted(im, mask, onto):
     return out, np.asarray(full) > 127
 
 
+def laid(A, B):
+    """The shift (rows, columns) of B that covers A best, looked for everywhere: a staff held at arm's length moves the middle of a figure."""
+    size = [2 * n for n in A.shape]
+    both = np.fft.irfft2(np.fft.rfft2(A.astype(float), size) * np.conj(np.fft.rfft2(B.astype(float), size)), size)
+    y, x = np.unravel_index(np.argmax(both), size)
+    return (y - size[0] if y > A.shape[0] else y), (x - size[1] if x > A.shape[1] else x)
+
+
+def moved(x, at, fill=0):
+    """The picture shifted by (rows, columns); what enters is `fill`, nothing comes back on the other side."""
+    out = np.full_like(x, fill)
+    h, w = x.shape[:2]
+    dy, dx = (int(np.clip(d, -n, n)) for d, n in zip(at, (h, w)))
+    out[max(dy, 0):h + min(dy, 0), max(dx, 0):w + min(dx, 0)] = x[max(-dy, 0):h - max(dy, 0), max(-dx, 0):w - max(dx, 0)]
+    return out
+
+
 def scores(ref, A, im, B):
-    """Overlap of the outlines (best of small shifts) and mean colour distance where both are."""
-    best = max(((A & S).sum() / (A | S).sum(), dy, dx) for dy in range(-16, 17, 4) for dx in range(-16, 17, 4) for S in [np.roll(B, (dy, dx), (0, 1))])
-    both = A & np.roll(B, best[1:], (0, 1))
-    return best[0], np.linalg.norm(lab(ref) - np.roll(lab(im), best[1:], (0, 1)), axis=-1)[both].mean()
+    """Overlap of the outlines laid on each other, and mean colour distance where both are."""
+    at = laid(A, B)
+    S = moved(B, at)
+    both = A & S
+    return both.sum() / (A | S).sum(), np.linalg.norm(lab(ref) - moved(lab(im), at), axis=-1)[both].mean()
 
 
-def sheet(glb_path, cut, raw, out, el=0.0, title=""):
+def sheet(glb_path, cut, raw, out, el=0.0, title="", az=0.0):
+    """az, el: where the drawing was seen from. TripoSR's mesh faces its drawing as it is."""
     q = Image.open(cut).convert("RGBA")
     if max(q.size) > 1280:
         q.thumbnail((1280, 1280), Image.LANCZOS)
@@ -123,7 +142,7 @@ def sheet(glb_path, cut, raw, out, el=0.0, title=""):
     ref, A = paper.convert("RGB"), nd.binary_fill_holes(np.asarray(q)[..., 3] > 127)
     rows, told = [], {}
     for name, mesh in (("model", model(glb_path)), ("TripoSR", obj(raw))):
-        big, m = view(*mesh, az=0, el=el, size=1100)
+        big, m = view(*mesh, az=az if name == "model" else 0, el=el, size=1100)
         im, B = fitted(big, nd.binary_fill_holes(m), A)
         told[name] = scores(ref, A, im, B)
         rows.append((name, im, [view(*mesh, az=a, size=560, points=2_000_000)[0] for a in ANGLES]))
@@ -154,6 +173,7 @@ if __name__ == "__main__":
     for n in ("model", "cut", "raw", "out"):
         ap.add_argument(n)
     ap.add_argument("--el", type=float, default=0.0)
+    ap.add_argument("--az", type=float, default=0.0, help="the figure is drawn turned by this much (see `morpho.angles`)")
     ap.add_argument("--title", default="")
     a = ap.parse_args()
-    sheet(a.model, a.cut, a.raw, a.out, a.el, a.title)
+    sheet(a.model, a.cut, a.raw, a.out, a.el, a.title, a.az)

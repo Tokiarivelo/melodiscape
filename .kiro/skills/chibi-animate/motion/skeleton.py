@@ -35,6 +35,8 @@ class Rig:
     flex: dict = field(default_factory=dict)                                           # joint -> (side, finger, axis, degrees when the fist is closed)
     curl: dict = field(default_factory=dict)                                           # side -> how closed the hand was modelled to be shown, 0 open, 1 a fist
     chains: dict = field(default_factory=dict)                                         # side -> (5, 4, 3): where the fingers bend
+    axles: dict = field(default_factory=dict)                                          # joint -> the line it turns about (a wheel): `roll_NAME`
+    stance: dict = field(default_factory=dict)                                         # channels (see `pose`) of the pose the drawing shows, when the figure was modelled in another one (arms down)
 
     def __getitem__(self, name):
         return self.names.index(name)
@@ -58,7 +60,7 @@ def build(spec, hands=None):
         at[n], tips[n] = np.array(place, float), np.array(tip, float)
     flex, curl, chains = {}, {}, {}
     for s, h in (hands or {}).items():                                                  # two joints a finger: the knuckle and the middle one, the last phalanx keeps its bend
-        curl[s], chains[s] = float(h.rest), h.chains
+        curl[s], chains[s] = float(spec.get("stance", {}).get("fingers_" + s, h.rest)), h.chains
         for i, (f, p) in enumerate(zip(FINGERS, h.chains)):
             if f not in h.only:
                 continue
@@ -74,7 +76,7 @@ def build(spec, hands=None):
     for j in range(len(names)):
         kids = [k for k, p in enumerate(parents) if p == j]
         ends[j] = tips[names[j]] if names[j] in tips else rest[kids[0]] if kids else rest[j]
-    return Rig(names, parents, rest, ends, np.array(sorted(spec["trunk"]), float), spec["limb"], flex, curl, chains)
+    return Rig(names, parents, rest, ends, np.array(sorted(spec["trunk"]), float), spec["limb"], flex, curl, chains, {k: np.array(v, float) / np.linalg.norm(v) for k, v in spec.get("axles", {}).items()}, {k: np.atleast_1d(np.array(v, float)) for k, v in spec.get("stance", {}).items() if k[:8] != "fingers_"})
 
 
 def ramp(x, a, b):
@@ -99,7 +101,7 @@ def trunk_share(rig, P, W, k, soft=0.03):
 
 
 def garment(rig, P, limbs):
-    """First weights: each point goes to the trunk or to the limb whose skin it is nearest to, in radii."""
+    """First weights: each point goes to the trunk or to the limb whose skin it is nearest to, in radii. "skirt": what hangs below the hips follows the thighs half way."""
     W = np.zeros((len(P), len(rig.names)))
     y, hw, hd, cz = rig.trunk.T
     q = P[:, 1]
@@ -125,6 +127,13 @@ def garment(rig, P, limbs):
             W[k, j], W[k, j + 1] = (1 - t)[k], t[k]
         else:
             legs(rig, P, W, k, n[-1])
+    if "skirt" in limbs:
+        r, l = LEG["r"], LEG["l"]
+        low = 0.55 * W[:, BODY] * ramp(-q, -rig.rest[l, 1] - 0.01, -rig.rest[l, 1] + 0.05)
+        side = ramp(P[:, 0], -0.9 * rig.rest[l, 0], 0.9 * rig.rest[l, 0])
+        W[:, l] += low * side
+        W[:, r] += low * (1 - side)
+        W[:, BODY] -= low
     return W
 
 
@@ -201,7 +210,7 @@ def rule_of(name, rules):
 
 def skin(model, rig, rules):
     """Fills joints and weights of every part. A rule is one of
-    "=JOINT" stiff on it; "~arms" / "~legs" / "~arms legs" cloth over trunk and limbs; "~neck" head above, chest below; "~hand_r" a hand with its fingers;
+    "=JOINT" stiff on it; "~arms" / "~legs" / "~arms legs" cloth over trunk and limbs, "~arms skirt" a coat or a tunic that hangs over the thighs; "~neck" head above, chest below; "~hand_r" a hand with its fingers;
     ">A B" a cable from A down to B; "~A B C" a chain (a cape, by the joints' order); "on PART" follows the cloth it lies on, point by point; "with PART" stiff, as the cloth under its middle."""
     full, late = {}, []
     J = len(rig.names)
@@ -210,8 +219,8 @@ def skin(model, rig, rules):
         W = np.zeros((len(p.v), J))
         if r[0] == "=":
             W[:, rig[r[1:]]] = 1
-        elif r in ("~arms", "~legs", "~arms legs", "~legs arms"):
-            W = spread(garment(rig, p.v, [k[:3] + "_" + s for k in r[1:].split() for s in "rl"]), p.v, p.f, 0.018)
+        elif r[0] == "~" and set(r[1:].split()) <= {"arms", "legs", "skirt"}:
+            W = spread(garment(rig, p.v, ["skirt"] * ("skirt" in r) + [k[:3] + "_" + s for k in r[1:].split() if k != "skirt" for s in "rl"]), p.v, p.f, 0.018)
         elif r[:6] == "~hand_":
             size = np.linalg.norm(rig.chains[r[6]][0, 1] - rig.chains[r[6]][0, 0]) * 0.5   # about the radius of a finger
             W = spread(hand(rig, p.v, r[6], size), p.v, p.f, 0.35 * size)

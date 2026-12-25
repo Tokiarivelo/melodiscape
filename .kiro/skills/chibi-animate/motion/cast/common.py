@@ -35,7 +35,7 @@ def down(lift=0.0, right=None, **stance):
     return c.key(2.6, "io", at=(0, 0, 0), hips=(0, 0, 0), chest=(0, 0, 0), head=(0, 0, 0), **stance).hit(0.05, 0.6).hit(0.48, 0.5, "land")
 
 
-STRAIGHT = dict(at=(0, 0, 0), hips=(0, 0, 0), chest=(0, 0, 0), head=(0, 0, 0), arm_r="rest", arm_l="rest", foot_r=(0, 0, 0, 0), foot_l=(0, 0, 0, 0), squash=0, tuck=0)
+STRAIGHT = dict(at=(0, 0, 0), hips=(0, 0, 0), chest=(0, 0, 0), head=(0, 0, 0), arm_r="rest", arm_l="rest", hand_r="rest", hand_l="rest", grip_r="rest", grip_l="rest", foot_r=(0, 0, 0, 0), foot_l=(0, 0, 0, 0), squash=0, tuck=0)
 
 
 def worn(pose, held):

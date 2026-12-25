@@ -58,7 +58,42 @@
           "value": "12"
         }
       ],
-      "yaw": 0
+      "yaw": 0,
+      "wear": {
+        "file": "wear.glb",
+        "items": [
+          {
+            "slot": "hat",
+            "title": "Coral headphones",
+            "title_fr": "Casque audio corail"
+          },
+          {
+            "slot": "hair",
+            "title": "Two puffs",
+            "title_fr": "Deux chignons"
+          },
+          {
+            "slot": "top",
+            "title": "Hoodie with a note",
+            "title_fr": "Sweat à la note"
+          },
+          {
+            "slot": "bottom",
+            "title": "Trousers",
+            "title_fr": "Pantalon"
+          },
+          {
+            "slot": "shoes",
+            "title": "Trainers",
+            "title_fr": "Baskets"
+          },
+          {
+            "slot": "prop_r",
+            "title": "Music player",
+            "title_fr": "Lecteur de musique"
+          }
+        ]
+      }
     }
   ]
 }
