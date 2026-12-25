@@ -769,7 +769,7 @@ One entry per generation, roughly oldest first: what was asked, the steps, the n
   grinder's sparks. Cropped so that nobody is shown, credited in `src/photos/CREDITS.md`.
 - Drawing: `ai/sketch.py` on the scouts' proportions, `ai/refine.py` at 0.42 and 0.50, the best parts of two pictures joined, key and beard drawn again, refined at 0.24. Because the drawing stands on the scouts' body, their
   joints, hands, trousers and boots served again.
-- **Outline 0.920** (TripoSR 0.841), the best of the original figures; colour 19.8 (17.9). TripoSR gave the profile of the hair (it comes forward over the brow) and the coat that widens behind.
+- **Outline 0.920** (TripoSR 0.841), the best of the figures built on the scouts' body (generations 9 and 10 are higher: 0.956, 0.960); colour 19.8 (17.9). TripoSR gave the profile of the hair (it comes forward over the brow) and the coat that widens behind.
 - Fixed on the way: an arc on the cheek (the eyeball's bulge ended all at once on a narrow jaw: `fade` in the face file); bare smooth skull between the locks (three locks a side combed straight back from the temples); cut roots in front (first point sunk 15 under the
   hair); a saw-toothed painted border on the coat (now a ribbon, a part of its own); beard drawn on a mesh too thick.
 - Moves: each ring has a joint (`free_ring_*`). A ring worn has no place in the air: `settle` gives it the one it leaves for or comes from, or it dips to the floor on its way. A tall door must not roll: it leans. Sinking under the floor was found by `motion.check`.

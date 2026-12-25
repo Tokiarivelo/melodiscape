@@ -8,6 +8,8 @@ description: Give a finished chibi a skeleton, a stage entrance, a combo, two po
 One skeleton for every chibi, one file of numbers per character, one GLB out. No keyframing by hand in Blender, no downloaded motion. Code: `motion/`; run every
 command from this folder. `PY="$HOME/.venvs/bpy/bin/python -W ignore"` (only `lighten` needs Blender; the rest needs numpy, scipy, Pillow).
 
+**Memory (owner): before a new character's moves, read `../chibi-figure/memory/README.md` and the closest cards; after, write in its card what to reuse.**
+
 ## 1. Order of work
 
 1. **Can it move?** Both hands modelled, arms free of the body, parts named (`chibi-figure`). Crossed arms or a hidden hand: model it again in an open pose first; never
@@ -102,6 +104,11 @@ Look at every move against the largest and the smallest figure: a fist in the ai
 4. `skin`: parts that are the owner's bare arms or legs; they take the wearer's skin.
 `apps/web/src/xr/chibi-wardrobe.ts` does the fitting in the viewer: trunk by heights and widths of the joints, limbs along their bones, hats by the box of the crown **with the hair worn**, hair by the skull's radius in every direction.
 Look at each new piece on the widest and the narrowest figure (the hammer hero, Jack), at rest, in `combo`, `down` and from the back. **Generation 8 (a real child) is never in this table.**
+
+## 5g. The arena page: `arena/`
+
+`python3 arena/build.py OUT ESBUILD` makes a page with no server: figures and clothes from `/chibi`'s files, `cast.json` (names, colours, sentences), `thumbs/`. A new figure: one entry and one
+face there. No likeness of a real person in it: it is shared. Test it at 390 and 1280 wide with a strict content policy, then replace the files before the page.
 
 ## 5f. Doors, and things that leave the body: `motion/doors.py`, `cast/vavahady.py`
 

@@ -76,6 +76,8 @@ One task = one commit (`19-chibi-pipeline-v2: <n> <summary>`). One phase = one b
 - [x] 2.59 Wardrobe: every figure wears any piece of any other, in any colour (`motion/wear.py`, `xr/chibi-wardrobe.ts`, `wearUrl` and `wearItems` in the gallery contract, panel and `?wear=` on `/chibi`); tests on the three sides; owner request
 - [x] 2.60 Generation 13, Vavahady, an original teleporter: free photographs, drawing, TripoSR, model (`cast/gen13.py`, `gen13_wear.py`), ten rings with a joint each, doors in the air (`motion/doors.py`), twelve moves with four entrances, wardrobe, gallery; tests; owner request
 - [x] 2.61 The arena page, sources in `chibi-animate/arena/`: ten figures, an opponent, four entrances, the wardrobe; a chosen colour now dyes the cloth that covers most (surface, not number of points); tests; owner request
+- [x] 2.62 Memory of the generations: `chibi-figure/memory/` (13 cards, index, ways and lessons), `ai/memory.py` (find, new, index, check), a test that fails when a generation has no card, rule in `rules.md` and both skills; owner request
+  - _Requirements: 4.6, 4.7, 5.1_
 
 ## Phase G4 — Blender modules (`phase-G4-chibi-modules`)
 

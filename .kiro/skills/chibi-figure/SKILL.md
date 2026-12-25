@@ -8,14 +8,15 @@ description: Generate a chibi 3D figure (big head, small chunky body, base) from
 | File | Read it |
 |---|---|
 | this file | always: the one default path |
+| `memory/` | **always, before the first drawing**: `README.md` and `INDEX.md`, then the one or two cards closest to what is asked |
 | `PROMPTS.md` | when a sheet must be asked for, or corrected |
 | `DIAGNOSIS.md` | when a result plateaus or the owner says it does not look like the image |
 | `LEGACY.md` | no view sheet, a figure from primitives, or an older generation to repair |
-| `LOG.md` | search it for a character or a symptom; append to it at the end |
+| `LOG.md` | the story: `python3 ai/memory.py find WORD` searches it with the cards; append at the end |
 | `METHOD.md` | the image-to-3D engine path (`pipeline/`), only when the owner asks for it |
 
-**Memory rule: at the end of every generation, append an entry to `LOG.md` and fold a reusable lesson into this file.** Replace a
-sentence rather than add one: this file stays under 20 KB, because every agent pays for it at every start.
+**Memory rule (owner): read the memory first, write in it last.** A generation, or a correction of one, ends with its card (`ai/memory.py new GEN`, `index`, `check`; a test
+fails without it), a `LOG.md` entry, and a lesson folded in here by replacing a sentence: this file stays under 20 KB.
 
 ## 0. Rights and where files go
 

@@ -1,0 +1,38 @@
+---
+id: gen13-vavahady
+name: Vavahady, the teleporter with ten rings
+date: 2026-12-25
+kind: original
+input: free photographs of objects, then a sketch by script
+module: cast/gen13.py
+moves: 12
+outline: 0.920
+triposr: 0.841/17.9
+colour: 19.8
+start_from_it_when: a long open coat, swept hair, a beard, rings or things that leave the body, doors in the air
+---
+
+## Asked
+"A teleporter, a combination of" three film heroes "and the ten rings, download pictures". Made as an original from the archetypes.
+
+## Do it again
+`$PY` is `~/.venvs/bpy/bin/python`, from `ai/`. `references/gen13-vavahady/src/sketch.py`, `ai/refine.py` at 0.42 and 0.50, `assemble.py`, refine at 0.24, `-m morpho.cast.gen13 OUT.blend`, `morpho.export`; then `motion.lighten full.glb light.glb --ratio 0.04`, `motion.build vavahady`, `motion.wear vavahady`. Moves: `cast/vavahady.py`, doors: `motion/doors.py`.
+
+## What worked
+- Drawing on the scouts' body: their joints, hands, trousers and boots served again.
+- Pictures with author and licence from Open Images, when other picture sites are closed.
+- One joint a ring; a door is a rim, a night and an edge of sparks.
+
+## What failed, and what fixed it
+- Arc on the cheek: the eyeball's bulge ended at once on a narrow jaw: `fade` in the face file.
+- Bare skull between the locks: three locks a side from the temples; roots 15 under the hair.
+- Saw teeth on a painted border: a ribbon, its own part.
+- A tall door that rolls leans: no roll.
+- A worn ring has no place in the air: `settle` gives it one, or it goes through the floor.
+- 460 000 points of effects: fewer seeds, 74 000.
+
+## Numbers to reuse
+- Light file ratio 0.04; a clip higher than 1.4 needs its own `view`.
+
+## Left
+- Profile and back are guesses; no print file.
