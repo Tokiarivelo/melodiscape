@@ -80,6 +80,7 @@ One task = one commit (`19-chibi-pipeline-v2: <n> <summary>`). One phase = one b
 - [x] 2.63 Generation 14, Sakamanga (`cast/gen14.py`), from the owner's first picture (third party, not kept): outline 0.902 (TripoSR 0.861), twelve moves of cats, wool and moon (`motion/cats.py`), `Clip.carry` / `track`, `CUT`; `/chibi`, wardrobe, arena; owner request
 - [x] 2.64 Generation 15, Landy (`cast/gen15.py`), from the owner's second picture (a bust, not kept): drawn whole, outline 0.867 (TripoSR 0.903), breaths of water, ember and ink, dragons in the manner of Japanese animation (`motion/dragon.py`, inked meshes in `chibi-effects.ts`); owner request
 - [x] 2.65 `memory/RECIPE.md`: every step, command, time and pitfall from the picture to the arena; the scratch scripts moved in (`ai/grid.py`, `ai/photos.py`, `morpho/parallel.py`, `chibi-animate/look/`, `arena/check.cjs`), a test that keeps them true; owner request
+- [x] 2.66 The cats of Sakamanga drawn again as in Japanese animation, with 41 joints and a real gallop (`motion/feline.py`, `Clip.puppet`, skinned effects in `glb.py` and `chibi-effects.ts`); the chase of the ball on four paws that do not slide (`motion/prowl.py`), rolling ball and thread; ultimate and moon paw redone; `motion.check` knows the floor beside the plinth; tests; owner request
   - _Requirements: 4.6, 4.7, 5.1_
 
 ## Phase G4 — Blender modules (`phase-G4-chibi-modules`)

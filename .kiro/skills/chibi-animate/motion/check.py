@@ -1,7 +1,7 @@
 """What a strip of pictures does not tell: numbers read on the solved clips. Exit 1 when a rule is broken.
 
 python -m motion.check WHO IN.glb      (from .kiro/skills/chibi-animate/)
-Rules: a clip ends in the modelled pose (the next one starts there); a planted foot does not slide; nothing stiff goes more than 0.05 under the floor; no joint turns faster than a blow
+Rules: a clip ends in the modelled pose (the next one starts there); a planted foot does not slide; nothing stiff goes more than 0.05 under the floor (the stage's own floor once off the plinth); no joint turns faster than a blow
 does; light does not flash more than three times in any second (people with photosensitive epilepsy watch too); a first hit comes 0.15 to 2 s after the start (a sign first, but not a yawn) and the figure has at least 0.4 s to come back."""
 import argparse
 import importlib
@@ -52,6 +52,8 @@ def check(who, src):
             continue
         k = r.choice(len(p.v), min(len(p.v), 250), replace=False)
         some.append(glb.Part(p.name, p.v[k], p.n[k], p.c[k], p.f[:0], 0, p.joints[k], p.weights[k]))
+    disc = next((p.v for p in model.parts if p.name.startswith("plinth")), None)
+    edge, rise = (0.0, 0.0) if disc is None else (float(np.hypot(disc[:, 0], disc[:, 2]).max()), float(np.ptp(disc[:, 1])))
     out = []
     rest = pose.solve(rig, pose.bake(rig, [(0, {})], 0))[0][0]                          # the modelled pose, or the stance
     for c in m.clips():
@@ -62,7 +64,8 @@ def check(who, src):
             if ch["grow"][t, 0] < -0.5:
                 continue
             for p in some:
-                d = rig.rest[skeleton.MOVER, 1] - skeleton.deform(p, rig, X[t], Q[t])[:, 1].min()
+                v = skeleton.deform(p, rig, X[t], Q[t])
+                d = float((rig.rest[skeleton.MOVER, 1] - rise * (np.hypot(v[:, 0], v[:, 2]) > edge) - v[:, 1]).max())
                 d -= sink.get(p.name, 0)
                 if d > low:
                     low, name = d, "%s at %.2f s" % (p.name, t / FPS)

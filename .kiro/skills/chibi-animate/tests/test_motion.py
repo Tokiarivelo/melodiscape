@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from motion import build, cats, doors, dragon, face, fx, glb, hands, play, pose, shapes, skeleton, turns, wear  # noqa: E402
+from motion import build, cats, doors, dragon, face, feline, fx, glb, hands, play, pose, prowl, shapes, skeleton, turns, wear  # noqa: E402
 from motion.cast import fanilo, feo, hammer, jack, jiro, landy, lokanga, ondin, ravinala, rivotra, sakamanga, vavahady, voninafo  # noqa: E402
 from motion.check import FLASHES, flashes  # noqa: E402
 from motion.clip import FPS, Clip, effect_tracks  # noqa: E402
@@ -374,10 +374,62 @@ class Cats(unittest.TestCase):
         np.testing.assert_allclose(free[30, 1:4], (0, 1.5, 1), atol=0.02)
 
     def test_every_cat_and_paw_is_whole(self):
-        sky, pad = fx.lin(120, 170, 255), fx.lin(255, 160, 190)
-        for p in (cats.great_paw(sky, sky, pad), cats.cat(sky, sky), cats.yarn(sky, sky), cats.carton(sky, sky)):
+        sky = fx.lin(120, 170, 255)
+        for p in (cats.yarn(sky, sky), cats.carton(sky, sky), feline.paw("great")):
             self.assertTrue(np.isfinite(p.v).all())
             self.assertLess(p.f.max(), len(p.v))
+
+    def test_a_cat_is_one_skin_on_its_bones(self):
+        p = feline.skin("snow")
+        self.assertTrue(np.isfinite(p.v).all() and np.isfinite(p.n).all())
+        self.assertLess(p.f.max(), len(p.v))
+        self.assertLess(p.joints.max(), len(p.bones))
+        np.testing.assert_allclose(p.weights.sum(1), 1, atol=1e-4)
+        self.assertIs(feline.skin("snow"), p)                                           # nine cats, one mesh
+
+    def test_a_paw_on_the_ground_stays_where_it_is_put(self):
+        n = feline.Cat(0, 1.0).at(0, (0, 0, 0), 0, 0.5).at(1.0, (0, 0, 2.4), 0, 0.5, "lin").gallop(0, 1.0, 1.9)
+        _, place, X, _, _ = n.solved()
+        for toe in ("paw_l", "paw_r", "toe_l", "toe_r"):
+            j = feline.NAMES.index(toe)
+            z, y = place[:, 2] + 0.5 * X[:, j, 2], X[:, j, 1]
+            low = np.abs(y - feline.REST[j, 1]) < 0.004                                 # flat on the floor
+            still = low[1:] & low[:-1]
+            self.assertGreater(still.sum(), 2, toe)
+            self.assertLess(np.abs(np.diff(z))[still].max(), 0.035, toe)                # it goes 0.08 a frame
+
+    def test_the_run_of_a_cat_keeps_its_head_level_and_bends_its_back(self):
+        c = feline.running(np.linspace(0, 1, 60), 1.9)
+        self.assertGreater(np.ptp(c["bend"]), 40)
+        self.assertLess(np.ptp(c["head"][:, 0]), 12)
+
+    def test_an_effect_with_bones_is_written_as_a_skin(self):
+        rig = skeleton.build(sakamanga.SKELETON)
+        c = Clip("x", "x", "power", 1.0)
+        feline.Cat(0.2, 0.8).at(0.2, (0, 0, 0), 0, 0.5).pose(0.2, **feline.SIT).go(c, feline.skin("snow"), shade=0)
+        tracks, nodes = c.bake(rig)
+        self.assertEqual(list(nodes), ["fx_x_0"])
+        first, rows = tracks["bone_x_0_head", "translation"]
+        self.assertEqual((first, len(rows)), (6, 19))
+        self.assertEqual([k[1] for k in (c.marks["fade"]["fx_x_0"][0], c.marks["fade"]["fx_x_0"][-1])], [0, 0])
+
+    def test_she_puts_her_hand_where_the_floor_is(self):
+        P = prowl.Prowl(sakamanga.SKELETON)
+        p = P.fours(at=(0, -0.09, -0.1), pitch=80, right=(0.18, 0), left=(0.12, 0))
+        X, _ = pose.solve(P.rig, pose.bake(P.rig, [(0, p)], 0, lag=False))
+        for s, z in (("r", 0.18), ("l", 0.12)):
+            w = X[0, skeleton.ARM[s] + 2]
+            self.assertAlmostEqual(w[2], z, delta=0.012)
+            self.assertAlmostEqual(w[1], P.floor + P.wrist, delta=0.012)
+
+    def test_the_hands_of_the_chase_do_not_slide(self):
+        c = sakamanga.chase()
+        rig = skeleton.build(sakamanga.SKELETON)
+        ch, X, _ = c.poses(rig, ())
+        for s in "rl":
+            w = X[int(1.47 * FPS):int(1.60 * FPS), skeleton.ARM[s] + 2]
+            self.assertLess(np.ptp(w[:, 0]), 0.03)
+            self.assertLess(np.ptp(w[:, 1]), 0.03)
 
 
 class Stance(unittest.TestCase):

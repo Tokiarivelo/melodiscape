@@ -526,7 +526,7 @@ GENERATIONS = [
             v("v1", "v1, arms down", "The picture itself is not kept: it belongs to its maker. Profile and back are guesses.", model="gen14-sakamanga/morpho/model/sakamanga.glb",
               images=[("gen14-sakamanga/morpho/comparison.jpg", "Model and TripoSR at the same angles, arms open as drawn"), ("gen14-sakamanga/morpho/front.jpg", "The model")],
               metrics=[("Outline", "0.902"), ("Outline, TripoSR", "0.861"), ("ΔE", "16.5"), ("ΔE, TripoSR", "17.9")]),
-            v("anim", "Animated, with powers", "A crescent sets her down, a runaway ball of wool, a fall on her feet, a box; paw, paw and a curtain of hair; the paw of the moon, the runaway wool, the night of nine cats. Play them with the buttons under the stage, against another figure.",
+            v("anim", "Animated, with powers", "A crescent sets her down, a runaway ball of wool chased on four paws, a fall on her feet, a box; paw, paw and a curtain of hair; the paw of the moon, the runaway wool, the night of nine cats that run as cats do and a tenth as tall as a house. Play them with the buttons under the stage, against another figure.",
               model="gen14-sakamanga/animated/sakamanga.glb", images=[("gen14-sakamanga/animated/moves.jpg", "Every move")], metrics=[("Moves", "12")]),
         ],
     },

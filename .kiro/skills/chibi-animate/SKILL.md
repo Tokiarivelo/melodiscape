@@ -119,17 +119,22 @@ End with `settle(clip)`: it gives a worn thing the place it comes from, or it di
 
 ## 5h. Dragons and breaths, as in Japanese animation: `motion/dragon.py`
 
-`fly(c, paint, way, t0, t1, size, long)` swims a dragon along a way (`way`, `coil`, `chain`); paints `water`, `fire`, `ink`, `petal`. The body is laid once along its whole way and only a moving window of it is seen; head, arms
-and tail ride at the same pace, so there is no joint and one head serves all. `cut(c, paint, ...)` is a brush stroke that follows the blade, `breath` the air drawn in before it, `seal` the red stamp.
-- What makes it anime, in order: two tones with a sharp edge, a black line round every shape, a narrow slit eye under a hard brow, blades of mane, whiskers, scales inked one by one with plates on the belly.
+`fly(c, paint, way, t0, t1, size, long)` swims a dragon (`way`, `coil`, `chain`); paints `water`, `fire`, `ink`, `petal`. The body is laid along its whole way, a moving window of it is seen; head, arms
+and tail ride with it. `cut(c, paint, ...)` is a brush stroke that follows the blade, `breath` the air drawn in before it, `seal` the red stamp.
+- What makes it anime, in order: two tones with a sharp edge, a black line, a slit eye under a hard brow, blades of mane, whiskers, inked scales, belly plates.
 - `cel()` marks the points (`_look` hot 1, cover 1): the viewer then draws the whole mesh in two tones, hides what is behind, and seen from inside not at all: the line is the shape again, a little larger, turned inside out (`inked`).
   **One point that is not `cel` makes the whole mesh see-through**: glow, drops and streams are a separate effect.
-- Keep it in the picture (`c.view`, coils under 1.3 high); a stroke seen edge-on vanishes: plane 28 degrees or more; dark ink on a dark stage needs a lighter wash. Three dragons at once: one height each.
+- Keep it in the picture (`c.view`, coils under 1.3 high); a stroke seen edge-on vanishes: plane 28 degrees or more; dark ink needs a lighter wash.
 
 ## 5i. Things that follow, garments cut in two
 
 `c.carry(joint, keys)`: a loose joint follows an effect whatever the poses say. `c.track(channel, f)`: a channel computed frame by frame, for hair that must stay rooted on a head that is thrown back.
-`CUT = dict(top_cloth=("bottom_cloth", y, x))` in the cast module: a onesie becomes a top and a bottom for the wardrobe. Cats, wool, moon, ice, box: `motion/cats.py`.
+`CUT = dict(top_cloth=("bottom_cloth", y, x))` in the cast module: a onesie becomes a top and a bottom for the wardrobe. Wool, moon, ice, box: `motion/cats.py`.
+
+## 5j. Animals, and a figure on four paws
+
+`feline.Cat(t0, t1)`: `run`, `hop`, `pose`, `go(c, skin("snow" | "night" | "great"))`; joints in a skinned effect (`Clip.puppet`). `prowl.Prowl(SKELETON)`: `gallop`, `act` (places on the floor for each paw).
+Judge a run on frames 0.04 s apart, from the side: a paw down does not move, the back bends.
 
 ## 5e. A stance that is not the model's rest
 

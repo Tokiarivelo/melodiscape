@@ -1,5 +1,5 @@
-"""What a cat of the moon throws: a crescent to sit on, a full moon, balls of wool and their thread, a great paw and the print it leaves, snow cats, a giant one that roars, snowflakes, ice, a cardboard box.
-Same meshes and marks as `fx`; +z is where the thing looks, y is up, sizes about 1."""
+"""What a cat of the moon throws: a crescent to sit on, a full moon, balls of wool and their thread, the print of a paw, snowflakes, ice, a cardboard box.
+The cats themselves have bones: `feline`. Same meshes and marks as `fx`; +z is where the thing looks, y is up, sizes about 1."""
 import numpy as np
 
 from .fx import BODY, GLOW, SHEET, WHITE, ball, cone, fade, grid, join, lathe, mix, moved, once, tube
@@ -112,82 +112,6 @@ def paw_print(c, light=True):
 
 
 @once
-def great_paw(c, light, pad):
-    """The paw of a very large cat, pads down on y = 0, about 1.2 wide; its foreleg goes up and is lost in the air."""
-    out = []
-    y = np.linspace(0, 1, 16)
-    leg = np.c_[0 * y, 0.30 + 2.3 * y, -0.10 - 0.75 * y ** 1.4]
-    r = 0.27 + 0.12 * y + 0.06 * np.exp(-((y - 0.02) / 0.10) ** 2)
-    a = np.clip(1.25 - 2.1 * y, 0, 1)
-    out.append(tube(leg, r, [fade(mix(light, c, min(1, 0.15 + 0.75 * q + 0.16 * np.sin(26 * q))), 0.96 * h) for q, h in zip(y, a)], 26, FUR, (0.25, 0.1)))
-    out.append(tube(leg, 1.5 * r, [fade(c, 0.10 * h) for h in a], 18, (0.22, 0, 0, 0)))
-    out.append(lump(fade(mix(light, c, 0.3), 1), (0.52, 0.30, 0.52), (0, 0.32, 0.06), FUR, 28, 17))
-    for x, z in ((-0.40, 0.34), (-0.145, 0.50), (0.145, 0.50), (0.40, 0.34)):
-        out.append(lump(fade(light, 1), (0.18, 0.24, 0.25), (x, 0.27, z), FUR, 18, 13))
-        out.append(lump(fade(pad, 1), (0.10, 0.06, 0.12), (x, 0.05, z + 0.02), BODY, 14, 9))
-        claw = np.array([(x, 0.22, z + 0.19), (x, 0.17, z + 0.29), (x, 0.07, z + 0.33)])
-        out.append(tube(spline(claw, 7), np.linspace(0.045, 0.004, 7), [fade(WHITE, 1)] * 7, 8, BODY))
-    out.append(lump(fade(pad, 1), (0.27, 0.08, 0.20), (0, 0.05, 0.02), BODY, 20, 11))
-    return join(out)
-
-
-LEAP = dict(spine=[(0, 0.56, -0.52), (0, 0.70, -0.18), (0, 0.74, 0.14), (0, 0.76, 0.40)], head=(0, 0.96, 0.62), nod=-6,
-            legs=[[(0.11, 0.66, 0.30), (0.13, 0.52, 0.62), (0.13, 0.50, 0.92)], [(0.12, 0.54, -0.46), (0.15, 0.34, -0.60), (0.14, 0.30, -0.98)]], tail=[(0, 0.60, -0.58), (0, 0.74, -0.90), (0.06, 1.02, -1.08), (0.10, 1.26, -0.98)])
-SIT = dict(spine=[(0, 0.20, -0.30), (0, 0.34, -0.26), (0, 0.56, -0.12), (0, 0.76, 0.02)], head=(0, 1.06, 0.12), nod=0,
-           legs=[[(0.13, 0.52, 0.06), (0.14, 0.26, 0.16), (0.14, 0.06, 0.24)], [(0.24, 0.24, -0.20), (0.30, 0.14, 0.04), (0.28, 0.06, 0.16)]], tail=[(0, 0.12, -0.46), (0.40, 0.10, -0.48), (0.62, 0.20, -0.16), (0.60, 0.40, 0.02)])
-
-
-@once
-def cat(c, light, pose="leap", mouth=0.0, ghost=False):
-    """A cat with a chibi's large head, about 1.2 high. pose: leap, sit. mouth: how far it is open. ghost: one sees through it (the giant one)."""
-    w = LEAP if pose == "leap" else SIT
-    look, a = (SHEET, 0.66) if ghost else (FUR, 1.0)
-    tint = lambda t: fade(mix(c, light, t), a)
-    n = 26 if ghost else 16
-    out = []
-    p = spline(w["spine"], 14)
-    r = (np.array([0.13, 0.20, 0.22, 0.17]) if pose == "leap" else np.array([0.26, 0.31, 0.25, 0.17]))
-    r = np.interp(np.linspace(0, 3, 14), range(4), r)
-    r[[0, -1]] *= 0.5
-    out.append(tube(p, r, [tint(0.35 + 0.4 * k / 13) for k in range(14)], n, look, (0.25, 0.1)))
-    for leg in w["legs"]:
-        for s in (-1, 1):
-            q = spline(np.array(leg) * [s, 1, 1] + [0, 0, 0.05 * s * (pose == "leap")], 9)
-            out.append(tube(q, np.linspace(0.10, 0.062, 9), [tint(0.5 + 0.5 * k / 8) for k in range(9)], 12, look))
-            out.append(lump(tint(1.0), (0.082, 0.07, 0.105), q[-1] + [0, 0, 0.02], look, 14, 9))
-    q = spline(w["tail"], 22)
-    out.append(tube(q, 0.045 + 0.035 * np.sin(np.pi * np.linspace(0.1, 0.92, 22)), [tint(0.2 + 0.8 * k / 21) for k in range(22)], 12, look))
-    turn = about((1, 0, 0), w["nod"])
-    head = []
-    R = np.array([0.33, 0.285, 0.29])
-    head.append(lump(tint(0.75), R, (0, 0, 0), look, n + 8, 17))
-    head.append(lump(tint(1.0), (0.125, 0.085, 0.09), (0, -0.07, 0.235), look, 16, 11))
-    for s in (-1, 1):
-        ear = lathe([(0.115, 0), (0.092, 0.09), (0.052, 0.18), (0.004, 0.25)], [tint(0.6), tint(0.7), tint(0.9), tint(1.0)], look, 14)
-        head.append(moved(moved(ear, (1, 1, 0.55)), 1, (0.19 * s, 0.17, 0.02), about((0, 0, 1), -22 * s)))
-        eye = fade(light, 1) if ghost else NIGHT
-        head.append(lump(eye, (0.052, 0.066 if not mouth else 0.040, 0.03), (0.135 * s, 0.03, 0.258), (0, 0, 0, 1) if ghost else BODY, 14, 9, about((0, 1, 0), 24 * s)))
-        if ghost:
-            head.append(lump(NIGHT, (0.014, 0.05 if not mouth else 0.03, 0.01), (0.135 * s, 0.03, 0.288), BODY, 10, 7))
-            head.append(lump(fade(light, 0.16), (0.12, 0.12, 0.08), (0.135 * s, 0.03, 0.27), (0.26, 0, 0, 0), 14, 9))
-        else:
-            head.append(lump(fade(WHITE, 1), (0.016, 0.018, 0.01), (0.135 * s + 0.016, 0.055, 0.284), GLOW, 8, 5))
-        for k in range(3):
-            b = np.array([(0.10 * s, -0.065 - 0.02 * k, 0.26), (0.30 * s, -0.03 - 0.05 * k, 0.27), (0.44 * s, -0.02 - 0.075 * k, 0.22)])
-            head.append(tube(spline(b, 6), np.linspace(0.008, 0.002, 6), [fade(WHITE, 0.9)] * 6, 4, GLOW))
-    head.append(lump(fade(mix(c, NIGHT, 0.5), 1), (0.03, 0.02, 0.02), (0, -0.03, 0.322), BODY, 10, 7))
-    if mouth:
-        head.append(lump(NIGHT, (0.11, 0.13 * mouth, 0.05), (0, -0.13 - 0.06 * mouth, 0.265), BODY, 18, 11))
-        for s in (-1, 1):
-            head.append(moved(lathe([(0.02, 0), (0.012, -0.05), (0.001, -0.085)], [fade(WHITE, 1)] * 3, BODY, 8), 1, (0.055 * s, -0.115, 0.315)))
-            head.append(moved(lathe([(0.001, 0.06), (0.010, 0.03), (0.016, 0)], [fade(WHITE, 1)] * 3, BODY, 8), 1, (0.045 * s, -0.13 - 0.17 * mouth, 0.305)))
-    out.append(moved(join(head), 1.0, w["head"], turn))
-    if not ghost:
-        out.append(lump(fade(c, 0.12), (0.5, 0.55, 0.85) if pose == "leap" else (0.6, 0.85, 0.6), (0, 0.68, 0), (0.26, 0, 0, 0), 18, 11))
-    return join(out)
-
-
-@once
 def ice(c, light, n=9, seed=0):
     """Crystals that burst from the ground round a middle: radius about 1, the tallest 1 high; drawn from the ground up."""
     r = np.random.default_rng(seed)
@@ -223,4 +147,4 @@ def carton(c, dark, open_=0.0):
     return join(out)
 
 
-__all__ = ["carton", "cat", "coil", "cone", "crescent", "flake", "flakes", "full_moon", "great_paw", "ice", "paw_print", "yarn"]
+__all__ = ["carton", "coil", "cone", "crescent", "flake", "flakes", "full_moon", "ice", "paw_print", "yarn"]

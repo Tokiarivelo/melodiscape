@@ -794,3 +794,12 @@ One entry per generation, roughly oldest first: what was asked, the steps, the n
 ### The recipe — task 2.65, 2026-12-25
 - Asked: "record and remember every step so that any agent can do the same, with as many details as possible". `memory/RECIPE.md`: 13 steps from the picture to the arena, commands, times, names, versions of the tools, what to look for.
 - The scripts that lived in a scratch folder are now in the repository: `ai/grid.py`, `ai/photos.py`, `morpho/parallel.py`, `chibi-animate/look/`, `arena/check.cjs`. `test_memory.py` fails when the recipe names a script that does not exist.
+
+### The cats, drawn again — task 2.66, 2026-12-25
+- Asked: "the picture of the cats and of the great cat is not very good, download pictures of cats in anime, and their movements too; the entrance that chases the ball is not very realistic either".
+- Anime and museum sites are closed to the session. Used instead: six free photographs (`src/photos/`), the order of the paws of a galloping cat, and studies drawn on the machine for the manner only (large eyes, wide ears, cheek tufts); none of the studies is kept.
+- Made: `motion/feline.py` (bones as distance fields melted into one skin, coat as colour fields, strokes laid on the skin, paws by inverse kinematics, gallop and trot as functions of the distance run), `motion/prowl.py` (the figure on four paws),
+  skinned effects from `Clip.puppet` to the shader.
+- The chase takes 5.8 s: gallop, brake, creep, wiggle, pounce, the ball squirts out, a paw brings it back, she hugs it, throws it, it bursts into snow. Frames 0.04 s apart were looked at from the side: no paw slides.
+- The first giant was hidden behind her and its open mouth showed the white chest: larger and further back, and a joint that grows the inside of the mouth.
+- 26.0 MB (was 19.6). Left: under her raised arms the onesie stretches into a web; the cats' run was judged from the side and the front, not measured against film.

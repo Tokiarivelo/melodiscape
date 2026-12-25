@@ -83,6 +83,7 @@ export function valueAt(rows: Track, t: number, column = 1): number {
 }
 
 const VERTEX = /* glsl */ `
+#include <skinning_pars_vertex>
 attribute vec4 color;
 attribute vec4 _look;
 attribute vec4 _flow;
@@ -103,12 +104,23 @@ void main() {
     float k = (0.26 + 0.74 * smoothstep(0.0, 0.55, s)) * (1.0 - 0.30 * smoothstep(0.72, 0.96, s));
     at -= normal * _look.x * 0.25 * (1.0 - k);
   }
-  vec4 p = modelViewMatrix * vec4(at, 1.0);
+  vec3 transformed = at;
+  vec3 objectNormal = normal;
+  // A cat has bones of its own.
+  #include <skinbase_vertex>
+  #include <skinnormal_vertex>
+  #include <skinning_vertex>
+  vec4 p = modelViewMatrix * vec4(transformed, 1.0);
   // Normals of a mesh stretched along one axis: divide by the scale twice, no inverse to go wrong when an axis is flat.
   vec3 s = vec3(dot(modelMatrix[0].xyz, modelMatrix[0].xyz), dot(modelMatrix[1].xyz, modelMatrix[1].xyz), dot(modelMatrix[2].xyz, modelMatrix[2].xyz));
-  vNormalV = mat3(modelViewMatrix) * (normal / max(s, vec3(1e-8)));
+  vNormalV = mat3(modelViewMatrix) * (objectNormal / max(s, vec3(1e-8)));
   vView = -p.xyz;
   gl_Position = projectionMatrix * p;
+  // The black line of a body with bones stands a little behind it: ink round it, none in its folds.
+  if (_flow.z < -0.5) {
+    vec4 back = projectionMatrix * vec4(p.xy, p.z - 0.02 * length(objectNormal), 1.0);
+    gl_Position.z = back.z * gl_Position.w / back.w;
+  }
 }`;
 
 /**
@@ -199,7 +211,8 @@ void main() {
     }
     float edge = max(fwidth(lit), 0.01);
     vec3 shade = c * mix(vec3(0.42, 0.42, 0.58), vec3(0.62, 0.52, 0.60), smoothstep(0.1, 0.9, c.r - c.b + 0.4));
-    c = mix(shade, c, smoothstep(0.02 - edge, 0.02 + edge, lit));
+    // _flow.z: paint on a face (an eye), no shadow falls on it.
+    c = mix(shade, c, max(smoothstep(0.02 - edge, 0.02 + edge, lit), step(0.5, vFlow.z)));
     if (rows < 1.0) c += vLook.z * 0.55 * smoothstep(0.93, 0.96, dot(n, normalize(l + vec3(0.0, 0.0, 1.0))));
     c += vLook.z * (vColor.rgb * 0.8 + 0.10) * smoothstep(0.70, 0.76, outline) * step(0.0, n.y + 0.35);
   } else {

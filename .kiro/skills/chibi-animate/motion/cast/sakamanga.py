@@ -2,11 +2,12 @@
 hunt with her. Places in GLB units, read on `cast/gen14_wear.py` (x/1000, z/1000 + 0.046, -y/1000)."""
 import numpy as np
 
-from .. import cats, fx, skeleton
+from .. import cats, feline, fx, skeleton
 from .. import powers as pw
 from ..clip import Clip
 from ..fx import lin
 from . import common
+from ..prowl import Prowl
 from .scout import lamp
 
 ICE, SNOW, BLUE, DEEP, GOLD, PINK, DUST = lin(110, 176, 255), lin(222, 240, 255), lin(64, 120, 255), lin(16, 30, 92), lin(255, 214, 130), lin(255, 176, 200), lin(190, 214, 240)
@@ -122,30 +123,74 @@ def entrance():
 
 
 def chase():
-    """A ball of wool rolls in, she is after it on all fours, pounces, misses, and pretends she meant it."""
-    c = Clip("entrance_2", ("Entrance: the runaway ball", "Entrée : la pelote échappée"), "entrance", 4.4)
-    y = FLOOR + 0.13
-    c.keys = [(0, dict(FOURS, slide=(-2.6, 0), turn=90, grow=0), "io")]
-    for k in range(1, 7):                                                               # a gallop: gathered, stretched
-        far = k % 2
-        c.key(0.17 * k + 0.05, "lin", slide=(-2.6 + 1.95 * k / 6, 0), at=(0, -0.05 if far else -0.13, -0.02), hips=(52 if far else 66, 0, 0), chest=(0 if far else 26, 0, 0), head=(-46 if far else -66, 0, 0),
-              arm_r=(104, 6, 112, 0) if far else (30, 170, 30, 170), arm_l=(98, 6, 106, 0) if far else (24, 170, 24, 170), foot_r=(-0.01, 0.05, -0.20, 50) if far else (0, 0.01, 0.08, -8), foot_l=(0.01, 0.06, -0.17, 50) if far else (0, 0.01, 0.05, -8))
-    c.key(1.28, "io", slide=(-0.60, 0), **dict(FOURS, at=(0, -0.085, -0.05), hips=(64, 0, 0))).key(1.42, "lin", hips=(64, 9, 0)).key(1.52, "lin", hips=(64, -9, 0)).key(1.62, "lin", hips=(64, 6, 0))          # the wiggle before the jump
-    c.key(1.86, "out", slide=(-0.25, 0), at=(0, 0.34, 0), tuck=1, hips=(74, 0, 0), chest=(-10, 0, 0), head=(-50, 0, 0), arm_r=(150, 10, 150, 0), arm_l=(150, 10, 150, 0), foot_r=(0, 0.04, -0.22, 60), foot_l=(0, 0.08, -0.26, 60))
-    c.key(2.08, "in", slide=(0, 0), **dict(FOURS, at=(0, -0.08, 0))).key(2.13, "snap", tuck=0, squash=-0.14, **dict(FOURS, at=(0, -0.105, 0))).key(2.36, "out", squash=0, **FOURS)
-    ball = cats.yarn(BLUE, MILK, 1)
-    c.fx(ball, (0, (-1.95, y, 0.02), 0.13, (0, 0, 0)), (1.25, (-0.02, y, 0.02), 0.13, (0, 0, -860), "lin"), (1.70, (0.10, y, 0.02), 0.13, (0, 0, -900)), (2.10, (0.12, y, 0.02), 0.13, (0, 0, -905)), (2.24, (0.30, y + 0.30, 0.10), 0.13, (0, 30, -1010)), (2.46, (0.56, y, 0.16), 0.13, (0, 30, -1160), "in"),
-         (2.60, (0.70, y + 0.10, 0.20), 0.13, (0, 30, -1260)), (2.76, (0.84, y, 0.24), 0.13, (0, 30, -1350), "in"), (3.7, (1.9, y, 0.40), 0.13, (0, 30, -1800), "lin"), fade=[(0, 1), (3.4, 1), (3.7, 0)])
-    c.key(2.60, "io", head=(-50, 34, 0)).key(3.00, "io", head=(-48, -4, 0)).key(3.38, "over", turn=0, **dict(HOME, head=(-2, -14, 6), arm_r=(50, 40, 140, 20), hand_r=(20, 0, 0))).key(3.95, "io", **HOME).key(4.4)
-    for k in range(4):
-        snow(c, 0.2 + 0.22 * k, (-2.2 + 0.52 * k, FLOOR + 0.05, 0), 0.25, 0.8, k, 0.02)
-    pw.shock(c, 2.10, (0, FLOOR, 0), ICE, 1.3)
-    snow(c, 2.10, (0, 0.10, 0), 0.7, 1.4, 5, 0.05)
-    c.fx(cats.paw_print(ICE), (2.10, (0.14, FLOOR + 0.004, 0), 0.2, (0, 90, 0)), (2.18, (0.14, FLOOR + 0.004, 0), 0.55, (0, 90, 0)), (3.3, (0.14, FLOOR + 0.004, 0), 0.58, (0, 90, 0)), fade=[(2.10, 1), (2.5, 0.8), (3.3, 0)])
-    lamp(c, ICE, 0.2, 3.0, (0, 0.9, 0.8), 0.4)
-    c.look(brows=[(2.2, 0), (2.4, 0.8), (2.9, 0.6), (3.1, 0)])
-    c.dark((0, 0.5), (2.0, 0.4), (3.4, 0))
-    return c.hit(2.10, 0.5, "land").hit(2.46, 0.1, "tick").hit(2.76, 0.08, "tick")
+    """A ball of wool bounces in and rolls out along its own thread. She gallops after it on her four paws, brakes, flattens herself, wiggles, pounces; it squirts out from under her, a paw brings it back, she has it."""
+    c = Clip("entrance_2", ("Entrance: the runaway ball", "Entrée : la pelote échappée"), "entrance", 5.8)
+    P = Prowl(SKELETON)
+    step = lambda x: 0.050 * float(np.clip((abs(x) - 0.40) / 0.16, 0, 1))                 # off the plinth the floor is lower
+    r = 0.125
+    run = lambda t: -3.0 + 2.36 * (t - 0.28) / 0.97
+    c.keys = [(0, dict(slide=(-3.0, 0), turn=90, grow=-1), "io"), (0.26, dict(grow=-1), "hold")]
+    c.key(0.28, "lin", grow=0)
+    P.gallop(c, 0.28, 1.25, run, 0.86, step, first=0.55)
+    P.act(c, [
+        (1.29, "io", dict(x=-0.55, at=(0, -0.085, -0.13), pitch=74, bend=14, face=-4)),
+        (1.44, "out", dict(x=-0.485, at=(0, -0.105, -0.12), pitch=80, bend=8, squash=-0.04)),               # she brakes: the weight behind, the fore paws ahead
+        (1.62, "io", dict(at=(0, -0.105, -0.13), pitch=80, bend=0, face=6, squash=0)),
+        (2.00, "io", dict(x=-0.43, at=(0, -0.122, -0.12), pitch=88, bend=-8, face=2)),                      # she creeps, flat, her eyes on it
+        *[(2.10 + d, "io", dict(at=(0.012 * s, -0.112, -0.12), pitch=95, yaw=7 * s, roll=9 * s, face=0)) for d, s in ((0.0, 1), (0.10, -1), (0.19, 1), (0.27, -1), (0.34, 1), (0.40, -1))],   # the wiggle: both hind paws try the floor
+        (2.58, "io", dict(at=(0, -0.130, -0.15), pitch=90, yaw=0, roll=0, squash=-0.04)),
+        (2.72, "out", dict(x=-0.36, at=(0, 0.09, 0.00), pitch=52, bend=-14, face=6, squash=0.05)),
+        (2.86, "lin", dict(x=-0.24, at=(0, 0.16, 0.03), pitch=78, bend=4, face=18, squash=0.02)),
+        (3.00, "in", dict(x=-0.16, at=(0, 0.00, 0.02), pitch=98, bend=14, face=20, squash=0)),
+        (3.05, "snap", dict(x=-0.15, at=(0, -0.10, -0.07), pitch=90, bend=8, squash=-0.09)),
+        (3.24, "out", dict(at=(0, -0.085, -0.09), pitch=80, face=0, squash=0, look=0)),
+        (3.40, "io", dict(x=-0.08, at=(0, -0.095, -0.05), pitch=84, face=6, roll=-4)),
+        (3.52, "snap", dict(x=-0.05, at=(0, -0.100, -0.03), face=10, look=8, tilt=8)),
+        (3.72, "io", dict(at=(0, -0.090, -0.07), pitch=74, face=12, look=-6, tilt=-8, roll=3)),
+        (3.90, "io", dict(x=-0.02, at=(0, -0.095, -0.09), pitch=58, bend=4, face=16, look=0, tilt=0, roll=0))],
+        dict(right=[(1.25, -0.40), (1.31, -0.24, 0.02), (1.36, -0.24), (1.64, -0.24), (1.76, -0.12), (2.58, -0.12), (2.72, 0.10, 0.34, 10), (2.88, 0.22, 0.30, -30), (3.00, 0.15), (3.26, 0.15), (3.42, 0.40, 0.17, -10), (3.52, 0.40, 0.03, -80), (3.62, 0.25, 0.02, -90), (3.78, 0.20), (3.90, 0.20, 0.10, -20)],
+             left=[(1.25, -0.34), (1.33, -0.20, 0.02), (1.38, -0.20), (1.78, -0.20), (1.92, -0.09), (2.58, -0.09), (2.72, 0.13, 0.30, 10), (2.88, 0.24, 0.26, -30), (3.00, 0.17), (3.66, 0.17), (3.76, 0.24, 0.10, -10), (3.90, 0.22, 0.12, -20)],
+             foot_r=[(1.25, -0.64), (1.34, -0.44, 0.01), (1.38, -0.44), (1.70, -0.44), (1.84, -0.40), (2.10, -0.40), (2.60, -0.40, 0, 6), (2.70, -0.44, 0.02, 48), (2.86, -0.40, 0.15, 74), (3.02, -0.17, 0.02, 6), (3.06, -0.17), (3.28, -0.17), (3.40, -0.05), (3.90, -0.05)],
+             foot_l=[(1.25, -0.60), (1.36, -0.40, 0.01), (1.40, -0.40), (1.86, -0.40), (1.99, -0.36), (2.10, -0.36), (2.60, -0.36, 0, 6), (2.71, -0.42, 0.02, 48), (2.87, -0.36, 0.13, 74), (3.03, -0.13, 0.02, 6), (3.07, -0.13), (3.42, -0.13), (3.54, -0.01), (3.90, -0.01)]), low=step)
+    # the ball: thrown, it bounces lower and lower, then only rolls; it turns by what it has rolled
+    hug = (0, 0.560, 0.205)
+    x0, x1 = -2.75, 0.165
+    into = lambda t: x0 + (x1 - x0) * (1 - (1 - np.clip(t / 1.75, 0, 1)) ** 1.9)
+    hops = [(0.0, 0.20, 0.30), (0.20, 0.50, 0.17), (0.50, 0.70, 0.075), (0.70, 0.82, 0.025), (1.10, 1.24, 0.035)]        # the last one: it climbs on the plinth
+    rows, gone, last = [], 0.0, None
+    for t in np.arange(0, 3.90, 1 / 30):
+        x, h = into(t), sum(4 * k * (t - a) * (b - t) / (b - a) ** 2 for a, b, k in hops if a < t < b)
+        if t > 3.02:                                                                    # out from under her paws, and back
+            u = t - 3.02
+            x = x1 + 0.27 * (1 - np.exp(-u / 0.10)) if t < 3.54 else np.interp(t, [3.54, 3.72, 3.90], [x1 + 0.268, 0.22, 0.19])
+            h = 0.10 * np.sin(np.pi * u / 0.20) if u < 0.20 else 0.025 * np.sin(np.pi * (u - 0.20) / 0.11) if u < 0.31 else 0.0
+        gone += 0 if last is None else x - last
+        last = x
+        rows.append((float(t), (float(x), FLOOR - step(x) + r + h, 0.0), r, (0, 0, float(-np.degrees(gone / r))), "lin"))
+    end = rows[-1][3][2]
+    lift = lambda t, p, a, e="io": (t, p, r, (0, 0, end + a), e)
+    c.fx(cats.yarn(BLUE, MILK, 1, False), *rows, lift(4.02, (0.17, 0.42, 0.07), 10), lift(4.24, hug, 20), lift(4.84, hug, 20), lift(4.92, (0, 0.50, 0.22), 10), lift(5.14, (0, 1.42, 0.24), 200, "out"), (5.18, (0, 1.42, 0.24), 1.25 * r, (0, 0, end + 230)), fade=[(0, 1), (5.17, 1), (5.18, 0)])
+    n = 60
+    X = np.linspace(x0, x1, n)
+    way = np.c_[X, [FLOOR - step(x) + 0.010 for x in X], 0.035 * np.sin(5.1 * X) + 0.020 * np.sin(12.7 * X + 1)]
+    c.fx(fx.tube(way, [0.0085] * n, [fx.fade(fx.mix(BLUE, MILK, 0.45), 1)] * n, 6, (0, 0, 0.2, 1)), (0, (0, 0, 0), 1), (4.6, (0, 0, 0), 1), draw=[(float(t), -0.1, float((into(t) - x0) / (x1 - x0))) for t in np.linspace(0, 1.75, 24)] + [(4.6, -0.1, 1.0)], fade=[(0, 1), (3.9, 1), (4.6, 0)])
+    c.key(4.20, "io", **dict(HOME, turn=0, slide=(0, 0), at=(0, -0.02, 0), chest=(4, 0, 0), head=(14, 0, 10), arm_r=(50, 24, 96, -48), arm_l=(50, 24, 96, -48)))          # hers: she holds it against her, her cheek on it
+    c.key(4.42, "io", head=(16, 0, -8), hips=(0, 0, 3)).key(4.66, "io", head=(12, 0, 8), hips=(0, 0, -3))
+    c.key(4.88, "io", at=(0, -0.06, 0), hips=(6, 0, 0), chest=(8, 0, 0), head=(4, 0, 0), arm_r=(44, 20, 80, -30), arm_l=(44, 20, 80, -30), squash=-0.05).key(5.00, "snap", at=(0, 0.01, 0), hips=(-2, 0, 0), chest=(-8, 0, 0), head=(-22, 0, 0), arm_r=(140, 40, 160, 10), arm_l=(140, 40, 160, 10), squash=0.04)
+    c.key(5.30, "io", squash=0, head=(-10, 0, 6)).key(5.62, "io", **HOME).key(5.8)
+    pw.impact(c, 5.16, (0, 1.42, 0.24), SNOW, 0.42, 0.0, 26, 3)
+    snow(c, 5.16, (0, 1.42, 0.24), 0.7, 0.62, 2, 0.30)
+    for k in range(5):                                                                  # what the hind paws throw up
+        t = 0.42 + 0.17 * k
+        pw.dust(c, t, (run(t) - 0.15, FLOOR - step(run(t)), 0), DUST, 0.22, 0.5, k, 5, 0.25)
+    pw.dust(c, 1.32, (-0.20, FLOOR, 0), DUST, 0.45, 0.8, 5, 8, 0.35)
+    pw.shock(c, 3.03, (0.08, FLOOR, 0), ICE, 1.0)
+    snow(c, 3.03, (0.08, 0.10, 0), 0.55, 1.2, 5, 0.05)
+    lamp(c, ICE, 0.2, 5.2, (0, 0.9, 0.8), 0.4)
+    c.view((0, 1.9), (0.9, 1.75), (2.0, 1.25), (3.2, 1.2), (4.2, 1))                     # far enough to see her run
+    c.look(brows=[(1.4, 0), (1.7, -0.5), (2.6, -0.6), (3.05, 0.9), (3.5, 0.3), (3.9, 0)], lids=[(4.20, 0), (4.34, 0.95), (4.70, 0.95), (4.84, 0)], mouth=[(4.94, 0), (5.02, 0.7), (5.3, 0)])
+    c.dark((0, 0.45), (3.0, 0.4), (4.6, 0))
+    return c.hit(1.34, 0.15, "land").hit(3.03, 0.45, "land").hit(3.52, 0.12, "tick").hit(5.16, 0.2, "flare")
 
 
 def tumble():
@@ -236,10 +281,10 @@ def moon_paw():
     c.key(1.40, "in", at=(0, -0.08, 0.05), hips=(16, 6, 0), chest=(18, 10, 0), head=(-16, -10, 0), arm_r=(66, 4, 58, 0), hand_r=(20, 0, 0), arm_l=(40, 130, 50, 120), foot_l=(0, 0, 0.06, 0), squash=-0.08).key(1.75, "out", squash=0, at=(0, -0.07, 0.05)).key(2.35, "io")
     c.key(2.9, "io", **HOME).key(3.25, "io", head=(0, 0, 6)).key(3.8, "io", head=(0, 0, 0))
     c.fx(fx.orb(ICE), (0.30, (0, 0, 0), 0.03), (1.10, (0, 0, 0), 0.13, None, "io"), (1.40, (0, 0, 0), 0.05), follow=PAW["r"], fade=[(0.30, 0), (0.6, 0.9), (1.25, 1), (1.40, 0)])
-    paw = cats.great_paw(BLUE, MILK, PINK)
+    paw = feline.paw("great")
     top = (0, 2.5, z - 0.25)
     c.fx(paw, (0.55, top, 0.30, (-50, 0, 0)), (0.95, (0, 1.50, z - 0.15), 0.58, (-54, 0, 0), "io"), (1.22, (0, 1.62, z - 0.18), 0.62, (-60, 0, 0), "io"), (1.40, (0, FLOOR, z), 0.72, (0, 0, 0), "in"), (1.46, (0, FLOOR - 0.01, z), (0.80, 0.60, 0.80)), (1.70, (0, FLOOR, z), 0.72, (0, 0, 0), "io"), (2.30, (0, FLOOR, z), 0.72), (2.75, (0, 1.5, z - 0.1), 0.6, (-30, 0, 0), "in"),
-         fade=[(0.55, 0), (0.85, 0.85), (1.35, 1), (2.25, 1), (2.75, 0)])
+         fade=[(0.55, 0), (0.62, 1), (2.60, 1), (2.75, 0)])
     c.fx(cats.full_moon(MILK, BLUE), (0.35, (0, 2.45, z - 1.9), 0.05), (0.85, (0, 2.45, z - 1.9), 0.34, None, "over"), (2.6, (0, 2.45, z - 1.9), 0.36), (3.0, (0, 2.45, z - 1.9), 0.1, None, "in"), fade=[(0.35, 0), (0.7, 1), (2.6, 1), (3.0, 0)])
     pw.impact(c, 1.41, (0, 0.03, z - 0.1), BLUE, 0.34, 1.25, 54, 5, None, 0.16)
     pw.shock(c, 1.41, (0, FLOOR, z), ICE, 2.1, 0.8)
@@ -309,66 +354,101 @@ def wool():
     return c.hit(0.36, 0.2, "flare").hit(2.63, 0.75).hit(3.44, 0.12, "tick")
 
 
+def hunter(c, t, k, z):
+    """One of the nine, from t: out of the moon, on the floor fore paws first, two strides, a pounce on the rival with a claw, a kick off, and away. Returns when it strikes."""
+    s, late = (1, -1, 0)[k % 3], k // 3
+    w = s or (1 if late % 2 else -1)
+    size = 0.50 + 0.03 * ((k * 5) % 3)
+    floor = lambda x, d: np.array([x, FLOOR - 0.050 * (np.hypot(x, d) > 0.45), d])
+    a = np.array([0.26 * s, 1.18 + 0.10 * (k % 2), -1.12])
+    b = floor((0.92 + 0.10 * late) * w, -0.10) if s else floor(0.50 * w, 0.30)
+    e = floor((0.66 + 0.05 * late) * w, z - 0.62) if s else floor(0.36 * w, z - 0.66)
+    at = np.array([0.13 * w, 0.26 + 0.07 * (k % 3), z - 0.24])
+    off = floor(-0.62 * w, z + 0.40)
+    away = floor((-1.35 - 0.1 * late) * w, z + 1.25)
+    yaw = lambda p, q: float(np.degrees(np.arctan2(q[0] - p[0], q[2] - p[2])))
+    y0, y1, y2, y3 = yaw(a, b), yaw(b, e), yaw(e, at), yaw(off, away)
+    y3 = y2 + (y3 - y2 + 180) % 360 - 180
+    n = feline.Cat(t, t + 1.72, 0.5)
+    down, jump, blow, land = t + 0.38, t + 0.72, t + 0.96, t + 1.22
+    n.hop(t, down, a, b, 0.34 if s else 0.62, y0, size).at(t, a, y0, 0.10)
+    n.run(down, jump, [b, (b + e) / 2 + [0.05 * w, 0, 0], e], size, 1.7)
+    n.hop(jump, blow, e, at, 0.16, y2, size).at(blow + 0.05, at + [0, 0.02, 0.01], y2, size, "out", -14)
+    n.hop(blow + 0.06, land, at + [0, 0.02, 0.01], off, 0.20, y3, size)
+    n.run(land, t + 1.72, [off, (off + away) / 2 + [-0.06 * w, 0, 0], away], size, 1.8)
+    n.places = [p for p in n.places if not (p[0] == t and p[1][-1] == size)]                # it comes out of the moon small
+    n.pose(t, **feline.GATHER).pose(t + 0.12, "out", **feline.FLY).pose(t + 0.30, **feline.REACH).pose(down + 0.05, "out", **feline.CROUCH).pose(jump - 0.06, **feline.CROUCH)
+    n.pose(jump + 0.03, "out", **feline.PUSH).pose(jump + 0.12, "io", **feline.FLY).pose(blow - 0.05, "io", **dict(feline.STRIKE, fl=(0.04, 0.60, 0.10, -90), fr=(-0.04, 0.30, 0.20, -40)))
+    n.pose(blow + 0.02, "snap", **dict(feline.STRIKE, fl=(-0.10, 0.22, 0.30, 10), fr=(-0.04, 0.40, 0.18, -60), hl=(0.02, 0.10, 0.26, 0), hr=(-0.02, 0.08, 0.24, 0))).pose(blow + 0.13, "out", **feline.PUSH).pose(land - 0.06, **feline.REACH).pose(land + 0.05, "out", **feline.CROUCH)
+    n.go(c, feline.skin("night" if k % 2 else "snow"), fade=[(t, 0), (t + 0.06, 1), (t + 1.50, 1), (t + 1.70, 0)])
+    c.fx(fx.star(SNOW, 9, k % 3), (t, tuple(a), 0.05), (t + 0.06, tuple(a), 0.40), (t + 0.25, tuple(a), 0.2), fade=[(t, 1), (t + 0.1, 0.7), (t + 0.25, 0)])
+    snow(c, down, tuple(b + [0, 0.03, 0]), 0.22, 0.6, k % 3, 0.0)
+    scratch(c, blow, tuple(at + [0, 0.22, 0.20]), 0.44, 42 * w, MILK if k % 2 else ICE)
+    pw.impact(c, blow, tuple(at + [0, 0.20, 0.12]), ICE, 0.20, 0.0, 14, k % 4)
+    snow(c, t + 1.55, tuple(away + [0.1 * w, 0.12, -0.12]), 0.30, 0.8, k % 3, 0.04)
+    c.hit(round(blow, 3), 0.26 + 0.02 * k)
+    return blow
+
+
 def nine():
-    """The full moon rises behind her. Nine cats of snow leap out of it, one by one; then the tenth, that is as tall as a house, sits down behind her and roars winter."""
-    c = Clip("ultimate", ("Night of nine cats", "La nuit des neuf chats"), "ultimate", 8.0, startup=1.9, active=[(1.95, 6.0)])
+    """The full moon rises behind her. Nine cats leap out of it and hunt as cats do: down, two strides, a claw, away. Then the tenth drops out of the moon, as tall as a house, sits down behind her, breathes in and roars winter."""
+    c = Clip("ultimate", ("Night of nine cats", "La nuit des neuf chats"), "ultimate", 9.2, startup=1.96, active=[(1.96, 7.35)])
     z = 1.40
     c.foe(0, z)
-    moon = np.array([0, 1.30, -1.15])
-    c.key(0.5, "io", at=(0, -0.02, 0), chest=(8, 0, 0), head=(20, 0, 0), arm_r=(60, 30, 140, 0), arm_l=(60, 30, 140, 0)).key(0.95, "io")
-    c.key(1.10, "snap", chest=(-10, 0, 0), head=(-18, 0, 0), arm_r=(160, 60, 170, 40), arm_l=(160, 60, 170, 40), at=(0, 0.02, 0), squash=0.05).key(1.55, "io", squash=0)
-    c.fx(cats.full_moon(MILK, BLUE), (0.25, (0, -0.60, -1.25), 0.72), (1.35, (0, 1.30, -1.25), 0.78, (0, 0, 0), "io"), (5.9, (0, 1.42, -1.25), 0.82, (0, 0, 8), "lin"), (6.7, (0, 2.6, -1.25), 0.70, (0, 0, 10), "in"), fade=[(0.25, 0), (0.7, 1), (6.2, 1), (6.7, 0)])
-    c.light(SNOW, (0.5, (0, 1.5, -0.7), 0), (1.3, (0, 1.6, -0.6), 0.8), (5.9, (0, 1.6, -0.6), 0.8), (6.6, (0, 1.6, -0.6), 0))
+    c.key(0.40, "io", at=(0, -0.02, 0), chest=(8, 0, 0), head=(20, 0, 0), arm_r=(60, 30, 140, 0), arm_l=(60, 30, 140, 0)).key(0.68, "io")
+    c.key(0.82, "snap", chest=(-10, 0, 0), head=(-18, 0, 0), arm_r=(160, 60, 170, 40), arm_l=(160, 60, 170, 40), at=(0, 0.02, 0), squash=0.05).key(1.15, "io", squash=0)
+    c.fx(cats.full_moon(MILK, BLUE), (0.12, (0, -0.60, -1.25), 0.72), (0.98, (0, 1.30, -1.25), 0.78, (0, 0, 0), "io"), (3.30, (0, 1.36, -1.25), 0.80, (0, 0, 4), "lin"), (4.05, (0, 2.70, -4.6), 1.80, (0, 0, 6), "io"), (7.0, (0, 2.80, -4.6), 1.85, (0, 0, 9), "lin"), (7.7, (0, 4.2, -4.6), 1.6, (0, 0, 10), "in"),
+         fade=[(0.12, 0), (0.45, 1), (7.2, 1), (7.7, 0)])
+    c.light(SNOW, (0.3, (0, 1.5, -0.7), 0), (0.95, (0, 1.6, -0.6), 0.8), (6.9, (0, 1.6, -0.6), 0.8), (7.5, (0, 1.6, -0.6), 0))
     for k in range(9):
-        s = (1, -1, 0)[k % 3]
-        t = 1.42 + 0.21 * k
-        a = moon + [0.30 * s, 0.05 * (k % 2), 0]
-        side = np.array([0.95 * s + 0.12 * (k // 3 - 1), 0.0, 0.10])
-        mid = side + [0, 1.35 + 0.18 * (k % 2) + 0.35 * (s == 0), 0]
-        b = np.array([0.14 * s, 0.40 + 0.10 * (k % 3), z - 0.10])
-        run = np.array([-0.75 * s + 0.25 * (s == 0), FLOOR + 0.02, z + 0.95])
-        yaw = lambda p, q: float(np.degrees(np.arctan2(q[0] - p[0], q[2] - p[2])))
-        y1, y2, y3 = yaw(a, mid), yaw(mid, b), yaw(b, run)
-        n = cats.cat(ICE if k % 2 else BLUE, MILK, "leap")
-        c.fx(n, (t, tuple(a), 0.06, (-30, y1, 0)), (t + 0.26, tuple(mid), 0.36, (0, (y1 + y2) / 2, 0), "out"), (t + 0.50, tuple(b), 0.38, (34, y2, 0), "in"), (t + 0.62, tuple(b + [0.1 * s, 0.22, 0.25]), 0.36, (-24, y3, 0), "out"), (t + 0.90, tuple(run), 0.34, (10, y3, 0), "in"), (t + 1.0, tuple(run + [0, 0, 0.1]), 0.05, (0, y3, 0)),
-             fade=[(t, 0), (t + 0.08, 1), (t + 0.84, 1), (t + 1.0, 0)])
-        c.fx(fx.star(SNOW, 9, k % 3), (t, tuple(a + [0, 0, 0.1]), 0.05), (t + 0.06, tuple(a + [0, 0, 0.1]), 0.36), (t + 0.25, tuple(a + [0, 0, 0.1]), 0.2), fade=[(t, 1), (t + 0.1, 0.7), (t + 0.25, 0)])
-        scratch(c, t + 0.50, tuple(b + [0, 0.10, 0.05]), 0.42, 40 * (s or 0.4), MILK if k % 2 else ICE)
-        pw.impact(c, t + 0.50, tuple(b), ICE, 0.26, 0.0, 14, k % 4)
-        snow(c, t + 0.92, tuple(run + [0, 0.02, 0]), 0.24, 0.7, k % 3, 0.02)
-        c.hit(round(t + 0.50, 3), 0.26 + 0.02 * k)
-        w = 1 if k % 2 else -1
-        c.key(t + 0.30, "io", chest=(4, 10 * w, 0), arm_r=(110 + 40 * w, 30, 120 + 30 * w, 0), arm_l=(110 - 40 * w, 30, 120 - 30 * w, 0), head=(-6, -8 * w, 0), at=(0, -0.03, 0.01))
-    giant, roar = cats.cat(BLUE, MILK, "sit", 0.0, True), cats.cat(BLUE, MILK, "sit", 1.0, True)
-    g = (0, FLOOR, -0.72)
-    c.fx(giant, (3.55, g, (1.3, 0.05, 1.3)), (4.10, g, 1.62, None, "over"), (4.62, g, (1.68, 1.54, 1.68), None, "io"), (4.70, g, 1.62), fade=[(3.55, 0), (3.85, 0.9), (4.68, 1), (4.70, 0)])
-    c.fx(roar, (4.68, g, 1.62, (0, 0, 0)), (4.80, g, (1.62, 1.76, 1.62), (10, 0, 0), "out"), (5.85, g, (1.66, 1.72, 1.66), (12, 0, 0), "io"), (6.45, (0, FLOOR + 0.35, -0.8), 1.9, (0, 0, 0), "in"), fade=[(4.68, 0), (4.70, 1), (5.85, 1), (6.45, 0)])
-    c.key(3.70, "io", chest=(0, 0, 0), arm_r=(60, 60, 120, 20), arm_l=(60, 60, 120, 20), head=(-4, 0, 0)).key(4.10, "io", **dict(FOURS, squash=0)).key(4.60, "io", **dict(FOURS, at=(0, -0.090, -0.09), hips=(64, 0, 0), head=(-44, 0, 0)))
-    c.key(4.78, "snap", **dict(FOURS, at=(0, -0.090, 0.03), hips=(52, 0, 0), head=(-66, 0, 0))).key(5.80, "io", at=(0, -0.090, 0.02))
-    mouth = np.array([0, FLOOR + 1.62 * 0.98, -0.15])
+        blow = hunter(c, 1.00 + 0.225 * k, k, z)
+        w = 1 if k % 2 else -1                                                          # she sends each of them
+        c.key(blow - 0.40, "io", chest=(4, 10 * w, 0), arm_r=(110 + 40 * w, 30, 120 + 30 * w, 0), arm_l=(110 - 40 * w, 30, 120 - 30 * w, 0), head=(-6, -8 * w, 0), at=(0, -0.03, 0.01))
+    # the tenth
+    big, g = 2.95, np.array([0, FLOOR - 0.05, -2.05])
+    n = feline.Cat(3.92, 7.62, 0.5)
+    for q in np.linspace(0, 1, 9):                                                      # out of the moon, larger as it comes
+        n.at(3.92 + 0.66 * q, (0, 2.45 + (g[1] - 2.45) * q + 2.0 * q * (1 - q), -2.95 + (g[2] + 2.95) * q), 0, 0.30 + (big - 0.30) * q ** 0.8, "lin", -8 + 26 * q * (1 - q))
+    n.pose(3.92, **feline.GATHER).pose(4.12, "out", **feline.FLY).pose(4.44, "io", **feline.REACH).pose(4.66, "out", **dict(feline.CROUCH, brow=(0.6,))).pose(4.86, "io", **dict(feline.STAND, head=(2, 0, 0), brow=(0.5,)))
+    sit = dict(feline.SIT, brow=(0.5,), tail=(-20, 14, 22))
+    n.pose(5.22, "io", **sit).pose(5.30, "io", **dict(sit, lids=(1.0,))).pose(5.40, "io", **sit)
+    n.pose(5.68, "io", **dict(sit, hip=(0, -0.290, -0.03), pitch=(-60,), bend=(2,), head=(-24, 0, 0), ears=(0.7,), lids=(0.45,), jaw=(0.12,), tail=(-26, 22, -20)))         # it breathes in
+    cry = dict(sit, hip=(0, -0.285, 0.05), pitch=(-42,), bend=(20,), head=(14, 0, 0), ears=(1.0,), lids=(0.12,), jaw=(1.0,), brow=(1.0,), tail=(10, 14, 24))
+    n.pose(5.80, "snap", **cry)
+    for k in range(7):                                                                  # a roar is not still
+        n.pose(5.92 + 0.13 * k, "io", **dict(cry, head=(14 + 2.5 * (-1) ** k, 3 * (-1) ** k, 2 * (-1) ** (k // 2)), jaw=(1.0 - 0.10 * (k % 2),)))
+    n.pose(7.05, "io", **dict(sit, jaw=(0.0,))).pose(7.62, "io", **dict(sit, head=(8, 0, 6), lids=(0.8,), brow=(0.0,)))
+    n.go(c, feline.skin("great"), fade=[(3.92, 0), (4.00, 1), (7.20, 1), (7.62, 0)])
+    pw.shock(c, 4.58, (0, FLOOR, g[2] + 0.3), ICE, 2.2, 0.7)
+    pw.dust(c, 4.58, (0, FLOOR, g[2] + 0.5), DUST, 1.9, 0.9, 4, 12, 0.4)
+    snow(c, 4.58, (0, 0.10, g[2] + 0.8), 2.2, 1.6, 4, 0.0)
+    snow(c, 7.22, (0, 1.2, g[2] + 0.6), 2.0, 1.6, 6, 0.4)
+    d = 0.98
+    c.key(4.40, "io", chest=(0, 0, 0), arm_r=(60, 60, 120, 20), arm_l=(60, 60, 120, 20), head=(-4, 0, 0)).key(4.62, "snap", at=(0, -0.05, 0), squash=-0.06, head=(10, 0, 0)).key(5.05, "io", **dict(FOURS, squash=0)).key(5.62, "io", **dict(FOURS, at=(0, -0.090, -0.09), hips=(64, 0, 0), head=(-44, 0, 0)))
+    c.key(5.80, "snap", **dict(FOURS, at=(0, -0.090, 0.03), hips=(52, 0, 0), head=(-66, 0, 0))).key(6.82, "io", at=(0, -0.090, 0.02))
+    mouth = n.where(6.2, "jaw", (0, -0.02, 0.10))
     way = np.array([0, 0.45, z]) - mouth
     L = float(np.linalg.norm(way))
     low = float(np.degrees(np.arctan2(-way[1], np.hypot(way[0], way[2]))))
     for k, (col, w) in enumerate(((ICE, 1.0), (SNOW, 0.62))):
-        c.fx(fx.cone(col, 0.42 * w, 1.0), (4.78, tuple(mouth), (0.2, 0.2, 0.1), (low, 0, 0)), (5.00, tuple(mouth), (1.0, 1.0, 1.12 * L), (low, 0, 0)), (5.80, tuple(mouth), (1.15, 1.15, 1.15 * L), (low, 0, 200), "lin"), (6.0, tuple(mouth), (1.2, 1.2, 1.2 * L), (low, 0, 240), "lin"), fade=[(4.78, 0), (4.9, 0.95), (5.75, 0.85), (6.0, 0)])
-    for k in range(5):
-        t = 4.86 + 0.18 * k
-        a, b = mouth + 0.15 * way, mouth + 1.05 * way
-        c.fx(cats.flakes(SNOW, 20, k % 3), (t, tuple(a), 0.10), (t + 0.42, tuple(b), 0.62, (0, 140, 0), "lin"), (t + 0.75, tuple(b + [0, -0.1, 0.35]), 0.9, (0, 200, 0)), fade=[(t, 0), (t + 0.08, 1), (t + 0.45, 0.9), (t + 0.75, 0)])
-        pw.shock(c, 4.84 + 0.2 * k, tuple(mouth + 0.10 * way), SNOW, 0.9 + 0.1 * k, 0.45, (90 + low, 0, 0))
+        c.fx(fx.cone(col, 0.44 * w, 1.0), (5.78, tuple(mouth), (0.2, 0.2, 0.1), (low, 0, 0)), (5.98, tuple(mouth), (1.2, 1.2, 1.10 * L), (low, 0, 0)), (6.80, tuple(mouth), (1.35, 1.35, 1.12 * L), (low, 0, 200), "lin"), (7.0, tuple(mouth), (1.4, 1.4, 1.15 * L), (low, 0, 240), "lin"), fade=[(5.78, 0), (5.9, 0.85), (6.75, 0.75), (7.0, 0)])
+    for k in range(6):
+        t = 5.84 + 0.17 * k
+        a, b = mouth + 0.12 * way, mouth + 1.05 * way
+        c.fx(cats.flakes(SNOW, 20, k % 3), (t, tuple(a), 0.12), (t + 0.42, tuple(b), 0.62, (0, 140, 0), "lin"), (t + 0.75, tuple(b + [0, -0.1, 0.35]), 0.9, (0, 200, 0)), fade=[(t, 0), (t + 0.08, 1), (t + 0.45, 0.9), (t + 0.75, 0)])
     ground = (0, FLOOR, z)
-    c.fx(cats.ice(ICE, SNOW, 13, 5), (4.95, ground, (0.6, 0.02, 0.6)), (5.55, ground, (1.0, 0.95, 1.0), (0, 0, 0), "out"), (6.35, ground, (1.05, 1.0, 1.05)), (6.42, ground, (1.25, 0.9, 1.25)), (6.7, ground, (1.7, 0.1, 1.7), None, "in"), fade=[(4.95, 1), (6.38, 1), (6.7, 0)])
-    pw.split(c, 4.98, ground, ICE, 1.1, 6.9, 7, 13, 0.3)
-    c.light(ICE, (4.75, (0, 0.9, z - 0.4), 0), (5.0, (0, 0.9, z - 0.4), 0.9), (5.8, (0, 0.9, z - 0.4), 0.8), (6.1, (0, 0.9, z - 0.4), 0.2), (6.3, (0, 0.9, z - 0.4), 0))
-    pw.impact(c, 6.38, (0, 0.50, z), SNOW, 1.0, 1.1, 60, 9)
-    pw.shock(c, 6.38, ground, ICE, 2.2, 0.8)
-    snow(c, 6.38, (0, 0.40, z), 1.2, 1.5, 8, 0.3)
-    pw.freeze(c, 1.10, (0, 0.98, -0.50), ICE, 0.7)
-    c.key(6.15, "io", at=(0, -0.10, 0)).key(6.38, "snap", squash=-0.03).key(6.95, "io", **dict(HOME, head=(-4, 0, 6), **CATCH)).key(7.55, "io", **HOME).key(8.0)
-    c.look(mouth=[(1.0, 0), (1.10, 0.5), (1.5, 0), (4.66, 0), (4.78, 1.0), (5.75, 1.0), (5.95, 0)], brows=[(0.4, 0), (1.1, -0.6), (3.6, -0.3), (4.7, -1.0), (5.8, -1.0), (6.2, 0)])
-    c.view((0.9, 1), (1.6, 1.75), (6.2, 1.75), (7.0, 1))
-    c.dark((0.2, 0), (0.95, 0.88), (4.6, 0.8), (6.3, 0.7), (7.2, 0))
-    return c.hit(1.10, 0.3, "freeze").hit(4.80, 0.8, "flare").hit(5.3, 0.5).hit(6.38, 1.0)
+    c.fx(cats.ice(ICE, SNOW, 13, 5), (4.95 + d, ground, (0.6, 0.02, 0.6)), (5.55 + d, ground, (1.0, 0.95, 1.0), (0, 0, 0), "out"), (6.35 + d, ground, (1.05, 1.0, 1.05)), (6.42 + d, ground, (1.25, 0.9, 1.25)), (6.7 + d, ground, (1.7, 0.1, 1.7), None, "in"), fade=[(4.95 + d, 1), (6.38 + d, 1), (6.7 + d, 0)])
+    pw.split(c, 4.98 + d, ground, ICE, 1.1, 6.9 + d, 7, 13, 0.3)
+    c.light(ICE, (5.73, (0, 0.9, z - 0.4), 0), (5.98, (0, 0.9, z - 0.4), 0.9), (6.78, (0, 0.9, z - 0.4), 0.8), (7.08, (0, 0.9, z - 0.4), 0.2), (7.28, (0, 0.9, z - 0.4), 0))
+    pw.impact(c, 7.36, (0, 0.50, z), SNOW, 0.8, 1.1, 60, 9)
+    pw.shock(c, 7.36, ground, ICE, 2.2, 0.8)
+    snow(c, 7.36, (0, 0.40, z), 1.2, 1.5, 8, 0.3)
+    pw.freeze(c, 0.82, (0, 0.98, -0.50), ICE, 0.7)
+    c.key(7.13, "io", at=(0, -0.10, 0)).key(7.36, "snap", squash=-0.03).key(7.95, "io", **dict(HOME, head=(-4, 0, 6), **CATCH)).key(8.65, "io", **HOME).key(9.2)
+    c.look(mouth=[(0.72, 0), (0.82, 0.5), (1.2, 0), (5.66, 0), (5.80, 1.0), (6.75, 1.0), (6.95, 0)], brows=[(0.3, 0), (0.82, -0.6), (4.5, -0.3), (5.7, -1.0), (6.8, -1.0), (7.2, 0)])
+    c.view((0.5, 1), (1.1, 1.8), (7.3, 1.85), (8.2, 1))
+    c.dark((0.1, 0), (0.7, 0.80), (4.6, 0.72), (7.3, 0.65), (8.2, 0))
+    return c.hit(0.82, 0.3, "freeze").hit(4.58, 0.7, "land").hit(5.80, 0.8, "flare").hit(6.3, 0.5).hit(7.36, 1.0)
 
 
 def hit():

@@ -9,11 +9,13 @@ moves: 12
 outline: 0.902
 triposr: 0.861/17.9
 colour: 16.5
-start_from_it_when: anime eyes, very long side tails, elf ears, fur, a onesie, arms drawn straight out, or cat powers
+start_from_it_when: animals that run, a figure on four paws, anime eyes, very long side tails, elf ears, fur, a onesie, arms drawn straight out, or cat powers
 ---
 
 ## Asked
 "Create these two characters", then "propose a power for the other one": the moon of the cats was proposed and made.
+
+Asked again: "the picture of the cats and of the great cat is not very good, download pictures of cats in anime, and their movements too, and the entrance that chases the ball is not very realistic" (task 2.66).
 
 ## Do it again
 The whole way is in `RECIPE.md`. `$PY` is `~/.venvs/bpy/bin/python`, from `ai/`: `-m morpho.parallel gen14 OUT.blend --split "head,eye,lash,crease,brow,mouth,hair,hat!hair_tail|hair_tail|"`. Compare with `--wide` (arms as drawn) and
@@ -25,7 +27,16 @@ The whole way is in `RECIPE.md`. `$PY` is `~/.venvs/bpy/bin/python`, from `ai/`:
 - Fur: noise on the field plus a soft colour from white to blue by height.
 - Moves from one idea (cat, wool, moon, winter): the proposal was accepted as it was.
 
+- Cats, second version: one skin melted round 41 bones (`feline.py`), nine of them one mesh, a real gallop (fore, fore, hind, hind, then nothing on the ground), a claw, a kick off. The great one drops out of the moon, sits, breathes in, roars.
+- The chase, second version: every paw has a place on the floor (`prowl.py`); the ball bounces lower and lower, then turns by what it rolls, and lies on its own thread. Creep, wiggle, pounce, bat, hug: what a cat does, in that order.
+
 ## What failed, and what fixed it
+- First cats: one still mesh thrown through the air. No joint, no cat. A picture of an anime cat is not enough, the **order of the paws** is what the eye checks.
+- Black line in every fold of a melted skin: the line stands a little behind the body (`_flow.z = -1`), it is seen round it only.
+- Stripes painted on the points were jagged: strokes laid on the skin (`stroke`).
+- White chest seen through the open mouth: a joint `maw` that grows a dark inside while the jaw opens.
+- The great cat hidden behind her: twice as large, further back, the moon goes up behind it.
+- Hands out of reach while she brakes hang in the air: shoulders low enough first (pitch 74 to 80, hips at -0.10), then the hands.
 - Upper lid over the iris: join only the skin's field with neck and ear, never the lids.
 - Fringe in front of the face like a visor: lay the locks on the dome, blend by height.
 - Beads on long locks: points along a lock by its length (`lock_field`).
@@ -35,7 +46,7 @@ The whole way is in `RECIPE.md`. `$PY` is `~/.venvs/bpy/bin/python`, from `ai/`:
 - Paw prints and ice came before the paw: draw them after it lifts.
 
 ## Numbers to reuse
-- Four paws at y -0.09; light file 19.6 MB; the crescent sweeps 240 degrees; mid-tone colours (near white burns out).
+- Four paws at y -0.09; animated file 26.0 MB (cats: 5.5); gallop of a cat: stride 1.9 body lengths, a paw down 24 % of it; hers: stride 0.86; the crescent sweeps 240 degrees; mid-tone colours (near white burns out).
 
 ## Left
 - Arms hang in the still pose, the picture has them out. Profile and back are guesses. No print file.

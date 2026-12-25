@@ -19,7 +19,7 @@ class Clip:
         self.startup, self.active = startup if startup is not None else (active[0][0] if active else None), list(active)
         self.rival, self.step_back, self.looks = None, None, {}
         self.keys, self.effects, self.events, self.lights, self.shade, self.wakes, self.marks = [], [], [], [], [], [], {}
-        self.ways = {}
+        self.ways, self.puppets = {}, []
         self.key(0)
 
     def key(self, t, ease="io", **pose):
@@ -33,6 +33,12 @@ class Clip:
         fade: [(time, strength 0-1)], a straight line between two. draw: [(time, tail, head)]: only what lies between tail and head (0-1 along its form) is seen, so a bolt comes
         down, a crack runs, a trail follows its blade."""
         self.effects.append((mesh, keys, parent, follow, fade, draw))
+        return self
+
+    def puppet(self, mesh, first, place, turn, size, X, Q, S, fade):
+        """An effect that has bones of its own (`feline`): from frame `first`, where its ground stands (T, 3), its turn (T, 4), its size (T,), and in that frame each bone's place (T, J, 3), turn (T, J, 4) and
+        stretch {bone: (T, 3)}. fade as for `fx`: the only thing that shows or hides it."""
+        self.puppets.append((mesh, first, place, turn, size, X, Q, S, fade))
         return self
 
     def carry(self, joint, *keys):
@@ -114,6 +120,19 @@ class Clip:
             if draw:
                 draws[n] = [[round(float(v), 3) for v in k] for k in draw]
             out.update({(n, k): v for k, v in x.items()})
+        for mesh, first, place, turn, size, X_, Q_, S_, fade in self.puppets:
+            n = "fx_%s_%d" % (self.name, len(nodes))
+            nodes[n] = (mesh, None)
+            own = "bone_%s_%d" % (self.name, len(nodes) - 1)
+            k = slice(max(0, -first), max(1, len(t) - first))                               # what lies outside the clip is not written
+            at = max(first, 0)
+            out.update({(own, "translation"): (at, place[k]), (own, "rotation"): (at, turn[k]), (own, "scale"): (at, np.repeat(size[k, None], 3, 1))})
+            for j, b in enumerate(mesh.bones):
+                out[own + "_" + b, "translation"], out[own + "_" + b, "rotation"] = (at, X_[k, j]), (at, Q_[k, j])
+                if b in S_:
+                    out[own + "_" + b, "scale"] = (at, S_[b][k])
+            a, b = fade[0], fade[-1]
+            fades[n] = [[round(float(v), 3) for v in q] for q in ([(a[0] - 0.004, 0)] if a[1] else []) + list(fade) + ([(b[0] + 0.004, 0)] if b[1] else [])]
         lamps = []
         for colour, keys, follow in self.lights:
             if follow:                                                                  # ten places a second are enough for a light
