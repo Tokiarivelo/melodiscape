@@ -145,6 +145,60 @@
         }
       ],
       "yaw": 0
+    },
+    {
+      "id": "open",
+      "label": "Open arms, two hands",
+      "note": "Same head; arms, hands and shirt made again so that he can move (spec 19, task 2.55).",
+      "model": "00-jack_open.glb",
+      "images": [
+        {
+          "file": "01-comparison.jpg",
+          "caption": "Drawing, model and TripoSR at the same angles"
+        }
+      ],
+      "metrics": [
+        {
+          "label": "Outline",
+          "value": "0.932"
+        },
+        {
+          "label": "Outline, TripoSR",
+          "value": "0.899"
+        },
+        {
+          "label": "ΔE",
+          "value": "14.1"
+        },
+        {
+          "label": "ΔE, TripoSR",
+          "value": "16.9"
+        },
+        {
+          "label": "STL",
+          "value": "closed"
+        }
+      ],
+      "yaw": 0
+    },
+    {
+      "id": "anim",
+      "label": "Animated, with powers",
+      "note": "Four entrances, a combo, the clock that stops, the shield of clouds, DREAM BIG. Play them with the buttons under the stage, against another figure (skill chibi-animate). Lighter mesh than the figurine.",
+      "model": "00-jack.glb",
+      "images": [
+        {
+          "file": "01-moves.jpg",
+          "caption": "Every move"
+        }
+      ],
+      "metrics": [
+        {
+          "label": "Moves",
+          "value": "12"
+        }
+      ],
+      "yaw": 0
     }
   ]
 }

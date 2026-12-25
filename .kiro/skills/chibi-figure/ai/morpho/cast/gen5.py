@@ -14,7 +14,7 @@ import numpy as np
 
 from .. import figure, hair, head, oval, paint
 from ..kit import V, bump, cone, curve, ell, evaluate, grad, grid_faces, mesh, noise, pchip, relax, smooth01, ssub, sun, tubes
-from .stage import Stage, box, column, disc, frame, lathe, local, mix, print_on, rgb, ridge, rot, tube
+from .stage import Stage, box, column, disc, frame, hand_colour, lathe, local, mix, posed_hand, print_on, rgb, ridge, rot, tube
 
 X0, Z0 = 318, 1180                                   # the sheet's pixel of the axis and of the soles
 K = 1.093                                            # head units -> pixels (129 px between the pupils)
@@ -158,13 +158,33 @@ NECK, NECK_TILT = (34, -5, 690), 0.50                  # the neckline: its centr
 
 SLEEVES = [([(122, 4, 630, 60), (154, -8, 604, 61), (147, -36, 510, 58)], (0.10, -0.42, -0.90)),
            ([(-94, 6, 612, 52), (-126, -4, 577, 53), (-146, -26, 516, 55)], (-0.30, -0.30, -0.90))]          # the axis, what the opening looks at
+# the same man with his arms open (`--pose open`), read on the drawing src/open/drawing.png: his right arm (watch) first
+OPEN_SLEEVES = [([(122, 4, 630, 60), (152, 0, 600, 60), (184, -8, 520, 54)], (0.33, -0.08, -0.94)),
+                ([(-94, 6, 612, 52), (-124, 2, 580, 54), (-164, -6, 514, 52)], (-0.33, -0.08, -0.94))]
+OPEN_ARM = {-1: lift([(-124, 0, 590, 30), (-148, -2, 545, 38), (-180, -8, 470, 39), (-203, -17, 420, 35.5), (-221, -27, 380, 26)]),
+            1: lift([(150, 0, 590, 34), (172, -2, 545, 40), (200, -8, 470, 39.5), (222, -17, 420, 35.5), (239, -27, 380, 26)])}
+OPEN_HAND = 1.06                                       # the hands' size
+OPENED = False
+
+
+def open_wrist(k):
+    """(wrist, frame) of a hanging hand: the third axis up the forearm, the back of the hand half to the front."""
+    a, b = (V(*OPEN_ARM[k][i][:3]) for i in (-2, -1))
+    up = (a - b) / np.linalg.norm(a - b)
+    x = V(k, -0.80, 0.0)
+    x = x - up * (x @ up)
+    x /= np.linalg.norm(x)                             # the back of the hand
+    y = np.cross(up, x) * k
+    return b - up * 4, np.stack([x * k, y, up], 1)
+
+
 HEM, CUFF = 17.0, 15.0                                 # the folded bands at the bottom and on the sleeves
 
 
 def shirt_parts(P):
     """Distances to the trunk and the sleeves, and each sleeve's height above its opening."""
     out = [column(P, SHIRT)]
-    for a, c in SLEEVES:
+    for a, c in OPEN_SLEEVES if OPENED else SLEEVES:
         c = V(*c) / np.linalg.norm(c)
         out.append((curve(P, a, 9), (P - V(*a[2][:3])) @ c))
     return out
@@ -191,7 +211,7 @@ def shirt(P, hollow=True):
         neck = np.maximum((np.hypot(q[:, 0] / 74, q[:, 1] / 68) - 1) * 68, -4 - n)
         lid = n - 2 - 0.5 * np.maximum(np.abs(q[:, 0]) - 82, 0)                                              # nothing stands above the neckline
         d = -sun(-ssub(d, neck, 3), -lid, 6)
-        for (a, c), (_, h) in zip(SLEEVES, arms):
+        for (a, c), (_, h) in zip(OPEN_SLEEVES if OPENED else SLEEVES, arms):
             q = local(P, a[2][:3], frame(c))
             d = ssub(d, np.maximum(np.hypot(q[:, 0], q[:, 1]) - a[2][3] + 7, -22 - q[:, 2]), 2)
     return d
@@ -210,7 +230,7 @@ def decal(sheet, step=0.35):
     w, k = at(white), at(red)
     lab, n = nd.label(w | k)                                                   # crumbs between letters, the watch's glint
     size = nd.sum(w | k, lab, range(n + 1))
-    ink = (w | k) & (size[lab] > 120) & ~((u - X0 < -56) & (Z0 - v < 541))
+    ink = (w | k) & (size[lab] > 120) & (OPENED | ~((u - X0 < -56) & (Z0 - v < 541)))
     x, sz = u.ravel() - X0, Z0 - v.ravel()
     y = np.full(len(x), -190.0)
     f = lambda P: shirt(P)
@@ -392,17 +412,25 @@ def shoe_colour(at, R):
 
 
 def watch():
-    a, b = V(*FORE_R[3][:3]), V(*FORE_R[4][:3])
+    a, b = (V(*p[:3]) for p in (OPEN_ARM[-1][3:] if OPENED else FORE_R[3:5]))
     ax = (b - a) / np.linalg.norm(b - a)
-    c = a + (b - a) * 0.25
-    out = V(-0.18, -0.92, 0.36)
+    c = a + (b - a) * (0.66 if OPENED else 0.25)
+    out = V(-0.42, -0.90, 0.0) if OPENED else V(-0.18, -0.92, 0.36)
     out -= ax * (out @ ax)
     out /= np.linalg.norm(out)
     F = np.stack([ax, np.cross(out, ax), out], 1)
-    return c, frame(ax), c + out * 28, F
+    return c, frame(ax), c + out * (32.5 if OPENED else 28), F
 
 
-def build(sheet, out, panels, parts=(), fine=1.0, curls=1.0):
+def open_arm(P, k):
+    d = curve(P, OPEN_ARM[k], 30)
+    return d + 0.8 * bump(np.linalg.norm(P - V(*OPEN_ARM[k][2][:3]) - V(0, 40, 0), axis=1), 9)         # the elbow's dimple, behind
+
+
+def build(sheet, out, panels, parts=(), fine=1.0, curls=1.0, pose="crossed"):
+    """sheet: the character sheet; for the open pose the drawing with his arms open, its axis on the same column."""
+    global OPENED
+    OPENED = pose == "open"
     st = Stage(parts)
     size = json.loads((Path(panels) / "panels.json").read_text())["size"]          # the hero's face, upright, on the reconciled rows
     photo = paint.FacePhoto(str(Path(panels) / "hero.png"), int(2.4 * size) / 2, int(1.12 * size), 0.0, 231.4 / size, lambda z: np.interp(z, *np.array(SHIFT, float).T), None,
@@ -450,12 +478,20 @@ def build(sheet, out, panels, parts=(), fine=1.0, curls=1.0):
         st.vol("collar", band, (-70, -95, 625), (140, 90, 760), 1.1, lambda v: rgb(58, 52, 56) * (1 + 0.10 * np.sin(np.arctan2(v[:, 1] - NECK[1], v[:, 0] - NECK[0]) * 170))[:, None], "cotton")
         st.solid("print", decal(sheet), lambda v: np.r_[decal.colour, decal.colour], "cotton")
         st.say("shirt")
-    if st.want("arms"):
+    if st.want("arms") and OPENED:
+        for k, n in ((-1, "r"), (1, "l")):
+            p = np.array(OPEN_ARM[k])[:, :3]
+            st.vol("arm_" + n, lambda P: open_arm(P, k), tuple(p.min(0) - 46), tuple(p.max(0) + 46), 1.2, skin, "skin")
+            w, R = open_wrist(k)
+            st.vol("hand_" + n, lambda P: posed_hand(P, w, R, OPEN_HAND, k, pose="open"), tuple(w - [75, 80, 145]), tuple(w + [75, 80, 26]), 0.8,
+                   lambda v: hand_colour(v, w, R, OPEN_HAND, photo.base, k, "open"), "skin")
+    elif st.want("arms"):
         st.vol("arm_r", arm_r, (-175, -180, 405), (215, 60, 680), 1.3, skin, "skin")
         st.vol("arm_l", arm_l, (-215, -155, 400), (90, 60, 665), 1.3, skin, "skin")
         st.vol("hand_l", hand_l, (-15, -160, 455), (130, -70, 585), 0.8, skin, "skin")
+    if st.want("arms"):
         c, R, w, F = watch()
-        st.vol("strap", lambda P: np.maximum(np.abs(np.hypot(*local(P, c, R)[:, :2].T) - 28.5) - 2.4, np.abs(local(P, c, R)[:, 2]) - 11), tuple(c - 45), tuple(c + 45), 0.9, rgb(22, 21, 23), "rubber")
+        st.vol("strap", lambda P: np.maximum(np.abs(np.hypot(*local(P, c, R)[:, :2].T) - (30.5 if OPENED else 28.5)) - 2.4, np.abs(local(P, c, R)[:, 2]) - 11), tuple(c - 45), tuple(c + 45), 0.9, rgb(22, 21, 23), "rubber")
         st.vol("watch", lambda P: np.minimum(ssub(disc(P, w, F, 23, 6, 2), disc(P, w + F[:, 2] * 6, F, 18, 2.5, 0.6), 0.8), disc(P, w + F[:, 0] * 23, F @ rot(0, 90), 3.6, 3, 1)),
                tuple(w - 34), tuple(w + 34), 0.7, lambda v: watch_colour(v, w, F), "paint")
         st.say("arms")
@@ -526,5 +562,6 @@ if __name__ == "__main__":
     ap.add_argument("--parts", default="")
     ap.add_argument("--fine", type=float, default=1.0)
     ap.add_argument("--curls", type=float, default=1.0)
+    ap.add_argument("--pose", choices=("crossed", "open"), default="crossed")
     a = ap.parse_args()
-    build(a.sheet, a.out, a.panels, [p for p in a.parts.split(",") if p], a.fine, a.curls)
+    build(a.sheet, a.out, a.panels, [p for p in a.parts.split(",") if p], a.fine, a.curls, a.pose)

@@ -99,18 +99,28 @@ def tube(pts, r, n=40, sides=10):
     return tubes(s[None, :, :3], s[None, :, 3], sides)
 
 
-def posed_hand(P, wrist, R, s=1.0, side=1, fist=False):
+HAND_AT = V(164.5 + cloth.CX, -6, 330)
+POSES = dict(half=(hand.FINGERS, hand.THUMB), fist=(hand.FIST, hand.FIST_THUMB), open=(hand.OPEN, hand.OPEN_THUMB))
+
+
+def posed_hand(P, wrist, R, s=1.0, side=1, fist=False, pose=None):
     """`hand.skin` at a wrist: R's third axis points up the forearm, its second one to the back of the figure."""
     q = local(P, wrist, R) / s
     q[:, 0] *= side
-    pose = (hand.FIST, hand.FIST_THUMB) if fist else ()
-    return hand.skin(q + [164.5 + cloth.CX, -6, 330], *pose) * s
+    return hand.skin(q + HAND_AT, *POSES[pose or ("fist" if fist else "half")]) * s
 
 
-def hand_colour(P, wrist, R, s, base, side=1):
+def finger_joints(wrist, R, s=1.0, side=1, pose="open"):
+    """Where the fingers bend, in the figure's frame, for a rig: index to little finger, then the thumb, four points each."""
+    f, t = POSES[pose]
+    q = np.array([[p[:3] for p in J] for J in [*f, t]], float) - (164.5, -6, 330)
+    return (q * [side, 1, 1] * s) @ R.T + V(*wrist)
+
+
+def hand_colour(P, wrist, R, s, base, side=1, pose="half"):
     q = local(P, wrist, R) / s
     q[:, 0] *= side
-    return hand.colour(q + [164.5 + cloth.CX, -6, 330], base)
+    return hand.colour(q + HAND_AT, base, *POSES[pose])
 
 
 def mix(c, m, col):
