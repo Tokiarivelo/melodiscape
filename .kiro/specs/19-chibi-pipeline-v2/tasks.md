@@ -64,6 +64,7 @@ One task = one commit (`19-chibi-pipeline-v2: <n> <summary>`). One phase = one b
 - [x] 2.47 Generation 3 (hammer hero) again with the anatomical modeller: drawn-face options of `cast/toy.py`, helmet, wings, hair, bracers, fist, cape folds and hammer re-read on the drawing (`cast/gen3.py`), imagined straight views from its only drawing, TripoSR comparison; tests/test_morpho_cast.py; owner request
 - [x] 2.48 Generation 3 again, the drawing's face and paint: face measured at eight times its size (`gen3.Drawn`), `morpho/drawnpaint.py` (the drawing's colours on the modelled parts), TripoSR and the brief compulsory for every generation (`morpho/brief.py`, rules, SKILL § 2); tests/test_brief.py, tests/test_morpho_cast.py; owner request
 - [x] 2.49 Generation 3 again, the drawing's outline: near lock, wings, boots, hammer and fist solved through the drawing's camera (`cast/gen3.py`), designed back of the helmet laid along its surface, deeper head after TripoSR, steel that mirrors the drawing's own room so that reflections move (`drawnpaint.room`, `render.py`); tests/test_morpho_cast.py; owner request
+- [x] 2.50 Better heads and faces, shown on an original character (generation 9, Ondin): face lines traced on the enlarged drawing and laid on the head as thin parts, flush eyes, head from measured rows (`cast/traced.py`, `cast/gen9.py`), score of the face alone (`morpho/facescore.py`); tests/test_traced.py; owner request
   - _Requirements: 4.6, 4.7, 5.1_
 
 ## Phase G4 — Blender modules (`phase-G4-chibi-modules`)

@@ -10,19 +10,21 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 1. Repository state
 
-- Branch `claude/jolly-knuth-9tth8a` (from `main` after PR #108): spec 19 tasks 2.44–2.49, pushed, no PR opened yet (owner decides).
+- Branch `claude/jolly-knuth-9tth8a` (from `main` after PR #108): spec 19 tasks 2.44–2.50, pushed, no PR opened yet (owner decides).
 - PR #105 (`phase-G3-chibi-collar-points`, tasks 2.36–2.40 on the older `ai/parts/`) is merged, worktree in
   `.claude/worktrees/`; it holds `scripts/chibi/gallery_version.py`.
 - Not ours, left uncommitted: `apps/web/src/app/oauth/complete/route.ts`, `infra/.env.example`,
   `infra/docker-compose.yml`, `ai/parts/garment.py`, the v20–v22 entries in `scripts/chibi/build_gallery.py`, the gen8-sheet gallery manifest
   and versions v28–v30, the `morpho-v1` / `morpho-v2` gallery versions and their manifests, the local reference viewer under
   `apps/web/src/{app/(bare)/forge/reference,app/dev-reference,features/forge-reference,xr/forge/reference-viewer.ts}`.
-- Tests 2026-12-25: `~/.venvs/bpy/bin/python -m unittest discover tests` (from `.kiro/skills/chibi-figure`) 139 OK;
+- Tests 2026-12-25: `~/.venvs/bpy/bin/python -m unittest discover tests` (from `.kiro/skills/chibi-figure`) 157 OK;
   `scripts/agents/validate-architecture.sh` OK. Web and API not running.
 - Owner's files: `~/Téléchargements/chibi-morpho/<character>/` and `~/Téléchargements/chibi-boy-gen8/parties-v30/`.
 
-## 2. Last session (2026-12-25, Claude Code, spec 19 tasks 2.44–2.49: every angle of the sheet)
+## 2. Last session (2026-12-25, Claude Code, spec 19 tasks 2.44–2.50: every angle of the sheet)
 
+- 2.50, heads and faces: lines traced on the enlarged drawing (`cast/traced.py`), face-only score (`facescore.py`), shown on generation 9, Ondin, an original character (`references/gen9-ondin/`): outline 0.945,
+  TripoSR 0.881; eyes, brows and mouth closer than TripoSR's, overall colour not (16.4 against 15.6). Generation 2 (protected character) was not redone. Next: carry the traced face to other one-drawing characters.
 - 2.47, generation 3 (hammer hero) modelled part by part from its only drawing (`cast/gen3.py`, `cast/toy.py`): outline 0.915, TripoSR 0.948. Renders and models sent to the owner, not committed. A private page shows the three figures.
 - 2.48, the same figure with the drawing's face and paint (`morpho/drawnpaint.py`): colour distance 23.7 to 17.8 (TripoSR 22.1), outline 0.911. New owner rules: TripoSR and a checked `brief.json` (`morpho.brief`) before every generation.
 - 2.49, its lock, wings, boots, hammer hand and helmet back on the drawing's outline (0.957, TripoSR 0.948; colour 16.2), a deeper head, steel whose reflections move (`drawnpaint.room`). New renders and models are not in the repo (licensed character; owner has not decided).
@@ -59,7 +61,7 @@ Read docs/handoff.md and continue with the next actions.
 | Task | Owner | Status | Note |
 |---|---|---|---|
 | 19-chibi-pipeline-v2 2.41 | Claude Code | done | `ai/morpho/` |
-| 19-chibi-pipeline-v2 2.42–2.49 | Claude Code | done | `ai/morpho/cast/`, `panels.py`, `boards.py`, `angles.py`, `oval.py`, `prior.py` |
+| 19-chibi-pipeline-v2 2.42–2.50 | Claude Code | done | `ai/morpho/cast/`, `panels.py`, `boards.py`, `angles.py`, `oval.py`, `prior.py`, `facescore.py` |
 | Chibi v30 verdict | Human | todo | § 3 |
 | 19-chibi-pipeline-v2 2.4 | — | todo | head alone; superseded by 2.12? |
 | Chibi bench 2 verdict + new sheet | Human | todo | gallery link in § 3 |

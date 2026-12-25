@@ -55,6 +55,10 @@ Found by comparing generation 5 with its sheet on five views instead of two. Fix
 | "Compare on every angle" without a tool for the back and three-quarter | gate 5 |
 | Nothing asked whether a "profile" is a profile | gate 2, steps 5 and 6 |
 | Stop rule IoU >= 0.90, already reached by a figure the owner refused | stop when a round no longer moves the mean, and after looking side by side |
+| Lids and mouth painted on a coarse skin: saw teeth; no brows at all | lines are thin parts with a fine mesh (`cast/traced.py`) |
+| Eyes were balls: pits at the corners in profile | the eye follows the lids' surface |
+| Both eyes mirrored, one generic iris | each eye read on its own on the enlarged head |
+| A character with one drawing was scored on its outline only | `morpho.facescore`: eyes, brows, mouth, jaw, colour of the face alone |
 | Part skills point at `ai/parts/` | said in each entry point; checks stay valid |
 
 ## The prompts

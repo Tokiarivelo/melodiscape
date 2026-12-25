@@ -691,3 +691,15 @@ One entry per generation, roughly oldest first: what was asked, the steps, the n
 - Failed first: a squarer dome that swallowed the brow bosses; a relaxed hand on the handle (a chunky closed fist, `grasp`, reads better); blurred paint on the lock (patches: it now takes the drawing itself);
   back hair painted from the one orange lock the drawing shows (red hair: `borrow` lends it the front locks' tone); feather barbs counted in whole steps (chopped edges).
 - Left: the red hollow of the drawn left hand; straps and skirt follow the drawing less closely; the cape's folds are more regular; profile and back stay guesses, checked only against TripoSR.
+
+### Generation 9, Ondin the lighthouse keeper: a face traced on its drawing — task 2.50, 2026-12-25
+
+- Owner: "see what can be improved in the generation of heads and faces", to be shown on generation 2. Generation 2 is a protected character and was left as it is: the work was done on an original one.
+- What was wrong, seen on generation 3's face at full size: lids and mouth painted on a coarse skin (saw teeth), no brows, eyeballs leaving pits at the corners, a head made of balls, both eyes alike, no score of the face alone.
+- New: `cast/traced.py` (head from rows, lines read on the enlarged head laid on it along the sight lines, each line its own thin part, eye flush with the lids) and `facescore.py`.
+- Head pose solved from landmarks before modelling: turned -13, tilted -2.6, raised 5; residuals up to 3.7 px. The brief and the imagined views come from TripoSR's mesh.
+- Same drawing, same camera, drawing's pixels (1024 x 1280). Outline 0.945, TripoSR 0.881. Line gaps, model / TripoSR: right eye 1.6 / 2.8, left eye 0.6 / 3.0, brows 1.9 / 4.5, mouth 0.5 / 2.8, jaw 4.2 / 4.0 (the box also
+  holds the collar and the brim). Colour of the face 16.1 / 19.2; **colour of the whole figure 16.4 / 15.6, skin alone 12.2 / 12.1: TripoSR keeps the drawn shadows, the model does not.**
+- Failed first: locks extruded through the hat (limit them in depth too); a background remover that ate the brim on the enlarged head (take the mask from the whole figure); a mouth line sunk in the skin (broken line);
+  a belt loop touching nothing, found by `export.py`'s warning; a point viewer that let the far side show through as black specks and spoiled TripoSR's score (fill the gaps before scoring).
+- Left: lower cheek a little less full on the image's left, simple ear hollow, thick hood flaps hiding the shoulder toggle, fingers where the drawing has a mitten. Profile and back are guesses.

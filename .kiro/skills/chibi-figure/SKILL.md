@@ -78,6 +78,10 @@ others.
   picture go through `lift()`, prints are read through `seen()`. Ignored, everything in front of the body sits 10 to 15 px too low.
 - Tables to read on the panels, never to inherit from another character: `head.LINE`, `WIDTH`, `LID`, `EYE`, `HAIRLINE`, `NOSE`, `EAR_*`,
   `hair.STYLE` / `RING` / `MORE`, body rows, arms, legs, shoes.
+- **One drawing, a clear toy face: trace it** (`cast/traced.py`, example `gen9`). Enlarge the head, read each lid, lash, crease, brow, iris, light and the mouth under a grid into `cast/<gen>-face.json`,
+  each eye on its own, then `Traced` lays them on the head along the drawing's sight lines. The bare head is a table of measured rows, not a sum of balls. Lines are thin parts with their
+  own fine mesh: painted on the skin they get saw teeth. The eyeball follows the lids' own surface, 2.4 units under it: a ball leaves pits at the corners.
+  Then `$PY -m morpho.facescore FIG.blend CUT.png OUT.png --who <gen>`: the gap of the lines, for each eye, the brows, the mouth and the jaw. The outline score sees none of them.
 - `hair.STYLE`: `"clumps"` for a child's soft locks, `"ringlets"` for tight curls. Hair that is another kind needs another style, not
   another number.
 - **The head is drawn from its own outlines** (`oval.py`): a row table (width, front, back, squareness), the middle line set back to the true angle, nose, lips, neck. Never
