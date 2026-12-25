@@ -675,3 +675,19 @@ One entry per generation, roughly oldest first: what was asked, the steps, the n
   far from the known pixels (leopard hair); two layers of one cloth toned apart (camouflage sleeves: give them one tone, `same`).
 - Measured at 21 degrees: colour distance to the drawing (mean Lab, both figures scaled to one box) 23.7 before, 17.8 now, TripoSR 22.1. Outline 0.911 (0.915 before), TripoSR 0.948: the gain is inside the outline, not on it.
 - Left: the light is in the paint, so the reflections do not move; the back of the helmet is plain; the near lock is too wide, the wings' edge a little ragged, too many bands on the boots. Nothing checks the profile and the back.
+
+### Generation 3, fourth time: the outline of the drawing, the back, moving reflections — task 2.49, 2026-12-25
+
+- Owner: "correct the lock, the wings and the boots of Thor, and also what is not identical yet" (reflections that do not move, plain back of the helmet, outline behind TripoSR's, nothing checking the profile).
+- **Solve a shape through the drawing's camera instead of judging it.** `drawnpaint.camera` gives the ray of every pixel: the edges of each lock, wing, boot and cape hem were read under a grid, sent back into the
+  figure's space at their depth, and written as the tables of `gen3.py` (`HORN`, `FRONT_LOCK` by side, `boot`, `foot`, `ARMS`). The hammer's six pose numbers and three sizes were fitted on its drawn silhouette (0.84 to 0.94).
+- A coarse whole build (steps x 1.9, one minute) with the overlay red = missing, blue = extra after every change; the full build (three minutes, four parts in parallel, `morpho.join`) only when the overlay is clean.
+- Outline at 21 degrees, best fit, holes filled: 0.957, TripoSR 0.948, 0.923 before. Colour distance 16.2 (17.8 before, TripoSR 22.1). Once the shapes lie on the drawing the pins are nearly the identity and the paint is sharp.
+- **Reflections that move**: the drawn steel gives a table of light by direction (`lights`); it is divided out of the paint and written as a room all round (`drawnpaint.room`), which the metal parts mirror. `render.shoot` turns
+  that room with the camera, so the figure turns in a fixed light. In a web viewer: the same picture as the metal's own environment, its reflection vector turned back by the camera's azimuth. From the drawing's angle nothing changes.
+- The back of the helmet carries the front's design (crest, two arches, low band, rivets). Patterns drawn seen from the front tear on the sides, where the surface turns away: lay them along the surface (`along`, `wrapped`), and
+  measure the distance to a steep edge square to it (`rim`).
+- The profile was as flat as a coin next to TripoSR's: the back of the head is now deeper (`place`); overlap with TripoSR at 90 degrees 0.780 to 0.815, at 45 degrees 0.863 to 0.874.
+- Failed first: a squarer dome that swallowed the brow bosses; a relaxed hand on the handle (a chunky closed fist, `grasp`, reads better); blurred paint on the lock (patches: it now takes the drawing itself);
+  back hair painted from the one orange lock the drawing shows (red hair: `borrow` lends it the front locks' tone); feather barbs counted in whole steps (chopped edges).
+- Left: the red hollow of the drawn left hand; straps and skirt follow the drawing less closely; the cape's folds are more regular; profile and back stay guesses, checked only against TripoSR.

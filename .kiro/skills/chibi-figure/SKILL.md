@@ -84,6 +84,9 @@ others.
   start from another character's head and push it with corrections: that is where gen 5's cheek bump came from.
 - **A drawing with painted light** (steel, leather, glow): once the shapes fit, `$PY -m morpho.drawnpaint FIG.blend CUT.png PINS.json OUT.blend` lays its colours on each part, bent onto the
   model by about 80 pins (`cast/gen3-pins.json`); eyes are kept, skin takes the broad tone only, unseen sides take the drawing's colour for the same direction. Not for a photo of a person: there colour is de-lit.
+  Shapes first: read each edge on the drawing under a grid and send it back through the drawing's own camera (`drawnpaint.camera`) into the module's tables; then a coarse whole build
+  (steps x 1.9, a minute) and its overlay after every change. `metal` in the pins file: that steel mirrors a room made of the drawing's light, so the reflections slide when the figure turns.
+  Lay a pattern along the surface, never as seen from the front: it tears on the sides (`gen3.along`, `gen3.rim`). Unseen depth (back of the head) follows TripoSR's profile.
 - **What lies between the outlines is borrowed**: `$PY -m morpho.prior --teach morpho/cast/<gen>.json DIR DIR` keeps the brow, sockets and upper cheeks that several TripoSR heads
   agree on. Nose, lips, lids, chin, ears and every outline stay measured.
 - **The clay from every angle, 15 seconds a round**: `$PY -m morpho.turn <gen> OUT.png --panels PANELS_DIR --marks MARKS.json --az=-90,-66,-27,0,27,50,90`. `OUT_over.png` lays the model's

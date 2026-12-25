@@ -6,10 +6,13 @@ frame, keep (parts left as they are), soft (parts that take only the broad tone:
 refuse a colour far from their own middle one). The shapes stay the model's: the pins only bend the drawing onto them.
 What the drawing does not show takes the colour of its mirror image, then the colour the drawing gives to the same part where it is turned the same way
 ("lights"), so that the back of a helmet shines like its front. same: parts that lie on one another and share their paint; tone: a factor on parts kept as they are.
+metal: parts whose painted light is taken out again and written as OUT_room.png, which they mirror (shine: how strongly), so that reflections move; borrow, tint: a part too little
+drawn takes the light of another; trim: pixels inside its outline where a part starts to take paint; lit: soft parts drawn both in full light and in shadow.
 """
 import argparse
 import json
 import math
+import os
 
 import bpy  # noqa: I001
 import numpy as np
@@ -94,6 +97,19 @@ def lights(n, c, w, to_cam, bins=24):
     return lambda n: sample(A / (B[..., None] + 1e-9), np.stack([((n @ to_cam.T)[:, k] + 1) / 2 * (bins - 1) + 0.5 for k in (0, 1)], 1))
 
 
+def room(R, path, h=256):
+    """The room the steel mirrors, as an image all round (the camera of the drawing at azimuth 0): a surface turned by n shows what stands at 2 (n.v) n - v."""
+    from PIL import Image
+    j, i = np.mgrid[0:h, 0:2 * h]
+    a, e = (0.5 - (i + 0.5) / (2 * h)) * 2 * math.pi, (0.5 - (j + 0.5) / h) * math.pi
+    d = np.stack([np.cos(e) * np.cos(a), np.cos(e) * np.sin(a), np.sin(e)], 2).reshape(-1, 3)              # world: x right, y away, z up
+    m = np.stack([d[:, 0], d[:, 2], 1 - d[:, 1]], 1)                                                      # half way to the camera: right, up, towards it
+    m /= np.linalg.norm(m, axis=1, keepdims=True) + 1e-9
+    c = np.clip(R(m) / 2.5, 0, 1).reshape(h, 2 * h, 3)
+    s = np.where(c <= 0.0031308, 12.92 * c, 1.055 * c ** (1 / 2.4) - 0.055)
+    Image.fromarray((s * 255 + 0.5).astype(np.uint8)).save(path)
+
+
 def smoothstep(x, lo, hi):
     t = np.clip((x - lo) / (hi - lo), 0, 1)
     return t * t * (3 - 2 * t)
@@ -106,6 +122,17 @@ def blurred(rgb, mask, s):
     out = np.stack([gaussian_filter(rgb[..., k] * mask, s) for k in range(3)], 2) / (w[..., None] + 1e-6)
     j, i = distance_transform_edt(w < 0.05, return_indices=True)[1]
     return out[j, i]
+
+
+def even(o, x, n=3):
+    """A value per vertex, averaged with its neighbours n times: no saw teeth where two tones meet."""
+    e = np.empty(len(o.data.edges) * 2, np.int32)
+    o.data.edges.foreach_get("vertices", e)
+    a, b = e.reshape(-1, 2).T
+    d = np.bincount(a, minlength=len(x)) + np.bincount(b, minlength=len(x)) + 1
+    for _ in range(n):
+        x = (x + np.bincount(a, x[b], len(x)) + np.bincount(b, x[a], len(x))) / d
+    return x
 
 
 def main():
@@ -160,6 +187,7 @@ def main():
                 b = win < zb
                 zb[b], ids[b] = win[b], k
     zmin = grey_erosion(zb, 3)
+    trim = J.get("trim", {})                                                    # how far inside its outline a part starts to take the paint, in pixels
 
     def seen(v, n, k, small):
         p = to(v)
@@ -167,7 +195,7 @@ def main():
         d = eye - v
         face = (n * d).sum(1) / np.linalg.norm(d, axis=1)
         edge = own[k][j, i]
-        w = smoothstep(face, 0.12, 0.45) * (p[:, 2] < zmin[j, i] + 9) * smoothstep(edge, *(0.5, 2.5) if small else (2, 7))
+        w = smoothstep(face, 0.12, 0.45) * (p[:, 2] < zmin[j, i] + 9) * smoothstep(edge, *trim.get(obs[k].name, (0.5, 2.5) if small else (2, 7)))
         return w, f(p[:, :2])
 
     group = {k: [t for t, x in enumerate(obs) if x.name == o.name or any(o.name in g and x.name in g for g in J.get("same", []))] for k, o in enumerate(obs)}
@@ -175,6 +203,23 @@ def main():
     a_, e_ = math.radians(cam["az"]), math.radians(cam["el"])
     R = np.array([[math.cos(a_), math.sin(a_), 0], [-math.sin(a_) * math.sin(e_), math.cos(a_) * math.sin(e_), math.cos(e_)],
                   [math.sin(a_) * math.cos(e_), -math.cos(a_) * math.cos(e_), math.sin(e_)]])                                  # right, up, towards the camera
+    metal = lambda name: any(name.startswith(x) for x in J.get("metal", []))
+    shine = None
+    if J.get("metal"):                                                          # the light of the drawn steel, by direction: taken out of the paint, given back as a room to mirror
+        N_, C_, W_ = [], [], []
+        for k, o in enumerate(obs):
+            if metal(o.name):
+                w, q = seen(V[o.name], N[o.name], k, False)
+                w = w * (sample(inside[..., None], q)[:, 0] > 1)
+                g = w > 0.4
+                N_.append(N[o.name][g])
+                C_.append(sample(lin, q[g]))
+                W_.append(w[g] / g.sum() ** 0.5)
+        N_, C_, W_ = np.concatenate(N_), np.concatenate(C_), np.concatenate(W_)
+        T = lights(N_, C_, W_, R, 36)
+        mean = np.average(C_, 0, W_) @ [0.3, 0.6, 0.1]
+        shine = lambda m: np.clip((T(m @ R) + 0.02) / (mean + 0.02), 0.04, 6) ** J.get("shine", 0.7)       # m: right, up, towards the camera
+        room(shine, os.path.splitext(a.out)[0] + "_room.png")
     for k, o in enumerate(obs):
         if any(o.name.startswith(x) for x in J["keep"]):
             g = next((r for x, r in J.get("tone", {}).items() if o.name.startswith(x)), None)
@@ -202,7 +247,8 @@ def main():
             wa, qa = np.concatenate([x[0] for x in both]), np.concatenate([x[1] for x in both])
             med = np.median(sample(lin, qa[wa > 0.6]), 0)
             g = np.log(lin + 0.01) - np.log(med + 0.01)
-            like = (np.abs(g).max(2) < 1.0) & (np.abs((g[..., 0] - g[..., 2])) < 0.95) & alpha
+            loose = 1.7 if any(o.name.startswith(x) for x in J.get("lit", [])) else 1       # cloth in full light and in shadow is still that cloth
+            like = (np.abs(g).max(2) < 1.0 * loose) & (np.abs((g[..., 0] - g[..., 2])) < 0.95 * loose) & alpha
             i, j = np.clip(qa[wa > 0.2].astype(int).T, 0, [[WI - 1], [H - 1]])
             zone = np.zeros((H, WI), bool)
             zone[j, i] = True
@@ -212,6 +258,10 @@ def main():
         if soft:                                                                # the modelled lines (lids, mouth) stay drawn over it
             lum = base @ [0.3, 0.6, 0.1]                                          # lids, lips
             got = got * np.clip(lum / (0.72 * np.median(lum[w > 0.5])), 0.12, 1)[:, None]
+        steel = metal(o.name)
+        m = n @ R.T
+        if steel:
+            got = got / np.clip(shine(m), 0.15, 4)
         lim = next((r for x, r in J["limit"].items() if o.name.startswith(x)), 0)
         if lim and (w > 0.5).sum() > 50:
             m = np.median(got[w > 0.5], 0)
@@ -219,10 +269,25 @@ def main():
         if (w > 0.5).sum() < 30:
             continue
         lum = base @ [0.3, 0.6, 0.1]
+        if steel:
+            lum = even(o, lum)
         m = n @ R.T
         m[:, 2] = np.abs(m[:, 2])                                                 # the far side is lit as if the figure had been turned round
         sel = w > 0.5
-        out = lights(n[sel], got[sel], w[sel], R)(m @ R) * np.clip(lum / np.median(lum), 0.55, 1.35)[:, None]
+        if steel:
+            out = np.median(got[sel], 0) * np.clip(lum / np.percentile(lum, 70), 0.18, 1.5)[:, None]
+        else:
+            lender = next((t for t, x in enumerate(obs) if x.name == J.get("borrow", {}).get(o.name)), None)
+            tab = (n[sel], got[sel], w[sel])
+            if lender is not None:                                              # too little of this part is drawn: its light comes from a part of the same stuff
+                wl, ql = seen(V[obs[lender].name], N[obs[lender].name], lender, False)
+                b = wl > 0.5
+                tab = (N[obs[lender].name][b], sample(lin, ql[b]), wl[b])
+            out = lights(*tab, R)(m @ R)
+            if lender is not None:                                              # its middle tone, and only a part of the drawn contrast: the white glint of one lock is not the colour of all
+                out = np.percentile(tab[1], 42, 0) ** 0.6 * out ** 0.4 * J.get("tint", {}).get(o.name, [1, 1, 1])
+                w = 0 * w
+            out = out * np.clip(lum / np.median(lum), 0.55, 1.35)[:, None]
         plane = next((x for p, x in J["mirror"].items() if o.name.startswith(p)), None)
         if plane is not None:
             mv, mn = v * [-1, 1, 1] + [2 * plane, 0, 0], n * [-1, 1, 1]
@@ -230,14 +295,34 @@ def main():
             kk = next((t for t, x in enumerate(obs) if x.name == twin), k)
             wm, qm = seen(mv, mn, kk, small)
             wm = (wm * (sample(inside[..., None], qm)[:, 0] > 1))[:, None]
-            out = out * (1 - 0.8 * wm) + 0.8 * wm * sample(src, qm)
+            gm = sample(src, qm)
+            if steel:
+                gm = gm / np.clip(shine(mn @ R.T), 0.15, 4)
+            out = out * (1 - 0.8 * wm) + 0.8 * wm * gm
         w = (a.strength * w)[:, None]
         c[:, :3] = np.clip(out * (1 - w) + got * w, 0, 1)
         ca.foreach_set("color", c.ravel())
         print("%-10s painted %4.0f %% from the drawing" % (o.name, 100 * float(w.mean())))
+    steels = set()
+    for o in obs:                                                                # the steel parts get their own material: metal that mirrors the drawing's room
+        if metal(o.name):
+            m = o.data.materials[0]
+            if m.name not in steels:
+                m = m.copy()
+                m.name = "drawn_steel_" + o.name
+                o.data.materials[0] = m
+            steels.add(m.name)
+    if shine:
+        im = bpy.data.images.load(os.path.splitext(os.path.abspath(a.out))[0] + "_room.png")
+        im.name = "drawn_room"
+        im.pack()
+        im.use_fake_user = True
     for m in bpy.data.materials:                                                # the reflections are painted now: a real mirror over them would show two
         b = m.node_tree.nodes.get("Principled BSDF") if m.use_nodes else None
         if b:
+            if m.name in steels:
+                b.inputs["Metallic"].default_value, b.inputs["Roughness"].default_value = 1.0, 0.2
+                continue
             b.inputs["Specular IOR Level"].default_value = min(b.inputs["Specular IOR Level"].default_value, 0.22)          # no grey veil over the painted blacks
         if b and b.inputs["Metallic"].default_value > 0.2:
             b.inputs["Metallic"].default_value, b.inputs["Roughness"].default_value = 0.15, 0.36

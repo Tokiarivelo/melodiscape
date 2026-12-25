@@ -59,6 +59,16 @@ def studio():
     if sc.get("rig") == "painted":                            # the light is in the paint already (drawnpaint): an even room, a little relief
         mx.inputs["A"].default_value = (0.92, 0.92, 0.94, 1)
         mx.inputs["B"].default_value = (0.10, 0.10, 0.11, 1)
+    if "drawn_room" in bpy.data.images:                       # what shines sees the drawing's own room, which stays with the camera: the figure turns, the reflections slide on it
+        env, mp, tc = t.nodes.new("ShaderNodeTexEnvironment"), t.nodes.new("ShaderNodeMapping"), t.nodes.new("ShaderNodeTexCoord")
+        env.image, mp.name = bpy.data.images["drawn_room"], "turn"
+        gain = t.nodes.new("ShaderNodeMix")
+        gain.data_type, gain.blend_type = "RGBA", "MULTIPLY"
+        gain.inputs["Factor"].default_value, gain.inputs["B"].default_value = 1.0, (2.5, 2.5, 2.5, 1)
+        t.links.new(tc.outputs["Generated"], mp.inputs["Vector"])
+        t.links.new(mp.outputs["Vector"], env.inputs["Vector"])
+        t.links.new(env.outputs["Color"], gain.inputs["A"])
+        t.links.new(gain.outputs["Result"], mx.inputs["B"])
     sc.render.engine = "CYCLES"
     sc.cycles.device = "CPU"
     sc.cycles.use_denoising = True
@@ -84,7 +94,7 @@ def studio():
         sc.collection.objects.link(o)
         o.parent = piv
         o.location = loc
-        o.visible_glossy = loc[0] != 1300 if not drawn else loc[0] != 200                      # the fill lights the face, the eyes do not mirror it
+        o.visible_glossy = False if "drawn_room" in bpy.data.images else loc[0] != 1300 if not drawn else loc[0] != 200                      # the fill lights the face, the eyes do not mirror it
         o.rotation_euler = (-Vector(loc)).to_track_quat("-Z", "Y").to_euler()
     cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
     sc.collection.objects.link(cam)
@@ -110,6 +120,9 @@ def shoot(piv, cam, shot, path, res, samples, far=0, roll=0.0, axes=None):
         cam.rotation_euler = Matrix([list(q) for q in zip(*axes)]).to_euler()
     cam.data.angle_y = 2 * math.atan(span / 2 / D)
     piv.rotation_euler = (0, 0, a)
+    turn = sc.world.node_tree.nodes.get("turn")
+    if turn:
+        turn.inputs["Rotation"].default_value = (0, 0, -a)
     sc.render.resolution_y, sc.render.resolution_x = res, int(res * asp)
     sc.cycles.samples = samples
     sc.render.filepath = path + ".tmp.png"
