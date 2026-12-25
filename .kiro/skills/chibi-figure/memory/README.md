@@ -1,6 +1,6 @@
 # Memory of the generations: read this before the first drawing, write in it after the last check
 
-An agent starts with no memory. This folder is it. **Before**: read `INDEX.md`, open the one or two cards that look like what is asked, and
+An agent starts with no memory. This folder is it. **`RECIPE.md` is the whole way, command by command, from the picture to the arena: follow it.** **Before**: read `INDEX.md`, open the one or two cards that look like what is asked, and
 search a symptom with `python3 ai/memory.py find WORD` (it also searches `LOG.md`). **After**: `python3 ai/memory.py new GEN`, fill the card, `python3 ai/memory.py index`,
 `python3 ai/memory.py check` (a test fails when a generation has no card).
 
@@ -12,12 +12,15 @@ Write a number only when it was measured, and say with which ruler.
 | Asked | Way | Card |
 |---|---|---|
 | A full sheet (face, profile, back, figure) | reconcile the drawings, true angles, then model | gen5, gen8 |
-| One picture only | TripoSR first, imagined views, trace the face on the enlarged drawing | gen9, gen3 |
+| One picture only | TripoSR first, imagined views, trace the face on the enlarged drawing | gen9, gen3, gen14 |
+| A bust, or a hidden part | draw the whole figure first, then as one picture | gen15 |
 | No picture, a new character | sketch by script, refine with the local generator, then as one picture | gen10, gen11, gen13 |
 | Variants or outfits | one body once, clothes as loose pieces | gen12 |
 | A character like a protected one | an original one from the archetypes; say so; none of their names, costumes, moves or pictures | gen10, gen13 |
 | A real person | their own wish only, nothing in git before they ask; a child: no fight, no powers, no wardrobe | gen5, gen8 |
-| It must move, or have powers | skill `chibi-animate` | gen10, gen13 |
+| It must move, or have powers | skill `chibi-animate`; one idea first, all moves from it | gen10, gen13, gen14 |
+| A dragon, a brush stroke, a look of Japanese animation | `chibi-animate` § 5h | gen15 |
+| A picture that belongs to somebody else (advertisement) | make it, "not MIT", the picture never in git | gen14, gen15 |
 
 ## What came back in almost every generation
 
@@ -32,4 +35,6 @@ Write a number only when it was measured, and say with which ruler.
 9. **The mean score does not see a face.** Use `morpho.closeface` or `morpho.facescore`, then your eyes (gen8).
 10. **One heavy program at a time**: two TripoSR, two Cycles or two image generators run out of memory (gen8, gen10).
 11. **An imagined side or back view invents props**: use it for hair and thickness only (gen11).
-12. **The checks pass and it is still wrong**: open the picture of every angle and every move before saying done (gen12).
+12. **An old bundle hides a mistake**: after a change of the viewer, bundle again and see that it did not stop (gen15).
+13. **What the drawing lacks must be held out of the score** (a base cost 0.07, gen14).
+14. **The checks pass and it is still wrong**: open the picture of every angle and every move before saying done (gen12).

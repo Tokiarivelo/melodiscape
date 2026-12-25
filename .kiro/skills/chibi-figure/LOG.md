@@ -774,3 +774,23 @@ One entry per generation, roughly oldest first: what was asked, the steps, the n
   hair); a saw-toothed painted border on the coat (now a ribbon, a part of its own); beard drawn on a mesh too thick.
 - Moves: each ring has a joint (`free_ring_*`). A ring worn has no place in the air: `settle` gives it the one it leaves for or comes from, or it dips to the floor on its way. A tall door must not roll: it leans. Sinking under the floor was found by `motion.check`.
 - Left: profile and back are guesses; no print file.
+
+### Sakamanga, the elf of the cats — task 2.63, 2026-12-25
+- Asked: two characters from two pictures, both advertisements of somebody else; "propose a power for the other one". Pictures, cut-outs and panels stay out of git; README: not MIT.
+- The left figure was 400 x 470 pixels: enlarged four times, cut out, laid on the page (soles 1205, middle 536). TripoSR 38 s. Eyes, lash, brows and mouth read under the grid (`ai/grid.py`).
+- **Outline 0.902** (TripoSR 0.861), colour 16.5 (17.9), at 9 degrees above, arms open as drawn and without the base. With the base, which the picture does not have, the same model scored 0.831: `morpho.deliver --without plinth`.
+- New in the figure code: fur on a field, wavy tails of 40 locks, points along a lock by its length. New in the motion code: `cats.py`, `Clip.carry`, `Clip.track`, `CUT` (a onesie worn as a top and a bottom).
+- Left: arms hang in the still pose; profile and back are guesses; no print file.
+
+### Landy, the painter of dragons — task 2.64, 2026-12-25
+- The picture shows a bust only: whole figure drawn first (sketch, four variants, best parts joined, light second pass), then modelled on the scouts' body. **Outline 0.867, worse than TripoSR's 0.903** (the sword hangs straighter, the base is
+  seen lower); colour 18.7 (19.4).
+- Powers: breaths of water, ember and ink that become dragons. Asked again: "improve the dragon, download pictures, very close to the dragons of Japanese anime". Eight temple dragons looked at, five kept with credits; own studies by the local image
+  generator were of no use (wolves and eels).
+- The look came from the shader, not from more points: two tones with a sharp edge, a black line made of the same shape turned inside out, scales inked one over the other, belly plates. Effects of this kind write depth and draw their front only.
+- An hour lost: a backtick in a shader comment stopped the bundle, the old bundle was used and everything was black. `look/look.cjs bundle` stops now.
+- 31.6 MB, the heaviest figure: three dragons at once and one body mesh for each way.
+
+### The recipe — task 2.65, 2026-12-25
+- Asked: "record and remember every step so that any agent can do the same, with as many details as possible". `memory/RECIPE.md`: 13 steps from the picture to the arena, commands, times, names, versions of the tools, what to look for.
+- The scripts that lived in a scratch folder are now in the repository: `ai/grid.py`, `ai/photos.py`, `morpho/parallel.py`, `chibi-animate/look/`, `arena/check.cjs`. `test_memory.py` fails when the recipe names a script that does not exist.

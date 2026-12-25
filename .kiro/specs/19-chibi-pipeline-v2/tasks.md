@@ -77,6 +77,9 @@ One task = one commit (`19-chibi-pipeline-v2: <n> <summary>`). One phase = one b
 - [x] 2.60 Generation 13, Vavahady, an original teleporter: free photographs, drawing, TripoSR, model (`cast/gen13.py`, `gen13_wear.py`), ten rings with a joint each, doors in the air (`motion/doors.py`), twelve moves with four entrances, wardrobe, gallery; tests; owner request
 - [x] 2.61 The arena page, sources in `chibi-animate/arena/`: ten figures, an opponent, four entrances, the wardrobe; a chosen colour now dyes the cloth that covers most (surface, not number of points); tests; owner request
 - [x] 2.62 Memory of the generations: `chibi-figure/memory/` (13 cards, index, ways and lessons), `ai/memory.py` (find, new, index, check), a test that fails when a generation has no card, rule in `rules.md` and both skills; owner request
+- [x] 2.63 Generation 14, Sakamanga (`cast/gen14.py`), from the owner's first picture (third party, not kept): outline 0.902 (TripoSR 0.861), twelve moves of cats, wool and moon (`motion/cats.py`), `Clip.carry` / `track`, `CUT`; `/chibi`, wardrobe, arena; owner request
+- [x] 2.64 Generation 15, Landy (`cast/gen15.py`), from the owner's second picture (a bust, not kept): drawn whole, outline 0.867 (TripoSR 0.903), breaths of water, ember and ink, dragons in the manner of Japanese animation (`motion/dragon.py`, inked meshes in `chibi-effects.ts`); owner request
+- [x] 2.65 `memory/RECIPE.md`: every step, command, time and pitfall from the picture to the arena; the scratch scripts moved in (`ai/grid.py`, `ai/photos.py`, `morpho/parallel.py`, `chibi-animate/look/`, `arena/check.cjs`), a test that keeps them true; owner request
   - _Requirements: 4.6, 4.7, 5.1_
 
 ## Phase G4 — Blender modules (`phase-G4-chibi-modules`)

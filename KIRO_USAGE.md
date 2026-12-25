@@ -923,3 +923,5 @@ repository:
 - Eight more figures or poses that move, a wardrobe shared by all, an original teleporter, an arena page. A picture of the page showed a colour laid on the straps instead of the
   tunic: points were counted, not surface; now a test. Steering: chibi-animate §§ 5b to 5g.
 - Memory for agents that start with none: one card per generation, an index, a search, and a test that fails without the card. Steering: rules.md (chibi rule), chibi-figure `memory/`.
+- Two more figures from pictures that belong to others (kept out of git, "not MIT"), dragons drawn as in Japanese animation by the viewer's shader, and a recipe any agent can replay from the picture to the
+  arena: a test fails when it names a script that is not in the repository. Steering: rules.md (chibi rule), chibi-figure `memory/RECIPE.md`, chibi-animate §§ 5h, 5i.

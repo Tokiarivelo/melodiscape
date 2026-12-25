@@ -8,7 +8,7 @@ description: Give a finished chibi a skeleton, a stage entrance, a combo, two po
 One skeleton for every chibi, one file of numbers per character, one GLB out. No keyframing by hand in Blender, no downloaded motion. Code: `motion/`; run every
 command from this folder. `PY="$HOME/.venvs/bpy/bin/python -W ignore"` (only `lighten` needs Blender; the rest needs numpy, scipy, Pillow).
 
-**Memory (owner): before a new character's moves, read `../chibi-figure/memory/README.md` and the closest cards; after, write in its card what to reuse.**
+**Memory (owner): before a new character's moves, read `../chibi-figure/memory/README.md`, `RECIPE.md` (every command, from the picture to the arena) and the closest cards; after, write in its card what to reuse.**
 
 ## 1. Order of work
 
@@ -22,8 +22,8 @@ command from this folder. `PY="$HOME/.venvs/bpy/bin/python -W ignore"` (only `li
 5. **Hands and brows**: `HANDS` in the cast module (§ 5b); `FACE = dict(brows=...)` when they are only painted.
 6. **Moves**, one at a time, each with its `foe(azimuth, distance)`: write, `$PY -m motion.build WHO light.glb out.glb --clips combo`, `$PY -m motion.play out.glb strip.png --clips combo --frames 12`, look, correct.
 7. **Check**: `$PY -m motion.check WHO light.glb` (exit 1: a clip that does not come home, a sliding foot, something under the floor, no sign before a blow, no recovery).
-   Then strips from the front and from `--az 20` or `90`, then **the real viewer**: a strip shows neither glow nor lamps. `viewer.pose(clip, seconds)` gives the same picture every time; look at the
-   sign, the blow and the end of every move, from the front, three-quarter and the back, and at the face close up.
+   Then **the real viewer** (a strip shows neither glow nor lamps): `ESBUILD=.. node look/look.cjs bundle`, `node look/look.cjs moves out.glb moves.png` (35 s, every move at its blows), then `shot` for the sign, the blow and
+   the end of every move, from the front, `--side quarter` and `back`, and the face close up (`--clip 0.38,0.2,0.24`). Bundle again after any change of `apps/web/src/xr/chibi-*.ts`.
 8. **Store**: `references/<gen>/animated/<name>.glb` and `moves.jpg`, a version `anim` in `scripts/chibi/build_gallery.py`, `--no-mirror --only GEN`; `/chibi` shows the buttons.
 9. Tests: `$PY -m unittest discover -s tests`. An entry in `chibi-figure/LOG.md`.
 
@@ -108,7 +108,7 @@ Look at each new piece on the widest and the narrowest figure (the hammer hero, 
 ## 5g. The arena page: `arena/`
 
 `python3 arena/build.py OUT ESBUILD` makes a page with no server: figures and clothes from `/chibi`'s files, `cast.json` (names, colours, sentences), `thumbs/`. A new figure: one entry and one
-face there. No likeness of a real person in it: it is shared. Test it at 390 and 1280 wide with a strict content policy, then replace the files before the page.
+face there. No likeness of a real person in it: it is shared. `node arena/check.cjs OUT PREFIX` tests it at 390 and 1280 wide with the host's strict content policy (`--perf`: on a slow processor); then replace the files before the page.
 
 ## 5f. Doors, and things that leave the body: `motion/doors.py`, `cast/vavahady.py`
 
@@ -116,6 +116,20 @@ face there. No likeness of a real person in it: it is shared. Test it at 390 and
 the figure shrinks to nothing (`grow=-1`) and only then changes `slide`. Give the pose it comes out with in `pose=`. A clip that goes higher than 1.4 needs `c.view`.
 Things worn that must fly (ten rings): one part and one `extra` joint each, parent = the limb, then `free_NAME=(1, x, y, z, pitch, yaw, roll)`; `ringed` and `round_him` lay them on a standing or a lying circle, `turning` writes the keys of a round.
 End with `settle(clip)`: it gives a worn thing the place it comes from, or it dips to the floor while its weight changes. On another body, a borrowed ring follows the forearm: the viewer goes up to the nearest joint both have.
+
+## 5h. Dragons and breaths, as in Japanese animation: `motion/dragon.py`
+
+`fly(c, paint, way, t0, t1, size, long)` swims a dragon along a way (`way`, `coil`, `chain`); paints `water`, `fire`, `ink`, `petal`. The body is laid once along its whole way and only a moving window of it is seen; head, arms
+and tail ride at the same pace, so there is no joint and one head serves all. `cut(c, paint, ...)` is a brush stroke that follows the blade, `breath` the air drawn in before it, `seal` the red stamp.
+- What makes it anime, in order: two tones with a sharp edge, a black line round every shape, a narrow slit eye under a hard brow, blades of mane, whiskers, scales inked one by one with plates on the belly.
+- `cel()` marks the points (`_look` hot 1, cover 1): the viewer then draws the whole mesh in two tones, hides what is behind, and seen from inside not at all: the line is the shape again, a little larger, turned inside out (`inked`).
+  **One point that is not `cel` makes the whole mesh see-through**: glow, drops and streams are a separate effect.
+- Keep it in the picture (`c.view`, coils under 1.3 high); a stroke seen edge-on vanishes: plane 28 degrees or more; dark ink on a dark stage needs a lighter wash. Three dragons at once: one height each.
+
+## 5i. Things that follow, garments cut in two
+
+`c.carry(joint, keys)`: a loose joint follows an effect whatever the poses say. `c.track(channel, f)`: a channel computed frame by frame, for hair that must stay rooted on a head that is thrown back.
+`CUT = dict(top_cloth=("bottom_cloth", y, x))` in the cast module: a onesie becomes a top and a bottom for the wardrobe. Cats, wool, moon, ice, box: `motion/cats.py`.
 
 ## 5e. A stance that is not the model's rest
 

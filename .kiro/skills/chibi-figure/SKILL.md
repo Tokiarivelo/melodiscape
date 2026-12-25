@@ -8,7 +8,7 @@ description: Generate a chibi 3D figure (big head, small chunky body, base) from
 | File | Read it |
 |---|---|
 | this file | always: the one default path |
-| `memory/` | **always, before the first drawing**: `README.md` and `INDEX.md`, then the one or two cards closest to what is asked |
+| `memory/` | **always, before the first drawing**: `README.md`, `RECIPE.md` (the whole way, every command, times), `INDEX.md`, then the one or two cards closest to what is asked |
 | `PROMPTS.md` | when a sheet must be asked for, or corrected |
 | `DIAGNOSIS.md` | when a result plateaus or the owner says it does not look like the image |
 | `LEGACY.md` | no view sheet, a figure from primitives, or an older generation to repair |
