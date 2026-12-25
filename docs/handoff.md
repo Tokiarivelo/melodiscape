@@ -33,7 +33,7 @@ Read docs/handoff.md and continue with the next actions.
   its 6.5 degree camera; `hair.STYLE = "ringlets"`.
 - Mean of five views: outline 0.876 -> 0.939, skin 0.727 -> 0.762 (`LOG.md`, last entry).
 - `chibi-figure/SKILL.md` is one path of six gates (11 KB); old text moved, unchanged, to `LEGACY.md` and `LOG.md`; new `PROMPTS.md`, `DIAGNOSIS.md`.
-- Renders, GLB and STL were sent to the owner, not committed (likeness, public repository). Rebuild:
+- Renders, GLB and STL are in `references/gen5-jack-chibi/morpho/` (owner's request, 2026-12-25; not MIT). Rebuild:
   `references/gen5-jack-chibi/run-morpho.sh OUT_DIR`.
 
 ## 3. Next actions
