@@ -1,0 +1,13 @@
+{
+ "triposr": ["triposr/full.glb"],
+ "views": {"drawing": {"image": "src/ravinala_cut.png", "drawn_at": 0}},
+ "imagined": {"face": "src/imagined/face.jpg", "quarter": "src/imagined/quarter.jpg", "side": "src/imagined/side.jpg", "back": "src/imagined/back.jpg"},
+ "pose": {
+  "head": {"turn": 0, "tilt": 0, "lean": -5},
+  "gaze": {"right_eye": [0.09, 0.0], "left_eye": [-0.08, 0.0]},
+  "body": {"turn": 0, "shoulders": "level", "hips": "level", "weight": "both feet, boots side by side"},
+  "arms": {"right": "elbow out, fist on the hip against the belt", "left": "down behind the shield, fist round its grip"},
+  "feet": {"right": -14, "left": 14}
+ },
+ "notes": "Seen from the front by a camera that looks down 8 degrees; both eyes look at it. Profile and back are guesses drawn from TripoSR's mesh, whose head is longer than the model's (shortened by hand)."
+}

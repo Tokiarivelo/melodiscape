@@ -10,7 +10,7 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 1. Repository state
 
-- Branch `claude/jolly-knuth-9tth8a` (from `main` after PR #108): spec 19 tasks 2.44–2.51, pushed, PR to `main` opened at the owner's request (2026-12-25); not merged.
+- Branch `claude/jolly-knuth-9tth8a` (from `main` after PR #108): spec 19 tasks 2.44–2.52, pushed, PR #109 to `main` opened at the owner's request (2026-12-25); not merged.
 - PR #105 (`phase-G3-chibi-collar-points`, tasks 2.36–2.40 on the older `ai/parts/`) is merged, worktree in
   `.claude/worktrees/`; it holds `scripts/chibi/gallery_version.py`.
 - Not ours, left uncommitted: `apps/web/src/app/oauth/complete/route.ts`, `infra/.env.example`,
@@ -23,6 +23,7 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 2. Last session (2026-12-25, Claude Code, spec 19 tasks 2.44–2.51: every angle of the sheet)
 
+- 2.52, generation 10, Kapiteny Ravinala, an original captain (`cast/gen10.py`, `references/gen10-ravinala/`): outline 0.960, colour 12.4 (TripoSR 0.933, 19.4).
 - 2.51, Ondin corrected (cheek, ear, hood, hands, light): outline 0.956, colour 13.2, both past TripoSR. At the owner's request the renders and models of generations 3, 8 and 9 are committed and on `/chibi` (`gen3-thor/morpho`, `gen5-self/morpho`, `gen8-sheet/morpho`, `gen9-ondin/v2`).
 - 2.50, heads and faces: lines traced on the enlarged drawing (`cast/traced.py`), face-only score (`facescore.py`), shown on generation 9, Ondin, an original character (`references/gen9-ondin/`): outline 0.945,
   TripoSR 0.881; eyes, brows and mouth closer than TripoSR's, overall colour not (16.4 against 15.6). Generation 2 (protected character) was not redone. Next: carry the traced face to other one-drawing characters.

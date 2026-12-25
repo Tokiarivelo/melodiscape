@@ -8,7 +8,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "ai"))
 import bpy  # noqa: E402,F401
 from morpho import facescore  # noqa: E402
-from morpho.cast import gen9, stage, traced  # noqa: E402
+from morpho.cast import gen10, gen9, stage, traced  # noqa: E402
 
 F = gen9.FACE
 
@@ -51,6 +51,25 @@ class Traced(unittest.TestCase):
     def test_a_double_point_is_a_corner(self):
         a = traced.closed([(0, 0), (0, 0), (10, 5), (20, 0), (20, 0), (10, -5)])
         self.assertLess(np.linalg.norm(a - [20, 0], axis=1).min(), 0.6)
+
+    def test_optional_features_leave_the_first_face_alone(self):
+        self.assertFalse({"lips", "wing", "nose_size", "nostril"} & set(F.J))
+        names = [n for n, *_ in gen10.FACE.lines()]
+        self.assertFalse([n for n in names if n.startswith("crease")])
+        self.assertTrue([n for n, *_ in F.lines() if n.startswith("crease")])
+
+    def test_drawn_lips_stand_out_and_are_painted(self):
+        G = gen10.FACE
+        lip, chin = G.lay(np.array([(385, 648), (385, 668)], float))
+        c = G.colour(np.array([lip, chin]))
+        self.assertGreater(c[0, 0] / c[0, 1], c[1, 0] / c[1, 1] * 1.15)
+        n = np.array([0, -1, 0.0])
+        self.assertLess(G.skin_field((lip + n * 1.5)[None])[0], 0)
+
+    def test_the_captain_lies_on_his_drawing(self):
+        q = np.array([(300, 300), (610, 367), (250, 600)], float)
+        P = np.stack([gen10.at(x, y, -120.0) for x, y in q])
+        self.assertLess(np.abs(gen10.b_px(P) - q).max(), 7)                                # 6 units: `at` leaves the perspective out, the fields go through the camera
 
     def test_the_figure_keeps_the_drawings_pose(self):
         self.assertTrue(np.allclose(gen9.HEAD @ gen9.HEAD.T, np.eye(3)))

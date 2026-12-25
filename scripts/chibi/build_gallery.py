@@ -431,6 +431,19 @@ GENERATIONS = [
         ],
     },
     {
+        "id": "gen10-ravinala", "number": 12, "title": "Kapiteny Ravinala, a captain from Madagascar", "date": "2026-12-25",
+        "method": "Own sketch refined into a drawing, face traced, figure modelled part by part, checked against TripoSR", "rights": ORIGINAL,
+        "summary": "Generation 10, an original character: zebu horns and the golden fan of the ravinala on a red helmet, green tunic, ivory sash, "
+                   "a pointed shield in white, red and green.",
+        "versions": [
+            v("v1", "v1, as drawn", "One drawing, seen from the front. Profile and back are guesses.",
+              model="gen10-ravinala/morpho/model/kapiteny_ravinala.glb",
+              images=[("gen10-ravinala/morpho/comparison.jpg", "Drawing, model and TripoSR at the same angles"),
+                      ("gen10-ravinala/morpho/turn.jpg", "Every angle"), ("gen10-ravinala/morpho/close.jpg", "Close-ups")],
+              metrics=[("Outline", "0.960"), ("Outline, TripoSR", "0.933"), ("ΔE", "12.4"), ("ΔE, TripoSR", "19.4"), ("STL", "closed, 61 × 46 × 120 mm")]),
+        ],
+    },
+    {
         "id": "bench1-doom-engines", "number": 10, "title": "Engine bench on the hooded villain", "date": "2026-12-15",
         "method": "Spec 19 bench: TripoSR vs Hunyuan3D-2mv, same references, same QA", "rights": LICENSED,
         "summary": "Generation 4's references fed to two engines and scored by qa_views.py at each reference's own "

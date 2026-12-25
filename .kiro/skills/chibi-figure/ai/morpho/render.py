@@ -56,7 +56,7 @@ def studio():
     if drawn:
         mx.inputs["A"].default_value = (0.40, 0.40, 0.43, 1)
         mx.inputs["B"].default_value = (0.020, 0.018, 0.022, 1)
-    if sc.get("rig") == "right":                              # a drawing lit from its right: the image's left side falls in a warm shade
+    if sc.get("rig") in ("right", "left"):                    # a drawing lit from its right (or its left): the other side falls in a warm shade
         mx.inputs["A"].default_value = (0.47, 0.47, 0.49, 1)
     if sc.get("rig") == "painted":                            # the light is in the paint already (drawnpaint): an even room, a little relief
         mx.inputs["A"].default_value = (0.92, 0.92, 0.94, 1)
@@ -85,8 +85,10 @@ def studio():
     if drawn:
         lights = [((-1300, -1350, 900), 15, 560, (0.80, 0.93, 1.0)), ((1500, -700, 700), 13, 480, (1.0, 0.80, 0.62)), ((1300, 900, 1100), 9, 500, (1.0, 0.86, 0.72)),
                   ((-1300, 700, 900), 7, 500, (0.75, 0.90, 1.0)), ((200, -1700, 300), 3.2, 1100, (1.0, 0.95, 0.92))]
-    if sc.get("rig") == "right":
+    if sc.get("rig") in ("right", "left"):
         lights = [((1150, -1450, 1000), 22, 560, (1, 0.98, 0.95)), ((-1300, -1150, 250), 3.2, 1000, (1, 0.96, 0.93)), ((700, 1300, 900), 14, 700, (1, 1, 1)), ((-900, 1100, 500), 6, 700, (1, 1, 1))]
+        if sc.get("rig") == "left":
+            lights = [((-x, y, z), *rest) for (x, y, z), *rest in lights]
     if sc.get("rig") == "painted":
         lights = [((-900, -1500, 1050), 9, 700, (0.95, 0.98, 1.0)), ((1300, -1000, 500), 5, 900, (1.0, 0.95, 0.90)), ((700, 1300, 900), 5, 700, (1, 1, 1)), ((-900, 1100, 500), 4, 700, (1, 1, 1))]
     for loc, en, size, tint in lights:

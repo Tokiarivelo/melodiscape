@@ -140,7 +140,10 @@ class Traced:
         for (x, z), (rx, rz), out in J.get("cheek", []):
             d = d - out * np.exp(-((np.abs(P[:, 0]) - x) / rx) ** 2 - ((P[:, 2] - z) / rz) ** 2) * smooth01((20 - P[:, 1]) / 60)
         n = self.nose
-        d = sun(d, ell(P, n + [0, 0, 3], (16, 17, 12.5)), 12)
+        k = J.get("nose_size", 1)
+        d = sun(d, ell(P, n + [0, 0, 3], (16 * k, 17, 12.5 * k)), 12)
+        if "wing" in J:                                                              # a broader nose: its two wings, a little lower and behind the tip
+            d = sun(d, ell(np.c_[np.abs(P[:, 0] - n[0]), P[:, 1:]], V(J["wing"], n[1] + 5, n[2] - 5), (11, 12, 9.5)), 7)
         d = sun(d, ell(P, n + [0, 9, 22], (8, 8, 20)), 24)
         for c, nn, b in self.ball.values():
             r = np.linalg.norm(P - c, axis=1)
@@ -162,9 +165,12 @@ class Traced:
             u = (q - np.mean(np.array(m["line"], float), 0)) / self.px
             wide = np.ptp(np.array(m["line"])[:, 0]) / 2 / self.px
             fall = np.exp(-(u[:, 0] / wide / 0.75) ** 4)
+            for p, _, out in self.J.get("lips", []):                                      # drawn lips: each one a soft roll inside its outline
+                e = e - out * np.sqrt(np.clip(1 - (1 - np.clip(-poly(*q.T, closed(p)) / self.px / 7, 0, 1)) ** 2, 0, 1))
             e = e - fall * (2.0 * bump(u[:, 1] - 6.5, 5.5) + 1.4 * bump(u[:, 1] + 5, 4.5))                     # the lips: two soft rolls, no paint
+            k = self.J.get("nostril", 1)
             for x, y in self.J["nostrils"]:
-                e = e + 1.8 * bump(np.hypot(*(q - [x, y]).T) / self.px, 2.6)
+                e = e + 1.8 * k * bump(np.hypot(*(q - [x, y]).T) / self.px, 2.6 * k)
             d[front] = e
         return d
 
@@ -192,10 +198,11 @@ class Traced:
         soft = 0.8 / R
         m = smooth01((1 - rho) / soft / 2 + 0.5)[:, None]
         c += m * (iris - c)
-        mix(c, 0.9 * bump((rho - 1 + 0.045) * R, 1.7), rgb(*I["rim"]))
+        w = I.get("wide", 1.7)                                                         # a thick rim is a band, not a line
+        mix(c, 0.9 * bump(np.maximum(np.abs((rho - 1) * R + w * 0.9) - w * (w > 2) * 0.5, 0), max(1.7, w * 0.5)), rgb(*I["rim"]))
         px, py, pr = e["pupil"]
         d = np.hypot(q[:, 0] - px, q[:, 1] - py) / pr
-        mix(c, smooth01((1.08 - d) / 0.34), rgb(*I["pupil"]))
+        mix(c, smooth01((1.08 - d) / I.get("soft", 0.34)), rgb(*I["pupil"]))
         for g in e["lights"]:
             mix(c, smooth01(0.5 - poly(*q.T, closed(g)) / self.px / 1.2), (0.98, 0.98, 0.98))
         return c
@@ -213,6 +220,8 @@ class Traced:
             out.append((name, f, col, self.lay(np.array(pts, float))))
         for s, e in J["eyes"].items():
             part("lash_" + s, lambda q, p=closed(e["lash"], 260): poly(*q.T, p), 2.6, 3.5, J["lash"], e["lash"])
+            if "crease" not in e:
+                continue
             part("crease_" + s, lambda q, p=e["crease"]: line(q, p, np.r_[0.4, np.full(len(p) - 2, 1.1), 0.4]), 0.5, 1.0, J["crease"], e["crease"])
         for s, p in J["brows"].items():
             part("brow_" + s, lambda q, p=closed(p, 260): poly(*q.T, p), 4.2, 7.0, J["brow"], p)
@@ -228,9 +237,12 @@ class Traced:
             red += k * np.exp(-((q[:, 0] - x) ** 2 + ((q[:, 1] - y) * 1.15) ** 2) / r ** 2) * f
         o = self.opening(P, q)
         c = c * (1 + np.outer(red, [-0.01, -0.30, -0.33]))
-        mix(c, 0.55 * bump(o - 0.5, 1.6) * f * smooth01((q[:, 1] - min(self.lid[s][:, 1].mean() for s in self.lid)) / 20), rgb(196, 122, 104))      # the lower lid's edge
+        mix(c, 0.55 * bump(o - 0.5, 1.6) * f * smooth01((q[:, 1] - min(self.lid[s][:, 1].mean() for s in self.lid)) / 20), rgb(*self.J.get("lid_edge", (196, 122, 104))))      # the lower lid's edge
         for x, y in self.J["nostrils"]:
-            mix(c, 0.65 * smooth01((3.6 - np.hypot(*(q - [x, y]).T) / self.px) / 2.4) * f, rgb(168, 92, 74))
+            k = self.J.get("nostril", 1)
+            mix(c, min(0.65 * k, 1) * smooth01((3.6 * k - np.hypot(*((q - [x, y]) * [1 / k ** 0.5, 1]).T) / self.px) / 2.4) * f, rgb(*self.J.get("nostril_colour", (168, 92, 74))))
+        for p, col, _ in self.J.get("lips", []):
+            mix(c, smooth01(0.5 - poly(*q.T, closed(p)) / self.px / 2.6) * f, rgb(*col))
         return np.clip(c, 0, 1)
 
 

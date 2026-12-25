@@ -715,3 +715,12 @@ One entry per generation, roughly oldest first: what was asked, the steps, the n
 - Failed first: hair through the hat (kept under the hat's own form), a slit on the crown (a dent that stopped at once: fade it), a chain that missed the lantern.
 - Left: the hat's highlight is softer and its dents fainter, the hood's fold is thinner, the grain of the painted cloth is absent; profile and back follow TripoSR.
 - Gallery: `build_gallery.py` adds a new version to a generation whose old sources are gone, `--only GEN`. Generations 3, 5 and 8 got their `morpho` version, generation 9 is new.
+
+### Generation 10, Kapiteny Ravinala, an original captain from Madagascar — task 2.52, 2026-12-25
+- Asked: a chibi of a protected comic-book captain, then at once "a Malagasy captain, change the costume, the colour and the shape of the shield". An original one was made; no picture of the protected one was given to any tool.
+- No drawing existed: shapes placed by hand in a script (`src/first_sketch.png`), refined by the local generator at strength 0.45 with no image prompt, head and body enlarged and refined again, then read under a grid.
+- Numbers: outline **0.960** (TripoSR 0.933); colour over the figure **12.4** (19.4); right eye 0.87, left eye 0.92, brows 0.68, nose 3.09, mouth 0.94, jaw 3.13 (TripoSR 2.42, 3.71, 5.80, 3.24, 3.63, 5.92).
+- `traced.py` now takes drawn lips, a broad nose with wings, dark nostrils, a thick iris rim, dark skin's lid edge; no crease when none is drawn. Generation 9 is unchanged (test).
+- Sash, collar, shield and medals are drawn on the body's front in the enlarged picture's own pixels and laid on the tunic by the camera: first build at 0.945, second at 0.960.
+- Failed first: a helmet edge measured without its perspective (hair gone, forehead bare), a tunic closed under the collar (green in the neck), shoulder boards flat and buried (bend them, raise them), two TripoSR runs at once (out of memory).
+- Left: smoother folds than drawn, shield fields without their painted shading, darker nostrils; profile, back and the arm behind the shield are guesses.
