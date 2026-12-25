@@ -10,19 +10,20 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 1. Repository state
 
-- Branch `claude/jolly-knuth-9tth8a` (from `main` after PR #108): spec 19 tasks 2.44–2.46, pushed, no PR opened yet (owner decides).
+- Branch `claude/jolly-knuth-9tth8a` (from `main` after PR #108): spec 19 tasks 2.44–2.47, pushed, no PR opened yet (owner decides).
 - PR #105 (`phase-G3-chibi-collar-points`, tasks 2.36–2.40 on the older `ai/parts/`) is merged, worktree in
   `.claude/worktrees/`; it holds `scripts/chibi/gallery_version.py`.
 - Not ours, left uncommitted: `apps/web/src/app/oauth/complete/route.ts`, `infra/.env.example`,
   `infra/docker-compose.yml`, `ai/parts/garment.py`, the v20–v22 entries in `scripts/chibi/build_gallery.py`, the gen8-sheet gallery manifest
   and versions v28–v30, the `morpho-v1` / `morpho-v2` gallery versions and their manifests, the local reference viewer under
   `apps/web/src/{app/(bare)/forge/reference,app/dev-reference,features/forge-reference,xr/forge/reference-viewer.ts}`.
-- Tests 2026-12-25: `~/.venvs/bpy/bin/python -m unittest discover tests` (from `.kiro/skills/chibi-figure`) 137 OK;
+- Tests 2026-12-25: `~/.venvs/bpy/bin/python -m unittest discover tests` (from `.kiro/skills/chibi-figure`) 139 OK;
   `scripts/agents/validate-architecture.sh` OK. Web and API not running.
 - Owner's files: `~/Téléchargements/chibi-morpho/<character>/` and `~/Téléchargements/chibi-boy-gen8/parties-v30/`.
 
-## 2. Last session (2026-12-25, Claude Code, spec 19 tasks 2.44–2.46: every angle of the sheet)
+## 2. Last session (2026-12-25, Claude Code, spec 19 tasks 2.44–2.47: every angle of the sheet)
 
+- 2.47, generation 3 (hammer hero) modelled part by part from its only drawing (`cast/gen3.py`, `cast/toy.py`): outline 0.915, TripoSR 0.948. Renders and models sent to the owner, not committed. A private page shows the three figures.
 - 2.46, generation 8 (red vest) on the same method; owner's feedback "the face is not identical: cheeks, eyes": one-skin head, cheek volume, new ruler `closeface.py`.
   Tilted drawings are detected first (`tilt.py`, required by `boards` and `lineup`) and redrawn straight (`rectify.py`). Renders, GLB and STL are **not committed** (a child's likeness, public repository): sent to the owner, who decides. Numbers and what is left: `LOG.md`, last entry.
 - 2.45, owner's feedback (cheek bump, flat nose, redraw tilted views first, compare and combine with TripoSR): `angles.py`, `rectify.py`, `oval.py`, `turn.py`, `prior.py`, `lineup.py`.
@@ -56,7 +57,7 @@ Read docs/handoff.md and continue with the next actions.
 | Task | Owner | Status | Note |
 |---|---|---|---|
 | 19-chibi-pipeline-v2 2.41 | Claude Code | done | `ai/morpho/` |
-| 19-chibi-pipeline-v2 2.42–2.46 | Claude Code | done | `ai/morpho/cast/`, `panels.py`, `boards.py`, `angles.py`, `oval.py`, `prior.py` |
+| 19-chibi-pipeline-v2 2.42–2.47 | Claude Code | done | `ai/morpho/cast/`, `panels.py`, `boards.py`, `angles.py`, `oval.py`, `prior.py` |
 | Chibi v30 verdict | Human | todo | § 3 |
 | 19-chibi-pipeline-v2 2.4 | — | todo | head alone; superseded by 2.12? |
 | Chibi bench 2 verdict + new sheet | Human | todo | gallery link in § 3 |
@@ -90,7 +91,7 @@ Read docs/handoff.md and continue with the next actions.
 
 | Spec | Status | Next task | Section to read |
 |---|---|---|---|
-| 19-chibi-pipeline-v2 | 0–1, 2.1–2.3, 2.5–2.35, 2.36–2.46 done | 2.4 | tasks.md; chibi-figure SKILL.md § 2 |
+| 19-chibi-pipeline-v2 | 0–1, 2.1–2.3, 2.5–2.35, 2.36–2.47 done | 2.4 | tasks.md; chibi-figure SKILL.md § 2 |
 | 18-music-forge | phases 0–14.5 done | human visual/Quest checks | design.md § phases 11–14e |
 | 16-pico-port | 1.1–1.2, 2.1–2.7 done | 1.3, then 3.1 | tasks.md § P3; design.md § Headset tier cuts |
 | 01-foundation | 1–5, 6.1 done | 6.2 / 7, credentials | design.md § Infra |

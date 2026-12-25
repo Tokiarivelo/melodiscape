@@ -25,6 +25,7 @@ MAT = dict(skin=dict(rough=0.52, sss=0.10, spec=0.20), eye=dict(rough=0.10, coat
            mass=dict(rough=0.95, spec=0.05), wool=dict(rough=0.92, spec=0.12, sheen=0.25), cotton=dict(rough=0.85, spec=0.15),
            denim=dict(rough=0.9, spec=0.12), leather=dict(rough=0.34, spec=0.5), rubber=dict(rough=0.6, spec=0.3),
            lacquer=dict(rough=0.22, spec=0.5), button=dict(rough=0.3, spec=0.5),
+           chrome=dict(rough=0.27, metal=0.72, spec=0.6),
            steel=dict(rough=0.40, metal=0.55, spec=0.6), gold=dict(rough=0.32, metal=0.6, spec=0.6), bronze=dict(rough=0.45, metal=0.55),
            cape=dict(rough=0.8, spec=0.15, sheen=0.3), paint=dict(rough=0.38, spec=0.45, coat=0.15), stone=dict(rough=0.75, spec=0.3))
 

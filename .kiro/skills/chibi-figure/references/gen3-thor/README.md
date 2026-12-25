@@ -35,6 +35,12 @@ GLB round trip; two inspections into one folder corrupt the score) are in LEGACY
 Diagnostics kept: `cape_back_rubber_vs_v3.png`, `backtest/` (48 vs 512 samples), `bake_zoom.png`, `speck_zoom.png`,
 `cloth_mask_photo.png`, logs, `scores.log`, `rapport.md` (French method report given to the user after pass 1).
 
+## The same hero modelled part by part (2026-12-25, task 2.47)
+
+`ai/morpho/cast/gen3.py`, from `ai/`: `-m morpho.cast.gen3 - OUT.blend`, then `morpho.render` and `morpho.export` (parts can be built at once with
+`--parts head`, `helmet`, `body`, `cape,hammer` and put together by `morpho.join`). `model/thor.glb` above, turned, serves as the imagined
+front, side and back. Renders and models are not in this folder; numbers and what is left: `LOG.md`.
+
 ## Limits
 
 Soft geometry (eyes, smile and hair locks are shallow), invented back, projected texture only as sharp as the photo,

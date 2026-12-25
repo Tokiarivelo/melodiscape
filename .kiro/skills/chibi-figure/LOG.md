@@ -637,7 +637,7 @@ One entry per generation, roughly oldest first: what was asked, the steps, the n
 - Face outline, drawing against model: front within 7 units on every row from the brow to the chin's corner (z 20 to -130), three-quarter 7 to 11 units on the same side everywhere (a shift, not a shape).
 - Five views, outline / skin: face 0.953 / 0.857, profile 0.923 / 0.740, three-quarter 0.930 / 0.795, back 0.931 / 0.151, figure 0.888 / 0.618; mean 0.925 / 0.632. Before: 0.927 / 0.692. **The mean did not
   rise although the face is visibly closer**: it is hair, and the ears seen from behind. Look at `closeface`, not at the mean, for a face.
-- TripoSR, heads alone, each on its own drawing: face 0.953 / 0.866, profile 0.928 / 0.820, three-quarter 0.946 / 0.810, back 0.915 / 0.488: as good or a little better in the one view it saw, no lids, no
+- TripoSR, the head made from the face drawing alone: face 0.953 / 0.866, profile 0.928 / 0.820, three-quarter 0.946 / 0.810, back 0.915 / 0.488: as good or a little better in the one view it saw, no lids, no
   separate hair, lips and eyes smeared. Whole figure: good proportions, face lost, shoes melted. Used for: the angles, the depth of eyes and ears, a relief of -3.2 to +1.5 units (`--teach`).
 - Owner, then: "sometimes a part of the other side of the face shows in the side view; detect it before the render, draw the fully turned view, and do it for every face". `morpho.tilt` does the
   first (face +2 and back 180: straight; three-quarter 29 by the landmarks, 28 by the outlines: 16 off; "profile" 61 and 65: 29 off, the other side shows; generation 5: 18 and 24 off), and is now
@@ -651,3 +651,15 @@ One entry per generation, roughly oldest first: what was asked, the steps, the n
 - Also: shirt fronts now cross over the vest as drawn; `boards.use(who)`: every tool reads the character's own head height; the print file of generation 8 takes its own hairline.
 - Left: the far eye shows more at 61 degrees than drawn (the drawings disagree by up to 25 units there); curls tighter than the drawn loops; the crown a little narrow on top; nape hair 40 to 70 units short of
   the drawing under the ear in the two turned views, which the back drawing contradicts; body depth guessed.
+
+### Generation 3 again, the hammer hero with the anatomical modeller — task 2.47, 2026-12-25
+
+- Owner: "try to generate Thor now", and everything on one private page. One drawing only, seen from 21 degrees; no sheet.
+- Straight views first, from one drawing: the drawing laid on TripoSR's mesh (`references/gen3-thor/model/thor.glb`) and turned to 0, 45, 90 and 180 degrees. Imagined, so used to look at the model, never to score it.
+  They showed one real fault: the helmet's wings were a spike from the side; they are now nearly as deep as wide (`gen3.WING_THIN`).
+- `Toy` can now follow a drawn face: `line` (one mouth line), `soft` (no lid ridge, one flush), `flat` (boxier jaw), `gaze`, `glint`, `pupil`, and `eye["inward"]` (a wide ball set nearer the nose). The defaults leave generation 2 as it was.
+- Eyes: a ball as wide as its opening (r 125 for a half opening of 70) gives the big white of the drawing; at r 92 to 100 there was a dark step at the inner corner. A wide ball comes out at the temple: `eyeball` is cut at its own opening.
+- Silhouette against the drawing, same search for both: the model 0.915, TripoSR 0.948 (`cast.score`: 0.890 before, 0.919 now). TripoSR keeps the better outline in the one view it saw; its face, belt and straps are melted.
+- Failed first: horizontal ripples in the locks (too few points on the curve, then not enough relaxing); back locks through the helmet; the cowl over the two chest discs; the shoulder through the cape.
+- Web files: positions on 16 bits and normals on 8 (`KHR_mesh_quantization`) take a third off a GLB and change nothing to see. The cape's sheen turns white in a web viewer: switch it off there.
+- Left: painted light and dark reflections of the drawn steel, plates on the left bracer, front locks flicking outwards, the buckle and small chain under the belt. Nothing checks the profile and the back.

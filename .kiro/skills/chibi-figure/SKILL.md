@@ -104,7 +104,7 @@ time on 16 GB (two renders and the boards together were killed). A whole example
 - `oval.py` the default way to a human head; `head.py`'s volumes stay for lids, ears and older characters.
 - `kit.py` signed distance volumes with smooth unions, `mesh`, `sheet`, `tubes`, `curve`. `head.py` skull, fat, orbits, eyeballs under real lids,
   nose, lips, ears; `residue()` moves the skin the last units onto `LINE` and `WIDTH`. `paint.py` the face photo de-lit, for pigment only.
-  `hair.py`, `cloth.py`, `hand.py`. `cast/stage.py` shared solids and scene; `cast/toy.py` round toy heads. `figure.py` is generation 8.
+  `hair.py`, `cloth.py`, `hand.py`. `cast/stage.py` shared solids and scene; `cast/toy.py` round toy heads (`line`, `soft`, `flat`, `gaze` for a drawn face). `figure.py` is generation 8.
 - Each cast module gives its head height `H` (eyes to the hair's top); tools read it through `boards.use(who)`. Generation 8 is `cast/gen8.py`, built through `figure.py`.
 - `closeface.py`: the face at every drawing's true angle. `faceboard.py`: a finer ruler for the face alone (jaw, ear rims, eye whites, iris), front and profile.
 - A human head reuses `head.py` through `grow` (wider nose, jaw, chin) and `pose`. The same warp goes to the photo and the hair.
