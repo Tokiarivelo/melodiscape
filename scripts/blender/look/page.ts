@@ -18,9 +18,10 @@ import { AIR, setAir, skyDomeUniforms, SKY_DOME_FRAGMENT, SKY_DOME_VERTEX } from
 import { rangeGeometry, mountainMaterial, syncAirLight } from '../../../apps/web/src/xr/shapes/great-range';
 import { setWaterAir, syncWater, waterMaterial } from '../../../apps/web/src/xr/shapes/water-material';
 import { skyPanorama } from '../../../apps/web/src/xr/lighting/sky-panorama';
-import { addMatter, glassMaterial, hasMatter, leafShadowMaterial, ROOM_ATTRIBUTE, splitGlass } from '../../../apps/web/src/xr/shapes/matter-shading';
+import { addMatter, glassMaterial, hasMatter, leafShadowMaterial, LOD_ATTRIBUTE, ROOM_ATTRIBUTE, splitGlass } from '../../../apps/web/src/xr/shapes/matter-shading';
 import { CURVED_BUILDING_MODELS, fitBuildingModel, isNaturalModel, loadModelFile, MODELS } from '../../../apps/web/src/xr/shapes/model-catalog';
 import { CARD_COLUMNS, CARD_ROWS, TREE_CARDS } from '../../../apps/web/src/xr/shapes/tree-cards';
+import { lodGeometries } from '../../../apps/web/src/xr/shapes/lod-twins';
 import { loadSkyEnvironment, polishedMaterial } from '../../../apps/web/src/xr/shapes/polished-materials';
 
 const LIGHTS = {
@@ -224,8 +225,11 @@ async function draw(file: string, time: keyof typeof LIGHTS, dir: [number, numbe
   if (file.startsWith('@town=')) return drawTown(time, dir as unknown as number[], file.slice(6), zoom);
   if (file === '@transit') return transit(time, dir as unknown as number[]);
   const { scene, sky } = await stage(time, 0);
-  const raw = await loadModelFile(file);
-  if (!raw) throw new Error(`no model ${file}`);
+  const [name, level = '0'] = file.split('~'); // NAME~2: the model as drawn from afar
+  file = name!;
+  const whole = await loadModelFile(file);
+  if (!whole) throw new Error(`no model ${file}`);
+  const raw = whole.hasAttribute(LOD_ATTRIBUTE) ? lodGeometries(whole)[Number(level)]! : whole;
   const kind = Object.keys(MODELS).find((k) => MODELS[k]!.file === file) ?? `recipe:${file}`;
   const building = file.startsWith('city_') && !hasMatter(raw);
   const g = raw.clone();

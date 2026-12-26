@@ -22,7 +22,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build_architecture as ba  # noqa: E402
 import numpy as np  # noqa: E402
-from real_kit import grown, rrect, smooth_path  # noqa: E402
+from real_kit import MATTER, grown, rrect, smooth_path, srgb  # noqa: E402
 from sculpt_kit import Sculpt, chain, drum, ease, ell, outline, prism, resample, ribbon_loop, slab_box, smax, smin  # noqa: E402
 
 BLACK, TRIM, SEAT, INK = "#0d0e10", "#1c1d20", "#2b2c30", "#08090a"
@@ -379,7 +379,11 @@ def car(c: dict):
     k.box(p + (-0.10, 0, -0.02), (0.03, 0.22, 0.06), "#1a1b1d", "rubber", 0.012)
     k.box((0, 0, 0.0 + floor - 0.02), (X(u0) - X(u1) - 0.1, W - 0.35, 0.02), "#17181a", "cloth", 0.004)
     whole = lambda P: np.minimum(field(P), np.min([slab_wheel(P, w, s_ * (h - 0.13), r) for w in wheels for s_ in (-1, 1)], axis=0))
-    k.stand_in(whole, (-L / 2 - 0.1, -h - 0.1, -0.05), (L / 2 + 0.1, h + 0.1, roof + 0.12), 0.05, 0.22)
+    if c.get("paint"):  # a taxi, a police car: its own colour, not the one the app gives
+        for i, m in enumerate(k.m):
+            if len(m) and m[0] == MATTER["livery"]:
+                k.c[i], k.m[i] = np.tile(srgb(c["paint"]), (len(m), 1)), np.full(len(m), float(MATTER["paint"]))
+    k.stand_in(whole, (-L / 2 - 0.1, -h - 0.1, -0.05), (L / 2 + 0.1, h + 0.1, roof + c.get("above", 0.12)), 0.05, 0.22)
     return k.finish(c["name"], 0.72, 0.55, 28, ground=True)
 
 
@@ -465,8 +469,8 @@ def lip(k, top, x, y, long=0.17):
     k.box((x - long - 0.001, 0, ref[10] - long * slope * 0.8 - 0.009), (0.006, 0.26, 0.009), "#c01812", "lamp", 0.002)
 
 
-def sedan():
-    return car(dict(
+def sedan(**own):
+    return car(dict(dict(
         name="car_sedan", L=4.68, W=1.83, fo=0.86, wb=2.80, r=0.335, arch=0.383, sill=0.155, shoulder=0.79, belt=0.915, roof=1.43, tumble=0.30, tyre=0.225, rims="ten", bow=0.20,
         body=[(0.03, 0.32), (-0.01, 0.48), (0.03, 0.62), (0.17, 0.725), (0.60, 0.82), (1.15, 0.905), (1.50, 0.945), (2.7, 0.965), (3.75, 1.005), (4.30, 1.025), (4.60, 1.005), (4.66, 0.90), (4.67, 0.66), (4.64, 0.42)],
         under=[(4.50, 0.24), (4.0, 0.165), (0.5, 0.165), (0.12, 0.20)],
@@ -480,7 +484,7 @@ def sedan():
         gaps=gaps(1.42, 2.73, 3.62, 0.935, ((0.12, 0.72), (1.28, 0.72)), (0.62, 0.68, 0.985, 0.70), (0.56, 40, 0.62)),
         handles=[(2.52, 0.855), (3.46, 0.875)], mirror=(1.66, 0.955), plates=(0.44, 0.70), fin_x=-1.12, pipes=(-0.55, 0.55), fuel=(3.92, 0.83), cloth="#5a4636",
         dents=[(1.2, 3.8, 0.44, 0.09, 0.012), (0.8, 4.4, 0.70, 0.035, 0.006)],
-    ))
+    ), **own))
 
 
 def suv():

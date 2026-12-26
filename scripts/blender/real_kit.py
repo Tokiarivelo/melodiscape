@@ -15,6 +15,7 @@ Metres, Z up, nose toward +X. Colours are the hex you want to see. Parts are isl
 from __future__ import annotations
 
 import math
+import os
 
 import bpy  # noqa: I001  (bpy before mathutils)
 import numpy as np
@@ -71,6 +72,26 @@ def smooth_path(points, n: int = 6) -> np.ndarray:
             a, b, c, d = q[i : i + 4]
             out.append(0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t**3))
     return np.array([*out, p[-1]])
+
+
+def _shared(work, items: np.ndarray, hands: int = 4) -> np.ndarray:
+    """`work(items)` done by `hands` copies of this program at once (they read the same memory: nothing to send but the answer)."""
+    import multiprocessing as mp
+    if len(items) < 4000:
+        return work(items)
+    ways = mp.get_context("fork")
+    parts, jobs = np.array_split(np.random.default_rng(1).permutation(len(items)), hands), []
+    for part in parts:
+        here, there = ways.Pipe(False)
+        job = ways.Process(target=lambda c=there, q=part: (c.send_bytes(work(items[q]).tobytes()), os._exit(0)))
+        job.start()
+        there.close()
+        jobs.append((part, here, job))
+    out = np.zeros(len(items))
+    for part, here, job in jobs:
+        out[part] = np.frombuffer(here.recv_bytes())
+        job.join()
+    return out
 
 
 class Kit:
@@ -350,23 +371,29 @@ class Kit:
         fc = v[f].mean(1)[first // 3]
         P = P + (fc - P) * 0.02 + N * 0.003  # a hair inside the face: a corner that touches a wall is not black
         unlit = np.isin(m[f.ravel()[first]], [MATTER[k] for k in ("lamp", "screen", "glass", "room", "sprig")]) | (rank[f.ravel()[first]] == 3)
-        for i in range(len(first)):
-            if unlit[i]:
-                continue
-            n = N[i]
-            u = np.cross(n, (0, 0, 1) if abs(n[2]) < 0.9 else (1, 0, 0))
-            u /= max(np.linalg.norm(u), 1e-9)
-            w = np.cross(n, u)
-            s, k = math.sin(t := rnd.random() * math.tau), math.cos(t)
-            d = cap @ np.array([u * k + w * s, w * k - u * s, n])
-            p, got = Vector(P[i]), 0.0
-            for q in d:
-                hit = tree.ray_cast(p, Vector(q), reach)[3]
-                if ground and q[2] < -1e-3 and (hit is None or hit > (floor - P[i][2]) / q[2]):
-                    hit = (floor - P[i][2]) / q[2]
-                if hit is not None and hit < reach:
-                    got += 1 - hit / reach
-            dark[i] = got / rays
+        spin = rnd.random(len(first)) * math.tau
+
+        def trace(some):
+            out = np.zeros(len(some))
+            for j, i in enumerate(some):
+                n = N[i]
+                u = np.cross(n, (0, 0, 1) if abs(n[2]) < 0.9 else (1, 0, 0))
+                u /= max(np.linalg.norm(u), 1e-9)
+                w = np.cross(n, u)
+                s, k = math.sin(spin[i]), math.cos(spin[i])
+                d = cap @ np.array([u * k + w * s, w * k - u * s, n])
+                p, got = Vector(P[i]), 0.0
+                for q in d:
+                    hit = tree.ray_cast(p, Vector(q), reach)[3]
+                    if ground and q[2] < -1e-3 and (hit is None or hit > (floor - P[i][2]) / q[2]):
+                        hit = (floor - P[i][2]) / q[2]
+                    if hit is not None and hit < reach:
+                        got += 1 - hit / reach
+                out[j] = got / rays
+            return out
+
+        todo = np.flatnonzero(~unlit)
+        dark[todo] = _shared(trace, todo)
         light = 1 - hollow * dark[back.ravel()]
         corner = f.ravel()
         light = np.where(np.isin(m[corner], (MATTER["lamp"], MATTER["screen"], MATTER["glass"], MATTER["room"], MATTER["sprig"])), 1.0, light)

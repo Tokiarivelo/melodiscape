@@ -7,7 +7,7 @@ ESBUILD=path/to/esbuild NODE_PATH=... node scripts/blender/look/look.cjs OUT.jpg
                 station (or from the lower terminal), song time T
   @town=ID:X,Y,Z,AX,AY,AZ[:SECONDS]   a whole world of the store (living-city, ...) as the Walk view draws it: eye and aim in plate units
   --cards FILE.webp   the portraits of the trees for the distance (`tree-cards.ts`): run it again after any change of a tree
-Each NAME is `NAME.glb` in DIR (default apps/web/public/models). */
+Each NAME is `NAME.glb` in DIR (default apps/web/public/models); NAME~1 and NAME~2: as drawn from the middle distance and from afar. */
 const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), { execFileSync } = require('child_process');
 const argv = process.argv.slice(2), opt = { size: '640x420', time: 'day', livery: '#d94b3a', columns: 3 }, args = [];
 for (let i = 0; i < argv.length; i++) argv[i].startsWith('--') ? (opt[argv[i].slice(2)] = argv[++i]) : args.push(argv[i]);
