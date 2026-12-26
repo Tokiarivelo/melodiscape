@@ -42,6 +42,7 @@ import { FrameBudget } from './chibi-quality';
 import { ChibiSet, SET_REACH } from './chibi-set';
 import { ChibiWardrobe, readWear, WEAR_SLOTS, type Outfit, type WearPack, type WearSlot } from './chibi-wardrobe';
 
+import { ChibiGround } from './chibi-ground';
 export type { ChibiMove } from './chibi-player';
 
 /** What one slot is given: the address of a file of pieces, `none`, or `own`; a colour (`#rrggbb`) for its main cloth. */
@@ -160,6 +161,8 @@ interface Figure {
   detail: Promise<ChibiDetail | null> | null;
   /** The clothes asked for, put on again when the points of the figure change under them. */
   worn: DressRequest | null;
+  /** The plinth, shown only while the figure is made; null for a still figurine, which keeps its own. */
+  ground: ChibiGround | null;
 }
 
 function bodyMeshes(root: Object3D): Mesh[] {
@@ -427,6 +430,14 @@ export function createChibiViewer(container: HTMLElement, { calm = false, onMove
     lens(HOME_FOV);
   };
 
+  /** The figure stands on the floor, its light on the ground with it. */
+  const stand = (figure: Figure | null): void => {
+    if (!figure?.ground) return;
+    figure.root.updateMatrixWorld(true);
+    figure.holder.position.y = -figure.ground.update();
+    figure.effects?.stand(figure.ground.drop, figure.size.y);
+  };
+
   /** Everything that goes with the hero's move; answers whether the opponent still moves. */
   const follow = (seconds: number): boolean => {
     const player = hero?.player;
@@ -440,6 +451,8 @@ export function createChibiViewer(container: HTMLElement, { calm = false, onMove
     const busy = rival?.player?.update(seconds) ?? false;
     if (rival?.player) rival.effects?.show(rival.player.current, rival.player.time);
     settle(seconds);
+    stand(hero);
+    stand(rival);
     setStudio(hero.effects?.show(player.current, player.time) ?? 0);
     const zoom = film || home.left > 0 ? 1 : 1 / stepBack(player.clip(player.current), player.time);
     if (Math.abs(zoom - camera.zoom) > 1e-4) {
@@ -742,6 +755,7 @@ export function createChibiViewer(container: HTMLElement, { calm = false, onMove
     holder.updateMatrixWorld(true);
     const head = jointNamed(root, 'head');
     const faceUp = head ? FACE_IN_HEAD * (size.y - head.getWorldPosition(new Vector3()).y) : 0;
+    const ground = clips.length > 0 ? new ChibiGround(root, size.y) : null;
     let player: ChibiPlayer | null = null;
     let effects: ChibiEffects | null = null;
     if (clips.length > 0) {
@@ -751,7 +765,7 @@ export function createChibiViewer(container: HTMLElement, { calm = false, onMove
       effects = new ChibiEffects(root, clips, size.y, !asRival);
       effects.show(null, 0);
     }
-    return { root, holder, size, triangles: Math.round(count), player, effects, wardrobe: null, head, mover: jointNamed(root, 'mover'), faceUp, detailUrl, detail: null, worn: null };
+    return { root, holder, size, triangles: Math.round(count), player, effects, wardrobe: null, head, mover: jointNamed(root, 'mover'), faceUp, detailUrl, detail: null, worn: null, ground };
   };
 
   const heroMoved = (name: string | null): void => {
@@ -854,6 +868,7 @@ export function createChibiViewer(container: HTMLElement, { calm = false, onMove
     void refine(made);
     ring.add(made.holder);
     made.player.rest();
+    stand(made);
     const a = place.azimuth * DEG;
     made.holder.position.set(Math.sin(a) * place.distance, 0, Math.cos(a) * place.distance);
     settle(moving ? 0 : Infinity);
@@ -898,6 +913,7 @@ export function createChibiViewer(container: HTMLElement, { calm = false, onMove
       controls.target.set(0, homeY, 0);
       place = duelPlace(undefined);
       setSide('front');
+      stand(made);
       if (player && !calm) play((player.moves.find((m) => m.kind === 'entrance') ?? player.moves[0]!).name);
       if (rivalFile) void callRival();
       return true;

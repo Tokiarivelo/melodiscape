@@ -88,6 +88,8 @@ attribute vec4 color;
 attribute vec4 _look;
 attribute vec4 _flow;
 uniform vec2 uSpan;
+// The floor in the scene, and how far the figure was let down on it.
+uniform vec2 uFloor;
 varying vec4 vColor;
 varying vec4 vLook;
 varying vec4 vFlow;
@@ -110,7 +112,10 @@ void main() {
   #include <skinbase_vertex>
   #include <skinnormal_vertex>
   #include <skinning_vertex>
-  vec4 p = modelViewMatrix * vec4(transformed, 1.0);
+  vec4 w = modelMatrix * vec4(transformed, 1.0);
+  // What was drawn on the floor or a little over it does not go under it with the figure.
+  if (uFloor.y > 0.0 && _look.w < 0.75 && w.y < uFloor.x && w.y + uFloor.y > -0.2 * uFloor.y) w.y = uFloor.x;
+  vec4 p = viewMatrix * w;
   // Normals of a mesh stretched along one axis: divide by the scale twice, no inverse to go wrong when an axis is flat.
   vec3 s = vec3(dot(modelMatrix[0].xyz, modelMatrix[0].xyz), dot(modelMatrix[1].xyz, modelMatrix[1].xyz), dot(modelMatrix[2].xyz, modelMatrix[2].xyz));
   vNormalV = mat3(modelViewMatrix) * (objectNormal / max(s, vec3(1e-8)));
@@ -261,6 +266,7 @@ export class ChibiEffects {
   private readonly time: IUniform<number> = { value: 0 };
   /** 1 when the picture is drawn in high dynamic range (the cinema mode). */
   readonly film: IUniform<number> = { value: 0 };
+  private readonly floor: IUniform<Vector2> = { value: new Vector2() };
   private readonly unit: number;
   /** False when the figure holds something else than its own lantern or staff: the glow of its guard belongs to that thing. */
   armed = true;
@@ -282,7 +288,7 @@ export class ChibiEffects {
       if (!mesh.geometry.attributes._look || !mesh.geometry.attributes._flow) return;
       const inked = isInked(mesh.geometry.attributes._look);
       const material = new ShaderMaterial({
-        uniforms: { uFade: { value: 1 }, uSpan: { value: new Vector2(-1, 2) }, uTime: this.time, uFilm: this.film },
+        uniforms: { uFade: { value: 1 }, uSpan: { value: new Vector2(-1, 2) }, uTime: this.time, uFilm: this.film, uFloor: this.floor },
         vertexShader: VERTEX,
         fragmentShader: FRAGMENT,
         // Inked bodies hide themselves and each other: their black line is a second skin seen from inside.
@@ -306,6 +312,11 @@ export class ChibiEffects {
         root.add(lamp);
       }
     }
+  }
+
+  /** The figure of this height has been let down by `drop` on a floor at 0. */
+  stand(drop: number, height: number): void {
+    this.floor.value.set(0.004 * height, drop);
   }
 
   /** Shows the effects of `move` at `t`; answers how far the studio goes down (0-1). */

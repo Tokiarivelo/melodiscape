@@ -105,6 +105,14 @@ Look at every move against the largest and the smallest figure: a fist in the ai
 `apps/web/src/xr/chibi-wardrobe.ts` does the fitting in the viewer: trunk by heights and widths of the joints, limbs along their bones, hats by the box of the crown **with the hair worn**, hair by the skull's radius in every direction.
 Look at each new piece on the widest and the narrowest figure (the hammer hero, Jack), at rest, in `combo`, `down` and from the back. **Generation 8 (a real child) is never in this table.**
 
+## 5f2. No plinth once the figure moves (owner's rule, 2026-12-26)
+
+The plinth is for the making (sculpting, painting, print files, still versions). In every clip the viewer hides `skin_plinth` and puts the figure on the
+floor: `xr/chibi-ground.ts` lets it down by what is left under its lowest foot, so a step written beside the plinth stays on the floor. Keep writing the clips on
+top of the plinth (feet joints `foot_l`, `foot_r`; the part `plinth` carried by `root`). Light drawn on the floor (rings, cracks, dust) is lifted back on it
+by the effect shader. A plinth with a joint of its own (Feo's `record`) shows while a move throws it. Judge with `look.cjs shot`: no disc under the feet, no
+ring cut by the floor, nobody floating when lying down.
+
 ## 5g. The arena page: `arena/`
 
 `python3 arena/build.py OUT ESBUILD` makes a page with no server: figures and clothes from `/chibi`'s files, `cast.json` (names, colours, sentences), `thumbs/`. A new figure: one entry and one
