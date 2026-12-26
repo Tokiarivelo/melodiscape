@@ -44,6 +44,8 @@ const REACH = 0.62;
 const CLOSER = 0.75;
 /** Degrees the camera goes to each side of a thing that is made. */
 const SWING = 48;
+/** Once made, all of the thing is in the picture. */
+const LEAST_AWAY = 2.7;
 
 export function createMachineViewer(container: HTMLElement, { calm = false }: { calm?: boolean } = {}): MachineViewer {
   const renderer = new WebGLRenderer({ antialias: true });
@@ -184,7 +186,7 @@ export function createMachineViewer(container: HTMLElement, { calm = false }: { 
       const a = making ? (v.az + play.offset) * DEG : table + (play.front + SWING * Math.sin((t - plan.madeAt) * 0.23) + 0.6 * (v.az - TURN * t)) * DEG;
       const e = v.el * DEG;
       const reach = Math.max(1, REACH * Math.hypot(assembly.size.x, assembly.size.z) + 0.25) * CLOSER * (1 + 0.4 * openAt(openings, t));
-      const away = v.away * (work > 0.5 ? 1 : reach) * Math.max(1, 0.95 / camera.aspect);
+      const away = (making ? v.away : Math.max(v.away, LEAST_AWAY)) * (work > 0.5 ? 1 : reach) * Math.max(1, 0.95 / camera.aspect);
       camera.position.set(looked.x + Math.sin(a) * Math.cos(e) * away, Math.max(0.03, looked.y + Math.sin(e) * away), looked.z + Math.cos(a) * Math.cos(e) * away);
       camera.lookAt(looked);
       camera.rotateZ(v.roll * DEG);

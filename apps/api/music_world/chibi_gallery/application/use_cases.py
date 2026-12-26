@@ -16,6 +16,16 @@ class ListGenerations:
         return self._store.generations()
 
 
+class ListCast:
+    """The original characters anyone may play a song with."""
+
+    def __init__(self, store: GalleryStore) -> None:
+        self._store = store
+
+    async def execute(self) -> list[Generation]:
+        return [g for g in self._store.generations() if g.cast_version]
+
+
 @dataclass(frozen=True)
 class GalleryFile:
     path: Path
@@ -34,3 +44,20 @@ class GetGalleryFile:
         if path is None:
             raise NotFoundError("no such file")
         return GalleryFile(path, kind)
+
+
+class GetCastFile:
+    """A file of a character of the cast: its model, detail, place or portrait; nothing else of the gallery."""
+
+    def __init__(self, store: GalleryStore) -> None:
+        self._store = store
+        self._get = GetGalleryFile(store)
+
+    async def execute(self, generation: str, name: str) -> GalleryFile:
+        figure = next((g for g in self._store.generations() if g.id == generation), None)
+        version = figure.cast_version if figure else None
+        if figure is None or figure.cast is None or version is None:
+            raise NotFoundError("no such file")
+        if name not in {version.model, version.detail, version.place, figure.cast.portrait}:
+            raise NotFoundError("no such file")
+        return await self._get.execute(generation, version.id, name)

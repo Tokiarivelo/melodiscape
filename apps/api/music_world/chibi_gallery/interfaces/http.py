@@ -1,4 +1,7 @@
-"""`/api/admin/chibi`: the chibi figurine generations (moderators only: 404 for everyone else)."""
+"""`/api/admin/chibi`: the chibi figurine generations (moderators only: 404 for everyone else).
+
+`/api/chibi/cast`: the original characters among them that anyone may play a song with.
+"""
 
 from typing import Annotated
 
@@ -7,6 +10,8 @@ from fastapi.responses import FileResponse
 
 from music_world.chibi_gallery.domain.model import Generation
 from music_world.schemas.chibi_gallery import (
+    ChibiCast,
+    ChibiCastMember,
     ChibiGallery,
     ChibiGeneration,
     ChibiImage,
@@ -22,6 +27,9 @@ from music_world.shared.http import ERROR_RESPONSES
 PREFIX = "/api/admin/chibi"
 router = APIRouter(prefix=PREFIX, tags=["chibi-gallery"], dependencies=[Depends(require_moderator)])
 # Private likenesses: never stored by a shared cache, never sniffed as another type.
+_PUBLIC = {"Cache-Control": "public, max-age=3600", "X-Content-Type-Options": "nosniff"}
+CAST_PREFIX = "/api/chibi/cast"
+cast_router = APIRouter(prefix=CAST_PREFIX, tags=["chibi-cast"])
 _PRIVATE = {"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"}
 
 
@@ -91,3 +99,41 @@ async def list_generations(services: Services) -> ChibiGallery:
 async def get_file(generation: Segment, version: Segment, name: Segment, services: Services) -> FileResponse:
     found = await services.get_file.execute(generation, version, name)
     return FileResponse(found.path, media_type=found.media_type, headers=_PRIVATE)
+
+
+def _member(g: Generation) -> ChibiCastMember | None:
+    version = g.cast_version
+    if version is None or version.model is None:
+        return None
+
+    def url(name: str | None) -> str | None:
+        return f"{CAST_PREFIX}/{g.id}/{name}" if name else None
+
+    return ChibiCastMember(
+        id=g.id,
+        title=g.title,
+        model_url=f"{CAST_PREFIX}/{g.id}/{version.model}",
+        yaw=version.yaw,
+        detail_url=url(version.detail),
+        place_url=url(version.place),
+        portrait_url=url(g.cast.portrait if g.cast else None),
+    )
+
+
+@cast_router.get(
+    "", response_model=ChibiCast, summary="The original characters a song can make and move, oldest first (public)"
+)
+async def list_cast(services: Services) -> ChibiCast:
+    members = [_member(g) for g in await services.list_cast.execute()]
+    return ChibiCast(members=[m for m in members if m])
+
+
+@cast_router.get(
+    "/{generation}/{name}",
+    response_class=FileResponse,
+    summary="The model, detail, place or portrait of a character of the cast (public)",
+    responses={404: ERROR_RESPONSES[404]},
+)
+async def get_cast_file(generation: Segment, name: Segment, services: Services) -> FileResponse:
+    found = await services.get_cast_file.execute(generation, name)
+    return FileResponse(found.path, media_type=found.media_type, headers=_PUBLIC)

@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "music-world.chibi-cast.v1",
+  "$comment": "GENERATED — do not edit. Source: apps/api/music_world/schemas (run `make schemas`).",
+  "$defs": {
+    "ChibiCastMember": {
+      "additionalProperties": false,
+      "description": "An original character that a song can make and move.",
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "title": {
+          "maxLength": 120,
+          "title": "Title",
+          "type": "string"
+        },
+        "modelUrl": {
+          "description": "Served by `GET /api/chibi/cast/{generation}/{file}` (public).",
+          "title": "Modelurl",
+          "type": "string"
+        },
+        "yaw": {
+          "default": 0,
+          "maximum": 180,
+          "minimum": -180,
+          "title": "Yaw",
+          "type": "integer"
+        },
+        "detailUrl": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Detailurl"
+        },
+        "placeUrl": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Placeurl"
+        },
+        "portraitUrl": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Portraiturl"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "modelUrl"
+      ],
+      "title": "ChibiCastMember",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "The characters anyone may play a song with, oldest first.",
+  "properties": {
+    "members": {
+      "items": {
+        "$ref": "#/$defs/ChibiCastMember"
+      },
+      "title": "Members",
+      "type": "array"
+    }
+  },
+  "required": [
+    "members"
+  ],
+  "title": "ChibiCast",
+  "type": "object"
+}

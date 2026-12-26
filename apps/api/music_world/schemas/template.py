@@ -300,9 +300,7 @@ class RailParams(ContractModel):
     tie_spacing: float | None = Field(default=None, ge=0.02, le=0.2, description="Distance between two sleepers.")
 
 
-PlanId = Literal[
-    "ring", "hamlet", "districts", "citadel", "bastion", "island", "wheel", "organic", "spiral", "coast"
-]
+PlanId = Literal["ring", "hamlet", "districts", "citadel", "bastion", "island", "wheel", "organic", "spiral", "coast"]
 
 
 class Generators(ContractModel):

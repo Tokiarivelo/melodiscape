@@ -3,7 +3,7 @@
 import json
 from pathlib import Path
 
-from music_world.schemas.chibi_gallery import ChibiGallery
+from music_world.schemas.chibi_gallery import ChibiCast, ChibiGallery
 from tests.integration.test_accounts_http import _app, _client, sign_in
 from tests.integration.test_http import LifespanManager
 
@@ -131,3 +131,38 @@ async def test_the_fine_detail_and_the_place_of_a_figure_are_listed_and_served(t
     assert version["placeUrl"] == "/api/admin/chibi/gen8-boy/v2/set.glb"
     assert (served.status_code, served.content) == (200, GLB)
     assert (place.status_code, place.content) == (200, GLB)
+
+
+async def test_anyone_gets_the_cast_and_nothing_else_of_the_gallery(tmp_path: Path) -> None:
+    root = _gallery(tmp_path)
+    gen = root / "gen9-keeper"
+    (gen / "anim").mkdir(parents=True)
+    for name in ("keeper.glb", "detail.glb", "portrait.webp", "notes.png"):
+        (gen / "anim" / name).write_bytes(GLB)
+    version = {
+        "id": "anim",
+        "model": "keeper.glb",
+        "detail": "detail.glb",
+        "images": [{"file": "notes.png", "caption": "x"}],
+    }
+    cast = {"version": "anim", "portrait": "portrait.webp"}
+    told = {"number": 9, "title": "The keeper", "versions": [version], "cast": cast}
+    (gen / "manifest.json").write_text(json.dumps(told))
+    async with _client(_app(chibi_gallery_dir=str(root))) as c, LifespanManager(c):
+        listed = ChibiCast.model_validate((await c.get("/api/chibi/cast")).json())
+        [keeper] = listed.members
+        assert (keeper.id, keeper.title, keeper.place_url) == ("gen9-keeper", "The keeper", None)
+        got = await c.get(keeper.model_url)
+        assert got.content == GLB and got.headers["cache-control"].startswith("public")
+        assert keeper.portrait_url and (await c.get(keeper.portrait_url)).status_code == 200
+        # The private figure, and what the cast does not list, stay unknown.
+        for path in ("gen8-boy/boy.glb", "gen9-keeper/notes.png", "gen9-keeper/manifest.json", "nobody/keeper.glb"):
+            assert (await c.get(f"/api/chibi/cast/{path}")).status_code == 404
+
+
+def test_the_committed_cast_holds_original_characters_only() -> None:
+    folder = Path(__file__).parents[2] / "chibi-gallery"
+    for manifest in folder.glob("*/manifest.json"):
+        told = json.loads(manifest.read_text(encoding="utf-8"))
+        if "cast" in told:
+            assert told["rights"].startswith("Original Melodiscape character"), manifest.parent.name

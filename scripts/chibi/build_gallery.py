@@ -583,6 +583,11 @@ GENERATIONS = [
 ]
 
 
+# Original characters anyone may play a song with (`/api/chibi/cast`). Never a likeness, never a figure under someone's licence.
+CAST = frozenset({"gen9-ondin", "gen10-ravinala", "gen11-feo", "gen12-fanilo", "gen12-jiro", "gen12-lokanga", "gen12-rivotra", "gen12-voninafo", "gen13-vavahady"})
+PORTRAIT = "portrait.webp"
+
+
 def _env_value(text: str, key: str) -> str | None:
     """Value of `key` in dotenv text (last one wins); only that key is looked at."""
     value = None
@@ -710,6 +715,11 @@ def build(out: Path, private: Path | None, forge: Path | None, only: tuple[str, 
                 wear = wear | {"place": "set.glb"}
             versions.append({k: val for k, val in ver.items() if k != "root"} | {"model": model, "images": images} | wear)
         manifest = {k: val for k, val in gen.items() if k != "id"} | {"versions": versions}
+        if gen["id"] in CAST:
+            face = bases.get("anim") and next((bases["anim"] / Path(v["model"]).parent / PORTRAIT for v in gen["versions"] if v["id"] == "anim"), None)
+            if face and face.is_file():
+                shutil.copyfile(face, gen_dir / "anim" / PORTRAIT)
+            manifest["cast"] = {"version": "anim", "portrait": PORTRAIT}
         (gen_dir / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
         print(f"{gen['id']}: {len(versions)} versions, {copied} files")
         rebuilt.append(gen["id"])

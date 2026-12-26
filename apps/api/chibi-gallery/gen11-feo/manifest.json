@@ -97,5 +97,9 @@
       "detail": "detail.glb",
       "place": "set.glb"
     }
-  ]
+  ],
+  "cast": {
+    "version": "anim",
+    "portrait": "portrait.webp"
+  }
 }
