@@ -1,12 +1,11 @@
 /**
- * Street lanterns of a town: cast-iron lamp posts (base, fluted shaft, collar, arm, lantern with glass, cap and finial)
- * that stand on the kerb between the crossings, one side then the other, and glow with a warm pool of light on the
- * road. A lamp appears when the growing town reaches it. Three draw calls (post, glass, light pools); pure in song time.
+ * Street lamps of a town, at their real size (models `street_lamp`, a lantern, and `street_mast`, a mast with its arm:
+ * `scripts/blender/build_street.py`). They stand on the kerb between the crossings, one side then the other, and throw a warm pool of
+ * light on the road once it is dark. A lamp appears when the growing town reaches it. Pure in song time.
  */
 import {
   Float32BufferAttribute,
   AdditiveBlending,
-  BoxGeometry,
   BufferGeometry,
   Color,
   ConeGeometry,
@@ -17,17 +16,19 @@ import {
   MeshBasicMaterial,
   PlaneGeometry,
   Quaternion,
-  SphereGeometry,
   Vector3,
 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { cityFront, lampSpots, type City, type LampSpot } from '@/engine/city';
+import { GLASS_LIGHT } from '../shapes/city-materials';
 import { qualityStore } from '../quality-tier';
 import { radialAlphaTexture } from '../glyphs/halo-texture';
+import { MatterSwarm } from './matter-swarm';
 
 export { lampSpots, type LampSpot };
 
-const HEIGHT = 0.3;
+/** Height of a lamp in units of the town: a lantern of 4.7 m. */
+const HEIGHT = 0.188;
 
 const merge = (parts: BufferGeometry[]): BufferGeometry => {
   const g = mergeGeometries(parts.map((p) => (p.index ? p.toNonIndexed() : p))) ?? parts[0]!;
@@ -36,27 +37,21 @@ const merge = (parts: BufferGeometry[]): BufferGeometry => {
   return g;
 };
 
-/** The lantern post; `low` (headset tier) uses fewer sides and leaves out the finest parts: ~half the triangles. */
+/** The plain post drawn until the model is there: base, shaft and the roof of the lantern. */
 export function postGeometry(low = false): BufferGeometry {
   const sides = low ? 5 : 10;
   return merge([
-    new CylinderGeometry(0.022, 0.03, 0.03, sides).translate(0, 0.015, 0), // plinth
-    new CylinderGeometry(0.014, 0.02, 0.05, sides).translate(0, 0.055, 0), // swelling base
-    new CylinderGeometry(0.007, 0.011, HEIGHT - 0.14, sides).translate(0, 0.08 + (HEIGHT - 0.14) / 2, 0), // shaft
-    new CylinderGeometry(0.014, 0.014, 0.012, sides).translate(0, HEIGHT - 0.075, 0), // collar
-    new CylinderGeometry(0.02, 0.012, 0.014, sides).translate(0, HEIGHT - 0.045, 0), // lantern seat
-    new BoxGeometry(0.056, 0.006, 0.056).translate(0, HEIGHT - 0.01, 0), // cap rim
-    new ConeGeometry(0.036, 0.034, 4).rotateY(Math.PI / 4).translate(0, HEIGHT + 0.012, 0), // roof
-    new SphereGeometry(0.007, low ? 4 : 8, low ? 3 : 6).translate(0, HEIGHT + 0.036, 0), // finial
-    // the four corner frames of the lantern (too thin to see at the low tier's resolution)
-    ...(low ? [] : [-1, 1].flatMap((x) => [-1, 1].map((z) => new BoxGeometry(0.004, 0.056, 0.004).translate(x * 0.024, HEIGHT - 0.037, z * 0.024)))),
+    new CylinderGeometry(0.005, 0.008, 0.036, sides).translate(0, 0.018, 0),
+    new CylinderGeometry(0.002, 0.003, HEIGHT - 0.066, sides).translate(0, 0.036 + (HEIGHT - 0.066) / 2, 0),
+    new ConeGeometry(0.0135, 0.012, 4).rotateY(Math.PI / 4).translate(0, HEIGHT - 0.006, 0),
   ]);
 }
 
 function glassGeometry(): BufferGeometry {
-  return new BoxGeometry(0.044, 0.05, 0.044).translate(0, HEIGHT - 0.035, 0);
+  return new CylinderGeometry(0.0125, 0.007, 0.018, 4).rotateY(Math.PI / 4).translate(0, HEIGHT - 0.021, 0);
 }
 
+const Y_UP = new Vector3(0, 1, 0);
 const IRON = new Color('#1d1f24');
 const GLOW = new Color('#ffd58a').multiplyScalar(1.6);
 
@@ -78,42 +73,49 @@ export function lampGeometry(): BufferGeometry {
   return merged;
 }
 
+/** Light of the pools on the road at night; none by day. */
+const POOL = 0.55;
+
 export class StreetLamps {
   readonly object = new Group();
-  private readonly posts: InstancedMesh;
-  /** The lit glass; null at the headset tier, where it is part of the post geometry. */
-  private readonly glass: InstancedMesh | null;
+  /** The lamps themselves: lanterns in a village, masts with an arm over the road in a city. The headset tier keeps one plain mesh. */
+  private readonly lamps: MatterSwarm | null;
+  private readonly plain: InstancedMesh | null;
   private readonly pools: InstancedMesh;
+  private readonly glowing: MeshBasicMaterial;
   private readonly spots: LampSpot[];
   private readonly m = new Matrix4();
   private readonly at = new Vector3();
   private readonly one = new Vector3(1, 1, 1);
-  private readonly poolScale = new Vector3(1, 1, 1);
   private shown = -1;
   private readonly disposables: Array<{ dispose(): void }> = [];
 
-  constructor(private readonly city: City, private readonly durationSec: number) {
+  constructor(private readonly city: City, private readonly durationSec: number, modern = false) {
     this.object.name = 'street-lamps';
-    this.spots = lampSpots(city);
+    this.spots = lampSpots(city).sort((a, b) => a.key - b.key); // the first `count` are the ones the town has reached
     const n = Math.max(1, this.spots.length);
     const low = qualityStore.quality === 'low';
-    const iron = low ? new MeshBasicMaterial({ vertexColors: true }) : new MeshBasicMaterial({ color: IRON });
-    const glow = new MeshBasicMaterial({ color: GLOW, toneMapped: false });
-    const pool = new MeshBasicMaterial({
-      map: radialAlphaTexture(),
-      color: new Color('#ffb85c'),
-      transparent: true,
-      opacity: 0.55,
-      blending: AdditiveBlending,
-      depthWrite: false,
-      toneMapped: false,
-    });
-    const poolGeometry = new PlaneGeometry(0.9, 0.9).rotateX(-Math.PI / 2).translate(0, 0.012, 0);
-    this.posts = new InstancedMesh(low ? lampGeometry() : postGeometry(), iron, n);
-    this.glass = low ? null : new InstancedMesh(glassGeometry(), glow, n);
-    this.pools = new InstancedMesh(poolGeometry, pool, n);
+    const reach = modern ? 0.055 : 0; // a mast throws its light on the road, not at its foot
+    this.glowing = new MeshBasicMaterial({ map: radialAlphaTexture(), color: new Color('#ffb85c'), transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false, toneMapped: false });
+    const poolGeometry = new PlaneGeometry(0.7, 0.7).rotateX(-Math.PI / 2).translate(0, 0.012, reach);
+    this.pools = new InstancedMesh(poolGeometry, this.glowing, n);
     this.pools.renderOrder = 2;
-    this.disposables.push(this.posts.geometry, ...(this.glass ? [this.glass.geometry] : []), poolGeometry, iron, glow, pool, pool.map!);
+    this.disposables.push(poolGeometry, this.glowing, this.glowing.map!);
+    if (low) {
+      const material = new MeshBasicMaterial({ vertexColors: true });
+      this.plain = new InstancedMesh(lampGeometry(), material, n);
+      this.lamps = null;
+      this.disposables.push(this.plain.geometry, material);
+    } else {
+      this.plain = null;
+      this.lamps = new MatterSwarm(this.object, modern ? 'street_mast' : 'street_lamp', n, { standIn: { geometry: postGeometry(), material: new MeshBasicMaterial({ color: IRON }) } });
+    }
+    this.spots.forEach((s, i) => {
+      this.m.compose(this.at.set(s.x, 0, s.z), this.turn.setFromAxisAngle(Y_UP, s.facing), this.one);
+      this.pools.setMatrixAt(i, this.m);
+      this.plain?.setMatrixAt(i, this.m);
+      this.lamps?.place(i, s.x, 0, s.z, s.facing);
+    });
     for (const mesh of this.meshes()) {
       mesh.frustumCulled = false;
       mesh.count = 0;
@@ -122,39 +124,37 @@ export class StreetLamps {
     this.update(0);
   }
 
-  /** Lamps whose distance from the centre the town has reached at time `t` shine; the others are not there yet. */
+  private readonly turn = new Quaternion();
+
+  /** Lamps whose distance from the centre the town has reached at time `t` stand; the others are not there yet. */
   update(t: number): void {
     const front = cityFront(this.city, t, this.durationSec);
-    // Spots are ordered by street, not by distance: count the reached ones and keep them first.
-    let count = 0;
-    const flicker = 0.9 + 0.1 * Math.sin(t * 7.0);
-    if (this.shown === front) return;
-    this.shown = front;
-    for (const s of this.spots) {
-      if (s.key >= front) continue;
-      this.at.set(s.x, 0, s.z);
-      this.m.compose(this.at, IDENTITY_Q, this.one);
-      this.posts.setMatrixAt(count, this.m);
-      this.glass?.setMatrixAt(count, this.m);
-      this.poolScale.setScalar(flicker);
-      this.m.compose(this.at, IDENTITY_Q, this.poolScale);
-      this.pools.setMatrixAt(count, this.m);
-      count += 1;
+    const night = (Math.max(0, GLASS_LIGHT.night.value - 0.1) / 0.86) ** 2; // no pool of light on a sunny road
+    this.glowing.opacity = POOL * night;
+    if (this.shown !== front) {
+      this.shown = front;
+      const next = this.spots.findIndex((s) => s.key >= front);
+      const count = next < 0 ? this.spots.length : next;
+      for (const mesh of this.meshes()) mesh.count = count;
+      if (this.lamps) this.lamps.count = count;
     }
-    for (const mesh of this.meshes()) {
-      mesh.count = count;
-      mesh.instanceMatrix.needsUpdate = true;
-    }
+    this.pools.visible = night > 0.02 && this.pools.count > 0;
+    this.sync();
+  }
+
+  /** Which lamp is drawn with how much detail: also while the song is paused. */
+  sync(): void {
+    this.lamps?.sync();
   }
 
   private meshes(): InstancedMesh[] {
-    return this.glass ? [this.posts, this.glass, this.pools] : [this.posts, this.pools];
+    return this.plain ? [this.plain, this.pools] : [this.pools];
   }
 
   dispose(): void {
+    this.lamps?.dispose();
     for (const d of this.disposables) d.dispose();
     this.object.removeFromParent();
   }
 }
 
-const IDENTITY_Q = new Quaternion();

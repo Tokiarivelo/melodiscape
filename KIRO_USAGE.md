@@ -917,3 +917,21 @@ repository:
   the floor that the pictures had not shown. Steering: a row in rules.md, a pointer in chibi-figure.
 - Powers with light (task 2.54): the skill's rule "look at it in the real viewer, at the sign, the blow and the end" found what strips could not show: every stored figure was modelled inside out. Now a tool, a
   test and an exporter step.
+
+## 2026-12-25 — spec 19 tasks 2.55 to 2.62 (Claude Code)
+
+- Eight more figures or poses that move, a wardrobe shared by all, an original teleporter, an arena page. A picture of the page showed a colour laid on the straps instead of the
+  tunic: points were counted, not surface; now a test. Steering: chibi-animate §§ 5b to 5g.
+- Memory for agents that start with none: one card per generation, an index, a search, and a test that fails without the card. Steering: rules.md (chibi rule), chibi-figure `memory/`.
+- Two more figures from pictures that belong to others (kept out of git, "not MIT"), dragons drawn as in Japanese animation by the viewer's shader, and a recipe any agent can replay from the picture to the
+  arena: a test fails when it names a script that is not in the repository. Steering: rules.md (chibi rule), chibi-figure `memory/RECIPE.md`, chibi-animate §§ 5h, 5i.
+
+## 2026-12-26 — spec 19 task 2.67 (Claude Code)
+
+- New skill `chibi-cinema`, invoked by itself: light, detail, camera and films of every chibi, with the values that were wrong first and why. Decision 010 compares the usual video tools with what an agent
+  can drive for free. A picture of the arena showed a frozen move filmed from the wrong place and stairs on the outlines: both now corrected at the source. Steering: rules.md (table of skills).
+
+## 2026-12-26 — spec 19 task 2.68 (Claude Code)
+
+- New skill `chibi-decor`, invoked by itself: a place for each character, from free photographs to one small file. A first set took more than ten minutes to compute; fewer samples and the denoiser
+  made it a matter of minutes. Its rules (nothing near where they fight, weight, limits) are tests on the committed files. Steering: rules.md (table of skills).

@@ -5,7 +5,7 @@
  * continues, so the world is not a closed square.
  */
 import {
-  BUILDING_VARIANT_FOOTPRINT,
+  lotHalfWidth,
   CITY_FOOTPRINT,
   COMPANION_SPREAD_SEC,
   cityOf,
@@ -292,9 +292,7 @@ export function obstaclesAt(
                 (MODELS[record.kind]?.scale ?? 1)) /
               2
             : cls === "building"
-              ? (BUILDING_VARIANT_FOOTPRINT[
-                  (spot as (typeof city.lots)[number]).variant
-                ] ?? 0.4) * 0.6
+              ? lotHalfWidth(spot as (typeof city.lots)[number]) * 1.2
               : (CITY_FOOTPRINT[record.kind] !== undefined
                   ? CITY_FOOTPRINT[record.kind]! * city.propScale
                   : (KIND_FOOTPRINT[record.kind] ?? RECIPE_FOOTPRINT)) / 2;

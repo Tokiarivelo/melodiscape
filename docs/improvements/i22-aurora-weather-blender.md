@@ -49,6 +49,8 @@ overcast sky and rain, Living City with the new models, looked at by eye. Not me
 
 ## I25 — Photographic sky, dome world and landscapes (follow-up request)
 
+> Replaced on 2026-12-26: the photographs gave way to `xr/lighting/air.ts` and baked clouds (skill `world-landscape`).
+
 - **Photographic sky** (`xr/views/weather-view.ts`, `engine/weather.ts`): seven Poly Haven HDRI skies (CC0) tone-mapped by
   `scripts/blender/hdri_to_jpg.py` into `public/sky` (2048 x 1024 JPEG, 540 KB in total, `LICENSE.md`). `skyWeights(weather,
   time)` gives crossfade weights (clear, cloudy, overcast, storm by day; sunset; night, night with clouds); the dome shader

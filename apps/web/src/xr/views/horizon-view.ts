@@ -29,9 +29,12 @@ import { roleColor } from '../palette';
 import { anchorPlacement, rootScale, scaleStore, type ScaleMode } from '../scale';
 import { buildShapeGeometry } from '../shapes/builtin-shapes';
 import { withLitAttributes } from '../shapes/lit-geometry';
-import { fitModel, hasModel, loadModelGeometry, MODELS } from '../shapes/model-catalog';
+import { fitModel, hasModel, loadModelGeometry, MODEL_VARIANTS, MODELS } from '../shapes/model-catalog';
+import { CARD_REACH, LOD_REACH, LodTwins, lodGeometries } from '../shapes/lod-twins';
+import { matterProp } from '../shapes/matter-building';
+import { hasMatter } from '../shapes/matter-shading';
 import { applyDetailMaps, applySky, isPolishedKind, loadDetailMaps, loadSkyEnvironment, polishedMaterial, TEXTURE_SET } from '../shapes/polished-materials';
-import type { MeshStandardMaterial } from 'three';
+import type { Material, MeshStandardMaterial } from 'three';
 import { qualityStore } from '../quality-tier';
 import type { WorldView } from './world-view';
 
@@ -59,6 +62,8 @@ const INNER_M = 24;
 /** The ground disc is centred on the world origin, the plate 30 m off it: stay well inside. */
 const OUTER_M = Math.min(ENV_GROUND_RADIUS_M * IMMERSIVE_ENV_SCALE - 60, 260);
 const CLUMPS = 16;
+/** Pictures between two looks at how far the trees are. */
+const SYNC_EVERY = 12;
 
 /** Instances of one horizon kind drawn at a render tier. */
 export function horizonCount(per: number, quality: 'high' | 'low'): number {
@@ -142,6 +147,10 @@ export class HorizonView implements WorldView {
   private readonly off: () => void;
   private readonly litMaterials: MeshStandardMaterial[] = [];
   private disposed = false;
+  private readonly twins: LodTwins[] = [];
+  private readonly time = { value: 0 };
+  private readonly shade = new Color();
+  private frame = 0;
   private readonly terrainSize: number;
   private readonly template: SpawnPlan['template'];
 
@@ -232,6 +241,10 @@ export class HorizonView implements WorldView {
     void loadModelGeometry(kind).then((raw) => {
       mesh.visible = true; // loaded, or the file could not load and the procedural shape stays
       if (!raw || this.disposed) return;
+      if (hasMatter(raw)) {
+        this.plant(kind, mesh, width, height);
+        return;
+      }
       const fitted = fitModel(raw, MODELS[kind]!, width, height);
       const geometry = withLitAttributes(fitted);
       if (geometry !== fitted) fitted.dispose();
@@ -244,6 +257,34 @@ export class HorizonView implements WorldView {
     });
   }
 
+  /** Real trees: the places of `mesh` are shared out between the species of the kind, each drawn at the detail its distance deserves. */
+  private plant(kind: ShapeKind, mesh: InstancedMesh, width: number, height: number): void {
+    const files = [kind as string, ...(MODEL_VARIANTS[kind] ?? [])];
+    const at = new Matrix4();
+    mesh.visible = false;
+    files.forEach((file, n) => {
+      const mine = Array.from({ length: mesh.count }, (_, i) => i).filter((i) => i % files.length === n);
+      if (mine.length === 0) return;
+      void loadModelGeometry(file).then((raw) => {
+        if (!raw || !hasMatter(raw) || this.disposed) return;
+        const { geometry, layers, card, side } = matterProp(raw, MODELS[file]!, width, height, this.time);
+        const source = new InstancedMesh(lodGeometries(geometry)[2], this.material, mine.length);
+        source.name = `horizon:${file}`;
+        source.frustumCulled = false;
+        mine.forEach((i, k) => {
+          mesh.getMatrixAt(i, at);
+          source.setMatrixAt(k, at);
+          source.setColorAt(k, this.shade.setScalar(0.82 + 0.3 * ((i * 0.618) % 1)));
+        });
+        this.meshes.push(source);
+        this.object.add(source);
+        const twins = new LodTwins(source, layers, side, LOD_REACH[qualityStore.quality], this.object, card && { ...card, from: CARD_REACH[qualityStore.quality] });
+        twins.sync();
+        this.twins.push(twins);
+      });
+    });
+  }
+
   /** Same centre and ratio as the plate: the backdrop is part of the world at whatever scale it is shown. */
   private apply(mode: ScaleMode): void {
     const at = anchorPlacement(mode);
@@ -253,12 +294,20 @@ export class HorizonView implements WorldView {
     this.object.scale.setScalar(rootScale(mode, ts) / rootScale('immersive', ts));
   }
 
-  update(): void {}
+  update(state?: { readonly t: number }): void {
+    if (state) this.time.value = state.t;
+    this.frame += 1;
+    if (this.frame % SYNC_EVERY === 1) for (const twins of this.twins) twins.sync(); // the trees stand still: only the visitor moves
+  }
 
   dispose(): void {
     this.disposed = true;
     this.off();
     for (const m of this.litMaterials) m.dispose();
+    for (const twins of this.twins) {
+      for (const mesh of twins.meshes) (mesh.material as Material).dispose();
+      twins.dispose();
+    }
     for (const mesh of this.meshes) mesh.dispose();
     for (const geometry of this.geometries) geometry.dispose();
     this.material.dispose();

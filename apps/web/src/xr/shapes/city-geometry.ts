@@ -5,7 +5,7 @@
  * uses, so every house stands on its lot and no street crosses a house.
  */
 import { BufferGeometry, Color } from 'three';
-import { BEACH_WIDTH, inLake, streetGrid, type City, type Lake } from '@/engine/city';
+import { BEACH_WIDTH, inLake, streetGrid, type City, type CityZone, type Lake } from '@/engine/city';
 
 const Y_BLOCK = 0.004;
 const Y_YARD = 0.006;
@@ -90,7 +90,10 @@ function drawPaths(b: Builder, city: City): void {
   }
 }
 
-export function buildCityGeometry(city: City, tone: CityTone = DAY_TONE, metro: readonly RailLine[] = [], loops: readonly LoopLine[] = []): BufferGeometry {
+/** The ground of a block by its quarter: paved where shops and offices stand, bare concrete at the works, gardens elsewhere (`ground-glsl.ts` draws slabs on greys). */
+const QUARTER_GROUND: Partial<Record<CityZone, Color>> = { downtown: new Color('#a9a59c'), commercial: new Color('#a39d92'), oldtown: new Color('#a1978a'), works: new Color('#8f8d88') };
+
+export function buildCityGeometry(city: City, tone: CityTone = DAY_TONE, metro: readonly RailLine[] = [], loops: readonly LoopLine[] = [], ramparts = false): BufferGeometry {
   const b = new Builder(tone);
   const STREET_HALF = city.streetHalf;
   const SIDEWALK = city.sidewalk;
@@ -101,7 +104,7 @@ export function buildCityGeometry(city: City, tone: CityTone = DAY_TONE, metro: 
     const z0 = block.z0 + STREET_HALF;
     const z1 = block.z1 - STREET_HALF;
     b.rect(x0, z0, x1, z1, Y_BLOCK, SIDEWALK_COLOR);
-    b.rect(x0 + SIDEWALK, z0 + SIDEWALK, x1 - SIDEWALK, z1 - SIDEWALK, Y_YARD, block.park ? PARK_COLOR : YARD_COLOR);
+    b.rect(x0 + SIDEWALK, z0 + SIDEWALK, x1 - SIDEWALK, z1 - SIDEWALK, Y_YARD, block.park ? PARK_COLOR : (block.zone && QUARTER_GROUND[block.zone]) || YARD_COLOR);
   }
   if (city.free) groundDisc(b, city);
   drawPaths(b, city);
@@ -147,7 +150,7 @@ export function buildCityGeometry(city: City, tone: CityTone = DAY_TONE, metro: 
   if (city.river) riverBanks(b, city);
   if (city.river) beachDecor(b, city);
   buildFarmland(b, city);
-  buildPlanGeometry(b, city, metro, loops);
+  buildPlanGeometry(b, city, metro, loops, ramparts);
   return b.geometry();
 }
 

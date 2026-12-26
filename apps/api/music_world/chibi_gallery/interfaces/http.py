@@ -6,7 +6,14 @@ from fastapi import APIRouter, Depends, Path, Request
 from fastapi.responses import FileResponse
 
 from music_world.chibi_gallery.domain.model import Generation
-from music_world.schemas.chibi_gallery import ChibiGallery, ChibiGeneration, ChibiImage, ChibiMetric, ChibiVersion
+from music_world.schemas.chibi_gallery import (
+    ChibiGallery,
+    ChibiGeneration,
+    ChibiImage,
+    ChibiMetric,
+    ChibiVersion,
+    ChibiWearItem,
+)
 from music_world.shared.auth import require_moderator
 from music_world.shared.container import ChibiGalleryServices
 from music_world.shared.errors import NotFoundError
@@ -51,6 +58,13 @@ def _out(g: Generation) -> ChibiGeneration:
                 yaw=v.yaw,
                 images=[ChibiImage(url=url(v.id, i.file), caption=i.caption) for i in v.images],
                 metrics=[ChibiMetric(label=m.label, value=m.value) for m in v.metrics],
+                wear_url=url(v.id, v.wear) if v.wear else None,
+                wear_items=[
+                    ChibiWearItem.model_validate({"slot": w.slot, "title": w.title, "title_fr": w.title_fr})
+                    for w in v.wear_items
+                ],
+                detail_url=url(v.id, v.detail) if v.detail else None,
+                place_url=url(v.id, v.place) if v.place else None,
             )
             for v in g.versions
         ],

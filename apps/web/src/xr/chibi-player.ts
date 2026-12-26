@@ -5,8 +5,8 @@
  */
 import { AnimationMixer, LoopOnce, LoopRepeat, type AnimationAction, type AnimationClip, type Object3D } from 'three';
 
-export type ChibiMoveKind = 'idle' | 'entrance' | 'attack' | 'power' | 'ultimate' | 'hit' | 'victory';
-const KINDS: readonly string[] = ['idle', 'entrance', 'attack', 'power', 'ultimate', 'hit', 'victory'];
+export type ChibiMoveKind = 'idle' | 'entrance' | 'attack' | 'power' | 'ultimate' | 'hit' | 'down' | 'victory';
+const KINDS: readonly string[] = ['idle', 'entrance', 'attack', 'power', 'ultimate', 'hit', 'down', 'victory'];
 
 export interface ChibiMove {
   name: string;
@@ -25,6 +25,8 @@ interface Blow {
 const FADE_S = 0.15;
 const STOP_BASE_S = 0.04;
 const STOP_POWER_S = 0.12;
+/** After the contact: the burst of the blow is then at its widest, and that is the picture to hold (games draw it widest at once). */
+const STOP_AFTER_S = 0.06;
 const SHAKE_DECAY = 9;
 
 const text = (value: unknown, fallback: string): string => (typeof value === 'string' && value ? value : fallback);
@@ -50,16 +52,19 @@ function readBlows(clip: AnimationClip): Blow[] {
   if (!Array.isArray(events)) return [];
   return (events as Partial<Blow>[])
     .filter((e): e is Blow => Number.isFinite(e?.t) && Number.isFinite(e?.power))
-    .map((e) => ({ t: e.t, power: Math.min(1, Math.max(0, e.power)) }))
+    .map((e) => ({ t: Math.min(clip.duration, e.t + STOP_AFTER_S), power: Math.min(1, Math.max(0, e.power)) }))
     .sort((a, b) => a.t - b.t);
 }
 
 export class ChibiPlayer {
   readonly moves: ChibiMove[];
+  /** Drawings in one second of a move, as in an animated film (12 is "on twos"); 0 is one for every picture. A blow always has its own drawing; the guard stays smooth. */
+  drawings = 0;
   private readonly mixer: AnimationMixer;
   private readonly clips: ReadonlyMap<string, AnimationClip>;
   private action: AnimationAction | null = null;
   private blows: Blow[] = [];
+  private struck = 0;
   private held = 0;
   private shakePower = 0;
   private shakeTime = 0;
@@ -80,6 +85,11 @@ export class ChibiPlayer {
   /** The move on stage, the guard included; null when everything is still. */
   get current(): string | null {
     return this.action?.getClip().name ?? null;
+  }
+
+  /** The clip of a move, for what else its extras say. */
+  clip(name: string | null): AnimationClip | undefined {
+    return name === null ? undefined : this.clips.get(name);
   }
 
   get time(): number {
@@ -115,6 +125,7 @@ export class ChibiPlayer {
     this.action = next;
     this.blows = idle || this.calm ? [] : readBlows(clip);
     this.held = 0;
+    this.struck = 0;
     this.onMove(idle ? null : name);
     return true;
   }
@@ -145,6 +156,7 @@ export class ChibiPlayer {
       this.mixer.update(until);
       left -= until;
       this.blows.shift();
+      this.struck = blow.t;
       this.shakePower = blow.power;
       this.shakeTime = 0;
       this.held = STOP_BASE_S + STOP_POWER_S * blow.power;
@@ -152,7 +164,20 @@ export class ChibiPlayer {
       this.held -= stop;
       left -= stop;
     }
+    this.holdDrawing();
     return this.action !== null || this.shake().x !== 0;
+  }
+
+  /** Shows the last drawing; the move itself goes on underneath. */
+  private holdDrawing(): void {
+    const { action } = this;
+    if (this.drawings <= 0 || !action || this.kindOf(action.getClip().name) === 'idle') return;
+    const { time } = action;
+    // Counted from the last blow, whose pose is a drawing of its own.
+    const from = time >= this.struck ? this.struck : 0;
+    action.time = from + Math.floor((time - from) * this.drawings + 1e-6) / this.drawings;
+    this.mixer.update(0);
+    action.time = time;
   }
 
   /** How far the stage is thrown right now, as a share of the figure's size. */

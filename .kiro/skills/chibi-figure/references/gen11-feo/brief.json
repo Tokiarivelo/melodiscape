@@ -1,0 +1,50 @@
+{
+ "triposr": [
+  "triposr/full.glb",
+  "triposr/head.glb"
+ ],
+ "views": {
+  "drawing": {
+   "image": "src/feo_cut.png",
+   "drawn_at": 0
+  }
+ },
+ "imagined": {
+  "face": "src/imagined/face.jpg",
+  "quarter": "src/imagined/quarter.jpg",
+  "side": "src/imagined/side.jpg",
+  "back": "src/imagined/back.jpg"
+ },
+ "pose": {
+  "head": {
+   "turn": 0,
+   "tilt": 0,
+   "lean": -3
+  },
+  "gaze": {
+   "right_eye": [
+    0.04,
+    0.02
+   ],
+   "left_eye": [
+    -0.04,
+    0.02
+   ]
+  },
+  "body": {
+   "turn": 0,
+   "shoulders": "level",
+   "hips": "level",
+   "weight": "both feet, shoes side by side"
+  },
+  "arms": {
+   "right": "elbow bent, the player held in front of the shoulder, screen to the public",
+   "left": "down, a little away from the body, hand open"
+  },
+  "feet": {
+   "right": -6,
+   "left": 6
+  }
+ },
+ "notes": "One drawing, camera about 4 degrees above. The imagined views come from TripoSR's mesh turned, then repainted: the player became a camera, a cup and an ice cream, the braids are inventions. Only the shape of the hair at the back, the hood and the thickness of the body were taken from them."
+}

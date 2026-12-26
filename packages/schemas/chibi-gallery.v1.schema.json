@@ -162,6 +162,53 @@
           },
           "title": "Metrics",
           "type": "array"
+        },
+        "wearUrl": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "GLB of this figure's clothes and props as loose pieces, with the measures of its body.",
+          "title": "Wearurl"
+        },
+        "wearItems": {
+          "items": {
+            "$ref": "#/$defs/ChibiWearItem"
+          },
+          "maxItems": 9,
+          "title": "Wearitems",
+          "type": "array"
+        },
+        "detailUrl": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Fine detail of the full model (normals and colours), laid on the figure by the cinema mode.",
+          "title": "Detailurl"
+        },
+        "placeUrl": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "GLB of the place this figure belongs to (a stage set with its light in its colours).",
+          "title": "Placeurl"
         }
       },
       "required": [
@@ -173,6 +220,46 @@
       ],
       "title": "ChibiVersion",
       "type": "object"
+    },
+    "ChibiWearItem": {
+      "additionalProperties": false,
+      "description": "One piece another figure can wear.",
+      "properties": {
+        "slot": {
+          "$ref": "#/$defs/ChibiWearSlot"
+        },
+        "title": {
+          "maxLength": 80,
+          "title": "Title",
+          "type": "string"
+        },
+        "titleFr": {
+          "maxLength": 80,
+          "title": "Titlefr",
+          "type": "string"
+        }
+      },
+      "required": [
+        "slot",
+        "title",
+        "titleFr"
+      ],
+      "title": "ChibiWearItem",
+      "type": "object"
+    },
+    "ChibiWearSlot": {
+      "enum": [
+        "hat",
+        "hair",
+        "top",
+        "cape",
+        "gloves",
+        "bottom",
+        "shoes",
+        "prop_r",
+        "prop_l"
+      ],
+      "type": "string"
     }
   },
   "additionalProperties": false,

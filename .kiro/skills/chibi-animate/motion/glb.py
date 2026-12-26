@@ -23,6 +23,8 @@ class Part:
     look: np.ndarray | None = None                                                     # effects: see `fx`
     flow: np.ndarray | None = None
     shapes: list = field(default_factory=list)                                          # faces: what each morph target adds to v
+    rest: np.ndarray | None = None                                                      # an effect with bones of its own: their places, and their names
+    bones: list | None = None
 
 
 @dataclass
@@ -117,7 +119,7 @@ def whole(w):
     return q
 
 
-def write(path, model, rig, clips, effects, fps=30, faces=()):
+def write(path, model, rig, clips, effects, fps=30, faces=(), extras=None):
     """rig: names, parents, rest (world positions); clips: name -> {tracks: {(node name, path): (T, k)}, times, extras}; effects: name -> (Part, parent); faces: parts with `shapes`, carried by the head."""
     W = Writer()
     g = dict(asset=dict(version="2.0", generator="chibi-animate"), scene=0, nodes=[], meshes=[], materials=[dict(m) for m in model.materials], animations=[])
@@ -139,6 +141,7 @@ def write(path, model, rig, clips, effects, fps=30, faces=()):
     ibm[:, 3, :3] = mid - rig.rest
     ibm[:, 3, 3] = 1
     skin = dict(joints=list(range(J)), inverseBindMatrices=W.put(ibm.reshape(J, 16), 5126), skeleton=0)
+    g["skins"] = [skin]
     top = [0]
     for p in model.parts:
         at = dict(POSITION=W.padded((p.v - mid) / half, 5122, 32767, bounds=True), NORMAL=W.padded(p.n, 5120, 127),
@@ -156,14 +159,28 @@ def write(path, model, rig, clips, effects, fps=30, faces=()):
         used.add("KHR_materials_unlit")
         g["materials"].append(dict(name="effect", pbrMetallicRoughness=dict(baseColorFactor=[1, 1, 1, 1], metallicFactor=0, roughnessFactor=1), alphaMode="BLEND", doubleSided=True,
                                    extensions=dict(KHR_materials_unlit={})))
-    kept = {}                                                                           # one mesh for all the effects that share it
+    kept, binds = {}, {}                                                                # one mesh for all the effects that share it
     for name, (p, parent) in effects.items():
         if id(p) not in kept:
             at = dict(POSITION=W.put(p.v, 5126, 34962, bounds=True), NORMAL=W.padded(p.n, 5120, 127), COLOR_0=W.put(np.round(np.clip(p.c, 0, 1) * 255), 5121, 34962, True))
             if p.look is not None:
                 at.update(_LOOK=W.put(np.round(np.clip(p.look, 0, 1) * 255), 5121, 34962, True), _FLOW=W.put(np.round(np.clip(p.flow, -1, 1) * 32767), 5122, 34962, True))
+            if p.joints is not None:
+                at.update(JOINTS_0=W.put(p.joints, 5121, 34962), WEIGHTS_0=W.put(whole(p.weights), 5121, 34962, True))
             g["meshes"].append(dict(name="mesh_" + name, primitives=[dict(attributes=at, indices=W.index(p.f, len(p.v)), material=len(g["materials"]) - 1)]))
             kept[id(p)] = len(g["meshes"]) - 1
+        if p.joints is not None:                                                        # a puppet: its bones hang side by side under its own ground, the mesh is where they are
+            if id(p) not in binds:
+                m = np.tile(np.eye(4), (len(p.rest), 1, 1))
+                m[:, 3, :3] = -p.rest
+                binds[id(p)] = W.put(m.reshape(-1, 16), 5126)
+            own, first = "bone_" + name[3:], len(g["nodes"]) + 1
+            g["nodes"].append(dict(name=own, children=list(range(first, first + len(p.rest)))))
+            g["nodes"] += [dict(name=own + "_" + b, translation=r.tolist()) for b, r in zip(p.bones, p.rest)]
+            g["skins"].append(dict(joints=list(range(first, first + len(p.rest))), inverseBindMatrices=binds[id(p)], skeleton=first - 1))
+            g["nodes"].append(dict(name=name, mesh=kept[id(p)], skin=len(g["skins"]) - 1))
+            top += [first - 1, len(g["nodes"]) - 1]
+            continue
         g["nodes"].append(dict(name=name, mesh=kept[id(p)], scale=[0, 0, 0]))
         k = len(g["nodes"]) - 1
         if parent:
@@ -174,10 +191,17 @@ def write(path, model, rig, clips, effects, fps=30, faces=()):
     if len(number) != len(g["nodes"]):
         raise ValueError("two nodes share a name")
     for name, clip in clips.items():
-        T = len(next(iter(clip["tracks"].values())))
-        times = W.put(np.arange(T)[:, None] / fps, 5126, bounds=True)
+        T = len(next(x for x in clip["tracks"].values() if not isinstance(x, tuple)))
+        times, part_of = W.put(np.arange(T)[:, None] / fps, 5126, bounds=True), {}
         a = dict(name=name, samplers=[], channels=[], extras=clip.get("extras", {}))
         for (node, path_), x in clip["tracks"].items():
+            if isinstance(x, tuple):                                                    # (first frame, rows): only while it is on the stage
+                first, x = x
+                if (first, len(x)) not in part_of:
+                    part_of[first, len(x)] = W.put((first + np.arange(len(x)))[:, None] / fps, 5126, bounds=True)
+                a["samplers"].append(dict(input=part_of[first, len(x)], output=W.put(x, 5126), interpolation="LINEAR"))
+                a["channels"].append(dict(sampler=len(a["samplers"]) - 1, target=dict(node=number[node], path=path_)))
+                continue
             still = np.ptp(x, 0).max() < 1e-6
             x = x[[0, -1]] if still else x
             t = W.put(np.array([[0], [(T - 1) / fps]]), 5126, bounds=True) if still else times
@@ -186,7 +210,7 @@ def write(path, model, rig, clips, effects, fps=30, faces=()):
         g["animations"].append(a)
     while len(W.out) % 4:
         W.out.append(0)
-    g.update(scenes=[dict(nodes=top)], skins=[skin], buffers=[dict(byteLength=len(W.out))], bufferViews=W.views, accessors=W.accessors, extensionsUsed=sorted(used),
+    g.update(scenes=[dict(nodes=top, **(dict(extras=extras) if extras else {}))], buffers=[dict(byteLength=len(W.out))], bufferViews=W.views, accessors=W.accessors, extensionsUsed=sorted(used),
              extensionsRequired=["KHR_mesh_quantization"])
     if not g["animations"]:
         del g["animations"]

@@ -3,19 +3,17 @@
  * seek or a pause gives the same seat. The route follows the transit of the town: the straight metro lines A and B of
  * a grid plan, the closed loop of a free plan (citadel, wheel, organic…). The seat is the front cab of the first train.
  */
-import { BUILDING_VARIANT_FOOTPRINT, BUILDING_VARIANT_HEIGHT, townPool, type City, type Lot } from './city';
+import { BUILDING_VARIANT_HEIGHT, lotHalfWidth, townPool, type City, type Lot } from './city';
 import { RECIPE_HEIGHT } from './constants';
 import type { StreetTraffic } from './traffic';
-import { cabinAt, cableCar, CAR_LENGTH, loopFrame, loopTrainAt, LOOP_TRAINS, metroLines, metroLoop, TRACK_OFFSET, trainAt } from './transit';
+import { cabinAt, cableCar, CABIN_SIZE, CAR_LENGTH, RAIL_TOP, loopFrame, loopTrainAt, LOOP_TRAINS, metroLines, metroLoop, TRACK_OFFSET, trainAt } from './transit';
 
-/** The eye above the rails, in transit units (the window band of the car). */
-export const RIDE_EYE = 0.062;
-/** How far forward of the middle of the front car the passenger sits (share of a car length). */
-const SEAT_FORWARD = 0.3;
-/** Where the passenger's eye hangs below the rope (transit units): the middle of the glazed band of `cable_cabin` (its
- * origin is the top of the carriage, on the rope; 0.43 of its 1.06 height, fitted 0.84 long to `CABIN_SIZE` 0.18 in
- * `transit-view.ts`). At 0.16 the eye sat at the floor and saw the floor tilt with the sway. */
-const CABIN_EYE_DROP = 0.13;
+/** The eye above the deck, in transit units: a passenger looking through the middle of the windows (2.45 m above the rails of a car of 12 m, `build_transit.py`). */
+export const RIDE_EYE = RAIL_TOP + 0.0613;
+/** How far forward of the middle of the front car the passenger is (share of a car length): between two doors, clear of the poles. */
+const SEAT_FORWARD = 0.13;
+/** Where the passenger's eye hangs below the rope (transit units): 1.5 m above the bottom of `cable_cabin`, whose rope passes at 2.89 m. */
+const CABIN_EYE_DROP = ((2.89 - 1.5) / 2.55) * CABIN_SIZE;
 /** Time steps (s) used to read the heading of a cabin from its motion, the last one longer than a stop at a station. */
 const CABLE_PROBES = [0.2, 1, 3, 8, 16];
 
@@ -217,7 +215,7 @@ export function chaseClearance(city: City, from: Vec3, to: Vec3): number {
   let nearest = 1;
   for (const spot of townPool(city, 'building')) {
     const lot = spot as Lot;
-    const half = (BUILDING_VARIANT_FOOTPRINT[lot.variant] ?? 0.4) * 0.5;
+    const half = lotHalfWidth(lot);
     const top = (RECIPE_HEIGHT.base + RECIPE_HEIGHT.extra) * (BUILDING_VARIANT_HEIGHT[lot.variant] ?? 1);
     // slab test against the box [x ± half] × [0, top] × [z ± half]
     let t0 = 0;

@@ -1,0 +1,102 @@
+{
+  "number": 16,
+  "title": "Lokanga, the harp of mist",
+  "date": "2026-12-25",
+  "method": "Five drawings, one boy modelled once, each outfit cut as loose pieces, checked against TripoSR",
+  "rights": "Original Melodiscape character (MIT)",
+  "summary": "Generation 12, one of five scouts who share a face and a body. White helmet with golden horns, open jacket, a harp made of a horn. The drawing shows the horn only: its strings are invented.",
+  "versions": [
+    {
+      "id": "v1",
+      "label": "v1, as drawn",
+      "note": "One drawing, seen from the front and a little above. Profile and back are guesses.",
+      "model": "00-lokanga.glb",
+      "images": [
+        {
+          "file": "01-comparison.jpg",
+          "caption": "Drawing, model and TripoSR at the same angles"
+        }
+      ],
+      "metrics": [
+        {
+          "label": "Outline",
+          "value": "0.835"
+        },
+        {
+          "label": "Outline, TripoSR",
+          "value": "0.862"
+        },
+        {
+          "label": "ΔE",
+          "value": "24.0"
+        },
+        {
+          "label": "ΔE, TripoSR",
+          "value": "21.3"
+        }
+      ],
+      "yaw": 0
+    },
+    {
+      "id": "anim",
+      "label": "Animated, with powers",
+      "note": "Four entrances, a combo, the notes that cut, gone in the mist, the two great harps. Play them with the buttons under the stage, against another figure; dress him from the wardrobe.",
+      "model": "00-lokanga.glb",
+      "images": [
+        {
+          "file": "01-moves.jpg",
+          "caption": "Every move"
+        }
+      ],
+      "metrics": [
+        {
+          "label": "Moves",
+          "value": "12"
+        }
+      ],
+      "yaw": 0,
+      "wear": {
+        "file": "wear.glb",
+        "items": [
+          {
+            "slot": "hat",
+            "title": "White helmet, golden horns",
+            "title_fr": "Casque blanc, cornes dorées"
+          },
+          {
+            "slot": "hair",
+            "title": "Wavy hair",
+            "title_fr": "Cheveux ondulés"
+          },
+          {
+            "slot": "top",
+            "title": "Open jacket, green vest",
+            "title_fr": "Veste ouverte, gilet vert"
+          },
+          {
+            "slot": "gloves",
+            "title": "Leather gloves",
+            "title_fr": "Gants de cuir"
+          },
+          {
+            "slot": "bottom",
+            "title": "Green trousers",
+            "title_fr": "Pantalon vert"
+          },
+          {
+            "slot": "shoes",
+            "title": "Boots with buckles",
+            "title_fr": "Bottes à boucles"
+          },
+          {
+            "slot": "prop_r",
+            "title": "Harp of horn",
+            "title_fr": "Harpe de corne"
+          }
+        ]
+      },
+      "detail": "detail.glb",
+      "place": "set.glb"
+    }
+  ]
+}

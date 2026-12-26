@@ -742,3 +742,80 @@ One entry per generation, roughly oldest first: what was asked, the steps, the n
   generation 8). Hidden by two-sided materials, it gave wrong light and dotted shadows. The five files are repaired (`morpho/outward.py`), the exporter turns parts out. Print files (STL) were right.
 - What fixed what: burnt faces = lamp 0.35 from the face, moved to 0.8; star on the forehead = moved 0.6 behind; triangles in the water = drawing order; lids of another colour = skin read on hidden places.
 - Left: Jack (generation 5) still has crossed arms and one hand never drawn, he needs an open pose modelled from an imagined drawing; fingers and brows do not move; no opponent; generation 8, a real child, stays still on purpose.
+
+### Jack with open arms, Feo and her music, hands, brows and an opponent — tasks 2.55 to 2.57, 2026-12-25
+- Asked: Jack with his arms open, his entrance and powers; a new chibi with headphones and a music player whose power is notes; then "fix what is not perfect yet": fingers, brows, an opponent.
+- **Jack**: only the arms, the shirt and the hands were drawn again over the sheet's figure (`ai/sketch.py`, then `ai/refine.py` at 0.45), the head is v4's. Outline 0.932 (TripoSR 0.899), colour 14.1 (16.9).
+- **Feo** (generation 11): sketch, refined drawing, face traced as for generation 10. Outline 0.890 (TripoSR 0.862), colour 13.8 (20.6). The camera is about 4 degrees above, not 10: found by the record's ellipse.
+- **A step under the chin** was not in the shape: `kit.mesh` skipped blocks where the bent field said "far". A distance field that was warped is no distance; the mesher now follows the surface into the next block.
+- The local image generator turned the player into a camera, a cup and an ice cream in the imagined side and back views: use those views for the hair, the hood and the thickness, never for props.
+- Animation: 12 moves each. An impact lamp too low reddens a brown skin: lower its strength before its place. A fall needs its feet 0.11 up while the back is on the ground, or heels go under the floor.
+- Left: hands that hold something do not open; profile and back of figures drawn once stay guesses.
+
+### Five scouts and a wardrobe for everybody — tasks 2.58 and 2.59, 2026-12-25
+- Asked: "add these variants (one picture, five boys), let me choose the clothes and the things of every character, everything"; then "their own powers too, more entrances".
+- The picture was cut in five and each boy enlarged. TripoSR on each. **One boy was modelled once** (face, hair, body: `cast/gen12.py`), each outfit as loose pieces (`cast/gen12_wear.py`, `ITEMS`), 200 to 500 s a top at full detail.
+- Angle: camera 8 degrees above; drawn at 24, 24, -12, 12, 12 degrees. For Lokanga 12 and 24 fit as well as each other.
+- Outline: 0.834, 0.839, 0.835, 0.891, 0.808 (TripoSR 0.905, 0.837, 0.862, 0.876, 0.849). TripoSR wins where a thin thing is held out, for it copies the outline it sees; its faces are blind and its backs empty. Colour distance stays
+  worse than TripoSR (24 to 26 against 18 to 21): the drawings are lit from one side, the model is not.
+- `morpho.deliver` measured wrong while a staff moved the middle of the figure: the outlines are now laid on each other by their best overlap (`laid`), and the model turned to the drawing's angle (`--az`).
+- Rivotra, last: wheel over the face, crumpled left sleeve (104 degrees of bend at the elbow; 60 is right), spokes lost in the light file, an emblem to redraw. All seen on the sheet, none by the checks.
+- Wardrobe: ten figures, 87 pieces. First tries: hats sunk in the hair (the crown must be measured with the hair worn), skull through borrowed hair (a box is not enough: radius in every direction), a staff that leaned with the wrist.
+- Left: profile and back are guesses; the harp's strings are invented; a borrowed cape does not flow; hands in gloves are the wearer's own hands in another colour.
+
+### Vavahady, the doorway — task 2.60, 2026-12-25
+- Asked: a teleporter who combines three film and comic heroes and "the ten rings", pictures to be downloaded. Made as an **original character**: archetypes only, no name, costume, gesture or picture of theirs.
+- Photographs: the usual picture sites are closed here; **Open Images** (`storage.googleapis.com/openimages`, pictures on `open-images-dataset.s3.amazonaws.com`) is open, with author and licence for each: two coats, a bangle, sparklers, a
+  grinder's sparks. Cropped so that nobody is shown, credited in `src/photos/CREDITS.md`.
+- Drawing: `ai/sketch.py` on the scouts' proportions, `ai/refine.py` at 0.42 and 0.50, the best parts of two pictures joined, key and beard drawn again, refined at 0.24. Because the drawing stands on the scouts' body, their
+  joints, hands, trousers and boots served again.
+- **Outline 0.920** (TripoSR 0.841), the best of the figures built on the scouts' body (generations 9 and 10 are higher: 0.956, 0.960); colour 19.8 (17.9). TripoSR gave the profile of the hair (it comes forward over the brow) and the coat that widens behind.
+- Fixed on the way: an arc on the cheek (the eyeball's bulge ended all at once on a narrow jaw: `fade` in the face file); bare smooth skull between the locks (three locks a side combed straight back from the temples); cut roots in front (first point sunk 15 under the
+  hair); a saw-toothed painted border on the coat (now a ribbon, a part of its own); beard drawn on a mesh too thick.
+- Moves: each ring has a joint (`free_ring_*`). A ring worn has no place in the air: `settle` gives it the one it leaves for or comes from, or it dips to the floor on its way. A tall door must not roll: it leans. Sinking under the floor was found by `motion.check`.
+- Left: profile and back are guesses; no print file.
+
+### Sakamanga, the elf of the cats — task 2.63, 2026-12-25
+- Asked: two characters from two pictures, both advertisements of somebody else; "propose a power for the other one". Pictures, cut-outs and panels stay out of git; README: not MIT.
+- The left figure was 400 x 470 pixels: enlarged four times, cut out, laid on the page (soles 1205, middle 536). TripoSR 38 s. Eyes, lash, brows and mouth read under the grid (`ai/grid.py`).
+- **Outline 0.902** (TripoSR 0.861), colour 16.5 (17.9), at 9 degrees above, arms open as drawn and without the base. With the base, which the picture does not have, the same model scored 0.831: `morpho.deliver --without plinth`.
+- New in the figure code: fur on a field, wavy tails of 40 locks, points along a lock by its length. New in the motion code: `cats.py`, `Clip.carry`, `Clip.track`, `CUT` (a onesie worn as a top and a bottom).
+- Left: arms hang in the still pose; profile and back are guesses; no print file.
+
+### Landy, the painter of dragons — task 2.64, 2026-12-25
+- The picture shows a bust only: whole figure drawn first (sketch, four variants, best parts joined, light second pass), then modelled on the scouts' body. **Outline 0.867, worse than TripoSR's 0.903** (the sword hangs straighter, the base is
+  seen lower); colour 18.7 (19.4).
+- Powers: breaths of water, ember and ink that become dragons. Asked again: "improve the dragon, download pictures, very close to the dragons of Japanese anime". Eight temple dragons looked at, five kept with credits; own studies by the local image
+  generator were of no use (wolves and eels).
+- The look came from the shader, not from more points: two tones with a sharp edge, a black line made of the same shape turned inside out, scales inked one over the other, belly plates. Effects of this kind write depth and draw their front only.
+- An hour lost: a backtick in a shader comment stopped the bundle, the old bundle was used and everything was black. `look/look.cjs bundle` stops now.
+- 31.6 MB, the heaviest figure: three dragons at once and one body mesh for each way.
+
+### The recipe — task 2.65, 2026-12-25
+- Asked: "record and remember every step so that any agent can do the same, with as many details as possible". `memory/RECIPE.md`: 13 steps from the picture to the arena, commands, times, names, versions of the tools, what to look for.
+- The scripts that lived in a scratch folder are now in the repository: `ai/grid.py`, `ai/photos.py`, `morpho/parallel.py`, `chibi-animate/look/`, `arena/check.cjs`. `test_memory.py` fails when the recipe names a script that does not exist.
+
+### The cats, drawn again — task 2.66, 2026-12-25
+- Asked: "the picture of the cats and of the great cat is not very good, download pictures of cats in anime, and their movements too; the entrance that chases the ball is not very realistic either".
+- Anime and museum sites are closed to the session. Used instead: six free photographs (`src/photos/`), the order of the paws of a galloping cat, and studies drawn on the machine for the manner only (large eyes, wide ears, cheek tufts); none of the studies is kept.
+- Made: `motion/feline.py` (bones as distance fields melted into one skin, coat as colour fields, strokes laid on the skin, paws by inverse kinematics, gallop and trot as functions of the distance run), `motion/prowl.py` (the figure on four paws),
+  skinned effects from `Clip.puppet` to the shader.
+- The chase takes 5.8 s: gallop, brake, creep, wiggle, pounce, the ball squirts out, a paw brings it back, she hugs it, throws it, it bursts into snow. Frames 0.04 s apart were looked at from the side: no paw slides.
+- The first giant was hidden behind her and its open mouth showed the white chest: larger and further back, and a joint that grows the inside of the mouth.
+- 26.0 MB (was 19.6). Left: under her raised arms the onesie stretches into a web; the cats' run was judged from the side and the front, not measured against film.
+
+## Cinema mode, for every figure (2026-12-26)
+
+- Asked: renders with the light and the detail of the videos the owner sees online, a camera like games and Japanese animation, a film with free tools, a skill any agent can follow.
+- Made: skill `chibi-cinema` (read it, the values and the mistakes are there), `apps/web/src/xr/chibi-cinema*.ts`, `chibi-camera.ts`, `chibi-animate/motion/detail.py`, `look/film.cjs`; "Cinema" and "Anime pace" on `/chibi` and in the arena.
+- What changed the picture most, in this order: large soft lamps, dark hollows that keep their colour, a tone curve at the very end, then the lost detail of the full model baked as differences.
+- The full model is needed for the detail and is not in git (230 to 300 MB): **keep the rebuild line of every figure's README true**.
+- First bakes showed the steps of the voxels (one nearest point): the mean of ten took them away.
+
+## A place for every figure (2026-12-26)
+
+- Asked: "besides the frame design, there should be decors proper to the environments of the characters around them; download pictures and references to feed them".
+- Made: skill `chibi-decor` (13 places, `kit.py`, `sets.py`, `bake.py`, tests), `apps/web/src/xr/chibi-set.ts`, "Place" on `/chibi` and "Décor" in the arena: its own, another one's, or the studio.
+- 32 free photographs (Open Images, CC BY 2.0) were looked at first and are kept with credits; nothing of them is pasted.
+- What decided the look: one large thing that says where we are, light from behind, haze in three planes, and all the light computed once in Blender instead of in the browser.
+- First pictures: things stood too near and were cut at 10 degrees up, cracks of lava hid the feet, rays of light were opaque. § 4 of the skill has them all.

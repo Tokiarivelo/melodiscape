@@ -1,13 +1,14 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AUTH_ROUTES, useSession, type SessionApi } from '@/features/auth';
 import { Badge, Button, buttonClassName, FOCUS_RING, Panel, PanelHeader, Segmented, Skeleton } from '@/components/ui';
 import { useT } from '@/i18n';
+import { useMediaQuery } from '@/lib/use-media-query';
 import type { ChibiSide } from '@/xr/chibi-viewer';
 import type { ChibiGalleryApi, Generation, GenerationVersion } from '../api/chibi-gallery.api';
-import { CHIBI_SIDES } from '../consts/chibi-gallery.consts';
+import { CHIBI_SIDES, CINEMA_BY_DEFAULT } from '../consts/chibi-gallery.consts';
 import { useChibiGallery } from '../hooks/use-chibi-gallery';
 import {
   readSelectionFromUrl,
@@ -15,7 +16,10 @@ import {
   writeSelectionToUrl,
   type ChibiSelection,
 } from '../lib/selection-url';
+import { NO_PLACE, OWN_PLACE, placeUrlOf, rivalFor, rivalsOf, type Rival } from '../lib/rivals';
+import { checkedPicks, dressRequest, readPicks, wardrobeOf, writePicks, type OutfitPicks, type Wardrobe } from '../lib/wardrobe';
 import { ChibiStage } from './ChibiStage';
+import { ChibiWardrobe } from './ChibiWardrobe';
 
 interface ChibiGalleryPageProps {
   /** Injected in tests. */
@@ -30,7 +34,7 @@ const ROW =
  * Moderators' gallery of the chibi figurine generations: a list of generations, then for the chosen one its versions,
  * the 3D model on a studio stage with fixed views, its scores and notes, and the comparison images.
  * Everything comes from `/api/admin/chibi`, which answers 404 to anyone who is not a moderator.
- * The selection lives in the address (`?gen=<generation id>&version=<version id>&view=<side>`, see `lib/selection-url`):
+ * The selection lives in the address (`?gen=<generation id>&version=<version id>&view=<side>&wear=<outfit>`, see `lib/selection-url`):
  * a link opens the same figurine at the same view; an unknown id falls back to the latest generation or version.
  */
 export function ChibiGalleryPage({ api, sessionApi }: ChibiGalleryPageProps) {
@@ -43,13 +47,18 @@ export function ChibiGalleryPage({ api, sessionApi }: ChibiGalleryPageProps) {
   const generation =
     gallery.generations.find((g) => g.id === selection.generation) ?? gallery.generations.at(-1) ?? null;
   const version = generation?.versions.find((v) => v.id === selection.version) ?? generation?.versions.at(-1) ?? null;
+  const rivals = useMemo(() => rivalsOf(gallery.generations), [gallery.generations]);
+  const wardrobe = useMemo(() => wardrobeOf(gallery.generations), [gallery.generations]);
+  const wears = Boolean(version?.wearUrl);
+  const wear = selection.wear;
+  const picks = useMemo(() => (wears ? checkedPicks(readPicks(wear), wardrobe) : {}), [wears, wear, wardrobe]);
   const side: ChibiSide = selection.side ?? 'front';
-  const resolved: ChibiSelection = { generation: generation?.id ?? null, version: version?.id ?? null, side };
+  const resolved: ChibiSelection = { generation: generation?.id ?? null, version: version?.id ?? null, side, rival: selection.rival, wear: writePicks(picks) };
 
   // The address always names what is shown (ids resolved, defaults written), once the gallery is loaded.
   useEffect(() => {
     if (resolved.generation) writeSelectionToUrl(resolved);
-  }, [resolved.generation, resolved.version, resolved.side]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [resolved.generation, resolved.version, resolved.side, resolved.rival, resolved.wear]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const choose = (patch: Partial<ChibiSelection>) => setSelection({ ...resolved, ...patch });
 
@@ -91,7 +100,7 @@ export function ChibiGalleryPage({ api, sessionApi }: ChibiGalleryPageProps) {
                   <button
                     aria-current={g.id === generation.id ? 'true' : undefined}
                     className={`${ROW} ${g.id === generation.id ? 'bg-[var(--mw-surface-2)] text-[var(--mw-primary-text)]' : ''}`}
-                    onClick={() => choose({ generation: g.id, version: null })}
+                    onClick={() => choose({ generation: g.id, version: null, wear: null })}
                     type="button"
                   >
                     <span className="font-mono tabular-nums text-[var(--mw-text-muted)]">{g.number}</span>
@@ -111,10 +120,16 @@ export function ChibiGalleryPage({ api, sessionApi }: ChibiGalleryPageProps) {
           </Panel>
           <GenerationView
             generation={generation}
+            onPicks={(p) => choose({ wear: writePicks(p) })}
+            onRival={(id) => choose({ rival: id })}
             onSide={(s) => choose({ side: s })}
             onVersion={(v) => choose({ version: v })}
+            picks={picks}
+            rival={rivalFor(rivals, generation.id, selection.rival)}
+            rivals={rivals}
             side={side}
             version={version}
+            wardrobe={wardrobe}
           />
         </div>
       )}
@@ -122,7 +137,19 @@ export function ChibiGalleryPage({ api, sessionApi }: ChibiGalleryPageProps) {
   );
 }
 
-interface GenerationViewProps {
+interface RivalProps {
+  rivals: readonly Rival[];
+  rival: Rival | null;
+  onRival(id: string): void;
+}
+
+interface WearProps {
+  wardrobe: Wardrobe;
+  picks: OutfitPicks;
+  onPicks(picks: OutfitPicks): void;
+}
+
+interface GenerationViewProps extends RivalProps, WearProps {
   generation: Generation;
   version: GenerationVersion | null;
   side: ChibiSide;
@@ -130,7 +157,7 @@ interface GenerationViewProps {
   onSide(side: ChibiSide): void;
 }
 
-function GenerationView({ generation, version, side, onVersion, onSide }: GenerationViewProps) {
+function GenerationView({ generation, version, side, onVersion, onSide, ...stage }: GenerationViewProps) {
   const t = useT('chibi');
   const versions = generation.versions;
 
@@ -146,7 +173,7 @@ function GenerationView({ generation, version, side, onVersion, onSide }: Genera
           <span>{generation.method}</span>
           <Badge tone="danger">{generation.rights}</Badge>
         </p>
-        <ChibiId generation={generation.id} side={side} version={version?.id ?? null} />
+        <ChibiId generation={generation.id} rival={null} side={side} version={version?.id ?? null} wear={writePicks(stage.picks)} />
         {generation.summary && <p className="text-sm">{generation.summary}</p>}
       </div>
 
@@ -162,21 +189,38 @@ function GenerationView({ generation, version, side, onVersion, onSide }: Genera
           />
         </div>
       )}
-      {version && <VersionView key={`${generation.id}/${version.id}`} onSide={onSide} side={side} version={version} />}
+      {version && <VersionView key={`${generation.id}/${version.id}`} generation={generation.id} onSide={onSide} side={side} version={version} {...stage} />}
     </section>
   );
 }
 
-interface VersionViewProps {
+interface VersionViewProps extends RivalProps, WearProps {
+  generation: string;
   version: GenerationVersion;
   side: ChibiSide;
   onSide(side: ChibiSide): void;
 }
 
-function VersionView({ version, side, onSide }: VersionViewProps) {
+function VersionView({ generation, version, side, onSide, rivals, rival, onRival, wardrobe, picks, onPicks }: VersionViewProps) {
   const t = useT('chibi');
   const [triangles, setTriangles] = useState<number | null>(null);
   const onTriangles = useCallback((count: number | null) => setTriangles(count), []);
+  const [whole, setWhole] = useState(true);
+  // On by itself only where a graphics card is likely; the user's choice wins.
+  const strong = useMediaQuery(CINEMA_BY_DEFAULT, false);
+  const [chosen, setChosen] = useState<boolean | null>(null);
+  const [slow, setSlow] = useState(false);
+  const [twos, setTwos] = useState(false);
+  const cinema = chosen ?? strong;
+  const own = version.placeUrl ?? null;
+  const [placeOf, setPlaceOf] = useState(OWN_PLACE);
+  const place = placeUrlOf(rivals, own, placeOf);
+  const places = rivals.filter((r) => r.place !== null && r.place !== own);
+  const onCinemaLost = useCallback(() => {
+    setChosen(false);
+    setSlow(true);
+  }, []);
+  const dress = useMemo(() => dressRequest(version.wearUrl ?? null, picks, wardrobe), [version.wearUrl, picks, wardrobe]);
   const metrics = [
     ...version.metrics,
     ...(version.modelUrl && triangles !== null ? [{ label: t('triangles'), value: triangles.toLocaleString() }] : []),
@@ -190,18 +234,57 @@ function VersionView({ version, side, onSide }: VersionViewProps) {
             header={
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--mw-border)] p-2">
                 <span className="px-1 text-sm font-medium">{t('model')}</span>
-                <Segmented
-                  label={t('views')}
-                  onChange={onSide}
-                  options={CHIBI_SIDES.map((s) => ({ value: s, label: t(`side.${s}`) }))}
-                  value={side}
-                />
+                <div className="flex flex-wrap items-center gap-2">
+                  {(own !== null || places.length > 0) && (
+                    <label className="flex items-center gap-2 text-sm text-[var(--mw-text-muted)]">
+                      {t('place')}
+                      <select className="h-8 rounded-[var(--mw-r-sm)] border border-[var(--mw-border-strong)] bg-[var(--mw-surface)] px-2 text-[var(--mw-text)] max-sm:h-11" onChange={(e) => setPlaceOf(e.target.value)} value={placeOf}>
+                        <option value={OWN_PLACE}>{own ? t('placeOwn') : t('placeStudio')}</option>
+                        {own && <option value={NO_PLACE}>{t('placeStudio')}</option>}
+                        {places.map((p) => (
+                          <option key={p.id} value={p.id}>
+                            {p.title}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
+                  {cinema && version.wearUrl && (
+                    <Button aria-pressed={twos} className="max-sm:h-11 aria-pressed:border-[var(--mw-primary)] aria-pressed:text-[var(--mw-primary-text)]" onClick={() => setTwos(!twos)} size="sm" title={t('twosHint')} variant={twos ? 'secondary' : 'ghost'}>
+                      {t('twos')}
+                    </Button>
+                  )}
+                  <Button
+                    aria-pressed={cinema}
+                    className="max-sm:h-11 aria-pressed:border-[var(--mw-primary)] aria-pressed:text-[var(--mw-primary-text)]"
+                    onClick={() => {
+                      setSlow(false);
+                      setChosen(!cinema);
+                    }}
+                    size="sm"
+                    title={t('cinemaHint')}
+                    variant={cinema ? 'secondary' : 'ghost'}
+                  >
+                    {t('cinema')}
+                  </Button>
+                  <Segmented
+                    label={t('views')}
+                    onChange={onSide}
+                    options={CHIBI_SIDES.map((s) => ({ value: s, label: t(`side.${s}`) }))}
+                    value={side}
+                  />
+                </div>
+                {slow && (
+                  <p className="w-full px-1 text-xs text-[var(--mw-text-muted)]" role="status">
+                    {t('cinemaLost')}
+                  </p>
+                )}
               </div>
             }
             label={t('model')}
           >
             <div className="h-[56dvh] min-h-[320px] lg:h-[520px]">
-              <ChibiStage onTriangles={onTriangles} side={side} url={version.modelUrl} yaw={version.yaw} />
+              <ChibiStage cinema={cinema} detail={version.detailUrl ?? null} dress={dress} onCinemaLost={onCinemaLost} onDressed={setWhole} onRival={onRival} onTriangles={onTriangles} place={place} rival={rival} rivals={rivals} side={side} twos={twos} url={version.modelUrl} yaw={version.yaw} />
             </div>
           </Panel>
         ) : (
@@ -227,6 +310,8 @@ function VersionView({ version, side, onSide }: VersionViewProps) {
         </Panel>
       </div>
 
+      {version.modelUrl && version.wearUrl && <ChibiWardrobe id={generation} onPicks={onPicks} picks={picks} wardrobe={wardrobe} whole={whole} />}
+
       {version.images.map((image) => (
         <figure className="flex flex-col gap-2" key={image.url}>
           <figcaption className="text-sm font-medium">{image.caption}</figcaption>
@@ -246,12 +331,12 @@ function VersionView({ version, side, onSide }: VersionViewProps) {
 }
 
 /** The figurine's id (`<generation>/<version>`, the address's `gen` and `version`) and a button copying its link. */
-function ChibiId({ generation, version, side }: ChibiSelection & { generation: string }) {
+function ChibiId({ generation, version, side, rival, wear }: ChibiSelection & { generation: string }) {
   const t = useT('chibi');
   const [copied, setCopied] = useState(false);
   const id = version ? `${generation}/${version}` : generation;
   const copy = () => {
-    void navigator.clipboard?.writeText(selectionLink({ generation, version, side })).then(
+    void navigator.clipboard?.writeText(selectionLink({ generation, version, side, rival, wear })).then(
       () => setCopied(true),
       () => setCopied(false),
     );

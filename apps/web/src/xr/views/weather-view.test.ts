@@ -21,7 +21,8 @@ describe('WeatherView', () => {
     weatherStore.set('clear');
     view.update(worldStateAt(plan, 10));
     const clear = view.object.children.filter((o) => o.visible).map((o) => o.type);
-    expect(clear).toContain('Sprite');
+    expect(clear).not.toContain('Sprite'); // the dome of a land world has its own sun and clouds
+    expect(view.object.children.find((o) => o.name === 'sky:dome')?.visible).toBe(true);
     expect(clear).toContain('Mesh'); // birds
     expect(clear).not.toContain('LineSegments');
 
@@ -29,10 +30,13 @@ describe('WeatherView', () => {
     view.update(worldStateAt(plan, 10));
     const storm = view.object.children.filter((o) => o.visible).map((o) => o.type);
     expect(storm).toContain('LineSegments');
+    weatherStore.patch({ realSky: false }); // without it, drawn puffs, sun and overcast
+    view.update(worldStateAt(plan, 10));
     const clouds = view.object.children.find((o) => 'isInstancedMesh' in o && o.visible && (o as { count: number }).count > 10) as { count: number } | undefined;
     expect(clouds?.count).toBe(WEATHER_BUDGET.clouds);
     expect(draws(view)).toBeLessThanOrEqual(WEATHER_DRAW_CALLS);
     weatherStore.set('auto');
+    weatherStore.patch({ realSky: true });
     view.dispose();
   });
 });

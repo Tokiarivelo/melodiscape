@@ -3,6 +3,8 @@ import { PLAN_IDS } from '@/engine/base-plan';
 import { buildCity, onStreet } from '@/engine/city';
 import { buildCityGeometry } from './city-geometry';
 import { Builder, DAY_TONE } from './ground-builder';
+import { MATTER } from './matter-shading';
+import { buildRamparts } from './rampart-geometry';
 import { metroLines, metroLoop } from '@/engine/transit';
 import { buildPlanGeometry, loopTunnels, wallSegments } from './wall-geometry';
 
@@ -49,6 +51,36 @@ describe('plan walls and keep (14-base-plans 1.2)', () => {
     buildPlanGeometry(tunnelled, c, lines);
     expect(tunnelled.indices.length).toBeGreaterThan(plain.indices.length);
     expect(tunnelled.indices.length / 3).toBeLessThan(12000);
+  });
+});
+
+describe('ramparts', () => {
+  it('one mesh a wall, a matter to each surface, every block seen from outside', () => {
+    const c = city('citadel');
+    const walls = buildRamparts(c);
+    expect(walls).toHaveLength(c.walls.length);
+    const g = walls[0]!.geometry;
+    const [p, n, m] = [g.getAttribute('position'), g.getAttribute('normal'), g.getAttribute('_matter')];
+    expect(m.count).toBe(p.count);
+    expect(new Set(Array.from(m.array))).toEqual(new Set([MATTER.plain, MATTER.rubble, MATTER.tile, MATTER.wood]));
+    // the great face of the wall looks away from the town, the inner one toward it
+    const r = c.walls[0]!.radius;
+    let [out, wrong] = [0, 0];
+    for (let i = 0; i < p.count; i += 3) {
+      const [x, z] = [p.getX(i), p.getZ(i)];
+      const side = (n.getX(i) * x + n.getZ(i) * z) / Math.hypot(x, z);
+      if (Math.hypot(x, z) < r + c.walls[0]!.thick * 0.49 || Math.abs(n.getY(i)) > 0.2 || p.getY(i) > 0.3) continue;
+      if (side > 0.7) out += 1;
+      if (side < -0.7 && Math.hypot(x, z) > r + c.walls[0]!.thick) wrong += 1;
+    }
+    expect(out).toBeGreaterThan(50);
+    expect(wrong).toBeLessThan(out);
+  });
+
+  it('a street passes under an arch, and the plain ground no longer draws the walls', () => {
+    const c = city('citadel');
+    expect(buildCityGeometry(c, DAY_TONE, [], [], true).index!.count).toBeLessThan(buildCityGeometry(c).index!.count);
+    for (const id of PLAN_IDS) expect(buildRamparts(city(id))).toHaveLength(city(id).walls.length);
   });
 });
 

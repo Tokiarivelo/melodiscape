@@ -1,0 +1,258 @@
+/**
+ * What a surface is made of (realistic objects, second generation). A model built with `scripts/blender/real_kit.py` carries one
+ * more number a vertex, `_matter`: the class of its matter. One shader then gives each its own answer to light (paint shines,
+ * brushed steel stretches the sky, rubber drinks it, lamps glow), and a grain drawn in real metres that fades out before
+ * it gets finer than a pixel. Glass is drawn apart (`splitGlass`), so that the inside of a vehicle shows through its reflections.
+ * A model without the attribute looks as it did.
+ */
+import { BufferAttribute, BufferGeometry, DoubleSide, MeshDepthMaterial, MeshPhysicalMaterial, RGBADepthPacking, type MeshStandardMaterial, type Texture } from 'three';
+import { GLASS_LIGHT } from './city-materials';
+import { MW_INSTANCE_GLSL } from './instance-glsl';
+import { ADVERT_GLSL, ASHLAR_GLSL, HOLO_TURN, ROOM_BODY, ROOM_GLSL, SWAY, WALL_GLSL } from './matter-glsl';
+import { sprigTexture } from './sprig-texture';
+
+/** Keep in step with `MATTER` in scripts/blender/real_kit.py (`matter-shading.test.ts` compares them). */
+export const MATTER = { plain: 0, paint: 1, glass: 2, steel: 3, chrome: 4, rubber: 5, lamp: 6, cast: 7, cloth: 8, wood: 9, stone: 10, leaf: 11, screen: 12, livery: 13, room: 14, sprig: 15, bark: 16, brick: 17, batten: 18, rubble: 19, water: 20, tile: 21, board: 22, advert: 23, holo: 24, skin: 25, fur: 26, scale: 27, glow: 28, ashlar: 29 } as const;
+export type Matter = keyof typeof MATTER;
+export const MATTER_ATTRIBUTE = '_matter';
+/** On the window panes: how many rooms along the wall and storeys above the ground; on the leaves: the place in the drawing of a twig; on dressed stone: metres along the wall and up. */
+export const ROOM_ATTRIBUTE = '_room';
+
+/** How far a part is worth drawing: 0 always, 1 up to a few hundred metres, 2 near only (`lod-twins.ts`). */
+export const LOD_ATTRIBUTE = '_lod';
+/** The number of an instance in its kind, whichever twin draws it (`lod-twins.ts`): a swimming body keeps its beat from near to far. */
+export const WHO_ATTRIBUTE = '_who';
+
+/** Roughness, metalness and strength of the grain of each class, in the order of `MATTER`. */
+const LOOK: Readonly<Record<Matter, readonly [number, number, number]>> = {
+  plain: [0.62, 0, 0.25],
+  paint: [0.26, 0, 0.12],
+  glass: [0.05, 0, 0],
+  steel: [0.34, 0.85, 0.35],
+  chrome: [0.12, 1, 0],
+  rubber: [0.86, 0, 0.3],
+  lamp: [0.3, 0, 0],
+  cast: [0.6, 0.35, 0.8],
+  cloth: [0.92, 0, 0.6],
+  wood: [0.7, 0, 0.9],
+  stone: [0.9, 0, 1],
+  leaf: [0.72, 0, 0.6],
+  screen: [0.3, 0, 0],
+  livery: [0.17, 0, 0.1],
+  room: [0.05, 1, 0],
+  sprig: [0.62, 0, 0],
+  bark: [0.95, 0, 0.8],
+  brick: [0.88, 0, 0.7],
+  batten: [0.66, 0, 0.7],
+  rubble: [0.92, 0, 0.8],
+  water: [0.06, 0, 0],
+  tile: [0.7, 0, 0.6],
+  board: [0.62, 0, 0.6],
+  advert: [0.22, 0, 0],
+  holo: [1, 0, 0],
+  skin: [0.62, 0, 0.45],
+  fur: [0.84, 0, 0.9],
+  scale: [0.24, 0, 0.3],
+  glow: [0.4, 0, 0.2],
+  ashlar: [0.88, 0, 0.6],
+};
+
+const vec3 = (v: readonly number[]): string => `vec3(${v.map((x) => x.toFixed(3)).join(', ')})`;
+
+export function hasMatter(geometry: BufferGeometry): boolean {
+  return geometry.hasAttribute(MATTER_ATTRIBUTE);
+}
+
+export interface MatterOptions {
+  /** Real length (metres) of one unit of the geometry, or one for each axis of a building stretched on its lot: the grain keeps its true size. */
+  readonly metres: number | readonly [number, number, number];
+  /** The panes carry `ROOM_ATTRIBUTE`: rooms are drawn behind them, and leaves in place of the sprig cards. */
+  readonly rooms?: boolean;
+  /** Seconds of the song: leaves move in the wind (frozen while the music is paused). */
+  readonly time?: { value: number };
+  /** The instance colour paints the `livery` faces only (a line of the metro); otherwise it tints everything, as on other kinds. */
+  readonly liveryOnly?: boolean;
+  /** Body motion of a living thing, GLSL on `transformed` (`swimGlsl` in `polished-materials.ts`), moved by `time`. */
+  readonly motion?: { readonly key: string; readonly glsl: string };
+}
+
+/** Adds the matter classes to a lit material. Uses the shared `night` light of the city: lamps burn brighter after dusk. */
+export function addMatter(material: MeshStandardMaterial, { metres, liveryOnly = false, rooms = false, time, motion }: MatterOptions): void {
+  const [mx, my, mz] = typeof metres === 'number' ? [metres, metres, metres] : metres;
+  const names = Object.keys(MATTER) as Matter[];
+  if (motion) material.userData.mwWho = true;
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.uMwNight = GLASS_LIGHT.night;
+    shader.uniforms.uMwWet = GLASS_LIGHT.wet;
+    if (rooms) shader.uniforms.uMwSprig = { value: sprigTexture() };
+    if (time) shader.uniforms.uMwTime = time;
+    shader.vertexShader =
+      MW_INSTANCE_GLSL +
+      (rooms ? `attribute vec2 ${ROOM_ATTRIBUTE};\nvarying vec2 vMwRoom;\nflat varying float vMwSeed;\n` : '') +
+      (time ? 'uniform float uMwTime;\nflat varying float vMwWho;\n' : '') +
+      (motion ? `attribute float ${WHO_ATTRIBUTE};\n` : '') +
+      `attribute float ${MATTER_ATTRIBUTE};\nflat varying float vMwMatter;\nvarying vec3 vMwAt;\nvarying vec3 vMwFlat;\n` +
+      shader.vertexShader
+        .replace(
+          '#include <color_vertex>',
+          `#include <color_vertex>
+  vMwMatter = ${MATTER_ATTRIBUTE};
+  vMwAt = position * vec3(${mx.toFixed(4)}, ${my.toFixed(4)}, ${mz.toFixed(4)});
+${rooms ? `  vMwRoom = ${ROOM_ATTRIBUTE};
+  vMwSeed = 0.0;
+#ifdef MW_INSTANCED
+  vMwSeed = floor(mod(MW_INSTANCE_MATRIX[3].x * 7.0 + MW_INSTANCE_MATRIX[3].z * 13.0 + 1000.0, 97.0));
+#endif` : ''}
+  vMwFlat = normal;
+#if defined(USE_COLOR) && defined(MW_INSTANCE_COLOR)
+  ${liveryOnly ? `vColor.rgb = abs(${MATTER_ATTRIBUTE} - ${MATTER.livery.toFixed(1)}) < 0.5 ? color.rgb * MW_INSTANCE_COLOR : color.rgb;` : ''}
+#endif`,
+        )
+        .replace('#include <begin_vertex>', time ? `#include <begin_vertex>\n${SWAY}\n${HOLO_TURN}\n${motion?.glsl ?? ''}` : '#include <begin_vertex>');
+    // after `common`, where the shader has declared the place of the pixel in the view
+    const drawings =
+      (rooms ? ROOM_GLSL : '') +
+      `flat varying float vMwMatter;\nvarying vec3 vMwAt;\nvarying vec3 vMwFlat;\nuniform float uMwNight;\nuniform float uMwWet;
+float mwH3(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
+float mwNoise3(vec3 p) {
+  vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(mwH3(i), mwH3(i + vec3(1,0,0)), f.x), mix(mwH3(i + vec3(0,1,0)), mwH3(i + vec3(1,1,0)), f.x), f.y),
+             mix(mix(mwH3(i + vec3(0,0,1)), mwH3(i + vec3(1,0,1)), f.x), mix(mwH3(i + vec3(0,1,1)), mwH3(i + vec3(1,1,1)), f.x), f.y), f.z);
+}
+// a grain of cells one metre / k wide, gone before it is finer than two pixels
+float mwGrain(vec3 k) { vec3 q = vMwAt * k; float w = max(length(fwidth(q)), 1e-4); return (mwNoise3(q) - 0.5) * (1.0 - smoothstep(0.35, 0.9, w)); }
+vec3 mwLook(float m) {
+${names.map((n, i) => `  ${i ? 'else ' : ''}if (m < ${(MATTER[n] + 0.5).toFixed(1)}) return ${vec3(LOOK[n])};`).join('\n')}
+  return ${vec3(LOOK.plain)};
+}
+bool mwIs(float c) { return abs(vMwMatter - c) < 0.5; }
+${WALL_GLSL}` +
+      (rooms ? ASHLAR_GLSL + ROOM_BODY : '') +
+      (time ? `uniform float uMwTime;\nflat varying float vMwWho;\n${rooms ? ADVERT_GLSL : ''}` : '');
+    shader.fragmentShader =
+      shader.fragmentShader
+        .replace('#include <common>', () => `#include <common>\n${drawings}`)
+        .replace(
+          '#include <color_fragment>',
+          `#include <color_fragment>
+  vec3 mwL = mwLook(vMwMatter);
+  float mwBroad = mwNoise3(vMwAt * 0.9) * 0.6 + mwNoise3(vMwAt * 2.7) * 0.4 - 0.5; // weather and dust, broad and soft
+  float mwFine = 0.0;
+  vec3 mwBump = vec3(0.0); // how the surface leans, in the frame of the model
+  if (mwIs(${MATTER.steel}.0)) mwFine = mwGrain(vec3(3.0, 160.0, 160.0)); // brushed along the vehicle
+  else if (mwIs(${MATTER.wood}.0)) mwFine = mwGrain(vec3(4.0, 60.0, 60.0)) + 0.6 * mwGrain(vec3(1.5, 18.0, 18.0));
+  else if (mwIs(${MATTER.cloth}.0)) mwFine = mwGrain(vec3(320.0));
+  else if (mwIs(${MATTER.bark}.0)) mwFine = 1.6 * mwGrain(vec3(26.0, 5.0, 26.0)) + 0.8 * mwGrain(vec3(70.0, 22.0, 70.0));
+  else if (mwIs(${MATTER.fur}.0)) { mwFine = 1.2 * mwGrain(vec3(70.0, 420.0, 420.0)) + 0.9 * mwGrain(vec3(22.0, 130.0, 130.0)); mwBump = 0.10 * vec3(0.0, mwFine, mwGrain(vec3(24.0, 150.0, 140.0))); } // the lie of the hair, nose to tail
+  else if (mwIs(${MATTER.skin}.0)) { mwFine = mwGrain(vec3(16.0, 44.0, 34.0)) + 0.8 * mwGrain(vec3(90.0)); mwBump = 0.22 * vec3(mwGrain(vec3(60.0, 14.0, 20.0)), mwGrain(vec3(18.0, 52.0, 24.0)), mwGrain(vec3(20.0, 22.0, 56.0))); } // creases
+  else mwFine = mwGrain(vec3(38.0)) * 0.6 + mwGrain(vec3(140.0)) * 0.5;
+  diffuseColor.rgb *= 1.0 + mwL.z * (0.30 * mwBroad + 0.34 * mwFine);
+  if (mwIs(${MATTER.cast}.0)) diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.18, 0.92, 0.74), smoothstep(0.12, 0.34, mwBroad)); // a little rust and brake dust
+  mwWall(diffuseColor.rgb, mwBump);
+${rooms ? `  if (mwIs(${MATTER.sprig}.0)) {
+    vec4 leaf = texture2D(uMwSprig, vMwRoom);
+    float lod = max(0.0, log2(max(length(dFdx(vMwRoom)), length(dFdy(vMwRoom))) * 1024.0));
+    if (leaf.a * (1.0 + lod * 0.09) < 0.5) discard; // twigs keep their mass in the distance
+    diffuseColor.rgb *= mix(vec3(0.42, 0.50, 0.36), vec3(1.42, 1.32, 1.05), leaf.r);
+  }
+  vec3 mwInside = vec3(0.0);
+  if (mwIs(${MATTER.room}.0)) mwInside = mwRoom(diffuseColor.rgb);
+  if (mwIs(${MATTER.ashlar}.0)) mwAshlar(diffuseColor.rgb, mwBump);` : ''}
+  if (mwIs(${MATTER.water}.0)) mwBump += 0.05 * vec3(mwGrain(vec3(2.4, 1.0, 3.1)) + mwGrain(vec3(7.0, 1.0, 5.0)), 0.0, mwGrain(vec3(3.3, 1.0, 2.2)) + mwGrain(vec3(5.0, 1.0, 8.0)));`,
+        )
+        .replace(
+          '#include <roughnessmap_fragment>',
+          `#include <roughnessmap_fragment>
+  roughnessFactor = clamp(mwL.x + mwL.z * (0.22 * mwBroad + 0.28 * mwFine), 0.04, 1.0);
+  roughnessFactor = mix(roughnessFactor, roughnessFactor * 0.45, uMwWet * step(0.0, vMwFlat.y));`,
+        )
+        .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n  metalnessFactor = mwL.y;')
+        .replace(
+          '#include <normal_fragment_maps>',
+          `#include <normal_fragment_maps>
+${rooms ? `  if (mwIs(${MATTER.sprig}.0)) normal = normalize(vNormal); // both sides of a leaf take the light of the crown` : ''}
+  if (dot(mwBump, mwBump) > 0.0) normal = normalize(normal + mwToView(mwBump));`,
+        )
+        .replace(
+          '#include <emissivemap_fragment>',
+          `#include <emissivemap_fragment>
+  if (mwIs(${MATTER.lamp}.0)) totalEmissiveRadiance += diffuseColor.rgb * mix(0.55, 1.6, uMwNight);
+  if (mwIs(${MATTER.screen}.0)) totalEmissiveRadiance += diffuseColor.rgb * 0.9;
+  if (mwIs(${MATTER.glow}.0)) totalEmissiveRadiance += diffuseColor.rgb * mix(0.45, 1.25, uMwNight);
+${rooms && time ? `  if (mwIs(${MATTER.advert}.0)) { totalEmissiveRadiance += mwAdvert(vMwRoom) * mix(0.80, 0.95, uMwNight); diffuseColor.rgb *= 0.05; }` : ''}
+${time ? `  if (mwIs(${MATTER.holo}.0)) { // scan lines up close, a plain glow from afar
+    float line = vMwAt.y * 70.0 - uMwTime * 2.0, close = 1.0 - smoothstep(0.3, 0.7, fwidth(line));
+    if (close > 0.5 && fract(line) < 0.42) discard;
+    float edge = 1.0 - abs(dot(normalize(vViewPosition), normalize(vNormal)));
+    totalEmissiveRadiance += vec3(0.30, 0.88, 1.0) * (0.35 + 0.85 * edge) * (0.92 + 0.08 * sin(uMwTime * 31.0) * sin(uMwTime * 7.0));
+    diffuseColor.rgb = vec3(0.0);
+  }` : ''}
+${rooms ? `  totalEmissiveRadiance += mwInside;
+  if (mwIs(${MATTER.sprig}.0)) totalEmissiveRadiance += diffuseColor.rgb * vec3(0.95, 1.0, 0.6) * 0.10 * (1.0 - uMwNight); // the sun through the leaves` : ''}`,
+        );
+  };
+  material.customProgramCacheKey = () => `mw-matter-v5-${motion?.key ?? ''}-${[mx, my, mz].map((v) => v.toFixed(3)).join('-')}-${liveryOnly ? 1 : 0}${rooms ? 'r' : ''}${time ? 't' : ''}`;
+}
+
+/** The shadow of a tree has the holes of its twigs, not the squares of its cards. */
+export function leafShadowMaterial(): MeshDepthMaterial {
+  const material = new MeshDepthMaterial({ depthPacking: RGBADepthPacking, side: DoubleSide });
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.uMwSprig = { value: sprigTexture() };
+    shader.vertexShader = `attribute float ${MATTER_ATTRIBUTE};\nattribute vec2 ${ROOM_ATTRIBUTE};\nflat varying float vMwMatter;\nvarying vec2 vMwRoom;\n${shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n  vMwMatter = ${MATTER_ATTRIBUTE};\n  vMwRoom = ${ROOM_ATTRIBUTE};`)}`;
+    shader.fragmentShader = `flat varying float vMwMatter;\nvarying vec2 vMwRoom;\nuniform sampler2D uMwSprig;\n${shader.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>\n  if (abs(vMwMatter - ${MATTER.sprig}.0) < 0.5 && texture2D(uMwSprig, vMwRoom).a < 0.4) discard;`)}`;
+  };
+  material.customProgramCacheKey = () => 'mw-leaf-shadow-v1';
+  return material;
+}
+
+/** Splits the glass off a model: `[everything else, the panes]`; the panes are `null` when there are none. */
+export function splitGlass(geometry: BufferGeometry): [BufferGeometry, BufferGeometry | null] {
+  const matter = geometry.getAttribute(MATTER_ATTRIBUTE);
+  if (!matter) return [geometry, null];
+  const count = geometry.index ? geometry.index.count : matter.count;
+  const parts: [number[], number[]] = [[], []];
+  for (let i = 0; i < count; i += 3) {
+    const at = (k: number): number => (geometry.index ? geometry.index.getX(i + k) : i + k);
+    parts[Math.round(matter.getX(at(0))) === MATTER.glass ? 1 : 0].push(at(0), at(1), at(2));
+  }
+  if (parts[1].length === 0) return [geometry, null];
+  const pick = (used: number[]): BufferGeometry => {
+    const out = new BufferGeometry();
+    const back = new Map<number, number>();
+    const index = used.map((v) => {
+      if (!back.has(v)) back.set(v, back.size);
+      return back.get(v)!;
+    });
+    const from = [...back.keys()];
+    for (const [name, a] of Object.entries(geometry.attributes)) {
+      const data = new (a.array.constructor as new (n: number) => Float32Array)(from.length * a.itemSize);
+      from.forEach((v, i) => {
+        for (let k = 0; k < a.itemSize; k += 1) data[i * a.itemSize + k] = a.array[v * a.itemSize + k]!;
+      });
+      out.setAttribute(name, new BufferAttribute(data, a.itemSize, a.normalized));
+    }
+    out.setIndex(index);
+    return out;
+  };
+  return [pick(parts[0]), pick(parts[1])];
+}
+
+/** Tinted glass: dark, mirror-smooth, the reflection of the sky stronger at a grazing look, the inside still visible. */
+export function glassMaterial(sky: Texture | null = null, reflection = 1.6): MeshPhysicalMaterial {
+  const material = new MeshPhysicalMaterial({
+    color: 0x0d1518,
+    roughness: 0.04,
+    metalness: 0,
+    ior: 1.52,
+    specularIntensity: 1,
+    clearcoat: 1,
+    clearcoatRoughness: 0.03,
+    transparent: true,
+    opacity: 0.46,
+    envMap: sky,
+    envMapIntensity: reflection,
+    depthWrite: false,
+  });
+  return material;
+}

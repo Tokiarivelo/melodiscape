@@ -1,0 +1,53 @@
+{
+ "views": {
+  "drawing": {
+   "drawn_at": 24,
+   "image": "src/cut.png"
+  },
+  "head": {
+   "image": "src/head_enlarged.jpg",
+   "drawn_at": 24
+  }
+ },
+ "pose": {
+  "head": {
+   "turn": 4,
+   "tilt": 2,
+   "lean": 0
+  },
+  "gaze": {
+   "right_eye": [
+    0.0,
+    0.0
+   ],
+   "left_eye": [
+    0.0,
+    0.0
+   ]
+  },
+  "body": {
+   "turn": 24,
+   "shoulders": "level",
+   "hips": "level",
+   "weight": "both feet, a little apart"
+  },
+  "arms": {
+   "right": "elbow bent, the staff upright beside the head, the hand bare inside its cuff",
+   "left": "down, a little away from the body, the gloved hand half closed"
+  },
+  "feet": {
+   "right": -8,
+   "left": 14
+  }
+ },
+ "notes": "The camera sees him from his left and 8 degrees above. One hand is gloved, the other bare. The imagined views are TripoSR's mesh turned straight: only the thickness of the body and the shape at the back were taken from them.",
+ "triposr": [
+  "triposr/full.glb"
+ ],
+ "imagined": {
+  "face": "src/imagined/face.jpg",
+  "quarter": "src/imagined/quarter.jpg",
+  "side": "src/imagined/side.jpg",
+  "back": "src/imagined/back.jpg"
+ }
+}

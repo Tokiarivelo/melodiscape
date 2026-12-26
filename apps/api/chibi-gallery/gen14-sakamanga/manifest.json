@@ -1,0 +1,91 @@
+{
+  "number": 20,
+  "title": "Sakamanga, the elf of the cats",
+  "date": "2026-12-25",
+  "method": "One picture, traced and modelled by hand, checked against TripoSR",
+  "rights": "Look taken from a third-party picture sent by the owner: personal use, not MIT, not shipped",
+  "summary": "Generation 14, from the owner's first picture: blue hair in two long tails, elf ears, a cat onesie with paws. Her powers were proposed here: the moon of the cats.",
+  "versions": [
+    {
+      "id": "v1",
+      "label": "v1, arms down",
+      "note": "The picture itself is not kept: it belongs to its maker. Profile and back are guesses.",
+      "model": "00-sakamanga.glb",
+      "images": [
+        {
+          "file": "01-comparison.jpg",
+          "caption": "Model and TripoSR at the same angles, arms open as drawn"
+        },
+        {
+          "file": "02-front.jpg",
+          "caption": "The model"
+        }
+      ],
+      "metrics": [
+        {
+          "label": "Outline",
+          "value": "0.902"
+        },
+        {
+          "label": "Outline, TripoSR",
+          "value": "0.861"
+        },
+        {
+          "label": "ΔE",
+          "value": "16.5"
+        },
+        {
+          "label": "ΔE, TripoSR",
+          "value": "17.9"
+        }
+      ],
+      "yaw": 0
+    },
+    {
+      "id": "anim",
+      "label": "Animated, with powers",
+      "note": "A crescent sets her down, a runaway ball of wool chased on four paws, a fall on her feet, a box; paw, paw and a curtain of hair; the paw of the moon, the runaway wool, the night of nine cats that run as cats do and a tenth as tall as a house. Play them with the buttons under the stage, against another figure.",
+      "model": "00-sakamanga.glb",
+      "images": [
+        {
+          "file": "01-moves.jpg",
+          "caption": "Every move"
+        }
+      ],
+      "metrics": [
+        {
+          "label": "Moves",
+          "value": "12"
+        }
+      ],
+      "yaw": 0,
+      "wear": {
+        "file": "wear.glb",
+        "items": [
+          {
+            "slot": "hair",
+            "title": "Blue pigtails and pom-poms",
+            "title_fr": "Couettes bleues et pompons"
+          },
+          {
+            "slot": "top",
+            "title": "Cat onesie, top",
+            "title_fr": "Pyjama chat, haut"
+          },
+          {
+            "slot": "bottom",
+            "title": "Cat onesie, trousers",
+            "title_fr": "Pyjama chat, pantalon"
+          },
+          {
+            "slot": "shoes",
+            "title": "Paw slippers",
+            "title_fr": "Chaussons pattes"
+          }
+        ]
+      },
+      "detail": "detail.glb",
+      "place": "set.glb"
+    }
+  ]
+}

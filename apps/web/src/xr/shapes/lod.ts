@@ -14,6 +14,8 @@ export type ModelDetail = 'full' | 'low';
 
 /** Most triangles one model keeps at the low detail (models under it stay as authored). */
 export const LOD_MAX_TRIANGLES: Readonly<Record<Exclude<ModelDetail, 'full'>, number>> = { low: 300 };
+/** The same for the realistic models with matters (vehicles one rides in: few in a world, seen from inside). */
+export const LOD_MATTER_TRIANGLES = 6000;
 /** Colour buckets per channel: vertices of clearly different colours never merge. */
 const COLOR_BUCKETS = 6;
 /** Grid sizes tried, coarse to fine (cells along the longest side of the bounding box). */

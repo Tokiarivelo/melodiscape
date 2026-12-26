@@ -8,7 +8,9 @@
  */
 import { BufferGeometry, Matrix4 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { LOD_MAX_TRIANGLES, simplifyGeometry, type ModelDetail } from './lod';
+import { BUILDING_TYPES } from '@/engine/building-types';
+import { LOD_MATTER_TRIANGLES, LOD_MAX_TRIANGLES, simplifyGeometry, type ModelDetail } from './lod';
+import { LOD_ATTRIBUTE, hasMatter } from './matter-shading';
 import { loadModelParts } from './model-parts';
 
 export interface ModelSpec {
@@ -20,6 +22,8 @@ export interface ModelSpec {
   readonly flip?: boolean;
   /** Painted in the colours of the real thing (ocean life): the palette only tints it slightly instead of recolouring it. */
   readonly natural?: boolean;
+  /** The file whose named parts the object editor opens, when the one drawn in the world has none (`build_zoo.py`, `build_village.py`). */
+  readonly parts?: string;
   /** Scale on top of the footprint (a castle must tower over the village though recipes stop at a 1.5 footprint). */
   readonly scale?: number;
 }
@@ -29,21 +33,21 @@ export const MODELS: Readonly<Record<string, ModelSpec>> = {
   // Real tree species (`scripts/blender/build_trees.py`), painted in their own colours. `scale` is the crown width relative to
   // the London plane (`tree`), so an oak is broad, a birch slim and a poplar a narrow column at the same footprint.
   tree: { file: 'tree', forward: 'x', natural: true },
-  tree_oak: { file: 'tree_oak', forward: 'x', natural: true, scale: 1.45 },
-  tree_linden: { file: 'tree_linden', forward: 'x', natural: true, scale: 0.93 },
-  tree_birch: { file: 'tree_birch', forward: 'x', natural: true, scale: 0.68 },
-  tree_poplar: { file: 'tree_poplar', forward: 'x', natural: true, scale: 0.43 },
-  tree_willow: { file: 'tree_willow', forward: 'x', natural: true, scale: 1.3 },
+  tree_oak: { file: 'tree_oak', forward: 'x', natural: true, scale: 1.58 },
+  tree_linden: { file: 'tree_linden', forward: 'x', natural: true, scale: 0.85 },
+  tree_birch: { file: 'tree_birch', forward: 'x', natural: true, scale: 0.6 },
+  tree_poplar: { file: 'tree_poplar', forward: 'x', natural: true, scale: 0.46 },
+  tree_willow: { file: 'tree_willow', forward: 'x', natural: true, scale: 1.06 },
   conifer: { file: 'conifer', forward: 'x', natural: true },
-  conifer_pine: { file: 'conifer_pine', forward: 'x', natural: true, scale: 1.15 },
+  conifer_pine: { file: 'conifer_pine', forward: 'x', natural: true, scale: 1.1 },
   bush: { file: 'bush', forward: 'x' },
   cloud: { file: 'cloud', forward: 'x' },
-  car: { file: 'car', forward: 'z' },
-  car_sedan: { file: 'car_sedan', forward: 'z' },
-  car_suv: { file: 'car_suv', forward: 'z' },
-  car_city: { file: 'car_city', forward: 'z' },
+  car: { file: 'car', forward: 'x' },
+  car_sedan: { file: 'car_sedan', forward: 'x' },
+  car_suv: { file: 'car_suv', forward: 'x' },
+  car_city: { file: 'car_city', forward: 'x' },
   bicycle: { file: 'bicycle', forward: 'x' },
-  airplane: { file: 'airplane', forward: 'x', natural: true }, // its own airline livery (raw colours, `build_models.py`), not the palette
+  airplane: { file: 'plane_airliner', forward: 'x', natural: true }, // `build_aircraft.py`, in the paint of its invented airline
   // Ocean life (I37, `scripts/blender/build_ocean.py`): used by polished templates that define a recipe of that name.
   'recipe:whale': { file: 'whale', forward: 'x', natural: true },
   'recipe:shark': { file: 'shark', forward: 'x', natural: true },
@@ -69,22 +73,24 @@ export const MODELS: Readonly<Record<string, ModelSpec>> = {
   'recipe:seashell': { file: 'seashell', forward: 'x', natural: true },
   'recipe:shipwreck': { file: 'shipwreck', forward: 'x', natural: true },
   // Enchanted Realm (I40, `scripts/blender/build_fantasy.py`): used by polished templates that define a recipe of that name.
-  'recipe:castle': { file: 'castle', forward: 'x', natural: true, scale: 2.4 },
+  'recipe:castle': { file: 'castle', forward: 'x', natural: true, scale: 1.8 },
   // New York Skyline (`scripts/blender/build_city.py`): the monument of the park.
-  'recipe:statue_of_liberty': { file: 'statue_of_liberty', forward: 'x', natural: true, scale: 1.4 },
+  'recipe:statue_of_liberty': { file: 'statue_of_liberty', forward: 'x', natural: true, scale: 1.26 },
   'recipe:wizard_tower': { file: 'wizard_tower', forward: 'x', natural: true },
-  'recipe:mushroom_house': { file: 'mushroom_house', forward: 'x', natural: true },
+  'recipe:mushroom_house': { file: 'mushroom_house', forward: 'x', natural: true, scale: 0.63 },
   'recipe:giant_mushroom': { file: 'giant_mushroom', forward: 'x', natural: true },
   'recipe:crystal_cluster': { file: 'crystal_cluster', forward: 'x', natural: true },
   'recipe:magic_tree': { file: 'magic_tree', forward: 'x', natural: true },
   'recipe:dragon': { file: 'dragon', forward: 'x', natural: true, scale: 1.5 },
   'recipe:glow_flower': { file: 'glow_flower', forward: 'x', natural: true },
   // Realistic village (`scripts/blender/build_village.py`): used by polished village templates.
-  'recipe:village_cottage': { file: 'village_cottage', forward: 'x', natural: true },
-  'recipe:village_tavern': { file: 'village_tavern', forward: 'x', natural: true, scale: 1.15 },
-  'recipe:village_chapel': { file: 'village_chapel', forward: 'x', natural: true, scale: 1.35 },
-  'recipe:village_windmill': { file: 'village_windmill', forward: 'x', natural: true, scale: 1.4 },
-  'recipe:village_well': { file: 'village_well', forward: 'x', natural: true, scale: 0.7 },
+  'recipe:village_cottage': { file: 'village_cottage_oak', parts: 'village_cottage', forward: 'x', natural: true, scale: 0.79 },
+  village_cottage_thatch: { file: 'village_cottage_thatch', forward: 'x', natural: true, scale: 0.71 },
+  village_cottage_stone: { file: 'village_cottage_stone', forward: 'x', natural: true, scale: 0.64 },
+  'recipe:village_tavern': { file: 'village_tavern', forward: 'x', natural: true, scale: 0.92 },
+  'recipe:village_chapel': { file: 'village_chapel', forward: 'x', natural: true, scale: 1.25 },
+  'recipe:village_windmill': { file: 'village_windmill', forward: 'x', natural: true, scale: 1.25 },
+  'recipe:village_well': { file: 'village_well', forward: 'x', natural: true, scale: 0.273 },
   // Zoo (`scripts/blender/build_zoo.py`): the zoo block of a town.
   'recipe:zoo_gate': { file: 'zoo_gate', forward: 'x', natural: true },
   'recipe:elephant': { file: 'elephant', forward: 'x', natural: true },
@@ -110,41 +116,45 @@ export const MODELS: Readonly<Record<string, ModelSpec>> = {
   'recipe:tour_bathy': { file: 'tour_bathy', forward: 'x', natural: true },
   'recipe:tour_zeppelin': { file: 'tour_zeppelin', forward: 'x', natural: true },
   'recipe:tour_saucer': { file: 'tour_saucer', forward: 'x', natural: true },
-  // Town props (`scripts/blender/build_town_props.py`): street and garden furniture of every polished town.
-  'recipe:park_bench': { file: 'park_bench', forward: 'x', natural: true, scale: 0.24 },
-  'recipe:stone_fountain': { file: 'stone_fountain', forward: 'x', natural: true },
-  'recipe:market_stall': { file: 'market_stall', forward: 'x', natural: true, scale: 0.32 },
+  // Town props (`scripts/blender/build_street.py`): street and garden furniture of every polished town.
+  'recipe:park_bench': { file: 'park_bench', forward: 'x', natural: true, scale: 0.22 },
+  'recipe:stone_fountain': { file: 'stone_fountain', forward: 'x', natural: true, scale: 0.27 },
+  'recipe:market_stall': { file: 'market_stall', forward: 'x', natural: true, scale: 0.28 },
   'recipe:picket_fence': { file: 'picket_fence', forward: 'x', natural: true },
   'recipe:village_gate': { file: 'village_gate', forward: 'x', natural: true },
   'recipe:rail_fence': { file: 'rail_fence', forward: 'x', natural: true },
   'recipe:stone_wall': { file: 'stone_wall', forward: 'x', natural: true },
   'recipe:boxwood_hedge': { file: 'boxwood_hedge', forward: 'x', natural: true },
-  'recipe:flower_planter': { file: 'flower_planter', forward: 'x', natural: true, scale: 0.16 },
-  // City adverts (`scripts/blender/build_ads.py`): their screens and holograms are animated by `AD_KINDS` (`polished-materials.ts`).
+  'recipe:flower_planter': { file: 'flower_planter', forward: 'x', natural: true, scale: 0.225 },
+  // City adverts (`scripts/blender/build_adverts.py`): their films and holograms are drawn by the matters `advert` and `holo` (`matter-glsl.ts`).
   'recipe:led_screen': { file: 'ad_led_screen', forward: 'x', natural: true },
-  'recipe:hologram': { file: 'ad_hologram', forward: 'x', natural: true },
-  'recipe:ad_column': { file: 'ad_column', forward: 'x', natural: true, scale: 0.5 },
-  // Street furniture of the cities (`build_ads.py`): printed billboards, road signs, street signs, each with variants
+  'recipe:hologram': { file: 'ad_hologram', forward: 'x', natural: true, scale: 0.45 },
+  'recipe:ad_column': { file: 'ad_column', forward: 'x', natural: true, scale: 0.68 },
+  // Street furniture of the cities (`build_street.py`, `build_adverts.py`): printed billboards, road signs, street signs, each with variants
   // (`MODEL_VARIANTS`), scaled to their real size against the cars (a 60 cm sign, a 12 m billboard).
   'recipe:billboard': { file: 'ad_billboard', forward: 'x', natural: true },
-  'recipe:road_sign': { file: 'road_sign', forward: 'x', natural: true, scale: 0.12 },
-  'recipe:street_sign': { file: 'street_sign', forward: 'x', natural: true, scale: 0.1 },
+  'recipe:road_sign': { file: 'road_sign', forward: 'x', natural: true, scale: 0.082 },
+  'recipe:street_sign': { file: 'street_sign', forward: 'x', natural: true, scale: 0.089 },
   ad_billboard_travel: { file: 'ad_billboard_travel', forward: 'x', natural: true },
   ad_billboard_car: { file: 'ad_billboard_car', forward: 'x', natural: true },
-  road_sign_no_entry: { file: 'road_sign_no_entry', forward: 'x', natural: true, scale: 0.12 },
-  road_sign_parking: { file: 'road_sign_parking', forward: 'x', natural: true, scale: 0.12 },
-  street_sign_bus: { file: 'street_sign_bus', forward: 'x', natural: true, scale: 0.1 },
-  street_sign_crossing: { file: 'street_sign_crossing', forward: 'x', natural: true, scale: 0.1 },
+  road_sign_no_entry: { file: 'road_sign_no_entry', forward: 'x', natural: true, scale: 0.082 },
+  road_sign_parking: { file: 'road_sign_parking', forward: 'x', natural: true, scale: 0.068 },
+  street_sign_bus: { file: 'street_sign_bus', forward: 'x', natural: true, scale: 0.069 },
+  street_sign_crossing: { file: 'street_sign_crossing', forward: 'x', natural: true, scale: 0.068 },
+  // Street lamps and signals (`build_street.py`): placed by the town itself (`views/street-lamps.ts`, `views/city-view.ts`).
+  street_lamp: { file: 'street_lamp', forward: 'x', natural: true },
+  street_mast: { file: 'street_mast', forward: 'x', natural: true },
+  traffic_signal: { file: 'traffic_signal', forward: 'x', natural: true },
   // Halloween (`scripts/blender/build_halloween.py`): used by polished Halloween templates.
-  'recipe:jack_o_lantern': { file: 'jack_o_lantern', forward: 'x', natural: true },
-  'recipe:haunted_manor': { file: 'haunted_manor', forward: 'x', natural: true, scale: 1.25 },
-  'recipe:halloween_ghost': { file: 'halloween_ghost', forward: 'x', natural: true },
-  'recipe:halloween_monster': { file: 'halloween_monster', forward: 'x', natural: true },
+  'recipe:jack_o_lantern': { file: 'jack_o_lantern', forward: 'x', natural: true, scale: 0.46 },
+  'recipe:haunted_manor': { file: 'haunted_manor', forward: 'x', natural: true, scale: 1.15 },
+  'recipe:halloween_ghost': { file: 'halloween_ghost', forward: 'x', natural: true, scale: 0.34 },
+  'recipe:halloween_monster': { file: 'halloween_monster', forward: 'x', natural: true, scale: 0.36 },
   'recipe:spooky_tree': { file: 'spooky_tree', forward: 'x', natural: true },
-  'recipe:gothic_tombstone': { file: 'gothic_tombstone', forward: 'x', natural: true },
-  'recipe:witch_cauldron': { file: 'witch_cauldron', forward: 'x', natural: true },
+  'recipe:gothic_tombstone': { file: 'gothic_tombstone', forward: 'x', natural: true, scale: 0.6 },
+  'recipe:witch_cauldron': { file: 'witch_cauldron', forward: 'x', natural: true, scale: 0.36 },
   'recipe:candle_cluster': { file: 'candle_cluster', forward: 'x', natural: true, scale: 0.45 },
-  'recipe:iron_gate': { file: 'iron_gate', forward: 'x', natural: true },
+  'recipe:iron_gate': { file: 'iron_gate', forward: 'x', natural: true, scale: 0.7 },
   // Forged objects (spec 18 task 11.1, `forge-models.ts`): kept from the Music Forge and placed in a world as landmarks;
   // made from their procedural build or their figurine GLB, not from a file of `/models`.
   'recipe:forge_iron_warden': { file: 'forge_iron_warden', forward: 'x', natural: true },
@@ -159,6 +169,20 @@ export const MODELS: Readonly<Record<string, ModelSpec>> = {
 };
 
 /**
+ * What moves by itself round a town (`engine/fleet.ts`): service vehicles, boats, moorings, aircraft, at their real size. Kept apart from
+ * `MODELS`, which is fetched ahead for every world and offered in the template editor: these load with the world that shows them.
+ */
+export const FLEET_FILES = [
+  'cab_taxi', 'car_police', 'van_delivery', 'van_ambulance', 'bus_city', 'bus_double', 'lorry_box', 'fire_engine',
+  'boat_sail', 'boat_fishing', 'boat_ferry', 'boat_tug', 'boat_cargo', 'boat_speed', 'sea_lighthouse', 'sea_buoy', 'sea_pontoon',
+  'plane_airliner', 'plane_light', 'plane_sea', 'heli_city', 'heli_rotor', 'balloon_hot', 'airship',
+] as const;
+
+/** The model of a kind of the catalogue, or a file of the fleet. */
+export const specOf = (kind: string): ModelSpec | undefined =>
+  MODELS[kind] ?? ((FLEET_FILES as readonly string[]).includes(kind) ? { file: kind, forward: 'x', natural: true } : undefined);
+
+/**
  * Body variants of a kind: instance slot `s` wears the model `[kind, ...variants][s % (1 + variants.length)]`, each variant
  * being its own InstancedMesh (one more draw call per variant, same material). Cars: hatchback (Golf), saloon (Corolla), SUV (RAV4), city car (Fiat 500), from `build_cars.py`.
  */
@@ -166,6 +190,7 @@ export const MODEL_VARIANTS: Readonly<Record<string, readonly string[]>> = {
   car: ['car_sedan', 'car_suv', 'car_city'],
   tree: ['tree_oak', 'tree_linden', 'tree_birch', 'tree_poplar', 'tree_willow'],
   conifer: ['conifer_pine'],
+  'recipe:village_cottage': ['village_cottage_thatch', 'village_cottage_stone'],
   'recipe:billboard': ['ad_billboard_travel', 'ad_billboard_car'],
   'recipe:road_sign': ['road_sign_no_entry', 'road_sign_parking'],
   'recipe:street_sign': ['street_sign_bus', 'street_sign_crossing'],
@@ -225,7 +250,7 @@ export function fitMatrix(
 }
 
 /**
- * Authored models of the city building variants (`scripts/blender/build_city.py`), by index in `BUILDING_VARIANTS`. A
+ * Authored models of the city building variants (`scripts/blender/build_town.py`, `build_towers.py`), by index in `BUILDING_VARIANTS`. A
  * variant is a unit box (x, z in -0.5..0.5, y in 0..1) that the instance scale stretches to its footprint and height.
  */
 export const BUILDING_VARIANT_MODELS: Readonly<Record<number, string>> = {
@@ -242,32 +267,50 @@ export const BUILDING_VARIANT_MODELS: Readonly<Record<number, string>> = {
  * house is a box; the lot itself follows the urban norm of the template (`URBAN_BLOCK_PITCH`: 28 m lots in New York).
  */
 export const AUTHORED_BUILDING_SIZE: Readonly<Record<string, { readonly fill: number; readonly minAspect: number; readonly maxAspect: number }>> = {
-  city_brownstone: { fill: 0.8, minAspect: 1.4, maxAspect: 1.8 },
-  city_shop: { fill: 0.86, minAspect: 1.2, maxAspect: 1.6 },
-  city_brick_apartment: { fill: 0.88, minAspect: 2.6, maxAspect: 3.4 },
-  city_hotel: { fill: 0.88, minAspect: 3, maxAspect: 4 },
-  city_loft: { fill: 0.9, minAspect: 1.4, maxAspect: 1.9 },
-  city_glass_tower: { fill: 0.9, minAspect: 4.5, maxAspect: 6.5 },
-  city_skyscraper: { fill: 0.9, minAspect: 5, maxAspect: 7 },
-  city_artdeco: { fill: 0.9, minAspect: 5, maxAspect: 7 },
-  city_chrysler: { fill: 0.9, minAspect: 4.5, maxAspect: 6.5 },
-  city_bank: { fill: 0.9, minAspect: 1.1, maxAspect: 1.4 },
-  city_church: { fill: 0.9, minAspect: 1.0, maxAspect: 1.3 },
-  city_glass_slab: { fill: 0.92, minAspect: 3.6, maxAspect: 4.6 },
-  city_balcony_block: { fill: 0.9, minAspect: 2.8, maxAspect: 3.4 },
-  city_tenement: { fill: 0.88, minAspect: 2.3, maxAspect: 2.8 },
-  city_stepped_tower: { fill: 0.9, minAspect: 4, maxAspect: 5.2 },
-  city_garage: { fill: 0.9, minAspect: 1.6, maxAspect: 2 },
-  city_townhouse_row: { fill: 0.92, minAspect: 0.9, maxAspect: 1.2 },
-  city_curved_tower: { fill: 0.92, minAspect: 4.2, maxAspect: 6.2 },
-  city_round_tower: { fill: 0.9, minAspect: 4.5, maxAspect: 6.5 },
-  city_oval_block: { fill: 0.92, minAspect: 1.8, maxAspect: 2.6 },
-  city_lit_apartment: { fill: 0.88, minAspect: 2.6, maxAspect: 3.6 },
-  city_crown_tower: { fill: 0.88, minAspect: 4.8, maxAspect: 6.8 },
-  city_prism_tower: { fill: 0.9, minAspect: 5, maxAspect: 7 },
-  // Low and wide: the mall fills its whole block (car park included), the parade of stores a lot.
-  city_mall: { fill: 0.96, minAspect: 0.2, maxAspect: 0.24 },
-  city_retail_row: { fill: 0.9, minAspect: 0.4, maxAspect: 0.5 },
+  ...Object.fromEntries(BUILDING_TYPES.map((b) => [b.model, { fill: 0.95, minAspect: b.h / Math.max(b.w, b.d), maxAspect: b.h / Math.max(b.w, b.d) }])), // `engine/building-types.ts`
+  city_brownstone: { fill: 0.95, minAspect: 1.176, maxAspect: 1.176 },
+  city_shop: { fill: 0.87, minAspect: 0.956, maxAspect: 0.956 },
+  city_brick_apartment: { fill: 0.95, minAspect: 1.871, maxAspect: 1.871 },
+  city_hotel: { fill: 0.95, minAspect: 2.308, maxAspect: 2.308 },
+  city_loft: { fill: 0.95, minAspect: 1.777, maxAspect: 1.777 },
+  city_glass_tower: { fill: 0.77, minAspect: 6.010, maxAspect: 6.010 },
+  city_skyscraper: { fill: 0.95, minAspect: 6.050, maxAspect: 6.050 },
+  city_artdeco: { fill: 0.95, minAspect: 5.490, maxAspect: 5.490 },
+  city_chrysler: { fill: 0.91, minAspect: 5.753, maxAspect: 5.753 },
+  city_bank: { fill: 0.95, minAspect: 1.129, maxAspect: 1.129 },
+  city_church: { fill: 0.95, minAspect: 1.856, maxAspect: 1.856 },
+  city_glass_slab: { fill: 0.95, minAspect: 3.089, maxAspect: 3.089 },
+  city_balcony_block: { fill: 0.95, minAspect: 1.674, maxAspect: 1.674 },
+  city_tenement: { fill: 0.95, minAspect: 1.731, maxAspect: 1.731 },
+  city_stepped_tower: { fill: 0.95, minAspect: 4.004, maxAspect: 4.004 },
+  city_garage: { fill: 0.95, minAspect: 1.151, maxAspect: 1.151 },
+  city_townhouse_row: { fill: 0.95, minAspect: 0.855, maxAspect: 0.855 },
+  city_curved_tower: { fill: 0.95, minAspect: 4.249, maxAspect: 4.249 },
+  city_round_tower: { fill: 0.72, minAspect: 5.919, maxAspect: 5.919 },
+  city_oval_block: { fill: 0.95, minAspect: 1.540, maxAspect: 1.540 },
+  city_lit_apartment: { fill: 0.95, minAspect: 3.069, maxAspect: 3.069 },
+  city_crown_tower: { fill: 0.80, minAspect: 5.450, maxAspect: 5.450 },
+  city_prism_tower: { fill: 0.86, minAspect: 6.253, maxAspect: 6.253 },
+  city_mall: { fill: 0.96, minAspect: 0.221, maxAspect: 0.221 },
+  city_retail_row: { fill: 0.95, minAspect: 0.624, maxAspect: 0.624 },
+  // Contemporary architecture (`build_architecture.py`), at its real size on a double lot of 32 m: height / longest side of the file.
+  arch_twist: { fill: 0.92, minAspect: 4.643, maxAspect: 4.643 },
+  arch_garden_tower: { fill: 0.96, minAspect: 4.192, maxAspect: 4.192 },
+  arch_sail: { fill: 0.96, minAspect: 3.898, maxAspect: 3.898 },
+  arch_blades: { fill: 0.92, minAspect: 5.101, maxAspect: 5.101 },
+  arch_petal: { fill: 0.94, minAspect: 4.484, maxAspect: 4.484 },
+  arch_helix: { fill: 0.96, minAspect: 1.977, maxAspect: 1.977 },
+  arch_glass_corner: { fill: 0.86, minAspect: 1.159, maxAspect: 1.159 },
+  arch_copper_block: { fill: 0.78, minAspect: 1.211, maxAspect: 1.211 },
+  arch_timber_block: { fill: 0.78, minAspect: 1.163, maxAspect: 1.163 },
+  arch_atrium: { fill: 0.94, minAspect: 0.613, maxAspect: 0.613 },
+  arch_brick_lofts: { fill: 0.78, minAspect: 0.705, maxAspect: 0.705 },
+  arch_rowhouse: { fill: 0.92, minAspect: 0.305, maxAspect: 0.305 },
+  villa_terraces: { fill: 0.96, minAspect: 0.399, maxAspect: 0.399 },
+  villa_sunset: { fill: 0.92, minAspect: 0.446, maxAspect: 0.446 },
+  villa_concrete: { fill: 0.8, minAspect: 0.303, maxAspect: 0.303 },
+  villa_stone: { fill: 0.92, minAspect: 0.323, maxAspect: 0.323 },
+  villa_pavilion: { fill: 0.96, minAspect: 0.284, maxAspect: 0.284 },
 };
 
 /**
@@ -277,29 +320,7 @@ export const AUTHORED_BUILDING_SIZE: Readonly<Record<string, { readonly fill: nu
  * brownstones, terraces, tenements and balcony blocks in the residential districts, so no procedural box is drawn and no
  * one model repeats everywhere.
  */
-const LIVING_CITY_MODELS: Readonly<Record<number, string>> = {
-  0: 'city_curved_tower',
-  1: 'city_brownstone',
-  2: 'city_lit_apartment',
-  3: 'city_shop',
-  4: 'city_prism_tower',
-  5: 'city_townhouse_row',
-  6: 'city_oval_block',
-  7: 'city_round_tower',
-  8: 'city_crown_tower',
-  9: 'city_bank',
-  10: 'city_church',
-  11: 'city_glass_slab',
-  12: 'city_balcony_block',
-  13: 'city_tenement',
-  14: 'city_stepped_tower',
-  15: 'city_garage',
-  16: 'city_hotel',
-  17: 'city_retail_row',
-  18: 'city_mall',
-  19: 'city_brick_apartment',
-  20: 'city_loft',
-};
+const LIVING_CITY_MODELS: Readonly<Record<number, string>> = Object.fromEntries(BUILDING_TYPES.map((t, i) => [i, t.model]));
 
 /** Authored buildings whose facades turn round their axis: their window columns follow the angle (`MW_CURVED`). */
 export const CURVED_BUILDING_MODELS: ReadonlySet<string> = new Set(['city_round_tower', 'city_oval_block', 'city_prism_tower', 'city_curved_tower']);
@@ -361,7 +382,7 @@ export function peekModelFile(file: string, detail: ModelDetail = 'full'): Buffe
 
 /** The raw merged geometry of a kind's model, loaded once; `null` when there is none or it cannot load. */
 export function loadModelGeometry(kind: string, base = '/models', detail: ModelDetail = 'full'): Promise<BufferGeometry | null> {
-  const spec = MODELS[kind];
+  const spec = specOf(kind);
   if (!spec) return Promise.resolve(null);
   return loadModelFile(spec.file, base, detail);
 }
@@ -381,10 +402,11 @@ export function loadModelFile(file: string, base = '/models', detail: ModelDetai
         ? loadModelParts(file, base)
             .then((model) => {
               if (!model) return null;
-              return mergeGeometries(model.parts.map((p) => p.geometry));
+              const indexed = model.parts.length === 1 ? (model.parts[0]!.geometry.userData.indexed as BufferGeometry | undefined) : undefined;
+              return indexed ?? mergeGeometries(model.parts.map((p) => p.geometry));
             })
             .catch(() => null)
-        : loadModelFile(file, base).then((full) => (full ? simplifyGeometry(full, LOD_MAX_TRIANGLES[detail]) : null));
+        : loadModelFile(file, base).then((full) => (full?.hasAttribute(LOD_ATTRIBUTE) ? full : full ? simplifyGeometry(full, hasMatter(full) ? LOD_MATTER_TRIANGLES : LOD_MAX_TRIANGLES[detail]) : null));
     promise = source.then((geometry) => {
       settled.set(key, geometry);
       return geometry;

@@ -49,6 +49,10 @@ nothing; a missing one costs a rework. Do not wait for `/<name>`; the slash form
 | `shape-kind` | Adding a 3D shape kind or a ShapeRecipe op end to end |
 | `forge-figurine` | Building or fixing a collectible forge figurine (spec 18): proportion data, faces, hair rooted on the skull, nothing floating (`make forge-check`), swaying cloth, spray-can paint, encore dance and powers |
 | `chibi-reference-rebuild` | Rebuilding a private or original chibi collectible from mismatched front/rear references: rights/storage gate, normalized measurements, silhouette-first hood/cape/mask workflow, multi-view iteration and local-only verification |
+| `realistic-objects` | **Making or remaking any 3D object of a world** (vehicle, building, plant, animal, furniture, advert): realism kits in headless Blender at true size, matters, rooms behind panes, levels of detail, tools to build, look, pack and wire, faults and cures, memory card of each family (read the closest first, write yours after) |
+| `city-plan` | **Planning a town**: quarters, uneven streets, public buildings, no twin next to its twin, many types of buildings; adding a building, a shop or a kind of house; whenever a town looks repeated, empty or false (`engine/city-plan.ts`, `scripts/city/plan.sh`) |
+| `world-landscape` | **Sky, sun, sunset, clouds, sea, lake, river, beach, mountains, hills, forests, fields, ramparts**, or any world that must look like a film: one air for everything (`lighting/air.ts`), baked clouds, range, water, look at the three hours |
+| `pro-render` | **Any picture shown to someone**: light, film curve, true numbers of matters, table "what I see / why / cure", settings of the app, Blender and films, last checks |
 | `blender-3d-models` | Modelling, previewing, budgeting and wiring an authored 3D model (animal, plant, prop, building) with headless Blender; the shared philosophy (real photos, shader detail sharp at every distance, Walk view shots fixed from what is seen); motion and natural colours |
 | `world-base` | **Before any template work** (create, restyle, fix a world): the one base every template stands on — land, sea, air, sky, space; wide world, spots, one scale, one timing; fixes slabs, scattered objects, wrong sizes |
 | `world-template` | Creating or checking a world template (incl. default look fidelity) |
@@ -59,6 +63,8 @@ nothing; a missing one costs a rework. Do not wait for `/<name>`; the slash form
 | `review-change` | Reviewing a change before commit or PR |
 | `chibi-figure` | Generating a chibi figure / figurine / printable mini from reference images (Blender). Six gates in order: usable sheet, **drawings reconciled before any 3D** (`morpho.panels`), shape in clay, pose fitted, every angle on one board, close-ups and files. Sheet prompts in `PROMPTS.md`, causes of a poor likeness in `DIAGNOSIS.md`, history in `LOG.md` (append after each one), older paths in `LEGACY.md` |
 | `chibi-animate` | Making a finished chibi move: shared skeleton, skin rules per part, stage entrance, combo, two powers, ultimate, hit, victory, effects with light and lightning, lids and mouth, checks, buttons on `/chibi` |
+| `chibi-cinema` | The cinema mode and films of a chibi: studio light, dark hollows, glow, matters, the full model's fine detail (`motion.detail`), a camera that films each move like a fighting game or an anime (shots, hit stop, ink frames, speed lines, slow motion, on twos, bars), storyboards and mp4 with free tools (`look/film.cjs`). Whenever a render looks flat or a shot, an impact or a video is asked for |
+| `chibi-decor` | The place around a chibi: one stage set for each character, drawn after free photographs, modelled and lit in headless Blender, shown on `/chibi`, in the arena and in films. Whenever a figure stands in a void, or a background, a scenery or an environment is asked for; every new character gets one |
 | `chibi-skull` | Chibi head part: bare skull (cranium imagined under the hair, face, jaw, neck) on the grid sheet, lower face outline to a round chin, face panel's rows; helmet heads, ledges at the brow, jowl corners, bosses across the face (face width) |
 | `chibi-hair` | Chibi head part: hair as its own shell on the skull (hairline all around, thickness by azimuth, thinning edge) |
 | `chibi-hairline` | Chibi head part: where the hair ends all around (face panel column by column, profile hair mask), temples narrowed in front of the side hair, colour by class, bare-scalp check; skin in the hair, flaps at the temples |
@@ -82,7 +88,8 @@ without exception (owner, 2026-12-25)**: it runs on the drawings before any mode
 compared with it at every angle before delivery (`chibi-figure` § 2, gate 0). **For every generation too (owner, 2026-12-25)**: the angle of
 every view is detected; every view the sheet lacks is imagined as an image before the 3D; where the person looks, how, and how they stand (head turn,
 tilt and lean, gaze of each eye, shoulders, hips, arms, feet) are read first, and the figure is set to that pose, or the image is drawn again straight.
-All of it is written in `references/<gen>/brief.json`, and `morpho.brief` must pass before any modelling. The part skills (`chibi-*`) say what a good
+All of it is written in `references/<gen>/brief.json`, and `morpho.brief` must pass before any modelling. **Memory of the generations (owner, 2026-12-25)**: before any chibi work
+read `chibi-figure/memory/README.md`, `RECIPE.md` (every step and command, from the picture to the arena; follow it) and `INDEX.md`, then the closest cards; after it, write or correct the generation's card and run `python3 ai/memory.py check` (a test fails without it). The part skills (`chibi-*`) say what a good
 part is; the order of work is only in `chibi-figure` § 2.
 
 ## Custom agents (`.kiro/agents/`)

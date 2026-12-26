@@ -8,21 +8,24 @@ description: Give a finished chibi a skeleton, a stage entrance, a combo, two po
 One skeleton for every chibi, one file of numbers per character, one GLB out. No keyframing by hand in Blender, no downloaded motion. Code: `motion/`; run every
 command from this folder. `PY="$HOME/.venvs/bpy/bin/python -W ignore"` (only `lighten` needs Blender; the rest needs numpy, scipy, Pillow).
 
+**Memory (owner): before a new character's moves, read `../chibi-figure/memory/README.md`, `RECIPE.md` (every command, from the picture to the arena) and the closest cards; after, write in its card what to reuse.**
+
 ## 1. Order of work
 
 1. **Can it move?** Both hands modelled, arms free of the body, parts named (`chibi-figure`). Crossed arms or a hidden hand: model it again in an open pose first; never
    bend what is fused. **A real child's likeness gets no fight and no powers**; at most a wave or a dance, and only if the owner asks.
-2. **Light copy**: `$PY -m motion.lighten FIGURE.glb light.glb --ratio 0.28` (about 340 000 points; the face stays readable).
+2. **Light copy**: `$PY -m motion.lighten FIGURE.glb light.glb --ratio 0.15` (looked at beside 0.28 at the size of a face: no difference; 16 to 23 MB animated).
 3. **Read the joints** on the character's own module (`chibi-figure/ai/morpho/cast/genN.py`: sleeves, legs, trunk rows, head), in file units: x = X, y = Z + floor, z = -Y,
    divided by 1000. Write `motion/cast/WHO.py`: `SKELETON`, `PARTS`, `SPRINGS`, the moves, `clips()`. Copy `cast/ravinala.py` to start.
 4. **Skin**: one rule per part, first match wins. Hard things are stiff (`=hand_r`), cloth follows trunk and limbs (`~arms`, `~legs`), a neck blends (`~neck`), a cape is a
    chain (`~cape_1 cape_2 cape_3`), what is sewn on cloth follows the cloth (`on coat`, `with coat`).
-5. **Moves**, one at a time: write, `$PY -m motion.build WHO light.glb out.glb --clips combo`, `$PY -m motion.play out.glb strip.png --clips combo --frames 12`, look, correct.
-6. **Check**: `$PY -m motion.check WHO light.glb` (exit 1: a clip that does not come home, a sliding foot, something under the floor, no sign before a blow, no recovery).
-   Then strips from the front and from `--az 20` or `90`, then **the real viewer**: a strip shows neither glow nor lamps. `viewer.pose(clip, seconds)` gives the same picture every time; look at the
-   sign, the blow and the end of every move, from the front, three-quarter and the back, and at the face close up.
-7. **Store**: `references/<gen>/animated/<name>.glb` and `moves.jpg`, a version `anim` in `scripts/chibi/build_gallery.py`, `--no-mirror --only GEN`; `/chibi` shows the buttons.
-8. Tests: `$PY -m unittest discover -s tests`. An entry in `chibi-figure/LOG.md`.
+5. **Hands and brows**: `HANDS` in the cast module (§ 5b); `FACE = dict(brows=...)` when they are only painted.
+6. **Moves**, one at a time, each with its `foe(azimuth, distance)`: write, `$PY -m motion.build WHO light.glb out.glb --clips combo`, `$PY -m motion.play out.glb strip.png --clips combo --frames 12`, look, correct.
+7. **Check**: `$PY -m motion.check WHO light.glb` (exit 1: a clip that does not come home, a sliding foot, something under the floor, no sign before a blow, no recovery).
+   Then **the real viewer** (a strip shows neither glow nor lamps): `ESBUILD=.. node look/look.cjs bundle`, `node look/look.cjs moves out.glb moves.png` (35 s, every move at its blows), then `shot` for the sign, the blow and
+   the end of every move, from the front, `--side quarter` and `back`, and the face close up (`--clip 0.38,0.2,0.24`). Bundle again after any change of `apps/web/src/xr/chibi-*.ts`.
+8. **Store**: `references/<gen>/animated/<name>.glb` and `moves.jpg`, a version `anim` in `scripts/chibi/build_gallery.py`, `--no-mirror --only GEN`; `/chibi` shows the buttons.
+9. Tests: `$PY -m unittest discover -s tests`. An entry in `chibi-figure/LOG.md`.
 
 ## 2. The set every character has
 
@@ -34,7 +37,9 @@ command from this folder. `PY="$HOME/.venvs/bpy/bin/python -W ignore"` (only `li
 | `power_1` | power | 3 | goes to the opponent, or sends something |
 | `power_2` | power | 3 | holds the ground: a shield, a wave, a slam |
 | `ultimate` | ultimate | 5.2-5.6 | freeze, light, the whole stage changes, one last blow |
+| `entrance_2`, `_3`, `_4` | entrance | 3.6-4.4 | three more ways in for everybody (`cast/common.entrances`): runs in and brakes, somersault from behind, a door of light; each ends on the character's own pose and sign (`LOOK`) |
 | `hit` | hit | 1 | thrown back at once, slow to come forward |
+| `down` | down | 2.6 | off the feet, on the back, up again: what the opponent does under a heavy blow |
 | `victory` | victory | 3 | its own habit, never a copied one |
 
 **Powers come from who the character is**: its props, its trade, its country. The captain has zebu horns, the ravinala's fan and baobabs; the lighthouse keeper has a beam, the tide
@@ -75,6 +80,67 @@ Lids and an open mouth are laid on the modelled head by itself: where the eyebal
 `acting(clip)` plays them from what the clip says: narrow eyes at the sign, a shout on the blow, shut eyes when struck or landing, a blink now and then. It needs parts named `head`, `eye_l`, `eye_r`; a mouth that
 is only painted is given as `FACE = dict(mouth=(x, y, width))` in the cast module.
 
+Brows: parts named `brow_l` / `brow_r` move by themselves; painted ones are lifted off the skin (`FACE = dict(brows={"l": (x0, y0, x1, y1), ...})`). They frown before a blow and rise when struck;
+`c.look(brows=[(t, -1..1)], lids=..., mouth=...)` adds what a move needs. The face follows the line of the eyes, so a leaning head keeps straight lids.
+
+## 5b. Hands: `motion/hands.py`
+
+`HANDS = dict(l=hanging(elbow, wrist, 1, size, new="hand_l", rest=1))` replaces a closed lump by a modelled hand (palm, five fingers, two joints each) that prolongs its forearm; the part rule is `("hand_l", "~hand_l")`.
+size: 0.00098 for a figure one unit high; `glove=True` has no nails. Channels `fingers_r` / `fingers_l`: 0 open, 1 fist, or five numbers from the thumb. Unsaid, they tighten before a blow and open on a power.
+**A hand that holds something stays closed and stiff.** A cable from A to B is the rule `">A B"`.
+
+## 5c. The opponent
+
+`c.foe(azimuth, distance)`: where the other one stands (degrees from the front towards the left, file units: 0.7 for a fist, 1.1 for a beam). `apps/web/src/xr/chibi-duel.ts` reads it with `active` and `events`: a blow inside an
+active window makes them play `hit`, from 0.8 of power (or kind `launch`) `down`; kinds `freeze`, `throw`, `catch`, `rise` hurt nobody. `c.view((t, k), ...)` takes the camera back for something large.
+Look at every move against the largest and the smallest figure: a fist in the air shows at once.
+
+## 5d. The wardrobe: everything one figure wears, on any other
+
+`$PY -m motion.wear WHO light.glb wear.glb` writes the loose pieces of a figure (2 to 5 MB) with the measures of its body; keep it as `wear.glb` beside the animated file, `build_gallery.py` takes it from there.
+1. Add the figure to `CAST` in `motion/wear.py`: slot -> (title, French title, part names). Slots: hat, hair, top, cape, gloves, bottom, shoes, prop_r, prop_l. A part in no slot is the body and stays.
+2. `hold` says how a thing behaves in a hand that is not its owner's: `hand` (goes with it), `hang` (a lantern stays plumb), `upright` (a staff stays near the vertical). No `HANDS` chain: give the `grips` by hand.
+3. `bald=True` when the hair was modelled for its own hat only: under another hat the figure borrows whole hair in its own colour, and its own hair is not lent.
+4. `skin`: parts that are the owner's bare arms or legs; they take the wearer's skin.
+`apps/web/src/xr/chibi-wardrobe.ts` does the fitting in the viewer: trunk by heights and widths of the joints, limbs along their bones, hats by the box of the crown **with the hair worn**, hair by the skull's radius in every direction.
+Look at each new piece on the widest and the narrowest figure (the hammer hero, Jack), at rest, in `combo`, `down` and from the back. **Generation 8 (a real child) is never in this table.**
+
+## 5g. The arena page: `arena/`
+
+`python3 arena/build.py OUT ESBUILD` makes a page with no server: figures and clothes from `/chibi`'s files, `cast.json` (names, colours, sentences), `thumbs/`. A new figure: one entry and one
+face there. No likeness of a real person in it: it is shared. `node arena/check.cjs OUT PREFIX` tests it at 390 and 1280 wide with the host's strict content policy (`--perf`: on a slow processor); then replace the files before the page. Figures are packed (gzip): the host refuses a page over 256 MB in all.
+
+## 5f. Doors, and things that leave the body: `motion/doors.py`, `cast/vavahady.py`
+
+`door(c, t0, t1, at, radius, colour, deep, turn)` opens a rim of sparks with a night behind it (radius as three numbers for a tall one: it then does not spin); `blink(c, t, a, b, ...)` shuts the figure in one and lets it out of another:
+the figure shrinks to nothing (`grow=-1`) and only then changes `slide`. Give the pose it comes out with in `pose=`. A clip that goes higher than 1.4 needs `c.view`.
+Things worn that must fly (ten rings): one part and one `extra` joint each, parent = the limb, then `free_NAME=(1, x, y, z, pitch, yaw, roll)`; `ringed` and `round_him` lay them on a standing or a lying circle, `turning` writes the keys of a round.
+End with `settle(clip)`: it gives a worn thing the place it comes from, or it dips to the floor while its weight changes. On another body, a borrowed ring follows the forearm: the viewer goes up to the nearest joint both have.
+
+## 5h. Dragons and breaths, anime: `motion/dragon.py`
+
+`fly(c, paint, way, t0, t1, size, long)` swims a dragon (`way`, `coil`, `chain`); paints `water`, `fire`, `ink`, `petal`. The body is laid along its whole way, a moving window of it is seen; head, arms
+and tail ride with it. `cut(c, paint, ...)` is a brush stroke that follows the blade, `breath` the air drawn in before it, `seal` the red stamp.
+- What makes it anime, in order: two tones with a sharp edge, a black line, a slit eye under a hard brow, blades of mane, whiskers, inked scales, belly plates.
+- `cel()` marks the points (`_look` hot 1, cover 1): the viewer then draws the whole mesh in two tones, hides what is behind, and seen from inside not at all: the line is the shape again, a little larger, turned inside out (`inked`).
+  **One point that is not `cel` makes the whole mesh see-through**: glow, drops and streams are a separate effect.
+- Keep it in the picture (`c.view`, coils under 1.3 high); a stroke seen edge-on vanishes: plane 28 degrees or more; dark ink needs a lighter wash.
+
+## 5i. Things that follow, garments cut in two
+
+`c.carry(joint, keys)`: a loose joint follows an effect whatever the poses say. `c.track(channel, f)`: a channel computed frame by frame, for hair that must stay rooted on a head that is thrown back.
+`CUT = dict(top_cloth=("bottom_cloth", y, x))` in the cast module: a onesie becomes a top and a bottom for the wardrobe. Wool, moon, ice, box: `motion/cats.py`.
+
+## 5j. Animals, and a figure on four paws
+
+`feline.Cat(t0, t1)`: `run`, `hop`, `pose`, `go(c, skin("snow" | "night" | "great"))`; joints in a skinned effect (`Clip.puppet`). `prowl.Prowl(SKELETON)`: `gallop`, `act` (places on the floor for each paw).
+Judge a run on frames 0.04 s apart, from the side: a paw down does not move, the back bends.
+
+## 5e. A stance that is not the model's rest
+
+`Skeleton(stance=...)`: the pose of the drawing when it is not the pose the parts were modelled in; `rest` in a clip then means the stance. `$PY -m motion.still WHO in.glb out.glb` writes the figure in it, for comparisons and printing.
+Several outfits on one body share a cast module (`cast/scout.py`): joints, hands, entrances; each has its own stance, thing in hand and powers.
+
 ## 6. Pose channels (`motion/pose.py` lists them all)
 
 `at` x y z (body, feet stay planted), `slide` (whole figure), `turn` degrees, `hips` / `chest` / `head` pitch yaw roll, `arm_r` / `arm_l` = (swing, plane, swing, plane) of the upper
@@ -104,11 +170,21 @@ plain unlit meshes without fade or lamps; they do not exist outside their keys.
 - **Water in triangles**: a transparent sheet drawn one half of its squares after the other. Both halves together, far side first.
 - **Lids with a colour of their own**: the skin was read behind the head and under the helmet. Only skin that is seen, in a ring round the eye.
 - **A star on the face** at the start of an ultimate: put it 0.6 behind the head.
+- **Notes and letters seen edge-on**: flat shapes turn less than 50 degrees away from the camera.
+- **White rim under a shut lid**: the lid must reach past the white (`under`); lashes painted on the skin are a part of their own (`lashes_`).
+- **The opponent hid the hero**: the ring is seen from the side (74 degrees), never from behind one of them.
+
+- **A wheel lost its spokes, a medal its red centre**: colour lives on the points, and flat ground is the first thing a decimation removes. `lighten` keeps small parts whole; name the others: `--keep prop_wheel=0.6`.
+- **Curls do not decimate** (thousands of open tubes): `wear.thin` merges near points instead.
+- **The guard did not come home**: two keys of `idle` still held the arm of an older stance. After any change of stance, `motion.check` on that figure.
+- **An emblem with four hooked arms in a ring** reads as something nobody wants on a chest. Round flowers, eight petals; look at every emblem at thumbnail size.
+- **A flame hung in the air** after its staff was put away: the glow of the guard belongs to the thing in the hand (`ChibiEffects.armed`).
 
 ## 8. In the web viewer
 
 `apps/web/src/xr/chibi-player.ts` plays the clips (guard between two moves, hit stop, shake) and `chibi-viewer.ts` draws only while something moves. Titles, kinds, hits and active windows
-are in each animation's `extras` (`title`, `title_fr`, `kind`, `loop`, `events`, `startup`, `active`, `recovery`): a game can read them. With reduced motion nothing starts alone, nothing shakes.
-Effects also have `fade`, `draw`, `lights` and `dark` in their `extras`. Three lamps at most are lit, the strongest; the key lamp throws a shadow. When frames stay under 34 a second the viewer gives up sharp pixels,
-then shadows (`chibi-quality.ts`).
-Limits: nobody is hit (no opponent, no damage), fingers stay as they were modelled, brows do not move.
+are in each animation's `extras` (`title`, `title_fr`, `kind`, `loop`, `events`, `startup`, `active`, `recovery`): a game reads them. With reduced motion nothing starts alone or shakes.
+Effects also have `fade`, `draw`, `lights` and `dark` in their `extras`. The three strongest lamps are lit; the key lamp throws a shadow. Under 34 frames a second the viewer drops sharp pixels,
+then the cinema mode, then shadows. **Light, camera, films: skill `chibi-cinema`; its place: `chibi-decor`.**
+`dress()` puts pieces of other figures on; `/chibi` has a panel for it and keeps the outfit in the address (`?wear=hat.gen11-feo.ff0000~top.none`).
+Limits: a borrowed cape is stiff, powers and effects stay the figure's own; no health bar; hands holding a prop stay closed.

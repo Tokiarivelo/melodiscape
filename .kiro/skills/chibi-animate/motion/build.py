@@ -7,7 +7,7 @@ import importlib
 
 import numpy as np
 
-from . import face, glb, skeleton
+from . import face, glb, hands, skeleton
 from .clip import FPS
 
 
@@ -31,8 +31,9 @@ def outward(p):
 
 def build(who, src, out, only=()):
     m = importlib.import_module(".cast." + who, __package__)
-    rig = skeleton.build(m.SKELETON)
-    model = skeleton.skin(glb.read(src), rig, m.PARTS)
+    own = getattr(m, "HANDS", {})
+    rig = skeleton.build(m.SKELETON, own)
+    model = skeleton.skin(hands.ready(glb.read(src), m), rig, m.PARTS)
     model.materials, model.extensions = [dress(x) for x in model.materials], []
     model.parts = [outward(p) for p in model.parts]
     faces = face.parts(model, getattr(m, "FACE", {}))
@@ -41,8 +42,8 @@ def build(who, src, out, only=()):
         if only and c.name not in only:
             continue
         t, fx = c.bake(rig, getattr(m, "SPRINGS", ()))
-        lids, voice = face.acting(c, np.arange(len(next(iter(t.values())))) / FPS)
-        t.update({(p.name, "weights"): face.weights(voice if p.name == "face_mouth" else lids) for p in faces})
+        lids, voice, brows = face.acting(c, np.arange(len(next(iter(t.values())))) / FPS)
+        t.update({(p.name, "weights"): face.brow_weights(brows) if p.name[:9] == "face_brow" else face.weights(voice if p.name == "face_mouth" else lids) for p in faces})
         clips[c.name] = dict(tracks=t, extras=c.extras())
         effects.update(fx)
     glb.write(out, model, rig, clips, effects, faces=faces)

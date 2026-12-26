@@ -86,9 +86,11 @@ describe("rail_tie recipe (13-authored-models 8.5)", () => {
     const ties = edited.object.getObjectByName("transit:ties") as { count: number } | undefined;
     expect(plain.object.getObjectByName("transit:ties")).toBeUndefined();
     expect(ties!.count).toBe(metroLines(city).reduce((n, line) => n + tieMatrices(line, city.rail, city.transitScale).length, 0));
-    expect(edited.object.children.length).toBe(plain.object.children.length + 1);
+    expect(edited.object.children.length).toBe(plain.object.children.length);
+    expect(plain.object.getObjectByName("transit:sleepers")).toBeDefined();
+    expect(edited.object.getObjectByName("transit:sleepers")).toBeUndefined();
     const fixed = (v: typeof plain) => triangleCount((v.object.getObjectByName("transit:fixed") as unknown as { geometry: Parameters<typeof triangleCount>[0] }).geometry);
-    expect(fixed(edited)).toBeLessThan(fixed(plain));
+    expect(fixed(edited)).toBe(fixed(plain));
     plain.dispose();
     edited.dispose();
   });

@@ -6,17 +6,21 @@
  *  - Every crossing has traffic lights (`signalColor`: green, yellow, red, one street after the other). A vehicle stops
  *    at the stop line on red and on yellow when it can still stop, and goes on at green.
  *  - A vehicle keeps its distance to the one ahead and brakes smoothly (no overlap, no jump).
+ *  - Taxis, vans, buses, lorries (`service`, `SERVICE_VEHICLES`) drive in a modern city whatever the notes do, each with its real length: a
+ *    long one is held by its two axles, so it turns a corner as a bus does.
  *
  * The world is a pure function of `(plan, t)`: the whole song is simulated once per plan in fixed steps (a table of
  * poses) and every query reads it, so a seek lands exactly where playing would have been.
  */
 import { bridgeDeckY, CITY_FOOTPRINT, cityFront, cityOf, inLake, signalColor, signalPhase, STREET_TOP_Y, streetGrid, type City } from './city';
+import { FLEET_METRE, serviceAt } from './fleet';
 import { hashSeed, mulberry32, uniform } from './prng';
 import { pathCrossings, type PathCrossing } from './road-paths';
 import type { Pose } from './motion';
 import type { SpawnPlan } from './spawn-plan';
+import { templateIsCity } from './town';
 
-type VehicleKind = 'car' | 'bicycle';
+type VehicleKind = 'car' | 'bicycle' | 'service';
 export const STREET_VEHICLES: ReadonlySet<string> = new Set(['car', 'bicycle']);
 
 /** Lane centre from the street axis, as a share of the street's half width (0.07 on the small streets). */
@@ -38,8 +42,12 @@ const SPEED_SPREAD = 0.1;
 /** A start spot keeps this far (plate metres) from the others. */
 const START_SPACING = 0.9;
 
-const SPEED: Readonly<Record<VehicleKind, number>> = { car: 0.62, bicycle: 0.3 };
-const LENGTH: Readonly<Record<VehicleKind, number>> = { car: CITY_FOOTPRINT.car!, bicycle: CITY_FOOTPRINT.bicycle! };
+const SPEED: Readonly<Record<VehicleKind, number>> = { car: 0.62, bicycle: 0.3, service: 0.56 };
+/** Length of the vehicle in slot `slot` of its kind, in units of a town. */
+const lengthOf = (kind: VehicleKind, slot: number): number => (kind === 'service' ? serviceAt(slot).length * FLEET_METRE : CITY_FOOTPRINT[kind]!);
+/** Share of a vehicle's length between its middle and each axle. */
+const AXLE = 0.3;
+const TRAFFIC_MAX_SERVICE = 16;
 
 interface Stop {
   /** Arc length of the stop line on the route. */
@@ -148,6 +156,13 @@ function pointAt(route: Route, s: number): { x: number; z: number; yaw: number }
   const x = route.x[i]! + (route.x[i + 1]! - route.x[i]!) * f;
   const z = route.z[i]! + (route.z[i + 1]! - route.z[i]!) * f;
   return { x, z, yaw: Math.atan2(route.z[i + 1]! - route.z[i]!, route.x[i + 1]! - route.x[i]!) };
+}
+
+/** A long vehicle, held at its two axles `a` ahead of and behind its middle: it cuts a corner as a bus does. */
+function heldBetween(route: Route, s: number, a: number): { x: number; z: number; yaw: number } {
+  const front = pointAt(route, s + a);
+  const rear = pointAt(route, s - a);
+  return { x: (front.x + rear.x) / 2, z: (front.z + rear.z) / 2, yaw: Math.atan2(front.z - rear.z, front.x - rear.x) };
 }
 
 const cumCache = new WeakMap<Route, Float64Array>();
@@ -321,7 +336,7 @@ function shifted(route: Route, k: number): Route {
   return { ...route, x, z };
 }
 
-function simulate(city: City, seed: number, durationSec: number): { traffic: Table; caps: Record<VehicleKind, number>; routes: Route[]; kinds: VehicleKind[] } {
+function simulate(city: City, seed: number, durationSec: number, services: boolean): { traffic: Table; caps: Record<VehicleKind, number>; routes: Route[]; kinds: VehicleKind[]; first: Record<VehicleKind, number> } {
   const lines = streetGrid(city);
   const blocks = Math.max((lines.xs.length - 1) * (lines.zs.length - 1), (lines.zs.length - 1) ** 2); // few long blocks hold as many cars as the cross streets say
   const loops = city.free ? freeRoutes(city) : [];
@@ -329,15 +344,18 @@ function simulate(city: City, seed: number, durationSec: number): { traffic: Tab
   const carRoutes = candidateSpecs(city, lines, 2);
   const bikeRoutes = candidateSpecs(city, lines, 1);
   const caps: Record<VehicleKind, number> = city.free
-    ? loops.length === 0 ? { car: 0, bicycle: 0 } : { car: Math.max(4, Math.min(TRAFFIC_MAX_FREE, Math.round(loopLength / 5))), bicycle: Math.max(1, Math.min(8, Math.round(loopLength / 14))) }
+    ? loops.length === 0 ? { car: 0, bicycle: 0, service: 0 } : { car: Math.max(4, Math.min(TRAFFIC_MAX_FREE, Math.round(loopLength / 5))), bicycle: Math.max(1, Math.min(8, Math.round(loopLength / 14))), service: services ? Math.min(TRAFFIC_MAX_SERVICE, Math.round(loopLength / 8)) : 0 }
     : {
         // A town too small for any street block has no road to drive on.
         car: carRoutes.length === 0 ? 0 : Math.max(6, Math.min(TRAFFIC_MAX_GRID, Math.round(blocks / 5))),
         bicycle: bikeRoutes.length === 0 ? 0 : Math.max(2, Math.min(10, Math.round(blocks / 14))),
+        service: carRoutes.length === 0 || !services ? 0 : Math.max(3, Math.min(TRAFFIC_MAX_SERVICE, Math.round(blocks / 7))),
       };
   const rng = mulberry32(hashSeed(seed, 'traffic'));
-  const total = caps.car + caps.bicycle;
-  const kinds: VehicleKind[] = [...Array(caps.car).fill('car'), ...Array(caps.bicycle).fill('bicycle')];
+  const first: Record<VehicleKind, number> = { car: 0, bicycle: caps.car, service: caps.car + caps.bicycle };
+  const total = caps.car + caps.bicycle + caps.service;
+  const kinds: VehicleKind[] = [...Array(caps.car).fill('car'), ...Array(caps.bicycle).fill('bicycle'), ...Array(caps.service).fill('service')];
+  const lengths = kinds.map((kind, slot) => lengthOf(kind, slot - first[kind]) * city.propScale);
   const built = new Map<string, Route>();
   const build = (sp: Spec, lane: number): Route => {
     const key = `${sp.i0},${sp.j0},${sp.i1},${sp.j1},${lane}`;
@@ -354,21 +372,21 @@ function simulate(city: City, seed: number, durationSec: number): { traffic: Tab
   kinds.forEach((kind, slot) => {
     if (city.free) {
       // Free plans: a vehicle circles one of the ring roads, nearest the centre first as the town grows.
-      const rank = kind === 'car' ? slot : slot - caps.car;
-      const route = loops[Math.min(loops.length - 1, Math.floor(Math.sqrt((rank + 0.5) / (kind === 'car' ? caps.car : caps.bicycle)) * loops.length))]!;
-      const f = (rank * 0.618 + (kind === 'car' ? 0 : 0.31)) % 1;
-      routes.push(kind === 'car' ? route : shifted(route, LANE_SHARE_FREE_BIKE));
+      const rank = slot - first[kind];
+      const route = loops[Math.min(loops.length - 1, Math.floor(Math.sqrt((rank + 0.5) / caps[kind]) * loops.length))]!;
+      const f = (rank * 0.618 + (kind === 'car' ? 0 : kind === 'bicycle' ? 0.31 : 0.17)) % 1;
+      routes.push(kind !== 'bicycle' ? route : shifted(route, LANE_SHARE_FREE_BIKE));
       offsets.push(f * route.length);
       spots.push({ x: 0, z: 0 });
       return;
     }
-    const pool = kind === 'car' ? carRoutes : bikeRoutes;
-    const rank = kind === 'car' ? slot : slot - caps.car;
-    const count = kind === 'car' ? caps.car : caps.bicycle;
+    const pool = kind !== 'bicycle' ? carRoutes : bikeRoutes;
+    const rank = slot - first[kind];
+    const count = caps[kind];
     // Slot k is for the k-th note that lands: a route inside the part of the city that has grown by then.
     const share = Math.sqrt((rank + 0.5) / count);
     const upTo = Math.max(1, Math.floor(pool.length * Math.min(1, 0.12 + 0.9 * share)));
-    const lane = city.streetHalf * (kind === 'car' ? LANE_SHARE : LANE_SHARE + 0.025 / 0.15);
+    const lane = city.streetHalf * (kind !== 'bicycle' ? LANE_SHARE : LANE_SHARE + 0.025 / 0.15);
     let best: { spec: Spec; f: number } | null = null;
     for (let attempt = 0; attempt < 40; attempt += 1) {
       const spec = pool[Math.floor(rng() * upTo)]!;
@@ -399,7 +417,7 @@ function simulate(city: City, seed: number, durationSec: number): { traffic: Tab
   const pyaw = new Float64Array(total);
   const record = (step: number): void => {
     for (let c = 0; c < total; c += 1) {
-      const p = pointAt(routes[c]!, s[c]!);
+      const p = kinds[c] === 'service' ? heldBetween(routes[c]!, s[c]!, lengths[c]! * AXLE) : pointAt(routes[c]!, s[c]!);
       px[c] = p.x;
       pz[c] = p.z;
       pyaw[c] = p.yaw;
@@ -414,11 +432,12 @@ function simulate(city: City, seed: number, durationSec: number): { traffic: Tab
     for (let c = 0; c < total; c += 1) {
       const route = routes[c]!;
       let limit = vmax[c]!;
+      const nose = Math.max(0, (lengths[c]! - CITY_FOOTPRINT.car! * city.propScale) / 2); // a bus stops with its front at the line, as a car does
       // Next stop line ahead (cyclic): stop for a red or yellow light that can still be obeyed.
       let best = Infinity;
       let bestStop: Stop | null = null;
       for (const stop of route.stops) {
-        let d = stop.s - s[c]! % route.length;
+        let d = stop.s - nose - (s[c]! % route.length);
         if (d < -0.02) d += route.length;
         if (d >= -0.02 && d < best) {
           best = d;
@@ -444,7 +463,7 @@ function simulate(city: City, seed: number, durationSec: number): { traffic: Tab
         if (Math.cos(pyaw[o]! - pyaw[c]!) < 0.5) continue; // an oncoming or crossing vehicle is not a leader (the signals keep crossings apart)
         const side = Math.abs(-dx * hz + dz * hx);
         if (side > 0.09) continue;
-        const gap = ahead - ((LENGTH[kinds[c]!] + LENGTH[kinds[o]!]) * city.propScale) / 2 - MIN_GAP;
+        const gap = ahead - (lengths[c]! + lengths[o]!) / 2 - MIN_GAP;
         limit = Math.min(limit, Math.sqrt(2 * BRAKE * Math.max(0, gap)));
       }
       const target = Math.max(0, limit);
@@ -453,7 +472,7 @@ function simulate(city: City, seed: number, durationSec: number): { traffic: Tab
     }
     record(step + 1);
   }
-  return { traffic: table, caps, routes, kinds };
+  return { traffic: table, caps, routes, kinds, first };
 }
 
 const cache = new WeakMap<object, StreetTraffic>();
@@ -463,8 +482,8 @@ export function streetTrafficOf(plan: Pick<SpawnPlan, 'seed' | 'template' | 'dur
   const hit = cache.get(plan);
   if (hit) return hit;
   const city = cityOf(plan.template, plan.seed);
-  const sim = simulate(city, plan.seed, Math.max(10, plan.durationSec + 2));
-  const base: Record<VehicleKind, number> = { car: 0, bicycle: sim.caps.car };
+  const sim = simulate(city, plan.seed, Math.max(10, plan.durationSec + 2), templateIsCity(plan.template));
+  const base = sim.first;
   const traffic: StreetTraffic = {
     caps: sim.caps,
     poseAt(kind, slot, t) {

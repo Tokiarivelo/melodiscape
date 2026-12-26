@@ -38,12 +38,37 @@ STUDY = ROOT / "docs/reference/figurines/copies"
 LICENSED = "Licensed character: personal use only, not MIT, never shipped"
 PRIVATE = "Private likeness: moderators only, never published"
 ORIGINAL = "Original Melodiscape character (MIT)"
+ADVERT = "Look taken from a third-party picture sent by the owner: personal use, not MIT, not shipped"
+
+
+def wear_items(path: Path) -> list[dict]:
+    """The pieces of a wardrobe file (`motion.wear`, skill chibi-animate) others can wear, read from its scene extras. Hair cut for its own helmet is left out."""
+    raw = path.read_bytes()
+    told = json.loads(raw[20:20 + int.from_bytes(raw[12:16], "little")])["scenes"][0]["extras"]["wear"]
+    return [{"slot": slot, "title": x["title"], "title_fr": x["titleFr"]} for slot, x in told["slots"].items() if slot != "hair" or not told["bald"]]
 
 
 def v(vid, label, note="", model=None, images=(), metrics=(), yaw=0, root="refs"):
     """A version: `model` and each image are (source path, caption); sources are relative to `root`."""
     return {"id": vid, "label": label, "note": note, "model": model, "images": list(images),
             "metrics": [{"label": k, "value": val} for k, val in metrics], "yaw": yaw, "root": root}
+
+
+def scout(number, who, title, outfit, moves, model, triposr):
+    """One of the five variants of generation 12: same boy, his own clothes, thing in hand and powers."""
+    d = f"gen12-scouts/{who}"
+    return {
+        "id": f"gen12-{who}", "number": number, "title": title, "date": "2026-12-25",
+        "method": "Five drawings, one boy modelled once, each outfit cut as loose pieces, checked against TripoSR", "rights": ORIGINAL,
+        "summary": f"Generation 12, one of five scouts who share a face and a body. {outfit}",
+        "versions": [
+            v("v1", "v1, as drawn", "One drawing, seen from the front and a little above. Profile and back are guesses.", model=f"{d}/morpho/model/{who}.glb",
+              images=[(f"{d}/morpho/comparison.jpg", "Drawing, model and TripoSR at the same angles")],
+              metrics=[("Outline", model[0]), ("Outline, TripoSR", triposr[0]), ("ΔE", model[1]), ("ΔE, TripoSR", triposr[1])]),
+            v("anim", "Animated, with powers", f"Four entrances, a combo, {moves}. Play them with the buttons under the stage, against another figure; dress him from the wardrobe.",
+              model=f"{d}/animated/{who}.glb", images=[(f"{d}/animated/moves.jpg", "Every move")], metrics=[("Moves", "12")]),
+        ],
+    }
 
 
 GENERATIONS = [
@@ -108,9 +133,9 @@ GENERATIONS = [
                       ("gen3-thor/morpho/renders/prior_draw.jpg", "TripoSR at the drawing's angle"),
                       ("gen3-thor/morpho/renders/turn.jpg", "Every angle"), ("gen3-thor/morpho/renders/close.jpg", "Close-ups")],
               metrics=[("Outline", "0.957"), ("Outline, TripoSR", "0.948"), ("ΔE", "16.2"), ("STL", "closed")]),
-            v("anim", "Animated, with powers", "Entrance on lightning, a three-blow combo, the hammer thrown and called back, a thunderclap, a storm. Play them with the buttons under the stage (skill chibi-animate). Lighter mesh than the figurine.",
-              model="gen3-thor/animated/hammer_hero.glb", images=[("gen3-thor/animated/moves.jpg", "Every move, eight moments each")],
-              metrics=[("Moves", "8")]),
+            v("anim", "Animated, with powers", "Entrance on lightning, a three-blow combo, the hammer thrown and called back, a thunderclap, a storm. Play them with the buttons under the stage, against another figure (skill chibi-animate). Lighter mesh than the figurine.",
+              model="gen3-thor/animated/hammer_hero.glb", images=[("gen3-thor/animated/moves.jpg", "Every move")],
+              metrics=[("Moves", "12")]),
         ],
     },
     {
@@ -154,6 +179,12 @@ GENERATIONS = [
                       ("gen5-jack-chibi/morpho/renders/closeups.png", "Close-ups"),
                       ("gen5-jack-chibi/morpho/renders/redrawn_views.png", "Tilted drawings and the same redrawn straight")],
               metrics=[("Outline, five views", "0.955"), ("STL", "closed")]),
+            v("open", "Open arms, two hands", "Same head; arms, hands and shirt made again so that he can move (spec 19, task 2.55).",
+              model="gen5-jack-chibi/open/model/jack_open.glb", images=[("gen5-jack-chibi/open/comparison.jpg", "Drawing, model and TripoSR at the same angles")],
+              metrics=[("Outline", "0.932"), ("Outline, TripoSR", "0.899"), ("ΔE", "14.1"), ("ΔE, TripoSR", "16.9"), ("STL", "closed")]),
+            v("anim", "Animated, with powers", "Four entrances, a combo, the clock that stops, the shield of clouds, DREAM BIG. Play them with the buttons under the stage, against another figure (skill chibi-animate). Lighter mesh than the figurine.",
+              model="gen5-jack-chibi/open/animated/jack.glb", images=[("gen5-jack-chibi/open/animated/moves.jpg", "Every move")],
+              metrics=[("Moves", "12")]),
         ],
     },
     {
@@ -431,9 +462,9 @@ GENERATIONS = [
               images=[("gen9-ondin/morpho/comparison.jpg", "Drawing, model and TripoSR at the same angles"),
                       ("gen9-ondin/morpho/turn.jpg", "Every angle"), ("gen9-ondin/morpho/close.jpg", "Close-ups")],
               metrics=[("Outline", "0.956"), ("Outline, TripoSR", "0.881"), ("ΔE", "13.2"), ("ΔE, TripoSR", "15.6"), ("STL", "closed, 88 × 60 × 120 mm")]),
-            v("anim", "Animated, with powers", "Entrance out of the waves, lantern and boot, the lighthouse beam, the spring tide, what sleeps in the deep. Play them with the buttons under the stage (skill chibi-animate). Lighter mesh than the figurine.",
-              model="gen9-ondin/animated/ondin.glb", images=[("gen9-ondin/animated/moves.jpg", "Every move, eight moments each")],
-              metrics=[("Moves", "8")]),
+            v("anim", "Animated, with powers", "Entrance out of the waves, lantern and boot, the lighthouse beam, the spring tide, what sleeps in the deep. Play them with the buttons under the stage, against another figure (skill chibi-animate). Lighter mesh than the figurine.",
+              model="gen9-ondin/animated/ondin.glb", images=[("gen9-ondin/animated/moves.jpg", "Every move")],
+              metrics=[("Moves", "12")]),
         ],
     },
     {
@@ -447,9 +478,68 @@ GENERATIONS = [
               images=[("gen10-ravinala/morpho/comparison.jpg", "Drawing, model and TripoSR at the same angles"),
                       ("gen10-ravinala/morpho/turn.jpg", "Every angle"), ("gen10-ravinala/morpho/close.jpg", "Close-ups")],
               metrics=[("Outline", "0.960"), ("Outline, TripoSR", "0.933"), ("ΔE", "12.4"), ("ΔE, TripoSR", "19.4"), ("STL", "closed, 61 × 46 × 120 mm")]),
-            v("anim", "Animated, with powers", "Entrance from the sky, fist, shield and horns, the zebu's charge, the ravinala fan, the baobab forest. Play them with the buttons under the stage (skill chibi-animate). Lighter mesh than the figurine.",
-              model="gen10-ravinala/animated/kapiteny_ravinala.glb", images=[("gen10-ravinala/animated/moves.jpg", "Every move, eight moments each")],
-              metrics=[("Moves", "8")]),
+            v("anim", "Animated, with powers", "Entrance from the sky, fist, shield and horns, the zebu's charge, the ravinala fan, the baobab forest. Play them with the buttons under the stage, against another figure (skill chibi-animate). Lighter mesh than the figurine.",
+              model="gen10-ravinala/animated/kapiteny_ravinala.glb", images=[("gen10-ravinala/animated/moves.jpg", "Every move")],
+              metrics=[("Moves", "12")]),
+        ],
+    },
+    {
+        "id": "gen11-feo", "number": 13, "title": "Feo, headphones and a music player", "date": "2026-12-25",
+        "method": "Own sketch refined into a drawing, face traced, figure modelled part by part, checked against TripoSR", "rights": ORIGINAL,
+        "summary": "Generation 11, an original character: two puffs, coral headphones, a hoodie with a note, a player in her hand and a record under her feet. Her powers are notes.",
+        "versions": [
+            v("v1", "v1, as drawn", "One drawing, seen from the front. Profile and back are guesses.",
+              model="gen11-feo/morpho/model/feo.glb", images=[("gen11-feo/morpho/comparison.jpg", "Drawing, model and TripoSR at the same angles")],
+              metrics=[("Outline", "0.890"), ("Outline, TripoSR", "0.862"), ("ΔE", "13.8"), ("ΔE, TripoSR", "20.6"), ("STL", "closed, 68 × 56 × 120 mm")]),
+            v("anim", "Animated, with powers", "Four entrances, the record thrown, a stave of notes, the equalizer wall, the concert. Play them with the buttons under the stage, against another figure (skill chibi-animate). Lighter mesh than the figurine.",
+              model="gen11-feo/animated/feo.glb", images=[("gen11-feo/animated/moves.jpg", "Every move")],
+              metrics=[("Moves", "12")]),
+        ],
+    },
+    scout(14, "voninafo", "Voninafo, the flower of fire", "Yellow cap with ivory horns, tunic with red bands, a staff that ends in a red bud.",
+          "the seed that opens, the ring of fire, the great lotus", ("0.834", "23.9"), ("0.905", "20.1")),
+    scout(15, "fanilo", "Fanilo, the lantern bearer", "White hat with a golden spear, shirt and strap, a red lantern and a duster.",
+          "three lights thrown, the duster's whirl, the night of lanterns", ("0.839", "24.8"), ("0.837", "19.8")),
+    scout(16, "lokanga", "Lokanga, the harp of mist", "White helmet with golden horns, open jacket, a harp made of a horn. The drawing shows the horn only: its strings are invented.",
+          "the notes that cut, gone in the mist, the two great harps", ("0.835", "24.0"), ("0.862", "21.3")),
+    scout(17, "jiro", "Jiro, the lamp", "Straw hat, long leather jacket, a bronze lamp.",
+          "the lamp's flash, the dome of light, the lighthouse in the sky", ("0.891", "25.6"), ("0.876", "18.0")),
+    scout(18, "rivotra", "Rivotra, the wind", "Small horns, long tunic with crossed straps, a staff with a wheel of leaves that turns.",
+          "the whirlwind, the headwind, the cyclone", ("0.808", "23.4"), ("0.849", "19.4")),
+    {
+        "id": "gen13-vavahady", "number": 19, "title": "Vavahady, the doorway", "date": "2026-12-25",
+        "method": "Drawn after free photographs, modelled by hand, checked against TripoSR", "rights": ORIGINAL,
+        "summary": "Generation 13, an original teleporter: long sand coat with a violet lining, a white lock, an old key, ten bronze rings that leave his arms to open doors.",
+        "versions": [
+            v("v1", "v1, as drawn", "One drawing, seen from the front and 9 degrees above. Profile and back are guesses.", model="gen13-vavahady/morpho/model/vavahady.glb",
+              images=[("gen13-vavahady/morpho/comparison.jpg", "Drawing, model and TripoSR at the same angles"), ("gen13-vavahady/src/drawing.jpg", "The drawing")],
+              metrics=[("Outline", "0.920"), ("Outline, TripoSR", "0.841"), ("ΔE", "19.8"), ("ΔE, TripoSR", "17.9")]),
+            v("anim", "Animated, with powers", "Four entrances through doors, a combo from three places, the ten rings, everywhere at once, the tower with no way out. Play them with the buttons under the stage, against another figure.",
+              model="gen13-vavahady/animated/vavahady.glb", images=[("gen13-vavahady/animated/moves.jpg", "Every move")], metrics=[("Moves", "12")]),
+        ],
+    },
+    {
+        "id": "gen14-sakamanga", "number": 20, "title": "Sakamanga, the elf of the cats", "date": "2026-12-25",
+        "method": "One picture, traced and modelled by hand, checked against TripoSR", "rights": ADVERT,
+        "summary": "Generation 14, from the owner's first picture: blue hair in two long tails, elf ears, a cat onesie with paws. Her powers were proposed here: the moon of the cats.",
+        "versions": [
+            v("v1", "v1, arms down", "The picture itself is not kept: it belongs to its maker. Profile and back are guesses.", model="gen14-sakamanga/morpho/model/sakamanga.glb",
+              images=[("gen14-sakamanga/morpho/comparison.jpg", "Model and TripoSR at the same angles, arms open as drawn"), ("gen14-sakamanga/morpho/front.jpg", "The model")],
+              metrics=[("Outline", "0.902"), ("Outline, TripoSR", "0.861"), ("ΔE", "16.5"), ("ΔE, TripoSR", "17.9")]),
+            v("anim", "Animated, with powers", "A crescent sets her down, a runaway ball of wool chased on four paws, a fall on her feet, a box; paw, paw and a curtain of hair; the paw of the moon, the runaway wool, the night of nine cats that run as cats do and a tenth as tall as a house. Play them with the buttons under the stage, against another figure.",
+              model="gen14-sakamanga/animated/sakamanga.glb", images=[("gen14-sakamanga/animated/moves.jpg", "Every move")], metrics=[("Moves", "12")]),
+        ],
+    },
+    {
+        "id": "gen15-landy", "number": 21, "title": "Landy, the painter of dragons", "date": "2026-12-25",
+        "method": "Drawn whole from a bust, modelled by hand, checked against TripoSR", "rights": ADVERT,
+        "summary": "Generation 15, from the owner's second picture, which shows a bust only: dark bob with magenta under it, black silk, a slender sword. She paints dragons of water, ember and ink in the manner of Japanese animation; the dragons and breaths are our own.",
+        "versions": [
+            v("v1", "v1, as drawn", "Skirt, shoes and sword are imagined, as are the profile and the back.", model="gen15-landy/morpho/model/landy.glb",
+              images=[("gen15-landy/morpho/comparison.jpg", "Drawing, model and TripoSR at the same angles"), ("gen15-landy/src/drawing.jpg", "The drawing")],
+              metrics=[("Outline", "0.867"), ("Outline, TripoSR", "0.903"), ("ΔE", "18.7"), ("ΔE, TripoSR", "19.4")]),
+            v("anim", "Animated, with dragons", "Painted by an ink dragon, down from the river dragon, the ink circle, petals; three breaths; the river, the ember, the living painting with three dragons. Play them with the buttons under the stage, against another figure.",
+              model="gen15-landy/animated/landy.glb", images=[("gen15-landy/animated/moves.jpg", "Every move")], metrics=[("Moves", "12")]),
         ],
     },
     {
@@ -602,7 +692,23 @@ def build(out: Path, private: Path | None, forge: Path | None, only: tuple[str, 
 
             model = take(ver["model"], 0) if ver["model"] else None
             images = [{"file": n, "caption": cap} for i, (src, cap) in enumerate(ver["images"], 1) if (n := take(src, i))]
-            versions.append({k: val for k, val in ver.items() if k != "root"} | {"model": model, "images": images})
+            pieces = base / Path(ver["model"]).parent / "wear.glb" if base and ver["id"] == "anim" else None
+            wear = {}
+            if pieces and pieces.is_file():
+                shutil.copyfile(pieces, folder / "wear.glb")
+                copied += 1
+                wear = {"wear": {"file": "wear.glb", "items": wear_items(pieces)}}
+            fine = base / Path(ver["model"]).parent / "detail.glb" if base and ver["id"] == "anim" else None
+            if fine and fine.is_file():
+                shutil.copyfile(fine, folder / "detail.glb")
+                copied += 1
+                wear = wear | {"detail": "detail.glb"}
+            place = base / Path(ver["model"]).parent / "set.glb" if base and ver["id"] == "anim" else None
+            if place and place.is_file():
+                shutil.copyfile(place, folder / "set.glb")
+                copied += 1
+                wear = wear | {"place": "set.glb"}
+            versions.append({k: val for k, val in ver.items() if k != "root"} | {"model": model, "images": images} | wear)
         manifest = {k: val for k, val in gen.items() if k != "id"} | {"versions": versions}
         (gen_dir / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
         print(f"{gen['id']}: {len(versions)} versions, {copied} files")

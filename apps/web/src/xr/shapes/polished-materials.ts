@@ -163,12 +163,13 @@ export const SWIM_MODES: Readonly<Record<string, { mode: SwimMode; speed: number
 };
 
 const SWIM_BODY: Readonly<Record<SwimMode, string>> = {
-  spin: `float hubY = mwHeight * 0.608;
-  float sail = step(0.24, position.x) * step(0.2, position.y / max(mwHeight, 0.001));
+  // the mill of `build_hamlet.py`: axle at 58 % of the height, sails alone ahead of 0.326 at its scale of 1.25 (`model-catalog.ts`)
+  spin: `float hubY = mwHeight * 0.5816;
+  float sail = step(0.326, position.z) * step(0.1, position.y / max(mwHeight, 0.001));
   float dy = (position.y - hubY) / max(mwAspect, 0.001);
   float ang = (mwTime * mwSpeed + mwPhase) * sail;
-  transformed.y = hubY + (dy * cos(ang) - position.z * sin(ang)) * mwAspect;
-  transformed.z = dy * sin(ang) + position.z * cos(ang);`,
+  transformed.y = hubY + (dy * cos(ang) - position.x * sin(ang)) * mwAspect;
+  transformed.x = dy * sin(ang) + position.x * cos(ang);`,
   tail: `float w = pow(clamp(0.5 - position.x, 0.0, 1.0), 1.5);
   transformed.z += sin(mwTime * mwSpeed - position.x * 5.0 + mwPhase) * mwAmount * w;`,
   fluke: `float w = pow(clamp(0.5 - position.x, 0.0, 1.0), 1.5);
@@ -185,6 +186,23 @@ const SWIM_BODY: Readonly<Record<SwimMode, string>> = {
   transformed.x += sin(mwTime * mwSpeed + mwPhase + hn * 2.2) * mwAmount * hn * hn;
   transformed.z += cos(mwTime * mwSpeed * 0.8 + mwPhase) * mwAmount * 0.5 * hn * hn;`,
 };
+
+/** The same body motion for a model with matters (`matter-shading.ts`): its height and stretch are known when the material is made. */
+export function swimGlsl(kind: string, height: number, aspect: number): { key: string; glsl: string } | undefined {
+  const swim = SWIM_MODES[kind];
+  if (!swim) return undefined;
+  const f = (x: number): string => x.toFixed(4);
+  const glsl = `{
+  float mwTime = uMwTime, mwHeight = ${f(height)}, mwAspect = ${f(aspect)}, mwSpeed = ${f(swim.speed)}, mwAmount = ${f(swim.amount)};
+#ifdef MW_INSTANCED
+  float mwPhase = _who * 1.7;
+#else
+  float mwPhase = 0.0;
+#endif
+  ${SWIM_BODY[swim.mode]}
+}`;
+  return { key: `${kind}-${f(height)}-${f(aspect)}`, glsl };
+}
 
 function addSwim(material: MeshStandardMaterial, mode: SwimMode, speed: number, amount: number): void {
   const time = { value: 0 };

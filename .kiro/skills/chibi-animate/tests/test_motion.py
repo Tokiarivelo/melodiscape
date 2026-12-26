@@ -7,18 +7,18 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from motion import build, face, fx, glb, play, skeleton, turns  # noqa: E402
-from motion.cast import hammer, ondin, ravinala  # noqa: E402
+from motion import build, cats, detail, doors, dragon, face, feline, fx, glb, hands, play, pose, prowl, shapes, skeleton, turns, wear  # noqa: E402
+from motion.cast import fanilo, feo, hammer, jack, jiro, landy, lokanga, ondin, ravinala, rivotra, sakamanga, vavahady, voninafo  # noqa: E402
 from motion.check import FLASHES, flashes  # noqa: E402
 from motion.clip import FPS, Clip, effect_tracks  # noqa: E402
 
-CAST = dict(ravinala=ravinala, ondin=ondin, hammer=hammer)
-KINDS = {"idle", "entrance", "attack", "power", "ultimate", "hit", "victory"}
+CAST = dict(ravinala=ravinala, ondin=ondin, hammer=hammer, feo=feo, jack=jack, voninafo=voninafo, fanilo=fanilo, lokanga=lokanga, jiro=jiro, rivotra=rivotra, vavahady=vavahady, sakamanga=sakamanga, landy=landy)
+KINDS = {"idle", "entrance", "attack", "power", "ultimate", "hit", "down", "victory"}
 
 
 def solved(who):
     m = CAST[who]
-    rig = skeleton.build(m.SKELETON)
+    rig = skeleton.build(m.SKELETON, getattr(m, "HANDS", {}))
     return rig, [(c, *c.poses(rig, getattr(m, "SPRINGS", ()))) for c in m.clips()]
 
 
@@ -47,12 +47,21 @@ class Moves(unittest.TestCase):
         for who, (_, rows) in self.all.items():
             self.assertEqual({c.kind for c, *_ in rows}, KINDS, who)
             self.assertEqual(sum(c.kind == "power" for c, *_ in rows), 2, who)
+            self.assertGreaterEqual(sum(c.kind == "entrance" for c, *_ in rows), 4, who)
+            self.assertEqual(len({c.name for c, *_ in rows}), len(rows), who)
+
+    def test_every_blow_says_where_the_rival_stands(self):
+        for who, (_, rows) in self.all.items():
+            for c, *_ in rows:
+                if c.kind in ("attack", "power", "ultimate"):
+                    self.assertTrue(0.6 <= c.extras()["foe"][1] <= 1.4, who + " " + c.name)
 
     def test_a_clip_ends_where_the_next_one_starts(self):
         for rig, c, _, X, Q in self.each():
-            np.testing.assert_allclose(X[-1][:18], rig.rest[:18], atol=0.012, err_msg=self.told)
+            home = pose.solve(rig, pose.bake(rig, [(0, {})], 0, lag=False))[0][0][:18]                    # the stance: the arms of the drawing, not of the model
+            np.testing.assert_allclose(X[-1][:18], home, atol=0.012, err_msg=self.told)
             if c.kind != "entrance":                                                   # an entrance starts from nothing
-                np.testing.assert_allclose(X[0][:18], rig.rest[:18], atol=0.012, err_msg=self.told)
+                np.testing.assert_allclose(X[0][:18], home, atol=0.012, err_msg=self.told)
 
     def test_bones_keep_their_length(self):
         for rig, _, _, X, _ in self.each():
@@ -69,10 +78,10 @@ class Moves(unittest.TestCase):
 
     def test_a_blow_is_announced_and_the_hand_given_back(self):
         for _, c, *_ in self.each():
-            if c.active:
+            if c.active and c.kind != "entrance":
                 self.assertTrue(0.15 <= c.startup <= 2)
                 self.assertGreaterEqual(c.length - c.active[-1][1], 0.4)
-                self.assertTrue(all(0 <= a < b <= c.length for a, b in c.active))
+            self.assertTrue(all(0 <= a < b <= c.length for a, b in c.active))
             self.assertTrue(all(0 <= e["t"] <= c.length and 0 < e["power"] <= 1 for e in c.events))
 
     def test_a_cape_never_comes_round_to_the_front(self):
@@ -83,7 +92,7 @@ class Moves(unittest.TestCase):
             a = turns.spin(Q[:, j], rig.tips[j] - rig.rest[j])
             b = turns.spin(chest, rig.tips[j] - rig.rest[j])
             cos = (a * b).sum(1) / np.linalg.norm(a, axis=1) / np.linalg.norm(b, axis=1)
-            self.assertGreater(cos.min(), np.cos(np.radians(65)), c.name)
+            self.assertGreater(cos.min(), np.cos(np.radians(70 if c.kind == "down" else 65)), c.name)      # on the back, the floor pushes it
 
 
 class Effects(unittest.TestCase):
@@ -110,7 +119,7 @@ class Effects(unittest.TestCase):
 
     def test_marks_are_written_in_the_order_of_time(self):
         for who, m in CAST.items():
-            rig = skeleton.build(m.SKELETON)
+            rig = skeleton.build(m.SKELETON, getattr(m, "HANDS", {}))
             for c in m.clips():
                 _, nodes = c.bake(rig, getattr(m, "SPRINGS", ()))
                 rows = [*c.marks.get("fade", {}).values(), *c.marks.get("draw", {}).values(), *(q["keys"] for q in c.marks.get("lights", [])), c.marks.get("dark", [])]
@@ -168,7 +177,7 @@ class Face(unittest.TestCase):
         for m in CAST.values():
             for c in m.clips():
                 for x in face.acting(c, np.arange(int(c.length * FPS) + 1) / FPS):
-                    self.assertTrue((x >= 0).all() and (x <= 1).all())
+                    self.assertTrue((x >= -1).all() and (x <= 1).all())                 # brows go both ways
                     self.assertEqual(x[-1], 0)
                     if c.kind != "entrance":
                         self.assertEqual(x[0], 0)
@@ -183,7 +192,7 @@ class Face(unittest.TestCase):
 
 class File(unittest.TestCase):
     def test_the_file_plays_what_was_solved(self):
-        rig = skeleton.build(ravinala.SKELETON)
+        rig = skeleton.build(ravinala.SKELETON, ravinala.HANDS)
         ball = fx.orb(fx.lin(200, 40, 40))
         parts = []
         for name, j, size in (("tunic", "chest", 0.10), ("head", "head", 0.15), ("hand_r", "hand_r", 0.03), ("boot_l", "foot_l", 0.05)):
@@ -205,6 +214,288 @@ class File(unittest.TestCase):
                 shown = {n: v for n, v, *_ in again.at("power_1", t / FPS)}
                 for q in model.parts:
                     np.testing.assert_allclose(shown["skin_" + q.name], skeleton.deform(q, rig, X[t], Q[t]), atol=0.004)
+
+
+class Hands(unittest.TestCase):
+    def test_a_fist_brings_the_finger_tips_to_the_palm(self):
+        rig = skeleton.build(ondin.SKELETON, ondin.HANDS)
+        h = ondin.HANDS["l"]
+        p = hands.mesh(h, (0.8, 0.5, 0.4), 0, cells=2.0)
+        model = skeleton.skin(glb.Model([p], [{}]), rig, [("hand_l", "~hand_l")])
+        c = Clip("x", "x", "attack", 1.0).key(0.4, "lin", fingers_l=0).key(0.8, "lin", fingers_l=1).key(1.0)
+        _, X, Q = c.poses(rig)
+        reach = lambda t: np.linalg.norm(skeleton.deform(model.parts[0], rig, X[t], Q[t]) - X[t, rig["hand_l"]], axis=1).max()
+        self.assertGreater(reach(12), 1.12 * reach(24))
+        self.assertLess(p.f.max(), len(p.v))
+
+
+class Shapes(unittest.TestCase):
+    def test_a_note_and_a_word_are_solid(self):
+        c = fx.lin(255, 80, 60)
+        for p in (*(shapes.note(c, k) for k in ("crotchet", "quaver", "pair")), shapes.clef(c), shapes.sign("DREAM", c), shapes.star5(c)):
+            self.assertEqual(len(p.look), len(p.v))
+            self.assertTrue(np.isfinite(p.v).all())
+            self.assertLess(p.f.max(), len(p.v))
+
+
+
+class Wardrobe(unittest.TestCase):
+    def test_every_figure_has_a_table_with_known_slots_and_two_titles(self):
+        self.assertEqual(set(wear.CAST), set(CAST))                                   # the real child of generation 8 is not in it, on purpose
+        for who, c in wear.CAST.items():
+            self.assertLessEqual(set(c["slots"]), set(wear.SLOTS), who)
+            self.assertTrue(all(en and fr and parts for en, fr, parts in c["slots"].values()), who)
+            self.assertEqual({s for s in c["slots"] if s.startswith("prop")}, set(c.get("hold", {})), who)
+
+    def test_a_part_goes_to_one_slot_a_cable_to_two_and_the_body_to_none(self):
+        self.assertEqual(wear.slot_of("feo", "puff_l"), ("hair",))
+        self.assertEqual(wear.slot_of("feo", "cable"), ("hat", "prop_r"))
+        self.assertEqual(wear.slot_of("jiro", "head"), ())
+        self.assertEqual(wear.slot_of("ondin", "hand_r"), ())
+
+    def test_every_hand_can_hold(self):
+        for who, m in CAST.items():
+            holds, closed = wear.grips(who, m, skeleton.build(m.SKELETON, getattr(m, "HANDS", {})))
+            for s in "rl":
+                up, out = np.array(holds[s]["up"]), np.array(holds[s]["out"])
+                self.assertAlmostEqual(np.linalg.norm(up), 1, 2, who)
+                self.assertGreater(np.linalg.norm(np.cross(up, out)), 0.5, who)
+            self.assertTrue(all(abs(np.linalg.norm(q) - 1) < 1e-2 for q in closed.values()), who)
+
+    def test_the_skull_of_a_ball_is_a_ball(self):
+        d = np.random.default_rng(0).normal(size=(20000, 3))
+        v = 0.2 * d / np.linalg.norm(d, axis=1, keepdims=True) + [0, 0.9, 0]
+        ball = glb.Model([glb.Part("head", v, v, v, np.zeros((1, 3), int))], [])
+        rows = np.array(wear.shell(ball, dict(x=0, w=0.2, back=-0.2, front=0.2, eye=0.9, top=1.1)))
+        self.assertEqual(rows.shape, (wear.ROWS, wear.COLS))
+        np.testing.assert_allclose(rows, 0.2, atol=2e-3)
+
+    def test_curls_are_thinned_without_losing_their_place(self):
+        n = 90
+        u, w = np.meshgrid(np.linspace(0, 1, n), np.linspace(0, 1, n))
+        v = np.c_[u.ravel(), w.ravel(), 0 * u.ravel()] * 0.1
+        i = (np.arange(n - 1)[:, None] * n + np.arange(n - 1)).ravel()
+        f = np.r_[np.c_[i, i + 1, i + n], np.c_[i + 1, i + n + 1, i + n]]
+        thin = wear.thin(glb.Part("curls", v, np.tile([0, 0, 1.0], (len(v), 1)), np.ones((len(v), 4)), f), 1000)
+        self.assertLessEqual(len(thin.v), 1000)
+        self.assertGreater(len(thin.f), 500)
+        self.assertLess(thin.f.max(), len(thin.v))
+        np.testing.assert_allclose(thin.v.mean(0), v.mean(0), atol=2e-3)
+
+
+class Doors(unittest.TestCase):
+    def test_doors_are_shapes_like_the_others(self):
+        c = fx.lin(80, 160, 255)
+        for p in (doors.rim(c), doors.night(c, c), doors.hoop(c)):
+            self.assertEqual((len(p.look), len(p.flow), len(p.n)), (len(p.v),) * 3)
+            self.assertTrue(np.isfinite(p.v).all() and np.isfinite(p.n).all())
+            self.assertLess(p.f.max(), len(p.v))
+
+    def test_nobody_is_seen_between_two_doors(self):
+        c = Clip("x", "x", "attack", 2.0)
+        doors.blink(c, 0.8, (0, 0), (0.5, 0.7), fx.lin(200, 90, 255), fx.lin(9, 9, 20))
+        ch = pose.bake(skeleton.build(vavahady.SKELETON, vavahady.HANDS), c.keys, 2.0)
+        t = np.arange(len(ch["grow"])) / FPS
+        moving = np.abs(np.diff(ch["slide"], axis=0)).max(1) > 1e-6
+        self.assertTrue(moving.any())
+        self.assertLess(ch["grow"][:-1][moving].max(), -0.9)
+        self.assertEqual(ch["grow"][t > 1.1].min(), 0)
+        np.testing.assert_allclose(ch["slide"][-1], (0.5, 0.7))
+
+    def test_ten_rings_leave_and_come_home_without_touching_the_ground(self):
+        rig = skeleton.build(vavahady.SKELETON, vavahady.HANDS)
+        rings = [rig["ring_" + n] for n in vavahady.RINGS]
+        self.assertEqual(len(rings), 10)
+        far = 0
+        for c in vavahady.clips():
+            ch, X, _ = c.poses(rig, ())
+            here = ch["grow"][:, 0] > -0.5
+            self.assertGreater(X[here][:, rings, 1].min(), rig.rest[skeleton.MOVER, 1], c.name)
+            np.testing.assert_allclose(X[-1, rings], X[0, rings] if c.loop else rig.rest[rings], atol=0.012, err_msg=c.name)
+            far = max(far, np.linalg.norm(X[:, rings] - rig.rest[rings], axis=2).max())
+        self.assertGreater(far, 1.0)
+
+
+class Dragons(unittest.TestCase):
+    P = dragon.coil((0, 0), 0.6, 0.6, 0.2, 1.2, 1.5)
+
+    def test_every_paint_makes_a_dragon_drawn_in_two_tones_with_its_line(self):
+        for paint in dragon.PAINT:
+            for p in (dragon.head(paint), dragon.arms(paint), dragon.tail(paint), dragon.body(paint, self.P, 0.06)):
+                self.assertTrue(np.isfinite(p.v).all())
+                self.assertLess(p.f.max(), len(p.v))
+                self.assertTrue((p.look[:, 1] == dragon.CEL).all() and (p.look[:, 3] == 1).all(), "a point that is not cel makes the whole mesh see-through")
+                dark = np.isclose(p.c, dragon.INK, atol=1e-6).all(1)
+                self.assertGreater(dark.mean(), 0.2, "no black line round " + paint)
+
+    def test_the_line_is_outside_and_faces_in(self):
+        ball = dragon.egg((1, 0, 0, 1), (0.1, 0.1, 0.1), (0, 0, 0))
+        q = fx.join(dragon.inked([ball], 0.01))
+        far = np.linalg.norm(q.v, axis=1)
+        line = np.isclose(q.c, dragon.INK, atol=1e-6).all(1)
+        self.assertAlmostEqual(far[line].mean() - far[~line].mean(), 0.01, 3)
+        a, b, c = (q.v[q.f[:, k]] for k in range(3))
+        out = (np.cross(b - a, c - a) * (a + b + c)).sum(1) > 0
+        inside = line[q.f[:, 0]]
+        self.assertTrue(out[~inside].mean() > 0.95 and out[inside].mean() < 0.05)
+
+    def test_the_head_swims_along_its_way_in_front_of_the_body(self):
+        c = Clip("x", "x", "power", 3.0)
+        dragon.fly(c, "water", self.P, 0.5, 2.0, 0.3)
+        head = dragon.head("water")
+        rows = [e for e in c.effects if len(e[0].v) == len(head.v)]
+        self.assertEqual(len(rows), 1)
+        t = np.arange(90) / FPS
+        at = effect_tracks(rows[0][1], t)["translation"]
+        for k in (0.8, 1.2, 1.7):
+            self.assertLess(np.linalg.norm(self.P - at[round(k * FPS)], axis=1).min(), 0.12)
+        self.assertLess(np.linalg.norm(at[59] - self.P[-1]), 0.2)
+
+    def test_one_head_serves_every_dragon_of_a_paint(self):
+        self.assertIs(dragon.head("fire", 0.8), dragon.head("fire", 0.8))
+
+
+class Cats(unittest.TestCase):
+    def test_a_garment_in_one_piece_is_cut_without_losing_a_face(self):
+        part = fx.tube(np.array([[0, y, 0] for y in np.linspace(0, 1, 9)]), np.full(9, 0.1), (1, 1, 1, 1))
+        part.name = "top_cloth"
+        top, low = hands.halves(part, "bottom_cloth", 0.5, 0.3)
+        self.assertEqual((top.name, low.name), ("top_cloth", "bottom_cloth"))
+        self.assertEqual(len(top.f) + len(low.f), len(part.f))
+        self.assertLess(low.v[low.f].mean(1)[:, 1].max(), 0.5)
+        self.assertGreaterEqual(top.v[top.f].mean(1)[:, 1].min(), 0.5)
+
+    def test_a_joint_follows_an_effect_and_comes_home(self):
+        rig = skeleton.build(sakamanga.SKELETON)
+        c = Clip("x", "x", "power", 2.0)
+        c.key(0.6, chest=(10, 0, 0)).key(1.4, chest=(0, 0, 0)).carry("tail_r1", (0.5, (0, 1, 1), 1), (1.0, (0, 1.5, 1), 1), (1.5, (0, 1, 1), 1))
+        free = c.poses(rig, ())[0]["free_tail_r1"]
+        self.assertTrue((free[18:44, 0] == 1).all() and free[5, 0] == 0 and free[-3, 0] == 0)
+        np.testing.assert_allclose(free[30, 1:4], (0, 1.5, 1), atol=0.02)
+
+    def test_every_cat_and_paw_is_whole(self):
+        sky = fx.lin(120, 170, 255)
+        for p in (cats.yarn(sky, sky), cats.carton(sky, sky), feline.paw("great")):
+            self.assertTrue(np.isfinite(p.v).all())
+            self.assertLess(p.f.max(), len(p.v))
+
+    def test_a_cat_is_one_skin_on_its_bones(self):
+        p = feline.skin("snow")
+        self.assertTrue(np.isfinite(p.v).all() and np.isfinite(p.n).all())
+        self.assertLess(p.f.max(), len(p.v))
+        self.assertLess(p.joints.max(), len(p.bones))
+        np.testing.assert_allclose(p.weights.sum(1), 1, atol=1e-4)
+        self.assertIs(feline.skin("snow"), p)                                           # nine cats, one mesh
+
+    def test_a_paw_on_the_ground_stays_where_it_is_put(self):
+        n = feline.Cat(0, 1.0).at(0, (0, 0, 0), 0, 0.5).at(1.0, (0, 0, 2.4), 0, 0.5, "lin").gallop(0, 1.0, 1.9)
+        _, place, X, _, _ = n.solved()
+        for toe in ("paw_l", "paw_r", "toe_l", "toe_r"):
+            j = feline.NAMES.index(toe)
+            z, y = place[:, 2] + 0.5 * X[:, j, 2], X[:, j, 1]
+            low = np.abs(y - feline.REST[j, 1]) < 0.004                                 # flat on the floor
+            still = low[1:] & low[:-1]
+            self.assertGreater(still.sum(), 2, toe)
+            self.assertLess(np.abs(np.diff(z))[still].max(), 0.035, toe)                # it goes 0.08 a frame
+
+    def test_the_run_of_a_cat_keeps_its_head_level_and_bends_its_back(self):
+        c = feline.running(np.linspace(0, 1, 60), 1.9)
+        self.assertGreater(np.ptp(c["bend"]), 40)
+        self.assertLess(np.ptp(c["head"][:, 0]), 12)
+
+    def test_an_effect_with_bones_is_written_as_a_skin(self):
+        rig = skeleton.build(sakamanga.SKELETON)
+        c = Clip("x", "x", "power", 1.0)
+        feline.Cat(0.2, 0.8).at(0.2, (0, 0, 0), 0, 0.5).pose(0.2, **feline.SIT).go(c, feline.skin("snow"), shade=0)
+        tracks, nodes = c.bake(rig)
+        self.assertEqual(list(nodes), ["fx_x_0"])
+        first, rows = tracks["bone_x_0_head", "translation"]
+        self.assertEqual((first, len(rows)), (6, 19))
+        self.assertEqual([k[1] for k in (c.marks["fade"]["fx_x_0"][0], c.marks["fade"]["fx_x_0"][-1])], [0, 0])
+
+    def test_she_puts_her_hand_where_the_floor_is(self):
+        P = prowl.Prowl(sakamanga.SKELETON)
+        p = P.fours(at=(0, -0.09, -0.1), pitch=80, right=(0.18, 0), left=(0.12, 0))
+        X, _ = pose.solve(P.rig, pose.bake(P.rig, [(0, p)], 0, lag=False))
+        for s, z in (("r", 0.18), ("l", 0.12)):
+            w = X[0, skeleton.ARM[s] + 2]
+            self.assertAlmostEqual(w[2], z, delta=0.012)
+            self.assertAlmostEqual(w[1], P.floor + P.wrist, delta=0.012)
+
+    def test_the_hands_of_the_chase_do_not_slide(self):
+        c = sakamanga.chase()
+        rig = skeleton.build(sakamanga.SKELETON)
+        ch, X, _ = c.poses(rig, ())
+        for s in "rl":
+            w = X[int(1.47 * FPS):int(1.60 * FPS), skeleton.ARM[s] + 2]
+            self.assertLess(np.ptp(w[:, 0]), 0.03)
+            self.assertLess(np.ptp(w[:, 1]), 0.03)
+
+
+class Stance(unittest.TestCase):
+    def test_rest_is_the_stance_and_a_wheel_turns_about_its_axle(self):
+        rig = skeleton.build(rivotra.SKELETON, rivotra.HANDS)
+        np.testing.assert_allclose(pose.rest_of(rig, "arm_r"), rivotra.STANCE["arm_r"])
+        solve = lambda **p: [x[0] for x in pose.solve(rig, pose.bake(rig, [(0, p)], 0, lag=False))]
+        (X0, Q0), (X1, Q1) = solve(), solve(roll_wheel=(90,))
+        j = rig["wheel"]
+        np.testing.assert_allclose(X0[j], X1[j], atol=1e-9)
+        self.assertAlmostEqual(abs(float(Q0[j] @ Q1[j])), np.cos(np.radians(45)), 6)
+
+
+class Detail(unittest.TestCase):
+    """The full model's detail as pictures (`motion.detail`)."""
+
+    @staticmethod
+    def ball(n, rough=0.0):
+        a, b = np.meshgrid(np.linspace(0, np.pi, n), np.linspace(0, 2 * np.pi, 2 * n))
+        v = np.stack([np.sin(a) * np.cos(b), np.cos(a), np.sin(a) * np.sin(b)], -1).reshape(-1, 3)
+        k = (np.arange(2 * n - 1)[:, None] * n + np.arange(n - 1)).reshape(-1)
+        f = np.concatenate([np.stack([k, k + 1, k + n], 1), np.stack([k + 1, k + n + 1, k + n], 1)])
+        c = np.full((len(v), 3), 0.25)
+        c[:, 0] += rough * (v[:, 1] > 0)
+        normal = v + rough * np.stack([np.zeros(len(v)), np.sin(20 * v[:, 0]), np.zeros(len(v))], 1)
+        return glb.Part("head", v, normal, c, f)
+
+    def test_no_two_patches_share_a_texel_and_every_point_is_kept(self):
+        part, side = self.ball(24), 256
+        ((old, uv, f),), fine, _ = detail.lay([part], side, 1.0)
+        np.testing.assert_array_equal(np.sort(old[f], 1), np.sort(part.f, 1))
+        self.assertGreater(fine, 20)
+        self.assertTrue(((uv >= 0) & (uv < side)).all())
+        way, patch = detail.patches(part.v, part.f)
+        owner = np.full(side * side, -1)
+        for t, who, _ in detail.texels(uv, f, side):
+            p = patch[who]
+            self.assertTrue(((owner[t] == -1) | (owner[t] == p)).all())
+            owner[t] = p
+
+    def test_a_file_tells_what_was_lost_and_nothing_where_nothing_was(self):
+        light, side = self.ball(24), 128
+        laid, _, _ = detail.lay([light], side, 1.0)
+
+        class Full:
+            parts = [self.ball(120, 0.3)]
+        turn, tone, far, used = detail.bake([light], laid, Full, side)
+        self.assertGreater(np.abs(turn).max(), 0.1)
+        self.assertAlmostEqual(float(tone[..., 0].max()), 0.55 ** 0.5 - 0.5, 1)
+        self.assertLess(float(np.abs(tone[..., 1:]).max()), 1e-3)
+        self.assertLess(far, 0.05)
+        Full.parts = [light]
+        turn, tone, _, _ = detail.bake([light], laid, Full, side)
+        self.assertLess(float(np.abs(tone).max()), 1e-3)
+
+    def test_the_file_is_read_back(self):
+        part = self.ball(12)
+        laid, _, _ = detail.lay([part], 64, 1.0)
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "detail.glb"
+            detail.write(path, [part], laid, 64, b"one", b"two")
+            g, data = glb.chunks(path)
+        told = g["scenes"][0]["extras"]["detail"]
+        self.assertEqual((told["parts"][0]["name"], told["parts"][0]["points"]), ("head", len(part.v)))
+        view = g["bufferViews"][told["parts"][0]["old"]]
+        np.testing.assert_array_equal(np.frombuffer(data, "<u2", view["byteLength"] // 2, view["byteOffset"]), laid[0][0])
 
 
 if __name__ == "__main__":

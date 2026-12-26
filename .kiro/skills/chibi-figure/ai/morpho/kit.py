@@ -102,14 +102,24 @@ def mesh(field, lo, hi, step, block=10):
     dc = evaluate(field, cen.reshape(-1, 3)).reshape(nb)
     vol = np.empty(n, np.float32)
     vol[:] = np.pad(np.repeat(np.repeat(np.repeat(dc, block, 0), block, 1), block, 2), ((0, 1),) * 3, mode="edge")
-    near = np.argwhere(np.abs(dc) < size * 1.25)
+    near, done = np.argwhere(np.abs(dc) < size * 1.25), np.zeros(nb, bool)
     ax = np.arange(block + 1)
     loc = np.stack(np.meshgrid(ax, ax, ax, indexing="ij"), -1).reshape(-1, 3)
-    for i in range(0, len(near), 400):
-        b = near[i:i + 400]
-        idx = b[:, None] * block + loc[None]
-        d = evaluate(field, (lo + idx * step).reshape(-1, 3)).reshape(len(b), -1)
-        vol[idx[..., 0], idx[..., 1], idx[..., 2]] = d
+    while len(near):
+        done[tuple(near.T)] = True
+        crossed = []
+        for i in range(0, len(near), 400):
+            b = near[i:i + 400]
+            idx = b[:, None] * block + loc[None]
+            d = evaluate(field, (lo + idx * step).reshape(-1, 3)).reshape(len(b), -1)
+            vol[idx[..., 0], idx[..., 1], idx[..., 2]] = d
+            for k in range(3):                                                          # a surface that leaves the block by a side goes on in the next one, whatever the
+                for side, way in ((0, -1), (block, 1)):                                 # field said there: a bent field is no distance, and a block left out made a step
+                    x = d[:, loc[:, k] == side] < 0
+                    crossed.append(b[x.any(1) & ~x.all(1)] + way * np.eye(3, dtype=int)[k])
+        near = np.unique(np.concatenate(crossed), axis=0)
+        near = near[((near >= 0) & (near < nb)).all(1)]
+        near = near[~done[tuple(near.T)]]
     v, f, _, _ = marching_cubes(vol, 0.0)
     return v * step + lo, f[:, ::-1].astype(np.int64)
 

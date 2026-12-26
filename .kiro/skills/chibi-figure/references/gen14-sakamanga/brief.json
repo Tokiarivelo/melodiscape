@@ -1,0 +1,49 @@
+{
+ "views": {
+  "drawing": {
+   "drawn_at": 0,
+   "image": "morpho/front.jpg"
+  }
+ },
+ "pose": {
+  "head": {
+   "turn": 0,
+   "tilt": 0,
+   "lean": 0
+  },
+  "gaze": {
+   "right_eye": [
+    0.0,
+    0.0
+   ],
+   "left_eye": [
+    0.0,
+    0.0
+   ]
+  },
+  "body": {
+   "turn": 0,
+   "shoulders": "level, arms straight out to the sides (the model stands with them down)",
+   "hips": "level",
+   "weight": "both feet"
+  },
+  "arms": {
+   "right": "straight out, palm forward, claws of the glove spread",
+   "left": "the same, mirrored"
+  },
+  "feet": {
+   "right": -6,
+   "left": 6
+  }
+ },
+ "notes": "The owner's picture is an advertisement of somebody else and is not kept here: `views.drawing.image` is our own render from the same place, standing in for it. The angle, the pose and the gaze were read on the picture itself: seen from the front, 9 degrees above. The imagined views are the finished model; TripoSR's mesh (kept without its colours) told the thickness of the side tails and of the onesie.",
+ "triposr": [
+  "triposr/full.glb"
+ ],
+ "imagined": {
+  "face": "src/imagined/face.jpg",
+  "quarter": "src/imagined/quarter.jpg",
+  "side": "src/imagined/side.jpg",
+  "back": "src/imagined/back.jpg"
+ }
+}

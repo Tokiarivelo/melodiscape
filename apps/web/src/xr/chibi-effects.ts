@@ -6,6 +6,7 @@
 import {
   Color,
   DoubleSide,
+  FrontSide,
   Mesh,
   NormalBlending,
   PointLight,
@@ -14,6 +15,8 @@ import {
   type AnimationClip,
   type IUniform,
   type Object3D,
+  type BufferAttribute,
+  type InterleavedBufferAttribute,
 } from 'three';
 
 /** Effects of a move are separate meshes named `fx_...`: they do not count in the figure's size or triangles. */
@@ -39,7 +42,8 @@ interface Marks {
   dark: Track;
 }
 
-function track(value: unknown, width: number): Track {
+/** Rows of numbers from a file's extras; empty when one of them is malformed or out of order. */
+export function trackOf(value: unknown, width: number): Track {
   if (!Array.isArray(value)) return [];
   const rows = value.filter((row): row is number[] => Array.isArray(row) && row.length === width && row.every((n) => Number.isFinite(n)));
   return rows.length === value.length && rows.every((row, i) => i === 0 || row[0]! >= rows[i - 1]![0]!) ? rows : [];
@@ -49,7 +53,7 @@ function tracks(value: unknown, width: number): Map<string, Track> {
   if (typeof value !== 'object' || value === null) return new Map();
   return new Map(
     Object.entries(value)
-      .map(([name, rows]) => [name, track(rows, width)] as const)
+      .map(([name, rows]) => [name, trackOf(rows, width)] as const)
       .filter(([, rows]) => rows.length > 0),
   );
 }
@@ -59,11 +63,11 @@ export function readMarks(clip: AnimationClip): Marks {
   const extras = clip.userData as Record<string, unknown>;
   const lamps: Lamp[] = [];
   for (const raw of Array.isArray(extras.lights) ? (extras.lights as Record<string, unknown>[]) : []) {
-    const keys = track(raw?.keys, 5);
-    const rgb = track([[0, ...(Array.isArray(raw?.color) ? (raw.color as number[]) : [])]], 4)[0] as [number, number, number, number] | undefined;
+    const keys = trackOf(raw?.keys, 5);
+    const rgb = trackOf([[0, ...(Array.isArray(raw?.color) ? (raw.color as number[]) : [])]], 4)[0] as [number, number, number, number] | undefined;
     if (keys.length > 0 && rgb) lamps.push({ color: new Color(rgb[1], rgb[2], rgb[3]), keys });
   }
-  return { fade: tracks(extras.fade, 2), draw: tracks(extras.draw, 3), lamps, dark: track(extras.dark, 2) };
+  return { fade: tracks(extras.fade, 2), draw: tracks(extras.draw, 3), lamps, dark: trackOf(extras.dark, 2) };
 }
 
 /** Value `column` of a track at time `t`: straight between two rows, still before the first and after the last. */
@@ -79,9 +83,11 @@ export function valueAt(rows: Track, t: number, column = 1): number {
 }
 
 const VERTEX = /* glsl */ `
+#include <skinning_pars_vertex>
 attribute vec4 color;
 attribute vec4 _look;
 attribute vec4 _flow;
+uniform vec2 uSpan;
 varying vec4 vColor;
 varying vec4 vLook;
 varying vec4 vFlow;
@@ -91,12 +97,30 @@ void main() {
   vColor = color;
   vLook = _look;
   vFlow = _flow;
-  vec4 p = modelViewMatrix * vec4(position, 1.0);
+  vec3 at = position;
+  if (_look.w > 0.75 && _look.y > 0.5 && _look.x > 0.0) {
+    // A long body seen through a moving window: _look.x is four times its distance to the middle line. Thin at the tail, full at two thirds, a slimmer neck.
+    float s = clamp((_flow.x - uSpan.x) / max(uSpan.y - uSpan.x, 1e-3), 0.0, 1.0);
+    float k = (0.26 + 0.74 * smoothstep(0.0, 0.55, s)) * (1.0 - 0.30 * smoothstep(0.72, 0.96, s));
+    at -= normal * _look.x * 0.25 * (1.0 - k);
+  }
+  vec3 transformed = at;
+  vec3 objectNormal = normal;
+  // A cat has bones of its own.
+  #include <skinbase_vertex>
+  #include <skinnormal_vertex>
+  #include <skinning_vertex>
+  vec4 p = modelViewMatrix * vec4(transformed, 1.0);
   // Normals of a mesh stretched along one axis: divide by the scale twice, no inverse to go wrong when an axis is flat.
   vec3 s = vec3(dot(modelMatrix[0].xyz, modelMatrix[0].xyz), dot(modelMatrix[1].xyz, modelMatrix[1].xyz), dot(modelMatrix[2].xyz, modelMatrix[2].xyz));
-  vNormalV = mat3(modelViewMatrix) * (normal / max(s, vec3(1e-8)));
+  vNormalV = mat3(modelViewMatrix) * (objectNormal / max(s, vec3(1e-8)));
   vView = -p.xyz;
   gl_Position = projectionMatrix * p;
+  // The black line of a body with bones stands a little behind it: ink round it, none in its folds.
+  if (_flow.z < -0.5) {
+    vec4 back = projectionMatrix * vec4(p.xy, p.z - 0.02 * length(objectNormal), 1.0);
+    gl_Position.z = back.z * gl_Position.w / back.w;
+  }
 }`;
 
 /**
@@ -106,6 +130,7 @@ void main() {
 const FRAGMENT = /* glsl */ `
 uniform float uFade;
 uniform float uTime;
+uniform float uFilm;
 uniform vec2 uSpan;
 varying vec4 vColor;
 varying vec4 vLook;
@@ -125,8 +150,28 @@ float noise(vec2 p) {
   return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
 }
 
+/**
+ * Scales that overlap, as they are inked: x along (one a row), y round (one a scale), the free edge towards the tail. Returns (ink on the edge, light on the lip, a tone of its own).
+ */
+vec3 scales(vec2 p) {
+  vec3 found = vec3(0.0);
+  for (int k = 0; k < 3; k++) {
+    float row = floor(p.x) + 1.0 - float(k);
+    float shift = mod(row, 2.0) * 0.5;
+    float col = floor(p.y + shift);
+    vec2 d = vec2(row + 1.0 - p.x, (p.y + shift - col - 0.5) * 1.55);
+    float r = length(d) / 1.18;
+    if (r < 1.0) {
+      found = vec3(smoothstep(0.84, 0.93, r), smoothstep(0.52, 0.80, r) * step(0.0, d.x), hash(vec2(row, col)));
+      break;
+    }
+  }
+  return found;
+}
+
 void main() {
   bool closed = vLook.w > 0.75;
+  bool cel = closed && vLook.y > 0.5;
   if (closed && !gl_FrontFacing) discard;
   float cover = step(0.25, vLook.w);
   vec3 n = normalize(vNormalV + vec3(0.0, 0.0, 1e-6));
@@ -135,10 +180,11 @@ void main() {
   float outline = 1.0 - facing;
 
   float alpha = vColor.a * uFade;
-  float soft = vLook.x * 16.0;
+  float soft = cel ? 0.0 : vLook.x * 16.0;
   if (soft > 0.05) alpha *= pow(max(facing, 1e-3), soft);
   alpha *= mix(1.0, 0.10 + 1.4 * outline * outline * outline, vLook.z * (1.0 - cover));
-  alpha *= smoothstep(uSpan.x - 0.10, uSpan.x + 0.02, vFlow.x) * (1.0 - smoothstep(uSpan.y - 0.02, uSpan.y + 0.03, vFlow.x));
+  if (cel) alpha *= step(uSpan.x, vFlow.x) * step(vFlow.x, uSpan.y);
+  else alpha *= smoothstep(uSpan.x - 0.10, uSpan.x + 0.02, vFlow.x) * (1.0 - smoothstep(uSpan.y - 0.02, uSpan.y + 0.03, vFlow.x));
 
   vec2 at = vec2(vFlow.x * 7.0 - uTime * vFlow.w * 8.0, vFlow.y * 9.0);
   float grain = vFlow.z > 0.01 ? 0.62 * noise(at) + 0.38 * noise(at * 2.3 + 17.0) : 0.5;
@@ -148,6 +194,28 @@ void main() {
     c = mix(c, vec3(1.0), vLook.y * pow(facing, 14.0) * uFade * uFade);
   } else if (soft > 0.05) {
     alpha *= mix(1.0, smoothstep(0.15, 0.75, grain) * 1.3, vFlow.z);
+  } else if (cel) {
+    // Drawn as in a Japanese animated film: two tones with a sharp edge between them, one hard highlight, a thin light behind. _flow.w: rows of scales in thousands.
+    vec3 l = normalize(vec3(-0.45, 0.75, 0.55));
+    float lit = dot(n, l);
+    float rows = vFlow.w * 1000.0;
+    if (rows > 1.0) {
+      float belly = 1.0 - smoothstep(0.30, 0.33, vFlow.y);
+      vec3 mark = scales(vec2(vFlow.x * rows, vFlow.y * 7.0));
+      float far = smoothstep(0.9, 0.35, fwidth(vFlow.x * rows));
+      lit += (mark.z - 0.5) * 0.30 * far;
+      c = mix(c, c * 0.30, mark.x * 0.85 * far * (1.0 - belly));
+      c = mix(c, min(c * 1.45 + 0.10, vec3(1.0)), mark.y * (1.0 - mark.x) * 0.55 * far * (1.0 - belly));
+      float plate = fract(vFlow.x * rows * 0.55);
+      c = mix(c, c * 0.45, smoothstep(0.80, 0.90, plate) * far * belly);
+      c = mix(c, c * 0.30, (smoothstep(0.25, 0.30, vFlow.y) - smoothstep(0.33, 0.37, vFlow.y)) * far);
+    }
+    float edge = max(fwidth(lit), 0.01);
+    vec3 shade = c * mix(vec3(0.42, 0.42, 0.58), vec3(0.62, 0.52, 0.60), smoothstep(0.1, 0.9, c.r - c.b + 0.4));
+    // _flow.z: paint on a face (an eye), no shadow falls on it.
+    c = mix(shade, c, max(smoothstep(0.02 - edge, 0.02 + edge, lit), step(0.5, vFlow.z)));
+    if (rows < 1.0) c += vLook.z * 0.55 * smoothstep(0.93, 0.96, dot(n, normalize(l + vec3(0.0, 0.0, 1.0))));
+    c += vLook.z * (vColor.rgb * 0.8 + 0.10) * smoothstep(0.70, 0.76, outline) * step(0.0, n.y + 0.35);
   } else {
     // Matter: a soft light from above, a wet highlight, its own light on the outline.
     vec3 l = normalize(vec3(-0.35, 0.85, 0.45));
@@ -164,6 +232,12 @@ void main() {
   }
   alpha = clamp(alpha, 0.0, 1.0);
   if (alpha < 0.003) discard;
+  if (uFilm > 0.0 && cover < 0.5) {
+    // Drawn as light: what was near white is far brighter than white, and a halo dies as fast as it does on a screen.
+    float top = max(c.r, max(c.g, c.b));
+    c *= 1.0 + 2.6 * uFilm * smoothstep(0.45, 1.0, top) * smoothstep(0.35, 0.95, alpha);
+    alpha = pow(alpha, mix(1.0, 1.75, uFilm));
+  }
   gl_FragColor = vec4(c, 1.0);
   #include <colorspace_fragment>
   gl_FragColor = vec4(gl_FragColor.rgb * alpha, alpha * cover);
@@ -174,18 +248,29 @@ interface Effect {
   material: ShaderMaterial;
 }
 
+/** A mesh made of bodies drawn in two tones (`_look`: hot and cover both up). */
+function isInked(look: BufferAttribute | InterleavedBufferAttribute): boolean {
+  for (let i = 0; i < look.count; i += 97) if (look.getY(i) < 0.5 || look.getW(i) < 0.75) return false;
+  return true;
+}
+
 export class ChibiEffects {
   private readonly marks: ReadonlyMap<string, Marks>;
   private readonly effects = new Map<string, Effect>();
   private readonly lamps: PointLight[] = [];
   private readonly time: IUniform<number> = { value: 0 };
+  /** 1 when the picture is drawn in high dynamic range (the cinema mode). */
+  readonly film: IUniform<number> = { value: 0 };
   private readonly unit: number;
+  /** False when the figure holds something else than its own lantern or staff: the glow of its guard belongs to that thing. */
+  armed = true;
 
-  /** `height`: of the figure, in its own units; the lamps' strength and reach follow it. */
+  /** `height`: of the figure, in its own units; the lamps' strength and reach follow it. `lit`: false for a figure whose powers light nothing (the opponent). */
   constructor(
     private readonly root: Object3D,
     clips: readonly AnimationClip[],
     height: number,
+    lit = true,
   ) {
     this.marks = new Map(clips.map((clip) => [clip.name, readMarks(clip)]));
     this.unit = height;
@@ -195,22 +280,25 @@ export class ChibiEffects {
       mesh.visible = false;
       // A file written before the marks keeps its plain material.
       if (!mesh.geometry.attributes._look || !mesh.geometry.attributes._flow) return;
+      const inked = isInked(mesh.geometry.attributes._look);
       const material = new ShaderMaterial({
-        uniforms: { uFade: { value: 1 }, uSpan: { value: new Vector2(-1, 2) }, uTime: this.time },
+        uniforms: { uFade: { value: 1 }, uSpan: { value: new Vector2(-1, 2) }, uTime: this.time, uFilm: this.film },
         vertexShader: VERTEX,
         fragmentShader: FRAGMENT,
-        side: DoubleSide,
+        // Inked bodies hide themselves and each other: their black line is a second skin seen from inside.
+        side: inked ? FrontSide : DoubleSide,
         transparent: true,
-        depthWrite: false,
+        depthWrite: inked,
         blending: NormalBlending,
         premultipliedAlpha: true,
         // Water and shells: their far side first, their near side over it.
         forceSinglePass: false,
       });
       mesh.material = material;
+      if (inked) mesh.renderOrder = -1;
       this.effects.set(mesh.name, { mesh, material });
     });
-    if ([...this.marks.values()].some((m) => m.lamps.length > 0)) {
+    if (lit && [...this.marks.values()].some((m) => m.lamps.length > 0)) {
       // Always the same number of lamps: one more would compile every material again in the middle of a power.
       for (let i = 0; i < MAX_LAMPS; i++) {
         const lamp = new PointLight(0xffffff, 0, LAMP_REACH * height, 2);
@@ -222,7 +310,7 @@ export class ChibiEffects {
 
   /** Shows the effects of `move` at `t`; answers how far the studio goes down (0-1). */
   show(move: string | null, t: number): number {
-    const marks = move === null ? undefined : this.marks.get(move);
+    const marks = move === null || (move === 'idle' && !this.armed) ? undefined : this.marks.get(move);
     const mine = `fx_${move ?? ''}_`;
     this.time.value = t;
     this.root.traverse((node) => {

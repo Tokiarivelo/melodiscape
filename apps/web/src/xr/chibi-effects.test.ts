@@ -1,4 +1,4 @@
-import { AnimationClip, BufferGeometry, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, PointLight, ShaderMaterial } from 'three';
+import { AnimationClip, BufferGeometry, DoubleSide, Float32BufferAttribute, FrontSide, Group, Mesh, MeshBasicMaterial, PointLight, ShaderMaterial } from 'three';
 import { describe, expect, it } from 'vitest';
 import { ChibiEffects, MAX_LAMPS, readMarks, valueAt } from './chibi-effects';
 
@@ -49,6 +49,33 @@ describe('readMarks', () => {
 });
 
 describe('ChibiEffects', () => {
+  it('draws a mesh whose points are all inked as a solid body, and any other as light', () => {
+    const marked = (name: string, rows: number[][]) => {
+      const mesh = shape(name);
+      mesh.geometry.setAttribute('_look', new Float32BufferAttribute(rows.flat(), 4));
+      return mesh;
+    };
+    const root = new Group();
+    const inked = [0.1, 1, 0.35, 1];
+    const dragon = marked('fx_power_1_0', [inked, inked, inked]);
+    const glow = marked('fx_power_1_1', [[0, 1, 0, 0], inked, inked]);
+    root.add(dragon, glow);
+    const effects = new ChibiEffects(root, [clip('power_1', {})], 2);
+    const told = [dragon, glow].map((mesh) => mesh.material as ShaderMaterial).map((m) => [m.side, m.depthWrite]);
+    expect(told).toEqual([[FrontSide, true], [DoubleSide, false]]);
+    expect(dragon.renderOrder).toBeLessThan(glow.renderOrder);
+    effects.dispose();
+  });
+
+  it('bends an effect that has bones of its own, and keeps shadow off what is painted', () => {
+    const { bolt, effects } = stage({});
+    const { vertexShader, fragmentShader } = bolt.material as ShaderMaterial;
+    const order = ['skinning_pars_vertex', 'void main', 'skinbase_vertex', 'skinnormal_vertex', 'skinning_vertex', 'gl_Position'].map((word) => vertexShader.indexOf(word));
+    expect(order.every((at, i) => at > (order[i - 1] ?? -1))).toBe(true);
+    expect(fragmentShader).toContain('step(0.5, vFlow.z)');
+    effects.dispose();
+  });
+
   it('shows the effects of the move that is played, faded and drawn as the file says', () => {
     const { bolt, other, body, effects } = stage({ fade: { fx_power_1_0: [[0, 0], [1, 1]] }, draw: { fx_power_1_0: [[0, -1, 0], [1, 0, 1]] }, dark: [[0, 0], [1, 0.8]] });
     expect(bolt.visible).toBe(false);

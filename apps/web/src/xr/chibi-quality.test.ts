@@ -6,8 +6,8 @@ function run(budget: FrameBudget, seconds: number, frames: number): (string | nu
 }
 
 describe('FrameBudget', () => {
-  it('gives up pixels, then shadows, then nothing more, when frames stay late', () => {
-    expect(run(new FrameBudget(), 1 / 20, 500)).toEqual(['pixels', 'shadows']);
+  it('gives up pixels, then the cinema mode, then shadows, then nothing more, when frames stay late', () => {
+    expect(run(new FrameBudget(), 1 / 20, 500)).toEqual(['pixels', 'cinema', 'shadows']);
   });
 
   it('changes nothing for a smooth picture, one slow frame or a hidden tab', () => {

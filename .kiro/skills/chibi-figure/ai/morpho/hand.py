@@ -19,6 +19,13 @@ FIST = [[(177, -21, 268, 10.8), (179, -25, 246, 9.8), (160, -28, 240, 9.0), (155
         [(175, 19, 269, 9.6), (174, 21, 251, 8.6), (158, 21, 245, 7.9), (155, 19, 259, 7.0)]]
 FIST_THUMB = [(156, -20, 303, 13.5), (145, -36, 283, 11.4), (151, -43, 263, 10), (166, -41, 252, 8.6)]
 
+# an open hand at rest: long enough to be seen as five fingers, bent a little; the pose from which a rig closes them
+OPEN = [[(177, -22, 268, 10.6), (181, -27, 247, 9.7), (177, -29, 229, 8.9), (170, -29, 214, 7.7)],
+        [(181, -8, 265, 10.9), (184, -10, 242, 10.0), (179, -11, 222, 9.1), (171, -11, 206, 7.9)],
+        [(180, 7, 266, 10.5), (182, 8, 244, 9.6), (177, 9, 225, 8.7), (169, 9, 210, 7.6)],
+        [(175, 20, 270, 9.5), (177, 24, 252, 8.5), (173, 26, 236, 7.7), (166, 26, 223, 6.9)]]
+OPEN_THUMB = [(158, -20, 303, 13), (149, -34, 285, 11.2), (144, -42, 268, 9.8), (142, -45, 253, 8.2)]
+
 
 def _q(P):
     return np.stack([np.abs(P[:, 0] - CX), P[:, 1], P[:, 2]], 1)
@@ -55,6 +62,14 @@ def nails(fingers=FINGERS, thumb=THUMB):
     out = []
     if fingers is FIST:                                                            # they face the palm
         return out
+    if fingers is OPEN:                                                            # on the back of the last phalanx
+        for J in fingers:
+            a, b = np.array(J[-2][:3], float), np.array(J[-1][:3], float)
+            r = J[-1][3]
+            out.append((tuple(b + (a - b) * 0.10 + [r * 0.86, 0, 0]), (1.9, 4.9, 6.2)))
+        b = thumb[-1]
+        out.append(((b[0] + 1.0, b[1] - b[3] * 0.82, b[2] + 2), (4.8, 1.9, 6.0)))
+        return out
     for J in fingers:
         a, b = np.array(J[-2][:3], float), np.array(J[-1][:3], float)
         r = J[-1][3]
@@ -64,15 +79,15 @@ def nails(fingers=FINGERS, thumb=THUMB):
     return out
 
 
-def colour(P, base):
+def colour(P, base, fingers=FINGERS, thumb=THUMB):
     Q = _q(P)
     c = np.repeat(base[None], len(P), 0) * (1 + 0.05 * noise(P, 40, 5) + 0.03 * noise(P, 8, 6))[:, None]
     red = np.zeros(len(P))
-    for J in FINGERS + [THUMB]:
+    for J in fingers + [thumb]:
         red = np.maximum(red, bump(np.linalg.norm(Q - J[-1][:3], axis=1), 11))
         red = np.maximum(red, 0.6 * bump(np.linalg.norm(Q - J[1][:3], axis=1), 9))
     c = c * (1 + np.outer(red, [0.10, -0.12, -0.14]))
-    for n, r in nails():
+    for n, r in nails(fingers, thumb):
         m = smooth01((1.12 - np.sqrt((((Q - n) / r) ** 2).sum(1))) / 0.10)
         c += m[:, None] * (to_linear(srgb(236, 172, 142)) - c)
     return c

@@ -3,6 +3,7 @@ from .. import fx
 from .. import powers as pw
 from ..clip import Clip
 from ..fx import lin
+from ..hands import hanging
 from . import common
 
 SKELETON = dict(
@@ -17,7 +18,8 @@ SKELETON = dict(
     limb=dict(arm=0.050, leg=0.06))
 SPRINGS = [("lamp", 11.0, 2.6, 0.0)]                                                    # joint, gravity, damping, stiffness: a weight on a chain
 
-PARTS = [("lamp_*", "=lamp"), ("chain", "=lamp"), ("hand_r", "=hand_r"), ("hand_l", "=hand_l"), ("cuff_r", "=fore_r"), ("cuff_l", "=fore_l"), ("coat", "~arms"), ("breeches", "~legs"),
+HANDS = dict(l=hanging((0.150, 0.462, -0.002), (0.200, 0.352, 0.012), 1, 0.00108, new="hand_l", rest=1))
+PARTS = [("lamp_*", "=lamp"), ("chain", "=lamp"), ("hand_r", "=hand_r"), ("hand_l", "~hand_l"), ("cuff_r", "=fore_r"), ("cuff_l", "=fore_l"), ("coat", "~arms"), ("breeches", "~legs"),
          ("boot_r", "=foot_r"), ("sole_r", "=foot_r"), ("bootring_r", "=foot_r"), ("boot_l", "=foot_l"), ("sole_l", "=foot_l"), ("bootring_l", "=foot_l"), ("sock_r", "=shin_r"), ("sock_l", "=shin_l"),
          ("plinth", "=root"), ("head", "~neck"), ("collar", "on coat"), ("point_*", "with coat"), ("knob", "with coat"), ("clasp_*", "with coat"), ("cord*", "on coat"), ("loop*", "with coat"),
          ("button_*", "with coat"), ("pocket_*", "on coat"), ("toggle_*", "with coat"), ("vest", "~trunk"), ("shirt", "~trunk"), ("belt", "=body"), ("buckle", "=body"), ("fly", "=body"), ("*", "=head")]
@@ -75,6 +77,7 @@ def entrance():
 def combo():
     """The lantern thrown round him on its chain, a boot, the lantern brought down."""
     c = Clip("combo", ("Combo: lantern, boot, anvil", "Combo : lanterne, botte, enclume"), "attack", 2.7, active=[(0.34, 0.52), (0.92, 1.02), (1.62, 1.74)])
+    c.foe(18, 0.68)
     c.key(0.20, "io", turn=-35, hips=(4, -14, 0), chest=(4, -24, 0), head=(0, 34, 0), arm_r=(62, 140, 70, 130), at=(0, -0.03, 0), foot_l=(0.02, 0, 0.03, 0), foot_r=(-0.02, 0, -0.02, 0))
     c.key(0.52, "out", turn=325, hips=(4, 12, 0), chest=(4, 18, 0), head=(0, -10, 0), arm_r=(88, 60, 90, 40), arm_l=(80, 90, 85, 80), at=(0, -0.02, 0), foot_r=(0, 0.02, 0, 0))
     c.key(0.78, "io", turn=390, hips=(-8, 0, 6), chest=(-8, -8, 0), foot_l=(0.0, 0.10, 0.02, 10), foot_r=(0, 0, 0, 0), at=(-0.03, -0.02, -0.02), arm_r=(60, 70, 80, 60), arm_l=(60, 110, 75, 90), head=(0, 0, 0))
@@ -97,6 +100,7 @@ def combo():
 def lighthouse():
     """The lamp opens: a beam that goes round the stage, and holds what it lights."""
     c = Clip("power_1", ("Lighthouse: the beam that holds", "Phare : le faisceau qui fige"), "power", 3.4, active=[(0.70, 2.50)])
+    c.foe(0, 1.10)
     c.key(0.35, "io", at=(0, -0.05, 0), hips=(8, 0, 0), chest=(12, 10, 0), head=(12, 0, 0), arm_r=(40, 20, 70, -20), arm_l=(40, 40, 80, -10), squash=-0.05)
     c.key(0.66, "over", at=(0, 0.008, 0), hips=(-5, 0, 0), chest=(-10, -26, 0), head=(-4, -8, 0), arm_r=UP, arm_l=(92, 52, 96, 44), squash=0.04, foot_l=(0.02, 0, 0.03, 0), foot_r=(-0.02, 0, -0.03, 0)).key(0.95, "io", squash=0)
     c.key(1.65, "io", chest=(-8, 28, 0), head=(-2, 12, 0)).key(2.4, "io", chest=(-8, -26, 0), head=(-2, -12, 0))
@@ -118,6 +122,7 @@ def lighthouse():
 def tide():
     """He stamps, the sea answers twice."""
     c = Clip("power_2", ("Spring tide", "Grande marée"), "power", 3.0, active=[(0.62, 0.95), (1.32, 1.75)])
+    c.foe(0, 1.05)
     c.key(0.34, "io", at=(-0.04, 0.0, 0), hips=(-6, 0, 8), chest=(-8, 0, -4), foot_l=(0.02, 0.15, 0.06, -10), arm_r=(80, 90, 95, 80), arm_l=(80, 90, 95, 80), squash=0.05)
     c.key(0.60, "in", at=(0, -0.06, 0), hips=(12, 0, 0), chest=(12, 0, 0), foot_l=(0.03, 0, 0.05, 0), arm_r=(40, 80, 50, 60), arm_l=(40, 80, 50, 60), squash=-0.12).key(0.78, "out", squash=0.0)
     c.key(1.08, "io", at=(0, 0.02, 0), hips=(-8, 0, 0), chest=(-16, 0, 0), head=(-8, 0, 0), arm_r=(128, 88, 145, 75), arm_l=(128, 88, 145, 75), squash=0.05)
@@ -140,6 +145,7 @@ def tide():
 def deep():
     """He holds the light over the water; what sleeps under it comes up, and falls on the stage."""
     c = Clip("ultimate", ("The deep wakes", "Le grand fond s'éveille"), "ultimate", 5.6, startup=1.10, active=[(1.10, 2.6), (3.05, 3.40)])
+    c.foe(0, 0.85)
     c.key(0.30, "io", at=(0, -0.05, 0), hips=(8, 0, 0), chest=(14, 0, 0), head=(16, 0, 0), arm_r=(45, 30, 60, 0), arm_l=(45, 30, 60, 0), squash=-0.05)
     c.key(0.62, "over", at=(0, 0.01, 0), hips=(-5, 0, 0), chest=(-14, 0, 0), head=(-12, 0, 0), arm_r=UP, arm_l=UP, squash=0.05).key(0.95, "io", squash=0)
     c.key(1.6, "io", at=(0, 0.16, 0), tuck=1, foot_r=(0, 0.02, -0.02, 25), foot_l=(0, 0.0, 0.0, 20), chest=(-10, 8, 0)).key(2.4, "io", at=(0, 0.20, 0), chest=(-10, -8, 0)).key(2.80, "io", at=(0, 0.24, 0), chest=(-20, 0, 0), arm_r=(150, 70, 165, 50), arm_l=(150, 70, 165, 50))
@@ -184,5 +190,16 @@ def victory():
     return c
 
 
+def sign(c, t):
+    pw.shock(c, t, (0, FLOOR, 0), FOAM, 1.3)
+    c.fx(fx.drops(SEA, 60, 4), (t, (0, FLOOR, 0), 0.1), (t + 0.35, (0, FLOOR, 0), (0.75, 1.0, 0.75)), (t + 1.1, (0, FLOOR - 0.15, 0), (1.05, 0.6, 1.05), (0, 20, 0), "lin"), fade=[(t, 1), (t + 0.5, 1), (t + 1.1, 0)])
+    pw.impact(c, t, (0, 0, 0), LIGHT, 0.34, 0.4, 16, 2, LAMP, 0.4)
+
+
+CARRY = (62, 70, 88, 60)
+LOOK = dict(colours=(SEA, AMBER), floor=FLOOR, dust=FOAM, sign=sign, run=dict(arm_r=CARRY), fly=dict(arm_r=CARRY), walk=dict(arm_r="rest"), pose=dict(chest=(-4, 0, 0), head=(-4, 0, 4), arm_r=(92, 60, 108, 40), arm_l=(70, 80, 100, 60), fingers_l=0))
+MORE = common.entrances(LOOK, ("Entrance: running from the tide", "Entrée : la marée aux trousses"), ("Entrance: over the wave", "Entrée : par-dessus la vague"), ("Entrance: the door in the sea", "Entrée : la porte dans la mer"))
+
+
 def clips():
-    return [lit(common.idle()), entrance(), *(lit(c) for c in (combo(), lighthouse(), tide(), deep(), common.hit(), victory()))]
+    return [lit(common.idle()), entrance(), *(lit(c) for c in (*MORE, combo(), lighthouse(), tide(), deep(), common.hit(), common.down(lift=0.03), victory()))]

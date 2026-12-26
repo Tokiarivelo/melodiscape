@@ -52,21 +52,58 @@
     {
       "id": "anim",
       "label": "Animated, with powers",
-      "note": "Entrance from the sky, fist, shield and horns, the zebu's charge, the ravinala fan, the baobab forest. Play them with the buttons under the stage (skill chibi-animate). Lighter mesh than the figurine.",
+      "note": "Entrance from the sky, fist, shield and horns, the zebu's charge, the ravinala fan, the baobab forest. Play them with the buttons under the stage, against another figure (skill chibi-animate). Lighter mesh than the figurine.",
       "model": "00-kapiteny_ravinala.glb",
       "images": [
         {
           "file": "01-moves.jpg",
-          "caption": "Every move, eight moments each"
+          "caption": "Every move"
         }
       ],
       "metrics": [
         {
           "label": "Moves",
-          "value": "8"
+          "value": "12"
         }
       ],
-      "yaw": 0
+      "yaw": 0,
+      "wear": {
+        "file": "wear.glb",
+        "items": [
+          {
+            "slot": "hat",
+            "title": "Red helmet, zebu horns",
+            "title_fr": "Casque rouge, cornes de zébu"
+          },
+          {
+            "slot": "top",
+            "title": "Star tunic",
+            "title_fr": "Tunique à l'étoile"
+          },
+          {
+            "slot": "gloves",
+            "title": "Bracers",
+            "title_fr": "Brassards"
+          },
+          {
+            "slot": "bottom",
+            "title": "Straight trousers",
+            "title_fr": "Pantalon droit"
+          },
+          {
+            "slot": "shoes",
+            "title": "Boots",
+            "title_fr": "Bottes"
+          },
+          {
+            "slot": "prop_l",
+            "title": "Shield of the traveller's tree",
+            "title_fr": "Bouclier du ravinala"
+          }
+        ]
+      },
+      "detail": "detail.glb",
+      "place": "set.glb"
     }
   ]
 }

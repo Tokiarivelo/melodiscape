@@ -47,28 +47,29 @@ python -I scripts/blender/build_models.py --out apps/web/public/models
 | `crab.glb` | `recipe:crab` (ocean life, red rock crab Plagusia, toothed carapace, stalked eyes, jointed claws and legs; `build_ocean.py`, helpers `ocean_helpers.py`) | 1500 |
 | `seashell.glb` | `recipe:seashell` (ocean life, spiral whelk shell, ribbed whorls, shoulder knobs, flared pink aperture; `build_ocean.py`, helpers `ocean_helpers.py`) | 1100 |
 | `shipwreck.glb` | `recipe:shipwreck` (ocean life, wooden shipwreck, ribs, broken masts, silt mound; `build_ocean.py`, helpers `ocean_helpers.py`) | 3000 |
-| `castle.glb` | `recipe:castle` (fantasy, polished templates) | see `build_fantasy.py` |
-| `wizard_tower.glb` | `recipe:wizard_tower` (fantasy, polished templates) | see `build_fantasy.py` |
-| `mushroom_house.glb` | `recipe:mushroom_house` (fantasy, polished templates) | see `build_fantasy.py` |
+| `castle.glb` | `recipe:castle` (fantasy, polished templates) | real size, levels of detail (`build_legends.py`) |
+| `wizard_tower.glb` | `recipe:wizard_tower` (fantasy, polished templates) | real size, levels of detail (`build_legends.py`) |
+| `mushroom_house.glb` | `recipe:mushroom_house` (fantasy, polished templates) | real size, levels of detail (`build_legends.py`) |
 | `giant_mushroom.glb` | `recipe:giant_mushroom` (fantasy, polished templates) | see `build_fantasy.py` |
 | `crystal_cluster.glb` | `recipe:crystal_cluster` (fantasy, polished templates) | see `build_fantasy.py` |
 | `magic_tree.glb` | `recipe:magic_tree` (fantasy, polished templates) | see `build_fantasy.py` |
 | `dragon.glb` | `recipe:dragon` (fantasy, polished templates) | see `build_fantasy.py` |
 | `glow_flower.glb` | `recipe:glow_flower` (fantasy, polished templates) | see `build_fantasy.py` |
 | `village_cottage.glb` | `recipe:village_cottage` (realistic village, polished templates) | 3500 (`build_village.py`) |
-| `village_tavern.glb` | `recipe:village_tavern` (realistic village, polished templates) | 3500 (`build_village.py`) |
-| `village_chapel.glb` | `recipe:village_chapel` (realistic village, polished templates) | 3800 (`build_village.py`) |
-| `village_windmill.glb` | `recipe:village_windmill` (realistic village, polished templates) | 1500 (`build_village.py`) |
-| `village_well.glb` | `recipe:village_well` (realistic village, polished templates) | 1800 (`build_village.py`) |
-| `jack_o_lantern.glb` | `recipe:jack_o_lantern` (Halloween, polished templates) | see `build_halloween.py` |
-| `haunted_manor.glb` | `recipe:haunted_manor` (Halloween, polished templates) | see `build_halloween.py` |
-| `halloween_ghost.glb` | `recipe:halloween_ghost` (Halloween, polished templates) | see `build_halloween.py` |
-| `halloween_monster.glb` | `recipe:halloween_monster` (Halloween, polished templates) | see `build_halloween.py` |
+| `village_cottage_oak.glb`, `village_cottage_thatch.glb`, `village_cottage_stone.glb` | `recipe:village_cottage` as drawn in the world (three variants) | real size, levels of detail (`build_hamlet.py`) |
+| `village_tavern.glb` | `recipe:village_tavern` (realistic village, polished templates) | real size, levels of detail (`build_hamlet.py`) |
+| `village_chapel.glb` | `recipe:village_chapel` (realistic village, polished templates) | real size, levels of detail (`build_hamlet.py`) |
+| `village_windmill.glb` | `recipe:village_windmill` (realistic village, polished templates) | real size, levels of detail (`build_hamlet.py`) |
+| `village_well.glb` | `recipe:village_well` (realistic village, polished templates) | real size, levels of detail (`build_hamlet.py`) |
+| `jack_o_lantern.glb` | `recipe:jack_o_lantern`: pumpkin stall: a carved giant of 1.2 m, eight smaller ones, straw bales, maize, raven (`build_haunted.py`) | realistic |
+| `haunted_manor.glb` | `recipe:haunted_manor` (Halloween, polished templates) | real size, levels of detail (`build_legends.py`) |
+| `halloween_ghost.glb` | `recipe:halloween_ghost`: ghost in a worn linen sheet, 2.8 m (`build_haunted.py`) | realistic |
+| `halloween_monster.glb` | `recipe:halloween_monster`: stone gargoyle on its pedestal, 5.2 m (`build_haunted.py`) | realistic |
 | `spooky_tree.glb` | `recipe:spooky_tree` (Halloween, polished templates) | see `build_halloween.py` |
-| `gothic_tombstone.glb` | `recipe:gothic_tombstone` (Halloween, polished templates) | see `build_halloween.py` |
-| `witch_cauldron.glb` | `recipe:witch_cauldron` (Halloween, polished templates) | see `build_halloween.py` |
-| `candle_cluster.glb` | `recipe:candle_cluster`: five dripping church candles on a rusted iron dish | 1800 |
-| `iron_gate.glb` | `recipe:iron_gate`: cemetery gate, stone piers with lanterns, spear-topped double gate, arch and cross | 2600 |
+| `gothic_tombstone.glb` | `recipe:gothic_tombstone`: corner of a graveyard: Celtic cross under ivy, leaning headstones, ledger, railing (`build_haunted.py`) | realistic |
+| `witch_cauldron.glb` | `recipe:witch_cauldron`: cauldron on a tripod over a log fire, stool with an open book, bottles, broom (`build_haunted.py`) | realistic |
+| `candle_cluster.glb` | `recipe:candle_cluster`: altar of three stone steps, fifty burnt candles, candelabrum (`build_haunted.py`) | realistic |
+| `iron_gate.glb` | `recipe:iron_gate`: cemetery gate 7.6 m wide: piers, urns, wrought-iron leaves, overthrow, lantern (`build_haunted.py`) | realistic |
 
 Halloween and fantasy models (i47, 2026-12-03): shapes and surface colours refined from Wikimedia Commons photo
 references in `docs/reference/{halloween,fantasy}/<model>/` (git-ignored, with `sources.json` licences) using the
@@ -141,7 +142,7 @@ MIT, modelled from primitives; reference photographs were only read for proporti
 | `city_hotel.glb` | New York Skyline building variant `villa` | 3800 |
 | `city_loft.glb` | New York Skyline building variant `warehouse` | 3600 |
 | `city_chrysler.glb` | New York Skyline building variant `pagoda` | 3800 |
-| `statue_of_liberty.glb` | `recipe:statue_of_liberty` | 3600 |
+| `statue_of_liberty.glb` | `recipe:statue_of_liberty` | real size, levels of detail (`build_legends.py`) |
 | `city_bank.glb` | New York Skyline building variant 9 | 3400 |
 | `city_church.glb` | New York Skyline building variant 10 | 3000 |
 | `city_glass_slab.glb` | New York Skyline building variant 11 | 3200 |
@@ -157,4 +158,52 @@ MIT, modelled from primitives; reference photographs were only read for proporti
 | `city_crown_tower.glb` | Living City building variant 8 (limestone tower, floodlit gold crown) | 3800 |
 | `city_prism_tower.glb` | Living City building variant 4 (faceted glass tower, cyan crown) | 3600 |
 | `fair_gate.glb`, `fair_ferris_frame.glb`, `fair_ferris_wheel.glb`, `fair_ferris_gondola.glb`, `fair_carousel.glb`, `fair_coaster.glb`, `fair_drop_tower.glb`, `fair_big_top.glb` | Funfair block of New York Skyline (`build_funfair.py`) | 1800-3800 each |
+| `arch_twist.glb` | Living City: contemporary building (`build_architecture.py`) | real size, no budget |
+| `arch_garden_tower.glb` | Living City: contemporary building (`build_architecture.py`) | real size, no budget |
+| `arch_sail.glb` | Living City: contemporary building (`build_architecture.py`) | real size, no budget |
+| `arch_blades.glb` | Living City: contemporary building (`build_architecture.py`) | real size, no budget |
+| `arch_petal.glb` | Living City: contemporary building (`build_architecture.py`) | real size, no budget |
+| `arch_helix.glb` | Living City: contemporary building (`build_architecture.py`) | real size, no budget |
+| `arch_glass_corner.glb` | Living City: contemporary building (`build_architecture.py`) | real size, no budget |
+| `arch_copper_block.glb` | Living City: contemporary building (`build_architecture.py`) | real size, no budget |
+| `arch_timber_block.glb` | Living City: contemporary building (`build_architecture.py`) | real size, no budget |
+| `arch_atrium.glb` | Living City: contemporary building (`build_architecture.py`) | real size, no budget |
+| `arch_brick_lofts.glb` | Living City: contemporary building (`build_architecture.py`) | real size, no budget |
+| `arch_rowhouse.glb` | Living City: contemporary building (`build_architecture.py`) | real size, no budget |
+| `villa_terraces.glb` | Living City: contemporary villa (`build_architecture.py`) | real size, no budget |
+| `villa_sunset.glb` | Living City: contemporary villa (`build_architecture.py`) | real size, no budget |
+| `villa_concrete.glb` | Living City: contemporary villa (`build_architecture.py`) | real size, no budget |
+| `villa_stone.glb` | Living City: contemporary villa (`build_architecture.py`) | real size, no budget |
+| `villa_pavilion.glb` | Living City: contemporary villa (`build_architecture.py`) | real size, no budget |
+| `shop_burger.glb` | Living City: burger restaurant with drive-through (invented brand BIG SUNNY) (`build_shops.py`) | real size, no budget |
+| `shop_petrol.glb` | Living City: petrol station with canopy, pumps and shop (AURORA) (`build_shops.py`) | real size, no budget |
+| `shop_market.glb` | Living City: supermarket with its car park (GREENMART) (`build_shops.py`) | real size, no budget |
+| `shop_konbini.glb` | Living City: corner shop open all night under flats (KOBAN 24) (`build_shops.py`) | real size, no budget |
+| `shop_cinema.glb` | Living City: cinema with marquee (LUMEN) (`build_shops.py`) | real size, no budget |
+| `shop_cars.glb` | Living City: car showroom (VOLTA) (`build_shops.py`) | real size, no budget |
+| `shop_books.glb` | Living City: bookshop with a turret (PAGE & PLUME) (`build_shops.py`) | real size, no budget |
+| `shop_halls.glb` | Living City: covered market of iron and glass (`build_shops.py`) | real size, no budget |
+| `civic_school.glb` | Living City: school with playground (`build_civic.py`) | real size, no budget |
+| `civic_hospital.glb` | Living City: hospital with helipad and emergency yard (`build_civic.py`) | real size, no budget |
+| `civic_fire.glb` | Living City: fire station with tower and engines (`build_civic.py`) | real size, no budget |
+| `civic_police.glb` | Living City: police station (`build_civic.py`) | real size, no budget |
+| `civic_museum.glb` | Living City: museum with dome and portico (`build_civic.py`) | real size, no budget |
+| `civic_station.glb` | Living City: railway station with glazed train shed (`build_civic.py`) | real size, no budget |
+| `civic_stadium.glb` | Living City: stadium (`build_civic.py`) | real size, no budget |
+| `civic_townhall.glb` | Living City: town hall with belfry (`build_civic.py`) | real size, no budget |
+| `home_paris.glb` | Living City: Paris block of 1870 (`build_homes.py`) | real size, no budget |
+| `home_canal.glb` | Living City: three canal houses of Amsterdam (`build_homes.py`) | real size, no budget |
+| `home_timber.glb` | Living City: half-timbered row of Alsace (`build_homes.py`) | real size, no budget |
+| `home_machiya.glb` | Living City: townhouse of Kyoto (`build_homes.py`) | real size, no budget |
+| `home_anime.glb` | Living City: suburban house of Japanese animation (`build_homes.py`) | real size, no budget |
+| `home_danchi.glb` | Living City: gallery block of flats, Japan 1978 (`build_homes.py`) | real size, no budget |
+| `home_villa_white.glb` | Living City: white villa with pool (`build_homes.py`) | real size, no budget |
+| `home_bungalow.glb` | Living City: Craftsman bungalow (`build_homes.py`) | real size, no budget |
+| `home_family.glb` | Living City: clapboard family house (`build_homes.py`) | real size, no budget |
+| `home_loggias.glb` | Living City: flats with coloured loggias (`build_homes.py`) | real size, no budget |
+| `home_mansion.glb` | Living City: red mansion block of Kensington (`build_homes.py`) | real size, no budget |
+| `home_courtyard.glb` | Living City: Mediterranean house round its court (`build_homes.py`) | real size, no budget |
+| `works_warehouse.glb` | Living City: brick warehouse by the water (`build_homes.py`) | real size, no budget |
+| `works_factory.glb` | Living City: works under saw-tooth roofs (`build_homes.py`) | real size, no budget |
+| `works_greenhouse.glb` | Living City: plant nursery (`build_homes.py`) | real size, no budget |
 | `ride_roadster.glb` | car of the ride view (open roadster with its full cockpit, `build_ride_car.py`) | 17200 |

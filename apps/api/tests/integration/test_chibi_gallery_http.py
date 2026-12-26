@@ -16,6 +16,9 @@ def _gallery(root: Path) -> Path:
     (gen / "v2").mkdir(parents=True)
     (gen / "v2" / "boy.glb").write_bytes(GLB)
     (gen / "v2" / "compare.png").write_bytes(b"\x89PNG")
+    (gen / "v2" / "wear.glb").write_bytes(GLB)
+    (gen / "v2" / "detail.glb").write_bytes(GLB)
+    (gen / "v2" / "set.glb").write_bytes(GLB)
     (gen / "v2" / "secret.png").write_bytes(b"\x89PNG")  # on disk but not listed: never served
     manifest = {
         "number": 8,
@@ -31,6 +34,17 @@ def _gallery(root: Path) -> Path:
                 "yaw": -90,
                 "images": [{"file": "compare.png", "caption": "Sheet vs model"}, {"file": "gone.png", "caption": "x"}],
                 "metrics": [{"label": "IoU", "value": "0.891"}],
+                "detail": "detail.glb",
+                "place": "set.glb",
+                "wear": {
+                    "file": "wear.glb",
+                    "items": [
+                        {"slot": "shoes", "title": "Boots", "title_fr": "Bottes"},
+                        {"slot": "hat", "title": "Straw hat"},
+                        {"slot": "tail", "title": "Unknown slot"},
+                        "not an item",
+                    ],
+                },
             }
         ],
     }
@@ -91,3 +105,29 @@ async def test_no_gallery_folder_means_404_even_for_a_moderator(tmp_path: Path) 
             assert listed.json() == {"generations": []}
         else:
             assert listed.status_code == 404
+
+
+async def test_clothes_are_listed_by_known_slot_and_served(tmp_path: Path) -> None:
+    app = _app(moderator_emails=MOD, chibi_gallery_dir=str(_gallery(tmp_path)))
+    async with _client(app) as mod, LifespanManager(mod):
+        await sign_in(mod, MOD)
+        version = (await mod.get("/api/admin/chibi")).json()["generations"][1]["versions"][0]
+        served = await mod.get(version["wearUrl"])
+    assert version["wearItems"] == [
+        {"slot": "hat", "title": "Straw hat", "titleFr": "Straw hat"},
+        {"slot": "shoes", "title": "Boots", "titleFr": "Bottes"},
+    ]
+    assert (served.status_code, served.headers["content-type"]) == (200, "model/gltf-binary")
+
+
+async def test_the_fine_detail_and_the_place_of_a_figure_are_listed_and_served(tmp_path: Path) -> None:
+    app = _app(moderator_emails=MOD, chibi_gallery_dir=str(_gallery(tmp_path)))
+    async with _client(app) as mod, LifespanManager(mod):
+        await sign_in(mod, MOD)
+        version = (await mod.get("/api/admin/chibi")).json()["generations"][1]["versions"][0]
+        served = await mod.get(version["detailUrl"])
+        place = await mod.get(version["placeUrl"])
+    assert version["detailUrl"] == "/api/admin/chibi/gen8-boy/v2/detail.glb"
+    assert version["placeUrl"] == "/api/admin/chibi/gen8-boy/v2/set.glb"
+    assert (served.status_code, served.content) == (200, GLB)
+    assert (place.status_code, place.content) == (200, GLB)

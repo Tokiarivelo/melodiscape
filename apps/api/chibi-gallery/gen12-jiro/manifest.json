@@ -1,0 +1,102 @@
+{
+  "number": 17,
+  "title": "Jiro, the lamp",
+  "date": "2026-12-25",
+  "method": "Five drawings, one boy modelled once, each outfit cut as loose pieces, checked against TripoSR",
+  "rights": "Original Melodiscape character (MIT)",
+  "summary": "Generation 12, one of five scouts who share a face and a body. Straw hat, long leather jacket, a bronze lamp.",
+  "versions": [
+    {
+      "id": "v1",
+      "label": "v1, as drawn",
+      "note": "One drawing, seen from the front and a little above. Profile and back are guesses.",
+      "model": "00-jiro.glb",
+      "images": [
+        {
+          "file": "01-comparison.jpg",
+          "caption": "Drawing, model and TripoSR at the same angles"
+        }
+      ],
+      "metrics": [
+        {
+          "label": "Outline",
+          "value": "0.891"
+        },
+        {
+          "label": "Outline, TripoSR",
+          "value": "0.876"
+        },
+        {
+          "label": "ΔE",
+          "value": "25.6"
+        },
+        {
+          "label": "ΔE, TripoSR",
+          "value": "18.0"
+        }
+      ],
+      "yaw": 0
+    },
+    {
+      "id": "anim",
+      "label": "Animated, with powers",
+      "note": "Four entrances, a combo, the lamp's flash, the dome of light, the lighthouse in the sky. Play them with the buttons under the stage, against another figure; dress him from the wardrobe.",
+      "model": "00-jiro.glb",
+      "images": [
+        {
+          "file": "01-moves.jpg",
+          "caption": "Every move"
+        }
+      ],
+      "metrics": [
+        {
+          "label": "Moves",
+          "value": "12"
+        }
+      ],
+      "yaw": 0,
+      "wear": {
+        "file": "wear.glb",
+        "items": [
+          {
+            "slot": "hat",
+            "title": "Straw hat",
+            "title_fr": "Chapeau de paille"
+          },
+          {
+            "slot": "hair",
+            "title": "Wavy hair",
+            "title_fr": "Cheveux ondulés"
+          },
+          {
+            "slot": "top",
+            "title": "Long leather jacket",
+            "title_fr": "Longue veste de cuir"
+          },
+          {
+            "slot": "gloves",
+            "title": "Leather gloves",
+            "title_fr": "Gants de cuir"
+          },
+          {
+            "slot": "bottom",
+            "title": "Burgundy trousers",
+            "title_fr": "Pantalon bordeaux"
+          },
+          {
+            "slot": "shoes",
+            "title": "Boots, tan cuffs",
+            "title_fr": "Bottes à revers fauves"
+          },
+          {
+            "slot": "prop_r",
+            "title": "Bronze lamp",
+            "title_fr": "Lampe de bronze"
+          }
+        ]
+      },
+      "detail": "detail.glb",
+      "place": "set.glb"
+    }
+  ]
+}

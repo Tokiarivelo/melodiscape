@@ -1,0 +1,59 @@
+{
+ "triposr": [
+  "triposr/full.glb"
+ ],
+ "views": {
+  "open": {
+   "image": "src/jack_open_cut.png",
+   "drawn_at": 0
+  },
+  "three_quarter": {
+   "image": "../src/view_tq.png",
+   "drawn_at": 27
+  },
+  "profile": {
+   "image": "../src/view_profile.png",
+   "drawn_at": 66
+  },
+  "back": {
+   "image": "../src/view_back.png",
+   "drawn_at": 180
+  }
+ },
+ "imagined": {
+  "quarter": "../morpho/renders/redrawn_views.png",
+  "side": "../morpho/renders/redrawn_views.png"
+ },
+ "pose": {
+  "head": {
+   "turn": 8,
+   "tilt": -4,
+   "lean": 0
+  },
+  "gaze": {
+   "right_eye": [
+    0.1,
+    0.0
+   ],
+   "left_eye": [
+    0.1,
+    0.0
+   ]
+  },
+  "body": {
+   "turn": 0,
+   "shoulders": "level",
+   "hips": "level",
+   "weight": "both feet, apart"
+  },
+  "arms": {
+   "right": "open, down, 25 degrees from the body, palm to the thigh, watch on the wrist",
+   "left": "the same, mirrored"
+  },
+  "feet": {
+   "right": -12,
+   "left": 12
+  }
+ },
+ "notes": "The head is the one of v4 (sheet). Only the arms, the shirt and the hands were redrawn: the crossed arms of the sheet hide one hand and cannot be animated."
+}

@@ -31,6 +31,7 @@ import { LotFences } from './lot-fences';
 import { ZooView } from './zoo-view';
 import { funfairLayout } from '@/engine/funfair';
 import { TransitView } from './transit-view';
+import { FleetView } from './fleet-view';
 import { TourView } from './tour-view';
 import { tourOf } from '@/engine/tour';
 import { buildRoadGeometry } from '../shapes/road-geometry';
@@ -58,6 +59,9 @@ import { bakeModel, modelSpecOf, morphPresets, type ModelBlock } from '../shapes
 import { loadModelParts } from '../shapes/model-parts';
 import { AUTHORED_BUILDING_SIZE, buildingModelsOf, CURVED_BUILDING_MODELS, fitBuildingModel, fitModel, hasModel, isNaturalModel, loadModelFile, loadModelGeometry, MODEL_VARIANTS, MODELS, peekModelFile, variantOf } from '../shapes/model-catalog';
 import { modelDetailOf } from '../shapes/lod';
+import { CARD_REACH, LOD_REACH, LodTwins, lodGeometries } from '../shapes/lod-twins';
+import { matterBuilding, matterProp } from '../shapes/matter-building';
+import { hasMatter } from '../shapes/matter-shading';
 import { withLitAttributes } from '../shapes/lit-geometry';
 import {
   applyDetailMaps,
@@ -101,6 +105,8 @@ const NATURAL_GAIN = 1.5;
 const RAINBOW_SEC = 2.6;
 const RAINBOW_BLINK_HZ = 3;
 const RAINBOW_HUE_SPEED = 0.8;
+/** White mixed in the rainbow on an object with real matters. */
+const REAL_RAINBOW = 0.72;
 const TOUCH_MARGIN = 0.15;
 const SHADOW_OPACITY = 0.45;
 const SHADOW_SIZE = 1.5; // shadow diameter / footprint
@@ -121,9 +127,9 @@ const smooth = (x: number): number => {
   return t * t * (3 - 2 * t);
 };
 /** Realistic colours of a city (I40): car paints, building facades; trees and bushes use `foliageTint`. */
-const CAR_PAINTS = [
-  [0.88, 0.88, 0.86], [0.88, 0.88, 0.86], [0.62, 0.64, 0.68], [0.62, 0.64, 0.68], [0.2, 0.2, 0.22], [0.2, 0.2, 0.22],
-  [0.36, 0.37, 0.4], [0.68, 0.07, 0.07], [0.1, 0.2, 0.55], [0.06, 0.28, 0.17], [0.92, 0.68, 0.08], [0.72, 0.63, 0.48],
+const CAR_PAINTS = [ // the paints of a real street: a third of greys, then white and black, the rest in colours
+  [0.86, 0.86, 0.84], [0.86, 0.86, 0.84], [0.5, 0.52, 0.55], [0.3, 0.31, 0.33], [0.035, 0.037, 0.042], [0.05, 0.05, 0.055], [0.16, 0.17, 0.19],
+  [0.5, 0.03, 0.03], [0.62, 0.05, 0.03], [0.03, 0.09, 0.33], [0.06, 0.2, 0.42], [0.02, 0.13, 0.09], [0.78, 0.42, 0.03], [0.46, 0.4, 0.3], [0.1, 0.32, 0.36], [0.24, 0.06, 0.09],
 ] as const;
 const FACADES = [
   [0.58, 0.58, 0.62], [0.62, 0.32, 0.24], [0.76, 0.66, 0.46], [0.32, 0.52, 0.72], [0.86, 0.86, 0.84], [0.22, 0.28, 0.4],
@@ -148,6 +154,9 @@ export function footprintOf(kind: ShapeKind, template?: WorldTemplate): number {
   return template ? recipeScale(template, kind).footprint : RECIPE_FOOTPRINT;
 }
 
+/** Top of the ground of a block (`Y_YARD` of `city-geometry.ts`): a planned building brings its own forecourt, which must lie on it and not under it. */
+const BLOCK_LEVEL = 0.0062;
+
 /** Instance height (m) of a kind before the per-note factor: what `engine/spawn-plan.ts` uses as base + extra / 2. */
 function nominalHeightOf(kind: ShapeKind, template: WorldTemplate): number {
   const { base, extra } = KIND_HEIGHT[kind] ?? RECIPE_HEIGHT;
@@ -162,7 +171,7 @@ export class StructureView implements WorldView {
     if (!this.cityMode) return footprintOf(kind, this.plan.template);
     const own = CITY_FOOTPRINT[kind];
     const props = this.city?.propScale ?? 1; // a city with its own urban norm has full-size cars and trees
-    if (own !== undefined) return (kind === 'car' || kind === 'bicycle' ? own : own * gardenGrowOf(this.plan.template)) * props; // trees and bushes stand next to the houses of their world
+    if (own !== undefined) return (kind === 'car' || kind === 'bicycle' || kind === 'airplane' ? own : own * gardenGrowOf(this.plan.template)) * props; // trees and bushes stand next to the houses of their world
     return townFootprint(kind, recipeScale(this.plan.template, kind).footprint) ?? footprintOf(kind, this.plan.template);
   }
 
@@ -177,6 +186,11 @@ export class StructureView implements WorldView {
   private readonly looks = new Map<ShapeKind, number>();
   /** Building variants drawn from an authored model: they keep their own colours (no facade tint, no coarse window shader). */
   private readonly authoredVariants = new Map<number, string>();
+  /** Buildings with a matter to each surface: what is really drawn, by distance, for the mesh that holds their places. */
+  private readonly twins = new Map<InstancedMesh, LodTwins>();
+  private readonly matterTime = { value: 0 };
+  /** Among the twins, those whose livery takes the colour of the template; the others keep their own colours. */
+  private readonly painted = new Set<InstancedMesh>();
   private authoredMaterial: MeshBasicMaterial | null = null;
   private authoredCurvedMaterial: MeshBasicMaterial | null = null;
   private readonly materials = new Map<ShapeKind, Material>();
@@ -208,6 +222,7 @@ export class StructureView implements WorldView {
   private zooView: ZooView | null = null;
   private funfairView: ZooView | null = null;
   private transit: TransitView | null = null;
+  private fleet: FleetView | null = null;
   /** Tour line of a world without a town (V01 ride view). */
   private tour: TourView | null = null;
   private readonly housed = new Set<number>();
@@ -293,7 +308,7 @@ export class StructureView implements WorldView {
     this.addShadows();
     if (templateHasRoads(plan.template)) {
       const geometry = buildRoadGeometry(buildRoads(plan.seed, worldSize(plan.template)));
-      this.roadMesh = new Mesh(geometry, revealMaterial({ vertexColors: true }));
+      this.roadMesh = new Mesh(geometry, revealMaterial({ vertexColors: true }, true));
       this.roadMesh.name = 'roads';
       this.roadMesh.frustumCulled = false;
       this.object.add(this.roadMesh);
@@ -395,6 +410,10 @@ export class StructureView implements WorldView {
     if (this.city) {
       this.transit = new TransitView(this.city, { metro: templateIsCity(this.plan.template), recipes: this.plan.template.recipes as never, palette: this.plan.template.palette });
       this.object.add(this.transit.object);
+      if (this.plan.template.fx.material === 'polished') {
+        this.fleet = new FleetView(this.plan, this.city);
+        this.object.add(this.fleet.object);
+      }
     }
     if (this.city?.zoo) {
       this.zooView = new ZooView(this.city.zoo, this.plan.records.filter((r) => r.stem !== null).map((r) => ({ landAt: r.landAt, stem: r.stem })));
@@ -463,6 +482,16 @@ export class StructureView implements WorldView {
       const mesh = variant === 0 ? base : others[variant - 1];
       if (!mesh) continue;
       const apply = (raw: BufferGeometry): void => {
+        if (hasMatter(raw)) {
+          const { geometry, layers, side } = matterBuilding(raw, this.matterTime);
+          mesh.geometry.dispose();
+          mesh.geometry = lodGeometries(geometry)[2]; // for the pointer only
+          this.twins.set(mesh, new LodTwins(mesh, layers, side, LOD_REACH[qualityStore.quality], this.object));
+          this.authoredVariants.set(variant, file);
+          this.lastT = Number.NaN;
+          mesh.visible = true;
+          return;
+        }
         const fitted = fitBuildingModel(raw);
         const old = mesh.geometry;
         for (const name of Object.keys(old.attributes)) {
@@ -531,6 +560,7 @@ export class StructureView implements WorldView {
       const mesh = this.meshes.get(kind);
       if (mesh) mesh.visible = true; // loaded, or the file could not load and the procedural shape stays
       if (!raw || !mesh || this.disposed) return;
+      if (this.useMatter(mesh, raw, spec, kind)) return;
       const fitted = fitModel(raw, spec, this.footprintIn(kind), nominalHeightOf(kind, this.plan.template));
       const geometry = withLitAttributes(fitted);
       if (geometry !== fitted) fitted.dispose();
@@ -549,6 +579,18 @@ export class StructureView implements WorldView {
     });
     this.addVariants(kind);
     if (looks.length > 1) this.addLooks(kind, looks, spec, palette);
+  }
+
+  /** A model with a matter to each surface is drawn by its twins; `false`: an older model, one mesh with the material of its kind. */
+  private useMatter(mesh: InstancedMesh, raw: BufferGeometry, spec: NonNullable<ReturnType<typeof modelSpecOf>>, kind: ShapeKind): boolean {
+    if (!hasMatter(raw)) return false;
+    const { geometry, layers, card, side, painted } = matterProp(raw, spec, this.footprintIn(kind), nominalHeightOf(kind, this.plan.template), this.matterTime, kind);
+    const quality = qualityStore.quality;
+    mesh.geometry = lodGeometries(geometry)[2]; // for the pointer only
+    this.twins.set(mesh, new LodTwins(mesh, layers, side, LOD_REACH[quality], this.object, card && { ...card, from: CARD_REACH[quality] }));
+    if (painted) this.painted.add(mesh);
+    this.lastT = Number.NaN;
+    return true;
   }
 
   /** One more InstancedMesh per extra shape key look (same material and slots), baked from the same parts. */
@@ -604,6 +646,7 @@ export class StructureView implements WorldView {
       void loadModelGeometry(file, undefined, modelDetailOf(qualityStore.quality)).then((raw) => {
         mesh.visible = true;
         if (!raw || this.disposed) return;
+        if (this.useMatter(mesh, raw, MODELS[file]!, kind)) return;
         const fitted = fitModel(raw, MODELS[file]!, this.footprintIn(kind), nominalHeightOf(kind, this.plan.template));
         const geometry = withLitAttributes(fitted);
         if (geometry !== fitted) fitted.dispose();
@@ -640,8 +683,9 @@ export class StructureView implements WorldView {
 
   /** Width of an authored building: a share of the plot it stands on (the lot of the urban norm), 0.4 when it has no plot. */
   private authoredFootprint(s: { slot: number }, fill: number): number {
-    const plot = this.city ? (townPool(this.city, 'building') as readonly { plot?: { x0: number; x1: number; z0: number; z1: number } }[])[s.slot]?.plot : undefined;
-    return plot ? fill * Math.min(plot.x1 - plot.x0, plot.z1 - plot.z0) : 0.4;
+    const lot = this.city ? (townPool(this.city, 'building') as readonly { side?: number; plot?: { x0: number; x1: number; z0: number; z1: number } }[])[s.slot] : undefined;
+    if (lot?.side) return lot.side; // a planned city: every building at its real size
+    return lot?.plot ? fill * Math.min(lot.plot.x1 - lot.plot.x0, lot.plot.z1 - lot.plot.z0) : 0.4;
   }
 
   /** Full height of an authored building: its width times an aspect inside the range of its model, higher for a stronger note, varied by lot. */
@@ -782,7 +826,7 @@ export class StructureView implements WorldView {
   drawCalls(): number {
     let variants = 0;
     for (const list of this.variantMeshes.values()) variants += this.batched ? 0 : list.length; // batched: the kind is one call
-    return this.meshes.size + variants + (this.shadows ? 1 : 0) + (this.roadMesh ? 1 : 0) + (this.cityView ? this.cityView.drawCalls() : 0) + (this.lotFences ? this.lotFences.drawCalls() : 0) + (this.zooView ? this.zooView.drawCalls() : 0) + (this.funfairView ? this.funfairView.drawCalls() : 0) + (this.transit ? this.transit.drawCalls() : 0) + (this.tour ? this.tour.drawCalls() : 0) + (this.site ? 2 : 0);
+    return this.meshes.size + variants + (this.shadows ? 1 : 0) + (this.roadMesh ? 1 : 0) + (this.cityView ? this.cityView.drawCalls() : 0) + (this.lotFences ? this.lotFences.drawCalls() : 0) + (this.fleet ? this.fleet.drawCalls() : 0) + (this.zooView ? this.zooView.drawCalls() : 0) + (this.funfairView ? this.funfairView.drawCalls() : 0) + (this.transit ? this.transit.drawCalls() : 0) + (this.tour ? this.tour.drawCalls() : 0) + (this.site ? 2 : 0);
   }
 
   mesh(kind: ShapeKind): InstancedMesh | undefined {
@@ -805,7 +849,13 @@ export class StructureView implements WorldView {
   }
 
   update(state: WorldState): void {
-    if (state.t === this.lastT && riddenCarVersion() === this.riddenSeen) return; // paused: nothing changed, skip the GPU upload
+    this.matterTime.value = state.t;
+    if (state.t === this.lastT && riddenCarVersion() === this.riddenSeen) {
+      for (const twins of this.twins.values()) twins.sync(); // the song is paused, the visitor still walks
+      this.lotFences?.update(this.housed);
+      this.fleet?.update(state.t);
+      return;
+    } // paused: nothing changed, skip the GPU upload
     this.lastT = state.t;
     this.riddenSeen = riddenCarVersion();
     const all = [...this.meshes.values(), ...[...this.variantMeshes.values()].flat()];
@@ -857,8 +907,8 @@ export class StructureView implements WorldView {
           : s.height;
       // Every object of a town is a little different: slightly narrower (never wider than its lot) and taller or shorter.
       const vary = this.cityMode && !pose0(poses, s.index) && s.kind !== RIDGE_KIND;
-      const wk = vary ? 0.84 + 0.16 * unitHash(s.index * 17.3 + s.slot) : 1;
-      const hk = vary ? 0.88 + 0.3 * unitHash(s.index * 29.1 + 5) : 1;
+      const wk = vary && !(size && this.city?.zoned) ? 0.84 + 0.16 * unitHash(s.index * 17.3 + s.slot) : 1;
+      const hk = size && this.city?.zoned ? 1 : this.twins.has(mesh) ? wk * (0.97 + 0.06 * unitHash(s.index * 29.1 + 5)) : vary ? 0.88 + 0.3 * unitHash(s.index * 29.1 + 5) : 1; // a real building keeps its proportions
       this.scale.set(footprint * wk, Math.max(MIN_SCALE, built) * unit * hk, footprint * wk);
       const pose = poses?.get(s.index) ?? null;
       if (pose?.hidden) continue; // this animal, plane or car has left: its kind shows only its most recent ones
@@ -866,7 +916,7 @@ export class StructureView implements WorldView {
       if (pose) this.q.setFromEuler(this.euler.set(pose.roll ?? 0, -pose.yaw, pose.pitch ?? 0, 'YZX')); // yaw, then nose pitch, then bank
       else this.q.setFromAxisAngle(Y_UP, s.yaw);
       this.m.compose(
-        pose ? this.pos.set(pose.x, pose.y, pose.z) : this.pos.set(s.position.x, s.position.y, s.position.z),
+        pose ? this.pos.set(pose.x, pose.y, pose.z) : this.pos.set(s.position.x, s.position.y + (size && this.city?.zoned ? BLOCK_LEVEL : 0), s.position.z),
         this.q,
         this.scale,
       );
@@ -890,10 +940,14 @@ export class StructureView implements WorldView {
         } else this.naturalColor(s.kind, s.index * 131 + s.slot, s.emissive);
         if (s.kind === 'bush') this.varyProp(s.index * 71 + s.slot);
         if (s.kind === 'building' && s.growth < 1) this.color.lerp(CONCRETE_TINT, (1 - smooth(s.growth * 1.15)) * 0.75);
-        if (s.kind === 'building' && s.growth < BUILD_FLOORS_END) this.color.multiplyScalar(2.4); // roofs are dark in the shader: a slab or an open floor reads as pale concrete
+        if (this.twins.has(mesh) && s.kind !== 'car') { // a car keeps the paint it drew: only its `livery` faces take it
+          const v = 0.94 + 0.12 * unitHash(s.index * 53.7 + s.slot);
+          this.color.setRGB(v, v, v);
+          if (s.kind === 'building' && s.growth < 1) this.color.lerp(CONCRETE_TINT, (1 - smooth(s.growth * 1.15)) * 0.75);
+        } else if (s.kind === 'building' && s.growth < BUILD_FLOORS_END) this.color.multiplyScalar(2.4); // roofs are dark in the shader: a slab or an open floor reads as pale concrete
         const rainbow = this.rainbow(s.index, state.t); // a touched object blinks in rainbow colours for RAINBOW_SEC
-        if (rainbow) this.color.copy(rainbow).multiplyScalar(POLISH_GAIN);
-        else if (this.litKinds.has(s.kind) && !CAR_SHADED.has(s.kind)) this.color.multiplyScalar(POLISH_GAIN); // the car shader paints the body with the colour itself
+        if (rainbow) this.color.copy(rainbow).lerp(WHITE, this.twins.has(mesh) ? REAL_RAINBOW : 0).multiplyScalar(this.twins.has(mesh) ? 1 : POLISH_GAIN);
+        else if (this.litKinds.has(s.kind) && !this.twins.has(mesh) && !CAR_SHADED.has(s.kind)) this.color.multiplyScalar(POLISH_GAIN); // the car shader paints the body with the colour itself
         mesh.setColorAt(at, this.color);
       } else {
         if (s.structureHex) this.color.set(s.structureHex).multiplyScalar(s.emissive);
@@ -902,13 +956,18 @@ export class StructureView implements WorldView {
         const tone = s.structureHex || !this.cityMode ? null : townClass === 'building' || townClass === 'monument' ? 'house' : townClass !== null ? 'prop' : null;
         if (site && s.growth < 1) this.color.lerp(CONCRETE_TINT, (1 - smooth(s.growth * 1.15)) * 0.75); // bare concrete until finished
         const rainbow = this.rainbow(s.index, state.t); // a touched object blinks in rainbow colours for RAINBOW_SEC
-        if (rainbow) this.color.copy(rainbow).multiplyScalar(POLISH_GAIN);
+        const own = this.twins.has(mesh) && !this.painted.has(mesh); // a real object keeps its real colours, a little lighter or darker
+        if (rainbow && own) this.color.copy(rainbow).lerp(WHITE, REAL_RAINBOW); // coloured light on a real house, not a coat of paint
+        else if (rainbow) this.color.copy(rainbow).multiplyScalar(POLISH_GAIN);
+        else if (own) this.color.setScalar(0.9 + 0.2 * unitHash(s.index * 53.7 + s.slot));
+        else if (this.painted.has(mesh)) this.color.lerp(WHITE, 0.15);
         else if (this.litKinds.has(s.kind) && isNaturalModel(s.kind)) {
           // The animal keeps its own colours; the palette (water hue) tints it a little so it belongs to the scene.
           this.color.lerp(WHITE, 1 - NATURAL_TINT).multiplyScalar(NATURAL_GAIN * (0.85 + 0.15 * Math.min(1.4, s.emissive)));
         } else if (this.litKinds.has(s.kind)) this.color.multiplyScalar(POLISH_GAIN);
         // Last, after the natural-colour blend that pulls the colour toward white: each object keeps its own tint.
-        if (!rainbow && tone === 'house') this.varyHouse(s.index * 131 + s.slot);
+        if (own) void tone;
+        else if (!rainbow && tone === 'house') this.varyHouse(s.index * 131 + s.slot);
         else if (!rainbow && tone === 'prop') this.varyProp(s.index * 131 + s.slot);
         mesh.setColorAt(at, s.kind === 'spike' ? this.color.multiplyScalar(SPIKE_GLOW) : this.color);
       }
@@ -923,6 +982,7 @@ export class StructureView implements WorldView {
     this.zooView?.update(state.t);
     this.funfairView?.update(state.t);
     this.transit?.update(state.t);
+    this.fleet?.update(state.t);
     this.tour?.update(state.t);
     if (this.cityView) this.cityView.update(state);
     if (this.roadMesh && this.cityView) setReveal(this.roadMesh.material as MeshBasicMaterial, cityFront(this.cityView.city, state.t, this.plan.durationSec));
@@ -942,6 +1002,7 @@ export class StructureView implements WorldView {
         mesh.instanceColor.needsUpdate = true;
       }
     }
+    for (const twins of this.twins.values()) twins.sync();
     if (this.batched) this.syncBatches();
   }
 
@@ -957,6 +1018,7 @@ export class StructureView implements WorldView {
       if (list.length < 2) continue;
       const groups = new Map<Material, InstancedMesh[]>();
       for (const mesh of list) {
+        if (this.twins.has(mesh)) continue; // drawn by its own twins
         const material = mesh.material as Material;
         groups.set(material, [...(groups.get(material) ?? []), mesh]);
       }
@@ -994,9 +1056,14 @@ export class StructureView implements WorldView {
     this.lotFences?.dispose();
     this.zooView?.dispose();
     this.funfairView?.dispose();
+    for (const twins of this.twins.values()) {
+      for (const mesh of twins.meshes) (mesh.material as Material).dispose();
+      twins.dispose();
+    }
     this.authoredMaterial?.dispose();
     this.authoredCurvedMaterial?.dispose();
     this.transit?.dispose();
+    this.fleet?.dispose();
     this.tour?.dispose();
     if (this.site) {
       for (const mesh of [this.site.scaffold, this.site.crane]) {

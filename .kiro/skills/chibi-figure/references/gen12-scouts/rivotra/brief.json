@@ -1,0 +1,53 @@
+{
+ "views": {
+  "drawing": {
+   "drawn_at": 12,
+   "image": "src/cut.png"
+  },
+  "head": {
+   "image": "src/head_enlarged.jpg",
+   "drawn_at": 12
+  }
+ },
+ "pose": {
+  "head": {
+   "turn": 0,
+   "tilt": 0,
+   "lean": 0
+  },
+  "gaze": {
+   "right_eye": [
+    0.0,
+    0.0
+   ],
+   "left_eye": [
+    0.0,
+    0.0
+   ]
+  },
+  "body": {
+   "turn": 12,
+   "shoulders": "level",
+   "hips": "level",
+   "weight": "both feet, a little apart"
+  },
+  "arms": {
+   "right": "elbow bent away from the body, the staff upright, the wheel beside the head and clear of it",
+   "left": "hand at the hip, elbow out, wide sleeve"
+  },
+  "feet": {
+   "right": -10,
+   "left": 12
+  }
+ },
+ "notes": "The staff's wheel must stay clear of the hair. The chest carries a round flower: never hooked arms in a ring. The imagined views are TripoSR's mesh turned straight: only the thickness of the body and the shape at the back were taken from them.",
+ "triposr": [
+  "triposr/full.glb"
+ ],
+ "imagined": {
+  "face": "src/imagined/face.jpg",
+  "quarter": "src/imagined/quarter.jpg",
+  "side": "src/imagined/side.jpg",
+  "back": "src/imagined/back.jpg"
+ }
+}

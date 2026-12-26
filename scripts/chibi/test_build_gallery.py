@@ -75,5 +75,30 @@ class Mirrors(unittest.TestCase):
             self.assertFalse((out / "other").exists())
 
 
+    def test_the_wardrobe_file_next_to_an_animated_figure_is_taken_with_its_pieces(self):
+        told = {"bald": True, "slots": {"hat": {"title": "Helmet", "titleFr": "Casque"}, "hair": {"title": "Hair", "titleFr": "Cheveux"}}}
+        text = json.dumps({"scenes": [{"extras": {"wear": told}}]}).encode()
+        with tempfile.TemporaryDirectory() as d:
+            refs, out = Path(d) / "refs", Path(d) / "out"
+            (refs / "a").mkdir(parents=True)
+            (refs / "a" / "m.glb").write_bytes(b"glb")
+            (refs / "a" / "wear.glb").write_bytes(b"glTF" + bytes(8) + len(text).to_bytes(4, "little") + b"JSON" + text)
+            (refs / "a" / "detail.glb").write_bytes(b"glTF")
+            (refs / "a" / "set.glb").write_bytes(b"glTF")
+            gens = [{"id": "g", "number": 1, "versions": [B.v("v1", "As drawn", model="a/m.glb"), B.v("anim", "Animated", model="a/m.glb")]}]
+            with mock.patch.object(B, "GENERATIONS", gens), mock.patch.object(B, "REFS", refs), mock.patch("sys.stdout"):
+                B.build(out, None, None)
+            still, anim = json.loads((out / "g" / "manifest.json").read_text())["versions"]
+            self.assertNotIn("wear", still)
+            self.assertNotIn("detail", still)
+            self.assertEqual(anim["detail"], "detail.glb")
+            self.assertEqual(anim["place"], "set.glb")
+            self.assertTrue((out / "g" / "anim" / "set.glb").is_file())
+            self.assertTrue((out / "g" / "anim" / "detail.glb").is_file())
+            # Hair cut for its own helmet is not lent.
+            self.assertEqual(anim["wear"], {"file": "wear.glb", "items": [{"slot": "hat", "title": "Helmet", "title_fr": "Casque"}]})
+            self.assertTrue((out / "g" / "anim" / "wear.glb").is_file())
+
+
 if __name__ == "__main__":
     unittest.main()

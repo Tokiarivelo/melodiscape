@@ -2,7 +2,7 @@
 import numpy as np
 from scipy.interpolate import CubicSpline
 
-from . import fx
+from . import fx, hands
 from .pose import EASE, bake, solve, tracks
 from .turns import euler, smooth_signs, spin
 
@@ -10,14 +10,16 @@ FPS = 30
 
 
 class Clip:
-    """title: shown name, English or (English, French). kind: idle, entrance, attack, power, ultimate, hit, victory. startup: seconds before the first hit; active: [(from, to), ...]; recovery: from this
+    """title: shown name, English or (English, French). kind: idle, entrance, attack, power, ultimate, hit, down, victory. startup: seconds before the first hit; active: [(from, to), ...]; recovery: from this
     time on nothing can hurt any more and the figure comes back. loop: the last frame is the first."""
 
     def __init__(self, name, title, kind, length, startup=None, active=(), loop=False, breath=1.0):
         self.title, self.titre = title if isinstance(title, tuple) else (title, title)
         self.name, self.kind, self.length, self.loop, self.breath = name, kind, length, loop, breath
         self.startup, self.active = startup if startup is not None else (active[0][0] if active else None), list(active)
+        self.rival, self.step_back, self.looks = None, None, {}
         self.keys, self.effects, self.events, self.lights, self.shade, self.wakes, self.marks = [], [], [], [], [], [], {}
+        self.ways, self.puppets = {}, []
         self.key(0)
 
     def key(self, t, ease="io", **pose):
@@ -31,6 +33,23 @@ class Clip:
         fade: [(time, strength 0-1)], a straight line between two. draw: [(time, tail, head)]: only what lies between tail and head (0-1 along its form) is seen, so a bolt comes
         down, a crack runs, a trail follows its blade."""
         self.effects.append((mesh, keys, parent, follow, fade, draw))
+        return self
+
+    def puppet(self, mesh, first, place, turn, size, X, Q, S, fade):
+        """An effect that has bones of its own (`feline`): from frame `first`, where its ground stands (T, 3), its turn (T, 4), its size (T,), and in that frame each bone's place (T, J, 3), turn (T, J, 4) and
+        stretch {bone: (T, 3)}. fade as for `fx`: the only thing that shows or hides it."""
+        self.puppets.append((mesh, first, place, turn, size, X, Q, S, fade))
+        return self
+
+    def carry(self, joint, *keys):
+        """A joint let go that follows an effect: keys as for `fx` (time, place, anything[, turn[, ease]]); it leaves its place at the first one and is back in it at the last. Unlike `free_NAME` in the poses,
+        the poses written in between do not cut its way."""
+        self.ways["free_" + joint] = keys
+        return self
+
+    def track(self, channel, rows):
+        """A channel given frame by frame, whatever the poses say: rows = f(times) -> (T, k)."""
+        self.ways[channel] = rows
         return self
 
     def wake(self, colour, t0, t1, joint, near, far, late=0.16, keep=0.22, power=1.0, band=None):
@@ -55,10 +74,29 @@ class Clip:
         self.events.append(dict(t=round(t, 3), kind=kind, power=power))
         return self
 
+    def foe(self, azimuth, distance):
+        """Where the rival stands for this move: degrees from the figure's front towards its left, and how far (figure heights). The stage puts somebody there, who takes the hits."""
+        self.rival = [azimuth, distance]
+        return self
+
+    def view(self, *keys):
+        """The camera steps back (and comes home) for something large. keys: (time, how many times further)."""
+        self.step_back = [[round(float(v), 3) for v in k] for k in keys]
+        return self
+
+    def look(self, **ways):
+        """What the face does beside what it does by itself: lids, mouth or brows = [(time, value), ...]. Lids and mouth 0-1, the larger one wins; brows -1 a frown, 1 surprise, added."""
+        self.looks.update(ways)
+        return self
+
     def extras(self):
         e = dict(title=self.title, title_fr=self.titre, kind=self.kind, loop=self.loop, events=self.events)
         if self.active:
             e.update(startup=round(self.startup, 3), active=[[round(a, 3), round(b, 3)] for a, b in self.active], recovery=round(self.active[-1][1], 3))
+        if self.rival:
+            e["foe"] = self.rival
+        if self.step_back:
+            e["view"] = self.step_back
         e.update(self.marks)
         return e
 
@@ -82,6 +120,19 @@ class Clip:
             if draw:
                 draws[n] = [[round(float(v), 3) for v in k] for k in draw]
             out.update({(n, k): v for k, v in x.items()})
+        for mesh, first, place, turn, size, X_, Q_, S_, fade in self.puppets:
+            n = "fx_%s_%d" % (self.name, len(nodes))
+            nodes[n] = (mesh, None)
+            own = "bone_%s_%d" % (self.name, len(nodes) - 1)
+            k = slice(max(0, -first), max(1, len(t) - first))                               # what lies outside the clip is not written
+            at = max(first, 0)
+            out.update({(own, "translation"): (at, place[k]), (own, "rotation"): (at, turn[k]), (own, "scale"): (at, np.repeat(size[k, None], 3, 1))})
+            for j, b in enumerate(mesh.bones):
+                out[own + "_" + b, "translation"], out[own + "_" + b, "rotation"] = (at, X_[k, j]), (at, Q_[k, j])
+                if b in S_:
+                    out[own + "_" + b, "scale"] = (at, S_[b][k])
+            a, b = fade[0], fade[-1]
+            fades[n] = [[round(float(v), 3) for v in q] for q in ([(a[0] - 0.004, 0)] if a[1] else []) + list(fade) + ([(b[0] + 0.004, 0)] if b[1] else [])]
         lamps = []
         for colour, keys, follow in self.lights:
             if follow:                                                                  # ten places a second are enough for a light
@@ -97,11 +148,23 @@ class Clip:
         ch = bake(rig, self.keys, self.length, FPS, lag=not self.loop)
         T = len(ch["at"])
         t = np.arange(T) / FPS
+        for n, keys in self.ways.items():
+            if callable(keys):
+                ch[n] = keys(t)
+                continue
+            place = effect_tracks([(k[0], k[1], 1, *k[3:]) for k in keys], t)["translation"]
+            on = ((t >= keys[0][0]) & (t <= keys[-1][0])).astype(float)
+            ch[n] = np.c_[on, place, np.zeros((T, 3))]
         a = 2 * np.pi * t * (max(1, round(self.length / 2.4)) / self.length if self.loop else 1 / 2.4)
         calm = self.breath * (1 if self.loop else np.clip(np.minimum(t, t[-1] - t) / 0.4, 0, 1))                    # none at both ends: the next clip starts from the modelled pose
         w = np.sin(a) * calm
         ch["chest"][:, 0] += -1.3 * w                                                  # it breathes, whatever it does
         ch["head"][:, 0] += 0.9 * w
+        for s, rest in rig.curl.items():
+            x = ch["fingers_" + s]
+            if not any("fingers_" + s in p for _, p, _ in self.keys):
+                x[:] = hands.acting(self, t, s, rest)
+            x += 0.045 * np.stack([np.sin(a + 0.8 * i + (s == "l")) - np.sin(0.8 * i + (s == "l")) for i in range(5)], 1) * (calm if np.ndim(calm) == 0 else calm[:, None]) * np.clip(1.4 - 1.4 * x, 0.15, 1)  # never quite still
         ch["at"][:, 1] += 0.002 * (np.cos(a) - 1) * calm * (ch["tuck"][:, 0] < 0.5)
         return ch, *solve(rig, ch, springs, FPS, self.loop)
 

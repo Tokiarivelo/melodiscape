@@ -1,0 +1,102 @@
+{
+  "number": 15,
+  "title": "Fanilo, the lantern bearer",
+  "date": "2026-12-25",
+  "method": "Five drawings, one boy modelled once, each outfit cut as loose pieces, checked against TripoSR",
+  "rights": "Original Melodiscape character (MIT)",
+  "summary": "Generation 12, one of five scouts who share a face and a body. White hat with a golden spear, shirt and strap, a red lantern and a duster.",
+  "versions": [
+    {
+      "id": "v1",
+      "label": "v1, as drawn",
+      "note": "One drawing, seen from the front and a little above. Profile and back are guesses.",
+      "model": "00-fanilo.glb",
+      "images": [
+        {
+          "file": "01-comparison.jpg",
+          "caption": "Drawing, model and TripoSR at the same angles"
+        }
+      ],
+      "metrics": [
+        {
+          "label": "Outline",
+          "value": "0.839"
+        },
+        {
+          "label": "Outline, TripoSR",
+          "value": "0.837"
+        },
+        {
+          "label": "ΔE",
+          "value": "24.8"
+        },
+        {
+          "label": "ΔE, TripoSR",
+          "value": "19.8"
+        }
+      ],
+      "yaw": 0
+    },
+    {
+      "id": "anim",
+      "label": "Animated, with powers",
+      "note": "Four entrances, a combo, three lights thrown, the duster's whirl, the night of lanterns. Play them with the buttons under the stage, against another figure; dress him from the wardrobe.",
+      "model": "00-fanilo.glb",
+      "images": [
+        {
+          "file": "01-moves.jpg",
+          "caption": "Every move"
+        }
+      ],
+      "metrics": [
+        {
+          "label": "Moves",
+          "value": "12"
+        }
+      ],
+      "yaw": 0,
+      "wear": {
+        "file": "wear.glb",
+        "items": [
+          {
+            "slot": "hat",
+            "title": "White hat, golden spear",
+            "title_fr": "Chapeau blanc, lance dorée"
+          },
+          {
+            "slot": "hair",
+            "title": "Wavy hair",
+            "title_fr": "Cheveux ondulés"
+          },
+          {
+            "slot": "top",
+            "title": "Shirt and shoulder strap",
+            "title_fr": "Chemise et bandoulière"
+          },
+          {
+            "slot": "gloves",
+            "title": "Leather gloves",
+            "title_fr": "Gants de cuir"
+          },
+          {
+            "slot": "bottom",
+            "title": "Olive trousers",
+            "title_fr": "Pantalon olive"
+          },
+          {
+            "slot": "shoes",
+            "title": "Laced boots, red ribbons",
+            "title_fr": "Bottes lacées, rubans rouges"
+          },
+          {
+            "slot": "prop_r",
+            "title": "Red lantern and duster",
+            "title_fr": "Lanterne rouge et plumeau"
+          }
+        ]
+      },
+      "detail": "detail.glb",
+      "place": "set.glb"
+    }
+  ]
+}

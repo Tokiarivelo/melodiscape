@@ -14,6 +14,10 @@ SERVED_TYPES: dict[str, str] = {
 }
 
 
+# What a figure can wear, in the order the wardrobe shows it.
+WEAR_SLOTS = ("hat", "hair", "top", "cape", "gloves", "bottom", "shoes", "prop_r", "prop_l")
+
+
 def is_safe_segment(name: str) -> bool:
     """True for a single file or folder name the gallery may serve (never a path, never `..`)."""
     return bool(_SEGMENT.fullmatch(name)) and ".." not in name
@@ -38,6 +42,13 @@ class Image:
 
 
 @dataclass(frozen=True)
+class WearItem:
+    slot: str
+    title: str
+    title_fr: str
+
+
+@dataclass(frozen=True)
 class Version:
     id: str
     label: str
@@ -46,6 +57,10 @@ class Version:
     yaw: int
     images: tuple[Image, ...]
     metrics: tuple[Metric, ...]
+    wear: str | None = None
+    wear_items: tuple[WearItem, ...] = ()
+    detail: str | None = None
+    place: str | None = None
 
 
 @dataclass(frozen=True)

@@ -4,7 +4,9 @@
  * back and forth; and a cable car (téléphérique) on pylons across the roofs, two cabins passing in the middle.
  * Everything is a pure function of the city and the time, so a seek gives the same picture.
  */
-import { BUILDING_VARIANT_FOOTPRINT, streetGrid, type City, type Lot } from './city';
+import { BUILDING_TYPES } from './building-types';
+import { boxGap, halfSizes, METRES } from './city-plan';
+import { lotHalfWidth, streetGrid, type City, type Lot } from './city';
 import type { Pt, RoadPath } from './road-paths';
 
 export interface RailLine {
@@ -31,6 +33,10 @@ export const TRACK_OFFSET = 0.07;
 /** Half width of the ring viaduct: one track, its trains all run the same way round. */
 export const LOOP_HALF_WIDTH = 0.075;
 export const CAR_LENGTH = 0.3;
+/** Heights above the deck (transit units): the ballast bed, the head of the rails the wheels stand on, the platforms (the floor of a car). */
+export const BALLAST_TOP = 0.0035;
+export const RAIL_TOP = 0.0095;
+export const PLATFORM_TOP = RAIL_TOP + 0.0335;
 export const TRAIN_CARS = 3;
 export const STATION_LENGTH = TRAIN_CARS * CAR_LENGTH + 0.2;
 const METRO_SPEED = 1.5;
@@ -262,11 +268,10 @@ export function loopTrainAt(loop: LoopLine, index: number, t: number): { s: numb
 // ---- cable car -------------------------------------------------------------------------------------------------
 
 export interface CableCar {
-  /** Where the rope rests at each pylon (plate x, z), from the lower station to the upper one: the cabins run under these. */
+  /** The towers (plate x, z), from the lower station to the upper one; the line runs straight from one to the next. */
   readonly pylons: readonly (readonly [number, number])[];
-  /** Feet of the pylon towers: beside the rope, so a cabin passes the tower instead of going through it (a cross arm reaches
-   * from the top of the tower out to the rope, as on a real aerial tramway). */
-  readonly feet: readonly (readonly [number, number])[];
+  /** Half the distance between the two ropes: each runs beside the towers, on the arms, so a cabin never meets a tower or the other cabin. */
+  readonly side: number;
   /** Height of the cable at a pylon, and how far it sags between two. */
   readonly height: number;
   readonly sag: number;
@@ -278,9 +283,11 @@ export interface CableCar {
 export const CABLE_HEIGHT = 1.05;
 const CABLE_SPEED = 0.9;
 const CABLE_DWELL = 5;
-export const CABIN_DROP = 0.16;
-/** How far the rope runs beside the tower axis (transit units): half a cabin, the tower half width at its foot and a margin. */
-export const PYLON_SIDE = 0.15;
+export const CABIN_DROP = 0.1;
+/** How far each of the two ropes runs beside the tower axis (transit units): half a cabin, half the tower and a margin. One cabin goes up while the other comes down. */
+export const PYLON_SIDE = 0.1;
+/** Length of a cabin (transit units); the authored cabin is 2.4 m long. */
+export const CABIN_SIZE = 0.125;
 
 /** A cable car across the roofs: pylons on the corner sidewalks of crossings on a diagonal, or null when there is no room. Pure in the city. */
 export function cableCar(city: City): CableCar | null {
@@ -299,21 +306,24 @@ export function cableCar(city: City): CableCar | null {
     if (Math.hypot(x, z) < city.half * 0.88) pylons.push([x, z]);
   }
   if (pylons.length < 3) return null;
-  // The towers stand on the corner sidewalks; the rope runs beside them, over the street (never through a tower).
-  const [fx, fz] = pylons[0]!;
-  const [lx, lz] = pylons[pylons.length - 1]!;
-  const len = Math.hypot(lx - fx, lz - fz) || 1;
-  const side = PYLON_SIDE * city.transitScale;
-  const nx = (lz - fz) / len;
-  const nz = -(lx - fx) / len;
-  const rope = pylons.map(([x, z]) => [x - nx * side, z - nz * side] as const);
+  // The towers stand on the corner sidewalks, in the middle: a cross arm carries a rope on each side.
+  const rope = pylons;
   const arc = [0];
   for (let i = 1; i < rope.length; i += 1) arc.push(arc[i - 1]! + Math.hypot(rope[i]![0] - rope[i - 1]![0], rope[i]![1] - rope[i - 1]![1]));
-  return { pylons: rope, feet: pylons, height: CABLE_HEIGHT * city.transitScale, sag: 0.1, arc, length: arc[arc.length - 1]! };
+  return { pylons: rope, side: PYLON_SIDE * city.transitScale, height: CABLE_HEIGHT * city.transitScale, sag: 0.1, arc, length: arc[arc.length - 1]! };
 }
 
-/** Where the cable is at arc length `s`: plate x, y, z (the cable sags between two pylons). */
-export function cablePoint(car: CableCar, s: number): { x: number; y: number; z: number } {
+/** A point of a rope: plate x, y, z and the unit direction of the line there (ground plane). */
+export interface CablePoint {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+  readonly tx: number;
+  readonly tz: number;
+}
+
+/** Where the rope of one side (-1, 1; 0 = the axis of the line) is at arc length `s`. It sags between two pylons, and turns with the line at a pylon. */
+export function cablePoint(car: CableCar, s: number, side: -1 | 0 | 1 = 0): CablePoint {
   const clamped = Math.min(car.length, Math.max(0, s));
   let i = 1;
   while (i < car.arc.length - 1 && car.arc[i]! < clamped) i += 1;
@@ -321,14 +331,41 @@ export function cablePoint(car: CableCar, s: number): { x: number; y: number; z:
   const b = car.pylons[i]!;
   const span = car.arc[i]! - car.arc[i - 1]!;
   const f = span > 0 ? (clamped - car.arc[i - 1]!) / span : 0;
-  return { x: a[0] + (b[0] - a[0]) * f, y: car.height - car.sag * Math.sin(Math.PI * f), z: a[1] + (b[1] - a[1]) * f };
+  const start = cableTurn(car, i - 1);
+  const end = cableTurn(car, i);
+  const off = side * car.side;
+  const across = [start[0] + (end[0] - start[0]) * f, start[1] + (end[1] - start[1]) * f] as const;
+  const from = [a[0] + start[0] * off, a[1] + start[1] * off] as const;
+  const to = [b[0] + end[0] * off, b[1] + end[1] * off] as const;
+  const run = Math.hypot(to[0] - from[0], to[1] - from[1]) || 1;
+  return {
+    x: a[0] + (b[0] - a[0]) * f + across[0] * off,
+    y: car.height - car.sag * Math.sin(Math.PI * f),
+    z: a[1] + (b[1] - a[1]) * f + across[1] * off,
+    tx: (to[0] - from[0]) / run,
+    tz: (to[1] - from[1]) / run,
+  };
 }
 
-/** A cabin of the car at `t` (index 0 and 1 are on opposite ends of the cable and pass in the middle): its point on the cable and its sway. */
-export function cabinAt(car: CableCar, index: 0 | 1, t: number): { x: number; y: number; z: number; sway: number; moving: boolean } {
+/** The direction of the cross arm of pylon `i`: across the line, sharing the turn between the two spans that meet there. */
+export function cableTurn(car: Pick<CableCar, 'pylons'>, i: number): readonly [number, number] {
+  const n = car.pylons.length;
+  const a = car.pylons[Math.max(0, i - 1)]!;
+  const p = car.pylons[i]!;
+  const b = car.pylons[Math.min(n - 1, i + 1)]!;
+  const l0 = Math.hypot(p[0] - a[0], p[1] - a[1]) || 1;
+  const l1 = Math.hypot(b[0] - p[0], b[1] - p[1]) || 1;
+  const x = (p[0] - a[0]) / l0 + (b[0] - p[0]) / l1;
+  const z = (p[1] - a[1]) / l0 + (b[1] - p[1]) / l1;
+  const l = Math.hypot(x, z) || 1;
+  return [-z / l, x / l];
+}
+
+/** A cabin of the car at `t` (index 0 and 1 start at opposite ends, each on its own rope, and pass in the middle): its point on the rope, the way it points and its sway. */
+export function cabinAt(car: CableCar, index: 0 | 1, t: number): CablePoint & { readonly sway: number; readonly moving: boolean } {
   const trip = shuttle([0, car.length], CABLE_SPEED, CABLE_DWELL, t);
   const s = index === 0 ? trip.u : car.length - trip.u;
-  const p = cablePoint(car, s);
+  const p = cablePoint(car, s, index === 0 ? 1 : -1);
   return { ...p, sway: trip.moving ? 0.05 * Math.sin(t * 1.7 + index * 2) : 0, moving: trip.moving };
 }
 
@@ -339,6 +376,8 @@ export interface Corridor {
   readonly bx: number;
   readonly bz: number;
   readonly half: number;
+  /** What is lower than this may stand under the line (the cable car passes over the houses); absent: nothing may. */
+  readonly under?: number;
 }
 
 /** Room kept between a building wall and the vehicle gauge (plate metres). */
@@ -353,9 +392,9 @@ export function transitCorridors(city: City): Corridor[] {
   }
   const car = cableCar(city);
   if (car) {
-    const half = PYLON_SIDE * city.transitScale + CORRIDOR_MARGIN;
+    const half = (PYLON_SIDE + CABIN_SIZE / 2) * city.transitScale + CORRIDOR_MARGIN;
     for (let i = 1; i < car.pylons.length; i += 1) {
-      out.push({ ax: car.pylons[i - 1]![0], az: car.pylons[i - 1]![1], bx: car.pylons[i]![0], bz: car.pylons[i]![1], half });
+      out.push({ ax: car.pylons[i - 1]![0], az: car.pylons[i - 1]![1], bx: car.pylons[i]![0], bz: car.pylons[i]![1], half, under: (CABLE_HEIGHT - CABIN_DROP - CABIN_SIZE) * city.transitScale - car.sag - 0.05 });
     }
   }
   return out;
@@ -370,9 +409,31 @@ function distToSegment(c: Corridor, x: number, z: number): number {
 }
 
 /** Whether the footprint of a lot reaches a corridor (a circle round the lot, in plan). */
-export function lotOnCorridor(lot: Pick<Lot, 'x' | 'z' | 'variant'>, corridors: readonly Corridor[]): boolean {
-  const radius = (BUILDING_VARIANT_FOOTPRINT[lot.variant] ?? 0.4) * 0.5 * Math.SQRT2;
+export function lotOnCorridor(lot: Pick<Lot, 'x' | 'z' | 'variant' | 'side'> & { readonly yaw?: number }, corridors: readonly Corridor[]): boolean {
+  if (lot.side && lot.yaw !== undefined) {
+    // A planned city: the real walls of the building, so a viaduct over a street does not clear the houses along it.
+    const at = { variant: lot.variant, x: lot.x, z: lot.z, yaw: lot.yaw };
+    const [hx, hz] = halfSizes(at);
+    const high = BUILDING_TYPES[lot.variant]!.h / METRES;
+    return corridors.some((c) => high > (c.under ?? 0) && (segmentHitsBox(c, lot.x, lot.z, hx, hz) || boxGap(at, c.ax, c.az) < c.half || boxGap(at, c.bx, c.bz) < c.half || [[-1, -1], [1, -1], [-1, 1], [1, 1]].some(([i, j]) => distToSegment(c, lot.x + i! * hx, lot.z + j! * hz) < c.half)));
+  }
+  const radius = lotHalfWidth(lot) * Math.SQRT2;
   return corridors.some((c) => distToSegment(c, lot.x, lot.z) < c.half + radius);
+}
+
+/** Does the axis of a corridor run through the box of half sizes `hx`, `hz` round `(x, z)`? */
+function segmentHitsBox(c: Corridor, x: number, z: number, hx: number, hz: number): boolean {
+  let [from, to] = [0, 1];
+  for (const [a, d, h] of [[c.ax - x, c.bx - c.ax, hx], [c.az - z, c.bz - c.az, hz]] as const) {
+    if (Math.abs(d) < 1e-9) {
+      if (Math.abs(a) > h) return false;
+      continue;
+    }
+    const [p, q] = [(-h - a) / d, (h - a) / d];
+    from = Math.max(from, Math.min(p, q));
+    to = Math.min(to, Math.max(p, q));
+  }
+  return from <= to;
 }
 
 const freeLotsCache = new WeakMap<City, readonly Lot[]>();

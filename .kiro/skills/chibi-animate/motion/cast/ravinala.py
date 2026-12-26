@@ -3,6 +3,7 @@ from .. import fx
 from .. import powers as pw
 from ..clip import Clip
 from ..fx import lin
+from ..hands import hanging
 from . import common
 
 SKELETON = dict(
@@ -17,7 +18,8 @@ SKELETON = dict(
     limb=dict(arm=0.045, leg=0.055))
 
 # the horns are parts of the head: what glows on them is written at their place, parent "head"
-PARTS = [("shield*", "=shield"), ("rose*", "=shield"), ("grip", "=shield"), ("hand_r", "=hand_r"), ("hand_l", "=hand_l"), ("bracer_r", "=fore_r"), ("bracer_l", "=fore_l"), ("cuff_r", "=fore_r"), ("cuff_l", "=fore_l"),
+HANDS = dict(r=hanging((-0.184, 0.426, 0.004), (-0.152, 0.360, 0.036), -1, 0.00104, new="hand_r", rest=1, glove=True))
+PARTS = [("shield*", "=shield"), ("rose*", "=shield"), ("grip", "=shield"), ("hand_r", "~hand_r"), ("hand_l", "=hand_l"), ("bracer_r", "=fore_r"), ("bracer_l", "=fore_l"), ("cuff_r", "=fore_r"), ("cuff_l", "=fore_l"),
          ("tunic", "~arms"), ("trousers", "~legs"), ("boot_r", "=foot_r"), ("sole_r", "=foot_r"), ("boot_l", "=foot_l"), ("sole_l", "=foot_l"), ("plinth", "=root"), ("head", "~neck"),
          ("collar", "=chest"), ("hem", "=body"), ("belt", "=body"), ("buckle", "=body"), ("ruby", "=body"), ("point_*", "=body"), ("sash", "on tunic"), ("strap", "on tunic"), ("trim", "on tunic"), ("sash_back", "on tunic"),
          ("epaulette_*", "with tunic"), ("braid_*", "with tunic"), ("medal_*", "with tunic"), ("stud_*", "with tunic"), ("chain", "with tunic"), ("*", "=head")]
@@ -63,6 +65,7 @@ def entrance():
 def combo():
     """Fist, shield, forehead: three blows, each one bigger, a stop on every contact."""
     c = Clip("combo", ("Combo: fist, shield, horns", "Combo : poing, bouclier, cornes"), "attack", 2.4, active=[(0.22, 0.30), (0.62, 0.72), (1.22, 1.34)])
+    c.foe(18, 0.70)
     c.key(0.14, "io", turn=30, hips=(4, -16, 0), chest=(2, -26, 0), head=(0, 30, 0), arm_r=(42, 150, 80, 30), at=(0, -0.025, -0.02), foot_l=(0.02, 0, 0.05, 0), foot_r=(-0.02, 0, -0.04, 0))
     c.key(0.22, "snap", hips=(8, 18, 0), chest=(8, 34, 0), head=(0, -34, 0), arm_r=(88, -6, 90, -4), at=(0, -0.03, 0.05), squash=0.03).key(0.30, "lin")
     c.key(0.48, "io", hips=(4, 26, 0), chest=(4, 34, 4), arm_r=(35, 60, 75, 20), arm_l=(60, 20, 95, -20), at=(0, -0.04, 0.0), squash=-0.04, grip_l=(1, 0, -50, 10))
@@ -86,6 +89,7 @@ def combo():
 def savika():
     """The zebu: scrapes the ground, lowers the horns, crosses the stage and lifts everything it meets."""
     c = Clip("power_1", ("Savika: the zebu's charge", "Savika : la charge du zébu"), "power", 3.0, active=[(1.20, 1.52)])
+    c.foe(70, 0.95)
     low = dict(hips=(26, 0, 0), chest=(22, 0, 0), head=(14, 0, 0))
     c.key(0.25, "io", turn=62, grip_l=(0.8, 0, 0, 0), at=(0, -0.05, -0.03), arm_r=(50, 150, 40, 170), arm_l=(40, 110, 50, 60), **low)
     c.key(0.40, "io", foot_r=(0, 0.05, 0.05, -10)).key(0.52, "out", foot_r=(0, 0.0, -0.10, 25)).key(0.64, "io", foot_r=(0, 0.05, 0.05, -10)).key(0.76, "out", foot_r=(0, 0, -0.10, 25))
@@ -119,6 +123,7 @@ def savika():
 def wall():
     """The shield goes into the ground, the traveller's palm opens in front of him."""
     c = Clip("power_2", ("Ravinala: the fan that shelters", "Ravinala : l'éventail qui protège"), "power", 3.2, active=[(0.62, 2.40)])
+    c.foe(0, 1.05)
     c.key(0.42, "io", at=(0, 0.02, -0.02), hips=(-6, 0, 0), chest=(-14, 10, 0), head=(-8, -6, 0), arm_l=(120, 25, 140, 10), arm_r=(60, 100, 90, 60), grip_l=(1, -12, -12, 0), squash=0.05, foot_l=(0.02, 0.02, 0.03, -8))
     c.key(0.58, "in", at=(0, -0.075, 0.03), hips=(18, 0, 0), chest=(16, 0, 0), head=(-14, 0, 0), arm_l=(52, -4, 62, -14), arm_r=(70, 60, 88, 10), grip_l=(1, 0, -14, 0), squash=-0.11, foot_l=(0.03, 0, 0.06, 0), foot_r=(-0.03, 0, -0.05, 0))
     c.key(0.80, "out", squash=0.02).key(1.05, "io", squash=0, at=(0, -0.065, 0.02), head=(-10, 0, 0)).key(1.7, "io", chest=(18, 2, 0)).key(2.35, "io", chest=(16, 0, 0))
@@ -145,6 +150,7 @@ def wall():
 def renala():
     """Renala, the mother of the forest: he calls, everything holds its breath, he strikes the earth and the baobabs rise."""
     c = Clip("ultimate", ("Renala: the forest rises", "Renala : la forêt se lève"), "ultimate", 5.2, startup=1.55, active=[(1.55, 3.9)])
+    c.foe(0, 0.95)
     c.key(0.30, "io", at=(0, -0.07, 0), hips=(12, 0, 0), chest=(20, 0, 0), head=(16, 0, 0), arm_r=(50, 10, 120, -40), arm_l=(45, 30, 80, -10), grip_l=(0.6, 0, -20, 0), squash=-0.06)
     c.key(0.52, "snap", at=(0, 0.015, 0), hips=(-8, 0, 0), chest=(-18, 0, 0), head=(-14, 0, 0), arm_r=(128, 90, 150, 80), arm_l=(118, 88, 135, 70), grip_l=(1, -20, 10, -20), squash=0.06).key(1.00, "io", chest=(-20, 0, 0))
     c.key(1.28, "out", at=(0, 0.55, 0), tuck=1, turn=0, foot_r=(0.0, 0.08, -0.04, 30), foot_l=(0, 0.04, 0.03, 10), squash=0.08, arm_l=(150, 40, 165, 20)).key(1.36, "io", at=(0, 0.57, 0))
@@ -192,5 +198,15 @@ def victory():
     return c.hit(0.82, 0.3, "land")
 
 
+def sign(c, t):
+    palm(c, t, t + 1.35, (0, 0.48, -0.22), 0.95, 11, 180)
+    pw.shock(c, t, (0, FLOOR, 0), GOLD, 1.2)
+    c.light(GOLD, (t, (0, 1.15, 0.5), 0), (t + 0.3, (0, 1.15, 0.5), 0.6), (t + 1.3, (0, 1.15, 0.5), 0))
+
+
+LOOK = dict(colours=(GOLD, GREEN), floor=FLOOR, dust=DUST, sign=sign, run=dict(arm_l=(60, 20, 80, -10)), fly=dict(arm_l=(70, 40, 90, 10)), walk=dict(arm_l="rest"), pose=dict(chest=(-6, -8, 0), head=(-6, 6, 0), arm_r=(138, 88, 160, 70), fingers_r=0))
+MORE = common.entrances(LOOK, ("Entrance: the relay runner", "Entrée : le coureur du roi"), ("Entrance: over the ramparts", "Entrée : par-dessus les remparts"), ("Entrance: the gate of the sun", "Entrée : la porte du soleil"))
+
+
 def clips():
-    return [common.idle(), entrance(), combo(), savika(), wall(), renala(), common.hit(), victory()]
+    return [common.idle(), entrance(), *MORE, combo(), savika(), wall(), renala(), common.hit(), common.down(), victory()]

@@ -281,6 +281,12 @@ function placerFor(
   const seen = { building: 0, garden: 0, monument: 0, roadside: 0 };
   const districts = districtRotationOf(template, isCityKind);
   const inDistrict = new Map<string, number>();
+  /** What stands on each lot: a lot taken again keeps its building (`worldStateAt` lights it), a church never lands on a cottage. */
+  const owners = new Map<number, ShapeKind>();
+  /** More notes than lots: the last lots wait for the kinds that come late in the song, so a chapel only the bass builds still gets its place. */
+  const kept = totals.building > townPool(city, 'building').length ? Math.min(template.recipes.filter((r) => isCityKind(`recipe:${r.name}`) === 'building').length, townPool(city, 'building').length >> 2) : 0;
+  const stood = new Set<ShapeKind>();
+  let late = 0;
   return (kind, at) => {
     const cls = isCityKind(kind);
     if (cls === null) return plain(kind, at);
@@ -290,7 +296,9 @@ function placerFor(
     seen[cls] += 1;
     const total = Math.max(1, totals[cls]);
     // Fewer objects than spots: each owns a share of the ranking (built one after another); more: spots are reused.
-    const from = total < pool.length ? Math.floor((ordinal * pool.length) / total) : ordinal % pool.length;
+    const open = cls === 'building' ? pool.length - kept : pool.length;
+    const early = total < pool.length ? Math.floor((ordinal * pool.length) / total) : ordinal % open;
+    const from = cls === 'building' && kept > late && owners.has(early) && !stood.has(kind) ? open + late++ : early;
     const alone = cls === 'roadside' && !!city.zoned; // a zoned city: one advert or sign per note, not a whole row of them
     const to = total < pool.length && !alone ? Math.max(from + 1, Math.floor(((ordinal + 1) * pool.length) / total)) : from + 1;
     const spot = pool[from]!;
@@ -301,7 +309,12 @@ function placerFor(
     const order = districts.get(key);
     const n = inDistrict.get(key) ?? 0;
     if (order) inDistrict.set(key, n + 1);
-    const chosen = order ? order[n % order.length]! : kind;
+    const owner = cls === 'building' ? owners.get(from) : undefined;
+    const chosen = owner ?? (order ? order[n % order.length]! : kind);
+    if (cls === 'building') {
+      owners.set(from, chosen);
+      stood.add(chosen);
+    }
     const authored = chosen.startsWith('recipe:'); // a recipe of the template stands on the base at the size of the base
     return {
       target: { x: spot.x, y: 0, z: spot.z },

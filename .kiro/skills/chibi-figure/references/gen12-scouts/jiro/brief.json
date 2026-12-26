@@ -1,0 +1,53 @@
+{
+ "views": {
+  "drawing": {
+   "drawn_at": 12,
+   "image": "src/cut.png"
+  },
+  "head": {
+   "image": "src/head_enlarged.jpg",
+   "drawn_at": 12
+  }
+ },
+ "pose": {
+  "head": {
+   "turn": 0,
+   "tilt": 0,
+   "lean": 0
+  },
+  "gaze": {
+   "right_eye": [
+    0.0,
+    0.0
+   ],
+   "left_eye": [
+    0.0,
+    0.0
+   ]
+  },
+  "body": {
+   "turn": 12,
+   "shoulders": "level",
+   "hips": "level",
+   "weight": "both feet"
+  },
+  "arms": {
+   "right": "down, the lamp hangs from its handle",
+   "left": "fist before the belt, elbow bent"
+  },
+  "feet": {
+   "right": -8,
+   "left": 12
+  }
+ },
+ "notes": "The camera sees him from his left and 8 degrees above. The imagined views are TripoSR's mesh turned straight: only the thickness of the body and the shape at the back were taken from them.",
+ "triposr": [
+  "triposr/full.glb"
+ ],
+ "imagined": {
+  "face": "src/imagined/face.jpg",
+  "quarter": "src/imagined/quarter.jpg",
+  "side": "src/imagined/side.jpg",
+  "back": "src/imagined/back.jpg"
+ }
+}

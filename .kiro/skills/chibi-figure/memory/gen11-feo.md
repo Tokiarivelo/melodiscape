@@ -1,0 +1,36 @@
+---
+id: gen11-feo
+name: Feo, headphones and a music player
+date: 2026-12-25
+kind: original
+input: none: a sketch by script
+module: cast/gen11.py
+moves: 12
+outline: 0.890
+triposr: 0.862/20.6
+colour: 13.8
+start_from_it_when: headphones, buns, a hoodie, a cable, or powers made of notes
+---
+
+## Asked
+A chibi with headphones and a music player, one power about music with notes.
+
+## Do it again
+`$PY` is `~/.venvs/bpy/bin/python`, from `ai/`. `-m morpho.cast.gen11 - OUT.blend`, `morpho.export`; from `chibi-animate/`: `motion.lighten`, `motion.build feo`. Moves: `cast/feo.py`, notes in `motion/shapes.py`.
+
+Place (`chibi-decor/sets.py`): feo: a stage with its loudspeakers and rays.
+
+## What worked
+- The same way as gen10, with `cast/traced.py` as it was.
+- Camera angle found from the ellipse of the record under the feet.
+
+## What failed, and what fixed it
+- Step under the chin, not in the shape: the mesher skipped blocks of a bent field; `kit.mesh` follows the surface now.
+- The generator turned the player into a camera, a cup, an ice cream in the imagined views: never take a prop from them.
+- Red light on brown skin: lower the lamp's strength before its place.
+
+## Numbers to reuse
+- Camera 4 degrees above, not 10.
+
+## Left
+- A hand that holds something does not open; profile and back are guesses.

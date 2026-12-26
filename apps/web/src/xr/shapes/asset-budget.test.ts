@@ -13,6 +13,10 @@ const MODEL_TRIANGLES = 36000;
 const MODEL_BYTES = 1300 * 1024;
 // Real tree species (`build_trees.py`): ragged crowns of many small clumps, drawn a few dozen times. The Quest budget is suspended
 // for realism (`tech.md`); restore a decimated set before a Quest release.
+/** The realistic generation (i51), known by its matters: the owner lifted the triangle budget; these only catch a mistake (the files are packed). */
+const REAL_TRIANGLES = 400_000;
+const REAL_BYTES = 4 * 1024 * 1024;
+const isReal = (glb: Glb): boolean => (glb.meshes ?? []).some((m) => m.primitives.some((p) => '_MATTER' in p.attributes));
 const SPECIES = /^(tree|conifer)(_[a-z]+)?\.glb$/;
 const SPECIES_TRIANGLES = 11000;
 const SPECIES_BYTES = 600 * 1024;
@@ -75,8 +79,8 @@ describe('bundled asset budgets (I28)', () => {
     const glb = readGlb(path);
     const species = SPECIES.test(name);
     const ride = RIDE.test(name);
-    expect(triangles(glb)).toBeLessThanOrEqual(ride ? RIDE_TRIANGLES : species ? SPECIES_TRIANGLES : MODEL_TRIANGLES);
-    expect(statSync(path).size).toBeLessThanOrEqual(ride ? RIDE_BYTES : species ? SPECIES_BYTES : MODEL_BYTES);
+    expect(triangles(glb)).toBeLessThanOrEqual(isReal(glb) ? REAL_TRIANGLES : ride ? RIDE_TRIANGLES : species ? SPECIES_TRIANGLES : MODEL_TRIANGLES);
+    expect(statSync(path).size).toBeLessThanOrEqual(isReal(glb) ? REAL_BYTES : ride ? RIDE_BYTES : species ? SPECIES_BYTES : MODEL_BYTES);
     expect(glb.images ?? []).toHaveLength(0); // colors are baked into vertex colors: no texture memory
     expect(glb.animations ?? []).toHaveLength(0);
   });

@@ -34,6 +34,9 @@ import {
   loadModelFile,
   MODELS,
 } from './shapes/model-catalog';
+import { matterBuilding } from './shapes/matter-building';
+import { hasMatter } from './shapes/matter-shading';
+import { skyPanorama } from './lighting/sky-panorama';
 import { applySky, loadSkyEnvironment, polishedMaterial } from './shapes/polished-materials';
 
 export type ViewerSide = 'front' | 'back' | 'left' | 'right' | 'top' | 'three-quarter';
@@ -190,22 +193,31 @@ export function createObjectViewer(container: HTMLElement): ObjectViewer {
       const kind = kindOfFile(file);
       const isCar = kind === 'car';
       const building = kind === 'building';
-      const geometry = building ? fitBuildingModel(raw) : raw.clone();
+      const made = building && hasMatter(raw) ? matterBuilding(raw, { value: 0 }) : null;
+      const geometry = made ? made.layers[0]!.geometry : building ? fitBuildingModel(raw) : raw.clone();
       if (!building) {
         // base on the ground, centred
         geometry.computeBoundingBox();
         const b = geometry.boundingBox!;
         geometry.translate(-(b.min.x + b.max.x) / 2, -b.min.y, -(b.min.z + b.max.z) / 2);
       }
-      const material = building
+      const material = made
+        ? (made.layers[0]!.material as MeshStandardMaterial)
+        : building
         ? authoredBuildingMaterial(CURVED_BUILDING_MODELS.has(file))
         : polishedMaterial(kind, geometry.hasAttribute('color'), sky, POLISH_REFLECTION);
       const mesh = new InstancedMesh(geometry, material, 1);
-      const scale = building ? buildingScale(file) : new Vector3(1, 1, 1);
+      const scale = made ? new Vector3(made.side, made.height, made.side) : building ? buildingScale(file) : new Vector3(1, 1, 1);
       mesh.setMatrixAt(0, new Matrix4().makeScale(scale.x, scale.y, scale.z));
       mesh.setColorAt(0, colourOf(kind, isCar, new Color()));
       mesh.frustumCulled = false;
       scene.add(mesh);
+      if (made?.layers[1]) {
+        const panes = new InstancedMesh(made.layers[1].geometry, made.layers[1].material, 1);
+        panes.setMatrixAt(0, new Matrix4().makeScale(scale.x, scale.y, scale.z));
+        panes.frustumCulled = false;
+        mesh.add(panes); // goes away with it
+      }
       const front = building || isCar || MODELS[kind]?.forward === 'z' ? 'z' : 'x';
       shown = { mesh, material, geometry, isCar, front };
       geometry.computeBoundingBox();

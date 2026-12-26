@@ -151,21 +151,63 @@
     {
       "id": "anim",
       "label": "Animated, with powers",
-      "note": "Entrance on lightning, a three-blow combo, the hammer thrown and called back, a thunderclap, a storm. Play them with the buttons under the stage (skill chibi-animate). Lighter mesh than the figurine.",
+      "note": "Entrance on lightning, a three-blow combo, the hammer thrown and called back, a thunderclap, a storm. Play them with the buttons under the stage, against another figure (skill chibi-animate). Lighter mesh than the figurine.",
       "model": "00-hammer_hero.glb",
       "images": [
         {
           "file": "01-moves.jpg",
-          "caption": "Every move, eight moments each"
+          "caption": "Every move"
         }
       ],
       "metrics": [
         {
           "label": "Moves",
-          "value": "8"
+          "value": "12"
         }
       ],
-      "yaw": 0
+      "yaw": 0,
+      "wear": {
+        "file": "wear.glb",
+        "items": [
+          {
+            "slot": "hat",
+            "title": "Winged helmet",
+            "title_fr": "Casque ailé"
+          },
+          {
+            "slot": "top",
+            "title": "Tunic with discs",
+            "title_fr": "Tunique à disques"
+          },
+          {
+            "slot": "cape",
+            "title": "Red cape",
+            "title_fr": "Cape rouge"
+          },
+          {
+            "slot": "gloves",
+            "title": "Steel bracers",
+            "title_fr": "Brassards d'acier"
+          },
+          {
+            "slot": "bottom",
+            "title": "Dark trousers",
+            "title_fr": "Pantalon sombre"
+          },
+          {
+            "slot": "shoes",
+            "title": "Steel boots",
+            "title_fr": "Bottes d'acier"
+          },
+          {
+            "slot": "prop_r",
+            "title": "Hammer",
+            "title_fr": "Marteau"
+          }
+        ]
+      },
+      "detail": "detail.glb",
+      "place": "set.glb"
     }
   ]
 }

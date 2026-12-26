@@ -1,5 +1,5 @@
 # Melodiscape — root commands. See .kiro/steering/infrastructure.md and testing.md. `make help` lists the targets.
-.PHONY: forge-figurines forge-check cars ads town-props ocean-models help install garage-init garage-up pico-apk pico-test pico-budget pico-webprobe pico-web-bundle pico-web-bundle-docker \
+.PHONY: real-setup real-model forge-figurines forge-check cars ads town-props ocean-models help install garage-init garage-up pico-apk pico-test pico-budget pico-webprobe pico-web-bundle pico-web-bundle-docker \
 	dev dev-all dev-db-password dev-web-stack kill-web kill-all dev-local dev-redis dev-infra dev-api dev-worker dev-web up down restart ps logs shell \
 	build build-api build-web rebuild \
 	test test-api test-web check check-api check-web bundle-check arch lint format schemas schemas-check \
@@ -166,6 +166,12 @@ cars: ## Rebuild the four real cars (Golf, Corolla, RAV4, Fiat 500; same bpy set
 
 ads: ## Rebuild the city adverts and street signs (LED screen, hologram, Morris column, billboards, signs; same bpy setup as `make models`)
 	$(or $(PYTHON),python3) -I scripts/blender/build_ads.py --out apps/web/public/models
+
+real-setup: ## Tools of the realistic models (Blender as a module, packer, bundler; skill realistic-objects)
+	scripts/blender/tools/setup.sh
+
+real-model: ## Build, pack and install realistic models: make real-model SCRIPT=build_hamlet NAMES="village_well village_chapel"
+	scripts/blender/tools/run.sh $(SCRIPT) $(NAMES) && scripts/blender/tools/ship.sh $(NAMES)
 
 trees: ## Rebuild the real tree species (same bpy setup as `make models`)
 	$(or $(PYTHON),python3) -I scripts/blender/build_trees.py --out apps/web/public/models

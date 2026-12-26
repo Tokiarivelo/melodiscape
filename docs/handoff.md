@@ -1,6 +1,6 @@
 # Handoff
 
-> **Date:** 2026-12-25 · **Last updated by:** Claude Code
+> **Date:** 2026-12-26 · **Last updated by:** Claude Code
 > **Format:** 6 fixed sections, **150 lines max**, rewritten at each handoff (see `.kiro/steering/handoff.md`).
 
 Resume line:
@@ -10,48 +10,39 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 1. Repository state
 
-- Branch `claude/jolly-knuth-9tth8a` (from `main` after PR #108): spec 19 tasks 2.44–2.54, pushed, PR #109 to `main` opened at the owner's request (2026-12-25); not merged.
+- Branch `claude/jolly-knuth-9tth8a`: PR #109 (tasks 2.44–2.54) is merged. **Tasks 2.55–2.68 are on the branch, in PR #110 to `main`, opened on 2026-12-26** (the owner asked for it; the owner merges).
 - PR #105 (`phase-G3-chibi-collar-points`, tasks 2.36–2.40 on the older `ai/parts/`) is merged, worktree in
   `.claude/worktrees/`; it holds `scripts/chibi/gallery_version.py`.
 - Not ours, left uncommitted: `apps/web/src/app/oauth/complete/route.ts`, `infra/.env.example`,
   `infra/docker-compose.yml`, `ai/parts/garment.py`, the v20–v22 entries in `scripts/chibi/build_gallery.py`, the gen8-sheet gallery manifest
   and versions v28–v30, the `morpho-v1` / `morpho-v2` gallery versions and their manifests, the local reference viewer under
   `apps/web/src/{app/(bare)/forge/reference,app/dev-reference,features/forge-reference,xr/forge/reference-viewer.ts}`.
-- Tests 2026-12-25: `~/.venvs/bpy/bin/python -m unittest discover tests` (from `.kiro/skills/chibi-figure`) 165 OK; `.kiro/skills/chibi-animate/tests` 19 OK;
-  `scripts/agents/validate-architecture.sh` OK. Web and API not running.
+- Tests 2026-12-25: chibi-figure 176 OK, chibi-animate 44 OK (`~/.venvs/bpy/bin/python -m unittest discover -s tests` in each skill), web 1886 OK (then only `src/xr/chibi*` again: 32 OK), API 594 OK (one needs the setting of § 5),
+  `make arch`, ruff, mypy, eslint, tsc OK. Web and API not running.
 - Owner's files: `~/Téléchargements/chibi-morpho/<character>/` and `~/Téléchargements/chibi-boy-gen8/parties-v30/`.
 
-## 2. Last session (2026-12-25, Claude Code, spec 19 tasks 2.44–2.54: every angle of the sheet, then motion)
+## 2. Last session (2026-12-26, Claude Code, spec 19 tasks 2.55–2.68)
 
-- 2.54, powers with real light (effect shader, lamps, shadow, new lightning and water), faces that blink and shout, five stored models turned right side out (`morpho/outward.py`). PR #109 is watched. Next: generation 5 in an open pose.
-- 2.53, skill `chibi-animate`: skeleton, entrance, combo, powers and ultimate for generations 10, 9 and 3 (`references/<gen>/animated/`), buttons on `/chibi` (`xr/chibi-player.ts`).
-- 2.52, generation 10, Kapiteny Ravinala, an original captain (`cast/gen10.py`, `references/gen10-ravinala/`): outline 0.960, colour 12.4 (TripoSR 0.933, 19.4).
-- 2.51, Ondin corrected (cheek, ear, hood, hands, light): outline 0.956, colour 13.2, both past TripoSR. At the owner's request the renders and models of generations 3, 8 and 9 are committed and on `/chibi` (`gen3-thor/morpho`, `gen5-self/morpho`, `gen8-sheet/morpho`, `gen9-ondin/v2`).
-- 2.50, heads and faces: lines traced on the enlarged drawing (`cast/traced.py`), face-only score (`facescore.py`), shown on generation 9, Ondin, an original character (`references/gen9-ondin/`): outline 0.945,
-  TripoSR 0.881; eyes, brows and mouth closer than TripoSR's, overall colour not (16.4 against 15.6). Generation 2 (protected character) was not redone. Next: carry the traced face to other one-drawing characters.
-- 2.47, generation 3 (hammer hero) modelled part by part from its only drawing (`cast/gen3.py`, `cast/toy.py`): outline 0.915, TripoSR 0.948. Committed in 2.51. A private page shows the three figures.
-- 2.48, the same figure with the drawing's face and paint (`morpho/drawnpaint.py`): colour distance 23.7 to 17.8 (TripoSR 22.1), outline 0.911. New owner rules: TripoSR and a checked `brief.json` (`morpho.brief`) before every generation.
-- 2.49, its lock, wings, boots, hammer hand and helmet back on the drawing's outline (0.957, TripoSR 0.948; colour 16.2), a deeper head, steel whose reflections move (`drawnpaint.room`).
-- 2.46, generation 8 (red vest) on the same method; owner's feedback "the face is not identical: cheeks, eyes": one-skin head, cheek volume, new ruler `closeface.py`.
-  Tilted drawings are detected first (`tilt.py`, required by `boards` and `lineup`) and redrawn straight (`rectify.py`). Renders, GLB and STL committed in 2.51 at the owner's request. Numbers and what is left: `LOG.md`, last entry.
-- 2.45, owner's feedback (cheek bump, flat nose, redraw tilted views first, compare and combine with TripoSR): `angles.py`, `rectify.py`, `oval.py`, `turn.py`, `prior.py`, `lineup.py`.
-  The sheet's profile is drawn from 66 degrees. Mean outline 0.939 -> 0.955; TripoSR alone 0.941 on the head. TripoSR needs the environment `melodiscape` (Hugging Face allowed),
-  not the Default one; install: `LEGACY.md` § 2b.
-
-- Owner: a perfect chibi from their own sheet (generation 5), every angle; panels compared and re-adjusted before the 3D; what is wrong in the
-  code, the skills and the prompts; all of it in rules, skills and code.
-- New in `ai/morpho/`: `panels.py`, `posefit.py`, `boards.py`, `calibrate.py`, `join.py`, `cast/gen5.json`. `cast/gen5.py` re-read on the sheet with
-  its 6.5 degree camera; `hair.STYLE = "ringlets"`.
-- Mean of five views: outline 0.876 -> 0.939, skin 0.727 -> 0.762 (`LOG.md`, last entry).
-- `chibi-figure/SKILL.md` is one path of six gates (11 KB); old text moved, unchanged, to `LEGACY.md` and `LOG.md`; new `PROMPTS.md`, `DIAGNOSIS.md`.
-- Renders, GLB and STL are in `references/gen5-jack-chibi/morpho/` (owner's request, 2026-12-25; not MIT). Rebuild:
-  `references/gen5-jack-chibi/run-morpho.sh OUT_DIR`.
+- **Read first for any chibi work**: `chibi-figure/memory/README.md`, `RECIPE.md` (every step and command) and `INDEX.md` (one card per generation, `python3 ai/memory.py find WORD`; `check` is a test).
+- 2.55–2.57: Jack with open arms, Feo and her music, fingers, brows, a fall, four entrances each, an opponent (`xr/chibi-duel.ts`, `?rival=`).
+- 2.58: five scouts from one picture, one body and loose pieces of clothing, their own powers.
+- 2.59: wardrobe for every figure but the red vest (`motion/wear.py`, `xr/chibi-wardrobe.ts`, `wearUrl` / `wearItems`, `?wear=`).
+- 2.60: generation 13, Vavahady, an original teleporter (`cast/gen13.py`, `motion/doors.py`): outline 0.920 (TripoSR 0.841), colour 19.8 (17.9).
+- 2.61: the arena page (`chibi-animate/arena/`, now twelve figures, no real person's likeness); a chosen colour is laid on the cloth that covers most, by surface.
+- 2.63: generation 14, Sakamanga (outline 0.902, TripoSR 0.861), cats and moon. 2.64: generation 15, Landy (0.867, TripoSR 0.903), dragons drawn as in Japanese animation (`motion/dragon.py`, inked meshes in
+  `xr/chibi-effects.ts`). Both looks come from third-party advertisements: not MIT, pictures not in git. 2.65: the recipe, and the scratch tools moved into the skills.
+- 2.66: Sakamanga's cats are bodies with joints drawn as in Japanese animation (`motion/feline.py`), she chases the ball on four paws (`motion/prowl.py`); effects may have bones (`Clip.puppet`, shader in `chibi-effects.ts`).
+- 2.67: the cinema mode, its camera, the fine detail of the full models, films: read skill `chibi-cinema` and decision 010 before touching `xr/chibi-cinema*.ts`, `chibi-camera.ts`. Full models are not in git: rebuild them to bake `detail.glb` again.
+- 2.68: a place for each of the 13 animated figures (`set.glb`, skill `chibi-decor`, `xr/chibi-set.ts`), fine detail of the last four figures. A set takes minutes to bake: `--quick` first.
+- 2.62: memory of the generations. Earlier tasks 2.44–2.54: `docs/handoff-archive/2026-12.md` (history only).
 
 ## 3. Next actions
 
 1. **Human** — look at generation 5 (files sent on 2026-12-24) and at v30 (`parties-v30/`); say what to fix next, whether the renders and models may be
    committed (public repository) and shown on `/chibi`.
 1a. **Human** — ask for a real model sheet with `chibi-figure/PROMPTS.md` § 1: the current one contradicts itself, it is now the largest limit.
+1a'. **Human** — look at Landy, Sakamanga, Vavahady, the scouts and the wardrobe on a real phone (only emulated here); decide whether the red vest may ever move.
+1a''. **Human** — look at the cinema mode on a computer with a graphics card and on a phone: it was only measured with software rendering. Jack (gen 5) has no `detail.glb`.
 1b. **Agent** — open points in `chibi-figure/DIAGNOSIS.md` (character object instead of overwritten tables; profile photo on the cheeks), then the same
    five-view loop for the other cast members.
 2. **Agent** — older `ai/parts/` path, only if kept: improvements left (chibi-figure LOG.md): lid-crease line past the outer eye corner, curls
@@ -65,7 +56,7 @@ Read docs/handoff.md and continue with the next actions.
 | Task | Owner | Status | Note |
 |---|---|---|---|
 | 19-chibi-pipeline-v2 2.41 | Claude Code | done | `ai/morpho/` |
-| 19-chibi-pipeline-v2 2.42–2.54 | Claude Code | done | `ai/morpho/cast/`, `panels.py`, `boards.py`, `angles.py`, `oval.py`, `prior.py`, `facescore.py`, `chibi-animate/motion/` |
+| 19-chibi-pipeline-v2 2.42–2.68 | Claude Code | done | `ai/morpho/cast/`, `panels.py`, `boards.py`, `angles.py`, `oval.py`, `prior.py`, `facescore.py`, `chibi-animate/motion/` |
 | Chibi v30 verdict | Human | todo | § 3 |
 | 19-chibi-pipeline-v2 2.4 | — | todo | head alone; superseded by 2.12? |
 | Chibi bench 2 verdict + new sheet | Human | todo | gallery link in § 3 |
@@ -85,6 +76,8 @@ Read docs/handoff.md and continue with the next actions.
 ## 5. Active pitfalls
 
 - `import bpy` hangs silently on this laptop (dead GVFS mount): run bpy scripts with `XDG_RUNTIME_DIR=/tmp/claude-1000/xdg`.
+- One heavy program at a time (TripoSR, Cycles, image generator): two run out of memory at 15 GB.
+- `test_s3_client` fails in a container whose `~/.aws/config` signs payloads: run it with `AWS_CONFIG_FILE=/dev/null`.
 - Cloud chibi engines send images to a third party: the owner approves per character (`--approved`).
 - Private studies, generators, exact notes and GLBs stay in git-ignored `docs/reference/`; never public or product assets.
 - Product forge figurines remain original: no third-party name, likeness, costume, logo or emblem.
@@ -99,7 +92,7 @@ Read docs/handoff.md and continue with the next actions.
 
 | Spec | Status | Next task | Section to read |
 |---|---|---|---|
-| 19-chibi-pipeline-v2 | 0–1, 2.1–2.3, 2.5–2.35, 2.36–2.54 done | 2.4 | tasks.md; chibi-figure SKILL.md § 2 |
+| 19-chibi-pipeline-v2 | 0–1, 2.1–2.3, 2.5–2.35, 2.36–2.68 done | 2.4 | tasks.md; chibi-figure SKILL.md § 2 |
 | 18-music-forge | phases 0–14.5 done | human visual/Quest checks | design.md § phases 11–14e |
 | 16-pico-port | 1.1–1.2, 2.1–2.7 done | 1.3, then 3.1 | tasks.md § P3; design.md § Headset tier cuts |
 | 01-foundation | 1–5, 6.1 done | 6.2 / 7, credentials | design.md § Infra |
