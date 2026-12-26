@@ -128,3 +128,4 @@ One task = one commit (`19-chibi-pipeline-v2: <n> <summary>`). One phase = one b
   `town-houses.test.ts`
 - [x] 2.89 Sky, parks and windows of the haunted town (owner): no green toy cloud, parks of dry grass (`wildParks`), rooms lit by warm lamps at night in every world (`mwRoom`); `old-streets.test.ts`
 - [x] 2.90 Small clouds over the towns (owner): four marched volumes (`scripts/sky/cumulus.glsl`) on cards that face the viewer in the light of the hour (`cloud-card.ts`), in place of the toy cloud; `cloud-card.test.ts`
+- [x] 2.91 The zoo at real size (owner): gate, elephant, giraffe, zebra, lion after free photographs (`build_savanna.py`, `beast_kit.py`), drawn with their matters and levels of detail (`ZooView` on `MatterSwarm`), small herds in the pens; `zoo.test.ts`

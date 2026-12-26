@@ -20,7 +20,8 @@ describe('zoo block', () => {
     }
     const items = zooLayout(zoo!);
     expect(items.filter((i) => i.kind === 'zoo_gate')).toHaveLength(1);
-    expect(items.filter((i) => ['elephant', 'giraffe', 'zebra', 'lion'].includes(i.kind))).toHaveLength(4);
+    for (const kind of ['elephant', 'giraffe', 'zebra', 'lion']) expect(items.filter((i) => i.kind === kind).length, kind).toBeGreaterThan(1);
+    expect(items.find((i) => i.kind === 'elephant')!.size).toBeGreaterThan(2 * items.find((i) => i.kind === 'zebra')!.size); // real sizes
     for (const i of items) {
       expect(i.x).toBeGreaterThanOrEqual(zoo!.x0 - 0.01);
       expect(i.x).toBeLessThanOrEqual(zoo!.x1 + 0.01);
@@ -67,7 +68,7 @@ describe('the music builds the zoo', () => {
     const timing = zooSchedule(items, notes);
     const i = items.findIndex((it) => it.kind === 'lion');
     const hop = timing[i]!.hops[3]!;
-    expect(zooPose(timing[i]!, hop + ZOO_HOP_SEC / 2).lift).toBeGreaterThan(0.03);
+    expect(zooPose(timing[i]!, hop + ZOO_HOP_SEC / 2).lift).toBeGreaterThan(0.01);
     expect(zooPose(timing[i]!, hop + ZOO_HOP_SEC + 0.01).lift).toBe(0);
   });
 });

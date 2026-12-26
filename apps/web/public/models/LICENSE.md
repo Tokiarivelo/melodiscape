@@ -105,11 +105,7 @@ MIT, modelled from primitives; reference photographs were only read for proporti
 | `village_gate.glb` | `recipe:village_gate` | 1700 |
 | `rail_fence.glb` | `recipe:rail_fence` | 1100 |
 | `stone_wall.glb` | `recipe:stone_wall` | 1500 |
-| `zoo_gate.glb` | `recipe:zoo_gate` | 1800 |
 | `elephant.glb` | `recipe:elephant` | 2300 |
-| `giraffe.glb` | `recipe:giraffe` | 2200 |
-| `zebra.glb` | `recipe:zebra` | 2000 |
-| `lion.glb` | `recipe:lion` | 2000 |
 | `metro_head.glb` | `recipe:metro_head` (stainless R160-type cab car) | 2000 |
 | `metro_car.glb` | `recipe:metro_car` (stainless middle car) | 1500 |
 | `cable_cabin.glb` | `recipe:cable_cabin` (white and tinted glass gondola with hanger) | 1500 |
@@ -262,3 +258,8 @@ MIT, modelled from primitives; reference photographs were only read for proporti
 | `sea_rock.glb` | rock in the sea (`build_beach.py`) | real size, no budget |
 | `sea_boulder.glb` | boulders (`build_beach.py`) | real size, no budget |
 | `making_clock.glb` | skeleton clock taken to pieces by the music (`build_making.py`) | real size, no budget |
+| `zoo_gate.glb` | entrance of the zoo (`build_savanna.py`) | real size, no budget |
+| `savanna_elephant.glb` | African elephant (`build_savanna.py`) | real size, no budget |
+| `giraffe.glb` | reticulated giraffe (`build_savanna.py`) | real size, no budget |
+| `zebra.glb` | plains zebra (`build_savanna.py`) | real size, no budget |
+| `lion.glb` | male lion (`build_savanna.py`) | real size, no budget |

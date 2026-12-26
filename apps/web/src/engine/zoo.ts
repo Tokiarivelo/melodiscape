@@ -1,10 +1,11 @@
 /**
  * The zoo layout (pure): the interior of one whole block of a town, laid out from its entrance gate. The estate is cut
  * in a local frame (`lx` along the entrance side, `lz` inward from it) and mapped to the plate by the side of the gate.
- * Four pens (rail fences) each hold one animal, a fountain stands on the plaza behind the gate, benches line the path,
+ * Four pens (rail fences) each hold one kind of animal, a fountain stands on the plaza behind the gate, benches line the path,
  * and a dry-stone wall closes the estate. All lengths are plate metres.
  */
 import type { ZooEstate } from './city';
+import { TOWN_METRE } from './town';
 
 export type ZooKind = 'zoo_gate' | 'stone_wall' | 'rail_fence' | 'elephant' | 'giraffe' | 'zebra' | 'lion' | 'stone_fountain' | 'park_bench';
 
@@ -20,7 +21,7 @@ export interface ZooItem {
   /** A piece that rides a circle (gondolas): the circle centre in the item's frame, its radius, phase and rate (rad/s). */
   /** A piece that rides a mast (drop tower seats): lowest and highest offset in model units, and the length of one ride in seconds. */
   readonly ride?: { readonly low: number; readonly high: number; readonly period: number };
-  readonly orbit?: { readonly cy: number; readonly radius: number; readonly phase: number; readonly rate: number };
+  readonly orbit?: { readonly cy: number; readonly radius: number; readonly phase: number; readonly rate: number; /** From its floor to the bar it hangs from, as a share of its size. */ readonly hang?: number };
 }
 
 /** How far inside the estate edge the wall stands, the gate width, one wall piece, one pen side. */
@@ -37,10 +38,22 @@ export function rideFraction(t: number, period: number): number {
 }
 
 export const ZOO_WALL_INSET = 0.02;
-export const ZOO_GATE_SIZE = 0.5;
-const WALL_PIECE = 0.4;
-const PEN = 0.5;
-const ANIMALS: ReadonlyArray<[ZooKind, number]> = [['elephant', 0.36], ['giraffe', 0.3], ['zebra', 0.3], ['lion', 0.27]];
+/** Real lengths of the models (metres) in units of the town, `TOWN_METRE` each. */
+export const ZOO_GATE_SIZE = 13.12 * TOWN_METRE;
+const WALL_PIECE = 4.95 * TOWN_METRE;
+const FENCE_PIECE = 4.91 * TOWN_METRE;
+/** From post to post: the rails of a run lap those of the next. */
+const FENCE_STEP = 4.5 * TOWN_METRE;
+const BENCH = 1.9 * TOWN_METRE;
+const PEN = 3 * FENCE_STEP; // wide
+const PEN_DEEP = 2 * FENCE_STEP;
+/** Who lives in each pen: real length, and where each stands (shares of half a pen, across and inward, then its turn). */
+const PENS: ReadonlyArray<readonly [ZooKind, number, ReadonlyArray<readonly [number, number, number]>]> = [
+  ['elephant', 6.36, [[-0.42, 0.3, 0.3], [0.38, -0.3, 0.55]]],
+  ['giraffe', 3.35, [[-0.5, -0.35, -0.2], [0.45, 0.35, 0.5]]],
+  ['zebra', 2.38, [[-0.42, 0.3, 1.8], [0.05, 0.12, 1.5], [0.42, -0.42, 2.9]]],
+  ['lion', 2.79, [[-0.2, -0.3, 1.6], [0.4, 0.38, 3.9]]],
+];
 
 export function zooLayout(zoo: ZooEstate): ZooItem[] {
   const cx = (zoo.x0 + zoo.x1) / 2;
@@ -71,33 +84,33 @@ export function zooLayout(zoo: ZooEstate): ZooItem[] {
     for (let i = 0; i < n; i += 1) {
       const mid = from + ((to - from) * (i + 0.5)) / n;
       const len = (to - from) / n;
-      if (vertical) put('stone_wall', fixed, mid, Math.PI / 2, len);
-      else put('stone_wall', mid, fixed, 0, len);
+      if (vertical) put('stone_wall', fixed, mid, Math.PI / 2, len * 1.05); // no daylight between two runs
+      else put('stone_wall', mid, fixed, 0, len * 1.05);
     }
   };
-  const gateHalf = ZOO_GATE_SIZE / 2;
+  const gateHalf = ZOO_GATE_SIZE / 2 - 0.01;
   wall(-hw, -gateHalf, ZOO_WALL_INSET, false); // the entrance side, either side of the gate
   wall(gateHalf, hw, ZOO_WALL_INSET, false);
   wall(ZOO_WALL_INSET, depth - ZOO_WALL_INSET, -hw, true); // the two sides
   wall(ZOO_WALL_INSET, depth - ZOO_WALL_INSET, hw, true);
   wall(-hw, hw, depth - ZOO_WALL_INSET, false); // the far side
   put('zoo_gate', 0, ZOO_WALL_INSET, 0, ZOO_GATE_SIZE);
-  put('stone_fountain', 0, 0.3, 0, 0.3);
-  put('park_bench', -0.2, 0.32, Math.PI / 2, 0.16);
-  put('park_bench', 0.2, 0.32, -Math.PI / 2, 0.16);
-  // four pens, two rows of two, one animal in each; a path runs between them
-  const rowZ = [0.8, 0.8 + PEN + 0.03];
-  const colX = [-(PEN / 2 + 0.17), PEN / 2 + 0.17];
+  put('stone_fountain', 0, 0.36, 0, 6 * TOWN_METRE);
+  for (const side of [-1, 1]) for (const along of [0.3, 0.42]) put('park_bench', side * 0.2, along, (-side * Math.PI) / 2, BENCH);
+  // four pens, two rows of two, one kind of animal in each; a path runs between them
+  const half = PEN / 2;
+  const deep = PEN_DEEP / 2;
+  const rowZ = [0.64 + deep, 0.64 + 3 * deep + 0.05];
+  const colX = [-(half + 0.1), half + 0.1];
   let n = 0;
   for (const lz of rowZ) {
     for (const lx of colX) {
-      const half = PEN / 2;
-      put('rail_fence', lx, lz - half, 0, PEN);
-      put('rail_fence', lx, lz + half, 0, PEN);
-      put('rail_fence', lx - half, lz, Math.PI / 2, PEN);
-      put('rail_fence', lx + half, lz, Math.PI / 2, PEN);
-      const [kind, size] = ANIMALS[n % ANIMALS.length]!;
-      put(kind, lx, lz, (n % 2 === 0 ? 0.4 : -0.5) + n * 0.7, size);
+      for (const side of [-1, 1]) {
+        for (const along of [-1, 0, 1]) put('rail_fence', lx + along * FENCE_STEP, lz + side * deep, 0, FENCE_PIECE);
+        for (const along of [-0.5, 0.5]) put('rail_fence', lx + side * half, lz + along * FENCE_STEP, Math.PI / 2, FENCE_PIECE);
+      }
+      const [kind, long, herd] = PENS[n]!;
+      for (const [ax_, az_, turn] of herd) put(kind, lx + ax_ * half, lz + az_ * deep, turn, long * TOWN_METRE);
       n += 1;
     }
   }
@@ -121,7 +134,7 @@ export const ZOO_ANIMAL_STEM: Readonly<Record<string, string>> = { elephant: 'ba
 /** Seconds an item takes to grow in, how long and how high an animal hops on a note. */
 export const ZOO_GROW_SEC = 0.8;
 export const ZOO_HOP_SEC = 0.3;
-export const ZOO_HOP_HEIGHT = 0.06;
+export const ZOO_HOP_HEIGHT = 0.018;
 
 /**
  * The zoo is built by the music: the gate on the first note, then a wall, pen, bench or fountain piece on every other
@@ -142,7 +155,8 @@ export function zooSchedule(items: readonly ZooItem[], notes: readonly ZooNote[]
   items.forEach((it, idx) => {
     const stem = ZOO_ANIMAL_STEM[it.kind];
     if (!stem) return;
-    const earliest = at(Math.floor(n * (0.3 + 0.12 * a)));
+    const kinds = Object.keys(ZOO_ANIMAL_STEM);
+    const earliest = at(Math.floor(n * (0.3 + 0.12 * kinds.indexOf(it.kind))) + 3 * a); // kind after kind, one of the herd after the other
     a += 1;
     const own = sorted.filter((note) => note.stem === stem).map((note) => note.landAt);
     const arrives = own.find((landAt) => landAt >= earliest) ?? earliest;

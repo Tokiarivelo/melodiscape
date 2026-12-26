@@ -96,9 +96,9 @@ export const MODELS: Readonly<Record<string, ModelSpec>> = {
   'recipe:village_chapel': { file: 'village_chapel', forward: 'x', natural: true, scale: 1.25 },
   'recipe:village_windmill': { file: 'village_windmill', forward: 'x', natural: true, scale: 1.25 },
   'recipe:village_well': { file: 'village_well', forward: 'x', natural: true, scale: 0.273 },
-  // Zoo (`scripts/blender/build_zoo.py`): the zoo block of a town.
+  // Zoo (`scripts/blender/build_savanna.py`): the zoo block of a town. The older elephant keeps its named parts for the object editor.
   'recipe:zoo_gate': { file: 'zoo_gate', forward: 'x', natural: true },
-  'recipe:elephant': { file: 'elephant', forward: 'x', natural: true },
+  'recipe:elephant': { file: 'savanna_elephant', forward: 'x', natural: true, parts: 'elephant' },
   'recipe:giraffe': { file: 'giraffe', forward: 'x', natural: true },
   'recipe:zebra': { file: 'zebra', forward: 'x', natural: true },
   'recipe:lion': { file: 'lion', forward: 'x', natural: true },

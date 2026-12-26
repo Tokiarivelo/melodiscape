@@ -874,6 +874,8 @@ export class StructureView implements WorldView {
       this.lotFences?.update(this.housed);
       this.fleet?.update(state.t);
       this.cityView?.update(state);
+      this.zooView?.update(state.t);
+      this.funfairView?.update(state.t);
       return;
     } // paused: nothing changed, skip the GPU upload
     this.lastT = state.t;

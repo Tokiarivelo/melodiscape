@@ -1,7 +1,7 @@
 # Every function of the kits
 
 Written by `python3 scripts/blender/tools/kit_index.py` from `scripts/blender/*_kit.py`: change the docstring there, then run it again.
-Each class holds all of the one before: Kit, Arch, Town, Sculpt, Hamlet, Legend; Quarter follows Hamlet, `craft_kit` follows Sculpt, `cabin_kit` follows `craft_kit`. Names in `_` are for the kit only.
+Each class holds all of the one before: Kit, Arch, Town, Sculpt, Hamlet, Legend; Quarter follows Hamlet, `craft_kit` follows Sculpt, `cabin_kit` follows `craft_kit`, `beast_kit` follows Legend. Names in `_` are for the kit only.
 
 ## `real_kit.py`
 
@@ -342,3 +342,37 @@ Constants: `INK`, `IVORY`, `RED`, `UPRIGHT`
 - `.steering(r=0.19, rim='#4a2413', matter='wood', spokes=3, drop=0.0, hub='M')`: A wheel in its own frame: centre at the origin, its face along +z (to the driver), y up. Rim, pierced spokes of polished steel, boss, rivets.
 - `.strap(p, color='#e9e6de', drop=0.24)`: A strap for a standing traveller: the loop of webbing and its ring, under the bar at `p`.
 - `.wicker(loop, z0, z1, r=0.011, stakes=0.055, colors=('#b07d45', '#a06f3a', '#bd8c52', '#94632f'), inward=False)`: A wall of woven willow round `loop` (closed, x y): strands over and under the stakes, no two rows in step.
+
+## `beast_kit.py`
+
+Living bodies (headless Blender): what an elephant, a whale and a reef have in common, on top of `sculpt_kit` and of the `Fay` kit.
+
+- `cells(P, k, seed)`: distances to the two nearest seeds of a Voronoi pattern and the number of the nearest one. Patches of a giraffe, scutes of a
+  turtle, billows of a cloud, pores of a coral all come from it: they close all round a body, without a seam.
+- `Beast.body(field, lo, hi, step, tone)`: a body meshed twice, fine beside the visitor (rank 2), plain for the distance (rank 3): the light
+  version has the same field, so the same outline and the same swim.
+- `Beast.eye` (a wet ball between two lids; `eye_on` sets it in the skin), `Beast.ear`, `Beast.locks` (hair in tapered strands), `Beast.fin` (a thin sheet with rays).
+
+Metres, Z up, nose toward +X: the vertex shader bends swimmers along x (`SWIM_BODY` in polished-materials.ts).
+
+Constants: `TAU`, `UP`
+
+- `cells(P, k: float, seed: float=0.0, stretch=(1, 1, 1), loose: float=0.9)`: (nearest, second nearest) distance in cells one metre / `k` wide, and a number 0..1 that belongs to the nearest seed.
+- `fbm(P, k: float, seed: float=0.0, octaves: int=3)`: Soft uneven noise in space, about -1..1, `k` waves a metre for the largest.
+- `barrel(P, stations, round_: float=2.0)`: A trunk along x through (x, back, belly, half width) sections: the height of its back, of its belly, how wide it is between.
+- `within(P, lo, hi, field, margin: float=0.3)`: `field(points)` only where it matters: inside the box and `margin` round it. Farther points get their distance to the box, which is all a union needs.
+- `limb_at(P, pts, n: int=9, flat: float=1.0, margin: float=0.3)`: The distance of `limb` alone, worked out near the limb only.
+- `limb(P, pts, n: int=9, flat: float=1.0)`: `chain` that also says how far along the limb each point is (metres from its root); `flat` < 1 thins it across y.
+- `folded(P)`: The same point on the left side: a body drawn once for both.
+- `turned(P, at, x=0.0, y=0.0, z=0.0)`: Points in the frame of a part that stands at `at`, turned by these degrees.
+- `paint(*pairs)`: `paint(base, (colour, share), ...)`: colours laid one on the other, each by its share 0..1 (n,).
+
+### `Beast` (all of `Fay`, and)
+
+- `.body(field, lo, hi, step, tone, matter='skin', far: float=4.0, keep: float=1.0, plain=None, far_keep: float=0.6, head=None)`: `field` in full (rank 2), and `far` times coarser for the middle distance and beyond (rank 3); `plain`: a simpler field for the far one. `head`: (axis, place, step): beyond that place along the axis the mesh is finer (a face needs half the step of a flank).
+- `.eye_on(field, inside, way, r: float, *args, sunk: float=0.45, **more)`: `eye` set in the skin of `field`, seen from a point inside the head.
+- `.eye(at, way, r: float, iris=('#8a5a24', '#3a2210'), pupil=0.5, slit=1.0, white='#1a120c', lid='#4a4038', lids: float=1.0, up=UP, sharp: float=0.72, matter='paint')`: A wet ball looking along `way`; `pupil`: its share of the iris, `slit` < 1 narrows it across, > 1 flattens it; `sharp`: where the iris ends.
+- `.ear(at, way, out, long, wide, color, inside, cup: float=0.35, tip: float=0.5, thick: float=0.012, edge=None, matter='fur', fold: float=0.5)`: A cupped ear: rises along `way`, its hollow looks along `out`; `tip` 0 pointed .. 1 round; `fold`: how much its foot is rolled.
+- `.locks(roots, ways, long, wide, colors, droop: float=0.4, curl: float=0.15, rows: int=5, matter='fur', keep: float=0.14, flat: float=0.35, out=None)`: Hair in tapered strands: one at each root, along its way, falling by its weight. `out`: normals of the skin (light falls on them as on it). A share `keep` of them, wider, is drawn from afar.
+- `.sheet(V, color, thick, matter='skin', rank=None)`: A thin leaf through `V` (rows, points, 3) with two faces and a rim; `thick`: a number or (rows, points).
+- `.fin(root, tip, color, thick: float, rays: int=0, wave: float=0.0, rows: int=14, cols: int=24, bow=(0, 0, 0), matter='skin', edge=None, notch: float=0.0, rank=None)`: A fin between two lines of points: `root` on the body and `tip` its free edge, both drawn from front to back. `rays`: ribs in it.
