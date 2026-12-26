@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
+import { MakeChoices, MakeSwitch, makeText, type Make } from "@/features/making";
 import { GhostGuide } from "@/features/onboarding";
 import { getProjectAnalysis } from "@/features/player";
 import { usePlaylist } from "@/features/playlist";
@@ -41,6 +42,9 @@ export function TemplateChoicePage({
   const [selected, setSelected] = useState("");
   /** null = the plan the chosen world comes with. */
   const [plan, setPlan] = useState<PlanId | null>(null);
+  /** null = a world; otherwise the character or the object the song makes. */
+  const [make, setMake] = useState<Make | null>(null);
+  const making = useT("making");
   const { ready, add } = playlist;
   const title =
     playlist.entries.find((e) => e.id === projectId)?.title ?? t("choose.song");
@@ -74,7 +78,7 @@ export function TemplateChoicePage({
     if (ready)
       add(projectId, title, { templateRef: selected || null, planRef: plan });
     onPlay?.();
-    router.push(PLAY_PATH(projectId, selected || null, plan));
+    router.push(PLAY_PATH(projectId, selected || null, plan, make && makeText(make)));
   };
 
   const stats = analysis
@@ -158,26 +162,36 @@ export function TemplateChoicePage({
         </header>
         {errorKey && <GhostGuide variant="alert" message={t.error(errorKey)} />}
         {!analysis && !errorKey && <p role="status">{t("choose.loading")}</p>}
-        <section aria-label={t("choose.templates")}>
-          <WorldPlanPicker
-            worlds={worlds}
-            worldId={selected}
-            onWorld={setSelected}
-            plan={plan}
-            onPlan={setPlan}
-          />
-        </section>
-        {gallery.status === "error" && (
-          <p className="text-xs opacity-70">{t("choose.storeOffline")}</p>
-        )}
-        {gallery.hasMore && gallery.status === "ready" && (
-          <button
-            type="button"
-            onClick={gallery.loadMore}
-            className="self-center rounded-full border border-white/30 px-4 py-2"
-          >
-            {t("choose.more")}
-          </button>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <MakeSwitch make={make} onChoose={setMake} />
+          <p className="text-sm opacity-80">{making(`kind.hint.${make?.kind ?? "world"}`)}</p>
+        </div>
+        {make ? (
+          <MakeChoices make={make} onChoose={setMake} layout="grid" />
+        ) : (
+          <>
+            <section aria-label={t("choose.templates")}>
+              <WorldPlanPicker
+                worlds={worlds}
+                worldId={selected}
+                onWorld={setSelected}
+                plan={plan}
+                onPlan={setPlan}
+              />
+            </section>
+            {gallery.status === "error" && (
+              <p className="text-xs opacity-70">{t("choose.storeOffline")}</p>
+            )}
+            {gallery.hasMore && gallery.status === "ready" && (
+              <button
+                type="button"
+                onClick={gallery.loadMore}
+                className="self-center rounded-full border border-white/30 px-4 py-2"
+              >
+                {t("choose.more")}
+              </button>
+            )}
+          </>
         )}
         <div
           className={`sticky bottom-0 flex items-center justify-between gap-3 py-3 ${compact ? "bg-[var(--mw-surface)]" : "bg-[var(--mw-bg)]/90"}`}

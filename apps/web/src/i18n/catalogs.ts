@@ -5,6 +5,7 @@ import enDirector from './messages/en/director.json';
 import enEditor from './messages/en/editor.json';
 import enForge from './messages/en/forge.json';
 import enLibrary from './messages/en/library.json';
+import enMaking from './messages/en/making.json';
 import enMaps from './messages/en/maps.json';
 import enChibi from './messages/en/chibi.json';
 import enModeration from './messages/en/moderation.json';
@@ -21,6 +22,7 @@ import frDirector from './messages/fr/director.json';
 import frEditor from './messages/fr/editor.json';
 import frForge from './messages/fr/forge.json';
 import frLibrary from './messages/fr/library.json';
+import frMaking from './messages/fr/making.json';
 import frMaps from './messages/fr/maps.json';
 import frChibi from './messages/fr/chibi.json';
 import frModeration from './messages/fr/moderation.json';
@@ -37,6 +39,7 @@ import mgDirector from './messages/mg/director.json';
 import mgEditor from './messages/mg/editor.json';
 import mgForge from './messages/mg/forge.json';
 import mgLibrary from './messages/mg/library.json';
+import mgMaking from './messages/mg/making.json';
 import mgMaps from './messages/mg/maps.json';
 import mgChibi from './messages/mg/chibi.json';
 import mgModeration from './messages/mg/moderation.json';
@@ -58,6 +61,7 @@ const en = {
   director: enDirector,
   editor: enEditor,
   maps: enMaps,
+  making: enMaking,
   moderation: enModeration,
   chibi: enChibi,
   xr: enXr,
@@ -85,6 +89,7 @@ export const CATALOGS: Record<Locale, Catalog> = {
     director: frDirector,
     editor: frEditor,
     maps: frMaps,
+    making: frMaking,
   moderation: frModeration,
   chibi: frChibi,
     xr: frXr,
@@ -103,6 +108,7 @@ export const CATALOGS: Record<Locale, Catalog> = {
     director: mgDirector,
     editor: mgEditor,
     maps: mgMaps,
+    making: mgMaking,
   moderation: mgModeration,
   chibi: mgChibi,
     xr: mgXr,

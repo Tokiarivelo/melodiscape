@@ -96,6 +96,10 @@ One task = one commit (`19-chibi-pipeline-v2: <n> <summary>`). One phase = one b
 ## Phase G5 — New sheet and personal character (local only)
 
 - [ ] 4.1 Run the chosen pipeline on the owner's new sheet; nothing personal is committed
+- [x] 2.69 Realistic metro, viaduct, stations and cable car: modelling kit, matters, packed models (`real_kit.py`, `build_transit.py`)
+- [x] 2.70 Contemporary buildings and villas: 17 types with furnished rooms, wide lots, three levels of detail (`arch_kit.py`)
+- [x] 2.71 The 25 classic city buildings at real size: masonry, arches, shop fronts, fire escapes, towers floor by floor (`town_kit.py`)
+- [x] 2.72 Grown trees (ten species), woods and eroded mountains round the towns, grass, asphalt and slabs drawn on the ground
 - [x] 2.73 Street furniture and adverts at real size (24 models, `build_street.py`, `build_adverts.py`), four cars sculpted from distance fields (`build_motor.py`, `sculpt_kit.py`), stand-ins for the far levels, animated screens and holograms as matters, one shared swarm for lamps, signals and fences (`views/matter-swarm.ts`)
 - [x] 2.74 The village at real size (`hamlet_kit.py`, `build_hamlet.py`): three cottages (oak frame, thatch, stone) as variants of `village_cottage`, inn, church, tower mill (sails turn), well; the parted cottage stays for the object editor (`ModelSpec.parts`); one building per lot (`spawn-plan.ts`, tested).
 - [x] 2.75 Buildings out of tales at a believable size (`legend_kit.py`, `build_legends.py`): haunted manor, castle, wizard's tower, mushroom house, Statue of Liberty; new matter `ashlar` (blocks that run round a tower).
@@ -109,3 +113,7 @@ One task = one commit (`19-chibi-pipeline-v2: <n> <summary>`). One phase = one b
 - [x] 2.83 The plinth belongs to the making only (owner): `xr/chibi-ground.ts` hides it as soon as the figure moves and lets the figure down
   to the floor by what is left under its lowest foot; light drawn on the floor stays on it (`ChibiEffects.stand`); a plinth that a move throws
   (Feo's record) is still shown while it flies; tests
+- [x] 2.84 The song makes one thing (owner): choice City / Chibi / Object in the player and on the choose page (`features/making`, `?make=`); a chibi from wire, clay, tool and paint to its combos,
+  an object piece by piece on the movement of a great clock, camera that turns and cuts on the beats (`engine/making`, `xr/making`, `xr/machine-viewer.ts`); skeleton clock of 61 pieces
+  (`build_making.py`); original characters open to everyone (`GET /api/chibi/cast`); stand-alone page "L'atelier"; skill `making-stage`; tests
+- [ ] 2.85 A natural walk (owner): feet that roll, hips that carry the weight, a body that follows; every walk and entrance on foot

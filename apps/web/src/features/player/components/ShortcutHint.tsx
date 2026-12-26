@@ -18,7 +18,7 @@ const readSeen = (): boolean => {
  * The keyboard button of the transport bar (opens the shortcut sheet) and, on the first visit, a bubble above it:
  * "Press ? for every keyboard shortcut", until dismissed or used (remembered in this browser).
  */
-export function ShortcutHint({ onOpen }: { onOpen(): void }) {
+export function ShortcutHint({ onOpen, quiet = false }: { onOpen(): void; /** Only the button: something stands where the bubble goes. */ quiet?: boolean }) {
   const t = useT('player');
   const seen = useSyncExternalStore(noop, readSeen, () => true);
   const [closed, setClosed] = useState(false);
@@ -41,7 +41,7 @@ export function ShortcutHint({ onOpen }: { onOpen(): void }) {
       >
         <Icon name="keyboard" />
       </IconButton>
-      {!seen && !closed && (
+      {!seen && !closed && !quiet && (
         <div role="note" className="absolute bottom-full right-0 mb-2 hidden lg:flex items-center gap-2 whitespace-nowrap rounded-full border border-[var(--mw-border)] bg-[var(--mw-surface)] py-1 pl-4 pr-1 text-sm shadow-[var(--mw-shadow-2)]">
           <span>
             {t('hint.before')} <Kbd>?</Kbd> {t('hint.after')}

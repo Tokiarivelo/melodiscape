@@ -1,6 +1,8 @@
 import {
   Activity,
   Captions,
+  Cog,
+  PersonStanding,
   Check,
   Ellipsis,
   Glasses,
@@ -67,6 +69,8 @@ const ICONS = {
   layers: Layers,
   keyboard: Keyboard,
   captions: Captions,
+  figure: PersonStanding,
+  gear: Cog,
   menu: Menu,
   sidebar: PanelLeft,
   map: MapIcon,

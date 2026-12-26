@@ -10,7 +10,7 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 1. Repository state
 
-- Branch `claude/jolly-knuth-9tth8a`: PR #109 (tasks 2.44–2.54) is merged. **Tasks 2.55–2.68 are on the branch, in PR #110 to `main`, opened on 2026-12-26** (the owner asked for it; the owner merges).
+- Branch `claude/jolly-knuth-9tth8a`: PRs #109 (2.44–2.54) and #110 (2.55–2.80) are merged. **Tasks 2.81–2.84 are on the branch, in a new pull request to `main`** (the owner merges).
 - PR #105 (`phase-G3-chibi-collar-points`, tasks 2.36–2.40 on the older `ai/parts/`) is merged, worktree in
   `.claude/worktrees/`; it holds `scripts/chibi/gallery_version.py`.
 - Not ours, left uncommitted: `apps/web/src/app/oauth/complete/route.ts`, `infra/.env.example`,
@@ -36,7 +36,14 @@ Read docs/handoff.md and continue with the next actions.
 - 2.68: a place for each of the 13 animated figures (`set.glb`, skill `chibi-decor`, `xr/chibi-set.ts`), fine detail of the last four figures. A set takes minutes to bake: `--quick` first.
 - 2.62: memory of the generations. Earlier tasks 2.44–2.54: `docs/handoff-archive/2026-12.md` (history only).
 
+- 2.69–2.80 (merged): every 3D object remade at real size with true matters (skill `realistic-objects`, one memory card a family), city plan generator (`city-plan`), landscapes and skies (`world-landscape`), fleet on land, sea and in the air.
+- 2.81 island `coral-bay`; 2.82 vehicles seen from inside and the cinema ride; 2.83 no plinth once a chibi moves; 2.84 the song makes a chibi or an object: read skill `making-stage` before touching `engine/making`, `xr/making`, `features/making`.
+
 ## 3. Next actions
+
+0. **Agent** — left of "every object, one by one": `build_enchanted.py` (giant_mushroom, crystal_cluster, magic_tree, glow_flower, dragon), `cloud`, `zoo_gate`, `fair_*`, `tour_*`, ocean (22); same manor everywhere in haunted-hollow;
+   `airplane.glb` still used by `template-editor/lib/object-source.ts`. `coral-bay` (22–40 M triangles) and `enchanted-realm` (50–67 M) are too heavy for a Quest as they are.
+0a. **Human** — play `?make=chibi` and `?make=object` on a computer with a graphics card and on a phone; listen to the atelier's tune.
 
 1. **Human** — look at generation 5 (files sent on 2026-12-24) and at v30 (`parties-v30/`); say what to fix next, whether the renders and models may be
    committed (public repository) and shown on `/chibi`.
@@ -56,7 +63,7 @@ Read docs/handoff.md and continue with the next actions.
 | Task | Owner | Status | Note |
 |---|---|---|---|
 | 19-chibi-pipeline-v2 2.41 | Claude Code | done | `ai/morpho/` |
-| 19-chibi-pipeline-v2 2.42–2.68 | Claude Code | done | `ai/morpho/cast/`, `panels.py`, `boards.py`, `angles.py`, `oval.py`, `prior.py`, `facescore.py`, `chibi-animate/motion/` |
+| 19-chibi-pipeline-v2 2.42–2.84 | Claude Code | done | `ai/morpho/cast/`, `panels.py`, `boards.py`, `angles.py`, `oval.py`, `prior.py`, `facescore.py`, `chibi-animate/motion/` |
 | Chibi v30 verdict | Human | todo | § 3 |
 | 19-chibi-pipeline-v2 2.4 | — | todo | head alone; superseded by 2.12? |
 | Chibi bench 2 verdict + new sheet | Human | todo | gallery link in § 3 |
@@ -92,7 +99,7 @@ Read docs/handoff.md and continue with the next actions.
 
 | Spec | Status | Next task | Section to read |
 |---|---|---|---|
-| 19-chibi-pipeline-v2 | 0–1, 2.1–2.3, 2.5–2.35, 2.36–2.68 done | 2.4 | tasks.md; chibi-figure SKILL.md § 2 |
+| 19-chibi-pipeline-v2 | 0–1, 2.1–2.3, 2.5–2.84 done | 2.4 | tasks.md; chibi-figure SKILL.md § 2 |
 | 18-music-forge | phases 0–14.5 done | human visual/Quest checks | design.md § phases 11–14e |
 | 16-pico-port | 1.1–1.2, 2.1–2.7 done | 1.3, then 3.1 | tasks.md § P3; design.md § Headset tier cuts |
 | 01-foundation | 1–5, 6.1 done | 6.2 / 7, credentials | design.md § Infra |
