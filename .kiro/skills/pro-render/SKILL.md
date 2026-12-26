@@ -89,4 +89,5 @@ detail), then the number of far trees. What never goes: sky, haze, light of the 
 ## 9. Memory (add a line after each work)
 
 - 2026-12-26: the palette's violet "sun" (0xc9b8ff) lit every real world: greys looked dirty for months. Look at the lamps before blaming the textures.
+- 2026-12-26: judge a wall's colour in the town at sunset too: a brick that is right at noon turned orange in the evening light (haunted town).
 - 2026-12-26: unlit grounds ignored the hour (green lawns at midnight): `GROUND_LIGHT` multiplies them now.

@@ -10,6 +10,7 @@ import { SHORE_FILES } from '@/engine/beach';
 import { BufferGeometry, Matrix4 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { BUILDING_TYPES } from '@/engine/building-types';
+import { TOWN_HOUSES, houseScale } from '@/engine/town';
 import { LOD_MATTER_TRIANGLES, LOD_MAX_TRIANGLES, simplifyGeometry, type ModelDetail } from './lod';
 import { LOD_ATTRIBUTE, hasMatter } from './matter-shading';
 import { loadModelParts } from './model-parts';
@@ -151,7 +152,10 @@ export const MODELS: Readonly<Record<string, ModelSpec>> = {
   traffic_signal: { file: 'traffic_signal', forward: 'x', natural: true },
   // Halloween (`scripts/blender/build_halloween.py`): used by polished Halloween templates.
   'recipe:jack_o_lantern': { file: 'jack_o_lantern', forward: 'x', natural: true, scale: 0.46 },
-  'recipe:haunted_manor': { file: 'haunted_manor', forward: 'x', natural: true, scale: 1.15 },
+  // The manor and the other houses of its town (`TOWN_HOUSES`, `scripts/blender/build_hollow.py`), each at its real size on a lot.
+  ...Object.fromEntries(
+    Object.entries(TOWN_HOUSES).flatMap(([kind, houses]) => houses.map((h, i): [string, ModelSpec] => [i === 0 ? kind : h.file, { file: h.file, forward: 'x', natural: true, scale: houseScale(h) }])),
+  ),
   'recipe:halloween_ghost': { file: 'halloween_ghost', forward: 'x', natural: true, scale: 0.34 },
   'recipe:halloween_monster': { file: 'halloween_monster', forward: 'x', natural: true, scale: 0.36 },
   'recipe:spooky_tree': { file: 'spooky_tree', forward: 'x', natural: true },
@@ -198,6 +202,7 @@ export const MODEL_VARIANTS: Readonly<Record<string, readonly string[]>> = {
   'recipe:giant_mushroom': ['giant_mushroom_parasol'],
   'recipe:magic_tree': ['magic_tree_rose'],
   'recipe:village_cottage': ['village_cottage_thatch', 'village_cottage_stone'],
+  ...Object.fromEntries(Object.entries(TOWN_HOUSES).map(([kind, houses]) => [kind, houses.slice(1).map((h) => h.file)])), // a town deals them lot by lot (`dealHouses`), not in turn
   'recipe:billboard': ['ad_billboard_travel', 'ad_billboard_car'],
   'recipe:road_sign': ['road_sign_no_entry', 'road_sign_parking'],
   'recipe:street_sign': ['street_sign_bus', 'street_sign_crossing'],

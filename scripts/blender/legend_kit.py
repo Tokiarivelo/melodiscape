@@ -20,6 +20,16 @@ TAU = math.tau
 
 
 class Legend(Hamlet):
+    coarse = False  # while the light twin of an object is drawn (`twins`)
+
+    def twins(self, build) -> None:
+        """`build()` twice from the same dice: in full for the visitor beside it, plain (`self.coarse`) for the middle distance and beyond."""
+        dice = self.rnd.bit_generator.state
+        self.ranked(2, build)
+        self.rnd.bit_generator.state, self.coarse = dice, True
+        self.ranked(3, build)
+        self.coarse = False
+
     # -- roofs ---------------------------------------------------------------------------------------------------------
     def spun_tiles(self, profile, centre=(0, 0, 0), pal=SLATE, gauge=0.20, w=0.24, thick=0.018, moss=0.05, wobble=1.0, base=True, seg=40) -> None:
         """Tiles in rings on the surface turned from `profile` ((radius, height) from the eave up)."""
@@ -145,20 +155,42 @@ class Legend(Hamlet):
             band = srgb("#d9b84e")
             self.c[-1][(np.abs(h - 0.5) < 0.12).ravel()] = band
 
-    def clapboards(self, L, z0, z1, holes, color, gauge=0.13, bare=0.10) -> None:
-        """Weatherboards nailed on the wall y = 0 round its openings, each lapping the one below; `bare`: share that lost its paint."""
+    def clapboards(self, L, z0, z1, holes, color, gauge=0.13, bare=0.10, gone=0.0, side=None) -> None:
+        """Weatherboards nailed on the wall y = 0 round its openings, each lapping the one below; `bare`: share that lost its paint, `gone`: share
+        that fell off (tarred felt behind). `side(z)`: the (left, right) ends of a row, for a gable. From afar one flat sheet stands for them."""
+        self.ranked(2, lambda: self._clapboards(L, z0, z1, holes, color, gauge, bare, gone, side))
+        ends = side or (lambda z: (0.0, L))
+        far = shade(color, 0.92)
+        if side is None:
+            self.ranked(3, lambda: self.wall(L, z0, z1, holes, far, "wood", 0.0, None, 0.0, -0.03))
+        else:
+            (a, b), (c, d) = ends(z0), ends(z1)
+            m = (z1 - z0) / 12
+            for i in range(12):  # in strips, round the openings
+                (a, b), (c, d), z = ends(z0 + m * i), ends(z0 + m * (i + 1)), z0 + m * i
+                for p, q in self._runs(a, b, z + m / 2, 0, holes, m):
+                    t = lambda x, e=(a, b, c, d): max(e[2], min(e[3], x))
+                    self.add([(p, -0.03, z), (q, -0.03, z), (t(q), -0.03, z + m), (t(p), -0.03, z + m)], [(0, 1, 2, 3)], far, "wood", rank=3)
+
+    def _clapboards(self, L, z0, z1, holes, color, gauge, bare, gone, side) -> None:
         n = int((z1 - z0) / gauge)
         g = (z1 - z0) / n
+        mix = [round(int(color[i:i + 2], 16) * 0.5 + int("7c7468"[i - 1:i + 1], 16) * 0.5) for i in (1, 3, 5)]
+        worn = "#" + "".join(f"{v:02x}" for v in mix)  # bare wood keeps a little of the old paint
         for i in range(n):
             z = z0 + i * g
-            for a, b in self._runs(0, L, z + g / 2, 0, holes, g * 0.8):
+            for a, b in self._runs(*(side(z + g / 2) if side else (0, L)), z + g / 2, 0, holes, g * 0.8):
                 x = a
                 while x < b - 0.02:
                     e = min(b, x + self.rnd.uniform(2.2, 4.4))
                     if b - e < 0.5:
                         e = b
                     o = -0.034 + self.rnd.normal(0, 0.002)
-                    c = shade(color, self.rnd.uniform(0.84, 1.12)) if self.rnd.random() > bare else shade("#7c7468", self.rnd.uniform(0.8, 1.1))
+                    if gone and self.rnd.random() < gone:
+                        self.quads([[(x, -0.004, z), (e, -0.004, z), (e, -0.004, z + g), (x, -0.004, z + g)]], "#4a433b", "wood")
+                        x = e
+                        continue
+                    c = shade(color, self.rnd.uniform(0.88, 1.08)) if self.rnd.random() > bare else shade(worn, self.rnd.uniform(0.88, 1.08))
                     self.quads([[(x + 0.002, o, z), (e - 0.002, o, z), (e - 0.002, -0.008, z + g * 1.1), (x + 0.002, -0.008, z + g * 1.1)], [(x, 0, z), (e, 0, z), (e, o, z), (x, o, z)]], c, "wood")
                     x = e
 

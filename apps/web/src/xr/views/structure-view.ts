@@ -25,7 +25,7 @@ import { isRecordShown } from '@/engine/layers';
 import { isRidden, riddenVersion } from './ridden';
 import { crowdItemsOf, crowdPosesAt, type CrowdItem } from '@/engine/crowd';
 import { buildRoads, templateHasRoads } from '@/engine/roads';
-import { gardenGrowOf, templateIsCity, townClassOf, TOWN_RECIPE_SCALE } from '@/engine/town';
+import { dealHouses, gardenGrowOf, templateIsCity, townClassOf, TOWN_HOUSES, TOWN_RECIPE_SCALE } from '@/engine/town';
 import { BUILDING_VARIANT_FOOTPRINT, CITY_FOOTPRINT, BUILDING_VARIANT_HEIGHT, cityFront, cityOf, isCityKind, townPool, templateHasCity, townFootprint, worldSize, type City, COMPANION_SPREAD_SEC } from '@/engine/city';
 import { LotFences } from './lot-fences';
 import { ZooView } from './zoo-view';
@@ -363,7 +363,7 @@ export class StructureView implements WorldView {
       if (r.siteTo - r.siteFrom < 2) continue;
       const cls = isCityKind(r.kind);
       const pool = townPool(this.city, cls!);
-      const baseHeight = r.height / (cls === 'building' ? (BUILDING_VARIANT_HEIGHT[r.variant] ?? 1) : 1);
+      const baseHeight = r.height / (cls === 'building' ? (BUILDING_VARIANT_HEIGHT[TOWN_HOUSES[r.kind] ? 0 : r.variant] ?? 1) : 1);
       const span = r.siteTo - r.siteFrom;
       for (let j = r.siteFrom + 1; j < r.siteTo; j += 1) {
         const spot = pool[j];
@@ -384,7 +384,7 @@ export class StructureView implements WorldView {
           growth,
           position: { x: spot.x, y: 0, z: spot.z },
           yaw: lot ? lot.yaw : side ? side.yaw : h * Math.PI * 2,
-          variant: lot && r.kind === 'building' ? lot.variant : 0,
+          variant: !lot ? 0 : r.kind === 'building' ? lot.variant : (dealHouses(r.kind, pool)?.[j] ?? 0),
           height: 0,
           emissive: r.emissive,
           colorRole: r.colorRole,
@@ -662,7 +662,7 @@ export class StructureView implements WorldView {
   meshFor(kind: ShapeKind, slot: number, variant = 0): InstancedMesh | undefined {
     const base = this.meshes.get(kind);
     const n = this.looks.get(kind);
-    const v = this.cityMode && kind === 'building' ? variant : n ? ((slot % n) + n) % n : variantOf(kind, slot);
+    const v = this.cityMode && (kind === 'building' || TOWN_HOUSES[kind] !== undefined) ? variant : n ? ((slot % n) + n) % n : variantOf(kind, slot);
     return v === 0 || !base ? base : (this.variantMeshes.get(kind)?.[v - 1] ?? base);
   }
 
@@ -883,7 +883,7 @@ export class StructureView implements WorldView {
     this.housed.clear();
     for (const s of this.withCompanions(state)) {
       if (!isRecordShown(this.plan, s.index, hidden)) continue;
-      if (this.lotFences && s.growth > 0.5 && townClassOf(s.kind) === 'building') this.housed.add(s.slot); // a house stands on this lot: its plot gets its fence
+      if (this.lotFences && s.growth > 0.5 && townClassOf(s.kind) === 'building' && !TOWN_HOUSES[s.kind]?.[s.variant]?.fenced) this.housed.add(s.slot); // a house stands on this lot: its plot gets its fence
       const own = this.plan.records[s.index];
       if (s.bumpedAt !== undefined) this.touched.set(s.index, Math.max(s.bumpedAt, this.touched.get(s.index) ?? s.bumpedAt)); // the town is full: a new note lights an object instead of building
       if (own?.rainbow && !this.touched.has(s.index)) this.touched.set(s.index, own.landAt); // a rainbow note lights what it builds
@@ -900,6 +900,7 @@ export class StructureView implements WorldView {
           : this.footprintIn(s.kind) * (0.6 + 0.4 * s.growth) * unit;
       const isFixedProp =
         townClassOf(s.kind) === 'roadside' ||
+        TOWN_HOUSES[s.kind] !== undefined || // a house at its real size: the note says when it is built, never how tall it is stretched
         s.kind === 'recipe:market_stall' ||
         s.kind === 'recipe:stone_fountain' ||
         s.kind === 'recipe:village_well';
@@ -910,7 +911,7 @@ export class StructureView implements WorldView {
           : s.height;
       // Every object of a town is a little different: slightly narrower (never wider than its lot) and taller or shorter.
       const vary = this.cityMode && !pose0(poses, s.index) && s.kind !== RIDGE_KIND;
-      const wk = vary && !(size && this.city?.zoned) ? 0.84 + 0.16 * unitHash(s.index * 17.3 + s.slot) : 1;
+      const wk = vary && !(size && this.city?.zoned) && TOWN_HOUSES[s.kind] === undefined ? 0.84 + 0.16 * unitHash(s.index * 17.3 + s.slot) : 1;
       const hk = size && this.city?.zoned ? 1 : this.twins.has(mesh) ? wk * (0.97 + 0.06 * unitHash(s.index * 29.1 + 5)) : vary ? 0.88 + 0.3 * unitHash(s.index * 29.1 + 5) : 1; // a real building keeps its proportions
       this.scale.set(footprint * wk, Math.max(MIN_SCALE, built) * unit * hk, footprint * wk);
       const pose = poses?.get(s.index) ?? null;
@@ -962,7 +963,11 @@ export class StructureView implements WorldView {
         const own = this.twins.has(mesh) && !this.painted.has(mesh); // a real object keeps its real colours, a little lighter or darker
         if (rainbow && own) this.color.copy(rainbow).lerp(WHITE, REAL_RAINBOW); // coloured light on a real house, not a coat of paint
         else if (rainbow) this.color.copy(rainbow).multiplyScalar(POLISH_GAIN);
-        else if (own) this.color.setScalar(0.9 + 0.2 * unitHash(s.index * 53.7 + s.slot));
+        else if (own && TOWN_HOUSES[s.kind]) {
+          // Two houses of one model are not of one paint nor of one age: warmer or colder, cleaner or black with soot.
+          const v = 0.8 + 0.3 * unitHash(s.slot * 53.7 + 1);
+          this.color.setRGB(v * (0.93 + 0.14 * unitHash(s.slot * 7.1 + 3)), v * (0.95 + 0.1 * unitHash(s.slot * 11.3 + 7)), v * (0.9 + 0.2 * unitHash(s.slot * 13.7 + 9)));
+        } else if (own) this.color.setScalar(0.9 + 0.2 * unitHash(s.index * 53.7 + s.slot));
         else if (this.painted.has(mesh)) this.color.lerp(WHITE, 0.15);
         else if (this.litKinds.has(s.kind) && isNaturalModel(s.kind)) {
           // The animal keeps its own colours; the palette (water hue) tints it a little so it belongs to the scene.

@@ -45,18 +45,8 @@ def round_noise(A, k, seed=0.0, along=0.0):
 
 
 class Fay(Tree, Legend):
-    coarse = False  # while the light twin of a plant is drawn
-
     def add(self, v, faces, color, matter, normals=None, vary=0.0, room=None, rank=None) -> None:
         super().add(v, faces, color, matter, normals, vary, room, rank if self.force is None else self.force)
-
-    def twins(self, build) -> None:
-        """`build()` twice from the same dice: in full for the visitor beside it, plain (`self.coarse`) for the middle distance and beyond."""
-        dice = self.rnd.bit_generator.state
-        self.ranked(2, build)
-        self.rnd.bit_generator.state, self.coarse = dice, True
-        self.ranked(3, build)
-        self.coarse = False
 
     def grid(self, V, color, matter="skin", closed=True, both=0.0, rank=None, crisp=False) -> None:
         """A skin through `V` (rows, points, 3); `color` a hex or (rows, points, 3) linear; `both`: a second skin that far behind. Faces look along rows x points."""

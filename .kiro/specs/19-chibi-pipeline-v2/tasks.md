@@ -123,3 +123,6 @@ One task = one commit (`19-chibi-pipeline-v2: <n> <summary>`). One phase = one b
   grained asphalt without tint, blocks of the island that end at the coast road, hills behind the bank of the lake (boats no longer cross a wood), beach without steps; `look.cjs` `follow`; `street-ground.test.ts`
 - [x] 2.87 Living things of the enchanted realm and old streets: `build_enchanted.py` (dragon, crystals, two mushrooms, two blossom trees, flowers), matter `crystal` (31), a far version of each (`twins`), a light ghost far away,
   setts, earth roads and no modern sign or light in the worlds that are not a modern city (`oldStreets`), tufts in the lawns, dragons that fly on the loud notes; `old-streets.test.ts`; `look.cjs` `follow` for plants and flyers
+- [x] 2.88 A real haunted town (owner): nine new buildings at real size after free photographs (`build_hollow.py`: wooden cottage, gothic house, two narrow town houses, terrace, inn, ruined chapel, broken greenhouse,
+  watchtower), manor in ash grey, light far versions; ten houses for one recipe (`TOWN_HOUSES`, `dealHouses`): no twin within 39 m over five seeds, two manors in a town; every house of the grid towns looks at its street;
+  `town-houses.test.ts`

@@ -63,6 +63,15 @@ python -I scripts/blender/build_models.py --out apps/web/public/models
 | `village_well.glb` | `recipe:village_well` (realistic village, polished templates) | real size, levels of detail (`build_hamlet.py`) |
 | `jack_o_lantern.glb` | `recipe:jack_o_lantern`: pumpkin stall: a carved giant of 1.2 m, eight smaller ones, straw bales, maize, raven (`build_haunted.py`) | realistic |
 | `haunted_manor.glb` | `recipe:haunted_manor` (Halloween, polished templates) | real size, levels of detail (`build_legends.py`) |
+| `haunted_chapel.glb` | `recipe:haunted_manor`, house of the haunted town: roofless chapel, bell turret, graves (`build_hollow.py`) | real size, levels of detail |
+| `haunted_cottage.glb` | `recipe:haunted_manor`, house of the haunted town: small wooden house, sagging roof, picket fence (`build_hollow.py`) | real size, levels of detail |
+| `haunted_gothic.glb` | `recipe:haunted_manor`, house of the haunted town: house of boards with a steep gable and lace (`build_hollow.py`) | real size, levels of detail |
+| `haunted_greenhouse.glb` | `recipe:haunted_manor`, house of the haunted town: broken greenhouse, a tree through its roof (`build_hollow.py`) | real size, levels of detail |
+| `haunted_inn.glb` | `recipe:haunted_manor`, house of the haunted town: timbered inn, invented sign (`build_hollow.py`) | real size, levels of detail |
+| `haunted_stockhouse.glb` | `recipe:haunted_manor`, house of the haunted town: narrow house of yellow stock brick (`build_hollow.py`) | real size, levels of detail |
+| `haunted_terrace.glb` | `recipe:haunted_manor`, house of the haunted town: row of three narrow houses (`build_hollow.py`) | real size, levels of detail |
+| `haunted_townhouse.glb` | `recipe:haunted_manor`, house of the haunted town: narrow brick house, invented painted advert (`build_hollow.py`) | real size, levels of detail |
+| `haunted_watchtower.glb` | `recipe:haunted_manor`, house of the haunted town: watchtower of stone with a timber lookout (`build_hollow.py`) | real size, levels of detail |
 | `halloween_ghost.glb` | `recipe:halloween_ghost`: ghost in a worn linen sheet, 2.8 m (`build_haunted.py`) | realistic |
 | `halloween_monster.glb` | `recipe:halloween_monster`: stone gargoyle on its pedestal, 5.2 m (`build_haunted.py`) | realistic |
 | `spooky_tree.glb` | `recipe:spooky_tree` (Halloween, polished templates) | see `build_halloween.py` |

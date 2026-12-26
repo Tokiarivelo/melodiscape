@@ -28,10 +28,10 @@ TAU = math.tau
 
 # -- the manor -----------------------------------------------------------------------------------------------------------
 def haunted_manor():
-    """16.5 x 13 m, the tower's spike at 20 m: grey-violet weatherboards with the paint gone, a slate mansard with dormers under iron
+    """16.5 x 13 m, the tower's spike at 20 m: ash-grey weatherboards with the paint gone, a slate mansard with dormers under iron
     lace, a square tower with a steep bell roof, a veranda of turned posts missing some, shutters hanging, windows boarded up."""
     k = Legend(66)
-    BD, TR, ROOF = "#686173", "#a9a294", ("#3a3d47", "#33363f", "#454852", "#2e3139", "#4d4c55", "#40434f")
+    BD, TR, ROOF = "#65635f", "#a9a294", ("#3a3d47", "#33363f", "#454852", "#2e3139", "#4d4c55", "#40434f")
     X0, X1, Y0, Y1, B, E = -7.6, 5.0, -4.4, 4.8, 0.95, 7.7
 
     def hood(a, b, d):  # the heavy head of a window
@@ -114,8 +114,8 @@ def haunted_manor():
         gabled_dormer(k, x, Y0 - 0.05, E + 0.75, 1.45, 1.55, 2.2, TR, ROOF, BD, TR, "#4a4d55", (1, 2), TR)
     k.on(X0, 0.2, -90, lambda: [gabled_dormer(k, x, -0.05, E + 0.75, 1.45, 1.55, 2.2, TR, ROOF, BD, TR, "#4a4d55", (1, 2), TR) for x in (-2.0, 2.0)])
     k.on(X1, 0.2, 90, lambda: [gabled_dormer(k, x, -0.05, E + 0.75, 1.45, 1.55, 2.2, TR, ROOF, BD, TR, "#4a4d55", (1, 2), TR) for x in (1.6,)])
-    k.stack(-5.0, 2.2, T - 0.5, T + 3.0, 1.15, 0.75, "#6e4438", pots=2)
-    k.stack(2.2, 2.6, T - 0.5, T + 2.6, 1.15, 0.75, "#6e4438", pots=1)
+    k.stack(-5.0, 2.2, T - 0.5, T + 3.0, 1.15, 0.75, "#4f423c", pots=2, clay="#6b4a3c")
+    k.stack(2.2, 2.6, T - 0.5, T + 2.6, 1.15, 0.75, "#4f423c", pots=1, clay="#6b4a3c")
     # the tower
     tx0, tx1, ty0, ty1, H = 3.9, 7.7, -6.4, -2.6, 13.2
 
