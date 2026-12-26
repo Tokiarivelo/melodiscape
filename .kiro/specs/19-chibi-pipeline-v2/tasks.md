@@ -127,3 +127,4 @@ One task = one commit (`19-chibi-pipeline-v2: <n> <summary>`). One phase = one b
   watchtower), manor in ash grey, light far versions; ten houses for one recipe (`TOWN_HOUSES`, `dealHouses`): no twin within 39 m over five seeds, two manors in a town; every house of the grid towns looks at its street;
   `town-houses.test.ts`
 - [x] 2.89 Sky, parks and windows of the haunted town (owner): no green toy cloud, parks of dry grass (`wildParks`), rooms lit by warm lamps at night in every world (`mwRoom`); `old-streets.test.ts`
+- [x] 2.90 Small clouds over the towns (owner): four marched volumes (`scripts/sky/cumulus.glsl`) on cards that face the viewer in the light of the hour (`cloud-card.ts`), in place of the toy cloud; `cloud-card.test.ts`

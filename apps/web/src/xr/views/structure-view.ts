@@ -74,6 +74,8 @@ import {
   TEXTURE_SET,
 } from '../shapes/polished-materials';
 import { authoredBuildingMaterial, blobShadowMaterial, blobShadowTexture, buildingMaterial, foliageMaterial, spikeMaterial } from '../shapes/city-materials';
+import { CLOUD_GROW, cloudCardGeometry, cloudCardMaterial } from '../shapes/cloud-card';
+import { underOpenSky } from '../lighting/air';
 import { qualityStore } from '../quality-tier';
 import { InstanceBatch, batchingWanted } from './instance-batch';
 import type { WorldView } from './world-view';
@@ -91,7 +93,7 @@ const RIDGE_MIN_LUMINANCE = 0.09;
 /** Equalizer needles are additive and thin: boost their instance color so they read as light (requirement 5.2). */
 const SPIKE_GLOW = 2.2;
 /** Objects (I8) that cast a blob shadow, and the foliage that sways in the wind. */
-const SHADOW_KINDS: ReadonlySet<string> = new Set(['tree', 'conifer', 'bush', 'car', 'bicycle', 'airplane', 'cloud']);
+const SHADOW_KINDS: ReadonlySet<string> = new Set(['tree', 'conifer', 'bush', 'car', 'bicycle', 'airplane']);
 const FOLIAGE_KINDS: ReadonlySet<string> = new Set(['tree', 'conifer', 'bush']);
 /** Lit materials are shaded darker than unlit colors: lift the tint, and the sky reflection, to the same brightness. */
 const POLISH_GAIN = 1.9;
@@ -182,6 +184,7 @@ export class StructureView implements WorldView {
   private readonly variantMeshes = new Map<ShapeKind, InstancedMesh[]>();
   /** Headset tier: one BatchedMesh per kind with several meshes (building models, tree species, car bodies). */
   private readonly batches = new Map<string, InstanceBatch>();
+  private cloudCards: Material | null = null;
   private readonly batched = batchingWanted(qualityStore.quality);
   /** Number of shape key looks of a model recipe (`morphPresets`): instance slot `s` wears look `s % n`. */
   private readonly looks = new Map<ShapeKind, number>();
@@ -548,6 +551,10 @@ export class StructureView implements WorldView {
   private useModel(kind: ShapeKind): void {
     // The procedural shape is only a fallback: hidden while the model loads, so no old shape shows before (or inside) it.
     const first = this.meshes.get(kind);
+    if (kind === 'cloud' && first && underOpenSky(this.plan.template)) {
+      this.useCloudCards(first);
+      return;
+    }
     if (first) first.visible = false;
     // A recipe with a `model` block names its own GLB and edits (parts, colours); the baked result is one geometry.
     const block = this.recipeModel(kind);
@@ -580,6 +587,16 @@ export class StructureView implements WorldView {
     });
     this.addVariants(kind);
     if (looks.length > 1) this.addLooks(kind, looks, spec, palette);
+  }
+
+  /** Under a real sky a cloud is a picture of a volume that faces the viewer, in the light of the hour. */
+  private useCloudCards(mesh: InstancedMesh): void {
+    const old = mesh.geometry;
+    mesh.geometry = cloudCardGeometry(this.footprintIn('cloud') * CLOUD_GROW);
+    old.dispose();
+    mesh.material = this.cloudCards ??= cloudCardMaterial();
+    mesh.castShadow = false;
+    mesh.renderOrder = 1;
   }
 
   /** A model with a matter to each surface is drawn by its twins; `false`: an older model, one mesh with the material of its kind. */
@@ -1053,6 +1070,7 @@ export class StructureView implements WorldView {
     this.disposed = true;
     this.unsubscribe();
     for (const batch of this.batches.values()) batch.dispose();
+    this.cloudCards?.dispose();
     for (const mesh of [...this.meshes.values(), ...[...this.variantMeshes.values()].flat()]) mesh.geometry.dispose();
     for (const material of this.materials.values()) material.dispose();
     if (this.shadows) {

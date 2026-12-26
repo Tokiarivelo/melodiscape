@@ -11,5 +11,6 @@ sky. `apps/web/src/xr/lighting/air.ts` gives them their colours at each hour. 40
 | `clouds-broken-high.webp` | large clouds and blue between them | high |
 | `clouds-broken-low.webp` | the same, evening | 7 degrees up |
 | `clouds-heavy.webp` | closed sky, rain and storm | high |
+| `clouds-cumulus.webp` | four small clouds over the town (`cumulus.glsl`, 2048 x 512, two rows) | below: behind the viewer's left shoulder; above: behind the cloud |
 
 Again: `python scripts/sky/noise.py OUT/noise.raw && node scripts/sky/clouds.cjs OUT 4096` (about two minutes a sky; 1024 for a try, 4 s).
