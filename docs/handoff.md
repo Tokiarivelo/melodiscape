@@ -10,22 +10,23 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 1. Repository state
 
-- Branch `claude/gracious-planck-tg4ppj` from `main` (4212a224): task 2.88, in a pull request to `main` (the owner merges).
+- Branch `claude/gracious-planck-tg4ppj` from `main` (4212a224): tasks 2.88 and 2.89, in pull request #112 to `main` (the owner merges).
 - PR #105 (`phase-G3-chibi-collar-points`, tasks 2.36–2.40 on the older `ai/parts/`) is merged, worktree in
   `.claude/worktrees/`; it holds `scripts/chibi/gallery_version.py`.
 - Not ours, left uncommitted: `apps/web/src/app/oauth/complete/route.ts`, `infra/.env.example`,
   `infra/docker-compose.yml`, `ai/parts/garment.py`, the v20–v22 entries in `scripts/chibi/build_gallery.py`, the gen8-sheet gallery manifest
   and versions v28–v30, the `morpho-v1` / `morpho-v2` gallery versions and their manifests, the local reference viewer under
   `apps/web/src/{app/(bare)/forge/reference,app/dev-reference,features/forge-reference,xr/forge/reference-viewer.ts}`.
-- Tests 2026-12-26: web 2163 OK (`src/engine`, `src/xr`, the rest, side by side), tsc and eslint without error; API 595 OK, 2 failed because `torch` could not be installed in the cloud session (`test_real_models.py`), ruff OK, mypy: only the missing `torch`;
+- Tests 2026-12-26: web 2165 OK (`src/engine`, `src/xr`, the rest, side by side), tsc and eslint without error; API 595 OK, 2 failed because `torch` could not be installed in the cloud session (`test_real_models.py`), ruff OK, mypy: only the missing `torch`;
   `make arch` OK; skills: chibi-figure 176, chibi-animate 51, realistic-objects 5, city-plan 3 OK. Web and API not running.
 - Owner's files: `~/Téléchargements/chibi-morpho/<character>/` and `~/Téléchargements/chibi-boy-gen8/parties-v30/`.
 
-## 2. Last session (2026-12-26, Claude Code, spec 19 task 2.88)
+## 2. Last session (2026-12-26, Claude Code, spec 19 tasks 2.88 and 2.89)
 
 - `haunted-hollow` is a town: nine new buildings (`scripts/blender/build_hollow.py`) and the manor, ten houses behind `recipe:haunted_manor`. Card 2.88 in `realistic-objects/MEMORY.md` (sizes, faults, photo credits).
 - `TOWN_HOUSES` / `dealHouses` (`engine/town.ts`): landmarks first, then the type whose twin is the farthest. Seeds 1, 2, 7, 42, 99: 179 to 192 houses, 2 manors, nearest twin 39 to 47 m. Adding a house: `WIRING.md` § 1b.
 - `engine/city.ts`: every house of a grid town now looks at the street of its gate (44 of 190 did). This also changes `rustic-village`, `enchanted-realm` and the others (looked at: these two).
+- 2.89: the scenery of `haunted-hollow` has no `cloud` any more, its parks are dry grass (`wildParks`, `CityTone.park`), rooms are lit warmer at night in every world (`mwRoom`, looked at in `living-city` too).
 - Total size of the models: limit raised knowingly from 150 to 160 MB (156 MB now); the 4 MiB per model is untouched.
 - Kits: `twins` moved up to `Legend`, `clapboards` drawn as one sheet far away, `stack(clay=)`.
 - Tag `haunted-hollow-before` on 4212a224 could not be pushed from the cloud session (HTTP 403): the owner pushes it.
@@ -55,7 +56,7 @@ Read docs/handoff.md and continue with the next actions.
 | Task | Owner | Status | Note |
 |---|---|---|---|
 | 19-chibi-pipeline-v2 2.41 | Claude Code | done | `ai/morpho/` |
-| 19-chibi-pipeline-v2 2.42–2.88 | Claude Code | done | `ai/morpho/cast/`, `panels.py`, `boards.py`, `angles.py`, `oval.py`, `prior.py`, `facescore.py`, `chibi-animate/motion/` |
+| 19-chibi-pipeline-v2 2.42–2.89 | Claude Code | done | `ai/morpho/cast/`, `panels.py`, `boards.py`, `angles.py`, `oval.py`, `prior.py`, `facescore.py`, `chibi-animate/motion/` |
 | Chibi v30 verdict | Human | todo | § 3 |
 | 19-chibi-pipeline-v2 2.4 | — | todo | head alone; superseded by 2.12? |
 | Chibi bench 2 verdict + new sheet | Human | todo | gallery link in § 3 |
@@ -91,7 +92,7 @@ Read docs/handoff.md and continue with the next actions.
 
 | Spec | Status | Next task | Section to read |
 |---|---|---|---|
-| 19-chibi-pipeline-v2 | 0–1, 2.1–2.3, 2.5–2.88 done | 2.4 | tasks.md; chibi-figure SKILL.md § 2 |
+| 19-chibi-pipeline-v2 | 0–1, 2.1–2.3, 2.5–2.89 done | 2.4 | tasks.md; chibi-figure SKILL.md § 2 |
 | 18-music-forge | phases 0–14.5 done | human visual/Quest checks | design.md § phases 11–14e |
 | 16-pico-port | 1.1–1.2, 2.1–2.7 done | 1.3, then 3.1 | tasks.md § P3; design.md § Headset tier cuts |
 | 01-foundation | 1–5, 6.1 done | 6.2 / 7, credentials | design.md § Infra |

@@ -21,6 +21,8 @@ const SIDEWALK_COLOR = new Color('#a9a79f');
 const KERB_COLOR = new Color('#c3bfb4');
 const YARD_COLOR = new Color('#7f9a63');
 const PARK_COLOR = new Color('#4f9d3f');
+/** Parks nobody mows (`wildParks`): dry olive grass, a little darker than the yards. */
+export const WILD_PARK = new Color('#75854b');
 const ASPHALT = new Color('#47474a');
 /** Setts of an old street: `ground-glsl.ts` lays them wherever it finds this grey, between the asphalt and the slabs. */
 const SETTS = new Color('#7a766e');
@@ -190,7 +192,7 @@ export function buildCityGeometry(city: City, tone: CityTone = DAY_TONE, metro: 
     patch(x0 + k, z1 - SIDEWALK, x1 - k, z1 - k, pave, SIDEWALK_COLOR);
     patch(x0 + k, z0 + SIDEWALK, x0 + SIDEWALK, z1 - SIDEWALK, pave, SIDEWALK_COLOR);
     patch(x1 - SIDEWALK, z0 + SIDEWALK, x1 - k, z1 - SIDEWALK, pave, SIDEWALK_COLOR);
-    patch(x0 + SIDEWALK, z0 + SIDEWALK, x1 - SIDEWALK, z1 - SIDEWALK, yard, block.park ? PARK_COLOR : (block.zone && QUARTER_GROUND[block.zone]) || YARD_COLOR);
+    patch(x0 + SIDEWALK, z0 + SIDEWALK, x1 - SIDEWALK, z1 - SIDEWALK, yard, block.park ? (tone.park ?? PARK_COLOR) : (block.zone && QUARTER_GROUND[block.zone]) || YARD_COLOR);
   }
   if (city.free) groundDisc(b, city);
   drawPaths(b, city, carriageway);

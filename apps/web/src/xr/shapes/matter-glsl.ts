@@ -152,10 +152,10 @@ vec3 mwRoom(inout vec3 mirror) {
   float far = smoothstep(0.05, 0.22, length(fwidth(vMwRoom))); // a room of a few pixels is one even tone
   float home = 1.0 - smoothstep(0.06, 0.2, dot(mirror, vec3(0.33)));
   float lit = step(mix(0.52, 0.60, home), mwH3(who + 21.3)) * uMwNight;
-  vec3 lamp = mix(mix(vec3(1.0, 0.92, 0.80), vec3(0.88, 0.95, 1.0), step(0.75, h2)), mix(vec3(1.0, 0.70, 0.40), vec3(1.0, 0.80, 0.56), h2), home);
+  vec3 lamp = mix(mix(vec3(1.0, 0.92, 0.80), vec3(0.88, 0.95, 1.0), step(0.75, h2)), mix(vec3(1.0, 0.45, 0.13), vec3(1.0, 0.56, 0.22), h2) * 0.72, home); // a home: bulbs and candles, deep enough to stay warm through the film curve
   float day = (1.0 - uMwNight) * mix(0.46, 0.075, sqrt(in1));
   vec3 seen = col * (day + 0.015 + lamp * lit * (0.62 + 0.25 * h3) * (0.7 + 0.5 * p.y));
-  seen = mix(seen, vec3(0.52, 0.49, 0.45) * (0.13 * (1.0 - uMwNight) + 0.32 * uMwNight * mix(vec3(1.0, 0.92, 0.80), vec3(1.0, 0.75, 0.46), home)), far);
+  seen = mix(seen, vec3(0.52, 0.49, 0.45) * (0.13 * (1.0 - uMwNight) + 0.32 * uMwNight * mix(vec3(1.0, 0.92, 0.80), vec3(0.86, 0.44, 0.15), home)), far);
   vec3 tint = mirror * 3.0 / (0.25 + dot(mirror, vec3(1.0)));
   seen *= mix(vec3(0.86, 0.92, 0.90), clamp(tint, 0.2, 1.4) * 0.55, 1.0 - home);
   mirror = 0.13 + mirror * 0.66; // from here on the colour is what the pane reflects, looked at squarely

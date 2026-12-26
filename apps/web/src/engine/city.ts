@@ -265,6 +265,9 @@ export function bridgeThemeOf(template: Pick<WorldTemplate, 'id' | 'mappings'>):
   return 'stone';
 }
 
+/** Is the grass of the parks left to itself? Nobody mows in a haunted town: rank, dry, no green lawn. */
+export const wildParks = (template: Pick<WorldTemplate, 'id' | 'mappings'>): boolean => bridgeThemeOf(template) === 'gothic';
+
 export interface TrafficLight {
   readonly x: number;
   readonly z: number;

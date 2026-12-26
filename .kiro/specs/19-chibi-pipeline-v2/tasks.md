@@ -126,3 +126,4 @@ One task = one commit (`19-chibi-pipeline-v2: <n> <summary>`). One phase = one b
 - [x] 2.88 A real haunted town (owner): nine new buildings at real size after free photographs (`build_hollow.py`: wooden cottage, gothic house, two narrow town houses, terrace, inn, ruined chapel, broken greenhouse,
   watchtower), manor in ash grey, light far versions; ten houses for one recipe (`TOWN_HOUSES`, `dealHouses`): no twin within 39 m over five seeds, two manors in a town; every house of the grid towns looks at its street;
   `town-houses.test.ts`
+- [x] 2.89 Sky, parks and windows of the haunted town (owner): no green toy cloud, parks of dry grass (`wildParks`), rooms lit by warm lamps at night in every world (`mwRoom`); `old-streets.test.ts`

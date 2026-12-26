@@ -91,6 +91,7 @@ civic buildings present, no twin next door, no overlap, fronts on the street, sa
 | Grass between skyscrapers | One ground for all blocks | `QUARTER_GROUND` |
 | Houses with their back to the street (three in four) | on the grid towns the turn of a house was drawn at random | `city.ts`: a house looks at the street of its gate, corner lots take turns |
 | One model for a whole village (task 2.88) | the recipe had one model | `TOWN_HOUSES` and `dealHouses` in `engine/town.ts` (skill `realistic-objects`, `WIRING.md` § 1b) |
+| A garish lawn in a haunted town (task 2.89) | one green for the parks of every world | `CityTone.park`; the template says it with `wildParks` (`engine/city.ts`). Keep a green: the shader knows grass by its flat colour |
 | A quarter with two types only | Types listed for the rich quarters only | The test asks for six types in each quarter |
 
 ### 7b. The ground seen from the pavement (task 2.86: look at every town at eye height, not only from above)

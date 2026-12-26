@@ -10,6 +10,10 @@ const FILE = resolve(__dirname, '../../../../api/music_world/templates/infrastru
 const HOLLOW = TemplateSchema.parse(JSON.parse(readFileSync(FILE, 'utf8')));
 
 describe('haunted-hollow featured Halloween template', () => {
+  it('has no toy cloud: it would take the green of the palette under a sky that draws its own clouds', () => {
+    expect(HOLLOW.scenery.map((s) => s.kind)).not.toContain('cloud');
+  });
+
   it('validates against music-world.template.v1 and builds every custom recipe within budget', () => {
     expect(HOLLOW.id).toBe('haunted-hollow');
     expect(HOLLOW.recipes).toHaveLength(9);
