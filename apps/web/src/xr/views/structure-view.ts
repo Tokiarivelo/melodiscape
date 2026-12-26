@@ -573,7 +573,7 @@ export class StructureView implements WorldView {
   /** A model with a matter to each surface is drawn by its twins; `false`: an older model, one mesh with the material of its kind. */
   private useMatter(mesh: InstancedMesh, raw: BufferGeometry, spec: NonNullable<ReturnType<typeof modelSpecOf>>, kind: ShapeKind): boolean {
     if (!hasMatter(raw)) return false;
-    const { geometry, layers, card, side, painted } = matterProp(raw, spec, this.footprintIn(kind), nominalHeightOf(kind, this.plan.template), this.matterTime);
+    const { geometry, layers, card, side, painted } = matterProp(raw, spec, this.footprintIn(kind), nominalHeightOf(kind, this.plan.template), this.matterTime, kind);
     const quality = qualityStore.quality;
     mesh.geometry = lodGeometries(geometry)[2]; // for the pointer only
     this.twins.set(mesh, new LodTwins(mesh, layers, side, LOD_REACH[quality], this.object, card && { ...card, from: CARD_REACH[quality] }));

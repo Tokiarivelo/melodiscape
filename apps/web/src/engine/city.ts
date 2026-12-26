@@ -316,6 +316,8 @@ export interface LampSpot {
   readonly x: number;
   readonly z: number;
   readonly key: number;
+  /** Turn about the upright axis that makes the front of the lamp (+z) look at its road. */
+  readonly facing: number;
 }
 
 /** Where the lamps stand: on the kerb at 1/3 and 2/3 of every block side, alternating sides. Pure in the city. */
@@ -324,10 +326,10 @@ export function lampSpots(city: Pick<City, 'streets' | 'half'> & { readonly path
   const kerbZ = (city.avenueHalf ?? city.streetHalf ?? STREET_HALF) + 0.035; // an avenue, along z
   const { xs, zs } = streetGrid(city);
   const spots: LampSpot[] = [];
-  const add = (x: number, z: number): void => {
+  const add = (x: number, z: number, toX: number, toZ: number): void => {
     const key = Math.hypot(x, z);
     if (city.paths && city.paths.length > 0 && nearestPath(city.paths, x, z).edge < LAMP_ROAD_CLEAR) return; // a lamp of one road never stands on the asphalt of another
-    if (key < Math.min(city.half * 0.98, city.limit ?? Infinity)) spots.push({ x, z, key });
+    if (key < Math.min(city.half * 0.98, city.limit ?? Infinity)) spots.push({ x, z, key, facing: Math.atan2(toX, toZ) });
   };
   // Lamps along every street along x (at z), between consecutive avenues, and along every avenue (at x), between consecutive streets.
   for (const at of zs) {
@@ -335,7 +337,8 @@ export function lampSpots(city: Pick<City, 'streets' | 'half'> & { readonly path
       const b = xs[i + 1]!;
       const n = LAMPS_PER_SEGMENT * Math.max(1, Math.round((b - a) / ((zs[1] ?? 0) - (zs[0] ?? 0) || b - a))); // a long block side holds more lamps
       for (let k = 0; k < n; k += 1) {
-        add(a + ((b - a) * (k + 1)) / (n + 1), at + ((i + k) % 2 === 0 ? 1 : -1) * kerbX);
+        const s = (i + k) % 2 === 0 ? 1 : -1;
+        add(a + ((b - a) * (k + 1)) / (n + 1), at + s * kerbX, 0, -s);
       }
     });
   }
@@ -343,7 +346,8 @@ export function lampSpots(city: Pick<City, 'streets' | 'half'> & { readonly path
     zs.slice(0, -1).forEach((a, i) => {
       const b = zs[i + 1]!;
       for (let k = 0; k < LAMPS_PER_SEGMENT; k += 1) {
-        add(at - ((i + k) % 2 === 0 ? 1 : -1) * kerbZ, a + ((b - a) * (k + 1)) / (LAMPS_PER_SEGMENT + 1));
+        const s = (i + k) % 2 === 0 ? 1 : -1;
+        add(at - s * kerbZ, a + ((b - a) * (k + 1)) / (LAMPS_PER_SEGMENT + 1), s, 0);
       }
     });
   }
@@ -360,7 +364,7 @@ export function lampSpots(city: Pick<City, 'streets' | 'half'> & { readonly path
       while (run + len >= next) {
         const f = (next - run) / len;
         const off = (p.half + 0.045) * side;
-        add(ax + (bx - ax) * f - ((bz - az) / len) * off, az + (bz - az) * f + ((bx - ax) / len) * off);
+        add(ax + (bx - ax) * f - ((bz - az) / len) * off, az + (bz - az) * f + ((bx - ax) / len) * off, ((bz - az) / len) * side, (-(bx - ax) / len) * side);
         side = -side;
         next += p.kind === 'lane' ? 1.6 : 1.1;
       }
@@ -1277,8 +1281,8 @@ export interface FenceSegment {
 }
 
 /** Length of one fence piece and of the gate (plate metres), and how far the fence line stands inside the plot edge. */
-export const FENCE_PIECE = 0.38;
-export const GATE_LENGTH = 0.3;
+export const FENCE_PIECE = 0.19;
+export const GATE_LENGTH = 0.13;
 const FENCE_INSET = 0.03;
 /** Most plots fenced in a town: a fence is a model, and a town has hundreds of lots. */
 export const MAX_FENCED_PLOTS = 48;
@@ -1301,15 +1305,18 @@ export function lotFence(lot: Lot): FenceSegment[] {
       const [mx, mz] = at((from + to) / 2 / len);
       out.push({ x: mx, z: mz, yaw, length: to - from, gate: isGate });
     };
+    const run = (from: number, to: number): void => {
+      const n = Math.max(1, Math.round((to - from) / FENCE_PIECE));
+      for (let i = 0; i < n; i += 1) add(from + ((to - from) * i) / n, from + ((to - from) * (i + 1)) / n, false);
+    };
     if (gate) {
       const half = (len - GATE_LENGTH) / 2;
-      add(0, half, false);
+      run(0, half);
       add(half, half + GATE_LENGTH, true);
-      add(half + GATE_LENGTH, len, false);
+      run(half + GATE_LENGTH, len);
       return;
     }
-    const n = Math.max(1, Math.round(len / FENCE_PIECE));
-    for (let i = 0; i < n; i += 1) add((len * i) / n, (len * (i + 1)) / n, false);
+    run(0, len);
   };
   const g = lot.gate;
   side(x0, z0, x0, z1, g === 0); // -x side

@@ -186,6 +186,23 @@ const SWIM_BODY: Readonly<Record<SwimMode, string>> = {
   transformed.z += cos(mwTime * mwSpeed * 0.8 + mwPhase) * mwAmount * 0.5 * hn * hn;`,
 };
 
+/** The same body motion for a model with matters (`matter-shading.ts`): its height and stretch are known when the material is made. */
+export function swimGlsl(kind: string, height: number, aspect: number): { key: string; glsl: string } | undefined {
+  const swim = SWIM_MODES[kind];
+  if (!swim) return undefined;
+  const f = (x: number): string => x.toFixed(4);
+  const glsl = `{
+  float mwTime = uMwTime, mwHeight = ${f(height)}, mwAspect = ${f(aspect)}, mwSpeed = ${f(swim.speed)}, mwAmount = ${f(swim.amount)};
+#ifdef MW_INSTANCED
+  float mwPhase = _who * 1.7;
+#else
+  float mwPhase = 0.0;
+#endif
+  ${SWIM_BODY[swim.mode]}
+}`;
+  return { key: `${kind}-${f(height)}-${f(aspect)}`, glsl };
+}
+
 function addSwim(material: MeshStandardMaterial, mode: SwimMode, speed: number, amount: number): void {
   const time = { value: 0 };
   const height = { value: 1 };

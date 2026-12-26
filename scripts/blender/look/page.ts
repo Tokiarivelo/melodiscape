@@ -197,7 +197,7 @@ async function draw(file: string, time: keyof typeof LIGHTS, dir: [number, numbe
   if (building) material = authoredBuildingMaterial(CURVED_BUILDING_MODELS.has(file));
   else if (hasMatter(g)) {
     material = new MeshStandardMaterial({ vertexColors: true, side: g.hasAttribute(ROOM_ATTRIBUTE) ? DoubleSide : FrontSide });
-    addMatter(material, { metres: 1, liveryOnly: true, rooms: g.hasAttribute(ROOM_ATTRIBUTE) });
+    addMatter(material, { metres: 1, liveryOnly: true, rooms: g.hasAttribute(ROOM_ATTRIBUTE), time: { value: 8 } });
   } else {
     material = polishedMaterial(kind, g.hasAttribute('color'), sky, 1);
   }

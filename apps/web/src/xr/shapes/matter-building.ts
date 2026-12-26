@@ -5,6 +5,7 @@
 import { DoubleSide, MeshStandardMaterial, type BufferGeometry } from 'three';
 import { fitBuildingModel, fitModel, type ModelSpec } from './model-catalog';
 import { MATTER, MATTER_ATTRIBUTE, ROOM_ATTRIBUTE, addMatter, glassMaterial, leafShadowMaterial, splitGlass, type MatterOptions } from './matter-shading';
+import { swimGlsl } from './polished-materials';
 import { cardGeometry, cardMaterial } from './tree-cards';
 import type { TwinCard, TwinLayer } from './lod-twins';
 
@@ -51,7 +52,7 @@ export interface MatterProp {
 }
 
 /** Any other object with a matter to each surface: a tree, a bench, a boat. `raw` in metres; the rest as for `fitModel`. */
-export function matterProp(raw: BufferGeometry, spec: Pick<ModelSpec, 'file' | 'forward' | 'flip' | 'scale'>, footprint: number, nominalHeight: number, time: { value: number }): MatterProp {
+export function matterProp(raw: BufferGeometry, spec: Pick<ModelSpec, 'file' | 'forward' | 'flip' | 'scale'>, footprint: number, nominalHeight: number, time: { value: number }, kind = ''): MatterProp {
   raw.computeBoundingBox();
   const box = raw.boundingBox!;
   const k = spec.scale ?? 1;
@@ -61,7 +62,7 @@ export function matterProp(raw: BufferGeometry, spec: Pick<ModelSpec, 'file' | '
   const matter = geometry.getAttribute(MATTER_ATTRIBUTE);
   let painted = false;
   for (let i = 0; i < matter.count && !painted; i += 1) painted = Math.round(matter.getX(i)) === MATTER.livery;
-  const layers = layersOf(geometry, { metres: [side, (long * nominalHeight) / (k * footprint), side], liveryOnly: painted, time });
+  const layers = layersOf(geometry, { metres: [side, (long * nominalHeight) / (k * footprint), side], liveryOnly: painted, time, motion: swimGlsl(kind, geometry.boundingBox!.max.y, footprint / nominalHeight) });
   const portrait = cardGeometry(spec.file, geometry.boundingBox!);
   return { geometry, layers, card: portrait ? { geometry: portrait, material: cardMaterial() } : null, side, painted };
 }

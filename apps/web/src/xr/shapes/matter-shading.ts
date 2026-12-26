@@ -8,11 +8,11 @@
 import { BufferAttribute, BufferGeometry, DoubleSide, MeshDepthMaterial, MeshPhysicalMaterial, RGBADepthPacking, type MeshStandardMaterial, type Texture } from 'three';
 import { GLASS_LIGHT } from './city-materials';
 import { MW_INSTANCE_GLSL } from './instance-glsl';
-import { ROOM_BODY, ROOM_GLSL, SWAY, WALL_GLSL } from './matter-glsl';
+import { ADVERT_GLSL, HOLO_TURN, ROOM_BODY, ROOM_GLSL, SWAY, WALL_GLSL } from './matter-glsl';
 import { sprigTexture } from './sprig-texture';
 
 /** Keep in step with `MATTER` in scripts/blender/real_kit.py (`matter-shading.test.ts` compares them). */
-export const MATTER = { plain: 0, paint: 1, glass: 2, steel: 3, chrome: 4, rubber: 5, lamp: 6, cast: 7, cloth: 8, wood: 9, stone: 10, leaf: 11, screen: 12, livery: 13, room: 14, sprig: 15, bark: 16, brick: 17, batten: 18, rubble: 19, water: 20, tile: 21, board: 22 } as const;
+export const MATTER = { plain: 0, paint: 1, glass: 2, steel: 3, chrome: 4, rubber: 5, lamp: 6, cast: 7, cloth: 8, wood: 9, stone: 10, leaf: 11, screen: 12, livery: 13, room: 14, sprig: 15, bark: 16, brick: 17, batten: 18, rubble: 19, water: 20, tile: 21, board: 22, advert: 23, holo: 24, skin: 25, fur: 26, scale: 27, glow: 28 } as const;
 export type Matter = keyof typeof MATTER;
 export const MATTER_ATTRIBUTE = '_matter';
 /** On the window panes: how many rooms along the wall and storeys above the ground; on the leaves: the place in the drawing of a twig. */
@@ -20,6 +20,8 @@ export const ROOM_ATTRIBUTE = '_room';
 
 /** How far a part is worth drawing: 0 always, 1 up to a few hundred metres, 2 near only (`lod-twins.ts`). */
 export const LOD_ATTRIBUTE = '_lod';
+/** The number of an instance in its kind, whichever twin draws it (`lod-twins.ts`): a swimming body keeps its beat from near to far. */
+export const WHO_ATTRIBUTE = '_who';
 
 /** Roughness, metalness and strength of the grain of each class, in the order of `MATTER`. */
 const LOOK: Readonly<Record<Matter, readonly [number, number, number]>> = {
@@ -36,7 +38,7 @@ const LOOK: Readonly<Record<Matter, readonly [number, number, number]>> = {
   stone: [0.9, 0, 1],
   leaf: [0.72, 0, 0.6],
   screen: [0.3, 0, 0],
-  livery: [0.26, 0, 0.12],
+  livery: [0.17, 0, 0.1],
   room: [0.05, 1, 0],
   sprig: [0.62, 0, 0],
   bark: [0.95, 0, 0.8],
@@ -46,6 +48,12 @@ const LOOK: Readonly<Record<Matter, readonly [number, number, number]>> = {
   water: [0.06, 0, 0],
   tile: [0.7, 0, 0.6],
   board: [0.62, 0, 0.6],
+  advert: [0.22, 0, 0],
+  holo: [1, 0, 0],
+  skin: [0.62, 0, 0.45],
+  fur: [0.84, 0, 0.9],
+  scale: [0.24, 0, 0.3],
+  glow: [0.4, 0, 0.2],
 };
 
 const vec3 = (v: readonly number[]): string => `vec3(${v.map((x) => x.toFixed(3)).join(', ')})`;
@@ -63,12 +71,15 @@ export interface MatterOptions {
   readonly time?: { value: number };
   /** The instance colour paints the `livery` faces only (a line of the metro); otherwise it tints everything, as on other kinds. */
   readonly liveryOnly?: boolean;
+  /** Body motion of a living thing, GLSL on `transformed` (`swimGlsl` in `polished-materials.ts`), moved by `time`. */
+  readonly motion?: { readonly key: string; readonly glsl: string };
 }
 
 /** Adds the matter classes to a lit material. Uses the shared `night` light of the city: lamps burn brighter after dusk. */
-export function addMatter(material: MeshStandardMaterial, { metres, liveryOnly = false, rooms = false, time }: MatterOptions): void {
+export function addMatter(material: MeshStandardMaterial, { metres, liveryOnly = false, rooms = false, time, motion }: MatterOptions): void {
   const [mx, my, mz] = typeof metres === 'number' ? [metres, metres, metres] : metres;
   const names = Object.keys(MATTER) as Matter[];
+  if (motion) material.userData.mwWho = true;
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uMwNight = GLASS_LIGHT.night;
     shader.uniforms.uMwWet = GLASS_LIGHT.wet;
@@ -77,7 +88,8 @@ export function addMatter(material: MeshStandardMaterial, { metres, liveryOnly =
     shader.vertexShader =
       MW_INSTANCE_GLSL +
       (rooms ? `attribute vec2 ${ROOM_ATTRIBUTE};\nvarying vec2 vMwRoom;\nflat varying float vMwSeed;\n` : '') +
-      (time ? 'uniform float uMwTime;\n' : '') +
+      (time ? 'uniform float uMwTime;\nflat varying float vMwWho;\n' : '') +
+      (motion ? `attribute float ${WHO_ATTRIBUTE};\n` : '') +
       `attribute float ${MATTER_ATTRIBUTE};\nflat varying float vMwMatter;\nvarying vec3 vMwAt;\nvarying vec3 vMwFlat;\n` +
       shader.vertexShader
         .replace(
@@ -95,7 +107,7 @@ ${rooms ? `  vMwRoom = ${ROOM_ATTRIBUTE};
   ${liveryOnly ? `vColor.rgb = abs(${MATTER_ATTRIBUTE} - ${MATTER.livery.toFixed(1)}) < 0.5 ? color.rgb * MW_INSTANCE_COLOR : color.rgb;` : ''}
 #endif`,
         )
-        .replace('#include <begin_vertex>', time ? `#include <begin_vertex>\n${SWAY}` : '#include <begin_vertex>');
+        .replace('#include <begin_vertex>', time ? `#include <begin_vertex>\n${SWAY}\n${HOLO_TURN}\n${motion?.glsl ?? ''}` : '#include <begin_vertex>');
     // after `common`, where the shader has declared the place of the pixel in the view
     const drawings =
       (rooms ? ROOM_GLSL : '') +
@@ -114,7 +126,8 @@ ${names.map((n, i) => `  ${i ? 'else ' : ''}if (m < ${(MATTER[n] + 0.5).toFixed(
 }
 bool mwIs(float c) { return abs(vMwMatter - c) < 0.5; }
 ${WALL_GLSL}` +
-      (rooms ? ROOM_BODY : '');
+      (rooms ? ROOM_BODY : '') +
+      (time ? `uniform float uMwTime;\nflat varying float vMwWho;\n${rooms ? ADVERT_GLSL : ''}` : '');
     shader.fragmentShader =
       shader.fragmentShader
         .replace('#include <common>', () => `#include <common>\n${drawings}`)
@@ -129,6 +142,8 @@ ${WALL_GLSL}` +
   else if (mwIs(${MATTER.wood}.0)) mwFine = mwGrain(vec3(4.0, 60.0, 60.0)) + 0.6 * mwGrain(vec3(1.5, 18.0, 18.0));
   else if (mwIs(${MATTER.cloth}.0)) mwFine = mwGrain(vec3(320.0));
   else if (mwIs(${MATTER.bark}.0)) mwFine = 1.6 * mwGrain(vec3(26.0, 5.0, 26.0)) + 0.8 * mwGrain(vec3(70.0, 22.0, 70.0));
+  else if (mwIs(${MATTER.fur}.0)) { mwFine = 1.2 * mwGrain(vec3(70.0, 420.0, 420.0)) + 0.9 * mwGrain(vec3(22.0, 130.0, 130.0)); mwBump = 0.10 * vec3(0.0, mwFine, mwGrain(vec3(24.0, 150.0, 140.0))); } // the lie of the hair, nose to tail
+  else if (mwIs(${MATTER.skin}.0)) { mwFine = mwGrain(vec3(16.0, 44.0, 34.0)) + 0.8 * mwGrain(vec3(90.0)); mwBump = 0.22 * vec3(mwGrain(vec3(60.0, 14.0, 20.0)), mwGrain(vec3(18.0, 52.0, 24.0)), mwGrain(vec3(20.0, 22.0, 56.0))); } // creases
   else mwFine = mwGrain(vec3(38.0)) * 0.6 + mwGrain(vec3(140.0)) * 0.5;
   diffuseColor.rgb *= 1.0 + mwL.z * (0.30 * mwBroad + 0.34 * mwFine);
   if (mwIs(${MATTER.cast}.0)) diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.18, 0.92, 0.74), smoothstep(0.12, 0.34, mwBroad)); // a little rust and brake dust
@@ -161,11 +176,20 @@ ${rooms ? `  if (mwIs(${MATTER.sprig}.0)) normal = normalize(vNormal); // both s
           `#include <emissivemap_fragment>
   if (mwIs(${MATTER.lamp}.0)) totalEmissiveRadiance += diffuseColor.rgb * mix(0.55, 1.6, uMwNight);
   if (mwIs(${MATTER.screen}.0)) totalEmissiveRadiance += diffuseColor.rgb * 0.9;
+  if (mwIs(${MATTER.glow}.0)) totalEmissiveRadiance += diffuseColor.rgb * mix(0.45, 1.25, uMwNight);
+${rooms && time ? `  if (mwIs(${MATTER.advert}.0)) { totalEmissiveRadiance += mwAdvert(vMwRoom) * mix(0.80, 0.95, uMwNight); diffuseColor.rgb *= 0.05; }` : ''}
+${time ? `  if (mwIs(${MATTER.holo}.0)) { // scan lines up close, a plain glow from afar
+    float line = vMwAt.y * 70.0 - uMwTime * 2.0, close = 1.0 - smoothstep(0.3, 0.7, fwidth(line));
+    if (close > 0.5 && fract(line) < 0.42) discard;
+    float edge = 1.0 - abs(dot(normalize(vViewPosition), normalize(vNormal)));
+    totalEmissiveRadiance += vec3(0.30, 0.88, 1.0) * (0.35 + 0.85 * edge) * (0.92 + 0.08 * sin(uMwTime * 31.0) * sin(uMwTime * 7.0));
+    diffuseColor.rgb = vec3(0.0);
+  }` : ''}
 ${rooms ? `  totalEmissiveRadiance += mwInside;
   if (mwIs(${MATTER.sprig}.0)) totalEmissiveRadiance += diffuseColor.rgb * vec3(0.95, 1.0, 0.6) * 0.10 * (1.0 - uMwNight); // the sun through the leaves` : ''}`,
         );
   };
-  material.customProgramCacheKey = () => `mw-matter-v3-${[mx, my, mz].map((v) => v.toFixed(3)).join('-')}-${liveryOnly ? 1 : 0}${rooms ? 'r' : ''}${time ? 't' : ''}`;
+  material.customProgramCacheKey = () => `mw-matter-v4-${motion?.key ?? ''}-${[mx, my, mz].map((v) => v.toFixed(3)).join('-')}-${liveryOnly ? 1 : 0}${rooms ? 'r' : ''}${time ? 't' : ''}`;
 }
 
 /** The shadow of a tree has the holes of its twigs, not the squares of its cards. */

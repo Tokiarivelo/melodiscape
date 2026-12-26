@@ -23,7 +23,8 @@ from mathutils.bvhtree import BVHTree
 from mathutils.geometry import delaunay_2d_cdt
 
 # Keep in step with `MATTER` in apps/web/src/xr/shapes/matter-shading.ts (a test compares them).
-MATTER = {"plain": 0, "paint": 1, "glass": 2, "steel": 3, "chrome": 4, "rubber": 5, "lamp": 6, "cast": 7, "cloth": 8, "wood": 9, "stone": 10, "leaf": 11, "screen": 12, "livery": 13, "room": 14, "sprig": 15, "bark": 16, "brick": 17, "batten": 18, "rubble": 19, "water": 20, "tile": 21, "board": 22}
+MATTER = {"plain": 0, "paint": 1, "glass": 2, "steel": 3, "chrome": 4, "rubber": 5, "lamp": 6, "cast": 7, "cloth": 8, "wood": 9, "stone": 10, "leaf": 11, "screen": 12, "livery": 13, "room": 14, "sprig": 15, "bark": 16, "brick": 17, "batten": 18, "rubble": 19, "water": 20, "tile": 21, "board": 22,
+          "advert": 23, "holo": 24, "skin": 25, "fur": 26, "scale": 27, "glow": 28}
 SHARP = 34.0
 
 
@@ -84,6 +85,13 @@ class Kit:
         self.count = 0
         self.at = Matrix.Identity(4)
         self.mirror = False
+        self.force: int | None = None  # `_lod` of everything added while `ranked` runs
+
+    def ranked(self, rank: int | None, build) -> None:
+        """Runs `build()`, all it adds drawn as `rank` says: 0 at any distance, 1 up to about 350 m, 2 near only, 3 everywhere but near (a stand-in)."""
+        keep, self.force = self.force, rank
+        build()
+        self.force = keep
 
     # -- placing -------------------------------------------------------------------------------------------------------
     def place(self, build, move=(0, 0, 0), turn: float = 0.0, flip_y: bool = False) -> None:
@@ -113,7 +121,7 @@ class Kit:
         self.m.append(np.full(len(v), float(MATTER[matter])))
         self.n.append(normals)
         self.t.append(None if room is None else np.asarray(room, float))
-        self.k.append(rank)
+        self.k.append(self.force if rank is None else rank)
         self.count += len(v)
 
     # -- solids --------------------------------------------------------------------------------------------------------
@@ -181,8 +189,8 @@ class Kit:
     def bar(self, a, b, r, color, matter="steel", seg: int = 10) -> None:
         self.tube([a, b], r, color, matter, seg)
 
-    def lathe(self, profile, centre, color, matter="steel", axis: str = "Y", seg: int = 24) -> None:
-        """A turned part: `profile` = (along the axis, radius), from one end to the other."""
+    def lathe(self, profile, centre, color, matter="steel", axis: str = "Y", seg: int = 24, inside: bool = False) -> None:
+        """A turned part: `profile` = (along the axis, radius), from one end to the other. `inside`: seen from the hollow (a bowl, a rim)."""
         pr = np.asarray(profile, float)
         a = np.arange(seg) * math.tau / seg
         ring = np.stack([np.cos(a), np.sin(a)], 1)
@@ -193,11 +201,9 @@ class Kit:
             v[k * seg : (k + 1) * seg, order[1]] = ring[:, 0] * max(r, 1e-5)
             v[k * seg : (k + 1) * seg, order[2]] = ring[:, 1] * max(r, 1e-5)
         f = [(k * seg + i, k * seg + (i + 1) % seg, (k + 1) * seg + (i + 1) % seg, (k + 1) * seg + i) for k in range(len(pr) - 1) for i in range(seg)]
-        if pr[-1][0] >= pr[0][0]:
-            pass
-        else:
+        if (pr[-1][0] < pr[0][0]) != inside:  # the outside is on the same hand whichever end the drawing starts from
             f = [q[::-1] for q in f]
-        self.add(v + np.asarray(centre, float), [q[::-1] for q in f], color, matter)
+        self.add(v + np.asarray(centre, float), f, color, matter)
 
     def dome(self, centre, radii, color, matter="paint", seg: int = 14, rings: int = 7, normal=(0, 0, 1)) -> None:
         """Half an ellipsoid whose pole looks along `normal`: lamps, bolts, buttons."""
@@ -329,7 +335,8 @@ class Kit:
         # occlusion: one trace for each place and direction, glass lets the light through
         key = np.column_stack([np.round(v[f.ravel()], 4), np.round(cn, 1)])
         _, first, back = np.unique(key, axis=0, return_index=True, return_inverse=True)
-        solid = f[~np.isin(m[f[:, 0]], (MATTER["glass"], MATTER["sprig"]))]  # (light goes through glass and through leaves)
+        rank = self.far_away()
+        solid = f[~np.isin(m[f[:, 0]], (MATTER["glass"], MATTER["sprig"])) & (rank[f[:, 0]] < 3)]  # (light goes through glass and through leaves)
         tree = BVHTree.FromPolygons(v.tolist(), solid.tolist())
         rnd = np.random.default_rng(7)
         z = np.sqrt(1 - (np.arange(rays) + 0.5) / rays)
@@ -340,7 +347,7 @@ class Kit:
         P, N = v[f.ravel()[first]], cn[first]
         fc = v[f].mean(1)[first // 3]
         P = P + (fc - P) * 0.02 + N * 0.003  # a hair inside the face: a corner that touches a wall is not black
-        unlit = np.isin(m[f.ravel()[first]], [MATTER[k] for k in ("lamp", "screen", "glass", "room", "sprig")])
+        unlit = np.isin(m[f.ravel()[first]], [MATTER[k] for k in ("lamp", "screen", "glass", "room", "sprig")]) | (rank[f.ravel()[first]] == 3)
         for i in range(len(first)):
             if unlit[i]:
                 continue
@@ -369,7 +376,7 @@ class Kit:
         if any(t is not None for t in self.t):
             uv = np.vstack([np.zeros((len(a), 2)) if t is None else t for a, t in zip(self.v, self.t)])
             mesh.attributes.new("_room", "FLOAT2", "POINT").data.foreach_set("vector", uv.ravel())
-        mesh.attributes.new("_lod", "FLOAT", "POINT").data.foreach_set("value", self.far_away())
+        mesh.attributes.new("_lod", "FLOAT", "POINT").data.foreach_set("value", rank)
         obj = bpy.data.objects.new(name, mesh)
         bpy.context.scene.collection.objects.link(obj)
         return obj

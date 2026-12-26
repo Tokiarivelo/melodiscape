@@ -1,20 +1,16 @@
 /**
- * Fences round the whole plot of some houses of a town (house, yard, gate on the street side). Two instanced meshes
- * (the rail fence and the village gate models), filled from the lots that hold a house; each piece has its own tint.
+ * Fences round the whole plot of some houses of a town (house, yard, gate on the street side): a run of 4.75 m of rail fence, picket
+ * fence, dry-stone wall or clipped hedge (`scripts/blender/build_street.py`), again and again, and a gate of 3.2 m. Filled from the lots
+ * that hold a house; each plot has its own tint.
  */
-import { Color, InstancedMesh, MeshStandardMaterial, Matrix4, Object3D, Quaternion, Vector3 } from 'three';
+import { Color, Object3D } from 'three';
 import { fencedLots, lotFence, MAX_FENCED_PLOTS, townPool, type City, type Lot } from '@/engine/city';
-import { fitModel, loadModelGeometry, MODELS } from '../shapes/model-catalog';
-import { qualityStore } from '../quality-tier';
-import { modelDetailOf } from '../shapes/lod';
+import { MatterSwarm } from './matter-swarm';
 
 /** The kinds of boundary a plot can have: each plot picks one and keeps it on all its sides. */
 const FENCE_KINDS = ['recipe:rail_fence', 'recipe:picket_fence', 'recipe:stone_wall', 'recipe:boxwood_hedge'] as const;
 const GATE_KIND = 'recipe:village_gate';
-const PIECES_PER_PLOT = 12;
-const Y_UP = new Vector3(0, 1, 0);
-/** Fence height as a share of its length (the model is 0.4 high for 1.0 long). */
-const HEIGHT_PER_LENGTH = 1.1;
+const PIECES_PER_PLOT = 28;
 
 const hash = (n: number): number => {
   const v = Math.sin(n * 12.9898 + 78.233) * 43758.5453;
@@ -32,15 +28,10 @@ export class LotFences {
   readonly object = new Object3D();
   private readonly fenced: ReadonlySet<number>;
   private readonly pool: readonly Lot[];
-  private readonly fences = new Map<string, InstancedMesh>();
-  private gate: InstancedMesh | null = null;
+  private readonly fences = new Map<string, MatterSwarm>();
+  private gate: MatterSwarm | null = null;
   private signature = '';
-  private disposed = false;
   private readonly style: readonly [number, number, number];
-  private readonly m = new Matrix4();
-  private readonly q = new Quaternion();
-  private readonly pos = new Vector3();
-  private readonly scale = new Vector3();
   private readonly color = new Color();
 
   constructor(city: City, templateId = '') {
@@ -51,24 +42,18 @@ export class LotFences {
     if (this.fenced.size === 0) return;
     const kinds: ReadonlyArray<readonly [string, number]> = [...FENCE_KINDS.map((k) => [k, MAX_FENCED_PLOTS * PIECES_PER_PLOT] as const), [GATE_KIND, MAX_FENCED_PLOTS]];
     for (const [kind, capacity] of kinds) {
-      void loadModelGeometry(kind, undefined, modelDetailOf(qualityStore.quality)).then((raw) => {
-        if (!raw || this.disposed) return;
-        const geometry = fitModel(raw, MODELS[kind]!, 1, 1);
-        const material = new MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0 });
-        const mesh = new InstancedMesh(geometry, material, capacity);
-        mesh.name = kind;
-        mesh.frustumCulled = false;
-        mesh.count = 0;
-        if (kind === GATE_KIND) this.gate = mesh;
-        else this.fences.set(kind, mesh);
-        this.object.add(mesh);
-        this.signature = ''; // draw what is already built
-      });
+      const swarm = new MatterSwarm(this.object, kind, capacity);
+      if (kind === GATE_KIND) this.gate = swarm;
+      else this.fences.set(kind, swarm);
     }
   }
 
   drawCalls(): number {
-    return this.fences.size + (this.gate ? 1 : 0);
+    return this.swarms().reduce((n, swarm) => n + swarm.drawCalls(), 0);
+  }
+
+  private swarms(): MatterSwarm[] {
+    return [...this.fences.values(), ...(this.gate ? [this.gate] : [])];
   }
 
   /** Draws the fences of the given lots (indices of the building pool) that are fenced. */
@@ -78,9 +63,12 @@ export class LotFences {
     for (const i of houses) if (this.fenced.has(i)) wanted.push(i);
     wanted.sort((a, b) => a - b);
     const signature = wanted.join(',');
-    if (signature === this.signature) return;
+    if (signature === this.signature) {
+      for (const swarm of this.swarms()) swarm.sync();
+      return;
+    }
     this.signature = signature;
-    const counts = new Map<InstancedMesh, number>();
+    const counts = new Map<MatterSwarm, number>();
     for (const i of wanted) {
       const lot = this.pool[i]!;
       lotFence(lot).forEach((seg, k) => {
@@ -89,32 +77,23 @@ export class LotFences {
         const mesh = seg.gate ? this.gate : this.fences.get(style);
         if (!mesh) return;
         const n = counts.get(mesh) ?? 0;
-        if (n >= mesh.instanceMatrix.count) return;
+        if (n >= mesh.capacity) return;
         const h = hash(i * 31 + k);
-        const height = seg.length * HEIGHT_PER_LENGTH * (0.9 + 0.2 * h);
-        this.q.setFromAxisAngle(Y_UP, seg.yaw);
-        this.m.compose(this.pos.set(seg.x, 0, seg.z), this.q, this.scale.set(seg.length, height, seg.length));
-        mesh.setMatrixAt(n, this.m);
+        mesh.place(n, seg.x, 0, seg.z, seg.yaw, { span: seg.length });
         // each plot its own wood or paint: a warm or cool tint, lighter or darker
         const plot = hash(i * 7.7 + 2);
-        this.color.setRGB((0.75 + 0.5 * plot) * this.style[0], (0.75 + 0.5 * hash(i * 3.3 + 5)) * this.style[1], (0.75 + 0.5 * hash(i * 9.1 + 8)) * this.style[2]).multiplyScalar(0.9 + 0.2 * h);
-        mesh.setColorAt(n, this.color);
+        this.color.setRGB((0.88 + 0.24 * plot) * this.style[0], (0.88 + 0.24 * hash(i * 3.3 + 5)) * this.style[1], (0.88 + 0.24 * hash(i * 9.1 + 8)) * this.style[2]).multiplyScalar(0.9 + 0.2 * h);
+        mesh.tint(n, this.color);
         counts.set(mesh, n + 1);
       });
     }
-    for (const mesh of [...this.fences.values(), ...(this.gate ? [this.gate] : [])]) {
-      mesh.count = counts.get(mesh) ?? 0;
-      mesh.instanceMatrix.needsUpdate = true;
-      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    for (const swarm of this.swarms()) {
+      swarm.count = counts.get(swarm) ?? 0;
+      swarm.sync();
     }
   }
 
   dispose(): void {
-    this.disposed = true;
-    for (const mesh of [...this.fences.values(), ...(this.gate ? [this.gate] : [])]) {
-      mesh.geometry.dispose();
-      (mesh.material as MeshStandardMaterial).dispose();
-      mesh.dispose();
-    }
+    for (const swarm of this.swarms()) swarm.dispose();
   }
 }

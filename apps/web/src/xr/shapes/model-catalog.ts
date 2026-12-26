@@ -39,10 +39,10 @@ export const MODELS: Readonly<Record<string, ModelSpec>> = {
   conifer_pine: { file: 'conifer_pine', forward: 'x', natural: true, scale: 1.1 },
   bush: { file: 'bush', forward: 'x' },
   cloud: { file: 'cloud', forward: 'x' },
-  car: { file: 'car', forward: 'z' },
-  car_sedan: { file: 'car_sedan', forward: 'z' },
-  car_suv: { file: 'car_suv', forward: 'z' },
-  car_city: { file: 'car_city', forward: 'z' },
+  car: { file: 'car', forward: 'x' },
+  car_sedan: { file: 'car_sedan', forward: 'x' },
+  car_suv: { file: 'car_suv', forward: 'x' },
+  car_city: { file: 'car_city', forward: 'x' },
   bicycle: { file: 'bicycle', forward: 'x' },
   airplane: { file: 'airplane', forward: 'x', natural: true }, // its own airline livery (raw colours, `build_models.py`), not the palette
   // Ocean life (I37, `scripts/blender/build_ocean.py`): used by polished templates that define a recipe of that name.
@@ -111,31 +111,35 @@ export const MODELS: Readonly<Record<string, ModelSpec>> = {
   'recipe:tour_bathy': { file: 'tour_bathy', forward: 'x', natural: true },
   'recipe:tour_zeppelin': { file: 'tour_zeppelin', forward: 'x', natural: true },
   'recipe:tour_saucer': { file: 'tour_saucer', forward: 'x', natural: true },
-  // Town props (`scripts/blender/build_town_props.py`): street and garden furniture of every polished town.
-  'recipe:park_bench': { file: 'park_bench', forward: 'x', natural: true, scale: 0.24 },
-  'recipe:stone_fountain': { file: 'stone_fountain', forward: 'x', natural: true },
-  'recipe:market_stall': { file: 'market_stall', forward: 'x', natural: true, scale: 0.32 },
+  // Town props (`scripts/blender/build_street.py`): street and garden furniture of every polished town.
+  'recipe:park_bench': { file: 'park_bench', forward: 'x', natural: true, scale: 0.22 },
+  'recipe:stone_fountain': { file: 'stone_fountain', forward: 'x', natural: true, scale: 0.27 },
+  'recipe:market_stall': { file: 'market_stall', forward: 'x', natural: true, scale: 0.28 },
   'recipe:picket_fence': { file: 'picket_fence', forward: 'x', natural: true },
   'recipe:village_gate': { file: 'village_gate', forward: 'x', natural: true },
   'recipe:rail_fence': { file: 'rail_fence', forward: 'x', natural: true },
   'recipe:stone_wall': { file: 'stone_wall', forward: 'x', natural: true },
   'recipe:boxwood_hedge': { file: 'boxwood_hedge', forward: 'x', natural: true },
-  'recipe:flower_planter': { file: 'flower_planter', forward: 'x', natural: true, scale: 0.16 },
-  // City adverts (`scripts/blender/build_ads.py`): their screens and holograms are animated by `AD_KINDS` (`polished-materials.ts`).
+  'recipe:flower_planter': { file: 'flower_planter', forward: 'x', natural: true, scale: 0.225 },
+  // City adverts (`scripts/blender/build_adverts.py`): their films and holograms are drawn by the matters `advert` and `holo` (`matter-glsl.ts`).
   'recipe:led_screen': { file: 'ad_led_screen', forward: 'x', natural: true },
-  'recipe:hologram': { file: 'ad_hologram', forward: 'x', natural: true },
-  'recipe:ad_column': { file: 'ad_column', forward: 'x', natural: true, scale: 0.5 },
-  // Street furniture of the cities (`build_ads.py`): printed billboards, road signs, street signs, each with variants
+  'recipe:hologram': { file: 'ad_hologram', forward: 'x', natural: true, scale: 0.45 },
+  'recipe:ad_column': { file: 'ad_column', forward: 'x', natural: true, scale: 0.68 },
+  // Street furniture of the cities (`build_street.py`, `build_adverts.py`): printed billboards, road signs, street signs, each with variants
   // (`MODEL_VARIANTS`), scaled to their real size against the cars (a 60 cm sign, a 12 m billboard).
   'recipe:billboard': { file: 'ad_billboard', forward: 'x', natural: true },
-  'recipe:road_sign': { file: 'road_sign', forward: 'x', natural: true, scale: 0.12 },
-  'recipe:street_sign': { file: 'street_sign', forward: 'x', natural: true, scale: 0.1 },
+  'recipe:road_sign': { file: 'road_sign', forward: 'x', natural: true, scale: 0.082 },
+  'recipe:street_sign': { file: 'street_sign', forward: 'x', natural: true, scale: 0.089 },
   ad_billboard_travel: { file: 'ad_billboard_travel', forward: 'x', natural: true },
   ad_billboard_car: { file: 'ad_billboard_car', forward: 'x', natural: true },
-  road_sign_no_entry: { file: 'road_sign_no_entry', forward: 'x', natural: true, scale: 0.12 },
-  road_sign_parking: { file: 'road_sign_parking', forward: 'x', natural: true, scale: 0.12 },
-  street_sign_bus: { file: 'street_sign_bus', forward: 'x', natural: true, scale: 0.1 },
-  street_sign_crossing: { file: 'street_sign_crossing', forward: 'x', natural: true, scale: 0.1 },
+  road_sign_no_entry: { file: 'road_sign_no_entry', forward: 'x', natural: true, scale: 0.082 },
+  road_sign_parking: { file: 'road_sign_parking', forward: 'x', natural: true, scale: 0.068 },
+  street_sign_bus: { file: 'street_sign_bus', forward: 'x', natural: true, scale: 0.069 },
+  street_sign_crossing: { file: 'street_sign_crossing', forward: 'x', natural: true, scale: 0.068 },
+  // Street lamps and signals (`build_street.py`): placed by the town itself (`views/street-lamps.ts`, `views/city-view.ts`).
+  street_lamp: { file: 'street_lamp', forward: 'x', natural: true },
+  street_mast: { file: 'street_mast', forward: 'x', natural: true },
+  traffic_signal: { file: 'traffic_signal', forward: 'x', natural: true },
   // Halloween (`scripts/blender/build_halloween.py`): used by polished Halloween templates.
   'recipe:jack_o_lantern': { file: 'jack_o_lantern', forward: 'x', natural: true },
   'recipe:haunted_manor': { file: 'haunted_manor', forward: 'x', natural: true, scale: 1.25 },

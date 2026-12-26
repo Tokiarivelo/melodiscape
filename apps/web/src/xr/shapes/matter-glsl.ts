@@ -14,7 +14,7 @@ vec3 mwToView(vec3 b) { // the frame of the model, found from how the place on i
   return t * dot(b, s) + cross(n, t) * dot(b, cross(m, s)) + n * dot(b, m);
 }
 void mwWall(inout vec3 c, inout vec3 bump) {
-  if (vMwMatter < 16.5) return;
+  if (vMwMatter < 16.5 || vMwMatter > 22.5) return;
   vec3 side = mwSide();
   vec2 p = vec2(dot(vMwAt, side), abs(normalize(vMwFlat).y) > 0.7 ? vMwAt.z + vMwAt.x : vMwAt.y);
   if (vMwMatter < 17.5) { // bricks, 215 x 65 mm with a 10 mm joint, half a brick off from course to course
@@ -154,5 +154,68 @@ if (abs(_matter - 15.0) < 0.5) {
   float mwW = max(position.y, 0.0);
   transformed.x += (sin(uMwTime * 1.1 + mwP * 0.4) * 0.012 + sin(uMwTime * 3.7 + mwP * 3.0) * 0.004) * mwW;
   transformed.z += (cos(uMwTime * 0.9 + mwP * 0.3) * 0.008 + cos(uMwTime * 4.3 + mwP * 2.0) * 0.004) * mwW;
+}
+`;
+
+/** A hologram turns round the upright axis of its model and bobs (matter 24); every instance has its own number. */
+export const HOLO_TURN = /* glsl */ `
+vMwWho = 0.0;
+#ifdef MW_INSTANCED
+vMwWho = floor(mod(MW_INSTANCE_MATRIX[3].x * 7.0 + MW_INSTANCE_MATRIX[3].z * 13.0 + 1000.0, 97.0));
+#endif
+if (abs(_matter - 24.0) < 0.5) {
+  float mwA = uMwTime * 0.9 + vMwWho;
+  transformed.xz = mat2(cos(mwA), -sin(mwA), sin(mwA), cos(mwA)) * transformed.xz;
+}
+`;
+
+/** The film of a screen (matter 23): `_room` runs over its face in heights of the screen, (0, 0) at the foot of its middle. */
+export const ADVERT_GLSL = /* glsl */ `
+vec3 mwScene(float who, vec2 p, float t) {
+  float h = mwH3(vec3(who, 3.0, 7.0)), kind = floor(mwH3(vec3(who, 9.0, 1.0)) * 4.0), w = fwidth(p.y) + 0.002;
+  vec3 hot = h < 0.33 ? vec3(1.0, 0.42, 0.18) : h < 0.66 ? vec3(0.95, 0.20, 0.42) : vec3(1.0, 0.68, 0.22), deep = h < 0.5 ? vec3(0.05, 0.07, 0.22) : vec3(0.03, 0.13, 0.17);
+  if (kind < 1.0) { // hills at sunset
+    vec3 c = mix(hot * vec3(1.0, 0.92, 0.8), deep * 3.0, smoothstep(0.25, 1.0, p.y));
+    float d = length(p - vec2(0.25 * sin(t * 0.1), 0.55));
+    c = mix(c, vec3(1.0, 0.9, 0.68), 1.0 - smoothstep(0.15 - w, 0.15 + w, d)) + hot * 0.25 * exp(-d * 4.0);
+    for (int i = 0; i < 4; i++) {
+      float f = float(i), x = p.x + t * 0.015 * (f + 1.0) + who * 3.0;
+      float y = 0.47 - f * 0.11 + 0.07 * sin(x * (3.0 + f) + f * 2.0) + 0.03 * sin(x * (9.0 + 3.0 * f));
+      c = mix(c, mix(hot * 0.5, deep, 0.35 + 0.2 * f), smoothstep(y + w, y - w, p.y));
+    }
+    return c;
+  }
+  if (kind < 2.0) { // the bars of a song
+    float k = p.x * 14.0, id = floor(k), f = abs(fract(k) - 0.5);
+    float y = 0.12 + 0.55 * mwH3(vec3(id, floor(t * 3.0), who)) * (0.5 + 0.5 * sin(id * 0.7 + t * 2.0) * 0.6);
+    vec3 c = deep * (0.6 + p.y);
+    return mix(c, mix(hot, vec3(0.3, 0.8, 1.0), p.y), smoothstep(0.38 + fwidth(k), 0.38, f) * smoothstep(y + w, y - w, abs(p.y - 0.5) * 2.0));
+  }
+  if (kind < 3.0) { // a record that turns
+    vec2 q = p - vec2(-0.32, 0.5); float r = length(q), a = atan(q.y, q.x) + t * 1.5;
+    vec3 c = mix(hot, hot * vec3(0.75, 0.55, 0.9), p.y);
+    vec3 disc = vec3(0.03) + 0.10 * pow(abs(cos(a)), 12.0) + 0.02 * step(0.5, fract(r * 60.0));
+    disc = mix(disc, vec3(0.95, 0.90, 0.80), 1.0 - smoothstep(0.13 - w, 0.13 + w, r));
+    disc = mix(disc, vec3(0.03), 1.0 - smoothstep(0.015 - w, 0.015 + w, r));
+    c = mix(c, disc, 1.0 - smoothstep(0.38 - w, 0.38 + w, r));
+    for (int i = 0; i < 3; i++) { float y = 0.66 - float(i) * 0.14, l = 0.44 - float(i) * 0.12; c = mix(c, vec3(1.0), 0.92 * step(0.2, p.x) * step(p.x, 0.2 + l) * smoothstep(0.03 + w, 0.03, abs(p.y - y)) * (i == 0 ? 1.0 : 0.6)); }
+    return c;
+  }
+  vec2 q = p - vec2(0.0, 0.48); // a stage in the light of its lamps
+  vec3 c = deep * 0.7;
+  for (int i = 0; i < 5; i++) {
+    float x = (float(i) - 2.0) * 0.36, lean = 0.5 * sin(t * 0.8 + float(i) * 1.7), d = abs(q.x - x - lean * (0.62 - q.y)) / (0.03 + 0.24 * (0.62 - q.y));
+    c += (i == 1 || i == 3 ? hot : vec3(0.35, 0.55, 1.0)) * 0.55 * (1.0 - smoothstep(0.2, 1.0, d)) * step(q.y, 0.6);
+  }
+  float crowd = -0.30 + 0.05 * abs(sin(q.x * 17.0 + who)) + 0.02 * sin(q.x * 5.0 + t * 4.0);
+  return mix(c, vec3(0.01, 0.01, 0.03), smoothstep(crowd + w, crowd - w, q.y));
+}
+vec3 mwAdvert(vec2 p) {
+  float clock = uMwTime / 6.0 + vMwWho * 0.37, at = fract(clock), id = floor(clock) + vMwWho;
+  vec3 c = mwScene(id, p, uMwTime);
+  if (at > 0.93) c = mix(c, mwScene(id + 1.0, p, uMwTime), smoothstep(0.0, 0.06, (at - 0.93) - 0.03 * (p.x + 0.5) * 0.5));
+  vec2 k = p * 160.0; float far = smoothstep(0.25, 0.6, fwidth(k.y)); // the lamps of the screen, one by one up close
+  vec2 f = abs(fract(k) - 0.5);
+  return c * mix(1.25 * (1.0 - smoothstep(0.30, 0.46, length(f))), 0.85, far);
 }
 `;

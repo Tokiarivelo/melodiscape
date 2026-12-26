@@ -347,11 +347,11 @@ class Town(Arch):
 _cache: dict[str, tuple[np.ndarray, list]] = {}
 
 
-def _letters(word: str):
+def _letters(word: str, fine: int = 3):
     """Flat triangles of a word in Blender's own font, a letter about 0.7 high, normals toward -Y once stood up."""
-    if word not in _cache:
+    if (word, fine) not in _cache:
         c = bpy.data.curves.new("text", "FONT")
-        c.body, c.resolution_u, c.fill_mode = word, 3, "FRONT"
+        c.body, c.resolution_u, c.fill_mode = word, fine, "FRONT"
         o = bpy.data.objects.new("text", c)
         bpy.context.scene.collection.objects.link(o)
         bpy.context.view_layer.update()
@@ -370,5 +370,5 @@ def _letters(word: str):
             f = [t for t in f if len(set(t)) == 3]
         bpy.data.objects.remove(o)
         bpy.data.curves.remove(c)
-        _cache[word] = (v, f)
-    return _cache[word]
+        _cache[word, fine] = (v, f)
+    return _cache[word, fine]

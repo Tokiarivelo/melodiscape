@@ -6,11 +6,13 @@
  * `CARD_REACH` it is its own portrait on crossed cards (`tree-cards.ts`).
  */
 import { BufferAttribute, BufferGeometry, InstancedBufferAttribute, InstancedMesh, MeshBasicMaterial, Vector3, type Camera, type Material, type Object3D } from 'three';
-import { LOD_ATTRIBUTE } from './matter-shading';
+import { LOD_ATTRIBUTE, WHO_ATTRIBUTE } from './matter-shading';
 
 /** Up to how many real metres of the model each level is drawn (the last one goes on for ever), by render tier. */
 export const LOD_REACH = { high: [90, 380], low: [30, 150] } as const;
 export const LOD_LEVELS = 3;
+/** The `_lod` of a stand-in: a plain volume drawn in place of the whole model everywhere but up close (cars, animals). */
+const STAND_IN = 3;
 /** From how many real metres a tree is drawn as cards. */
 export const CARD_REACH = { high: 170, low: 60 } as const;
 
@@ -23,7 +25,7 @@ export function lodGeometries(geometry: BufferGeometry): [BufferGeometry, Buffer
   const lists: [number[], number[], number[]] = [[], [], []];
   for (let i = 0; i + 2 < count; i += 3) {
     const r = Math.round(rank.getX(at(i)));
-    for (let level = 0; level < LOD_LEVELS; level += 1) if (r <= LOD_LEVELS - 1 - level) lists[level]!.push(at(i), at(i + 1), at(i + 2));
+    for (let level = 0; level < LOD_LEVELS; level += 1) if (r === STAND_IN ? level > 0 : r <= LOD_LEVELS - 1 - level) lists[level]!.push(at(i), at(i + 1), at(i + 2));
   }
   const Index = rank.count > 65535 ? Uint32Array : Uint16Array;
   return lists.map((list) => {
@@ -74,6 +76,7 @@ export class LodTwins {
       (level < LOD_LEVELS ? layers : [card!]).map((layer, n) => {
         const mesh = new InstancedMesh(level < LOD_LEVELS ? split[n]![level]! : layer.geometry, layer.material, capacity);
         mesh.name = `${source.name}:${['near', 'mid', 'far', 'card'][level]}${layer.glass ? ':glass' : ''}`;
+        if (layer.material.userData.mwWho) mesh.geometry.setAttribute(WHO_ATTRIBUTE, new InstancedBufferAttribute(new Float32Array(capacity), 1));
         if (layer.shadow) mesh.customDepthMaterial = layer.shadow;
         mesh.frustumCulled = false;
         mesh.count = 0;
@@ -109,6 +112,8 @@ export class LodTwins {
       counts[level] = to + 1;
       for (const mesh of this.levels[level]!) {
         (mesh.instanceMatrix.array as Float32Array).set(from.subarray(o, o + 16), to * 16);
+        const who = mesh.geometry.getAttribute(WHO_ATTRIBUTE) as InstancedBufferAttribute | undefined;
+        if (who) who.array[to] = i;
         if (colors) {
           const tint = (mesh.instanceColor ??= new InstancedBufferAttribute(new Float32Array(mesh.instanceMatrix.count * 3), 3));
           (tint.array as Float32Array).set(colors.subarray(i * 3, i * 3 + 3), to * 3);
@@ -120,7 +125,7 @@ export class LodTwins {
         mesh.count = counts[level]!;
         mesh.visible = mesh.count > 0;
         if (!mesh.visible) continue;
-        for (const [attribute, size] of [[mesh.instanceMatrix, 16], [mesh.instanceColor, 3]] as const) {
+        for (const [attribute, size] of [[mesh.instanceMatrix, 16], [mesh.instanceColor, 3], [mesh.geometry.getAttribute(WHO_ATTRIBUTE) as InstancedBufferAttribute | undefined, 1]] as const) {
           if (!attribute) continue;
           attribute.clearUpdateRanges();
           attribute.addUpdateRange(0, mesh.count * size);
