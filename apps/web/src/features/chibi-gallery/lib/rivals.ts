@@ -7,13 +7,15 @@ export interface Rival {
   title: string;
   url: string;
   yaw: number;
+  /** Fine detail for the cinema mode. */
+  detail: string | null;
 }
 
 /** Every figure with moves. Pure. */
 export function rivalsOf(generations: readonly Generation[]): Rival[] {
   return generations.flatMap((g) => {
     const v = g.versions.find((version) => version.id === ANIMATED_VERSION);
-    return v?.modelUrl ? [{ id: g.id, title: g.title, url: v.modelUrl, yaw: v.yaw }] : [];
+    return v?.modelUrl ? [{ id: g.id, title: g.title, url: v.modelUrl, yaw: v.yaw, detail: v.detailUrl ?? null }] : [];
   });
 }
 

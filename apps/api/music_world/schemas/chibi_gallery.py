@@ -49,6 +49,10 @@ class ChibiVersion(ContractModel):
         description="GLB of this figure's clothes and props as loose pieces, with the measures of its body.",
     )
     wear_items: list[ChibiWearItem] = Field(default_factory=list, max_length=9)
+    detail_url: str | None = Field(
+        default=None,
+        description="Fine detail of the full model (normals and colours), laid on the figure by the cinema mode.",
+    )
 
 
 class ChibiGeneration(ContractModel):

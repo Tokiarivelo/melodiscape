@@ -5,9 +5,10 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AUTH_ROUTES, useSession, type SessionApi } from '@/features/auth';
 import { Badge, Button, buttonClassName, FOCUS_RING, Panel, PanelHeader, Segmented, Skeleton } from '@/components/ui';
 import { useT } from '@/i18n';
+import { useMediaQuery } from '@/lib/use-media-query';
 import type { ChibiSide } from '@/xr/chibi-viewer';
 import type { ChibiGalleryApi, Generation, GenerationVersion } from '../api/chibi-gallery.api';
-import { CHIBI_SIDES } from '../consts/chibi-gallery.consts';
+import { CHIBI_SIDES, CINEMA_BY_DEFAULT } from '../consts/chibi-gallery.consts';
 import { useChibiGallery } from '../hooks/use-chibi-gallery';
 import {
   readSelectionFromUrl,
@@ -205,6 +206,16 @@ function VersionView({ generation, version, side, onSide, rivals, rival, onRival
   const [triangles, setTriangles] = useState<number | null>(null);
   const onTriangles = useCallback((count: number | null) => setTriangles(count), []);
   const [whole, setWhole] = useState(true);
+  // On by itself only where a graphics card is likely; the user's choice wins.
+  const strong = useMediaQuery(CINEMA_BY_DEFAULT, false);
+  const [chosen, setChosen] = useState<boolean | null>(null);
+  const [slow, setSlow] = useState(false);
+  const [twos, setTwos] = useState(false);
+  const cinema = chosen ?? strong;
+  const onCinemaLost = useCallback(() => {
+    setChosen(false);
+    setSlow(true);
+  }, []);
   const dress = useMemo(() => dressRequest(version.wearUrl ?? null, picks, wardrobe), [version.wearUrl, picks, wardrobe]);
   const metrics = [
     ...version.metrics,
@@ -219,18 +230,43 @@ function VersionView({ generation, version, side, onSide, rivals, rival, onRival
             header={
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--mw-border)] p-2">
                 <span className="px-1 text-sm font-medium">{t('model')}</span>
-                <Segmented
-                  label={t('views')}
-                  onChange={onSide}
-                  options={CHIBI_SIDES.map((s) => ({ value: s, label: t(`side.${s}`) }))}
-                  value={side}
-                />
+                <div className="flex flex-wrap items-center gap-2">
+                  {cinema && version.wearUrl && (
+                    <Button aria-pressed={twos} className="max-sm:h-11 aria-pressed:border-[var(--mw-primary)] aria-pressed:text-[var(--mw-primary-text)]" onClick={() => setTwos(!twos)} size="sm" title={t('twosHint')} variant={twos ? 'secondary' : 'ghost'}>
+                      {t('twos')}
+                    </Button>
+                  )}
+                  <Button
+                    aria-pressed={cinema}
+                    className="max-sm:h-11 aria-pressed:border-[var(--mw-primary)] aria-pressed:text-[var(--mw-primary-text)]"
+                    onClick={() => {
+                      setSlow(false);
+                      setChosen(!cinema);
+                    }}
+                    size="sm"
+                    title={t('cinemaHint')}
+                    variant={cinema ? 'secondary' : 'ghost'}
+                  >
+                    {t('cinema')}
+                  </Button>
+                  <Segmented
+                    label={t('views')}
+                    onChange={onSide}
+                    options={CHIBI_SIDES.map((s) => ({ value: s, label: t(`side.${s}`) }))}
+                    value={side}
+                  />
+                </div>
+                {slow && (
+                  <p className="w-full px-1 text-xs text-[var(--mw-text-muted)]" role="status">
+                    {t('cinemaLost')}
+                  </p>
+                )}
               </div>
             }
             label={t('model')}
           >
             <div className="h-[56dvh] min-h-[320px] lg:h-[520px]">
-              <ChibiStage dress={dress} onDressed={setWhole} onRival={onRival} onTriangles={onTriangles} rival={rival} rivals={rivals} side={side} url={version.modelUrl} yaw={version.yaw} />
+              <ChibiStage cinema={cinema} detail={version.detailUrl ?? null} dress={dress} onCinemaLost={onCinemaLost} onDressed={setWhole} onRival={onRival} onTriangles={onTriangles} rival={rival} rivals={rivals} side={side} twos={twos} url={version.modelUrl} yaw={version.yaw} />
             </div>
           </Panel>
         ) : (

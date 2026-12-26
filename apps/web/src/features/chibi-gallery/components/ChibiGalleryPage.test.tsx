@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@/lib/api-error';
 import type { SessionApi } from '@/features/auth';
@@ -6,8 +6,9 @@ import type { ChibiGalleryApi, Generation } from '../api/chibi-gallery.api';
 import type { ChibiMove } from '@/xr/chibi-viewer';
 import { ChibiGalleryPage } from './ChibiGalleryPage';
 
-const viewer = { show: vi.fn(async () => true), setSide: vi.fn(), setRival: vi.fn(async () => true), triangles: vi.fn(() => 1234), moves: vi.fn((): ChibiMove[] => []), play: vi.fn(), dress: vi.fn<(request: unknown) => Promise<boolean>>(async () => true), dispose: vi.fn() };
-vi.mock('@/xr/chibi-viewer', () => ({ createChibiViewer: () => viewer }));
+const viewer = { show: vi.fn(async () => true), setSide: vi.fn(), setRival: vi.fn(async () => true), triangles: vi.fn(() => 1234), moves: vi.fn((): ChibiMove[] => []), play: vi.fn(), dress: vi.fn<(request: unknown) => Promise<boolean>>(async () => true), setCinema: vi.fn(), setTwos: vi.fn(), dispose: vi.fn() };
+let lost: (() => void) | undefined;
+vi.mock('@/xr/chibi-viewer', () => ({ createChibiViewer: (_: unknown, options: { onCinemaLost?(): void }) => ((lost = options.onCinemaLost), viewer) }));
 
 afterEach(() => {
   cleanup();
@@ -26,7 +27,7 @@ function generation(number: number, over: Partial<Generation> = {}): Generation 
     summary: '',
     filesAvailable: true,
     versions: [
-      { id: 'raw', label: 'Raw', note: '', modelUrl: `/api/admin/chibi/gen${number}/raw/raw.glb`, yaw: 0, images: [], metrics: [], wearUrl: null },
+      { id: 'raw', label: 'Raw', note: '', modelUrl: `/api/admin/chibi/gen${number}/raw/raw.glb`, yaw: 0, images: [], metrics: [], wearUrl: null, detailUrl: null },
       {
         id: 'v2',
         label: 'v2',
@@ -36,6 +37,7 @@ function generation(number: number, over: Partial<Generation> = {}): Generation 
         images: [{ url: `/api/admin/chibi/gen${number}/v2/compare.png`, caption: 'Sheet vs model' }],
         metrics: [{ label: 'IoU', value: '0.891' }],
         wearUrl: null,
+        detailUrl: null,
       },
     ],
     ...over,
@@ -60,15 +62,31 @@ describe('ChibiGalleryPage', () => {
     expect(container.querySelector('h2 b')).toBeNull();
     expect(screen.getByText('0.891')).toBeTruthy();
     expect(screen.getByRole('img', { name: 'Sheet vs model' }).getAttribute('src')).toBe('/api/admin/chibi/gen8/v2/compare.png');
-    await waitFor(() => expect(viewer.show).toHaveBeenCalledWith('/api/admin/chibi/gen8/v2/boy.glb', -90));
+    await waitFor(() => expect(viewer.show).toHaveBeenCalledWith('/api/admin/chibi/gen8/v2/boy.glb', -90, null));
     expect(await screen.findByText(/^1\D?234$/)).toBeTruthy();
     expect(screen.getByText('No files')).toBeTruthy();
+  });
+
+  it('turns the cinema mode on with the detail of the figure, and says when the device gave it up', async () => {
+    const [version] = generation(8).versions;
+    render(<ChibiGalleryPage api={fakeApi([generation(8, { versions: [{ ...version!, id: 'anim', detailUrl: '/d.glb', wearUrl: '/w.glb' }] })])} sessionApi={MOD} />);
+    const button = await screen.findByRole('button', { name: 'Cinema' });
+    expect(button.getAttribute('aria-pressed')).toBe('false');
+    expect(screen.queryByRole('button', { name: 'Anime pace' })).toBeNull();
+    await waitFor(() => expect(viewer.show).toHaveBeenCalledWith(expect.any(String), 0, '/d.glb'));
+    fireEvent.click(button);
+    expect(viewer.setCinema).toHaveBeenLastCalledWith(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Anime pace' }));
+    expect(viewer.setTwos).toHaveBeenLastCalledWith(true);
+    act(() => lost?.());
+    expect(viewer.setCinema).toHaveBeenLastCalledWith(false);
+    expect(screen.getByRole('status').textContent).toMatch(/too slow/);
   });
 
   it('switches version, view and generation', async () => {
     render(<ChibiGalleryPage api={fakeApi([generation(7, { filesAvailable: false, versions: [] }), generation(8)])} sessionApi={MOD} />);
     fireEvent.click(await screen.findByRole('radio', { name: 'Raw' }));
-    await waitFor(() => expect(viewer.show).toHaveBeenCalledWith('/api/admin/chibi/gen8/raw/raw.glb', 0));
+    await waitFor(() => expect(viewer.show).toHaveBeenCalledWith('/api/admin/chibi/gen8/raw/raw.glb', 0, null));
     fireEvent.click(screen.getByRole('radio', { name: 'Back' }));
     await waitFor(() => expect(viewer.setSide).toHaveBeenCalledWith('back'));
     fireEvent.click(screen.getByRole('button', { name: /Figure <b>7<\/b>/ }));
@@ -86,11 +104,11 @@ describe('ChibiGalleryPage', () => {
 
   it('puts another animated figurine opposite, and nobody when asked', async () => {
     viewer.moves.mockReturnValue([{ name: 'combo', kind: 'attack', title: 'Combo', titleFr: 'Combo', seconds: 2 }]);
-    const animated = (n: number) => generation(n, { versions: [{ id: 'anim', label: 'Animated', note: '', modelUrl: `/gen${n}.glb`, yaw: 0, images: [], metrics: [], wearUrl: null }] });
+    const animated = (n: number) => generation(n, { versions: [{ id: 'anim', label: 'Animated', note: '', modelUrl: `/gen${n}.glb`, yaw: 0, images: [], metrics: [], wearUrl: null, detailUrl: null }] });
     render(<ChibiGalleryPage api={fakeApi([animated(7), animated(8)])} sessionApi={MOD} />);
-    await waitFor(() => expect(viewer.setRival).toHaveBeenCalledWith('/gen7.glb', 0));
+    await waitFor(() => expect(viewer.setRival).toHaveBeenCalledWith('/gen7.glb', 0, null));
     fireEvent.change(screen.getByRole('combobox', { name: 'Opponent' }), { target: { value: 'none' } });
-    await waitFor(() => expect(viewer.setRival).toHaveBeenLastCalledWith(null, 0));
+    await waitFor(() => expect(viewer.setRival).toHaveBeenLastCalledWith(null, 0, null));
     expect(window.location.search).toContain('rival=none');
     viewer.moves.mockReturnValue([]);
   });
@@ -127,7 +145,7 @@ describe('ChibiGalleryPage', () => {
     window.history.replaceState(null, '', '/chibi?gen=gen7&version=raw&view=side');
     render(<ChibiGalleryPage api={fakeApi([generation(7), generation(8)])} sessionApi={MOD} />);
     expect(await screen.findByRole('heading', { name: 'Generation 7 — Figure <b>7</b>' })).toBeTruthy();
-    await waitFor(() => expect(viewer.show).toHaveBeenCalledWith('/api/admin/chibi/gen7/raw/raw.glb', 0));
+    await waitFor(() => expect(viewer.show).toHaveBeenCalledWith('/api/admin/chibi/gen7/raw/raw.glb', 0, null));
     await waitFor(() => expect(viewer.setSide).toHaveBeenCalledWith('side'));
     cleanup();
     window.history.replaceState(null, '', '/chibi?gen=nope&version=nope');
@@ -140,7 +158,7 @@ describe('ChibiGalleryPage', () => {
     const move: ChibiMove = { name: 'idle', kind: 'idle', title: 'Guard', titleFr: 'Garde', seconds: 2 };
     viewer.moves.mockReturnValue([move]);
     const worn = (n: number, hat: string): Generation =>
-      generation(n, { versions: [{ id: 'anim', label: 'Animated', note: '', modelUrl: `/m${n}.glb`, yaw: 0, images: [], metrics: [], wearUrl: `/w${n}.glb`, wearItems: [{ slot: 'hat', title: hat, titleFr: hat }] }] });
+      generation(n, { versions: [{ id: 'anim', label: 'Animated', note: '', modelUrl: `/m${n}.glb`, yaw: 0, images: [], metrics: [], wearUrl: `/w${n}.glb`, detailUrl: null, wearItems: [{ slot: 'hat', title: hat, titleFr: hat }] }] });
     render(<ChibiGalleryPage api={fakeApi([worn(1, 'Straw hat'), worn(2, 'Helmet')])} sessionApi={MOD} />);
     fireEvent.change(await screen.findByLabelText('Headgear'), { target: { value: 'gen1' } });
     await waitFor(() => expect(viewer.dress).toHaveBeenLastCalledWith({ own: '/w2.glb', hair: null, slots: { hat: { from: '/w1.glb', colour: null } } }));

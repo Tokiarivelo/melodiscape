@@ -215,7 +215,8 @@ forgotten) or **Remove** (deleted). Everyone else gets a 404, and every decision
 Moderators also get **Chibi** (`/chibi`): every chibi figurine generation with its versions, 3D model, scores and
 comparison sheets, read from `CHIBI_GALLERY_DIR` (the committed folder `apps/api/chibi-gallery`, shipped in the API
 image; `python3 scripts/chibi/build_gallery.py --private <dir> --forge <dir>` refreshes it). Everyone else gets a 404
-there too.
+there too. **Cinema** on that page gives studio light, the finest detail and a camera that films each move (on by itself on a large screen with a
+mouse); **Anime pace** draws the moves twelve times a second.
 
 ```bash
 curl -k https://localhost/api/templates?limit=5          # {"items":[…],"nextCursor":…}

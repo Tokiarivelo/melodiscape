@@ -9,7 +9,8 @@ function clip(name: string, seconds: number, extras: Record<string, unknown> = {
 }
 
 const IDLE = () => clip('idle', 2, { title: 'Guard', title_fr: 'Garde', kind: 'idle' });
-const BLOW = () => clip('combo', 1, { title: 'Combo', kind: 'attack', events: [{ t: 0.5, power: 1 }] });
+/** Touches at 0.44: the picture held is the one of 0.5, where the burst is wide. */
+const BLOW = () => clip('combo', 1, { title: 'Combo', kind: 'attack', events: [{ t: 0.44, power: 1 }] });
 
 describe('readMoves', () => {
   it('reads the names and refuses what it does not know', () => {
@@ -66,5 +67,19 @@ describe('ChibiPlayer', () => {
     const player = new ChibiPlayer(new Object3D(), [IDLE()], false);
     expect(player.play('ultimate')).toBe(false);
     expect(player.update(0.1)).toBe(false);
+  });
+
+  it('shows twelve drawings a second when asked, a blow always among them', () => {
+    const root = new Object3D();
+    const player = new ChibiPlayer(root, [IDLE(), BLOW()], false);
+    player.drawings = 12;
+    player.play('combo');
+    player.update(0.1);
+    expect(root.position.x).toBeCloseTo(1 / 12);
+    expect(player.time).toBeCloseTo(0.1);
+    player.update(0.06);
+    expect(root.position.x).toBeCloseTo(1 / 12);
+    player.update(0.35);
+    expect(root.position.x).toBeCloseTo(0.5);
   });
 });

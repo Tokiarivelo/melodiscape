@@ -94,7 +94,8 @@
             "title_fr": "Lampe de bronze"
           }
         ]
-      }
+      },
+      "detail": "detail.glb"
     }
   ]
 }

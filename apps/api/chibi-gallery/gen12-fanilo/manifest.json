@@ -94,7 +94,8 @@
             "title_fr": "Lanterne rouge et plumeau"
           }
         ]
-      }
+      },
+      "detail": "detail.glb"
     }
   ]
 }

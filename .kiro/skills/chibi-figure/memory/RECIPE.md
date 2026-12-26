@@ -116,6 +116,17 @@ node look/look.cjs shot $W/landy.glb $W/z.png --size 1100 --clip 0.1,0.2,0.5 pow
 Write three or four moves, look, correct, go on. Look for: something out of the frame, a prop through the body, hair that leaves the head, a face covered, white burnt patches, an effect seen edge-on.
 Weight: under 30 MB for a page. Share meshes between effects (`@once`, same arguments), fewer seeds, `--ratio` lower, `--keep` for the face.
 
+## 10b. The cinema mode: skill `chibi-cinema`
+
+The figure has it at once; what is left to make is its fine detail, from the full model (the file `morpho.export` wrote before `motion.lighten`):
+```
+cd $AN
+$PY -m motion.detail $W/landy.glb $W/full.glb $W/detail.glb                                              30 s, 7 to 9 MB; put it in animated/ beside landy.glb
+node look/look.cjs shot $W/landy.glb $W/c.png --size 1500 --cinema 1 --detail $W/detail.glb --clip 0.3,0.2,0.4 idle:0       the face, as in the mode
+node look/film.cjs $W/board.jpg $W/landy.glb --rival FOE.glb --play ultimate --frame 480x270 --every 9                         a minute: the camera, picture by picture
+```
+A move that is badly filmed has bad marks (`startup`, `active`, `events`): correct the move, not the camera. After a change of the meshes, bake again.
+
 ## 11. The wardrobe
 
 Add the figure to `CAST` in `motion/wear.py` (slots, titles in English and French, `hold`, `skin`), then `$PY -m motion.wear landy $W/light.glb $W/wear.glb --ratio 0.3 --least 700` (3 to 4 MB).
@@ -123,7 +134,7 @@ Try it: `node look/look.cjs wear out.png --figures DIR --clothes DIR 'landy|idle
 
 ## 12. Into the repository
 
-1. `references/<gen>/` like `references/gen13-vavahady/`: `README.md` (rights, table of files, both scores, rebuild commands, what is guessed), `brief.json`, `morpho/comparison.jpg`, `morpho/model/`, `triposr/full.glb`, `animated/` (`NAME.glb`, `wear.glb`, `moves.jpg`),
+1. `references/<gen>/` like `references/gen13-vavahady/`: `README.md` (rights, table of files, both scores, rebuild commands, what is guessed), `brief.json`, `morpho/comparison.jpg`, `morpho/model/`, `triposr/full.glb`, `animated/` (`NAME.glb`, `detail.glb`, `wear.glb`, `moves.jpg`),
    `src/` (scripts, drawing, `imagined/`, `photos/` with `CREDITS.md`). A third-party picture: neither it, nor a cut-out, nor the drawing column of the comparison. No file over 100 MB.
 2. `scripts/chibi/build_gallery.py`: one entry, versions `v1` and `anim`; `python3 scripts/chibi/build_gallery.py`. It is on `/chibi`.
 3. `chibi-animate/arena/`: `cast.json` (colours, note, a French sentence a move), `thumbs/NAME.jpg` (132 pixels: `look.cjs shot .. --clip 0.38,0.2,0.24 idle:0`), the grid's columns in `index.html`.

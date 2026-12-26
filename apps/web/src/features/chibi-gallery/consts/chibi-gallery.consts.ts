@@ -17,3 +17,5 @@ export const WEAR_NONE = 'none';
 export const SPARE_HAIR = 'gen12-voninafo';
 /** What the colour picker opens on before a colour is chosen (a value for the input, not a style). */
 export const DEFAULT_CLOTH = '#808080';
+/** Where the cinema mode is on without being asked: a large screen with a mouse, so most likely a graphics card. */
+export const CINEMA_BY_DEFAULT = '(min-width: 1024px) and (pointer: fine)';

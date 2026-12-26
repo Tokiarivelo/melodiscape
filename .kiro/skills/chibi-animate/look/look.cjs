@@ -1,7 +1,7 @@
 /* Pictures of a figure as the web viewer draws it (effects, lamps and all). Blender does not show the effects: judge a move here.
 
 ESBUILD=path/to/esbuild node look.cjs bundle                          first, and again after ANY change under apps/web/src/xr/chibi-*.ts. It stops on an error: the old bundle would show old effects.
-node look.cjs shot GLB OUT.png [--size 640] [--clip x,y,w] [--side side|back|quarter] [--rival GLB] clip:t,t clip:t ...
+node look.cjs shot GLB OUT.png [--size 640] [--clip x,y,w] [--side side|back|quarter] [--rival GLB] [--cinema 1 [--detail DETAIL.glb]] clip:t,t clip:t ...
 node look.cjs moves GLB OUT.png [--size 300]                          every move at six moments (at the blows first): the sheet to look at before saying done (35 s)
 node look.cjs wear OUT.png --figures DIR --clothes DIR [--size 420] [--columns 5] 'landy|idle:0|front|{"hat":"feo","top":"jiro#ff0000"}' ...      DIR/<who>.glb
 
@@ -65,8 +65,9 @@ const pose = (p, clip, t) => p.evaluate(([clip, t]) => new Promise((k) => { v.po
       }
     });
   const rows = what === 'moves' ? moments(args[0]) : args.slice(2);
-  return page((u) => (u === '/m.glb' ? args[0] : opt.rival), async (p, take) => {
-    await p.evaluate(() => v.show('/m.glb', 0));
+  return page((u) => ({ '/m.glb': args[0], '/r.glb': opt.rival, '/d.glb': opt.detail })[u], async (p, take) => {
+    await p.evaluate(() => v.show('/m.glb', 0, '/d.glb'));
+    if (opt.cinema) await p.evaluate(async (detail) => { v.setCinema(true); if (detail) await v.detailed(); }, !!opt.detail);
     if (opt.rival) await p.evaluate(() => v.setRival('/r.glb', 0));
     if (opt.side) await p.evaluate((s) => v.setSide(s), opt.side);
     for (const [y, r] of rows.entries()) {

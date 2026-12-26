@@ -803,3 +803,11 @@ One entry per generation, roughly oldest first: what was asked, the steps, the n
 - The chase takes 5.8 s: gallop, brake, creep, wiggle, pounce, the ball squirts out, a paw brings it back, she hugs it, throws it, it bursts into snow. Frames 0.04 s apart were looked at from the side: no paw slides.
 - The first giant was hidden behind her and its open mouth showed the white chest: larger and further back, and a joint that grows the inside of the mouth.
 - 26.0 MB (was 19.6). Left: under her raised arms the onesie stretches into a web; the cats' run was judged from the side and the front, not measured against film.
+
+## Cinema mode, for every figure (2026-12-26)
+
+- Asked: renders with the light and the detail of the videos the owner sees online, a camera like games and Japanese animation, a film with free tools, a skill any agent can follow.
+- Made: skill `chibi-cinema` (read it, the values and the mistakes are there), `apps/web/src/xr/chibi-cinema*.ts`, `chibi-camera.ts`, `chibi-animate/motion/detail.py`, `look/film.cjs`; "Cinema" and "Anime pace" on `/chibi` and in the arena.
+- What changed the picture most, in this order: large soft lamps, dark hollows that keep their colour, a tone curve at the very end, then the lost detail of the full model baked as differences.
+- The full model is needed for the detail and is not in git (230 to 300 MB): **keep the rebuild line of every figure's README true**.
+- First bakes showed the steps of the voxels (one nearest point): the mean of ten took them away.

@@ -9,6 +9,8 @@ import { ChibiMoves } from './ChibiMoves';
 
 interface ChibiStageProps {
   url: string;
+  /** Fine detail of the full model, read in the cinema mode only. */
+  detail: string | null;
   yaw: number;
   side: ChibiSide;
   onTriangles(count: number | null): void;
@@ -19,10 +21,16 @@ interface ChibiStageProps {
   dress: DressRequest | null;
   /** False when a piece could not be loaded. */
   onDressed(whole: boolean): void;
+  /** Studio light and a camera that films the moves. */
+  cinema: boolean;
+  /** The moves drawn twelve times a second. */
+  twos: boolean;
+  /** The device is too slow for the cinema mode. */
+  onCinemaLost(): void;
 }
 
 /** The 3D stage: mounts `xr/chibi-viewer` (browser only) and drives it; Three.js never renders in React. An animated figure gets its move bar. */
-export function ChibiStage({ url, yaw, side, onTriangles, rivals, rival, onRival, dress, onDressed }: ChibiStageProps) {
+export function ChibiStage({ url, detail, yaw, side, onTriangles, rivals, rival, onRival, dress, onDressed, cinema, twos, onCinemaLost }: ChibiStageProps) {
   const t = useT('chibi');
   const calm = useReducedMotion();
   const ref = useRef<HTMLDivElement>(null);
@@ -39,7 +47,7 @@ export function ChibiStage({ url, yaw, side, onTriangles, rivals, rival, onRival
     let cancelled = false;
     void import('@/xr/chibi-viewer').then(({ createChibiViewer }) => {
       if (cancelled) return;
-      made = createChibiViewer(container, { calm, onMove: setPlaying });
+      made = createChibiViewer(container, { calm, onMove: setPlaying, onCinemaLost });
       setViewer(made);
     });
     return () => {
@@ -47,12 +55,15 @@ export function ChibiStage({ url, yaw, side, onTriangles, rivals, rival, onRival
       made?.dispose();
       setViewer(null);
     };
-  }, [calm]);
+  }, [calm, onCinemaLost]);
+
+  useEffect(() => viewer?.setCinema(cinema), [viewer, cinema]);
+  useEffect(() => viewer?.setTwos(twos), [viewer, twos]);
 
   useEffect(() => {
     if (!viewer) return;
     let stale = false;
-    void viewer.show(url, yaw).then((ok) => {
+    void viewer.show(url, yaw, detail).then((ok) => {
       if (stale) return;
       setLoaded({ url, ok });
       setMoves(ok ? viewer.moves() : []);
@@ -61,7 +72,7 @@ export function ChibiStage({ url, yaw, side, onTriangles, rivals, rival, onRival
     return () => {
       stale = true;
     };
-  }, [viewer, url, yaw, onTriangles]);
+  }, [viewer, url, yaw, detail, onTriangles]);
 
   useEffect(() => {
     if (state === 'ready') viewer?.setSide(side);
@@ -69,8 +80,8 @@ export function ChibiStage({ url, yaw, side, onTriangles, rivals, rival, onRival
 
   const animated = state === 'ready' && moves.length > 0;
   useEffect(() => {
-    if (animated) void viewer?.setRival(rival?.url ?? null, rival?.yaw ?? 0);
-  }, [viewer, animated, rival?.url, rival?.yaw]);
+    if (animated) void viewer?.setRival(rival?.url ?? null, rival?.yaw ?? 0, rival?.detail ?? null);
+  }, [viewer, animated, rival?.url, rival?.yaw, rival?.detail]);
 
   const worn = useRef(false);
   useEffect(() => {

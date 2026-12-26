@@ -18,9 +18,11 @@ import {
   PMREMGenerator,
   RingGeometry,
   Scene,
+  Vector2,
   Vector3,
   WebGLRenderer,
   type AnimationClip,
+  type Bone,
   type Material,
   type Object3D,
   type Texture,
@@ -28,6 +30,10 @@ import {
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { filmAt, framingAt, inkBlows, shotsOf, type Shot, type Stage } from './chibi-camera';
+import { BODY_LAYER, ChibiCinema } from './chibi-cinema';
+import { ChibiDetail } from './chibi-cinema-detail';
+import { cinemaBackdrop, CinemaMatter, cinemaStudio, cinemaUniforms } from './chibi-cinema-look';
 import { duelPlace, reactionsOf, stepBack, type DuelPlace, type Reaction } from './chibi-duel';
 import { ChibiEffects, EFFECT } from './chibi-effects';
 import { ChibiPlayer, type ChibiMove } from './chibi-player';
@@ -57,13 +63,15 @@ export interface ChibiViewerOptions {
   calm?: boolean;
   /** The move being played, null between two moves. */
   onMove?(name: string | null): void;
+  /** The device is too slow for the cinema mode: it was left. */
+  onCinemaLost?(): void;
 }
 
 export interface ChibiViewer {
-  /** Loads `url` (same-origin, the session cookie goes with it), turned by `yawDeg` so its face looks at `front`. */
-  show(url: string, yawDeg: number): Promise<boolean>;
+  /** Loads `url` (same-origin, the session cookie goes with it), turned by `yawDeg` so its face looks at `front`. `detailUrl`: the fine detail of the full model, read in the cinema mode only. */
+  show(url: string, yawDeg: number, detailUrl?: string | null): Promise<boolean>;
   /** Puts an opponent in front of the figure, who takes the blows; null sends them away. Kept when another figure is shown. */
-  setRival(url: string | null, yawDeg: number): Promise<boolean>;
+  setRival(url: string | null, yawDeg: number, detailUrl?: string | null): Promise<boolean>;
   /** Dresses the figure on stage; null gives its own clothes back. False when a file could not be read. Forgotten when another figure is shown. */
   dress(request: DressRequest | null): Promise<boolean>;
   setSide(side: ChibiSide): void;
@@ -74,6 +82,14 @@ export interface ChibiViewer {
   pose(name: string, seconds: number): void;
   /** 1 is the real speed; 0.3 a slow motion. */
   setSpeed(speed: number): void;
+  /** Studio light, soft shadows, dark hollows, glow, and a camera that films each move (not in reduced motion); false for the plain picture. A drag of the pointer takes the camera back until the next move. */
+  setCinema(on: boolean): void;
+  /** 12 drawings in a second for the moves, as in a Japanese animated film; false for one in every picture. */
+  setTwos(on: boolean): void;
+  /** Stops the clock of the page and goes on by `seconds`, then draws unless told not to: a film is recorded picture by picture. */
+  advance(seconds: number, drawn?: boolean): void;
+  /** Done when the fine detail asked for is on the figures. */
+  detailed(): Promise<void>;
   /** Where the move on stage is, in seconds. */
   time(): number;
   /** Triangles of the shown model, or null. */
@@ -87,8 +103,17 @@ const SIDES: Readonly<Record<ChibiSide, number>> = { front: 0, 'three-quarter': 
 const BACKGROUND = new Color(0x1c1d22);
 const NIGHT = new Color(0x05060a);
 const GROUND = new Color(0x34363f);
+const CINEMA_GROUND = new Color(0x2b2d36);
 /** The studio: room light, sky light, key lamp, rim lamp. They go down together when a power is played. */
 const STUDIO = { room: 0.45, sky: 0.45, key: 1.75, rim: 1.1 } as const;
+/** The same in the cinema mode: its panels are in the room, the key lamp is made of several, `back` answers the rim lamp from the other side. */
+const CINEMA_STUDIO = { room: 0.95, sky: 0, key: 2.5, rim: 1.6, back: 0.9, darkest: 0.5 } as const;
+/** Where the lamps of the large key lamp stand around its middle, in shares of its distance: a shadow soft far from what throws it. */
+const KEY_SPREAD: readonly (readonly [number, number, number])[] = [[0.13, 0.05, -0.1], [-0.13, 0.07, 0.06], [0.02, -0.12, 0.06]];
+/** How far a hollow is looked for, in heights of the figure. */
+const HOLLOW_REACH = 0.13;
+/** Threads of a weave in the height of a figure. */
+const THREADS = 380;
 /** What is left of the studio when a move asks for the dark: the figure stays readable. */
 const DARKEST = 0.26;
 /** Steel lives on what it reflects: the room goes down less than the lamps. */
@@ -102,6 +127,13 @@ const DUEL_ROOM = 1.3;
 /** How fast the opponent and the ring go to their places, and how fast a push dies out (per second). */
 const PLACE_RATE = 9;
 const PUSH_RATE = 3.2;
+/** How long the camera takes to give the view back, how long the ink stays, drawings a second. */
+const GIVE_BACK_S = 0.8;
+const INK_S = 0.085;
+const TWOS = 12;
+const HOME_FOV = 30;
+/** Where the eyes are between the head's joint and the top of the figure. */
+const FACE_IN_HEAD = 0.42;
 
 /** A loaded figure: its place on the ring, its moves and its effects. */
 interface Figure {
@@ -112,12 +144,28 @@ interface Figure {
   player: ChibiPlayer | null;
   effects: ChibiEffects | null;
   wardrobe: ChibiWardrobe | null;
+  /** What the camera follows: the head's joint, the face from it, the point the whole body goes with. */
+  head: Object3D | null;
+  mover: Object3D | null;
+  faceUp: number;
+  detailUrl: string | null;
+  detail: Promise<ChibiDetail | null> | null;
+  /** The clothes asked for, put on again when the points of the figure change under them. */
+  worn: DressRequest | null;
 }
 
 function bodyMeshes(root: Object3D): Mesh[] {
   const found: Mesh[] = [];
   root.traverse((node) => {
     if ((node as Mesh).isMesh && !EFFECT.test(node.name) && !EFFECT.test(node.parent?.name ?? '')) found.push(node as Mesh);
+  });
+  return found;
+}
+
+function jointNamed(root: Object3D, name: string): Object3D | null {
+  let found: Object3D | null = null;
+  root.traverse((node) => {
+    if ((node as Bone).isBone && node.name === name) found = node;
   });
   return found;
 }
@@ -151,7 +199,7 @@ function disposeTree(root: Object3D): void {
   });
 }
 
-export function createChibiViewer(container: HTMLElement, { calm = false, onMove }: ChibiViewerOptions = {}): ChibiViewer {
+export function createChibiViewer(container: HTMLElement, { calm = false, onMove, onCinemaLost }: ChibiViewerOptions = {}): ChibiViewer {
   const renderer = new WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
   renderer.toneMapping = NeutralToneMapping;
@@ -177,12 +225,25 @@ export function createChibiViewer(container: HTMLElement, { calm = false, onMove
   const rim = new DirectionalLight(0xbfd4ff, STUDIO.rim);
   rim.position.set(-2, 2.5, -3);
   scene.add(sky, key, key.target, rim);
+  /** What the cinema mode adds; null in the plain picture. */
+  let cinema: { film: ChibiCinema; matter: CinemaMatter; studio: Texture; backdrop: Texture; soft: DirectionalLight[]; back: DirectionalLight } | null = null;
+  const told = cinemaUniforms();
+  let darkness = 0;
   const setStudio = (dark: number): void => {
-    const left = 1 - (1 - DARKEST) * dark;
-    scene.environmentIntensity = STUDIO.room * (1 - (1 - DARKEST_ROOM) * dark);
-    sky.intensity = STUDIO.sky * left;
-    key.intensity = STUDIO.key * left;
-    rim.intensity = STUDIO.rim * left;
+    darkness = dark;
+    const left = 1 - (1 - (cinema ? CINEMA_STUDIO.darkest : DARKEST)) * dark;
+    const level = cinema ? CINEMA_STUDIO : STUDIO;
+    scene.environmentIntensity = level.room * (1 - (1 - DARKEST_ROOM) * dark);
+    sky.intensity = level.sky * left;
+    rim.intensity = level.rim * left;
+    key.intensity = level.key * left;
+    key.color.setHex(cinema ? 0xfffaf5 : 0xfff6ea);
+    if (cinema) {
+      key.intensity /= KEY_SPREAD.length;
+      for (const lamp of cinema.soft) lamp.intensity = key.intensity;
+      cinema.back.intensity = CINEMA_STUDIO.back * left;
+      scene.backgroundIntensity = 1 - 0.8 * dark;
+    }
     background.lerpColors(BACKGROUND, NIGHT, dark);
   };
   setStudio(0);
@@ -195,7 +256,7 @@ export function createChibiViewer(container: HTMLElement, { calm = false, onMove
   stage.add(ground);
   scene.add(stage);
 
-  const camera = new PerspectiveCamera(30, 1, 0.01, 100);
+  const camera = new PerspectiveCamera(HOME_FOV, 1, 0.01, 100);
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = false;
   controls.maxPolarAngle = 95 * DEG;
@@ -206,7 +267,7 @@ export function createChibiViewer(container: HTMLElement, { calm = false, onMove
   const loader = new GLTFLoader();
   let hero: Figure | null = null;
   let rival: Figure | null = null;
-  let rivalFile: { url: string; yaw: number } | null = null;
+  let rivalFile: { url: string; yaw: number; detail: string | null } | null = null;
   let place: DuelPlace = duelPlace(undefined);
   let reactions: Reaction[] = [];
   let push = 0;
@@ -224,6 +285,8 @@ export function createChibiViewer(container: HTMLElement, { calm = false, onMove
   let frame = 0;
   let before = 0;
   let moving = false;
+  /** The clock of the page is stopped: `advance` draws. */
+  let recording = false;
 
   /** Where the opponent and the ring are after `seconds` (Infinity: at once). Without an opponent the ring comes home. */
   const settle = (seconds: number): void => {
@@ -244,6 +307,100 @@ export function createChibiViewer(container: HTMLElement, { calm = false, onMove
     ring.position.lerp(centre, near);
   };
 
+  /** The film being shot: null when the view is the user's. */
+  let film: { clip: AnimationClip; shots: Shot[]; inks: number[]; inkFor: number; last: number } | null = null;
+  /** The user's own view, given back after the move. */
+  const home = { eye: new Vector3(), look: new Vector3(), left: 0, eyeFrom: new Vector3(), lookFrom: new Vector3(), fovFrom: HOME_FOV };
+  const looked = new Vector3();
+  const aim = new Vector2(0.5, 0.5);
+  const live = new Vector3();
+  let twos = false;
+
+  const standingAt = (figure: Figure): Stage => {
+    const h = figure.size.y;
+    const hero_ = new Vector3();
+    (figure.mover ?? figure.holder).getWorldPosition(hero_).setY(0);
+    const face = hero_.clone().setY(0.66 * h);
+    // The face is followed, not nailed to the middle of the picture: a head that moves must be seen to move.
+    const top = figure.head ? figure.head.getWorldPosition(live).y + figure.faceUp / FACE_IN_HEAD : h;
+    if (figure.head) face.lerp(figure.head.getWorldPosition(live).add(new Vector3(0, figure.faceUp, 0)), 0.8);
+    const foe = rival?.holder.getWorldPosition(new Vector3()) ?? null;
+    return { height: h, hero: hero_, face, top, front: ring.rotation.y, foe, aspect: camera.aspect };
+  };
+
+  const lens = (fov: number): void => {
+    camera.fov = fov;
+    camera.zoom = 1;
+    camera.updateProjectionMatrix();
+  };
+
+  /** Puts the camera where the shot wants it; `passed`: real seconds since the last picture. */
+  const shoot = (passed: number): void => {
+    if (!cinema) return;
+    const print = { bars: 0, lines: 0, ink: 0, drawing: 0, centre: aim };
+    if (film && hero?.player) {
+      const t = hero.player.time;
+      const stage = standingAt(hero);
+      const at = framingAt(film.shots, film.clip, t, stage);
+      if (at) {
+        camera.position.copy(at.eye);
+        looked.copy(at.look);
+        camera.lookAt(at.look);
+        camera.rotateZ(at.roll);
+        lens(at.fov);
+        if (rival) rival.holder.visible = !at.alone;
+        camera.updateMatrixWorld();
+        live.copy(stage.foe && !at.alone ? stage.foe : stage.hero).setY(0.5 * stage.height).project(camera);
+        aim.set(live.x / 2 + 0.5, live.y / 2 + 0.5);
+      }
+      const marks = filmAt(film.clip, t);
+      if (film.inks.some((b) => b > film!.last && b <= t)) film.inkFor = INK_S;
+      film.last = t;
+      Object.assign(print, { bars: marks.bars, lines: marks.lines, ink: film.inkFor > 0 ? 1 : 0, drawing: Math.floor(t * TWOS) });
+      film.inkFor = Math.max(0, film.inkFor - passed);
+    } else if (home.left > 0) {
+      home.left = Math.max(0, home.left - passed);
+      const k = 1 - home.left / GIVE_BACK_S;
+      const near = k * k * (3 - 2 * k);
+      camera.position.lerpVectors(home.eyeFrom, home.eye, near);
+      looked.lerpVectors(home.lookFrom, home.look, near);
+      camera.lookAt(looked);
+      lens(home.fovFrom + (HOME_FOV - home.fovFrom) * near);
+    }
+    cinema.film.print(print);
+  };
+
+  /** Films a move of the hero; null gives the view back. */
+  const direct = (clip: AnimationClip | null): void => {
+    if (clip && cinema && !calm) {
+      if (!film && home.left <= 0) {
+        home.eye.copy(camera.position);
+        home.look.copy(controls.target);
+      }
+      home.left = 0;
+      film = { clip, shots: shotsOf(clip), inks: inkBlows(clip), inkFor: 0, last: -1 };
+      return;
+    }
+    if (rival) rival.holder.visible = true;
+    if (!film) return;
+    film = null;
+    home.left = GIVE_BACK_S;
+    home.eyeFrom.copy(camera.position);
+    home.lookFrom.copy(looked);
+    home.fovFrom = camera.fov;
+  };
+  /** The user takes the camera: from where it is, with their own lens. */
+  const takeOver = (): void => {
+    if (!film && home.left <= 0) return;
+    film = null;
+    home.left = 0;
+    if (rival) rival.holder.visible = true;
+    const nearer = Math.tan((camera.fov * DEG) / 2) / Math.tan((HOME_FOV * DEG) / 2);
+    camera.position.sub(looked).multiplyScalar(nearer).add(looked);
+    controls.target.copy(looked);
+    lens(HOME_FOV);
+  };
+
   /** Everything that goes with the hero's move; answers whether the opponent still moves. */
   const follow = (seconds: number): boolean => {
     const player = hero?.player;
@@ -258,7 +415,7 @@ export function createChibiViewer(container: HTMLElement, { calm = false, onMove
     if (rival?.player) rival.effects?.show(rival.player.current, rival.player.time);
     settle(seconds);
     setStudio(hero.effects?.show(player.current, player.time) ?? 0);
-    const zoom = 1 / stepBack(player.clip(player.current), player.time);
+    const zoom = film || home.left > 0 ? 1 : 1 / stepBack(player.clip(player.current), player.time);
     if (Math.abs(zoom - camera.zoom) > 1e-4) {
       camera.zoom = zoom;
       camera.updateProjectionMatrix();
@@ -266,33 +423,168 @@ export function createChibiViewer(container: HTMLElement, { calm = false, onMove
     return busy;
   };
 
+  /** Bodies and floor have hollows, effects have none. */
+  const adopt = (root: Object3D): void => {
+    if (!cinema) return;
+    for (const mesh of bodyMeshes(root)) mesh.layers.enable(BODY_LAYER);
+    for (const figure of [hero, rival]) if (figure?.effects) figure.effects.film.value = 1;
+    cinema.matter.adopt(root);
+  };
+
+  /** Reads the fine detail of a figure and lays it on; again and again without harm. */
+  const refine = async (figure: Figure | null): Promise<void> => {
+    if (!cinema || !figure?.detailUrl) return;
+    const mode = cinema;
+    figure.detail ??= ChibiDetail.load(figure.detailUrl);
+    const detail = await figure.detail;
+    if (!detail || disposed || mode !== cinema || (figure !== hero && figure !== rival)) return;
+    figure.wardrobe?.clear();
+    detail.putOn(figure.root);
+    adopt(figure.root);
+    if (figure.worn) await dress(figure.worn);
+    render();
+  };
+  const coarsen = (figure: Figure | null): void => {
+    const detail = figure?.detail;
+    if (!figure || !detail) return;
+    figure.detail = null;
+    void detail.then((d) => {
+      if (!d) return;
+      if (figure === hero || figure === rival) figure.wardrobe?.clear();
+      d.dispose();
+      if (!disposed && figure === hero && figure.worn) void dress(figure.worn);
+      render();
+    });
+  };
+
+  /** Lamps, shadows and floor for a figure of this height. */
+  const placeLamps = (height: number, reach: number): void => {
+    const lamps = cinema ? [key, ...cinema.soft] : [key];
+    lamps.forEach((lamp, i) => {
+      lamp.position.set(0.45, 1, 0.75);
+      if (cinema) lamp.position.set(-0.62, 0.95, 0.85).add(centre.fromArray(KEY_SPREAD[i]!));
+      lamp.position.multiplyScalar(height * 2.2);
+      lamp.target.position.set(0, height * 0.5, 0);
+      Object.assign(lamp.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: height * 0.3, far: height * 5 });
+      lamp.shadow.camera.updateProjectionMatrix();
+      lamp.shadow.normalBias = 0.012 * height;
+    });
+    told.uThread.value = THREADS / height;
+  };
+  const relight = (): void => {
+    if (hero) placeLamps(hero.size.y, hero.size.y * (hero.player ? 1.7 : 0.9));
+  };
+
+  const setCinema = (on: boolean): void => {
+    if (disposed || on === (cinema !== null)) return;
+    if (cinema) {
+      const { film, matter, studio, backdrop, soft, back } = cinema;
+      direct(null);
+      if (home.left > 0) {
+        home.left = 0;
+        camera.position.copy(home.eye);
+        controls.target.copy(home.look);
+        lens(HOME_FOV);
+        controls.update();
+      }
+      cinema = null;
+      matter.release();
+      coarsen(hero);
+      coarsen(rival);
+      for (const figure of [hero, rival]) if (figure?.effects) figure.effects.film.value = 0;
+      film.dispose();
+      studio.dispose();
+      backdrop.dispose();
+      for (const lamp of [...soft, back]) {
+        scene.remove(lamp, lamp.target);
+        lamp.dispose();
+      }
+      rim.position.set(-2, 2.5, -3);
+      scene.environment = environment;
+      scene.background = background;
+      scene.backgroundIntensity = 1;
+      groundMaterial.roughness = 0.95;
+      groundMaterial.color.copy(GROUND);
+    } else {
+      const set = cinemaStudio();
+      const studio = pmrem.fromScene(set, 0.015).texture;
+      disposeTree(set);
+      const lamp = (): DirectionalLight => {
+        const made = new DirectionalLight(key.color, 0);
+        made.castShadow = key.castShadow;
+        made.shadow.mapSize.copy(key.shadow.mapSize);
+        made.shadow.radius = key.shadow.radius;
+        return made;
+      };
+      const back = new DirectionalLight(0xffd9b8, 0);
+      back.position.set(2.6, 1.8, -2.6);
+      rim.position.set(-2.6, 2.2, -2.6);
+      cinema = { film: new ChibiCinema(renderer, told), matter: new CinemaMatter(told), studio, backdrop: cinemaBackdrop(), soft: KEY_SPREAD.slice(1).map(lamp), back };
+      scene.add(back);
+      for (const one of cinema.soft) scene.add(one, one.target);
+      scene.environment = studio;
+      scene.background = cinema.backdrop;
+      groundMaterial.roughness = 1;
+      groundMaterial.color.copy(CINEMA_GROUND);
+      adopt(ground);
+      for (const figure of [hero, rival]) {
+        if (figure) adopt(figure.root);
+        void refine(figure);
+      }
+    }
+    relight();
+    setStudio(darkness);
+    resize();
+  };
+
+  const draw = (): void => {
+    if (cinema) cinema.film.render(scene, camera, HOLLOW_REACH * (hero?.size.y ?? 1));
+    else renderer.render(scene, camera);
+  };
+
+  /** Everything goes on by `passed` real seconds. */
+  const step = (passed: number): void => {
+    if (!moving || !hero?.player) return;
+    const pace = film && hero.player.current === film.clip.name ? filmAt(film.clip, hero.player.time).pace : 1;
+    const seconds = Math.min(MAX_STEP_S, passed) * speed * pace;
+    hero.player.drawings = cinema && twos ? TWOS : 0;
+    const alive = hero.player.update(seconds);
+    moving = follow(seconds) || alive;
+    const shake = hero.player.shake();
+    stage.position.set(shake.x * radius, shake.y * radius, 0);
+    shoot(Math.min(MAX_STEP_S, passed));
+  };
+
   const render = (): void => {
-    if (disposed || frame) return;
+    if (disposed || frame || recording) return;
     frame = requestAnimationFrame((now) => {
       frame = 0;
       if (disposed) return;
       if (moving && hero?.player) {
         const passed = Math.max(0, (now - before) / 1000);
-        const step = Math.min(MAX_STEP_S, passed) * speed;
-        const alive = hero.player.update(step);
-        moving = follow(step) || alive;
+        step(passed);
         const cut = budget.add(passed);
-        if (cut === 'pixels') renderer.setPixelRatio(1);
-        else if (cut === 'shadows') key.castShadow = false;
-        const shake = hero.player.shake();
-        stage.position.set(shake.x * radius, shake.y * radius, 0);
+        if (cut === 'pixels') {
+          renderer.setPixelRatio(1);
+          resize();
+        } else if (cut === 'cinema' && cinema) {
+          setCinema(false);
+          onCinemaLost?.();
+        } else if (cut === 'shadows') key.castShadow = false;
       }
       before = now;
-      renderer.render(scene, camera);
+      draw();
       if (moving) render();
     });
   };
+  controls.addEventListener('start', takeOver);
   controls.addEventListener('change', render);
 
   const resize = (): void => {
     const w = Math.max(1, container.clientWidth);
     const h = Math.max(1, container.clientHeight);
     renderer.setSize(w, h, false);
+    cinema?.film.setSize(w, h, renderer.getPixelRatio());
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     render();
@@ -304,6 +596,10 @@ export function createChibiViewer(container: HTMLElement, { calm = false, onMove
   let side: ChibiSide = 'front';
   const setSide = (chosen: ChibiSide): void => {
     side = chosen;
+    film = null;
+    home.left = 0;
+    if (camera.fov !== HOME_FOV) lens(HOME_FOV);
+    controls.target.set(0, homeY, 0);
     const a = SIDES[side] * DEG;
     // On a phone held upright the width is what is short.
     const room = Math.max(hero?.player ? ACTION_ROOM : 1.05, 1.15 / camera.aspect) * (rival ? DUEL_ROOM : 1);
@@ -329,10 +625,17 @@ export function createChibiViewer(container: HTMLElement, { calm = false, onMove
     render();
   };
 
+  /** The guard is not filmed: the view is the user's. */
+  const filmed = (name: string): void => {
+    const move = hero?.player?.moves.find((m) => m.name === name);
+    direct(move && move.kind !== 'idle' ? (hero?.player?.clip(name) ?? null) : null);
+  };
+
   const play = (name: string): void => {
     if (!hero?.player?.play(name)) return;
     if (calm) rival?.player?.rest();
     stageMove(name);
+    filmed(name);
     start();
   };
 
@@ -354,10 +657,12 @@ export function createChibiViewer(container: HTMLElement, { calm = false, onMove
       rival.effects?.show(rival.player.current, rival.player.time);
     }
     follow(0);
+    filmed(name);
+    shoot(film ? 0 : GIVE_BACK_S);
     render();
   };
 
-  const load = async (url: string, yawDeg: number, isStale: () => boolean, asRival: boolean): Promise<Figure | null> => {
+  const load = async (url: string, yawDeg: number, detailUrl: string | null, isStale: () => boolean, asRival: boolean): Promise<Figure | null> => {
     let root: Object3D;
     let clips: AnimationClip[];
     try {
@@ -387,6 +692,9 @@ export function createChibiViewer(container: HTMLElement, { calm = false, onMove
     }
     const holder = new Group();
     holder.add(root);
+    holder.updateMatrixWorld(true);
+    const head = jointNamed(root, 'head');
+    const faceUp = head ? FACE_IN_HEAD * (size.y - head.getWorldPosition(new Vector3()).y) : 0;
     let player: ChibiPlayer | null = null;
     let effects: ChibiEffects | null = null;
     if (clips.length > 0) {
@@ -396,13 +704,14 @@ export function createChibiViewer(container: HTMLElement, { calm = false, onMove
       effects = new ChibiEffects(root, clips, size.y, !asRival);
       effects.show(null, 0);
     }
-    return { root, holder, size, triangles: Math.round(count), player, effects, wardrobe: null };
+    return { root, holder, size, triangles: Math.round(count), player, effects, wardrobe: null, head, mover: jointNamed(root, 'mover'), faceUp, detailUrl, detail: null, worn: null };
   };
 
   const heroMoved = (name: string | null): void => {
     if (name === null) {
       reactions = [];
       place = duelPlace(undefined);
+      direct(null);
     }
     onMove?.(name);
   };
@@ -410,6 +719,8 @@ export function createChibiViewer(container: HTMLElement, { calm = false, onMove
   const drop = (figure: Figure | null): void => {
     if (!figure) return;
     figure.wardrobe?.dispose();
+    cinema?.matter.forget(figure.root);
+    coarsen(figure);
     figure.player?.dispose();
     figure.effects?.dispose();
     ring.remove(figure.holder);
@@ -438,6 +749,7 @@ export function createChibiViewer(container: HTMLElement, { calm = false, onMove
     const mine = ++dressRequest;
     const on = hero;
     if (!on?.player) return false;
+    on.worn = request;
     if (!request) {
       on.wardrobe?.clear();
       if (on.effects) on.effects.armed = true;
@@ -462,6 +774,7 @@ export function createChibiViewer(container: HTMLElement, { calm = false, onMove
     }
     on.wardrobe.dress(outfit, request.hair ? (read.get(request.hair) ?? null) : null);
     on.wardrobe.update();
+    adopt(on.root);
     if (on.effects) on.effects.armed = (['prop_r', 'prop_l'] as const).every((s) => (outfit[s]?.from ?? 'own') === 'own');
     render();
     return whole;
@@ -476,9 +789,9 @@ export function createChibiViewer(container: HTMLElement, { calm = false, onMove
   const callRival = async (): Promise<boolean> => {
     const mine = ++rivalRequest;
     if (!rivalFile || !hero?.player) return false;
-    const { url, yaw } = rivalFile;
+    const { url, yaw, detail } = rivalFile;
     const stale = (): boolean => disposed || mine !== rivalRequest;
-    const made = await load(url, yaw, stale, true);
+    const made = await load(url, yaw, detail, stale, true);
     if (stale()) {
       if (made) drop(made);
       return false;
@@ -490,6 +803,8 @@ export function createChibiViewer(container: HTMLElement, { calm = false, onMove
       return false;
     }
     rival = made;
+    adopt(made.root);
+    void refine(made);
     ring.add(made.holder);
     made.player.rest();
     const a = place.azimuth * DEG;
@@ -501,10 +816,10 @@ export function createChibiViewer(container: HTMLElement, { calm = false, onMove
   };
 
   return {
-    async show(url, yawDeg) {
+    async show(url, yawDeg, detailUrl = null) {
       const mine = ++request;
       const stale = (): boolean => disposed || mine !== request;
-      const made = await load(url, yawDeg, stale, false);
+      const made = await load(url, yawDeg, detailUrl, stale, false);
       if (stale()) {
         if (made) drop(made);
         return false;
@@ -528,22 +843,19 @@ export function createChibiViewer(container: HTMLElement, { calm = false, onMove
       const { size, player } = made;
       radius = Math.max(size.x, size.y, size.z) * 0.6;
       ground.scale.setScalar(Math.max(size.x, size.z) * (player ? 5 : 2.4));
-      const reach = size.y * (player ? 1.7 : 0.9);
-      key.position.set(0.45, 1, 0.75).multiplyScalar(size.y * 2.2);
-      key.target.position.set(0, size.y * 0.5, 0);
-      Object.assign(key.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: size.y * 0.3, far: size.y * 5 });
-      key.shadow.camera.updateProjectionMatrix();
-      key.shadow.normalBias = 0.012 * size.y;
+      relight();
+      adopt(made.root);
+      void refine(made);
       homeY = size.y / 2;
       controls.target.set(0, homeY, 0);
       place = duelPlace(undefined);
-      if (player && !calm) play((player.moves.find((m) => m.kind === 'entrance') ?? player.moves[0]!).name);
       setSide('front');
+      if (player && !calm) play((player.moves.find((m) => m.kind === 'entrance') ?? player.moves[0]!).name);
       if (rivalFile) void callRival();
       return true;
     },
-    setRival(url, yawDeg) {
-      rivalFile = url === null ? null : { url, yaw: yawDeg };
+    setRival(url, yawDeg, detailUrl = null) {
+      rivalFile = url === null ? null : { url, yaw: yawDeg, detail: detailUrl };
       if (url !== null) return callRival();
       rivalRequest++;
       sendAway();
@@ -552,6 +864,18 @@ export function createChibiViewer(container: HTMLElement, { calm = false, onMove
       return Promise.resolve(true);
     },
     dress,
+    setCinema,
+    setTwos(on) {
+      twos = on;
+    },
+    advance(seconds, drawn = true) {
+      recording = true;
+      step(seconds);
+      if (drawn) draw();
+    },
+    async detailed() {
+      await Promise.all([refine(hero), refine(rival)]);
+    },
     setSide,
     moves: () => hero?.player?.moves ?? [],
     play,
@@ -562,10 +886,12 @@ export function createChibiViewer(container: HTMLElement, { calm = false, onMove
     time: () => hero?.player?.time ?? 0,
     triangles: () => hero?.triangles ?? null,
     dispose() {
+      setCinema(false);
       disposed = true;
       if (frame) cancelAnimationFrame(frame);
       observer.disconnect();
       controls.removeEventListener('change', render);
+      controls.removeEventListener('start', takeOver);
       controls.dispose();
       sendAway();
       drop(hero);

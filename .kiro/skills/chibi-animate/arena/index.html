@@ -65,7 +65,8 @@ progress{width:100%;height:10px;accent-color:var(--hot);display:block;margin-top
 <div class="time" aria-hidden="true"><span id="hits"></span><b id="head" style="left:0"></b></div>
 <div id="moves" role="group" aria-label="Mouvements"></div>
 <div class="row"><span id="wl">Entrées</span><div id="ways" role="group" aria-labelledby="wl"></div></div>
-<div class="more"><label class="l">Adversaire<select id="rival"></select></label><button id="all">Tout enchaîner</button><label><input type="checkbox" id="slow">Ralenti</label></div>
+<div class="more"><label class="l">Adversaire<select id="rival"></select></label><button id="all">Tout enchaîner</button><label><input type="checkbox" id="slow">Ralenti</label><label title="Lumière de studio, détails fins et une caméra qui filme les coups"><input type="checkbox" id="cinema">Cinéma</label><label id="paced" hidden title="Douze dessins par seconde, comme un film d'animation"><input type="checkbox" id="twos">Rythme anime</label></div>
+<p id="heavy" role="status" hidden>Le mode cinéma était trop lent sur cet appareil : il a été arrêté.</p>
 </div>
 </div>
 <section id="wear" aria-labelledby="wt">
@@ -112,12 +113,15 @@ order.forEach((k,i)=>{moves[k]=put($('#moves'),[NAMES[k]],()=>play(k));moves[k].
 for(const k of WAYS){moves[k]=put($('#ways'),['Entrée'],()=>play(k));moves[k].dataset.k=k}
 $('#all').onclick=()=>{if(!view)return;queue=['combo','power_1','power_2','ultimate','victory'];view.play(WAYS[Math.floor(Math.random()*4)])};
 $('#slow').onchange=e=>view?.setSpeed(e.target.checked?.3:1);
+const cinema=on=>{$('#cinema').checked=on;$('#paced').hidden=!on;view?.setCinema(on)};
+$('#cinema').onchange=e=>{$('#heavy').hidden=true;cinema(e.target.checked)};$('#twos').onchange=e=>view?.setTwos(e.target.checked);
+const onCinemaLost=()=>{cinema(false);$('#heavy').hidden=false};
 addEventListener('keydown',e=>{const k=order[+e.key-1];if(k&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!/SELECT|INPUT/.test(e.target.tagName))play(k)});
 
 $('#rival').append(el('option',{value:''},'Personne'),...Object.keys(CAST).map(k=>el('option',{value:k},CAST[k].name)));
 let rivalUrl=null;$('#rival').onchange=async e=>{const k=e.target.value;if(!view)return;if(k){$('#load').hidden=false;$('#prog').removeAttribute('value');$('#msg').textContent=CAST[k].name+' arrive'}
  let u=null;if(k)try{const r=await fetch(at(k,'figure'));if(r.ok)u=URL.createObjectURL(open(await r.arrayBuffer()))}catch{}if($('#rival').value!=k){if(u)URL.revokeObjectURL(u);return}
- const ok=k&&!u?false:await view.setRival(u,0);if(rivalUrl)URL.revokeObjectURL(rivalUrl);rivalUrl=u;if($('#rival').value==k){$('#load').hidden=true;if(k&&!ok)e.target.value=''}};
+ const ok=k&&!u?false:await view.setRival(u,0,k&&CAST[k].fine?at(k,'detail'):null);if(rivalUrl)URL.revokeObjectURL(rivalUrl);rivalUrl=u;if($('#rival').value==k){$('#load').hidden=true;if(k&&!ok)e.target.value=''}};
 
 const offers=s=>Object.keys(CAST).filter(k=>CAST[k].wear[s]||(s=='prop_l'&&CAST[k].wear.prop_r)||(s=='prop_r'&&CAST[k].wear.prop_l));
 const pieceOf=(k,s)=>CAST[k].wear[s]||CAST[k].wear.prop_r||CAST[k].wear.prop_l;
@@ -145,10 +149,10 @@ const load=async k=>{who=k;const me=++run,c=CAST[k];queue=[];now=null;picks={};a
   const n=new DataView(await b.slice(12,16).arrayBuffer()).getUint32(0,true),g=JSON.parse(await b.slice(20,20+n).text());
   for(const a of g.animations)info[a.name]={...a.extras,seconds:Math.max(...a.samplers.map(s=>g.accessors[s.input].max[0]))};
   for(const w of WAYS)moves[w].textContent=short(info[w].title_fr);
-  const u=URL.createObjectURL(b),ok=await view.show(u,0);URL.revokeObjectURL(u);if(me!=run)return;if(!ok)throw 0;
+  const u=URL.createObjectURL(b),ok=await view.show(u,0,c.fine?at(k,'detail'):null);URL.revokeObjectURL(u);if(me!=run)return;if(!ok)throw 0;
   $('#load').hidden=true;$('#stage').style.opacity=1;if(Object.keys(picks).length)dress()}catch{if(me==run)fail()}};
-try{view=ChibiArena.createChibiViewer($('#stage'),{calm,onMove})}catch{fail()}
-if(view){window.arena=view;load(CAST[location.hash.slice(1)]?location.hash.slice(1):who)}
+try{view=ChibiArena.createChibiViewer($('#stage'),{calm,onMove,onCinemaLost})}catch{fail()}
+if(view){if(matchMedia('(min-width: 1024px) and (pointer: fine)').matches)cinema(true);window.arena=view;load(CAST[location.hash.slice(1)]?location.hash.slice(1):who)}
 }
 </script>
 </body></html>

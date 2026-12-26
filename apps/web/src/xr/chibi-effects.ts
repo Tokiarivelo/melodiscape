@@ -130,6 +130,7 @@ void main() {
 const FRAGMENT = /* glsl */ `
 uniform float uFade;
 uniform float uTime;
+uniform float uFilm;
 uniform vec2 uSpan;
 varying vec4 vColor;
 varying vec4 vLook;
@@ -231,6 +232,12 @@ void main() {
   }
   alpha = clamp(alpha, 0.0, 1.0);
   if (alpha < 0.003) discard;
+  if (uFilm > 0.0 && cover < 0.5) {
+    // Drawn as light: what was near white is far brighter than white, and a halo dies as fast as it does on a screen.
+    float top = max(c.r, max(c.g, c.b));
+    c *= 1.0 + 2.6 * uFilm * smoothstep(0.45, 1.0, top) * smoothstep(0.35, 0.95, alpha);
+    alpha = pow(alpha, mix(1.0, 1.75, uFilm));
+  }
   gl_FragColor = vec4(c, 1.0);
   #include <colorspace_fragment>
   gl_FragColor = vec4(gl_FragColor.rgb * alpha, alpha * cover);
@@ -252,6 +259,8 @@ export class ChibiEffects {
   private readonly effects = new Map<string, Effect>();
   private readonly lamps: PointLight[] = [];
   private readonly time: IUniform<number> = { value: 0 };
+  /** 1 when the picture is drawn in high dynamic range (the cinema mode). */
+  readonly film: IUniform<number> = { value: 0 };
   private readonly unit: number;
   /** False when the figure holds something else than its own lantern or staff: the glow of its guard belongs to that thing. */
   armed = true;
@@ -273,7 +282,7 @@ export class ChibiEffects {
       if (!mesh.geometry.attributes._look || !mesh.geometry.attributes._flow) return;
       const inked = isInked(mesh.geometry.attributes._look);
       const material = new ShaderMaterial({
-        uniforms: { uFade: { value: 1 }, uSpan: { value: new Vector2(-1, 2) }, uTime: this.time },
+        uniforms: { uFade: { value: 1 }, uSpan: { value: new Vector2(-1, 2) }, uTime: this.time, uFilm: this.film },
         vertexShader: VERTEX,
         fragmentShader: FRAGMENT,
         // Inked bodies hide themselves and each other: their black line is a second skin seen from inside.

@@ -17,6 +17,7 @@ def _gallery(root: Path) -> Path:
     (gen / "v2" / "boy.glb").write_bytes(GLB)
     (gen / "v2" / "compare.png").write_bytes(b"\x89PNG")
     (gen / "v2" / "wear.glb").write_bytes(GLB)
+    (gen / "v2" / "detail.glb").write_bytes(GLB)
     (gen / "v2" / "secret.png").write_bytes(b"\x89PNG")  # on disk but not listed: never served
     manifest = {
         "number": 8,
@@ -32,6 +33,7 @@ def _gallery(root: Path) -> Path:
                 "yaw": -90,
                 "images": [{"file": "compare.png", "caption": "Sheet vs model"}, {"file": "gone.png", "caption": "x"}],
                 "metrics": [{"label": "IoU", "value": "0.891"}],
+                "detail": "detail.glb",
                 "wear": {
                     "file": "wear.glb",
                     "items": [
@@ -114,3 +116,13 @@ async def test_clothes_are_listed_by_known_slot_and_served(tmp_path: Path) -> No
         {"slot": "shoes", "title": "Boots", "titleFr": "Bottes"},
     ]
     assert (served.status_code, served.headers["content-type"]) == (200, "model/gltf-binary")
+
+
+async def test_the_fine_detail_of_a_figure_is_listed_and_served(tmp_path: Path) -> None:
+    app = _app(moderator_emails=MOD, chibi_gallery_dir=str(_gallery(tmp_path)))
+    async with _client(app) as mod, LifespanManager(mod):
+        await sign_in(mod, MOD)
+        version = (await mod.get("/api/admin/chibi")).json()["generations"][1]["versions"][0]
+        served = await mod.get(version["detailUrl"])
+    assert version["detailUrl"] == "/api/admin/chibi/gen8-boy/v2/detail.glb"
+    assert (served.status_code, served.content) == (200, GLB)

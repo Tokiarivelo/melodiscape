@@ -58,5 +58,10 @@
   "slot.bottom": "Bas",
   "slot.shoes": "Chaussures",
   "slot.prop_r": "Main droite",
-  "slot.prop_l": "Main gauche"
+  "slot.prop_l": "Main gauche",
+  "cinema": "Cinéma",
+  "cinemaHint": "Lumière de studio, détails fins et une caméra qui filme chaque mouvement. Faites glisser pour reprendre la caméra.",
+  "cinemaLost": "Le mode cinéma était trop lent sur cet appareil : il a été arrêté.",
+  "twos": "Rythme anime",
+  "twosHint": "Les mouvements sont dessinés 12 fois par seconde, comme dans un film d'animation japonais."
 }

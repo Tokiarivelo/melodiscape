@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from motion import build, cats, doors, dragon, face, feline, fx, glb, hands, play, pose, prowl, shapes, skeleton, turns, wear  # noqa: E402
+from motion import build, cats, detail, doors, dragon, face, feline, fx, glb, hands, play, pose, prowl, shapes, skeleton, turns, wear  # noqa: E402
 from motion.cast import fanilo, feo, hammer, jack, jiro, landy, lokanga, ondin, ravinala, rivotra, sakamanga, vavahady, voninafo  # noqa: E402
 from motion.check import FLASHES, flashes  # noqa: E402
 from motion.clip import FPS, Clip, effect_tracks  # noqa: E402
@@ -441,6 +441,61 @@ class Stance(unittest.TestCase):
         j = rig["wheel"]
         np.testing.assert_allclose(X0[j], X1[j], atol=1e-9)
         self.assertAlmostEqual(abs(float(Q0[j] @ Q1[j])), np.cos(np.radians(45)), 6)
+
+
+class Detail(unittest.TestCase):
+    """The full model's detail as pictures (`motion.detail`)."""
+
+    @staticmethod
+    def ball(n, rough=0.0):
+        a, b = np.meshgrid(np.linspace(0, np.pi, n), np.linspace(0, 2 * np.pi, 2 * n))
+        v = np.stack([np.sin(a) * np.cos(b), np.cos(a), np.sin(a) * np.sin(b)], -1).reshape(-1, 3)
+        k = (np.arange(2 * n - 1)[:, None] * n + np.arange(n - 1)).reshape(-1)
+        f = np.concatenate([np.stack([k, k + 1, k + n], 1), np.stack([k + 1, k + n + 1, k + n], 1)])
+        c = np.full((len(v), 3), 0.25)
+        c[:, 0] += rough * (v[:, 1] > 0)
+        normal = v + rough * np.stack([np.zeros(len(v)), np.sin(20 * v[:, 0]), np.zeros(len(v))], 1)
+        return glb.Part("head", v, normal, c, f)
+
+    def test_no_two_patches_share_a_texel_and_every_point_is_kept(self):
+        part, side = self.ball(24), 256
+        ((old, uv, f),), fine, _ = detail.lay([part], side, 1.0)
+        np.testing.assert_array_equal(np.sort(old[f], 1), np.sort(part.f, 1))
+        self.assertGreater(fine, 20)
+        self.assertTrue(((uv >= 0) & (uv < side)).all())
+        way, patch = detail.patches(part.v, part.f)
+        owner = np.full(side * side, -1)
+        for t, who, _ in detail.texels(uv, f, side):
+            p = patch[who]
+            self.assertTrue(((owner[t] == -1) | (owner[t] == p)).all())
+            owner[t] = p
+
+    def test_a_file_tells_what_was_lost_and_nothing_where_nothing_was(self):
+        light, side = self.ball(24), 128
+        laid, _, _ = detail.lay([light], side, 1.0)
+
+        class Full:
+            parts = [self.ball(120, 0.3)]
+        turn, tone, far, used = detail.bake([light], laid, Full, side)
+        self.assertGreater(np.abs(turn).max(), 0.1)
+        self.assertAlmostEqual(float(tone[..., 0].max()), 0.55 ** 0.5 - 0.5, 1)
+        self.assertLess(float(np.abs(tone[..., 1:]).max()), 1e-3)
+        self.assertLess(far, 0.05)
+        Full.parts = [light]
+        turn, tone, _, _ = detail.bake([light], laid, Full, side)
+        self.assertLess(float(np.abs(tone).max()), 1e-3)
+
+    def test_the_file_is_read_back(self):
+        part = self.ball(12)
+        laid, _, _ = detail.lay([part], 64, 1.0)
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "detail.glb"
+            detail.write(path, [part], laid, 64, b"one", b"two")
+            g, data = glb.chunks(path)
+        told = g["scenes"][0]["extras"]["detail"]
+        self.assertEqual((told["parts"][0]["name"], told["parts"][0]["points"]), ("head", len(part.v)))
+        view = g["bufferViews"][told["parts"][0]["old"]]
+        np.testing.assert_array_equal(np.frombuffer(data, "<u2", view["byteLength"] // 2, view["byteOffset"]), laid[0][0])
 
 
 if __name__ == "__main__":

@@ -59,6 +59,7 @@ class Version:
     metrics: tuple[Metric, ...]
     wear: str | None = None
     wear_items: tuple[WearItem, ...] = ()
+    detail: str | None = None
 
 
 @dataclass(frozen=True)

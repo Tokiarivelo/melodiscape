@@ -94,7 +94,8 @@
             "title_fr": "Bâton à la roue de vent"
           }
         ]
-      }
+      },
+      "detail": "detail.glb"
     }
   ]
 }

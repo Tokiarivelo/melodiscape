@@ -1,10 +1,10 @@
 /**
  * Keeps an animated figure smooth on a slow device: when the frames stay late for a while, one thing is given up at a time,
- * the sharpest pixels first, then the shadows. Never given back during the visit: a picture that changes back and forth is worse.
+ * the sharpest pixels first, then the cinema mode, then the shadows. Never given back during the visit: a picture that changes back and forth is worse.
  */
-export type QualityStep = 'pixels' | 'shadows';
+export type QualityStep = 'pixels' | 'cinema' | 'shadows';
 
-const ORDER: readonly QualityStep[] = ['pixels', 'shadows'];
+const ORDER: readonly QualityStep[] = ['pixels', 'cinema', 'shadows'];
 /** Below 34 frames a second. */
 const LATE_S = 1 / 34;
 const WINDOW = 45;

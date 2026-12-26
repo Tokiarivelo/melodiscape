@@ -4,7 +4,7 @@ import { checkedPicks, dressRequest, randomOutfit, readPicks, wardrobeOf, wholeO
 
 const figure = (id: string, ...slots: WearSlot[]): Generation => ({
   id, number: 1, title: id.toUpperCase(), date: '', method: '', rights: '', summary: '', filesAvailable: true,
-  versions: [{ id: 'anim', label: '', note: '', modelUrl: `/${id}.glb`, yaw: 0, images: [], metrics: [], wearUrl: `/${id}/wear.glb`, wearItems: slots.map((slot) => ({ slot, title: `${id} ${slot}`, titleFr: `${slot} ${id}` })) }],
+  versions: [{ id: 'anim', label: '', note: '', modelUrl: `/${id}.glb`, yaw: 0, images: [], metrics: [], wearUrl: `/${id}/wear.glb`, detailUrl: null, wearItems: slots.map((slot) => ({ slot, title: `${id} ${slot}`, titleFr: `${slot} ${id}` })) }],
 });
 const all = wardrobeOf([figure('a', 'hat', 'hair', 'top', 'prop_r'), figure('b', 'top', 'shoes', 'prop_l'), figure('gen12-voninafo', 'hair', 'top')]);
 

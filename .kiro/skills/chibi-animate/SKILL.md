@@ -183,8 +183,8 @@ plain unlit meshes without fade or lamps; they do not exist outside their keys.
 ## 8. In the web viewer
 
 `apps/web/src/xr/chibi-player.ts` plays the clips (guard between two moves, hit stop, shake) and `chibi-viewer.ts` draws only while something moves. Titles, kinds, hits and active windows
-are in each animation's `extras` (`title`, `title_fr`, `kind`, `loop`, `events`, `startup`, `active`, `recovery`): a game can read them. With reduced motion nothing starts alone, nothing shakes.
-Effects also have `fade`, `draw`, `lights` and `dark` in their `extras`. Three lamps at most are lit, the strongest; the key lamp throws a shadow. When frames stay under 34 a second the viewer gives up sharp pixels,
-then shadows (`chibi-quality.ts`).
+are in each animation's `extras` (`title`, `title_fr`, `kind`, `loop`, `events`, `startup`, `active`, `recovery`): a game can read them. With reduced motion nothing starts alone or shakes.
+Effects also have `fade`, `draw`, `lights` and `dark` in their `extras`. The three strongest lamps are lit; the key lamp throws a shadow. Under 34 frames a second the viewer gives up sharp pixels,
+then the cinema mode, then shadows. **Light, camera, films: skill `chibi-cinema`.**
 `dress()` puts pieces of other figures on; `/chibi` has a panel for it and keeps the outfit in the address (`?wear=hat.gen11-feo.ff0000~top.none`).
 Limits: a borrowed cape is stiff, powers and effects stay the figure's own; no health bar, the opponent only takes blows; hands that hold a prop do not open.

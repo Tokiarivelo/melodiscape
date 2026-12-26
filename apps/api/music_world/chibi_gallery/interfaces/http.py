@@ -63,6 +63,7 @@ def _out(g: Generation) -> ChibiGeneration:
                     ChibiWearItem.model_validate({"slot": w.slot, "title": w.title, "title_fr": w.title_fr})
                     for w in v.wear_items
                 ],
+                detail_url=url(v.id, v.detail) if v.detail else None,
             )
             for v in g.versions
         ],

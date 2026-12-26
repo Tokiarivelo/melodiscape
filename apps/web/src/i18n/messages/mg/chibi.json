@@ -58,5 +58,10 @@
   "slot.bottom": "Pataloha",
   "slot.shoes": "Kiraro",
   "slot.prop_r": "Tanana havanana",
-  "slot.prop_l": "Tanana havia"
+  "slot.prop_l": "Tanana havia",
+  "cinema": "Sinema",
+  "cinemaHint": "Jiro studio, antsipiriany madinika ary fakan-tsary manaraka ny hetsika tsirairay. Tariho mba hakana indray ny fakan-tsary.",
+  "cinemaLost": "Niadana loatra tamin'ity fitaovana ity ny sinema ka najanona.",
+  "twos": "Gadona anime",
+  "twosHint": "Sarina in-12 isan-tsegondra ny hetsika, toy ny amin'ny sarimihetsika japoney."
 }

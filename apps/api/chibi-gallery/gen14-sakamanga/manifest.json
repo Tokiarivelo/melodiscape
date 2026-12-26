@@ -83,7 +83,8 @@
             "title_fr": "Chaussons pattes"
           }
         ]
-      }
+      },
+      "detail": "detail.glb"
     }
   ]
 }

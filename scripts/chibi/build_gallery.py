@@ -698,6 +698,11 @@ def build(out: Path, private: Path | None, forge: Path | None, only: tuple[str, 
                 shutil.copyfile(pieces, folder / "wear.glb")
                 copied += 1
                 wear = {"wear": {"file": "wear.glb", "items": wear_items(pieces)}}
+            fine = base / Path(ver["model"]).parent / "detail.glb" if base and ver["id"] == "anim" else None
+            if fine and fine.is_file():
+                shutil.copyfile(fine, folder / "detail.glb")
+                copied += 1
+                wear = wear | {"detail": "detail.glb"}
             versions.append({k: val for k, val in ver.items() if k != "root"} | {"model": model, "images": images} | wear)
         manifest = {k: val for k, val in gen.items() if k != "id"} | {"versions": versions}
         (gen_dir / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")

@@ -31,6 +31,9 @@ def main(out, esbuild):
         figure = next(p for p in src.glob("00-*.glb"))
         (d / "figure.glb").write_bytes(gzip.compress(figure.read_bytes(), 9, mtime=0))              # less than half the bytes; the page opens it (`read`)
         shutil.copyfile(src / "wear.glb", d / "wear.glb")
+        c["fine"] = (src / "detail.glb").is_file()
+        if c["fine"]:                                                       # read by the cinema mode only; pictures, so not packed
+            shutil.copyfile(src / "detail.glb", d / "detail.glb")
         shutil.copyfile(HERE / "thumbs" / f"{who}.jpg", d / "face.jpg")
         c["size"], c["wear"] = (d / "figure.glb").stat().st_size, titles(src / "wear.glb")
     page = (HERE / "index.html").read_text().replace("/*CAST*/{}", json.dumps(cast, ensure_ascii=False, separators=(",", ":")))

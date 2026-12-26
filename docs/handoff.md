@@ -1,6 +1,6 @@
 # Handoff
 
-> **Date:** 2026-12-25 · **Last updated by:** Claude Code
+> **Date:** 2026-12-26 · **Last updated by:** Claude Code
 > **Format:** 6 fixed sections, **150 lines max**, rewritten at each handoff (see `.kiro/steering/handoff.md`).
 
 Resume line:
@@ -10,7 +10,7 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 1. Repository state
 
-- Branch `claude/jolly-knuth-9tth8a`: PR #109 (tasks 2.44–2.54) is merged. **Tasks 2.55–2.66 are pushed on the branch and not in `main`**: a new PR waits for the owner's word.
+- Branch `claude/jolly-knuth-9tth8a`: PR #109 (tasks 2.44–2.54) is merged. **Tasks 2.55–2.67 are on the branch, in the PR opened on 2026-12-26 to `main`** (the owner asked for it; the owner merges).
 - PR #105 (`phase-G3-chibi-collar-points`, tasks 2.36–2.40 on the older `ai/parts/`) is merged, worktree in
   `.claude/worktrees/`; it holds `scripts/chibi/gallery_version.py`.
 - Not ours, left uncommitted: `apps/web/src/app/oauth/complete/route.ts`, `infra/.env.example`,
@@ -21,7 +21,7 @@ Read docs/handoff.md and continue with the next actions.
   `make arch`, ruff, mypy, eslint, tsc OK. Web and API not running.
 - Owner's files: `~/Téléchargements/chibi-morpho/<character>/` and `~/Téléchargements/chibi-boy-gen8/parties-v30/`.
 
-## 2. Last session (2026-12-25, Claude Code, spec 19 tasks 2.55–2.66)
+## 2. Last session (2026-12-26, Claude Code, spec 19 tasks 2.55–2.67)
 
 - **Read first for any chibi work**: `chibi-figure/memory/README.md`, `RECIPE.md` (every step and command) and `INDEX.md` (one card per generation, `python3 ai/memory.py find WORD`; `check` is a test).
 - 2.55–2.57: Jack with open arms, Feo and her music, fingers, brows, a fall, four entrances each, an opponent (`xr/chibi-duel.ts`, `?rival=`).
@@ -32,6 +32,7 @@ Read docs/handoff.md and continue with the next actions.
 - 2.63: generation 14, Sakamanga (outline 0.902, TripoSR 0.861), cats and moon. 2.64: generation 15, Landy (0.867, TripoSR 0.903), dragons drawn as in Japanese animation (`motion/dragon.py`, inked meshes in
   `xr/chibi-effects.ts`). Both looks come from third-party advertisements: not MIT, pictures not in git. 2.65: the recipe, and the scratch tools moved into the skills.
 - 2.66: Sakamanga's cats are bodies with joints drawn as in Japanese animation (`motion/feline.py`), she chases the ball on four paws (`motion/prowl.py`); effects may have bones (`Clip.puppet`, shader in `chibi-effects.ts`).
+- 2.67: the cinema mode, its camera, the fine detail of the full models, films: read skill `chibi-cinema` and decision 010 before touching `xr/chibi-cinema*.ts`, `chibi-camera.ts`. Full models are not in git: rebuild them to bake `detail.glb` again.
 - 2.62: memory of the generations. Earlier tasks 2.44–2.54: `docs/handoff-archive/2026-12.md` (history only).
 
 ## 3. Next actions
@@ -39,8 +40,8 @@ Read docs/handoff.md and continue with the next actions.
 1. **Human** — look at generation 5 (files sent on 2026-12-24) and at v30 (`parties-v30/`); say what to fix next, whether the renders and models may be
    committed (public repository) and shown on `/chibi`.
 1a. **Human** — ask for a real model sheet with `chibi-figure/PROMPTS.md` § 1: the current one contradicts itself, it is now the largest limit.
-1a'. **Human** — look at Landy, Sakamanga, Vavahady, the scouts and the wardrobe on a real phone (only emulated here); decide on a new PR, and whether the red vest may ever move.
-1a''. **Human** — asked how videos get perfect renders; a "cinema" mode of the chibi viewer (bloom, ambient occlusion, studio light, baked normal maps) was offered, waits for a yes.
+1a'. **Human** — look at Landy, Sakamanga, Vavahady, the scouts and the wardrobe on a real phone (only emulated here); decide whether the red vest may ever move.
+1a''. **Human** — look at the cinema mode on a computer with a graphics card and on a phone: it was only measured with software rendering. Jack (gen 5) has no `detail.glb`.
 1b. **Agent** — open points in `chibi-figure/DIAGNOSIS.md` (character object instead of overwritten tables; profile photo on the cheeks), then the same
    five-view loop for the other cast members.
 2. **Agent** — older `ai/parts/` path, only if kept: improvements left (chibi-figure LOG.md): lid-crease line past the outer eye corner, curls
@@ -54,7 +55,7 @@ Read docs/handoff.md and continue with the next actions.
 | Task | Owner | Status | Note |
 |---|---|---|---|
 | 19-chibi-pipeline-v2 2.41 | Claude Code | done | `ai/morpho/` |
-| 19-chibi-pipeline-v2 2.42–2.66 | Claude Code | done | `ai/morpho/cast/`, `panels.py`, `boards.py`, `angles.py`, `oval.py`, `prior.py`, `facescore.py`, `chibi-animate/motion/` |
+| 19-chibi-pipeline-v2 2.42–2.67 | Claude Code | done | `ai/morpho/cast/`, `panels.py`, `boards.py`, `angles.py`, `oval.py`, `prior.py`, `facescore.py`, `chibi-animate/motion/` |
 | Chibi v30 verdict | Human | todo | § 3 |
 | 19-chibi-pipeline-v2 2.4 | — | todo | head alone; superseded by 2.12? |
 | Chibi bench 2 verdict + new sheet | Human | todo | gallery link in § 3 |
@@ -90,7 +91,7 @@ Read docs/handoff.md and continue with the next actions.
 
 | Spec | Status | Next task | Section to read |
 |---|---|---|---|
-| 19-chibi-pipeline-v2 | 0–1, 2.1–2.3, 2.5–2.35, 2.36–2.65 done | 2.4 | tasks.md; chibi-figure SKILL.md § 2 |
+| 19-chibi-pipeline-v2 | 0–1, 2.1–2.3, 2.5–2.35, 2.36–2.67 done | 2.4 | tasks.md; chibi-figure SKILL.md § 2 |
 | 18-music-forge | phases 0–14.5 done | human visual/Quest checks | design.md § phases 11–14e |
 | 16-pico-port | 1.1–1.2, 2.1–2.7 done | 1.3, then 3.1 | tasks.md § P3; design.md § Headset tier cuts |
 | 01-foundation | 1–5, 6.1 done | 6.2 / 7, credentials | design.md § Infra |
