@@ -16,9 +16,11 @@ import {
 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { buildModelParts, forgeModelSource } from './forge-models';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { MATTER_ATTRIBUTE } from './matter-shading';
 
 /** The attributes the runtime keeps; the others (uv, tangents, skin) are dropped. */
-const KEPT_ATTRIBUTES = ['position', 'normal', 'color'];
+const KEPT_ATTRIBUTES = ['position', 'normal', 'color', MATTER_ATTRIBUTE];
 
 /** Material name prefix that follows the template palette: `mw:primary`, `mw:accent`… */
 export const PALETTE_MATERIAL_PREFIX = 'mw:';
@@ -127,6 +129,21 @@ function morphsOf(mesh: MeshLike, geometry: BufferGeometry, world: Matrix4): Par
   }));
 }
 
+/** A copy with plain numbers: a packed file (`scripts/blender/pack`) stores whole numbers that a move or a scale would cut off. */
+function unpacked(source: BufferGeometry): BufferGeometry {
+  const geometry = source.clone();
+  for (const [name, a] of Object.entries(geometry.attributes)) {
+    if (a.array instanceof Float32Array && !(a as { isInterleavedBufferAttribute?: boolean }).isInterleavedBufferAttribute) continue;
+    const out = new Float32Array(a.count * a.itemSize);
+    for (let i = 0; i < a.count; i += 1) for (let k = 0; k < a.itemSize; k += 1) out[i * a.itemSize + k] = a.getComponent(i, k);
+    geometry.setAttribute(name, new Float32BufferAttribute(out, a.itemSize));
+  }
+  return geometry;
+}
+
+/** The loader of every model file: it also reads the packed ones. */
+export const modelLoader = (): GLTFLoader => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+
 /** Parts of a loaded scene, in scene order. Meshes with no geometry are skipped. */
 export function partsOfScene(scene: Object3D): ModelPart[] {
   const parts: ModelPart[] = [];
@@ -136,7 +153,7 @@ export function partsOfScene(scene: Object3D): ModelPart[] {
     const mesh = o as MeshLike;
     if (!mesh.isMesh || !mesh.geometry || !mesh.matrixWorld) return;
     const morphs = morphsOf(mesh, mesh.geometry, mesh.matrixWorld);
-    const geometry = mesh.geometry.clone().applyMatrix4(mesh.matrixWorld);
+    const geometry = unpacked(mesh.geometry).applyMatrix4(mesh.matrixWorld);
     geometry.morphAttributes = {};
     for (const name of Object.keys(geometry.attributes)) if (!KEPT_ATTRIBUTES.includes(name)) geometry.deleteAttribute(name);
     const rgb = geometry.getAttribute('color');
@@ -193,7 +210,7 @@ export function loadModelParts(file: string, base = '/models'): Promise<ModelPar
       cache.set(`${base}/${file}`, promise);
       return promise;
     }
-    promise = new GLTFLoader()
+    promise = modelLoader()
       .loadAsync(forge ? forge.url : modelUrl(file, base))
       .then((gltf) => {
         return modelPartsOf(gltf.scene);
@@ -206,7 +223,7 @@ export function loadModelParts(file: string, base = '/models'): Promise<ModelPar
 
 /** Parse GLB bytes (tests, and later imported assets). */
 export function parseModelParts(data: ArrayBuffer): Promise<ModelParts | null> {
-  return new GLTFLoader()
+  return modelLoader()
     .parseAsync(data, '')
     .then((gltf) => modelPartsOf(gltf.scene))
     .catch(() => null);

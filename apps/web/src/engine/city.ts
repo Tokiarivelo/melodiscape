@@ -51,7 +51,7 @@ export interface RailSpec {
   readonly gauge: number;
   readonly tieSpacing: number;
 }
-export const DEFAULT_RAIL: RailSpec = { gauge: 0.03, tieSpacing: 0.045 };
+export const DEFAULT_RAIL: RailSpec = { gauge: 0.02, tieSpacing: 0.045 };
 
 export interface UrbanNorm {
   /** Distance between two street axes. */

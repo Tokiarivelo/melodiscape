@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { buildCity } from './city';
 import { loopFrame, loopTrainAt, loopVertex, metroLoop, LOOP_TRAINS } from './transit';
-import { buildTransitGeometry, loopTieMatrices } from '@/xr/shapes/transit-geometry';
+import { loopTieMatrices } from '@/xr/shapes/transit-geometry';
+import { buildTransitGeometry } from '@/xr/shapes/transit-structure';
 import { DEFAULT_RAIL } from './city';
 
 const city = (plan: 'citadel' | 'wheel' | 'ring' | 'bastion') => buildCity(7, 84, false, 2, false, 'city', undefined, undefined, undefined, plan);
@@ -49,7 +50,7 @@ describe('metro loop on free plans', () => {
   it('builds geometry and sleepers', () => {
     const c = city('citadel');
     const loop = metroLoop(c)!;
-    const g = buildTransitGeometry([], null, 1, DEFAULT_RAIL, true, [loop]);
+    const g = buildTransitGeometry([], null, 1, DEFAULT_RAIL, [loop]);
     expect(g.getAttribute('position').count).toBeGreaterThan(1000);
     const ties = loopTieMatrices(loop, DEFAULT_RAIL, 1);
     expect(ties.length).toBeGreaterThan(50);

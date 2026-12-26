@@ -1,20 +1,22 @@
 /**
  * The transit of a city: elevated metro lines with trains that serve their stations, and a cable car across the roofs.
- * Static geometry (viaducts, pylons, cables) is one mesh. The rolling stock are authored models (`build_transit.py`):
+ * Static geometry (viaducts, pylons, cables) is one mesh and its panes. Every surface has its matter (`matter-shading.ts`). The rolling stock are authored models (`build_transit.py`):
  * a metro train is a cab car at each end of a middle car, a cabin hangs from its sheave carriage on the rope. Until a
  * model has loaded (or when it cannot) a simple procedural body stands in. Everything moves from the pure functions of
  * `engine/transit.ts`, so a seek or a pause shows the same picture.
  */
 import { Color, Euler, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, Object3D, Quaternion, Vector3, type BufferGeometry } from 'three';
 import type { City } from '@/engine/city';
-import { cabinAt, cableCar, CAR_LENGTH, TRACK_OFFSET, loopFrame, loopTrainAt, LOOP_TRAINS, metroLines, metroLoop, trainAt, type CableCar, type LoopLine, type RailLine } from '@/engine/transit';
+import { CABIN_SIZE, cabinAt, cableCar, CAR_LENGTH, RAIL_TOP, TRACK_OFFSET, loopFrame, loopTrainAt, LOOP_TRAINS, metroLines, metroLoop, trainAt, type CableCar, type LoopLine, type RailLine } from '@/engine/transit';
 import { fitModel, loadModelGeometry, MODELS } from '../shapes/model-catalog';
 import { qualityStore } from '../quality-tier';
 import { modelDetailOf } from '../shapes/lod';
 import type { PartPalette } from '../shapes/node-builder';
 import type { ShapeRecipe } from '../shapes/recipe-builder';
 import { cabinFromRecipe, tieFromRecipe, trainFromRecipe } from '../shapes/transit-recipes';
-import { buildCabinGeometry, buildTrainGeometry, buildTransitGeometry, CABIN_COLORS, LINE_COLOR, loopTieMatrices, tieMatrices } from '../shapes/transit-geometry';
+import { buildCabinGeometry, buildTrainGeometry, CABIN_COLORS, LINE_COLOR, loopTieMatrices, tieMatrices } from '../shapes/transit-geometry';
+import { buildSleeperGeometry, buildTransitGeometry, sleeperPlaces } from '../shapes/transit-structure';
+import { addMatter, glassMaterial, hasMatter, splitGlass } from '../shapes/matter-shading';
 
 export interface TransitOptions {
   /** Metro lines (a literal city); the cable car is in every town and city. */
@@ -24,10 +26,13 @@ export interface TransitOptions {
   readonly palette?: PartPalette;
 }
 
-/** Length of a cabin (plate metres), so the hanging cabin with its carrier is about 0.22 high. */
-const CABIN_SIZE = 0.18;
-/** The paint of each line on the authored cars (the livery colours are in the model): line A as made, line B a little greener. */
-const LINE_TINT: Readonly<Record<'A' | 'B' | 'C', Color>> = { A: new Color(1, 1, 1), B: new Color(0.8, 1, 0.9), C: new Color(0.85, 0.92, 1) };
+/** Length (m) of the authored car and cabin, and metres per transit unit of the fixed structure: the grain of the matters keeps its size. */
+const CAR_METRES = 12;
+const CABIN_METRES = 2.55;
+const TRACK_METRES = CAR_METRES / CAR_LENGTH;
+/** Where the rope passes through the carriage of the authored cabin, below its top (share of the cabin's length). */
+const ROPE_IN_CARRIAGE = 0.16 / CABIN_METRES;
+const UP = new Vector3(0, 1, 0);
 
 export class TransitView {
   readonly object = new Object3D();
@@ -35,6 +40,9 @@ export class TransitView {
   private readonly loops: readonly LoopLine[];
   private readonly car: CableCar | null;
   private readonly material = new MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.1 });
+  /** The matters of the authored cars (the `livery` faces take the colour of the line), of the cabins and of the structure, and the panes of all. */
+  private readonly matters: MeshStandardMaterial[] = [];
+  private readonly glass = glassMaterial();
   private readonly meshes: Array<Mesh | InstancedMesh> = [];
   private readonly trains: Array<{ id: RailLine['id']; line?: RailLine; loop?: LoopLine; index: number }> = [];
   private placeholderTrains: InstancedMesh | null = null;
@@ -44,10 +52,10 @@ export class TransitView {
   private cabins: InstancedMesh | null = null;
   private readonly m = new Matrix4();
   private readonly q = new Quaternion();
+  private readonly swing = new Quaternion();
   private readonly pos = new Vector3();
   private readonly one = new Vector3(1, 1, 1);
   private readonly scale = new Vector3();
-  private readonly axis = new Vector3(0, 1, 0);
   private readonly tilt = new Euler();
   private lastT = Number.NaN;
   private disposed = false;
@@ -64,11 +72,21 @@ export class TransitView {
     if (this.lines.length === 0 && this.loops.length === 0 && !this.car) return;
     const tie = this.lines.length > 0 || this.loops.length > 0 ? tieFromRecipe(options.recipes ?? [], options.palette) : null;
     // Headset tier: no sleepers on the viaducts (thousands of tiny boxes, a tenth of the city's triangles).
-    const fixed = new Mesh(buildTransitGeometry(this.lines, this.car, this.k, city.rail, !tie && qualityStore.quality !== 'low', this.loops), this.material);
+    const [solid, panes] = splitGlass(buildTransitGeometry(this.lines, this.car, this.k, city.rail, this.loops));
+    const fixed = new Mesh(solid, this.matter(TRACK_METRES / this.k));
     fixed.name = 'transit:fixed';
     fixed.frustumCulled = false;
     this.add(fixed);
-    if (tie && qualityStore.quality !== 'low') this.addTies(tie, city);
+    if (panes) {
+      const glazing = new Mesh(panes, this.glass);
+      glazing.name = 'transit:fixed-glass';
+      glazing.frustumCulled = false;
+      this.add(glazing);
+    }
+    if (qualityStore.quality !== 'low') {
+      if (tie) this.addTies(tie, city);
+      else this.addSleepers(city);
+    }
     for (const line of this.lines) for (const index of [0, 1]) this.trains.push({ id: line.id, line, index });
     for (const l of this.loops) for (let index = 0; index < LOOP_TRAINS; index += 1) this.trains.push({ id: l.id, loop: l, index });
     if (this.trains.length > 0) {
@@ -81,15 +99,12 @@ export class TransitView {
       if (!edited) void Promise.all([loadModelGeometry('recipe:metro_head', undefined, modelDetailOf(qualityStore.quality)), loadModelGeometry('recipe:metro_car', undefined, modelDetailOf(qualityStore.quality))]).then(([head, car]) => {
         if (!head || !car || this.disposed) return;
         const count = this.trains.length;
-        this.heads = this.stock('transit:heads', fit(head, 'recipe:metro_head'), count * 2);
-        this.cars = this.stock('transit:cars', fit(car, 'recipe:metro_car'), count);
+        this.heads = this.stock('transit:heads', fit(head, 'recipe:metro_head'), count * 2, CAR_METRES);
+        this.cars = this.stock('transit:cars', fit(car, 'recipe:metro_car'), count, CAR_METRES);
         this.trains.forEach(({ id }, i) => {
-          for (const mesh of [this.heads!, this.cars!]) {
-            if (mesh === this.heads) {
-              mesh.setColorAt(i * 2, LINE_TINT[id]);
-              mesh.setColorAt(i * 2 + 1, LINE_TINT[id]);
-            } else mesh.setColorAt(i, LINE_TINT[id]);
-          }
+          this.heads!.setColorAt(i * 2, LINE_COLOR[id]);
+          this.heads!.setColorAt(i * 2 + 1, LINE_COLOR[id]);
+          this.cars!.setColorAt(i, LINE_COLOR[id]);
         });
         this.hide(this.placeholderTrains);
         this.lastT = Number.NaN;
@@ -106,13 +121,24 @@ export class TransitView {
         if (!raw || this.disposed) return;
         const geometry = fit(raw, 'recipe:cable_cabin');
         geometry.computeBoundingBox();
-        geometry.translate(0, -geometry.boundingBox!.max.y, 0); // the top of the carriage (on the rope) is the origin
-        this.cabins = this.stock('transit:cabin-models', geometry, 2);
-        for (const i of [0, 1]) this.cabins.setColorAt(i, new Color(1, 1, 1));
+        geometry.translate(0, ROPE_IN_CARRIAGE - geometry.boundingBox!.max.y, 0); // the origin is where the rope runs through the carriage
+        this.cabins = this.stock('transit:cabin-models', geometry, 2, CABIN_METRES);
+        CABIN_COLORS.forEach((c, i) => this.cabins!.setColorAt(i, c));
         this.hide(this.placeholderCabins);
         this.lastT = Number.NaN;
       });
     }
+  }
+
+  /** The concrete sleepers of every track, one instanced draw call. */
+  private addSleepers(city: City): void {
+    const all = [...this.lines, ...this.loops].flatMap((line) => sleeperPlaces(line, city.rail, this.k));
+    if (all.length === 0) return;
+    const mesh = new InstancedMesh(buildSleeperGeometry(city.rail), this.matter(TRACK_METRES / this.k), all.length);
+    mesh.name = 'transit:sleepers';
+    mesh.frustumCulled = false;
+    all.forEach((p, i) => mesh.setMatrixAt(i, this.m.compose(this.pos.set(p.x, p.y, p.z), this.q.setFromAxisAngle(UP, p.yaw), this.scale.setScalar(this.k))));
+    this.add(mesh);
   }
 
   /** The sleepers of the `rail_tie` recipe: one instanced draw call for every line. */
@@ -127,12 +153,29 @@ export class TransitView {
     this.add(mesh);
   }
 
-  private stock(name: string, geometry: BufferGeometry, count: number): InstancedMesh {
-    const mesh = new InstancedMesh(geometry, this.material, count);
-    mesh.name = name;
-    mesh.frustumCulled = false;
+  /** A lit material that knows the matters; `metres` = the real length of one unit of its geometry. */
+  private matter(metres: number): MeshStandardMaterial {
+    const material = new MeshStandardMaterial({ vertexColors: true });
+    addMatter(material, { metres, liveryOnly: true });
+    this.matters.push(material);
+    return material;
+  }
+
+  private stock(name: string, raw: BufferGeometry, count: number, metres: number): InstancedMesh {
+    const [geometry, panes] = splitGlass(raw);
+    const make = (g: BufferGeometry, material: MeshStandardMaterial, label: string): InstancedMesh => {
+      const mesh = new InstancedMesh(g, material, count);
+      mesh.name = label;
+      mesh.frustumCulled = false;
+      this.add(mesh);
+      return mesh;
+    };
+    const mesh = make(geometry, hasMatter(geometry) ? this.matter(metres) : this.material, name);
     for (let i = 0; i < count; i += 1) mesh.setColorAt(i, new Color(1, 1, 1));
-    this.add(mesh);
+    if (panes) {
+      const glass = make(panes, this.glass, `${name}-glass`);
+      glass.instanceMatrix = mesh.instanceMatrix; // the panes ride with their car
+    }
     return mesh;
   }
 
@@ -160,15 +203,15 @@ export class TransitView {
         if (this.heads && this.cars) {
           [CAR_LENGTH * k, 0, -CAR_LENGTH * k].forEach((offset, part) => {
             const f = loopFrame(loop, head + offset);
-            this.q.setFromAxisAngle(this.axis, -f.angle + (part === 2 ? Math.PI : 0));
-            this.m.compose(this.pos.set(f.x, loop.height * k, f.z), this.q, this.scale.setScalar(CAR_LENGTH * k));
+            this.q.setFromAxisAngle(UP, -f.angle + (part === 2 ? Math.PI : 0));
+            this.m.compose(this.pos.set(f.x, (loop.height + RAIL_TOP) * k, f.z), this.q, this.scale.setScalar(CAR_LENGTH * k));
             if (part === 1) this.cars!.setMatrixAt(i, this.m);
             else this.heads!.setMatrixAt(i * 2 + (part === 0 ? 0 : 1), this.m);
           });
         } else if (this.placeholderTrains) {
           const f = loopFrame(loop, head);
-          this.q.setFromAxisAngle(this.axis, -f.angle);
-          this.m.compose(this.pos.set(f.x, loop.height * k, f.z), this.q, this.scale.setScalar(k));
+          this.q.setFromAxisAngle(UP, -f.angle);
+          this.m.compose(this.pos.set(f.x, (loop.height + RAIL_TOP) * k, f.z), this.q, this.scale.setScalar(k));
           this.placeholderTrains.setMatrixAt(i, this.m);
         }
         return;
@@ -184,14 +227,14 @@ export class TransitView {
         const front = [CAR_LENGTH * k, 0, -CAR_LENGTH * k] as const;
         front.forEach((offset, part) => {
           const u = tr.u + tr.dir * offset;
-          this.q.setFromAxisAngle(this.axis, yaw + (part === 2 ? Math.PI : 0));
-          this.m.compose(this.pos.set(along ? u : across, line.height * k, along ? across : u), this.q, this.scale.setScalar(CAR_LENGTH * k));
+          this.q.setFromAxisAngle(UP, yaw + (part === 2 ? Math.PI : 0));
+          this.m.compose(this.pos.set(along ? u : across, (line.height + RAIL_TOP) * k, along ? across : u), this.q, this.scale.setScalar(CAR_LENGTH * k));
           if (part === 1) this.cars!.setMatrixAt(i, this.m);
           else this.heads!.setMatrixAt(i * 2 + (part === 0 ? 0 : 1), this.m);
         });
       } else if (this.placeholderTrains) {
-        this.q.setFromAxisAngle(this.axis, yaw);
-        this.m.compose(this.pos.set(along ? tr.u : across, line.height * this.k, along ? across : tr.u), this.q, this.scale.setScalar(this.k));
+        this.q.setFromAxisAngle(UP, yaw);
+        this.m.compose(this.pos.set(along ? tr.u : across, (line.height + RAIL_TOP) * this.k, along ? across : tr.u), this.q, this.scale.setScalar(this.k));
         this.placeholderTrains.setMatrixAt(i, this.m);
       }
     });
@@ -201,7 +244,8 @@ export class TransitView {
       if (target) {
         for (const index of [0, 1] as const) {
           const c = cabinAt(this.car, index, t);
-          this.q.setFromEuler(this.tilt.set(c.sway, 0, c.sway * 0.6));
+          // turned along the rope, swinging across it a little more than along it, from the pivot under the grip
+          this.q.setFromAxisAngle(UP, -Math.atan2(c.tz, c.tx)).multiply(this.swing.setFromEuler(this.tilt.set(c.sway, 0, c.sway * 0.4)));
           this.m.compose(this.pos.set(c.x, c.y, c.z), this.q, this.scale.setScalar(this.cabins ? CABIN_SIZE * this.k : this.k));
           target.setMatrixAt(index, this.m);
         }
@@ -217,6 +261,8 @@ export class TransitView {
       if ((mesh as InstancedMesh).isInstancedMesh) (mesh as InstancedMesh).dispose();
     }
     this.material.dispose();
+    this.glass.dispose();
+    for (const material of this.matters) material.dispose();
   }
 }
 

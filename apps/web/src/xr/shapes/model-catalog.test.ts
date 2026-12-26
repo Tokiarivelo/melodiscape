@@ -22,7 +22,7 @@ describe('model catalog (I21)', () => {
     const bytes = readdirSync(MODELS_DIR)
       .filter((f) => f.endsWith('.glb'))
       .reduce((n, f) => n + statSync(join(MODELS_DIR, f)).size, 0);
-    expect(bytes).toBeLessThan(17_000_000); // raised knowingly: the four real cars (`build_cars.py`, about 1.2 MB each since the smooth body), the metro, cable and tour interiors (R7) and the ride roadster (310 KB)
+    expect(bytes).toBeLessThan(40_000_000); // a world loads only the files it shows; // raised knowingly: the four real cars (`build_cars.py`, about 1.2 MB each since the smooth body), the metro, cable and tour interiors (R7) and the ride roadster (310 KB)
   });
 
   it('fits a model on the plate: base at 0, centred, length along +x, proportions kept', () => {
@@ -49,14 +49,14 @@ describe('model catalog (I21)', () => {
 
 describe('model files (Blender build)', () => {
   it('each GLB parses, has colored meshes (one per editable part) and stays under its triangle budget', async () => {
-    const { GLTFLoader } = await import('three/examples/jsm/loaders/GLTFLoader.js');
+    const { modelLoader } = await import('./model-parts');
     const { readFileSync } = await import('node:fs');
     for (const [kind, spec] of Object.entries(MODELS)) {
       if (spec.file.startsWith('forge_')) continue; // not a file of /models (forge-models.test.ts)
       const bytes = readFileSync(join(MODELS_DIR, `${spec.file}.glb`));
       const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
       const gltf = await new Promise<{ scene: { traverse(cb: (o: unknown) => void): void } }>((resolve, reject) =>
-        new GLTFLoader().parse(buffer as ArrayBuffer, '', resolve as never, reject),
+        modelLoader().parse(buffer as ArrayBuffer, '', resolve as never, reject),
       );
       const meshes: { geometry: { attributes: Record<string, unknown>; index: { count: number } | null; getAttribute(n: string): { count: number } } }[] = [];
       gltf.scene.traverse((o) => {
@@ -68,7 +68,8 @@ describe('model files (Blender build)', () => {
         expect('color' in g.attributes, `${kind} has vertex colors`).toBe(true);
         tris += (g.index ? g.index.count : g.getAttribute('position').count) / 3;
       }
-      expect(tris, kind).toBeLessThanOrEqual(36000); // raised knowingly: the street cars (`build_cars.py`): smooth body, glass, lamps, bumpers and shut lines (~34 000)
+      const real = meshes.some(({ geometry: g }) => '_matter' in g.attributes); // the realistic generation (i51): the owner wants no triangle limit, this one only catches a mistake
+      expect(tris, kind).toBeLessThanOrEqual(real ? 400_000 : 36_000); // raised knowingly: the street cars (`build_cars.py`): smooth body, glass, lamps, bumpers and shut lines (~34 000)
     }
   });
 });

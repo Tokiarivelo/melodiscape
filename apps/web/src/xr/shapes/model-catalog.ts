@@ -8,7 +8,8 @@
  */
 import { BufferGeometry, Matrix4 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { LOD_MAX_TRIANGLES, simplifyGeometry, type ModelDetail } from './lod';
+import { LOD_MATTER_TRIANGLES, LOD_MAX_TRIANGLES, simplifyGeometry, type ModelDetail } from './lod';
+import { hasMatter } from './matter-shading';
 import { loadModelParts } from './model-parts';
 
 export interface ModelSpec {
@@ -384,7 +385,7 @@ export function loadModelFile(file: string, base = '/models', detail: ModelDetai
               return mergeGeometries(model.parts.map((p) => p.geometry));
             })
             .catch(() => null)
-        : loadModelFile(file, base).then((full) => (full ? simplifyGeometry(full, LOD_MAX_TRIANGLES[detail]) : null));
+        : loadModelFile(file, base).then((full) => (full ? simplifyGeometry(full, hasMatter(full) ? LOD_MATTER_TRIANGLES : LOD_MAX_TRIANGLES[detail]) : null));
     promise = source.then((geometry) => {
       settled.set(key, geometry);
       return geometry;
