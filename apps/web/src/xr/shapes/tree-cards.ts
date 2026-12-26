@@ -1,6 +1,6 @@
 /**
  * Trees seen from far away: three crossed cards with the portrait of the real model (`public/textures/tree-cards.webp`, taken by
- * `scripts/blender/look/look.cjs --cards`). Six triangles in place of twenty thousand, so a whole forest can stand on the mountains.
+ * `scripts/blender/look/look.cjs --cards`, then `bleed.py`). Six triangles in place of twenty thousand, so a whole forest can stand on the mountains.
  */
 import { BufferGeometry, DoubleSide, Float32BufferAttribute, MeshStandardMaterial, SRGBColorSpace, TextureLoader, type Box3, type Texture } from 'three';
 
@@ -51,8 +51,8 @@ export function cardMaterial(fog = true): MeshStandardMaterial {
   }
   const material = new MeshStandardMaterial({ map: portraits, alphaTest: 0.4, side: DoubleSide, roughness: 0.95, metalness: 0, fog });
   material.onBeforeCompile = (shader) => {
-    shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n  normal = normalize(vNormal); // both faces of a card take the light of the crown');
+    shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n  normal = normalize(normalize(vNormal) * 0.75 + vec3(0.0, 0.0, 0.8)); // a crown shows the half that faces the viewer: dark against the sun, bright with it');
   };
-  material.customProgramCacheKey = () => 'mw-tree-card-v1';
+  material.customProgramCacheKey = () => 'mw-tree-card-v2';
   return material;
 }

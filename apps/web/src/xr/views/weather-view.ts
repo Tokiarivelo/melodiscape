@@ -36,11 +36,15 @@ import { templateHasCity } from '@/engine/city';
 import { templateKeepsPlate } from '@/engine/town';
 import { hashSeed, mulberry32 } from '@/engine/prng';
 import type { SpawnPlan } from '@/engine/spawn-plan';
-import { SKY_IDS, resolveTime, skyWeights, weatherAt, type SkyId, type Weather } from '@/engine/weather';
+import { resolveTime, weatherAt, type Weather } from '@/engine/weather';
 import type { WorldState } from '@/engine/world-state';
 import { ENV_SKY_RADIUS_M } from '../constants';
 import { diskAlphaTexture, radialAlphaTexture } from '../glyphs/halo-texture';
 import { environmentColors } from '../palette';
+import { AIR, setAir, skyDomeUniforms, SKY_DOME_FRAGMENT, SKY_DOME_VERTEX, underOpenSky } from '../lighting/air';
+import { syncAirLight } from '../shapes/great-range';
+import { syncGroundLight } from '../shapes/open-ground';
+import { setWaterAir } from '../shapes/water-material';
 import { GLASS_LIGHT } from '../shapes/city-materials';
 import { environmentScale, scaleStore, type ScaleMode } from '../scale';
 import { weatherStore } from '../weather-store';
@@ -86,47 +90,6 @@ void main() {
   gl_FragColor = vec4(uColor, uOpacity * (1.0 - 0.7 * vEnd));
   #include <colorspace_fragment>
 }`;
-
-const PHOTO_VERTEX = /* glsl */ `
-varying vec3 vDir;
-void main() {
-  vDir = normalize(position);
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-}`;
-const PHOTO_FRAGMENT = /* glsl */ `
-uniform sampler2D uA;
-uniform sampler2D uB;
-uniform float uMix;
-uniform float uFlash;
-uniform vec3 uHaze;
-varying vec3 vDir;
-const float PI = 3.14159265;
-void main() {
-  vec3 d = normalize(vDir);
-  vec2 uv = vec2(atan(d.z, d.x) / (2.0 * PI) + 0.5, asin(clamp(d.y, -1.0, 1.0)) / PI + 0.5);
-  vec3 col = mix(texture2D(uA, uv).rgb, texture2D(uB, uv).rgb, uMix);
-  col = mix(uHaze, col, smoothstep(-0.12, 0.3, d.y)); // below and at the horizon the photo melts into the ground haze
-  col += vec3(0.55, 0.62, 0.8) * uFlash * (0.4 + 0.6 * smoothstep(0.0, 0.5, d.y));
-  // Never above 1: the screen clips it anyway, and the post-process bloom (threshold 1) must not halo the whole sky.
-  gl_FragColor = vec4(min(col, vec3(1.0)), 1.0);
-  #include <colorspace_fragment>
-}`;
-
-/** Sky photos are shared by every view of the page and loaded the first time a weight asks for them. */
-const skyTextures = new Map<SkyId, Texture>();
-function skyTexture(id: SkyId, base = '/sky'): Texture {
-  let texture = skyTextures.get(id);
-  if (!texture) {
-    texture = new TextureLoader().load(`${base}/${id}.jpg`);
-    texture.colorSpace = SRGBColorSpace;
-    skyTextures.set(id, texture);
-  }
-  return texture;
-}
-function skyLoaded(id: SkyId): boolean {
-  const image = skyTextures.get(id)?.image as { width?: number } | undefined;
-  return !!image && (image.width ?? 0) > 0;
-}
 
 const BIRD_VERTEX = /* glsl */ `
 attribute float aWing; // 0 on the body, rising to 1 at the wing tips
@@ -232,6 +195,9 @@ function birdGeometry(): BufferGeometry {
   return g;
 }
 
+/** Share of the palette in the low sky of the worlds of tales. */
+const TINTED_SKIES: Readonly<Record<string, number>> = { 'enchanted-realm': 0.4, 'haunted-hollow': 0.35, 'star-bastion': 0.15 };
+
 export class WeatherView implements WorldView {
   readonly object = new Group();
   private readonly disposables: Array<{ dispose(): void }> = [];
@@ -249,9 +215,12 @@ export class WeatherView implements WorldView {
   private readonly overcast: Mesh<SphereGeometry, MeshBasicMaterial>;
   private readonly bolt: LineSegments;
   private readonly boltGlow: Sprite;
-  private readonly photo: Mesh<SphereGeometry, ShaderMaterial>;
+  private readonly dome: Mesh<SphereGeometry, ShaderMaterial>;
   private readonly luminance: number;
-  private readonly polished: boolean;
+  /** Under a real sky (`underOpenSky`), and how much of the palette of a fairy tale tints it. */
+  private readonly open: boolean;
+  private readonly fantasy: number;
+  private readonly sunDir = new Vector3();
   private readonly birds: InstancedMesh;
   private readonly birdBase: Array<{ radius: number; height: number; phase: number; speed: number }> = [];
   private lastStrike = -1;
@@ -272,9 +241,8 @@ export class WeatherView implements WorldView {
     const bg = new Color(plan.template.palette.background);
     this.luminance = 0.2126 * bg.r + 0.7152 * bg.g + 0.0722 * bg.b;
     this.dark = this.luminance < 0.05;
-    // Towns and cities stand under the photographic sky too, not a flat palette gradient; the default plate world keeps
-    // its night gradient (`#07051a`, reference image) even though it has a city.
-    this.polished = plan.template.fx.material === 'polished' || (templateHasCity(plan.template) && !templateKeepsPlate(plan.template));
+    this.open = underOpenSky(plan.template);
+    this.fantasy = TINTED_SKIES[plan.template.id ?? ''] ?? 0;
     const rng = mulberry32(hashSeed(plan.seed, 'weather'));
     const puff = radialAlphaTexture(64);
     this.disposables.push(puff);
@@ -307,23 +275,13 @@ export class WeatherView implements WorldView {
     this.overcast.frustumCulled = false;
     this.disposables.push(this.overcast.geometry, this.overcast.material);
 
-    // Photographic sky: two equirectangular photos crossfaded by the weather and the time of day.
-    const placeholder = new Texture();
-    this.photo = new Mesh(
-      new SphereGeometry(R * 0.99, 48, 24),
-      new ShaderMaterial({
-        vertexShader: PHOTO_VERTEX,
-        fragmentShader: PHOTO_FRAGMENT,
-        uniforms: { uA: { value: placeholder }, uB: { value: placeholder }, uMix: { value: 0 }, uFlash: { value: 0 }, uHaze: { value: this.horizon.clone() } },
-        side: BackSide,
-        depthWrite: false,
-        fog: false,
-      }),
-    );
-    this.photo.renderOrder = -9;
-    this.photo.frustumCulled = false;
-    this.photo.visible = false;
-    this.disposables.push(this.photo.geometry, this.photo.material, placeholder);
+    // The real sky (`lighting/air.ts`): air, sun or moon, stars and clouds in one dome.
+    this.dome = new Mesh(new SphereGeometry(R, 64, 32), new ShaderMaterial({ vertexShader: SKY_DOME_VERTEX, fragmentShader: SKY_DOME_FRAGMENT, uniforms: skyDomeUniforms(), side: BackSide, depthWrite: false, fog: false, toneMapped: false }));
+    this.dome.name = 'sky:dome';
+    this.dome.renderOrder = -9;
+    this.dome.frustumCulled = false;
+    this.dome.visible = false;
+    this.disposables.push(this.dome.geometry, this.dome.material);
 
     // Clouds: soft puffs on the dome, facing the viewer, drifting around it at their own slow speed.
     const puffGeometry = new PlaneGeometry(1, 1);
@@ -420,7 +378,7 @@ export class WeatherView implements WorldView {
     }
 
     this.object.visible = plan.template.fx.environment !== 'underwater'; // no sky, sun, clouds or rain under the sea
-    this.object.add(this.photo, this.overcast, this.sun, this.core, this.clouds, this.rain, this.bolt, this.boltGlow, this.birds);
+    this.object.add(this.dome, this.overcast, this.sun, this.core, this.clouds, this.rain, this.bolt, this.boltGlow, this.birds);
     this.applyScale(scaleStore.mode);
     const offScale = scaleStore.subscribe((mode) => this.applyScale(mode));
     this.unsubscribe = offScale;
@@ -435,11 +393,12 @@ export class WeatherView implements WorldView {
     const settings = weatherStore.settings;
     const w = weatherAt(this.plan, state.t, settings.mode);
     const t = state.t;
-    const photo = this.updatePhoto(w, settings.realSky && this.polished, resolveTime(settings.time, this.luminance));
+    AIR.open = this.open;
     this.updateSky(w, t);
     this.updateClouds(w, t);
-    // A real sky already has its sun, clouds and overcast: the drawn ones only stay as the fallback.
-    if (photo) {
+    this.dome.visible = this.open && settings.realSky;
+    if (this.dome.visible) {
+      // The dome has its own sun, moon and clouds: the drawn ones stay for the other worlds.
       this.sun.visible = false;
       this.core.visible = false;
       this.clouds.visible = false;
@@ -448,32 +407,6 @@ export class WeatherView implements WorldView {
     this.updateRain(w, t);
     this.updateBolt(w);
     this.updateBirds(w, t);
-  }
-
-  /** Shows the photographic sky and returns true when it is drawn (its photos are loaded). */
-  private updatePhoto(w: Weather, enabled: boolean, time: 'day' | 'sunset' | 'night'): boolean {
-    if (!enabled) {
-      this.photo.visible = false;
-      return false;
-    }
-    const weights = skyWeights(w, time);
-    for (const id of SKY_IDS) if (weights[id] > 0.001) skyTexture(id); // start loading what the weather is heading to
-    const ranked = [...SKY_IDS].sort((a, b) => weights[b] - weights[a]);
-    const [first, second] = [ranked[0]!, ranked[1]!];
-    const a = skyTexture(first);
-    const b = skyTexture(second);
-    if (!skyLoaded(first) || !skyLoaded(second)) {
-      this.photo.visible = false;
-      return false;
-    }
-    const total = weights[first] + weights[second];
-    const u = this.photo.material.uniforms;
-    u.uA!.value = a;
-    u.uB!.value = b;
-    u.uMix!.value = total > 0 ? weights[second] / total : 0;
-    u.uFlash!.value = this.reduced ? 0 : w.flash * 0.6;
-    this.photo.visible = true;
-    return true;
   }
 
   private updateSky(w: Weather, t: number): void {
@@ -513,6 +446,13 @@ export class WeatherView implements WorldView {
     coreMaterial.opacity = Math.min(1, w.sun * 1.2);
     this.core.visible = this.sun.visible;
     const flash = this.reduced ? 0 : w.flash;
+    if (this.open) {
+      this.sunDir.copy(this.sun.position).normalize();
+      setAir(time, this.sunDir, w.cloudCover, w.storm, flash, this.reduced ? 0 : t * 0.0006 * (0.5 + w.wind), this.horizon, this.fantasy);
+    }
+    setWaterAir(this.open);
+    syncGroundLight(this.open);
+    syncAirLight();
     this.lightGlass(w, time, flash);
     const mat = this.overcast.material;
     mat.color.set('#232830').lerp(this.tmp.set('#dfe8ff'), Math.min(1, flash * 1.4));
@@ -548,6 +488,11 @@ export class WeatherView implements WorldView {
     if (grey > 0) {
       g.horizon.lerp(this.tmp.set('#8b95a3'), grey * (time === 'night' ? 0.25 : 0.7));
       g.zenith.lerp(this.tmp.set('#4a525e'), grey * (time === 'night' ? 0.2 : 0.7));
+    }
+    if (this.open) {
+      g.horizon.copy(AIR.horizon.value).lerp(AIR.glow.value, 0.45 * AIR.glowing.value);
+      if (time === 'night') g.horizon.lerp(this.tmp.set('#ff9a5a'), 0.08);
+      g.zenith.copy(AIR.zenith.value);
     }
     if (flash > 0) g.horizon.lerp(this.tmp.set('#dfe8ff'), Math.min(1, flash));
   }

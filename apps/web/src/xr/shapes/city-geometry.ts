@@ -93,7 +93,7 @@ function drawPaths(b: Builder, city: City): void {
 /** The ground of a block by its quarter: paved where shops and offices stand, bare concrete at the works, gardens elsewhere (`ground-glsl.ts` draws slabs on greys). */
 const QUARTER_GROUND: Partial<Record<CityZone, Color>> = { downtown: new Color('#a9a59c'), commercial: new Color('#a39d92'), oldtown: new Color('#a1978a'), works: new Color('#8f8d88') };
 
-export function buildCityGeometry(city: City, tone: CityTone = DAY_TONE, metro: readonly RailLine[] = [], loops: readonly LoopLine[] = []): BufferGeometry {
+export function buildCityGeometry(city: City, tone: CityTone = DAY_TONE, metro: readonly RailLine[] = [], loops: readonly LoopLine[] = [], ramparts = false): BufferGeometry {
   const b = new Builder(tone);
   const STREET_HALF = city.streetHalf;
   const SIDEWALK = city.sidewalk;
@@ -150,7 +150,7 @@ export function buildCityGeometry(city: City, tone: CityTone = DAY_TONE, metro: 
   if (city.river) riverBanks(b, city);
   if (city.river) beachDecor(b, city);
   buildFarmland(b, city);
-  buildPlanGeometry(b, city, metro, loops);
+  buildPlanGeometry(b, city, metro, loops, ramparts);
   return b.geometry();
 }
 

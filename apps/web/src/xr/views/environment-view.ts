@@ -40,9 +40,26 @@ import { domeStore } from '../dome-store';
 import { loadSurfaceTexture } from '../textures/surface-texture';
 import { templateHasCity } from '@/engine/city';
 import { templateKeepsPlate } from '@/engine/town';
+import { AIR, film, underOpenSky } from '../lighting/air';
+import { qualityStore } from '../quality-tier';
+import { mountainMaterial, rangeGeometry, type MountainPaint, type RangeLook } from '../shapes/great-range';
+import { openGroundMaterial } from '../shapes/open-ground';
 import { DIORAMA_POSITION } from '../constants';
 import { MeadowDecorView } from './meadow-decor';
 import type { WorldView } from './world-view';
+
+/** Distance at which the air of an open world has taken everything (the mountains have their own, `great-range.ts`). */
+const OPEN_AIR_FAR_M = 2600;
+
+/** Mountains of each landscape under a real sky: height of the crests and how sharp, colours, tree line and snow line. */
+const RANGES: Readonly<Record<LandscapeId, { look: Omit<RangeLook, 'inner' | 'outer'>; paint: Omit<MountainPaint, 'metres' | 'air'>; land: string }>> = {
+  template: { look: { height: 34, sharp: 0.85 }, paint: { forest: '#3a5030', meadow: '#7d8a4a', rock: '#8b857c', trees: 9, snow: 15 }, land: '#6f8f4b' },
+  meadow: { look: { height: 30, sharp: 0.7 }, paint: { forest: '#3d5a30', meadow: '#7fa04a', rock: '#8f897f', trees: 9, snow: 17 }, land: '#6fa044' },
+  desert: { look: { height: 17, sharp: 0.55 }, paint: { forest: '#b08a5a', meadow: '#d3ab72', rock: '#a9714a', trees: 4, snow: 900 }, land: '#d8b27a' },
+  snow: { look: { height: 38, sharp: 0.9 }, paint: { forest: '#3b4d42', meadow: '#dfe7ee', rock: '#7d8087', trees: 6, snow: 5 }, land: '#e9eef4' },
+  rocky: { look: { height: 40, sharp: 1 }, paint: { forest: '#55603f', meadow: '#8d8560', rock: '#94806c', trees: 5, snow: 26 }, land: '#93866c' },
+  city: { look: { height: 14, sharp: 0.4 }, paint: { forest: '#44573a', meadow: '#7b8652', rock: '#8b857c', trees: 11, snow: 900 }, land: '#7f8a62' },
+};
 
 const SKY_VERTEX = /* glsl */ `
 varying vec3 vDir;
@@ -319,7 +336,9 @@ export class EnvironmentView implements WorldView {
   /** Ground tile the current landscape asked for (a tile that finishes loading late is dropped if it changed). */
   private groundTile: string | null = null;
   private readonly seabedMaterial: ShaderMaterial | null = null;
-  private hills: Mesh<BufferGeometry, MeshBasicMaterial>;
+  private hills: Mesh<BufferGeometry, MeshBasicMaterial | ShaderMaterial>;
+  /** Under a real sky: great mountains, lit land and the air of the hour (`lighting/air.ts`). */
+  private readonly open: boolean;
   private readonly mist: Mesh<BufferGeometry, MeshBasicMaterial>;
   private landscape: LandscapeId | null = null;
   private readonly seed: number;
@@ -335,6 +354,7 @@ export class EnvironmentView implements WorldView {
   constructor(plan: SpawnPlan) {
     this.underwater = plan.template.fx.environment === 'underwater';
     this.plate = templateKeepsPlate(plan.template);
+    this.open = underOpenSky(plan.template);
     this.reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
     const water = underwaterColors(plan.template.palette);
     const base = this.plate ? plateNightColors(plan.template.palette) : environmentColors(plan.template.palette);
@@ -395,15 +415,13 @@ export class EnvironmentView implements WorldView {
     }
     this.ground = new Mesh(
       groundGeometry,
-      this.seabedMaterial ?? new MeshBasicMaterial({ vertexColors: true, side: DoubleSide }),
+      this.seabedMaterial ?? (this.open ? openGroundMaterial(true) : new MeshBasicMaterial({ vertexColors: true, side: DoubleSide })),
     );
     this.ground.position.y = -0.02; // below the VR floor plane: no z-fight with a floor-level surface
 
-    this.seed = hashSeed(plan.seed, 'environment-hills');
-    this.hills = new Mesh(
-      hillsGeometry(hashSeed(plan.seed, 'environment-hills'), colors.hillsNear, colors.hillsFar, this.underwater ? 0.12 : 1, this.underwater ? 0.05 : 0.3),
-      new MeshBasicMaterial({ vertexColors: true, side: DoubleSide }),
-    );
+    this.seed = hashSeed(plan.seed, `environment-hills:${plan.template.id}`);
+    this.hills = new Mesh<BufferGeometry, MeshBasicMaterial | ShaderMaterial>(new BufferGeometry(), new MeshBasicMaterial({ vertexColors: true, side: DoubleSide })); // built by `applyLandscape`
+    this.hills.name = 'environment:mountains';
 
     // A low band of mist between the hills and the viewer: opaque at the ground, fading out above (like the reference photos).
     const mistGeometry = new BufferGeometry();
@@ -440,6 +458,7 @@ export class EnvironmentView implements WorldView {
     this.mist.renderOrder = 1;
     this.mist.frustumCulled = false;
 
+    if (this.open) this.mist.visible = false; // the air itself is in the shaders of the land
     if (this.underwater) {
       this.mist.visible = false;
       const count = 260;
@@ -502,6 +521,10 @@ export class EnvironmentView implements WorldView {
     const edge = ENV_GROUND_RADIUS_M * environmentScale(mode) * 0.85 * (this.underwater ? 1 : scaleStore.fogBoost);
     this.fog.near = Math.min(near * water, edge * 0.4);
     this.fog.far = Math.min(far * water, edge);
+    if (this.open && mode === 'immersive') {
+      this.fog.near = 60; // clear air: the last trees are blue, not gone
+      this.fog.far = OPEN_AIR_FAR_M * scaleStore.fogBoost;
+    }
     this.sky.scale.setScalar(k);
     this.fitGroundTexture(k);
   }
@@ -536,9 +559,9 @@ export class EnvironmentView implements WorldView {
     const count = geometry.getAttribute('position').count;
     const colors: number[] = [];
     const haze = id === 'template' ? this.colors.horizon : new Color(l.haze);
-    const centre = id === 'meadow' ? new Color('#52b828') : id === 'template' ? this.colors.ground : new Color(l.gain, l.gain, l.gain);
+    const centre = this.open ? (l.texture ? new Color(l.gain, l.gain, l.gain) : new Color(RANGES[id].land)) : id === 'meadow' ? new Color('#52b828') : id === 'template' ? this.colors.ground : new Color(l.gain, l.gain, l.gain);
     for (let i = 0; i < count; i++) {
-      const c = centre.clone().lerp(haze, i === 0 ? 0 : 1);
+      const c = centre.clone().lerp(haze, i === 0 || this.open ? 0 : 1);
       colors.push(c.r, c.g, c.b);
     }
     geometry.setAttribute('color', new Float32BufferAttribute(colors, 3));
@@ -560,7 +583,13 @@ export class EnvironmentView implements WorldView {
     }
     const near = id === 'template' ? this.colors.hillsNear : new Color(l.hillsNear);
     const far = id === 'template' ? this.colors.hillsFar : new Color(l.hillsFar);
-    const fresh = hillsGeometry(this.seed, near, far, this.underwater ? 0.12 : l.hillAmp, this.underwater ? 0.05 : l.hillJag);
+    if (this.open) {
+      const range = RANGES[id];
+      const mountains = mountainMaterial({ ...range.paint, metres: 45, air: 1500 });
+      this.hills.material.dispose();
+      this.hills.material = mountains;
+    }
+    const fresh = this.open ? rangeGeometry(this.seed, { ...RANGES[id].look, inner: HILLS_INNER_M, outer: HILLS_OUTER_M }, qualityStore.quality === 'low') : hillsGeometry(this.seed, near, far, this.underwater ? 0.12 : l.hillAmp, this.underwater ? 0.05 : l.hillJag);
     this.hills.geometry.dispose();
     this.hills.geometry = fresh;
     this.mist.material.color.copy(haze);
@@ -569,6 +598,10 @@ export class EnvironmentView implements WorldView {
 
   /** Static except the bubbles, light shafts, seabed caustics and river shimmer, which follow the audio clock. */
   update(state?: WorldState): void {
+    if (this.open) {
+      this.sky.visible = false;
+      film(this.fog.color.copy(AIR.haze));
+    }
     if (state && this.meadowDecor.object.visible && !this.reduced) this.meadowDecor.update(state);
     if (!this.underwater || this.reduced) return;
     const t = state?.t ?? 0;

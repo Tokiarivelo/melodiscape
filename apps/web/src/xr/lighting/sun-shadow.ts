@@ -67,6 +67,7 @@ export class SunShadow {
   private sinceUpdate = Infinity;
   private terrainSize = 12;
   private readonly scale = new Vector3();
+  private readonly direction = SUN_DIRECTION.clone();
 
   constructor(
     private readonly renderer: ShadowRenderer,
@@ -91,6 +92,14 @@ export class SunShadow {
     this.terrainSize = size;
     this.placeSun();
     this.sinceUpdate = Infinity;
+  }
+
+  /** The sun of the hour (`lighting/air.ts`). A sun on the horizon would throw endless shadows: never lower than 9 degrees. */
+  setSun(direction: Vector3): void {
+    this.direction.copy(direction);
+    this.direction.y = Math.max(this.direction.y, 0.16);
+    this.direction.normalize();
+    this.placeSun();
   }
 
   frame(deltaSec: number, quality: RenderQuality, inXr: boolean): void {
@@ -121,7 +130,7 @@ export class SunShadow {
 
   private placeSun(): void {
     const box = shadowBox(this.terrainSize);
-    this.sun.position.copy(SUN_DIRECTION).multiplyScalar(box.distance);
+    this.sun.position.copy(this.direction).multiplyScalar(box.distance);
     this.sun.target.position.set(0, 0, 0);
   }
 

@@ -25,13 +25,13 @@ describe('territory', () => {
     expect(low.forest.length).toBeLessThan(full.forest.length / 3);
   });
 
-  it('grows its woods on the lower slopes, on the ground of the mountain', () => {
+  it('grows its woods below the bare tops, on the ground of the mountain', () => {
     const t = buildTerritory(city, 7, look);
     const top = t.mountains.boundingBox!.max.y;
     expect(t.forest.length).toBeGreaterThan(500);
     for (const tree of t.forest) {
       expect(tree.y).toBeGreaterThan(-0.04);
-      expect(tree.y).toBeLessThan(top * 0.5);
+      expect(tree.y).toBeLessThan(top * 0.95);
     }
     expect(buildTerritory(city, 7, { terrain: '#d9a441', background: '#201408' }).forest).toEqual([]); // no wood on the dunes
   });

@@ -1,17 +1,15 @@
-# Sky photos
+# Skies
 
-Seven equirectangular sky photos (2048 x 1024 JPEG) for the photographic sky of the weather view
-(`xr/views/weather-view.ts`). Each is a **Poly Haven HDRI, CC0 (public domain)**, tone-mapped to sRGB by
-`scripts/blender/hdri_to_jpg.py`. Source: https://polyhaven.com/hdris
+`clouds-*.webp`: clouds of our own, computed by `scripts/sky/clouds.cjs` (a march through a volume of noise, `scripts/sky/noise.py`): MIT, like
+the rest of the repository. They are data, not photographs: red = light of the sun, green = light of the sky, blue = how much they hide the
+sky. `apps/web/src/xr/lighting/air.ts` gives them their colours at each hour. 4096 x 1024, azimuth across, height^0.6 upward, the sun at three quarters of the width.
 
-| File | Poly Haven asset | Author |
+| File | Sky | Sun |
 |---|---|---|
-| `clear.jpg` | `kloofendal_43d_clear_puresky` | Greg Zaal |
-| `cloudy.jpg` | `kloofendal_48d_partly_cloudy_puresky` | Greg Zaal |
-| `overcast.jpg` | `kloofendal_overcast_puresky` | Greg Zaal |
-| `storm.jpg` | `kloppenheim_01_puresky` | Greg Zaal |
-| `sunset.jpg` | `qwantani_sunset_puresky` | Greg Zaal and Jarod Guest |
-| `night.jpg` | `qwantani_night_puresky` | Greg Zaal and Jarod Guest |
-| `nightcloud.jpg` | `kloppenheim_07_puresky` | Greg Zaal |
-| `dusk.jpg` | `qwantani_dusk_1_puresky` | Greg Zaal and Jarod Guest |
-| `dramatic.jpg` | `wasteland_clouds_puresky` | Greg Zaal |
+| `clouds-fair-high.webp` | a few fair-weather clouds, thin veil | high |
+| `clouds-fair-low.webp` | the same, evening | 7 degrees up |
+| `clouds-broken-high.webp` | large clouds and blue between them | high |
+| `clouds-broken-low.webp` | the same, evening | 7 degrees up |
+| `clouds-heavy.webp` | closed sky, rain and storm | high |
+
+Again: `python scripts/sky/noise.py OUT/noise.raw && node scripts/sky/clouds.cjs OUT 4096` (about two minutes a sky; 1024 for a try, 4 s).

@@ -29,7 +29,7 @@ export function forestMeshes(trees: readonly ForestTree[], haze: Color): Instanc
     mine.forEach((t, i) => {
       const w = t.tall * wide * (0.85 + 0.3 * ((t.pick * 97) % 1));
       mesh.setMatrixAt(i, at.compose(new Vector3(t.x, t.y, t.z), turn.setFromAxisAngle(UP, t.pick * 613), new Vector3(w, t.tall, w)));
-      mesh.setColorAt(i, color.setScalar(0.72 + 0.4 * ((t.pick * 41) % 1)).lerp(haze, t.haze * 0.8));
+      mesh.setColorAt(i, color.setScalar(0.52 + 0.3 * ((t.pick * 41) % 1)).lerp(haze, t.haze * 0.12));
     });
     out.push(mesh);
   }

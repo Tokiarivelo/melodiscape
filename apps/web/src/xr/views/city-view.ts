@@ -15,7 +15,7 @@ import {
   Matrix4,
   Mesh,
   MeshBasicMaterial,
-  MeshLambertMaterial,
+  MeshStandardMaterial,
   PlaneGeometry,
   Quaternion,
   Vector3,
@@ -35,7 +35,10 @@ import { buildCityGeometry, buildWaterGeometry, type CityTone } from '../shapes/
 import { waterMaterial, syncWater } from '../shapes/water-material';
 import { revealMaterial, setReveal } from '../shapes/reveal-material';
 import { groundCatchesShadows, shadowCatcher } from '../lighting/shadow-catcher';
-import { buildTerritory, type TerritorySign } from '../shapes/territory-geometry';
+import { mountainMaterial } from '../shapes/great-range';
+import { addMatter } from '../shapes/matter-shading';
+import { buildRamparts } from '../shapes/rampart-geometry';
+import { buildTerritory, isDesertLook, type TerritorySign } from '../shapes/territory-geometry';
 import { resolvePoleGeometry } from '../shapes/site-recipes';
 import { forestMeshes } from '../shapes/forest-cards';
 import { MatterSwarm, TOWN_METRE } from './matter-swarm';
@@ -104,7 +107,7 @@ function signAtlas(texts: readonly string[]): CanvasTexture | null {
     g.lineWidth = 10;
     g.strokeRect(8, y + 8, SIGN_W - 16, SIGN_H - 16);
     g.fillStyle = '#ffffff';
-    g.font = 'bold 76px sans-serif';
+    g.font = 'bold 62px sans-serif';
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     g.fillText(text, SIGN_W / 2, y + 100);
@@ -134,11 +137,16 @@ const loopsOf = (city: City, metro: boolean): LoopLine[] => {
   return loop ? [loop] : [];
 };
 
+/** Metres of one unit for the drawing of the stones: twice too small would give gravel, true size melts away at the distance a wall is seen from. */
+const RAMPART_METRES = 5.5;
+
 export class CityView implements WorldView {
   readonly object = new Group();
   readonly city: City;
   private readonly ground: Mesh;
   private readonly water: Mesh;
+  /** The walls of the plan: each rises out of the ground when the music reaches it. */
+  private readonly ramparts: { mesh: Mesh; radius: number }[] = [];
   /** Every bridge in the order it is built; the music reveals a growing part of it. */
   private readonly bridges: Mesh;
   private readonly noteTimes: readonly number[];
@@ -170,7 +178,21 @@ export class CityView implements WorldView {
     const lampMaterial = revealMaterial({ color: 0xffffff });
     poleMaterial.color.set(0x23252b);
     this.materials = [groundMaterial, waterMat, poleMaterial, lampMaterial, bridgeMat];
-    this.ground = new Mesh(buildCityGeometry(this.city, toneOf(plan), templateIsCity(plan.template) ? metroLines(this.city) : [], loopsOf(this.city, templateIsCity(plan.template))), groundMaterial);
+    const rails = [templateIsCity(plan.template) ? metroLines(this.city) : [], loopsOf(this.city, templateIsCity(plan.template))] as const;
+    this.ground = new Mesh(buildCityGeometry(this.city, toneOf(plan), ...rails, true), groundMaterial);
+    if (this.city.walls.length > 0) {
+      const masonry = new MeshStandardMaterial({ vertexColors: true });
+      addMatter(masonry, { metres: RAMPART_METRES });
+      this.materials.push(masonry);
+      for (const { radius, geometry } of buildRamparts(this.city, ...rails)) {
+        const mesh = new Mesh(geometry, masonry);
+        mesh.name = 'city:rampart';
+        mesh.frustumCulled = false;
+        mesh.castShadow = mesh.receiveShadow = true;
+        this.ramparts.push({ mesh, radius });
+        this.object.add(mesh);
+      }
+    }
     this.ground.name = 'city:ground';
     if (groundCatchesShadows(plan.template)) {
       // Same reveal radius as the streets: no shadow on ground the music has not revealed yet.
@@ -225,10 +247,12 @@ export class CityView implements WorldView {
   private addTerritory(): void {
     const { background, terrain } = this.plan.template.palette;
     const t = buildTerritory(this.city, this.plan.seed, { terrain, background }, qualityStore.quality === 'low');
-    // The mountains carry their own haze in their vertex colours; scene fog would turn the far rows into the sky colour and cut the near ones.
-    const solid = new MeshBasicMaterial({ vertexColors: true, side: DoubleSide, fog: false });
+    const solid = revealMaterial({ vertexColors: true, side: DoubleSide }, true);
     const wet = waterMaterial({ vertexColors: true, side: DoubleSide });
-    const rock = new MeshLambertMaterial({ vertexColors: true, fog: false });
+    const dry = isDesertLook(terrain);
+    const rock = mountainMaterial(dry
+      ? { forest: '#c79a62', meadow: '#d8b27a', rock: '#b98455', trees: 1, snow: 900, metres: 40, air: 1500 }
+      : { forest: '#3d5530', meadow: '#7f8f4c', rock: '#8b857c', trees: 60, snow: 900, metres: 40, air: 1500 });
     this.territoryDisposables.push(t.geometry, t.water, t.mountains, solid, wet, rock);
     for (const mesh of forestMeshes(t.forest, new Color('#8fb3c9'))) {
       this.territoryDisposables.push(mesh, mesh.geometry, mesh.material as Material);
@@ -261,7 +285,7 @@ export class CityView implements WorldView {
   }
 
   drawCalls(): number {
-    return 8 + this.territory.children.length; // ground, water, bridges, poles, lenses, three street-lamp meshes
+    return 8 + this.ramparts.length + this.territory.children.length; // ground, water, bridges, poles, lenses, three street-lamp meshes
   }
 
   update(state: WorldState): void {
@@ -276,7 +300,12 @@ export class CityView implements WorldView {
     const max = this.city.maxRadius;
     const extra = (this.city.reach - 1.05 * max) * Math.min(1, Math.max(0, (front - 0.85 * max) / (0.2 * max)));
     const shown = front + Math.max(0, extra);
-    for (const material of this.materials) setReveal(material as MeshBasicMaterial, shown);
+    for (const material of this.materials) if (material.userData.reveal) setReveal(material as MeshBasicMaterial, shown);
+    for (const { mesh, radius } of this.ramparts) {
+      const up = Math.min(1, Math.max(0, (shown - radius + 0.6) / 1.2));
+      mesh.visible = up > 0;
+      mesh.scale.y = up * up * (3 - 2 * up) || 1e-3;
+    }
     // the music lays the bridges piece by piece: a growing part of the index buffer, whole triangles only
     this.bridges.geometry.setDrawRange(0, Math.floor((this.bridgeIndices * bridgeBuilt(this.noteTimes, state.t)) / 3) * 3);
     this.bridgePieces.update(bridgeBuilt(this.noteTimes, state.t));
@@ -297,6 +326,7 @@ export class CityView implements WorldView {
 
   dispose(): void {
     for (const mesh of [this.ground, this.water, this.bridges, this.poles, this.lamps]) mesh.geometry.dispose();
+    for (const { mesh } of this.ramparts) mesh.geometry.dispose();
     for (const material of this.materials) material.dispose();
     for (const d of this.territoryDisposables) d.dispose();
     this.lanterns.dispose();

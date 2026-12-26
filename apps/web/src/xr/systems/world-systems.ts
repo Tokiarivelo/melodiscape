@@ -19,7 +19,8 @@ import { worldSpan } from '@/engine/city';
 import { TONE_EXPOSURE } from '../constants';
 import { anchorPlacement, cameraFar, cameraNear, rootScale, scaleStore, setWorldSpan, type ScaleMode } from '../scale';
 import { hemisphereColors } from '../palette';
-import { SunShadow } from '../lighting/sun-shadow';
+import { AIR, underOpenSky } from '../lighting/air';
+import { SunShadow, SUN_DIRECTION } from '../lighting/sun-shadow';
 import { createComposer } from '../post/composer';
 import { postBloom, renderPath, wrapRender } from '../post/render-path';
 import { qualityStore } from '../quality-tier';
@@ -254,6 +255,21 @@ export function installMusicSystems(world: World, options: { perfLog?: boolean }
   root.add(hemisphere);
   const sun = new DirectionalLight(0xc9b8ff, BASE_SUN);
   root.add(sun);
+  let level = 1;
+  const palette = { sun: new Color(0xc9b8ff), sky: new Color(0xffffff), ground: new Color(0x808080) };
+  /** Under a real sky the lamps of the scene are its sun and its sky; elsewhere they keep the colours of the palette. */
+  const lightOfTheHour = (): void => {
+    const i = lightIntensities(level);
+    const share = i.sun / BASE_SUN;
+    if (AIR.open) sunShadow.setSun(AIR.sunDir.value);
+    else sunShadow.setSun(SUN_DIRECTION);
+    sun.color.copy(AIR.open ? AIR.sun : palette.sun);
+    sun.intensity = AIR.open ? AIR.sunPower * share : i.sun;
+    hemisphere.color.copy(AIR.open ? AIR.fill : palette.sky);
+    hemisphere.groundColor.copy(AIR.open ? AIR.ground : palette.ground);
+    hemisphere.intensity = AIR.open ? AIR.fillPower * share : i.hemisphere;
+    world.scene.environmentIntensity = i.environment;
+  };
   // Post-process (AO, bloom, SMAA, vignette) in `high` outside XR, effects not reduced (15-render-quality task 3.2).
   const post = wrapRender(
     world.renderer,
@@ -296,6 +312,7 @@ export function installMusicSystems(world: World, options: { perfLog?: boolean }
         this.cleanupFuncs.push(() => skies.forEach((sky) => sky.dispose()));
       }
       update(): void {
+        lightOfTheHour();
         const time = GLASS_LIGHT.time;
         if (time === hour) return;
         hour = time;
@@ -322,11 +339,9 @@ export function installMusicSystems(world: World, options: { perfLog?: boolean }
     setScaleMode(mode) {
       scaleStore.set(mode); // the subscription below does the work, so a mode set from VR input does the same
     },
-    setLightLevel(level) {
-      const i = lightIntensities(level);
-      hemisphere.intensity = i.hemisphere;
-      sun.intensity = i.sun;
-      world.scene.environmentIntensity = i.environment;
+    setLightLevel(next) {
+      level = next;
+      lightOfTheHour();
     },
     setScene(plan, clock) {
       terrainSize = plan.template.terrain.size;
@@ -337,8 +352,10 @@ export function installMusicSystems(world: World, options: { perfLog?: boolean }
       world.renderer.toneMappingExposure = templateExposure(plan.template.fx.exposure);
       post.setBloom(postBloom(plan.template.fx));
       const hemi = hemisphereColors(plan.template.palette);
-      hemisphere.color.copy(hemi.sky);
-      hemisphere.groundColor.copy(hemi.ground);
+      palette.sky.copy(hemi.sky);
+      palette.ground.copy(hemi.ground);
+      AIR.open = underOpenSky(plan.template);
+      lightOfTheHour();
       entity.setValue(ClockComponent, 'clock', clock);
       entity.setValue(ClockComponent, 'plan', plan);
       entity.setValue(ClockComponent, 'state', worldStateAt(plan, clock.now()));

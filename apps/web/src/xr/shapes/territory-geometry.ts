@@ -287,7 +287,7 @@ function mountain(land: Land, cx: number, cz: number, r: number, h: number, c: R
 export const MOUNTAIN_GRID = { full: 44, low: 16 } as const;
 
 /** Trees tried on each mountain. */
-export const FOREST = { full: 100, low: 14 } as const;
+export const FOREST = { full: 420, low: 14 } as const;
 
 export function buildTerritory(city: City, seed: number, look: TerritoryLook, low = false): Territory {
   const half = city.half;
@@ -328,13 +328,13 @@ export function buildTerritory(city: City, seed: number, look: TerritoryLook, lo
       const z = Math.sin(angle) * dist;
       angle += (r * row.step) / dist;
       if (exits.some((e) => roadDistance(e, x, z) < r * 0.75 + STREET_HALF * 5)) continue;
-      const h = half * 0.13 * row.tall * (0.7 + rng() * 0.6) * (desert ? 0.4 : 1) * city.land.mountainH;
+      const h = Math.min(r * 0.42, half * 0.13 * row.tall * (0.7 + rng() * 0.6) * (desert ? 0.4 : 1) * city.land.mountainH); // wooded hills: the great mountains stand behind (`great-range.ts`)
       serial += 1;
       const field = mountain(land, x, z, r * (desert ? 1.4 : 1), h, { ...rocks, fade: row.fade }, serial + seed, desert, rng, low ? MOUNTAIN_GRID.low : MOUNTAIN_GRID.full);
       outer = Math.max(outer, dist + r);
       if (desert) continue;
       const wood = mulberry32(hashSeed(seed, `forest-${serial}`)); // its own dice: the headset has fewer trees on the same mountains
-      const clumps = Array.from({ length: 7 }, () => [wood() * Math.PI * 2, 0.45 + wood() * 0.5] as const);
+      const clumps = Array.from({ length: 11 }, () => [wood() * Math.PI * 2, 0.45 + wood() * 0.5] as const);
       for (let k = 0; k < (low ? FOREST.low : FOREST.full); k += 1) {
         const [ca, cd] = clumps[Math.floor(wood() * clumps.length)]!;
         const loose = k % 3 === 0;
@@ -343,9 +343,9 @@ export function buildTerritory(city: City, seed: number, look: TerritoryLook, lo
         const px = x + Math.cos(a) * d;
         const pz = z + Math.sin(a) * d;
         const py = field(px, pz);
-        const tall = (0.9 + wood() * 1.1) * (1 - (0.5 * py) / h);
+        const tall = (0.34 + wood() * 0.36) * (1 - (0.3 * py) / h); // 14 to 28 m, at 40 m a unit
         const pick = wood();
-        if (py > h * 0.36 || py < 0.01) continue; // up to the tree line
+        if (py > h * 0.86 || py < 0.01) continue; // up to the bare tops
         const e1 = r * 0.03;
         if (Math.hypot(field(px + e1, pz) - py, field(px, pz + e1) - py) / e1 > 1.7) continue; // none on a cliff
         if (exits.some((e) => roadDistance(e, px, pz) < STREET_HALF * 5)) continue;
@@ -430,6 +430,7 @@ export function buildTerritory(city: City, seed: number, look: TerritoryLook, lo
   mountains.setAttribute('position', new Float32BufferAttribute(land.positions, 3));
   mountains.setAttribute('normal', new Float32BufferAttribute(land.normals, 3));
   mountains.setAttribute('color', new Float32BufferAttribute(land.colors, 3));
+  mountains.setAttribute('aHollow', new Float32BufferAttribute(new Float32Array(land.positions.length / 3).fill(0.75), 1));
   mountains.setIndex(land.index);
   mountains.computeBoundingBox();
   mountains.computeBoundingSphere();

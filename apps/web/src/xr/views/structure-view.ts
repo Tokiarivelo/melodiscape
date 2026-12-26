@@ -104,6 +104,8 @@ const NATURAL_GAIN = 1.5;
 const RAINBOW_SEC = 2.6;
 const RAINBOW_BLINK_HZ = 3;
 const RAINBOW_HUE_SPEED = 0.8;
+/** White mixed in the rainbow on an object with real matters. */
+const REAL_RAINBOW = 0.72;
 const TOUCH_MARGIN = 0.15;
 const SHADOW_OPACITY = 0.45;
 const SHADOW_SIZE = 1.5; // shadow diameter / footprint
@@ -936,7 +938,7 @@ export class StructureView implements WorldView {
           if (s.kind === 'building' && s.growth < 1) this.color.lerp(CONCRETE_TINT, (1 - smooth(s.growth * 1.15)) * 0.75);
         } else if (s.kind === 'building' && s.growth < BUILD_FLOORS_END) this.color.multiplyScalar(2.4); // roofs are dark in the shader: a slab or an open floor reads as pale concrete
         const rainbow = this.rainbow(s.index, state.t); // a touched object blinks in rainbow colours for RAINBOW_SEC
-        if (rainbow) this.color.copy(rainbow).multiplyScalar(POLISH_GAIN);
+        if (rainbow) this.color.copy(rainbow).lerp(WHITE, this.twins.has(mesh) ? REAL_RAINBOW : 0).multiplyScalar(this.twins.has(mesh) ? 1 : POLISH_GAIN);
         else if (this.litKinds.has(s.kind) && !this.twins.has(mesh) && !CAR_SHADED.has(s.kind)) this.color.multiplyScalar(POLISH_GAIN); // the car shader paints the body with the colour itself
         mesh.setColorAt(at, this.color);
       } else {
@@ -947,7 +949,8 @@ export class StructureView implements WorldView {
         if (site && s.growth < 1) this.color.lerp(CONCRETE_TINT, (1 - smooth(s.growth * 1.15)) * 0.75); // bare concrete until finished
         const rainbow = this.rainbow(s.index, state.t); // a touched object blinks in rainbow colours for RAINBOW_SEC
         const own = this.twins.has(mesh) && !this.painted.has(mesh); // a real object keeps its real colours, a little lighter or darker
-        if (rainbow) this.color.copy(rainbow).multiplyScalar(POLISH_GAIN);
+        if (rainbow && own) this.color.copy(rainbow).lerp(WHITE, REAL_RAINBOW); // coloured light on a real house, not a coat of paint
+        else if (rainbow) this.color.copy(rainbow).multiplyScalar(POLISH_GAIN);
         else if (own) this.color.setScalar(0.9 + 0.2 * unitHash(s.index * 53.7 + s.slot));
         else if (this.painted.has(mesh)) this.color.lerp(WHITE, 0.15);
         else if (this.litKinds.has(s.kind) && isNaturalModel(s.kind)) {

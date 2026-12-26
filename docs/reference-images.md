@@ -28,7 +28,7 @@ licence, look only) · Wikimedia Commons (check the licence).
 
 ## Poly Haven assets already used or good candidates
 
-Skies (used, see `apps/web/public/sky/LICENSE.md`): `kloofendal_43d_clear_puresky`, `kloofendal_48d_partly_cloudy_puresky`,
+Skies (used until 2026-12, now replaced by our own clouds, `scripts/sky`): `kloofendal_43d_clear_puresky`, `kloofendal_48d_partly_cloudy_puresky`,
 `kloofendal_overcast_puresky`, `kloppenheim_01_puresky`, `qwantani_sunset_puresky`, `qwantani_night_puresky`,
 `kloppenheim_07_puresky`. Candidates for more skies: `wasteland_clouds_puresky`, `table_mountain_1_puresky`,
 `qwantani_dusk_1_puresky`, `syferfontein_1d_clear_puresky`, `snow_field_puresky`.

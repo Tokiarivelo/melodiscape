@@ -83,7 +83,7 @@ const PORTAL = new Color('#4a4640');
  * Where a metro line crosses a wall the wall closes over the track: a stone lintel above the train spans the gate, so the
  * train runs through a tunnel (the street stays open under the viaduct). Plate units; `scale` is the city transit scale.
  */
-function tunnels(b: Builder, city: City, wall: CityWall, lines: readonly RailLine[]): void {
+export function tunnels(b: Builder, city: City, wall: CityWall, lines: readonly RailLine[]): void {
   const scale = city.transitScale;
   for (const line of lines) {
     const bottom = (line.height + 0.3) * scale;
@@ -170,9 +170,9 @@ function plinth(b: Builder, radius: number): void {
   }
 }
 
-/** Walls, gate towers and the keep plinth of the city's plan; nothing for the ring. */
-export function buildPlanGeometry(b: Builder, city: City, metro: readonly RailLine[] = [], loops: readonly LoopLine[] = []): void {
-  for (const wall of city.walls) {
+/** Walls, gate towers and the keep plinth of the city's plan; nothing for the ring. `ramparts`: the walls are drawn apart (`rampart-geometry.ts`). */
+export function buildPlanGeometry(b: Builder, city: City, metro: readonly RailLine[] = [], loops: readonly LoopLine[] = [], ramparts = false): void {
+  if (!ramparts) for (const wall of city.walls) {
     oneWall(b, city, wall);
     tunnels(b, city, wall, metro);
     for (const loop of loops) loopTunnels(b, city, wall, loop);

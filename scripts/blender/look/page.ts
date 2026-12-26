@@ -1,16 +1,22 @@
 /** The page `look.cjs` photographs: a model of `/models` with the very materials of the app, on a ground, in the light of a time of day. */
-import { AgXToneMapping, Box3, Color, DirectionalLight, DoubleSide, FloatType, FrontSide, Group, HemisphereLight, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, OrthographicCamera, PCFShadowMap, PerspectiveCamera, PlaneGeometry, Scene, Vector3, WebGLRenderer, WebGLRenderTarget, type Texture } from 'three';
+import { AgXToneMapping, BackSide, Box3, Color, DirectionalLight, DoubleSide, FloatType, FrontSide, Group, HemisphereLight, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, OrthographicCamera, PCFShadowMap, PerspectiveCamera, PlaneGeometry, Scene, ShaderMaterial, SphereGeometry, Vector3, WebGLRenderer, WebGLRenderTarget, type Texture } from 'three';
 import { buildSpawnPlan } from '../../../apps/web/src/engine/spawn-plan';
 import { worldStateAt } from '../../../apps/web/src/engine/world-state';
 import { EnvironmentView } from '../../../apps/web/src/xr/views/environment-view';
 import { StructureView } from '../../../apps/web/src/xr/views/structure-view';
+import { HorizonView } from '../../../apps/web/src/xr/views/horizon-view';
+import { SunShadow } from '../../../apps/web/src/xr/lighting/sun-shadow';
+import { worldSpan } from '../../../apps/web/src/engine/city';
 import { WeatherView } from '../../../apps/web/src/xr/views/weather-view';
 import { weatherStore } from '../../../apps/web/src/xr/weather-store';
-import { anchorPlacement, rootScale, scaleStore } from '../../../apps/web/src/xr/scale';
+import { anchorPlacement, rootScale, scaleStore, setWorldSpan } from '../../../apps/web/src/xr/scale';
 import { buildCity } from '../../../apps/web/src/engine/city';
 import { cableCar, cablePoint, metroLines } from '../../../apps/web/src/engine/transit';
 import { TransitView } from '../../../apps/web/src/xr/views/transit-view';
 import { GLASS_LIGHT, authoredBuildingMaterial } from '../../../apps/web/src/xr/shapes/city-materials';
+import { AIR, setAir, skyDomeUniforms, SKY_DOME_FRAGMENT, SKY_DOME_VERTEX } from '../../../apps/web/src/xr/lighting/air';
+import { rangeGeometry, mountainMaterial, syncAirLight } from '../../../apps/web/src/xr/shapes/great-range';
+import { setWaterAir, syncWater, waterMaterial } from '../../../apps/web/src/xr/shapes/water-material';
 import { skyPanorama } from '../../../apps/web/src/xr/lighting/sky-panorama';
 import { addMatter, glassMaterial, hasMatter, leafShadowMaterial, ROOM_ATTRIBUTE, splitGlass } from '../../../apps/web/src/xr/shapes/matter-shading';
 import { CURVED_BUILDING_MODELS, fitBuildingModel, isNaturalModel, loadModelFile, MODELS } from '../../../apps/web/src/xr/shapes/model-catalog';
@@ -107,9 +113,31 @@ async function transit(time: keyof typeof LIGHTS, eye: number[]): Promise<string
   return `transit, scale ${k}, ${parts.join(', ')}`;
 }
 
+/** `@sky`: the dome alone over a still lake, to judge clouds and colours. `@sky=COVER:AZIMUTH,HEIGHT,FOV` (degrees, 0 = towards the sun). */
+async function drawSky(time: keyof typeof LIGHTS, eye: number[], cover: number): Promise<string> {
+  const scene = new Scene(), [az = 0, up = 12, fov = 60] = eye, e = ((time === 'sunset' ? 5 : time === 'night' ? 30 : 38) * Math.PI) / 180;
+  const sun = new Vector3(0, Math.sin(e), -Math.cos(e));
+  for (let i = 0; i < 60; i += 1) { setAir(time, sun, cover, 0, 0, 0); await new Promise((r) => setTimeout(r, 40)); }
+  const dome = new Mesh(new SphereGeometry(3000, 64, 32), new ShaderMaterial({ vertexShader: SKY_DOME_VERTEX, fragmentShader: SKY_DOME_FRAGMENT, uniforms: skyDomeUniforms(), side: BackSide, toneMapped: false }));
+  const wet = waterMaterial({ color: 0x9fd0d8 }), lake = new Mesh(new PlaneGeometry(400, 400).rotateX(-Math.PI / 2).scale(1, 1, 1), wet);
+  lake.scale.setScalar(10);
+  lake.position.y = -3;
+  setWaterAir(true);
+  syncWater(wet);
+  syncAirLight();
+  const range = new Mesh(rangeGeometry(7, { height: 34, sharp: 0.9, inner: 56, outer: 194 }), mountainMaterial({ forest: '#33472b', meadow: '#7d8a4a', rock: '#8b857c', trees: 9, snow: 15, metres: 45, air: 1500 }));
+  range.scale.setScalar(7);
+  range.position.y = -3.5;
+  scene.add(dome, lake, range);
+  const camera = new PerspectiveCamera(fov, innerWidth / innerHeight, 0.1, 5000), a = (az * Math.PI) / 180, u = (up * Math.PI) / 180;
+  camera.lookAt(Math.sin(a) * Math.cos(u), Math.sin(u), -Math.cos(a) * Math.cos(u));
+  shoot(scene, camera);
+  return `sky ${time}, cover ${cover}`;
+}
+
 /** `@town`: a whole world of the store, built by a made-up song, as the app draws it in the Walk view. Eye and aim in plate units. */
 let townId = '';
-let town: Promise<{ root: Group; views: { object: import('three').Object3D; update(s: ReturnType<typeof worldStateAt>): void }[]; plan: ReturnType<typeof buildSpawnPlan>; scene: Scene; sun: DirectionalLight }> | null = null;
+let town: Promise<{ root: Group; views: { object: import('three').Object3D; update(s: ReturnType<typeof worldStateAt>): void }[]; plan: ReturnType<typeof buildSpawnPlan>; scene: Scene; sun: DirectionalLight; shadow: SunShadow; hemi: HemisphereLight }> | null = null;
 async function drawTown(time: keyof typeof LIGHTS, eye: number[], id: string, t: number): Promise<string> {
   if (townId !== id) town = null; // another world
   townId = id;
@@ -129,20 +157,23 @@ async function drawTown(time: keyof typeof LIGHTS, eye: number[], id: string, t:
     root.add(hemi, sun);
     scene.add(root);
     weatherStore.patch({ time, mode: 'clear' } as never);
-    const structures = new StructureView(plan), weather = new WeatherView(plan), environment = new EnvironmentView(plan);
+    const structures = new StructureView(plan), weather = new WeatherView(plan), environment = new EnvironmentView(plan), horizon = new HorizonView(plan);
+    const shadow = new SunShadow(renderer, sun, root);
+    shadow.setTerrainSize(template.terrain.size);
+    setWorldSpan(worldSpan(template));
     root.add(structures.object);
-    scene.add(weather.object, environment.object);
+    scene.add(weather.object, environment.object, horizon.object);
     scene.fog = environment.fog;
-    const views = [structures, weather, environment];
+    const views = [weather, structures, environment, horizon];
     const state = worldStateAt(plan, t);
     for (const v of views) v.update(state); // asks for the picture of the sky
     for (let i = 0; i < 40; i += 1) {
       await new Promise((r) => setTimeout(r, 120));
     }
     for (const v of views) v.update(state);
-    return { root, views, plan, scene, sun };
+    return { root, views, plan, scene, sun, shadow, hemi };
   })();
-  const { root, views, plan, scene, sun } = await town;
+  const { root, views, plan, scene, sun, shadow, hemi } = await town;
   weatherStore.patch({ time, mode: 'clear' } as never);
   const camera = new PerspectiveCamera(60, innerWidth / innerHeight, 0.15, 3600);
   const [x, y, z, ax, ay, az] = eye as [number, number, number, number, number, number];
@@ -151,10 +182,18 @@ async function drawTown(time: keyof typeof LIGHTS, eye: number[], id: string, t:
   scene.environment = time === 'night' ? await loadSkyEnvironment() : skyPanorama(time);
   scene.environmentIntensity = 0.6;
   scene.add(camera);
-  sun.position.set(0.5, 0.9, 0.4).multiplyScalar(20);
   for (let i = 0; i < 2; i += 1) { // the second picture has the levels of detail of its own camera
     const state = worldStateAt(plan, t);
     for (const v of views) v.update(state);
+    if (AIR.open) { // as `lightOfTheHour` in the app
+      shadow.setSun(AIR.sunDir.value);
+      sun.color.copy(AIR.sun);
+      sun.intensity = AIR.sunPower;
+      hemi.color.copy(AIR.fill);
+      hemi.groundColor.copy(AIR.ground);
+      hemi.intensity = AIR.fillPower;
+    }
+    shadow.frame(1, 'high', false);
     shoot(scene, camera);
   }
   const near: string[] = [];
@@ -181,6 +220,7 @@ async function drawTown(time: keyof typeof LIGHTS, eye: number[], id: string, t:
 }
 
 async function draw(file: string, time: keyof typeof LIGHTS, dir: [number, number, number], zoom: number, aim: [number, number, number], livery: string): Promise<string> {
+  if (file.startsWith('@sky')) return drawSky(time, dir as unknown as number[], Number(file.slice(5)) || 0.3);
   if (file.startsWith('@town=')) return drawTown(time, dir as unknown as number[], file.slice(6), zoom);
   if (file === '@transit') return transit(time, dir as unknown as number[]);
   const { scene, sky } = await stage(time, 0);
