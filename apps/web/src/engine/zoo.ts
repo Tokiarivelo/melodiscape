@@ -18,9 +18,13 @@ export interface ZooItem {
   readonly size: number;
   /** Continuous motion on the audio clock (funfair rides): turn speed in rad/s about the vertical axis (`'y'`) or the model's horizontal axle (`'z'`, through height `pivot`). */
   readonly spin?: { readonly rate: number; readonly axis: 'y' | 'z'; readonly pivot?: number };
-  /** A piece that rides a circle (gondolas): the circle centre in the item's frame, its radius, phase and rate (rad/s). */
+  /** How high its foot stands over the ground, plate metres. */
+  readonly lift?: number;
+  /** Car of the roller coaster (0 leads the train): (x, z) is then the middle of the coaster (`coaster-track.ts`). */
+  readonly car?: number;
   /** A piece that rides a mast (drop tower seats): lowest and highest offset in model units, and the length of one ride in seconds. */
   readonly ride?: { readonly low: number; readonly high: number; readonly period: number };
+  /** A piece that rides a circle (gondolas): the circle centre in the item's frame, its radius, phase and rate (rad/s). */
   readonly orbit?: { readonly cy: number; readonly radius: number; readonly phase: number; readonly rate: number; /** From its floor to the bar it hangs from, as a share of its size. */ readonly hang?: number };
 }
 

@@ -30,6 +30,7 @@ import { BUILDING_VARIANT_FOOTPRINT, CITY_FOOTPRINT, BUILDING_VARIANT_HEIGHT, ci
 import { LotFences } from './lot-fences';
 import { ZooView } from './zoo-view';
 import { funfairLayout } from '@/engine/funfair';
+import { yardLevel } from '../shapes/city-geometry';
 import { TransitView } from './transit-view';
 import { FleetView } from './fleet-view';
 import { TourView } from './tour-view';
@@ -421,10 +422,12 @@ export class StructureView implements WorldView {
     }
     if (this.city?.zoo) {
       this.zooView = new ZooView(this.city.zoo, this.plan.records.filter((r) => r.stem !== null).map((r) => ({ landAt: r.landAt, stem: r.stem })));
+      this.zooView.object.position.y = yardLevel(this.city);
       this.object.add(this.zooView.object);
     }
     if (this.city?.funfair) {
       this.funfairView = new ZooView(funfairLayout(this.city.funfair), this.plan.records.filter((r) => r.stem !== null).map((r) => ({ landAt: r.landAt, stem: r.stem })), 'funfair');
+      this.funfairView.object.position.y = yardLevel(this.city);
       this.object.add(this.funfairView.object);
     }
     const base = this.meshes.get('building');

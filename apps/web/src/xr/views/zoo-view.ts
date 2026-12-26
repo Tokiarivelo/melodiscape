@@ -4,6 +4,7 @@
  */
 import { Color, Object3D } from 'three';
 import type { ZooEstate } from '@/engine/city';
+import { coasterCar } from '@/engine/coaster-track';
 import { rideFraction, zooLayout, zooPose, zooSchedule, type ZooItem, type ZooNote, type ZooTiming } from '@/engine/zoo';
 import { specOf } from '../shapes/model-catalog';
 import { MatterSwarm } from './matter-swarm';
@@ -12,6 +13,10 @@ const hash = (n: number): number => {
   const v = Math.sin(n * 12.9898 + 78.233) * 43758.5453;
   return v - Math.floor(v);
 };
+
+/** The car of the coaster as it is drawn: its length, and how far its lowest wheel is under the rails (metres). */
+const CAR_SPAN = 2.56;
+const CAR_UNDER = 0.165;
 
 interface Drawn {
   readonly swarm: MatterSwarm;
@@ -33,14 +38,14 @@ export class ZooView {
     layout.forEach((item, i) => byKind.set(item.kind, [...(byKind.get(item.kind) ?? []), { item, timing: schedule[i]! }]));
     const color = new Color();
     for (const [kind, items] of byKind) {
-      const key = `recipe:${kind}`;
+      const key = specOf(`recipe:${kind}`) ? `recipe:${kind}` : kind; // a lamp or a tree has no recipe
       if (!specOf(key)) continue;
       const swarm = new MatterSwarm(this.object, key, items.length, { time: this.time });
       swarm.mesh.name = `${name}:${kind}`;
       swarm.count = items.length;
       items.forEach(({ item: it }, i) => {
         // every piece a little lighter or darker than the next
-        const h = 0.88 + 0.2 * hash(it.x * 91 + it.z * 37 + i);
+        const h = (0.88 + 0.2 * hash(it.x * 91 + it.z * 37 + i)) * (kind.startsWith('tree_') ? 0.6 : 1); // the trees are painted for the shade of a wood
         swarm.tint(i, color.setRGB(h, h, h));
       });
       this.drawn.push({ swarm, items });
@@ -59,9 +64,10 @@ export class ZooView {
 
   private stand(swarm: MatterSwarm, i: number, item: ZooItem, timing: ZooTiming, t: number): void {
     const { grow, lift } = zooPose(timing, t);
-    let [x, y, z] = [item.x, lift, item.z];
+    let [x, y, z] = [item.x, lift + (item.lift ?? 0) * grow, item.z];
     let yaw = item.yaw;
     let pitch = 0;
+    let roll = 0;
     if (item.spin?.axis === 'y') yaw += item.spin.rate * t;
     else if (item.spin?.axis === 'z') {
       // turn about the axle through (x, pivot, z): the pivot stays where it is
@@ -81,7 +87,20 @@ export class ZooView {
       z -= Math.sin(yaw) * along;
       y = item.orbit.cy + Math.sin(a) * item.orbit.radius - item.size * (item.orbit.hang ?? 0.85);
     }
-    swarm.place(i, x, y, z, yaw, { span: Math.max(1e-4, item.size * grow), pitch });
+    if (item.car !== undefined) {
+      // on the rails, once they stand; the model's foot is its lowest wheel, under the rails
+      const c = coasterCar(t, item.car);
+      const m = item.size / CAR_SPAN;
+      x += (Math.cos(yaw) * c.x - Math.sin(yaw) * c.y) * m;
+      z -= (Math.sin(yaw) * c.x + Math.cos(yaw) * c.y) * m;
+      const under = CAR_UNDER * m;
+      y = c.z * m - under * Math.cos(c.roll) * Math.cos(c.pitch);
+      yaw += c.yaw;
+      x += (Math.cos(yaw) * Math.sin(c.pitch) + Math.sin(yaw) * Math.sin(c.roll)) * under;
+      z += (Math.cos(yaw) * Math.sin(c.roll) - Math.sin(yaw) * Math.sin(c.pitch)) * under;
+      ({ pitch, roll } = c);
+    }
+    swarm.place(i, x, y, z, yaw, { span: Math.max(1e-4, item.size * grow), pitch, roll });
   }
 
   drawCalls(): number {

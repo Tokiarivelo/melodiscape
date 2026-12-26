@@ -27,7 +27,7 @@ export const MODEL_FILES: readonly string[] = [
   'city_glass_tower', 'city_hotel', 'city_lit_apartment', 'city_loft', 'city_mall', 'city_oval_block', 'city_prism_tower',
   'city_retail_row', 'city_round_tower', 'city_shop', 'city_skyscraper', 'city_stepped_tower', 'city_tenement',
   'city_townhouse_row', 'cloud', 'clownfish', 'conifer', 'conifer_pine', 'coral_fan', 'crab', 'crystal_cluster', 'dolphin',
-  'dragon', 'elephant', 'savanna_elephant', 'fair_big_top', 'fair_carousel', 'fair_coaster', 'fair_drop_seats', 'fair_drop_tower',
+  'dragon', 'elephant', 'savanna_elephant', 'fair_big_top', 'fair_carousel', 'fair_coaster', 'fair_coaster_car', 'fair_paving', 'fair_drop_seats', 'fair_drop_tower',
   'fair_ferris_frame', 'fair_ferris_gondola', 'fair_ferris_wheel', 'fair_gate', 'fish_school', 'flower_planter',
   'giant_mushroom', 'giant_mushroom_parasol', 'giraffe', 'glow_flower', 'gothic_tombstone', 'halloween_ghost', 'halloween_monster', 'haunted_manor',
   'iron_gate', 'jack_o_lantern', 'jellyfish', 'kelp', 'lion', 'magic_tree', 'magic_tree_rose', 'manta_ray', 'market_stall', 'metro_car',

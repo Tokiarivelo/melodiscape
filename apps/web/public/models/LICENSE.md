@@ -113,15 +113,6 @@ MIT, modelled from primitives; reference photographs were only read for proporti
 | `tour_bathy.glb` | `recipe:tour_bathy` (Rheem-style bathysphere: white dome, yellow ball, brass ports, legs) | 1800 |
 | `tour_zeppelin.glb` | `recipe:tour_zeppelin` (Zeppelin NT style airship with gondola) | 1800 |
 | `tour_saucer.glb` | `recipe:tour_saucer` (silver flying saucer with ribbed cockpit) | 1800 |
-| `fair_gate.glb` | `recipe:fair_gate` | 2800 |
-| `fair_ferris_frame.glb` | `recipe:fair_ferris_frame` (lattice A-frames) | 2400 |
-| `fair_ferris_wheel.glb` | `recipe:fair_ferris_wheel` (turning part, tangent spokes) | 3000 |
-| `fair_ferris_gondola.glb` | `recipe:fair_ferris_gondola` (red timber cabin) | 700 |
-| `fair_carousel.glb` | `recipe:fair_carousel` | 3700 |
-| `fair_coaster.glb` | `recipe:fair_coaster` (wooden coaster) | 3600 |
-| `fair_drop_tower.glb` | `recipe:fair_drop_tower` | 2800 |
-| `fair_drop_seats.glb` | `recipe:fair_drop_seats` | 900 |
-| `fair_big_top.glb` | `recipe:fair_big_top` | 3200 |
 | `boxwood_hedge.glb` | `recipe:boxwood_hedge` | 1200 |
 | `flower_planter.glb` | `recipe:flower_planter` | 1300 |
 | `city_skyscraper.glb` | city building variant `skyscraper` (`build_city.py`, John Hancock Center style) | 3600 |
@@ -162,7 +153,6 @@ MIT, modelled from primitives; reference photographs were only read for proporti
 | `city_lit_apartment.glb` | Living City building variant 2 (brick flats with warm windows) | 3800 |
 | `city_crown_tower.glb` | Living City building variant 8 (limestone tower, floodlit gold crown) | 3800 |
 | `city_prism_tower.glb` | Living City building variant 4 (faceted glass tower, cyan crown) | 3600 |
-| `fair_gate.glb`, `fair_ferris_frame.glb`, `fair_ferris_wheel.glb`, `fair_ferris_gondola.glb`, `fair_carousel.glb`, `fair_coaster.glb`, `fair_drop_tower.glb`, `fair_big_top.glb` | Funfair block of New York Skyline (`build_funfair.py`) | 1800-3800 each |
 | `arch_twist.glb` | Living City: contemporary building (`build_architecture.py`) | real size, no budget |
 | `arch_garden_tower.glb` | Living City: contemporary building (`build_architecture.py`) | real size, no budget |
 | `arch_sail.glb` | Living City: contemporary building (`build_architecture.py`) | real size, no budget |
@@ -263,3 +253,14 @@ MIT, modelled from primitives; reference photographs were only read for proporti
 | `giraffe.glb` | reticulated giraffe (`build_savanna.py`) | real size, no budget |
 | `zebra.glb` | plains zebra (`build_savanna.py`) | real size, no budget |
 | `lion.glb` | male lion (`build_savanna.py`) | real size, no budget |
+| `fair_gate.glb` | entrance of the funfair (`build_rides.py`) | real size, no budget |
+| `fair_ferris_frame.glb` | great wheel, what stands (`build_rides.py`) | real size, no budget |
+| `fair_ferris_wheel.glb` | great wheel, what turns (`build_rides.py`) | real size, no budget |
+| `fair_ferris_gondola.glb` | cabin of the great wheel (`build_rides.py`) | real size, no budget |
+| `fair_carousel.glb` | carousel of gallopers (`build_rides.py`) | real size, no budget |
+| `fair_coaster.glb` | roller coaster (`build_rides.py`) | real size, no budget |
+| `fair_coaster_car.glb` | car of the coaster (`build_rides.py`) | real size, no budget |
+| `fair_drop_tower.glb` | drop tower (`build_rides.py`) | real size, no budget |
+| `fair_drop_seats.glb` | its carriage of seats (`build_rides.py`) | real size, no budget |
+| `fair_big_top.glb` | circus tent (`build_rides.py`) | real size, no budget |
+| `fair_paving.glb` | alleys of the funfair (`build_rides.py`) | real size, no budget |
