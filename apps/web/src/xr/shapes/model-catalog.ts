@@ -226,7 +226,7 @@ export function fitMatrix(
 }
 
 /**
- * Authored models of the city building variants (`scripts/blender/build_city.py`), by index in `BUILDING_VARIANTS`. A
+ * Authored models of the city building variants (`scripts/blender/build_town.py`, `build_towers.py`), by index in `BUILDING_VARIANTS`. A
  * variant is a unit box (x, z in -0.5..0.5, y in 0..1) that the instance scale stretches to its footprint and height.
  */
 export const BUILDING_VARIANT_MODELS: Readonly<Record<number, string>> = {
@@ -243,32 +243,31 @@ export const BUILDING_VARIANT_MODELS: Readonly<Record<number, string>> = {
  * house is a box; the lot itself follows the urban norm of the template (`URBAN_BLOCK_PITCH`: 28 m lots in New York).
  */
 export const AUTHORED_BUILDING_SIZE: Readonly<Record<string, { readonly fill: number; readonly minAspect: number; readonly maxAspect: number }>> = {
-  city_brownstone: { fill: 0.8, minAspect: 1.4, maxAspect: 1.8 },
-  city_shop: { fill: 0.86, minAspect: 1.2, maxAspect: 1.6 },
-  city_brick_apartment: { fill: 0.88, minAspect: 2.6, maxAspect: 3.4 },
-  city_hotel: { fill: 0.88, minAspect: 3, maxAspect: 4 },
-  city_loft: { fill: 0.9, minAspect: 1.4, maxAspect: 1.9 },
-  city_glass_tower: { fill: 0.9, minAspect: 4.5, maxAspect: 6.5 },
-  city_skyscraper: { fill: 0.9, minAspect: 5, maxAspect: 7 },
-  city_artdeco: { fill: 0.9, minAspect: 5, maxAspect: 7 },
-  city_chrysler: { fill: 0.9, minAspect: 4.5, maxAspect: 6.5 },
-  city_bank: { fill: 0.9, minAspect: 1.1, maxAspect: 1.4 },
-  city_church: { fill: 0.9, minAspect: 1.0, maxAspect: 1.3 },
-  city_glass_slab: { fill: 0.92, minAspect: 3.6, maxAspect: 4.6 },
-  city_balcony_block: { fill: 0.9, minAspect: 2.8, maxAspect: 3.4 },
-  city_tenement: { fill: 0.88, minAspect: 2.3, maxAspect: 2.8 },
-  city_stepped_tower: { fill: 0.9, minAspect: 4, maxAspect: 5.2 },
-  city_garage: { fill: 0.9, minAspect: 1.6, maxAspect: 2 },
-  city_townhouse_row: { fill: 0.92, minAspect: 0.9, maxAspect: 1.2 },
-  city_curved_tower: { fill: 0.92, minAspect: 4.2, maxAspect: 6.2 },
-  city_round_tower: { fill: 0.9, minAspect: 4.5, maxAspect: 6.5 },
-  city_oval_block: { fill: 0.92, minAspect: 1.8, maxAspect: 2.6 },
-  city_lit_apartment: { fill: 0.88, minAspect: 2.6, maxAspect: 3.6 },
-  city_crown_tower: { fill: 0.88, minAspect: 4.8, maxAspect: 6.8 },
-  city_prism_tower: { fill: 0.9, minAspect: 5, maxAspect: 7 },
-  // Low and wide: the mall fills its whole block (car park included), the parade of stores a lot.
-  city_mall: { fill: 0.96, minAspect: 0.2, maxAspect: 0.24 },
-  city_retail_row: { fill: 0.9, minAspect: 0.4, maxAspect: 0.5 },
+  city_brownstone: { fill: 0.95, minAspect: 1.176, maxAspect: 1.176 },
+  city_shop: { fill: 0.87, minAspect: 0.956, maxAspect: 0.956 },
+  city_brick_apartment: { fill: 0.95, minAspect: 1.871, maxAspect: 1.871 },
+  city_hotel: { fill: 0.95, minAspect: 2.308, maxAspect: 2.308 },
+  city_loft: { fill: 0.95, minAspect: 1.777, maxAspect: 1.777 },
+  city_glass_tower: { fill: 0.77, minAspect: 6.010, maxAspect: 6.010 },
+  city_skyscraper: { fill: 0.95, minAspect: 6.050, maxAspect: 6.050 },
+  city_artdeco: { fill: 0.95, minAspect: 5.490, maxAspect: 5.490 },
+  city_chrysler: { fill: 0.91, minAspect: 5.753, maxAspect: 5.753 },
+  city_bank: { fill: 0.95, minAspect: 1.129, maxAspect: 1.129 },
+  city_church: { fill: 0.95, minAspect: 1.856, maxAspect: 1.856 },
+  city_glass_slab: { fill: 0.95, minAspect: 3.089, maxAspect: 3.089 },
+  city_balcony_block: { fill: 0.95, minAspect: 1.674, maxAspect: 1.674 },
+  city_tenement: { fill: 0.95, minAspect: 1.731, maxAspect: 1.731 },
+  city_stepped_tower: { fill: 0.95, minAspect: 4.004, maxAspect: 4.004 },
+  city_garage: { fill: 0.95, minAspect: 1.151, maxAspect: 1.151 },
+  city_townhouse_row: { fill: 0.95, minAspect: 0.855, maxAspect: 0.855 },
+  city_curved_tower: { fill: 0.95, minAspect: 4.249, maxAspect: 4.249 },
+  city_round_tower: { fill: 0.72, minAspect: 5.919, maxAspect: 5.919 },
+  city_oval_block: { fill: 0.95, minAspect: 1.540, maxAspect: 1.540 },
+  city_lit_apartment: { fill: 0.95, minAspect: 3.069, maxAspect: 3.069 },
+  city_crown_tower: { fill: 0.80, minAspect: 5.450, maxAspect: 5.450 },
+  city_prism_tower: { fill: 0.86, minAspect: 6.253, maxAspect: 6.253 },
+  city_mall: { fill: 0.96, minAspect: 0.221, maxAspect: 0.221 },
+  city_retail_row: { fill: 0.95, minAspect: 0.624, maxAspect: 0.624 },
   // Contemporary architecture (`build_architecture.py`), at its real size on a double lot of 32 m: height / longest side of the file.
   arch_twist: { fill: 0.92, minAspect: 4.643, maxAspect: 4.643 },
   arch_garden_tower: { fill: 0.96, minAspect: 4.192, maxAspect: 4.192 },
@@ -336,6 +335,9 @@ const LIVING_CITY_MODELS: Readonly<Record<number, string>> = {
   35: 'villa_concrete',
   36: 'villa_stone',
   37: 'villa_pavilion',
+  38: 'city_artdeco',
+  39: 'city_glass_tower',
+  40: 'city_skyscraper',
 };
 
 /** Authored buildings whose facades turn round their axis: their window columns follow the angle (`MW_CURVED`). */

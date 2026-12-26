@@ -18,10 +18,10 @@ void mwWall(inout vec3 c, inout vec3 bump) {
   vec3 side = mwSide();
   vec2 p = vec2(dot(vMwAt, side), abs(normalize(vMwFlat).y) > 0.7 ? vMwAt.z + vMwAt.x : vMwAt.y);
   if (vMwMatter < 17.5) { // bricks, 215 x 65 mm with a 10 mm joint, half a brick off from course to course
-    vec2 k = p / vec2(0.225, 0.075);
+    vec2 k = p / vec2(0.225, 0.075), w = fwidth(k); // measured before the courses shift: the step of half a brick is not a slope
     k.x += 0.5 * mod(floor(k.y), 2.0);
-    vec2 w = fwidth(k), f = fract(k), id = floor(k);
-    float far = smoothstep(0.18, 0.5, max(w.x, w.y));
+    vec2 f = fract(k), id = floor(k);
+    float far = smoothstep(0.16, 0.42, max(w.x, w.y));
     vec2 j = vec2(0.024, 0.075);
     vec2 in2 = smoothstep(j - w, j + w, f) * smoothstep(j - w, j + w, 1.0 - f);
     float body = in2.x * in2.y, h = mwH3(vec3(id, 3.0));

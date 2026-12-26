@@ -1141,7 +1141,7 @@ def villa_pavilion():
 MODELS = {n: f for n, f in globals().items() if n.startswith(("arch_", "villa_")) and callable(f)}
 
 
-def main() -> int:
+def run(models) -> int:
     argv = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else sys.argv[1:]
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="apps/web/public/models")
@@ -1149,8 +1149,8 @@ def main() -> int:
     args = ap.parse_args(argv)
     os.makedirs(args.out, exist_ok=True)
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    for name in [n for n in args.only.split(",") if n] or list(MODELS):
-        obj = MODELS[name]()
+    for name in [n for n in args.only.split(",") if n] or list(models):
+        obj = models[name]()
         obj.name = name
         tris, size = bm.export(obj, args.out)
         box = [max(v[i] for v in obj.bound_box) - min(v[i] for v in obj.bound_box) for i in range(3)]
@@ -1160,4 +1160,4 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(run(MODELS))

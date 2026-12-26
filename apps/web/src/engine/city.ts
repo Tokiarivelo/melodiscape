@@ -111,25 +111,23 @@ const COMMERCIAL_FAR = 0.16;
  * avenues; houses and walk-ups in the residential districts (indices into `LIVING_CITY_MODELS`, `model-catalog.ts`).
  */
 const ZONE_VARIANTS: Readonly<Record<CityZone, readonly [number, number][]>> = {
-  downtown: [[0, 0.13], [4, 0.25], [7, 0.36], [8, 0.45], [11, 0.56], [14, 0.66], [6, 0.74], [16, 0.82], [9, 0.9], [20, 0.96], [3, 1]],
+  downtown: [[2, 0.24], [16, 0.46], [20, 0.62], [19, 0.76], [9, 0.86], [15, 0.93], [3, 1]], // the towers stand on the wide lots
   commercial: [[17, 0.24], [3, 0.4], [9, 0.48], [16, 0.55], [15, 0.62], [2, 0.7], [19, 0.78], [20, 0.86], [12, 0.93], [10, 1]],
   residential: [[1, 0.17], [5, 0.34], [13, 0.47], [12, 0.58], [19, 0.67], [2, 0.75], [20, 0.82], [17, 0.9], [10, 0.94], [3, 1]],
 };
 
 /** Share of the quarters of a block (two lots by two) that hold one wide building at its real size, with its garden, in place of four. */
 const ZONE_WIDE: Readonly<Record<CityZone, number>> = { downtown: 0.85, commercial: 0.6, residential: 0.45 };
-/** First variant that needs a double lot. */
-const FIRST_WIDE_VARIANT = 21;
 /** What stands on the double lots, cumulative: towers in the middle, offices and lofts on the avenues, villas and terraces beyond. */
 const ZONE_WIDE_VARIANTS: Readonly<Record<CityZone, readonly [number, number][]>> = {
-  downtown: [[21, 0.15], [22, 0.3], [23, 0.44], [24, 0.58], [25, 0.72], [26, 0.82], [27, 0.92], [28, 1]],
-  commercial: [[27, 0.17], [28, 0.33], [29, 0.49], [30, 0.62], [31, 0.75], [26, 0.84], [22, 0.88], [23, 0.92], [21, 0.96], [25, 1]],
+  downtown: [[21, 0.07], [22, 0.14], [23, 0.21], [24, 0.28], [25, 0.35], [0, 0.42], [4, 0.49], [7, 0.56], [8, 0.63], [11, 0.7], [14, 0.77], [38, 0.84], [39, 0.91], [6, 0.96], [26, 1]],
+  commercial: [[27, 0.16], [28, 0.31], [29, 0.46], [30, 0.58], [31, 0.7], [26, 0.79], [6, 0.88], [11, 0.92], [14, 0.95], [40, 0.98], [7, 1]],
   residential: [[32, 0.18], [31, 0.29], [29, 0.36], [33, 0.5], [34, 0.63], [35, 0.76], [36, 0.88], [37, 1]],
 };
 
 /** Half the width of what may stand on a lot (plate units): a wide building fills its own plot. */
-export function lotHalfWidth(lot: Pick<Lot, 'variant' | 'plot'>): number {
-  if (lot.variant >= FIRST_WIDE_VARIANT && lot.plot) return Math.min(lot.plot.x1 - lot.plot.x0, lot.plot.z1 - lot.plot.z0) / 2;
+export function lotHalfWidth(lot: Pick<Lot, 'variant' | 'plot' | 'wide'>): number {
+  if (lot.wide && lot.plot) return Math.min(lot.plot.x1 - lot.plot.x0, lot.plot.z1 - lot.plot.z0) / 2;
   return (BUILDING_VARIANT_FOOTPRINT[lot.variant] ?? 0.4) * 0.5;
 }
 
@@ -182,6 +180,8 @@ export interface Lot {
   readonly key: number;
   /** The whole plot of the house (house, yard and fence line), in plate metres. */
   readonly plot?: { readonly x0: number; readonly x1: number; readonly z0: number; readonly z1: number };
+  /** A double lot (two small ones by two): its building fills the plot at its real size. */
+  readonly wide?: true;
   /** The side of the plot that faces a street, where the gate stands: 0 = -x, 1 = +x, 2 = -z, 3 = +z. */
   readonly gate?: 0 | 1 | 2 | 3;
 }
@@ -980,7 +980,7 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
             const yaw = sideways ? (a === 0 ? -Math.PI / 2 : Math.PI / 2) : b === 0 ? Math.PI : 0;
             const r = Math.hypot(x, z) / reach;
             const key = r * reach * (0.55 + 0.9 * rng());
-            lots.push({ x, z, yaw, district: r < 0.26 ? 'core' : r < 0.58 ? 'mid' : 'edge', variant, key, plot: { x0: px0, x1: px0 + w, z0: pz0, z1: pz0 + d }, gate: sideways ? (a === 0 ? 0 : 1) : b === 0 ? 2 : 3 });
+            lots.push({ x, z, yaw, district: r < 0.26 ? 'core' : r < 0.58 ? 'mid' : 'edge', variant, key, plot: { x0: px0, x1: px0 + w, z0: pz0, z1: pz0 + d }, gate: sideways ? (a === 0 ? 0 : 1) : b === 0 ? 2 : 3, wide: true });
             for (const m of [a, a + 1]) for (const n of [b, b + 1]) wide.add(`${m}:${n}`);
           }
         }

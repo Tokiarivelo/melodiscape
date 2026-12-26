@@ -107,8 +107,11 @@ async function transit(time: keyof typeof LIGHTS, eye: number[]): Promise<string
 }
 
 /** `@town`: a whole world of the store, built by a made-up song, as the app draws it in the Walk view. Eye and aim in plate units. */
+let townId = '';
 let town: Promise<{ root: Group; views: { object: import('three').Object3D; update(s: ReturnType<typeof worldStateAt>): void }[]; plan: ReturnType<typeof buildSpawnPlan>; scene: Scene; sun: DirectionalLight }> | null = null;
 async function drawTown(time: keyof typeof LIGHTS, eye: number[], id: string, t: number): Promise<string> {
+  if (townId !== id) town = null; // another world
+  townId = id;
   town ??= (async () => {
     scaleStore.set('immersive');
     const template = await (await fetch(`/template/${id}.json`)).json();
