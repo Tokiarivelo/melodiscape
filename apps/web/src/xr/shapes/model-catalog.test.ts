@@ -22,7 +22,7 @@ describe('model catalog (I21)', () => {
     const bytes = readdirSync(MODELS_DIR)
       .filter((f) => f.endsWith('.glb'))
       .reduce((n, f) => n + statSync(join(MODELS_DIR, f)).size, 0);
-    expect(bytes).toBeLessThan(120_000_000); // a world loads only the files it shows; // raised knowingly: buildings at full detail with furnished rooms (0.4 to 1.5 MB each, triangle budget suspended by the owner); before: the four real cars (`build_cars.py`, about 1.2 MB each since the smooth body), the metro, cable and tour interiors (R7) and the ride roadster (310 KB)
+    expect(bytes).toBeLessThan(150_000_000); // a world loads only the files it shows; // raised knowingly: seven vehicles from inside (`build_cabins.py`, 16 MB), each loaded when it is boarded; before, raised knowingly: buildings at full detail with furnished rooms (0.4 to 1.5 MB each, triangle budget suspended by the owner); before: the four real cars (`build_cars.py`, about 1.2 MB each since the smooth body), the metro, cable and tour interiors (R7) and the ride roadster (310 KB)
   });
 
   it('fits a model on the plate: base at 0, centred, length along +x, proportions kept', () => {
@@ -77,7 +77,8 @@ describe('model files (Blender build)', () => {
 describe('body variants', () => {
   it('spreads the slots of a kind over its models and keeps other kinds on one', () => {
     expect(MODEL_VARIANTS.car).toEqual(['car_sedan', 'car_suv', 'car_city']);
-    for (const f of MODEL_VARIANTS.car!) expect(MODELS[f]).toBeDefined();
+    expect(MODEL_VARIANTS.bicycle).toEqual(['bicycle_basket']);
+    for (const f of [...MODEL_VARIANTS.car!, ...MODEL_VARIANTS.bicycle!]) expect(MODELS[f]).toBeDefined();
     expect([0, 1, 2, 3, 4, 5].map((s) => variantOf('car', s))).toEqual([0, 1, 2, 3, 0, 1]);
     expect(MODEL_VARIANTS.tree).toHaveLength(5);
     for (const f of [...MODEL_VARIANTS.tree!, ...MODEL_VARIANTS.conifer!]) expect(MODELS[f]).toBeDefined();

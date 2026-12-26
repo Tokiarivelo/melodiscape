@@ -73,8 +73,10 @@ describe.each(['wheel', 'citadel', 'bastion'] as const)('followed car on the fre
         const seat = route.at(t);
         const drawn = traffic.poseAt('car', slot, t);
         if (!drawn) continue; // not on the road yet: the roadster waits at its first place
-        expect(seat.x).toBeCloseTo(drawn.x, 6);
-        expect(seat.z).toBeCloseTo(drawn.z, 6);
+        const body = route.cabin!.body(t); // the seat is beside the middle of the car, the car itself where the street draws it
+        expect(body.x).toBeCloseTo(drawn.x, 6);
+        expect(body.z).toBeCloseTo(drawn.z, 6);
+        expect(Math.hypot(seat.x - drawn.x, seat.z - drawn.z)).toBeLessThan(route.size);
         expect(route.at(t)).toEqual(seat); // pure in t
       }
     });

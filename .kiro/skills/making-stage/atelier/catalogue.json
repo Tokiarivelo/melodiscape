@@ -1,0 +1,15 @@
+{
+ "chibis": [
+  ["ondin", "gen9-ondin", "Ondin", "gardien de phare"], ["ravinala", "gen10-ravinala", "Ravinala", "capitaine de Madagascar"], ["feo", "gen11-feo", "Feo", "casque et musique"],
+  ["jiro", "gen12-jiro", "Jiro", "la lampe"], ["fanilo", "gen12-fanilo", "Fanilo", "porteur de lanterne"], ["lokanga", "gen12-lokanga", "Lokanga", "la harpe de brume"],
+  ["rivotra", "gen12-rivotra", "Rivotra", "le vent"], ["voninafo", "gen12-voninafo", "Voninafo", "la fleur de feu"], ["vavahady", "gen13-vavahady", "Vavahady", "les dix anneaux"]
+ ],
+ "objects": {
+  "Mécanique": [["making_clock", "Pendule squelette", "machine", 0]],
+  "Sur la route": [["car_sedan", "Berline", "vehicle", 0, "#a01018"], ["cab_taxi", "Taxi", "vehicle", 0], ["car_police", "Police", "vehicle", 0], ["van_ambulance", "Ambulance", "vehicle", 0], ["fire_engine", "Pompiers", "vehicle", 0], ["lorry_box", "Camion", "vehicle", 0], ["bus_city", "Bus", "vehicle", 0], ["bus_double", "Bus à étage", "vehicle", 0], ["metro_head", "Métro", "vehicle", 0], ["cable_cabin", "Téléphérique", "vehicle", 0]],
+  "Sur l’eau": [["boat_sail", "Voilier", "vehicle", 0], ["boat_fishing", "Bateau de pêche", "vehicle", 0], ["boat_speed", "Vedette", "vehicle", 0], ["boat_tug", "Remorqueur", "vehicle", 0], ["boat_ferry", "Ferry", "vehicle", 0], ["boat_cargo", "Porte-conteneurs", "vehicle", 0]],
+  "Dans les airs": [["plane_airliner", "Avion de ligne", "vehicle", 0], ["plane_light", "Avion léger", "vehicle", 0], ["plane_sea", "Hydravion", "vehicle", 0], ["heli_city", "Hélicoptère", "vehicle", 0], ["balloon_hot", "Montgolfière", "vehicle", 0], ["airship", "Dirigeable", "vehicle", 0]],
+  "Maisons": [["villa_concrete", "Villa de béton", "building", 0], ["villa_sunset", "Villa du soir", "building", 0], ["villa_terraces", "Villa en terrasses", "building", 0], ["home_machiya", "Machiya", "building", 0], ["home_timber", "Maison à colombages", "building", 0], ["home_canal", "Maison de canal", "building", 0], ["home_paris", "Immeuble parisien", "building", 0], ["home_family", "Pavillon", "building", 0]],
+  "Grands édifices": [["arch_twist", "Tour torsadée", "building", 0], ["arch_garden_tower", "Tour jardin", "building", 0], ["arch_copper_block", "Immeuble de cuivre", "building", 0], ["civic_station", "Gare", "building", 0], ["castle", "Château", "building", 0], ["village_chapel", "Chapelle", "building", 0], ["village_windmill", "Moulin", "building", 0], ["sea_lighthouse", "Phare", "building", 0], ["works_factory", "Usine", "building", 0]]
+ }
+}

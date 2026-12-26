@@ -135,11 +135,7 @@ def entrance():
     pw.shock(c, 1.50, at, GOLD, 1.7, 0.6, (90, 0, 0))
     c.key(out - 0.02, "hold").key(out + 0.10, "out", grow=0)
     turning(c, out + 0.10, 3.15, lambda a: ringed(at, a, r), 40 + 4, 200, 0.12)
-    walk = [(2.35, dict(slide=(0, -0.36), foot_r=(0, 0, 0.08, 0), foot_l=(0, 0, -0.08, 0), hips=(0, 5, 0), chest=(5, -9, 0), arm_r=(18, 170, 24, 40), arm_l=(20, 10, 36, 10))),
-            (2.62, dict(slide=(0, -0.18), foot_r=(0, 0, -0.08, 0), foot_l=(0, 0, 0.08, 0), hips=(0, -5, 0), chest=(5, 9, 0), arm_l=(18, 170, 24, 40), arm_r=(20, 10, 36, 10))),
-            (2.90, dict(slide=(0, 0), foot_r=(0, 0, 0, 0), foot_l=(0, 0, 0, 0), hips=(0, 0, 0), chest=(4, 0, 0), arm_l="rest", arm_r="rest", head=(16, 0, 0)))]
-    for t, p in walk:
-        c.key(t - 0.14, "lin", at=(0, 0.018, 0), slide=(0, p["slide"][1] - 0.09)).key(t, "lin", at=(0, -0.010, 0), **p)
+    c.key(3.06, "lin", slide=(0, 0), chest=(2, 0, 0), arm_l="rest", arm_r="rest", head=(8, 0, 0)).go(2.00, 3.06, (0, -0.52), (0, 0), 3)
     c.key(3.15, "io", at=(0, 0, 0)).key(3.30, "io", head=(-4, 0, 0), chest=(-6, 0, 0), arm_r=(70, 70, 96, 54), arm_l=(70, 70, 96, 54), fingers_r=OPEN, fingers_l=OPEN, **ringed(at, 214, r))
     c.key(3.62, "in", **BACK).key(3.68, "snap", squash=-0.03, arm_r=(58, 70, 92, 40), arm_l=(58, 70, 92, 40), fingers_r=0.8, fingers_l=0.8).key(4.2, "io", squash=0, head=(-3, 6, 3)).key(4.8, "io", **HOME).key(5.2)
     wakes(c, 3.28, 3.62)

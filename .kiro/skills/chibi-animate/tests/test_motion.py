@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from motion import build, cats, detail, doors, dragon, face, feline, fx, glb, hands, play, pose, prowl, shapes, skeleton, turns, wear  # noqa: E402
+from motion import build, cats, detail, doors, dragon, face, feline, fx, glb, hands, play, pose, prowl, shapes, skeleton, stride, turns, wear  # noqa: E402
 from motion.cast import fanilo, feo, hammer, jack, jiro, landy, lokanga, ondin, ravinala, rivotra, sakamanga, vavahady, voninafo  # noqa: E402
 from motion.check import FLASHES, flashes  # noqa: E402
 from motion.clip import FPS, Clip, effect_tracks  # noqa: E402
@@ -20,6 +20,65 @@ def solved(who):
     m = CAST[who]
     rig = skeleton.build(m.SKELETON, getattr(m, "HANDS", {}))
     return rig, [(c, *c.poses(rig, getattr(m, "SPRINGS", ()))) for c in m.clips()]
+
+
+
+class Gait(unittest.TestCase):
+    """On foot: what makes it a walk and not a chess piece that is pushed."""
+
+    def every(self):
+        for who, m in CAST.items():
+            rig = skeleton.build(m.SKELETON, getattr(m, "HANDS", {}))
+            for c in m.clips():
+                if c.gaits:
+                    yield who, c, rig, c.poses(rig)
+
+    def test_a_foot_on_the_ground_stays_where_it_is(self):
+        seen = set()
+        for who, c, rig, (ch, X, Q) in self.every():
+            seen.add(who)
+            for f, a, b, run, rise in stride.drifts(c, rig, X, Q):
+                self.assertLess(run, 0.008, "%s %s: foot %s from %.2f to %.2f" % (who, c.name, f, a, b))
+                self.assertLess(rise, 0.014, "%s %s" % (who, c.name))
+        self.assertGreaterEqual(len(seen), 12)
+
+    def test_the_hips_carry_the_weight_and_the_shoulders_answer(self):
+        m = lokanga
+        rig = skeleton.build(m.SKELETON, getattr(m, "HANDS", {}))
+        c = next(c for c in m.clips() if c.name == "entrance_4")
+        ch, X, Q = c.poses(rig)
+        g = c.gaits[0]
+        k = slice(int((g.t0 + 0.5) * 30), int((g.t1 - 0.5) * 30))
+        feet = X[k, skeleton.LEG["r"] + 2, 2] - X[k, skeleton.LEG["l"] + 2, 2]
+        self.assertGreater(np.corrcoef(feet, ch["hips"][k, 1])[0, 1], 0.9)               # the hip of the leg in front goes forward
+        self.assertLess(np.corrcoef(ch["hips"][k, 1], (ch["hips"] + ch["chest"])[k, 1])[0, 1], -0.9)
+        hands = X[k, skeleton.ARM["r"] + 2, 2] - X[k, skeleton.ARM["l"] + 2, 2]
+        self.assertLess(np.corrcoef(feet, hands)[0, 1], -0.7)                           # the arms against the legs
+        self.assertGreater(np.ptp(X[k, skeleton.BODY, 1]), 0.005)
+        look = ch["hips"] + ch["chest"] + ch["head"]
+        self.assertLess(np.abs(look[k, 1]).max(), 6)                                    # and the eyes stay on the public
+        self.assertGreater(ch["foot_r"][k, 3].max(), 35)                                # up on the toes behind, down on the heel in front
+        self.assertLess(ch["foot_r"][k, 3].min(), -12)
+
+    def test_it_starts_and_ends_standing(self):
+        for who, c, rig, (ch, X, Q) in self.every():
+            for g in c.gaits:
+                if g.moving:
+                    continue
+                k = int(np.ceil((g.t1 + 0.14) * 30))
+                np.testing.assert_allclose([X[k, skeleton.MOVER, 0], X[k, skeleton.MOVER, 2]], g.b, atol=0.012, err_msg="%s %s" % (who, c.name))
+                self.assertLess(np.abs(np.diff(ch["slide"], axis=0)).max(), 0.09, "%s %s" % (who, c.name))
+
+    def test_who_turns_on_the_spot_does_it_on_one_foot(self):
+        m = lokanga
+        rig = skeleton.build(m.SKELETON, getattr(m, "HANDS", {}))
+        c = Clip("turn", "Turn", "attack", 1.6)
+        c.key(0.4).key(1.0, "lin", turn=360).key(1.6, turn=360)
+        ch, X, Q = c.poses(rig)
+        feet = {f: X[21, skeleton.LEG[f] + 2] for f in "rl"}
+        self.assertGreater(feet["r"][1] - feet["l"][1], 0.008)
+        self.assertLess(np.hypot(*feet["l"][[0, 2]]), 0.09)
+        np.testing.assert_allclose(X[-1, : skeleton.LEG["l"] + 3], X[0, : skeleton.LEG["l"] + 3], atol=0.01)
 
 
 class Turns(unittest.TestCase):

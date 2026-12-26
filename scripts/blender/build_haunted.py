@@ -768,7 +768,9 @@ def halloween_ghost():
         well = np.minimum(ell(E, (0.098, -0.30, 2.40), (0.062, 0.13, 0.090)), ell(Q, (0, -0.29, 2.165), (0.055, 0.12, 0.105)))
         dark = np.clip(1 - np.maximum(well - 0.004, 0) / 0.022, 0, 1)[:, None]
         return c * (1 - dark) + srgb("#08090c")[None] * dark
-    k.put(k.solid(field, (-1.35, -1.15, -0.15), (1.35, 1.75, 2.72), 0.022, 0.42), "#cfd0c8", "cloth", ("#9fb0b4", "cloth"), tint=tint, tol=0.08)
+    lo, hi = (-1.35, -1.15, -0.15), (1.35, 1.75, 2.72)
+    for step, keep, rank in ((0.022, 0.42, 2), (0.05, 0.30, 3)):  # the sheet with every fold, and the plain one seen from afar
+        k.put(k.solid(field, lo, hi, step, keep), "#cfd0c8", "cloth", ("#9fb0b4", "cloth"), rank=rank, tint=tint, tol=0.08)
     for s in (-1, 1):
         k.dome((s * 0.097, -0.205, 2.40), (0.013, 0.013, 0.008), "#bfe9ff", "glow", 10, 4, (0, -1, 0))
     return k.finish("halloween_ghost", 0.75, 0.5, 24)

@@ -12,7 +12,7 @@ import { ADVERT_GLSL, ASHLAR_GLSL, HOLO_TURN, ROOM_BODY, ROOM_GLSL, SWAY, WALL_G
 import { sprigTexture } from './sprig-texture';
 
 /** Keep in step with `MATTER` in scripts/blender/real_kit.py (`matter-shading.test.ts` compares them). */
-export const MATTER = { plain: 0, paint: 1, glass: 2, steel: 3, chrome: 4, rubber: 5, lamp: 6, cast: 7, cloth: 8, wood: 9, stone: 10, leaf: 11, screen: 12, livery: 13, room: 14, sprig: 15, bark: 16, brick: 17, batten: 18, rubble: 19, water: 20, tile: 21, board: 22, advert: 23, holo: 24, skin: 25, fur: 26, scale: 27, glow: 28, ashlar: 29 } as const;
+export const MATTER = { plain: 0, paint: 1, glass: 2, steel: 3, chrome: 4, rubber: 5, lamp: 6, cast: 7, cloth: 8, wood: 9, stone: 10, leaf: 11, screen: 12, livery: 13, room: 14, sprig: 15, bark: 16, brick: 17, batten: 18, rubble: 19, water: 20, tile: 21, board: 22, advert: 23, holo: 24, skin: 25, fur: 26, scale: 27, glow: 28, ashlar: 29, leather: 30, crystal: 31 } as const;
 export type Matter = keyof typeof MATTER;
 export const MATTER_ATTRIBUTE = '_matter';
 /** On the window panes: how many rooms along the wall and storeys above the ground; on the leaves: the place in the drawing of a twig; on dressed stone: metres along the wall and up. */
@@ -55,6 +55,8 @@ const LOOK: Readonly<Record<Matter, readonly [number, number, number]>> = {
   scale: [0.24, 0, 0.3],
   glow: [0.4, 0, 0.2],
   ashlar: [0.88, 0, 0.6],
+  leather: [0.44, 0, 0.45],
+  crystal: [0.09, 0, 0],
 };
 
 const vec3 = (v: readonly number[]): string => `vec3(${v.map((x) => x.toFixed(3)).join(', ')})`;
@@ -145,9 +147,16 @@ ${WALL_GLSL}` +
   else if (mwIs(${MATTER.bark}.0)) mwFine = 1.6 * mwGrain(vec3(26.0, 5.0, 26.0)) + 0.8 * mwGrain(vec3(70.0, 22.0, 70.0));
   else if (mwIs(${MATTER.fur}.0)) { mwFine = 1.2 * mwGrain(vec3(70.0, 420.0, 420.0)) + 0.9 * mwGrain(vec3(22.0, 130.0, 130.0)); mwBump = 0.10 * vec3(0.0, mwFine, mwGrain(vec3(24.0, 150.0, 140.0))); } // the lie of the hair, nose to tail
   else if (mwIs(${MATTER.skin}.0)) { mwFine = mwGrain(vec3(16.0, 44.0, 34.0)) + 0.8 * mwGrain(vec3(90.0)); mwBump = 0.22 * vec3(mwGrain(vec3(60.0, 14.0, 20.0)), mwGrain(vec3(18.0, 52.0, 24.0)), mwGrain(vec3(20.0, 22.0, 56.0))); } // creases
+  else if (mwIs(${MATTER.leather}.0)) { mwFine = 0.7 * mwGrain(vec3(260.0)) + 0.5 * mwGrain(vec3(30.0)); mwBump = 0.10 * vec3(mwGrain(vec3(420.0)), mwGrain(vec3(420.0, 390.0, 400.0)), mwGrain(vec3(380.0, 430.0, 410.0))); } // pores, and the wear of the hands
   else mwFine = mwGrain(vec3(38.0)) * 0.6 + mwGrain(vec3(140.0)) * 0.5;
   diffuseColor.rgb *= 1.0 + mwL.z * (0.30 * mwBroad + 0.34 * mwFine);
   if (mwIs(${MATTER.cast}.0)) diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.18, 0.92, 0.74), smoothstep(0.12, 0.34, mwBroad)); // a little rust and brake dust
+  if (mwIs(${MATTER.crystal}.0)) { // clouds and veils inside the stone: they slide under the face as one walks past; faint steps across it
+    vec3 look = normalize(vViewPosition), q = vMwAt * vec3(2.6, 1.2, 2.6) + vMwFlat * 3.0 + look * 0.8;
+    float cloud = mwNoise3(q) * 0.6 + mwNoise3(q * 2.9 + look) * 0.4, veil = 1.0 - smoothstep(0.0, 0.09, abs(mwNoise3(q * 1.7 + 9.0) - 0.5));
+    diffuseColor.rgb = mix(diffuseColor.rgb * (0.45 + 0.95 * cloud), vec3(0.95, 0.88, 0.97), 0.28 * veil * cloud);
+    mwBump = 0.05 * vec3(0.0, mwGrain(vec3(1.5, 26.0, 1.5)), 0.0);
+  }
   mwWall(diffuseColor.rgb, mwBump);
 ${rooms ? `  if (mwIs(${MATTER.sprig}.0)) {
     vec4 leaf = texture2D(uMwSprig, vMwRoom);
@@ -179,6 +188,10 @@ ${rooms ? `  if (mwIs(${MATTER.sprig}.0)) normal = normalize(vNormal); // both s
   if (mwIs(${MATTER.lamp}.0)) totalEmissiveRadiance += diffuseColor.rgb * mix(0.55, 1.6, uMwNight);
   if (mwIs(${MATTER.screen}.0)) totalEmissiveRadiance += diffuseColor.rgb * 0.9;
   if (mwIs(${MATTER.glow}.0)) totalEmissiveRadiance += diffuseColor.rgb * mix(0.45, 1.25, uMwNight);
+  if (mwIs(${MATTER.crystal}.0)) { // light goes through its edges and gathers in its heart
+    float rim = 1.0 - abs(dot(normalize(vViewPosition), normalize(vNormal)));
+    totalEmissiveRadiance += diffuseColor.rgb * (0.22 + 0.75 * rim * rim) * mix(1.0, 1.35, uMwNight);
+  }
 ${rooms && time ? `  if (mwIs(${MATTER.advert}.0)) { totalEmissiveRadiance += mwAdvert(vMwRoom) * mix(0.80, 0.95, uMwNight); diffuseColor.rgb *= 0.05; }` : ''}
 ${time ? `  if (mwIs(${MATTER.holo}.0)) { // scan lines up close, a plain glow from afar
     float line = vMwAt.y * 70.0 - uMwTime * 2.0, close = 1.0 - smoothstep(0.3, 0.7, fwidth(line));
@@ -191,7 +204,7 @@ ${rooms ? `  totalEmissiveRadiance += mwInside;
   if (mwIs(${MATTER.sprig}.0)) totalEmissiveRadiance += diffuseColor.rgb * vec3(0.95, 1.0, 0.6) * 0.10 * (1.0 - uMwNight); // the sun through the leaves` : ''}`,
         );
   };
-  material.customProgramCacheKey = () => `mw-matter-v5-${motion?.key ?? ''}-${[mx, my, mz].map((v) => v.toFixed(3)).join('-')}-${liveryOnly ? 1 : 0}${rooms ? 'r' : ''}${time ? 't' : ''}`;
+  material.customProgramCacheKey = () => `mw-matter-v7-${motion?.key ?? ''}-${[mx, my, mz].map((v) => v.toFixed(3)).join('-')}-${liveryOnly ? 1 : 0}${rooms ? 'r' : ''}${time ? 't' : ''}`;
 }
 
 /** The shadow of a tree has the holes of its twigs, not the squares of its cards. */

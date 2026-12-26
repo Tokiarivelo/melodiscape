@@ -21,7 +21,7 @@ export type ObjectCategory = (typeof OBJECT_CATEGORIES)[number];
 /** All model files, without the `.glb` extension. */
 export const MODEL_FILES: readonly string[] = [
   'ad_billboard', 'ad_billboard_car', 'ad_billboard_travel', 'ad_column', 'ad_hologram', 'ad_led_screen', 'airplane',
-  'bicycle', 'boxwood_hedge', 'brain_coral', 'bush', 'cable_cabin', 'candle_cluster', 'car', 'car_city', 'car_sedan',
+  'bicycle', 'bicycle_basket', 'boxwood_hedge', 'brain_coral', 'bush', 'cable_cabin', 'candle_cluster', 'car', 'car_city', 'car_sedan',
   'car_suv', 'castle', 'city_artdeco', 'city_balcony_block', 'city_bank', 'city_brick_apartment', 'city_brownstone',
   'city_chrysler', 'city_church', 'city_crown_tower', 'city_curved_tower', 'city_garage', 'city_glass_slab',
   'city_glass_tower', 'city_hotel', 'city_lit_apartment', 'city_loft', 'city_mall', 'city_oval_block', 'city_prism_tower',
@@ -29,9 +29,9 @@ export const MODEL_FILES: readonly string[] = [
   'city_townhouse_row', 'cloud', 'clownfish', 'conifer', 'conifer_pine', 'coral_fan', 'crab', 'crystal_cluster', 'dolphin',
   'dragon', 'elephant', 'fair_big_top', 'fair_carousel', 'fair_coaster', 'fair_drop_seats', 'fair_drop_tower',
   'fair_ferris_frame', 'fair_ferris_gondola', 'fair_ferris_wheel', 'fair_gate', 'fish_school', 'flower_planter',
-  'giant_mushroom', 'giraffe', 'glow_flower', 'gothic_tombstone', 'halloween_ghost', 'halloween_monster', 'haunted_manor',
-  'iron_gate', 'jack_o_lantern', 'jellyfish', 'kelp', 'lion', 'magic_tree', 'manta_ray', 'market_stall', 'metro_car',
-  'metro_head', 'mushroom_house', 'octopus', 'park_bench', 'picket_fence', 'pufferfish', 'rail_fence', 'ride_roadster',
+  'giant_mushroom', 'giant_mushroom_parasol', 'giraffe', 'glow_flower', 'gothic_tombstone', 'halloween_ghost', 'halloween_monster', 'haunted_manor',
+  'iron_gate', 'jack_o_lantern', 'jellyfish', 'kelp', 'lion', 'magic_tree', 'magic_tree_rose', 'manta_ray', 'market_stall', 'metro_car',
+  'metro_head', 'mushroom_house', 'octopus', 'park_bench', 'picket_fence', 'pufferfish', 'rail_fence', 'ride_balloon', 'ride_boat', 'ride_cable', 'ride_car', 'ride_heli', 'ride_plane', 'ride_propeller', 'ride_train', 'ride_wheel',
   'road_sign', 'road_sign_no_entry', 'road_sign_parking', 'sea_anemone', 'seagrass', 'seahorse', 'seashell', 'sea_turtle',
   'sea_urchin', 'shark', 'shipwreck', 'spooky_tree', 'staghorn_coral', 'starfish', 'statue_of_liberty', 'stone_fountain',
   'stone_wall', 'street_sign', 'street_sign_bus', 'street_sign_crossing', 'tour_bathy', 'tour_saucer', 'tour_sub',
@@ -48,17 +48,19 @@ export const MODEL_FILES: readonly string[] = [
   'plane_light', 'plane_sea', 'sea_buoy', 'sea_lighthouse', 'sea_pontoon', 'shop_books', 'shop_burger', 'shop_cars',
   'shop_cinema', 'shop_halls', 'shop_konbini', 'shop_market', 'shop_petrol', 'street_lamp', 'street_mast',
   'traffic_signal', 'van_ambulance', 'van_delivery', 'village_cottage_oak', 'village_cottage_stone',
-  'village_cottage_thatch', 'works_factory', 'works_greenhouse', 'works_warehouse',
+  'village_cottage_thatch', 'works_factory', 'works_greenhouse', 'works_warehouse', 'beach_bar', 'beach_boards',
+  'beach_huts', 'beach_net', 'beach_set', 'beach_set_blue', 'beach_set_sun', 'beach_towels', 'beach_tower',
+  'palm_coconut', 'palm_royal', 'palm_young', 'sea_boulder', 'sea_rock',
 ];
 
 /** First matching rule wins. */
 const RULES: readonly (readonly [RegExp, ObjectCategory])[] = [
-  [/^(car(_.*)?|bicycle|airplane|metro_.*|cable_cabin|ride_.*|tour_.*|cab_.*|van_.*|bus_.*|lorry_.*|fire_engine|boat_.*|plane_.*|heli_.*|balloon_hot|airship)$/, 'vehicles'],
-  [/^(sea_lighthouse|sea_buoy|sea_pontoon)$/, 'sea'],
+  [/^(car(_.*)?|bicycle(_.*)?|airplane|metro_.*|cable_cabin|ride_.*|tour_.*|cab_.*|van_.*|bus_.*|lorry_.*|fire_engine|boat_.*|plane_.*|heli_.*|balloon_hot|airship)$/, 'vehicles'],
+  [/^(sea_lighthouse|sea_buoy|sea_pontoon|sea_rock|sea_boulder|beach_.*)$/, 'sea'],
   [/^fair_/, 'funfair'],
   [/^(ad_.*|road_sign.*|street_sign.*)$/, 'street'],
   [/^((city|arch|villa|shop|civic|home|works)_.*|castle|haunted_manor|mushroom_house|wizard_tower|village_(chapel|cottage.*|gate|tavern|windmill)|statue_of_liberty|zoo_gate)$/, 'buildings'],
-  [/^(tree.*|conifer.*|bush|boxwood_hedge|spooky_tree|magic_tree|giant_mushroom|glow_flower|flower_planter)$/, 'plants'],
+  [/^(tree.*|palm_.*|conifer.*|bush|boxwood_hedge|spooky_tree|magic_tree.*|giant_mushroom.*|glow_flower|flower_planter)$/, 'plants'],
   [/^(brain_coral|coral_fan|staghorn_coral|tube_sponge|sea_anemone|seashell|shipwreck|kelp|seagrass)$/, 'sea'],
   [/^(elephant|giraffe|lion|zebra|dragon|dolphin|whale|shark|clownfish|crab|fish_school|jellyfish|manta_ray|octopus|pufferfish|seahorse|sea_turtle|starfish|sea_urchin|halloween_ghost|halloween_monster)$/, 'animals'],
   [/^cloud$/, 'sky'],

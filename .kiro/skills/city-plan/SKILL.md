@@ -26,6 +26,7 @@ open-world games; the most elements"**. The model of each building is made with 
 |---|---|
 | `apps/web/src/engine/building-types.ts` | `BUILDING_TYPES`: one line a model: size in metres `w d h`, how gladly each quarter takes it (`in`), `max` in a town, `civic` (placed first), `estate` (a block for itself). **New lines at the end only**: the place in the list is the variant number |
 | `apps/web/src/engine/city-plan.ts` | `QUARTERS` (share built, gap, distance to the pavement, parks, trees), `unevenLines`, `quarterOf`, `Dealer` (who comes next), `placeCivic`, `layBlock`, `layPark`, `halfSizes`, `boxGap` |
+| `apps/web/src/engine/coast.ts` | Plan `coast`: the town of an island. Streets and lots are cut to the coast (`offTown`), a road follows the shore, one side is a harbour; details in the skill `world-landscape` § 6 |
 | `apps/web/src/engine/city.ts` | `buildCity`: streets, river, blocks, then hands the blocks to the plan. `ZONED_CITIES`: the templates that have a plan |
 | `apps/web/src/engine/transit.ts` | The metro and the cable car: `lotOnCorridor` takes away what stands under a track, measured on the real walls; low houses stay under the cable car |
 | `apps/web/src/xr/shapes/model-catalog.ts` | Reads `BUILDING_TYPES`: nothing to write there for a new type |
@@ -89,6 +90,23 @@ civic buildings present, no twin next door, no overlap, fronts on the street, sa
 | Forecourts under the grass | Buildings stood at 0, the ground of a block at 0.006 | `BLOCK_LEVEL` in `structure-view.ts` |
 | Grass between skyscrapers | One ground for all blocks | `QUARTER_GROUND` |
 | A quarter with two types only | Types listed for the rich quarters only | The test asks for six types in each quarter |
+
+### 7b. The ground seen from the pavement (task 2.86: look at every town at eye height, not only from above)
+| Seen | Why | Cure |
+|---|---|---|
+| Bright green line along the kerb | the road was drawn *above* the pavement, so one saw the meadow under its edge | `city-geometry.ts`: pavement 6 cm above the road (`Y_PAVE`), a stone kerb with a face (`kerb`), pavement laid round the yard and never under it |
+| Bare grey pavement, violet asphalt | palettes of night darkened and tinted the ground (`gain` 0.62), so the shader no longer knew a slab from a road | under an open sky the ground keeps its true colours (`toneOf`), the light of the hour does the rest |
+| Zebra like a row of tiles | bars 70 cm long | bars of 2.4 m by 40 cm, lines of the road stop before them, paint worn in patches |
+| Asphalt like wool | one noise, too large | chippings of 13 and 29 mm, patches where the road was opened, tarred cracks near the eye only |
+| Bicycle on the lawn (island) | blocks went on to the middle of the coast road and now cover it | blocks end at its town side (`coastKerb`) |
+| Villages whose lanes cross the blocks | a raised block would hide the lane | `level`: no kerb there, everything flat |
+| Boat sailing through a wood (lake-isle) | hills were set at a share of the plate, the lake is wider | hills start behind the far bank (`territory-geometry.ts`), test in `street-ground.test.ts` |
+
+### 7c. Old streets (task 2.87)
+Every world that is not a modern city (villages, citadel, haunted hollow, fairy realm) has `oldStreets(template)`:
+- carriageway of setts: colour `SETTS` in `city-geometry.ts`, drawn by `ground-glsl.ts` (16 by 11 cm, rows in bond, domed heads, moss in the joints, each stone its own grey). The shader knows the surface **by its flat colour**: keep that grey between the asphalt and the slabs;
+- no painted line, no zebra, no traffic light (`city-view.ts`), no road plaque nor tall green sign; the roads out of the town are beaten earth (`territory-geometry.ts`, `look.old`). Test: `old-streets.test.ts`;
+- lawns seen from eye height need tufts, not only noise: `mwTuft` (cells of 8 and 31 cm, each its own green), faded before it is finer than a pixel. When the shader changes, raise the number in the cache key of `reveal-material.ts` and `open-ground.ts`.
 
 ## 8. Not done yet
 

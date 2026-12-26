@@ -13,6 +13,7 @@ import {
 } from "@/features/director";
 import { useStoreTemplates } from "@/features/template-store";
 import { WorldView } from "@/features/world-view";
+import { MakeSwitch, MakingStage, useMaking, type Make } from "@/features/making";
 import { loadProjectAudio, loadProjectStems, projectEditsRemote } from "../api/project.api";
 import { useLyricsSearch } from "../hooks/use-lyrics-search";
 import { useProjectAnalysis } from "../hooks/use-project-analysis";
@@ -44,6 +45,7 @@ interface ProjectWorldProps {
   analysis: Analysis;
   storeTemplateId: string | null;
   planId: PlanId | null;
+  initialMake: Make | null;
 }
 
 function ProjectWorld({
@@ -51,6 +53,7 @@ function ProjectWorld({
   analysis: initial,
   storeTemplateId,
   planId,
+  initialMake,
 }: ProjectWorldProps) {
   const t = useT("player");
   const common = useT("common");
@@ -74,6 +77,7 @@ function ProjectWorld({
   const choice = useAiTemplateChoice(director, { ...store, requestedPlan: planId });
   const [picking, setPicking] = useState(false);
   const replayer = useReplayWhenReady(player);
+  const making = useMaking(initialMake, replayer.replay);
   const [panel, setPanel] = useState(false);
   const [keys, setKeys] = useState(false);
   const cinema = useCinemaIdle(player.playing && !panel && !picking);
@@ -102,20 +106,25 @@ function ProjectWorld({
   );
   return (
     <div className="relative h-dvh w-full" data-cinema={cinema}>
-      {choice.ready === false ? <div className="flex h-dvh w-full items-center justify-center bg-[var(--mw-bg)]" aria-busy="true"><StaffLoader label={t("loading")} /></div> : <WorldView controls={controls} onLoaded={replayer.onWorldLoaded} editsKey={analysis.audioHash} editsRemote={editsRemote} lyricsSearch={lyricsSearch} onScoreMode={player.setMuted} onObjectDrop={directed.editable && directed.layout ? (drop) => directed.place(drop.kind, drop.x, drop.z) : undefined} scene={scene} />}
+      {making.make ? (
+        <MakingStage make={making.make} song={world} clock={clock} onChoose={making.choose} onLoaded={replayer.onWorldLoaded} />
+      ) : choice.ready === false ? <div className="flex h-dvh w-full items-center justify-center bg-[var(--mw-bg)]" aria-busy="true"><StaffLoader label={t("loading")} /></div> : <WorldView controls={controls} onLoaded={replayer.onWorldLoaded} editsKey={analysis.audioHash} editsRemote={editsRemote} lyricsSearch={lyricsSearch} onScoreMode={player.setMuted} onObjectDrop={directed.editable && directed.layout ? (drop) => directed.place(drop.kind, drop.x, drop.z) : undefined} scene={scene} />}
+      <div data-cinema-fade className="absolute left-16 top-4 z-20 sm:left-3 sm:top-[5.5rem]">
+        <MakeSwitch compact={making.make === null} make={making.make} onChoose={making.choose} />
+      </div>
       <ShortcutSheet open={keys} onClose={() => setKeys(false)} />
       <BackToLibrary />
       <PlayerDock player={player} analysis={analysis} template={template} onChangeWorld={() => setPicking(true)} layout={directed} director={director} open={panel} onOpenChange={setPanel} />
       {/* IWSDK sizes its canvas to the window, so the controls float above it. */}
-      {picking && <TemplatePickerDialog choice={choice} layout={directed} onReplay={replayer.replay} onClose={() => setPicking(false)} />}
+      {picking && <TemplatePickerDialog choice={choice} layout={directed} onReplay={() => (making.make ? making.choose(null) : replayer.replay())} onClose={() => setPicking(false)} />}
       <DockFrame>
         <PlayerBar
           player={player}
           queue={queue}
           actions={
             <>
-              <CaptionsButton disabled={analysis.lyrics.length === 0} />
-              <ShortcutHint onOpen={() => setKeys(true)} />
+              {!making.make && <CaptionsButton disabled={analysis.lyrics.length === 0} />}
+              <ShortcutHint quiet={making.make !== null} onOpen={() => setKeys(true)} />
               <PlayerSettings />
               <PanelToggle open={panel} onToggle={() => setPanel((v) => !v)} />
             </>
@@ -138,10 +147,13 @@ export function ProjectPlayback({
   projectId,
   storeTemplateId = null,
   planId = null,
+  initialMake = null,
 }: {
   projectId: string;
   storeTemplateId?: string | null;
   planId?: PlanId | null;
+  /** What the song makes in place of a world (`?make=`). */
+  initialMake?: Make | null;
 }) {
   const t = useT("player");
   const state = useProjectAnalysis(projectId);
@@ -152,6 +164,7 @@ export function ProjectPlayback({
         analysis={state.analysis}
         storeTemplateId={storeTemplateId}
         planId={planId}
+        initialMake={initialMake}
       />
     );
   }

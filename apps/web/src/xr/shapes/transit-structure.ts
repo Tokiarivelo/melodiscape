@@ -12,6 +12,7 @@ import {
   BALLAST_TOP,
   cablePoint,
   cableTurn,
+  ropeTop,
   LOOP_HALF_WIDTH,
   loopFrame,
   METRO_HALF_WIDTH,
@@ -296,7 +297,6 @@ function station(b: SolidBuilder, tr: Track, s: number, k: number, p: At, run: (
 
 /** The cable car: towers, sheaves, both ropes and the two terminals. */
 function cableway(b: SolidBuilder, car: CableCar, k: number): void {
-  const H = car.height;
   const n = car.pylons.length;
   const r = (v: number): number => v * k;
   car.pylons.forEach(([x, z], i) => {
@@ -305,14 +305,17 @@ function cableway(b: SolidBuilder, car: CableCar, k: number): void {
     const tz = -nx;
     const at = (along: number, across: number, y: number): P3 => [x + tx * along + nx * across, y, z + tz * along + nz * across];
     const end = i === 0 || i === n - 1;
+    const H = ropeTop(car, i);
+    const foot = car.feet?.[i] ?? 0;
+    const under = car.feet ? 0.25 * k : 0; // on a slope the footings go down into the rock
     const top = H + r(0.03);
     const wide = (f: number): number => r(0.052 - 0.036 * f);
-    const corner = (c: readonly [number, number], f: number): P3 => at(c[0] * wide(f), c[1] * wide(f), top * f);
+    const corner = (c: readonly [number, number], f: number): P3 => at(c[0] * wide(f), c[1] * wide(f), foot + (top - foot) * f);
     const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const;
     for (const c of corners) {
       b.beam(corner(c, 0), corner(c, 1), r(0.0072), r(0.0072), PYLON, [nx, 0, nz]);
-      b.beam(at(c[0] * wide(0), c[1] * wide(0), -0.02), at(c[0] * wide(0), c[1] * wide(0), r(0.018)), r(0.03), r(0.03), CONCRETE);
-      b.beam(at(c[0] * wide(0), c[1] * wide(0), r(0.018)), at(c[0] * wide(0), c[1] * wide(0), r(0.021)), r(0.018), r(0.018), DARK_STEEL);
+      b.beam(at(c[0] * wide(0), c[1] * wide(0), foot - 0.02 - under), at(c[0] * wide(0), c[1] * wide(0), foot + r(0.018)), r(0.03), r(0.03), CONCRETE);
+      b.beam(at(c[0] * wide(0), c[1] * wide(0), foot + r(0.018)), at(c[0] * wide(0), c[1] * wide(0), foot + r(0.021)), r(0.018), r(0.018), DARK_STEEL);
     }
     const levels = [0, 0.13, 0.26, 0.38, 0.49, 0.59, 0.68, 0.76, 0.83, 0.89, 0.945, 1];
     for (let l = 0; l < levels.length; l += 1) {
@@ -327,8 +330,8 @@ function cableway(b: SolidBuilder, car: CableCar, k: number): void {
       }
     }
     // the ladder up one face, with its hoops
-    for (const e of [-0.0045, 0.0045]) b.beam(at(r(e), wide(0) + r(0.004), r(0.02)), at(r(e), wide(1) + r(0.004), top), r(0.0009), r(0.0009), GALVANISED);
-    for (let y = r(0.03); y < top; y += r(0.014)) b.beam(at(-r(0.0045), wide(y / top) + r(0.004), y), at(r(0.0045), wide(y / top) + r(0.004), y), r(0.0008), r(0.0008), GALVANISED);
+    for (const e of [-0.0045, 0.0045]) b.beam(at(r(e), wide(0) + r(0.004), foot + r(0.02)), at(r(e), wide(1) + r(0.004), top), r(0.0009), r(0.0009), GALVANISED);
+    for (let y = r(0.03); y < top - foot; y += r(0.014)) b.beam(at(-r(0.0045), wide(y / (top - foot)) + r(0.004), foot + y), at(r(0.0045), wide(y / (top - foot)) + r(0.004), foot + y), r(0.0008), r(0.0008), GALVANISED);
     // the cross arm: two chords and their web, painted for aircraft at the ends, a catwalk along each sheave train
     const arm = car.side + r(0.012);
     for (const e of [-1, 1]) {
@@ -357,7 +360,7 @@ function cableway(b: SolidBuilder, car: CableCar, k: number): void {
     }
     b.pipe([at(0, 0, top), at(0, 0, top + r(0.035))], r(0.0014), GALVANISED, 7);
     b.pipe([at(0, 0, top + r(0.035)), at(0, 0, top + r(0.041))], r(0.0034), finish('#ff3a24', 'lamp'), 10); // the aviation lamp
-    if (end) terminal(b, at, i === 0 ? -1 : 1, car, k);
+    if (end) terminal(b, at, i === 0 ? -1 : 1, car, k, H, foot - under);
   });
   for (const side of [-1, 1] as const) {
     for (let i = 1; i < n; i += 1) {
@@ -372,9 +375,8 @@ function cableway(b: SolidBuilder, car: CableCar, k: number): void {
 }
 
 /** A terminal round the last tower: a deck at the level of the cabins, railings, a lift shaft from the street, a roof over the bull wheel. */
-function terminal(b: SolidBuilder, at: (along: number, across: number, y: number) => P3, way: -1 | 1, car: CableCar, k: number): void {
+function terminal(b: SolidBuilder, at: (along: number, across: number, y: number) => P3, way: -1 | 1, car: CableCar, k: number, H: number, foot: number): void {
   const r = (v: number): number => v * k;
-  const H = car.height;
   const floor = H - r(0.158); // just under the cabins, 3.05 m below the rope
   const wide = car.side + r(0.095);
   const [a0, a1] = [-r(0.1) * way, r(0.27) * way];
@@ -420,11 +422,11 @@ function terminal(b: SolidBuilder, at: (along: number, across: number, y: number
   // the lift from the street: a steel frame with glass between, a door at the foot
   const cx = way * r(0.2);
   const s = r(0.045);
-  const h = floor - r(0.01);
-  for (const e of [-1, 1]) for (const q of [-1, 1]) b.beam(at(cx + e * s, q * s, 0), at(cx + e * s, q * s, floor + r(0.09)), r(0.008), r(0.008), DARK_STEEL);
+  const h = floor - r(0.01) - foot;
+  for (const e of [-1, 1]) for (const q of [-1, 1]) b.beam(at(cx + e * s, q * s, foot), at(cx + e * s, q * s, floor + r(0.09)), r(0.008), r(0.008), DARK_STEEL);
   const floors = Math.max(3, Math.round(h / r(0.12)));
   for (let j = 0; j <= floors; j += 1) {
-    const y = r(0.01) + ((h - r(0.01)) * j) / floors;
+    const y = foot + r(0.01) + ((h - r(0.01)) * j) / floors;
     for (const e of [-1, 1]) {
       b.beam(at(cx - s, e * s, y), at(cx + s, e * s, y), r(0.005), r(0.006), DARK_STEEL);
       b.beam(at(cx + e * s, -s, y), at(cx + e * s, s, y), r(0.005), r(0.006), DARK_STEEL);
@@ -435,9 +437,9 @@ function terminal(b: SolidBuilder, at: (along: number, across: number, y: number
       }
     }
   }
-  b.beam(at(cx, 0, r(0.02)), at(cx, 0, h), r(0.05), r(0.05), CONCRETE_DARK);
+  b.beam(at(cx, 0, foot + r(0.02)), at(cx, 0, foot + h), r(0.05), r(0.05), CONCRETE_DARK);
   b.beam(at(cx, 0, floor + r(0.09)), at(cx, 0, floor + r(0.098)), s * 2.4, s * 2.4, DARK_STEEL);
-  b.beam(at(cx + way * r(0.046), 0, 0), at(cx + way * r(0.046), 0, r(0.05)), r(0.045), r(0.004), GALVANISED);
+  b.beam(at(cx + way * r(0.046), 0, foot), at(cx + way * r(0.046), 0, foot + r(0.05)), r(0.045), r(0.004), GALVANISED);
 }
 
 const subtract = (a: P3, b: P3): P3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];

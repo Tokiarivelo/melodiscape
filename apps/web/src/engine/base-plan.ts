@@ -8,7 +8,7 @@ import type { Template } from '@/templates/generated';
 import type { LandNorm } from './city';
 import type { PathSpec } from './road-paths';
 
-export const PLAN_IDS = ['ring', 'hamlet', 'districts', 'citadel', 'bastion', 'island', 'wheel', 'organic', 'spiral'] as const;
+export const PLAN_IDS = ['ring', 'hamlet', 'districts', 'citadel', 'bastion', 'island', 'wheel', 'organic', 'spiral', 'coast'] as const;
 export type PlanId = (typeof PLAN_IDS)[number];
 
 export type PlanDistrict = 'core' | 'mid' | 'edge';
@@ -50,6 +50,8 @@ export interface BasePlan {
   /** No grid streets or blocks are drawn: only the free roads (and the houses standing along them). */
   readonly free?: boolean;
   readonly walls: readonly PlanWall[];
+  /** An island in the open sea: beaches, bays, a harbour and a mountain instead of the river ring (`engine/coast.ts`). */
+  readonly coast?: boolean;
   /** Radius of the plinth of the keep (plate units); 0 = none. */
   readonly keep: number;
 }
@@ -169,6 +171,8 @@ export const BASE_PLANS: Readonly<Record<PlanId, BasePlan>> = {
     free: true,
     paths: { spiral: 2.4, rings: [0.92], spokes: 3, wobble: 0.02, half: 0.08 },
   },
+  // A town on an island in the open sea: the grid runs down to a coast road, then beaches, a harbour, a green mountain, water to the horizon.
+  coast: { id: 'coast', keepEvery: 1, lotWidth: 0, town: 1, orient: 'grid', walls: NONE, coast: true, keep: 0 },
 };
 
 export const isPlanId = (id: unknown): id is PlanId => typeof id === 'string' && (PLAN_IDS as readonly string[]).includes(id);

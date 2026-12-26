@@ -6,11 +6,14 @@
  * placement uses so every road leaves the grid exactly where a street does.
  */
 import { BufferGeometry, Color, Float32BufferAttribute } from 'three';
-import { type City } from '@/engine/city';
+import { BEACH_WIDTH, riverRadius, type City } from '@/engine/city';
 import { hashSeed, mulberry32 } from '@/engine/prng';
+import { heightField, noise, summitsOf } from '@/engine/relief';
 
 export interface TerritoryLook {
   readonly terrain: string;
+  /** An old world: the roads out of it are beaten earth, without paint, plaques or tall signs. */
+  readonly old?: boolean;
   readonly background: string;
 }
 
@@ -59,6 +62,7 @@ interface Exit {
 
 const LIGHT = [-0.45, 0.8, 0.35] as const;
 const ASPHALT = new Color('#43454e');
+const EARTH = new Color('#7d6a4e');
 const DASH = new Color('#e8e4d0');
 const CONCRETE = new Color('#b4b6bd');
 const CONCRETE_DARK = new Color('#6c6f78');
@@ -165,56 +169,7 @@ class Soup {
   }
 }
 
-/** Smooth deterministic noise in [0, 1) from a seed and a 2D point. */
-function noise(seed: number, x: number, z: number): number {
-  const cell = (i: number, j: number): number => {
-    const v = Math.sin(i * 127.1 + j * 311.7 + seed * 74.7) * 43758.5453;
-    return v - Math.floor(v);
-  };
-  const i = Math.floor(x), j = Math.floor(z);
-  const fx = x - i, fz = z - j;
-  const u = fx * fx * (3 - 2 * fx), w = fz * fz * (3 - 2 * fz);
-  return (cell(i, j) * (1 - u) + cell(i + 1, j) * u) * (1 - w) + (cell(i, j + 1) * (1 - u) + cell(i + 1, j + 1) * u) * w;
-}
-
-interface Summit {
-  readonly x: number;
-  readonly z: number;
-  readonly h: number;
-  readonly r: number;
-}
-
-/**
- * A real mountain: a main summit with shoulders and lesser peaks, sharp ridges running down its flanks (ridged noise),
- * not a cone. Height of the ground at a local point; `smooth` makes soft dunes instead.
- */
-function heightField(summits: readonly Summit[], seed: number, smooth: boolean): (x: number, z: number) => number {
-  return (x, z) => {
-    let best = 0;
-    for (const m of summits) {
-      const d = Math.hypot(x - m.x, z - m.z) / m.r;
-      if (d >= 1) continue;
-      if (smooth) {
-        best = Math.max(best, m.h * (1 - d * d) ** 1.4);
-        continue;
-      }
-      // Ridges and gullies: folded noise, finer and finer, each octave stronger on the crests of the one before (as erosion leaves them).
-      const [bx, bz] = [x + (noise(seed + 5, (x * 2.5) / m.r, (z * 2.5) / m.r) - 0.5) * m.r * 0.5, z + (noise(seed + 6, (x * 2.5) / m.r, (z * 2.5) / m.r) - 0.5) * m.r * 0.5];
-      let [sum, weight, amp, f] = [0, 1, 0.55, 2.6 / m.r];
-      for (let o = 0; o < 4; o += 1) {
-        const fold = (1 - Math.abs(noise(seed + o * 11, bx * f, bz * f) * 2 - 1)) ** 2;
-        sum += fold * amp * weight;
-        weight = Math.min(1, fold * 1.6);
-        amp *= 0.5;
-        f *= 2.1;
-      }
-      best = Math.max(best, m.h * ((0.5 + 0.5 * Math.cos(Math.PI * d)) ** 0.85 * (0.55 + 1.1 * sum)));
-    }
-    return best;
-  };
-}
-
-interface Land {
+export interface Land {
   readonly positions: number[];
   readonly normals: number[];
   readonly colors: number[];
@@ -223,7 +178,7 @@ interface Land {
 
 const clamp01 = (v: number): number => Math.max(0, Math.min(1, v));
 
-interface Rocks {
+export interface Rocks {
   readonly forest: Color;
   readonly rock: Color;
   readonly rockDark: Color;
@@ -232,15 +187,9 @@ interface Rocks {
   readonly fade: number;
 }
 
-function mountain(land: Land, cx: number, cz: number, r: number, h: number, c: Rocks, seed: number, smooth: boolean, rng: () => number, N: number = MOUNTAIN_GRID.full): (x: number, z: number) => number {
-  const summits: Summit[] = [{ x: 0, z: 0, h, r: r * 0.95 }];
-  const extra = smooth ? 1 : 2 + Math.floor(rng() * 2);
-  for (let i = 0; i < extra; i += 1) {
-    const a = rng() * Math.PI * 2;
-    const d = r * (0.35 + rng() * 0.25);
-    summits.push({ x: Math.cos(a) * d, z: Math.sin(a) * d, h: h * (0.5 + rng() * 0.3), r: r * (0.45 + rng() * 0.25) });
-  }
-  const field = heightField(summits, seed, smooth);
+/** Adds a mountain to `land` and returns its height at a point; `ground` is the height of what it stands on (the bottom of the sea at a cliff). */
+export function mountain(land: Land, cx: number, cz: number, r: number, h: number, c: Rocks, seed: number, smooth: boolean, rng: () => number, N: number = MOUNTAIN_GRID.full, ground: (x: number, z: number) => number = () => 0): (x: number, z: number) => number {
+  const field = heightField(summitsOf(r, h, smooth, rng), seed, smooth);
   const step = (2 * r) / N;
   const across = N + 1;
   const base = land.positions.length / 3;
@@ -266,7 +215,7 @@ function mountain(land: Land, cx: number, cz: number, r: number, h: number, c: R
         if (c.snow) color.lerp(c.snow, clamp01((f + n * 0.22 - 0.50) * 9) * clamp01((flat - 0.40) * 5));
       }
       color.multiplyScalar(0.94 + 0.24 * n).lerp(c.haze, c.fade);
-      land.positions.push(x, y - (y < 0.01 ? 0.02 : 0), z); // the foot goes just under the ground
+      land.positions.push(x, y + ground(x, z) - (y < 0.01 ? 0.02 : 0), z); // the foot goes just under the ground
       land.normals.push(sx / long, flat, sz / long);
       land.colors.push(color.r, color.g, color.b);
     }
@@ -323,7 +272,8 @@ export function buildTerritory(city: City, seed: number, look: TerritoryLook, lo
     let angle = rng() * 0.4;
     while (angle < Math.PI * 2 - 0.2) {
       const r = half * row.size * (0.8 + rng() * 0.5) * city.land.mountainR;
-      const dist = half * row.start * (city.land.mountainPush ?? 1) + r * 0.9; // pushed back from the river by the land scale
+      const bank = city.river ? riverRadius(city.river, Math.cos(angle), Math.sin(angle)) + city.river.halfWidth + BEACH_WIDTH : 0;
+      const dist = Math.max(half * row.start * (city.land.mountainPush ?? 1) + r * 0.9, bank + r + (row.start - 1) * half); // behind the far bank, however wide the water: boats sail there
       const x = Math.cos(angle) * dist;
       const z = Math.sin(angle) * dist;
       angle += (r * row.step) / dist;
@@ -364,14 +314,14 @@ export function buildTerritory(city: City, seed: number, look: TerritoryLook, lo
       const [x1, z1] = pointOn(e, to);
       const wx = e.axis === 'x' ? 0 : roadHalf;
       const wz = e.axis === 'x' ? roadHalf : 0;
-      soup.rect(Math.min(x0, x1) - wx, Math.min(z0, z1) - wz, Math.max(x0, x1) + wx, Math.max(z0, z1) + wz, Y_ROAD, ASPHALT);
+      soup.rect(Math.min(x0, x1) - wx, Math.min(z0, z1) - wz, Math.max(x0, x1) + wx, Math.max(z0, z1) + wz, Y_ROAD, look.old ? EARTH : ASPHALT);
     };
     const outer = !city.river; // a town ringed by a river already crossed it by its own bridge: the road goes straight on to the mountains
     if (outer) {
       strip(e.start, riverAt - riverW / 2);
       strip(riverAt + riverW / 2, e.end);
     } else strip(e.start, e.end);
-    for (let u = e.start + 0.2; u < e.end; u += 0.6) {
+    for (let u = e.start + 0.2; u < e.end && !look.old; u += 0.6) {
       if (outer && Math.abs(u - riverAt) < riverW) continue;
       const [x0, z0] = pointOn(e, u);
       const [x1, z1] = pointOn(e, u + 0.3);
@@ -387,11 +337,12 @@ export function buildTerritory(city: City, seed: number, look: TerritoryLook, lo
     const [bx1, bz1] = pointOn(e, riverAt + riverW / 2 + 0.1);
     const ox = e.axis === 'x' ? 0 : roadHalf + 0.02;
     const oz = e.axis === 'x' ? roadHalf + 0.02 : 0;
-    soup.rect(Math.min(bx0, bx1) - ox, Math.min(bz0, bz1) - oz, Math.max(bx0, bx1) + ox, Math.max(bz0, bz1) + oz, DECK_Y, ASPHALT);
+    soup.rect(Math.min(bx0, bx1) - ox, Math.min(bz0, bz1) - oz, Math.max(bx0, bx1) + ox, Math.max(bz0, bz1) + oz, DECK_Y, look.old ? EARTH : ASPHALT);
     for (const s of [-1, 1]) {
       soup.quad([bx0 + s * ox, 0, bz0 + s * oz], [bx1 + s * ox, 0, bz1 + s * oz], [bx1 + s * ox, DECK_Y + 0.05, bz1 + s * oz], [bx0 + s * ox, DECK_Y + 0.05, bz0 + s * oz], CONCRETE, true);
     }
     }
+    if (look.old) continue;
     // Road posts and direction plaques.
     for (let u = e.start + 0.6; u < e.end; u += 1.2) {
       if (outer && Math.abs(u - riverAt) < riverW) continue;

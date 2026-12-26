@@ -13,6 +13,10 @@ A figure whose clothes others can wear adds::
 A figure with a file for the cinema mode adds ``"detail": "detail.glb"``; one with a place of its own,
 ``"place": "set.glb"``.
 
+An original character that anyone may play a song with adds, next to ``"versions"``::
+
+    "cast": {"version": "anim", "portrait": "portrait.webp"}
+
 A version's files sit in `<dir>/<generation>/<version>/`. Only files a manifest lists are ever served.
 """
 
@@ -23,6 +27,7 @@ from typing import Any
 
 from music_world.chibi_gallery.domain.model import (
     WEAR_SLOTS,
+    Cast,
     Generation,
     Image,
     Metric,
@@ -113,7 +118,17 @@ class FilesystemGalleryStore:
             summary=_text(raw, "summary", 1200),
             files_available=any(v.model or v.images for v in versions),
             versions=versions,
+            cast=self._cast(gen_dir, raw.get("cast")),
         )
+
+    def _cast(self, gen_dir: Path, raw: object) -> Cast | None:
+        if not isinstance(raw, dict):
+            return None
+        version, portrait = raw.get("version"), raw.get("portrait")
+        if not isinstance(version, str) or not is_safe_segment(version):
+            return None
+        shown = isinstance(portrait, str) and is_safe_segment(portrait) and (gen_dir / version / portrait).is_file()
+        return Cast(version, portrait if shown else None)
 
     def generations(self) -> list[Generation]:
         if not self._root.is_dir():
@@ -137,6 +152,7 @@ class FilesystemGalleryStore:
             match.detail,
             match.place,
             *(i.file for i in match.images),
+            listed.cast.portrait if listed and listed.cast and listed.cast.version == version else None,
         }:
             return None
         path = (gen_dir / version / name).resolve()

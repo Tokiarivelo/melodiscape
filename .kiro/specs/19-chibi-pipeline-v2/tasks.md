@@ -96,6 +96,10 @@ One task = one commit (`19-chibi-pipeline-v2: <n> <summary>`). One phase = one b
 ## Phase G5 — New sheet and personal character (local only)
 
 - [ ] 4.1 Run the chosen pipeline on the owner's new sheet; nothing personal is committed
+- [x] 2.69 Realistic metro, viaduct, stations and cable car: modelling kit, matters, packed models (`real_kit.py`, `build_transit.py`)
+- [x] 2.70 Contemporary buildings and villas: 17 types with furnished rooms, wide lots, three levels of detail (`arch_kit.py`)
+- [x] 2.71 The 25 classic city buildings at real size: masonry, arches, shop fronts, fire escapes, towers floor by floor (`town_kit.py`)
+- [x] 2.72 Grown trees (ten species), woods and eroded mountains round the towns, grass, asphalt and slabs drawn on the ground
 - [x] 2.73 Street furniture and adverts at real size (24 models, `build_street.py`, `build_adverts.py`), four cars sculpted from distance fields (`build_motor.py`, `sculpt_kit.py`), stand-ins for the far levels, animated screens and holograms as matters, one shared swarm for lamps, signals and fences (`views/matter-swarm.ts`)
 - [x] 2.74 The village at real size (`hamlet_kit.py`, `build_hamlet.py`): three cottages (oak frame, thatch, stone) as variants of `village_cottage`, inn, church, tower mill (sails turn), well; the parted cottage stays for the object editor (`ModelSpec.parts`); one building per lot (`spawn-plan.ts`, tested).
 - [x] 2.75 Buildings out of tales at a believable size (`legend_kit.py`, `build_legends.py`): haunted manor, castle, wizard's tower, mushroom house, Statue of Liberty; new matter `ashlar` (blocks that run round a tower).
@@ -103,3 +107,19 @@ One task = one commit (`19-chibi-pipeline-v2: <n> <summary>`). One phase = one b
 - [x] 2.77 A haunted town at real size (`build_haunted.py`): pumpkin stall, graveyard plot, cauldron, altar of candles, cemetery gate, ghost, gargoyle.
 - [x] 2.78 A town with a plan (`city-plan.ts`, `building-types.ts`, `scripts/city/plan.sh`): quarters, uneven streets, civic buildings first, no twin next door, ground by quarter; 31 new buildings (`quarter_kit.py`, `build_shops.py`, `build_civic.py`, `build_homes.py`); skill `city-plan`; owner request.
 - [x] 2.79 The landscape of a film: one air for sky, water, mountains, land, fog and lamps (`lighting/air.ts`), clouds marched through their volume and baked (`scripts/sky`), great ranges (`great-range.ts`), waves that mirror them, fields, wooded hills, stone ramparts (`rampart-geometry.ts`); the sky photographs are gone. Skills `world-landscape` and `pro-render`.
+- [x] 2.80 The vehicles of a town (`build_fleet.py`, `build_boats.py`, `build_aircraft.py`, `craft_kit.py`, `engine/fleet.ts`): taxi, police, delivery, ambulance, two buses, lorry, fire engine; six boats, lighthouse, buoy, pontoon; aeroplanes, helicopter, balloon, airship; owner request
+- [x] 2.81 An island (`plan: coast`, template `coral-bay`): coast that is no circle, bays with beaches, harbour with breakwaters and lighthouse, mountain, sea to the horizon with surf, fourteen models of the shore (`build_beach.py`), walker who wades; `coast.test.ts`; owner request
+- [x] 2.82 Vehicles from inside (`build_cabins.py`, `cabin_kit.py`, matter `leather`): car, train, cable car, hot-air balloon, helicopter, light plane, motor boat, each modelled after photographs; sun followed through the windows, own depth, head that looks into the bend; rides of the fleet; `Cinema ride` that cuts on the beats (`engine/ride-shots.ts`); a cable car up the mountain of the island (`engine/coast-cable.ts`) and forest drawn near the eye; owner request
+- [x] 2.83 The plinth belongs to the making only (owner): `xr/chibi-ground.ts` hides it as soon as the figure moves and lets the figure down
+  to the floor by what is left under its lowest foot; light drawn on the floor stays on it (`ChibiEffects.stand`); a plinth that a move throws
+  (Feo's record) is still shown while it flies; tests
+- [x] 2.84 The song makes one thing (owner): choice City / Chibi / Object in the player and on the choose page (`features/making`, `?make=`); a chibi from wire, clay, tool and paint to its combos,
+  an object piece by piece on the movement of a great clock, camera that turns and cuts on the beats (`engine/making`, `xr/making`, `xr/machine-viewer.ts`); skeleton clock of 61 pieces
+  (`build_making.py`); original characters open to everyone (`GET /api/chibi/cast`); stand-alone page "L'atelier"; skill `making-stage`; tests
+- [x] 2.85 A natural walk (owner): feet that roll, hips that carry the weight, a body that follows; every walk and entrance on foot:
+  `motion/gait.py` (`c.go`: walk, stroll, sneak, run from the skeleton's own sizes; planted feet, heel to toe; hips from the reach of the legs; `pivot`, `settle`), `motion/stride.py`
+  (strips and drift of the feet), four tests, 13 figures built again, `chibi-animate` § 5j2
+- [x] 2.86 People on bicycles and streets seen at eye height (owner's "review one by one"): `build_cycles.py` (two riders, real size, frames in many colours), kerbs of stone, paved pavements, worn zebras,
+  grained asphalt without tint, blocks of the island that end at the coast road, hills behind the bank of the lake (boats no longer cross a wood), beach without steps; `look.cjs` `follow`; `street-ground.test.ts`
+- [x] 2.87 Living things of the enchanted realm and old streets: `build_enchanted.py` (dragon, crystals, two mushrooms, two blossom trees, flowers), matter `crystal` (31), a far version of each (`twins`), a light ghost far away,
+  setts, earth roads and no modern sign or light in the worlds that are not a modern city (`oldStreets`), tufts in the lawns, dragons that fly on the loud notes; `old-streets.test.ts`; `look.cjs` `follow` for plants and flyers

@@ -175,6 +175,7 @@ describe("NavigationControls navModes", () => {
     seeVehicle: vi.fn(),
     getOff: vi.fn(),
     setRideChase: vi.fn(),
+    setRideCinema: vi.fn(),
     setRideRoute: vi.fn(),
     setRideSound: vi.fn(),
     setRideCalm: vi.fn(),

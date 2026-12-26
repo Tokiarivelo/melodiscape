@@ -6,6 +6,7 @@
  * shape is drawn until the file has loaded, and stays if it cannot load. The LLM never sees these files: it only picks
  * kind names (data).
  */
+import { SHORE_FILES } from '@/engine/beach';
 import { BufferGeometry, Matrix4 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { BUILDING_TYPES } from '@/engine/building-types';
@@ -46,7 +47,8 @@ export const MODELS: Readonly<Record<string, ModelSpec>> = {
   car_sedan: { file: 'car_sedan', forward: 'x' },
   car_suv: { file: 'car_suv', forward: 'x' },
   car_city: { file: 'car_city', forward: 'x' },
-  bicycle: { file: 'bicycle', forward: 'x' },
+  bicycle: { file: 'bicycle', forward: 'x' }, // somebody on it (`build_cycles.py`); the frame takes the colour
+  bicycle_basket: { file: 'bicycle_basket', forward: 'x' },
   airplane: { file: 'plane_airliner', forward: 'x', natural: true }, // `build_aircraft.py`, in the paint of its invented airline
   // Ocean life (I37, `scripts/blender/build_ocean.py`): used by polished templates that define a recipe of that name.
   'recipe:whale': { file: 'whale', forward: 'x', natural: true },
@@ -79,8 +81,10 @@ export const MODELS: Readonly<Record<string, ModelSpec>> = {
   'recipe:wizard_tower': { file: 'wizard_tower', forward: 'x', natural: true },
   'recipe:mushroom_house': { file: 'mushroom_house', forward: 'x', natural: true, scale: 0.63 },
   'recipe:giant_mushroom': { file: 'giant_mushroom', forward: 'x', natural: true },
+  giant_mushroom_parasol: { file: 'giant_mushroom_parasol', forward: 'x', natural: true },
   'recipe:crystal_cluster': { file: 'crystal_cluster', forward: 'x', natural: true },
   'recipe:magic_tree': { file: 'magic_tree', forward: 'x', natural: true },
+  magic_tree_rose: { file: 'magic_tree_rose', forward: 'x', natural: true },
   'recipe:dragon': { file: 'dragon', forward: 'x', natural: true, scale: 1.5 },
   'recipe:glow_flower': { file: 'glow_flower', forward: 'x', natural: true },
   // Realistic village (`scripts/blender/build_village.py`): used by polished village templates.
@@ -178,9 +182,9 @@ export const FLEET_FILES = [
   'plane_airliner', 'plane_light', 'plane_sea', 'heli_city', 'heli_rotor', 'balloon_hot', 'airship',
 ] as const;
 
-/** The model of a kind of the catalogue, or a file of the fleet. */
+/** The model of a kind of the catalogue, or a file of the fleet or of the beach. */
 export const specOf = (kind: string): ModelSpec | undefined =>
-  MODELS[kind] ?? ((FLEET_FILES as readonly string[]).includes(kind) ? { file: kind, forward: 'x', natural: true } : undefined);
+  MODELS[kind] ?? ((FLEET_FILES as readonly string[]).includes(kind) || (SHORE_FILES as readonly string[]).includes(kind) ? { file: kind, forward: 'x', natural: true } : undefined);
 
 /**
  * Body variants of a kind: instance slot `s` wears the model `[kind, ...variants][s % (1 + variants.length)]`, each variant
@@ -188,8 +192,11 @@ export const specOf = (kind: string): ModelSpec | undefined =>
  */
 export const MODEL_VARIANTS: Readonly<Record<string, readonly string[]>> = {
   car: ['car_sedan', 'car_suv', 'car_city'],
+  bicycle: ['bicycle_basket'],
   tree: ['tree_oak', 'tree_linden', 'tree_birch', 'tree_poplar', 'tree_willow'],
   conifer: ['conifer_pine'],
+  'recipe:giant_mushroom': ['giant_mushroom_parasol'],
+  'recipe:magic_tree': ['magic_tree_rose'],
   'recipe:village_cottage': ['village_cottage_thatch', 'village_cottage_stone'],
   'recipe:billboard': ['ad_billboard_travel', 'ad_billboard_car'],
   'recipe:road_sign': ['road_sign_no_entry', 'road_sign_parking'],
@@ -328,6 +335,7 @@ export const CURVED_BUILDING_MODELS: ReadonlySet<string> = new Set(['city_round_
 /** Templates whose nine building variants are all authored models: none of the procedural boxes is ever drawn. */
 const FULL_BUILDING_MODELS: Readonly<Record<string, Readonly<Record<number, string>>>> = {
   'living-city': LIVING_CITY_MODELS,
+  'coral-bay': LIVING_CITY_MODELS,
   'new-york-skyline': {
     ...BUILDING_VARIANT_MODELS,
     1: 'city_brownstone',

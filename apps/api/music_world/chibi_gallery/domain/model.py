@@ -64,6 +64,14 @@ class Version:
 
 
 @dataclass(frozen=True)
+class Cast:
+    """The version of an original character that anyone may play a song with, and its portrait."""
+
+    version: str
+    portrait: str | None = None
+
+
+@dataclass(frozen=True)
 class Generation:
     id: str
     number: int
@@ -74,3 +82,11 @@ class Generation:
     summary: str
     files_available: bool
     versions: tuple[Version, ...]
+    # Set by hand in the manifest, for original characters only: never a likeness, never a licensed figure.
+    cast: Cast | None = None
+
+    @property
+    def cast_version(self) -> Version | None:
+        """The public version, when it can be shown."""
+        found = next((v for v in self.versions if self.cast and v.id == self.cast.version), None)
+        return found if found and found.model else None

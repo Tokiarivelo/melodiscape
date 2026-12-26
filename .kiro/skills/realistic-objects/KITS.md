@@ -1,7 +1,7 @@
 # Every function of the kits
 
 Written by `python3 scripts/blender/tools/kit_index.py` from `scripts/blender/*_kit.py`: change the docstring there, then run it again.
-Each class holds all of the one before: Kit, Arch, Town, Sculpt, Hamlet, Legend; Quarter follows Hamlet. Names in `_` are for the kit only.
+Each class holds all of the one before: Kit, Arch, Town, Sculpt, Hamlet, Legend; Quarter follows Hamlet, `craft_kit` follows Sculpt, `cabin_kit` follows `craft_kit`. Names in `_` are for the kit only.
 
 ## `real_kit.py`
 
@@ -274,3 +274,70 @@ Constants: `TARMAC`, `KERB`, `LINE`, `CARS`, `GREENS`
 - `.hedge(x0, x1, y0, y1, high=1.0, n=None)`
 - `.lawn(x0, x1, y0, y1, color='#5b7434')`
 - `.end(name, reach=1.6, hollow=0.6)`
+
+## `craft_kit.py`
+
+What boats and aircraft share (bpy 5): skins through rows of points, hulls with their bands of paint, deckhouses with real windows, rails,
+masts and rigging, wings, engines, letters on any curve. On top of `sculpt_kit.py`; used by `build_boats.py` and `build_aircraft.py`.
+
+Metres, Z up, bow or nose toward +X, port (left) at +Y. A boat floats at z = 0: what is under is under water, at most `UNDER` metres of it
+(the app sinks the model by that much).
+
+Constants: `UNDER`, `ROPE`, `TEAK`, `OAR`
+
+- `rect(a, b, c, d)`
+- `split_long(v, f, limit: float)`: The same flat drawing with no edge longer than `limit`: long edges are halved, on both sides alike.
+
+### `Craft` (all of `Sculpt`, and)
+
+- `.rows(rows, color, matter='paint', closed=True, inward=False, rank=None)`: A skin through rows of points of equal length, its face away from the middle of the rows (whichever way they were drawn).
+- `.lid(loop, color, matter='paint', towards=(0, 0, 1), rank=None)`: A flat (or nearly flat) closed outline filled, its face `towards` a direction.
+- `.hull(c: dict)`: The outside of a boat, both sides. `c`: L length, B beam, `beam(t)` share of the half beam at the deck (t: 0 stern, 1 bow), `sheer(t)` height of the deck edge, `keel(t)` lowest point (cut at -UNDER), `full(t)` 0.2 a barge .. 1 a V, `rake` metres the bow leans out, `bands` = [(top, colour, matter)...] upward: a height, or a string "-0.3" = under the sheer; the last one None = the sheer.
+- `.flank(p)`: The surface of the starboard side for letters and ports: p = (x, z) with x counted along the boat.
+- `.deck_line(drop=0.0, inset=0.0, t0=0.0, t1=1.0, n=40)`: The deck edge of the starboard side from stern to bow, `drop` under the sheer and `inset` inside it.
+- `.deck(drop, color, matter='wood', inside='#eceae2', inset=0.06, rail=('#8a5f36', 'wood', 0.045))`: A deck `drop` under the sheer, the bulwark's inner face, and the capping rail.
+- `.house(plan, z0, z1, color, holes=(), lean=0.0, roof=None, over=0.12, matter='paint', glass='#18222a', top_matter='paint', joint=0.045, thick=0.08)`: Walls round `plan` (x, y corners counter-clockwise, rounded beforehand) from z0 to z1, leaning in by `lean`, with real windows. `holes`: (side, a, b, low, high): on the wall between two corners of the plan ("f" the front at +X, "s" both sides, "b" the back), a..b metres along it from its middle (+ = toward the bow, or to port), low..high above z0.
+- `.round_loop(loop, r, n=4)`
+- `.plan(x0, x1, w, bow=0.6, r=0.25)`: The outline of a deckhouse, x0 its back, x1 its front, `w` wide, its front rounded by `bow`.
+- `.rails(path, high=1.0, color='#e8eaea', bars=3, step=1.4, r=0.018, matter='paint')`: Stanchions and rails along a path on a deck.
+- `.line(a, b, sag=0.0, r=0.012, color=ROPE, matter='cloth', n=10)`: A rope or a wire that hangs by `sag`.
+- `.fender(p, r=0.13, high=0.55, color='#f2f2ee')`
+- `.ring_buoy(p, way='Y', r=0.36)`
+- `.flag(p, colours, w=0.9, h=0.6, way=-1)`: Three stripes in the wind, trailing toward -X (`way`).
+- `.decal(surf, words, u, z, high, color, matter='paint', off=0.006, flip=False, step=0.0)`: Letters laid on a surface; `flip`: on the other side of the vehicle (y mirrored), still readable. Their triangles are split down to `step` metres (default a fifth of a letter): a long one would dive into a round body.
+- `.airfoil(chord, thick, n=14, camber=0.02)`: The section of a wing: (behind the leading edge, up), nose first, over the top and back below.
+- `.wing(sections, color, matter='paint', tip=None, upright=False, inside=False)`: A skin through `sections` = [(x of the leading edge, y, z, chord, thickness)...]; `upright`: a fin (its thickness lies along Y).
+- `.done(name, far=None, hollow=0.7, reach=1.2, rays=28, ground=False)`: `far()`: what is drawn from afar in place of everything; without it the parts go by their size.
+
+## `cabin_kit.py`
+
+What one sees and touches inside a vehicle (bpy 5): dials with their figures, screens, switches, vents, levers, wheels, seats in fluted leather with their
+piping, stitches, trimmed panels, straps, wicker. On top of `craft_kit.py`; used by `build_cabins.py` for the views from inside.
+
+Everything on a panel is drawn in the frame of that panel: `k.on(place, towards)` then x to the right **as the traveller sees it**, y up, z towards the eye.
+
+Constants: `INK`, `IVORY`, `RED`, `UPRIGHT`
+
+
+### `Cabin` (all of `Craft`, and)
+
+- `.on(place, towards=(-1, 0, 0), up=(0, 0, 1), turn: float=0.0)`: The frame of a panel: origin at `place`, z along `towards` (to the eye), y as near `up` as it can be, turned by `turn` degrees.
+- `.words(text, x, y, high, color=IVORY, matter='plain', z=0.001, turn=0.0)`: Flat letters centred at (x, y) of the panel.
+- `.flat(loop, color, matter='plain', z=0.0)`: A flat shape on the panel.
+- `.dial(x, y, r, figures=(), title='', start=-128.0, end=128.0, ticks=40, face=INK, ink=IVORY, ring=SILVER, hand=0.3, red=None, deep=0.012, hub=True, lit=True)`: A round instrument: bezel, sunk face, ticks (a long one at each figure), figures, name, hand at the share `hand` of its way (None: the app draws it).
+- `.lcd(x, y, w, h, what='map', frame='#0b0c0e', seed=3)`: A lit display in its black frame: "map" streets and a blue way, "horizon" the artificial horizon, "list" lines of text, "bars" levels, "stops" a line and its stations.
+- `.button(x, y, w=0.018, h=0.012, color='#1d1f23', mark=None, z=0.0)`
+- `.lamp(x, y, r=0.006, color='#38d46a', z=0.0)`
+- `.knob(x, y, r=0.014, high=0.016, color='#1b1c1f', cap=SILVER, z=0.0)`: A knurled knob with its bright cap and its mark.
+- `.toggle(x, y, up=True, z=0.0)`: A bat switch in its nut.
+- `.vent(x, y, w=0.14, h=0.07, round_=False)`: An outlet of air: its frame, slats that lean, a wheel in the middle.
+- `.grill(x, y, r=0.07, color='#a9adb2')`: A loudspeaker under its pierced plate.
+- `.quadrant(x, y, levers, high=0.1)`: Levers in their slots: `levers` = [(colour of the knob, share of the way)...].
+- `.stitch(path, color='#e9d8b6', long=0.007, gap=0.004, r=0.0009)`: A seam: small threads one after the other along a path that lies on the leather.
+- `.pad(lo, hi, color, matter='leather', r=0.03, step=0.014, keep=0.5, tufts=None, wave=0.004)`: A stuffed block. `tufts` = (axis along which the flutes follow each other, pitch): seams pressed in between two flutes.
+- `.armchair(x, y, z, w=0.52, color='#8b4a26', piping='#e9d8b6', lean=17.0, head=True, belt=True, high=0.66, matter='leather', flutes=0.062, step=0.012, shell=None)`: A seat worth a photograph: fluted cushion and back, fat bolsters, piping, head rest on its rods, belt and buckle. (x, y, z): middle of the cushion's top; faces +X.
+- `.webbing(path, w=0.046, color='#1a1b1e')`: A flat strap along a path.
+- `.gaiter(x, y, z, r=0.055, high=0.09, color='#1f2023')`: The leather boot of a lever, in folds.
+- `.steering(r=0.19, rim='#4a2413', matter='wood', spokes=3, drop=0.0, hub='M')`: A wheel in its own frame: centre at the origin, its face along +z (to the driver), y up. Rim, pierced spokes of polished steel, boss, rivets.
+- `.strap(p, color='#e9e6de', drop=0.24)`: A strap for a standing traveller: the loop of webbing and its ring, under the bar at `p`.
+- `.wicker(loop, z0, z1, r=0.011, stakes=0.055, colors=('#b07d45', '#a06f3a', '#bd8c52', '#94632f'), inward=False)`: A wall of woven willow round `loop` (closed, x y): strands over and under the stakes, no two rows in step.

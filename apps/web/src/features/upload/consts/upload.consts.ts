@@ -25,10 +25,11 @@ export const LRC_ACCEPT = '.lrc,text/plain';
 /** Job polling while the worker analyses the song (a 3-minute song takes several minutes on CPU). */
 export const POLL_INTERVAL_MS = 1500;
 
-export const PLAY_PATH = (projectId: string, templateRef: string | null = null, plan: string | null = null): string => {
+export const PLAY_PATH = (projectId: string, templateRef: string | null = null, plan: string | null = null, make: string | null = null): string => {
   const query = new URLSearchParams();
   if (templateRef) query.set('template', templateRef);
   if (plan) query.set('plan', plan);
+  if (make) query.set('make', make);
   return `/play/${encodeURIComponent(projectId)}${query.size > 0 ? `?${query.toString()}` : ''}`;
 };
 

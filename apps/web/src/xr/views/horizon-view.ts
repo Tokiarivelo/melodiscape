@@ -5,7 +5,8 @@
  * `MAX_KINDS`), unlit (colors baked in the vertices), fogged with the environment. Fixed in the world like the environment and
  * scaled with the plate (`plateWidthM`), so on the table-top diorama it is a miniature backdrop.
  */
-import { worldSpan } from '@/engine/city';
+import { FLYERS } from '@/engine/swim';
+import { templateIsIsland, worldSpan } from '@/engine/city';
 import { templateKeepsPlate, townClassOf } from '@/engine/town';
 import {
   Color,
@@ -80,7 +81,7 @@ export function horizonKindShown(k: number, quality: 'high' | 'low'): boolean {
 
 export function horizonKinds(plan: SpawnPlan): ShapeKind[] {
   // Buildings stay on the lots of the town; trees, bushes and props go on to the horizon.
-  const kinds = [...new Set(plan.template.scenery.map((s) => s.kind))].filter((k) => !SKIPPED.has(k) && townClassOf(k) !== 'building');
+  const kinds = [...new Set(plan.template.scenery.map((s) => s.kind))].filter((k) => !SKIPPED.has(k) && !FLYERS.has(k) && townClassOf(k) !== 'building');
   return (kinds.length ? kinds : [...FALLBACK_KINDS]).slice(0, HORIZON_BUDGET.kinds);
 }
 
@@ -158,7 +159,7 @@ export class HorizonView implements WorldView {
     this.object.name = 'horizon';
     this.terrainSize = plan.template.terrain.size;
     this.template = plan.template;
-    const kinds = templateKeepsPlate(plan.template) ? [] : horizonKinds(plan); // the default plate world is a stage; any other world goes on to the horizon
+    const kinds = templateKeepsPlate(plan.template) || templateIsIsland(plan.template) ? [] : horizonKinds(plan); // the default plate world is a stage; any other world goes on to the horizon
     const underwater = plan.template.fx.environment === 'underwater';
     const polished = plan.template.fx.material === 'polished';
     const rng = mulberry32(hashSeed(plan.seed, 'horizon'));

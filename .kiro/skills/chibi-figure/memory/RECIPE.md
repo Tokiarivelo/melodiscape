@@ -102,6 +102,7 @@ $PY -m morpho.deliver $W/light.glb $W/cut.png $W/tripo/raw.obj $W/cmp.jpg --el 9
 
 1. `motion/cast/landy.py`: `SKELETON` (joints in file units: x, z, -y over 1000; on the scouts' body copy `cast/scout.py`), `PARTS` (part -> joints, first match wins), `HANDS`, `SPRINGS`, `FACE`, `LOOK`, optional `CUT`, then one function a move and `clips()`.
 2. The set: `idle`, four entrances, `combo`, `power_1`, `power_2`, `ultimate`, `hit`, `down`, `victory`. Find **one idea** first and draw all from it (rings and doors; cats, wool and moon; ink, breath and dragons). Two characters never share a power.
+   Anything on foot (entrance, run-up, a turn round the stage) is one line, `c.go(t0, t1, (x, z), (x, z), steps, style)`; never keys on `slide` and `foot_*` (`chibi-animate` § 5j2).
 3. Each move: sign, blow, recovery; `active`, `hit`, `foe`, `light`, `dark`, `look` (face), `view` when higher than 1.4.
 4. Effects: `motion/fx.py`, `powers.py`, `doors.py`, `cats.py`, `dragon.py`, `feline.py` (cats with joints: `Cat(t0, t1).run(..).hop(..).pose(..).go(c, skin("snow"))`), `prowl.py` (the figure itself on four paws). A new kind of effect is a new file there, not code in the cast.
 

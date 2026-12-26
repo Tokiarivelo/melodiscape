@@ -10,6 +10,7 @@ import type { Pose } from '@/engine/motion';
 import type { SpawnPlan } from '@/engine/spawn-plan';
 import { streetTrafficOf } from '@/engine/traffic';
 import { MatterSwarm, TOWN_METRE } from './matter-swarm';
+import { isRidden } from './ridden';
 
 /** Paints of the vans, the cabs of the lorries and the motor boats: those of real firms, mostly white. */
 const PAINTS = ['#f2f2ee', '#f2f2ee', '#1f4f8f', '#c8372d', '#e7b22c', '#2f7a57', '#33383d'].map((c) => new Color(c));
@@ -52,6 +53,7 @@ export class FleetView {
     for (const craft of this.crafts) {
       if (craft.reach > front + 0.5) continue;
       const pose = craft.at(t);
+      if (isRidden(pose.x, pose.z, t)) continue; // the ride view sits in this one
       this.draw(craft.file, pose, craft.id);
       if (craft.file === 'heli_city') this.drawRotor(pose, t);
     }

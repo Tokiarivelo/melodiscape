@@ -60,10 +60,72 @@ the photographs taught, what failed and what cured it, what is still not right. 
 - **Left**: plant box of the hospital plain; cars of the forecourts simpler than those of `build_motor.py`.
 - **References**: written from knowledge of the real types and the spirit of the owner's 18 pictures (not in the repository); no photograph was copied. Next time, photographs first.
 
+## 2.80 Fleet: `build_fleet.py`, `build_boats.py`, `build_aircraft.py`, `craft_kit.py`
+- **Models**: `cab_taxi`, `car_police`, `van_delivery`, `van_ambulance`, `bus_city`, `bus_double`, `lorry_box`, `fire_engine` · `boat_sail`, `boat_fishing`, `boat_ferry`, `boat_tug`, `boat_cargo`, `boat_speed`, `sea_lighthouse`, `sea_buoy`, `sea_pontoon` · `plane_airliner`, `plane_light`, `plane_sea`, `heli_city`, `balloon_hot`, `airship`.
+- **Recipe of a vehicle**: side view x plan x section, crossed with round edges → hollowed → windows, doors, arches and lamps cut out → colours cut too (`bands`), so a stripe has a sharp edge. The one colour the app may change is the matter `livery`; every other keeps its own.
+- **Recipe of a boat or a craft**: `craft_kit`: hull through rows of points with its bands of paint, deckhouse with real windows, rails, rigging, wings, engines. A boat floats at z = 0 and has at most `UNDER` metres below.
+- **Levels**: what carries something (mast, post, leg, pole) is `k.ranked(0, ...)`: ranked by its width it vanishes far away and the thing it carries floats in the air. The body of a vehicle far away is `k.stand_in`.
+- **Letters** on a curved skin: `decal` and `split_long` (cut into short pieces that follow the skin), else they sink into it. **Names are invented**, never a real make.
+- **Who moves them**: `engine/fleet.ts` (lanes at sea, laps in the air, moorings: pure in the time), `engine/traffic.ts` (kinds on the road), drawn by `views/fleet-view.ts`; a new file goes in `FLEET_FILES`.
+- **Failed first**: `Kit.lathe` turned inside out (fixed in the kit: any older turned part must be built again); cars all white because the paint was not `livery`; rotor blades drawn once and frozen → they spin in the shader.
+- **Left**: far taxi with rough dark patches.
+
+## 2.81 Beach and sea shore: `build_beach.py`
+- **Models** (14): `palm_coconut` 11 m, `palm_royal` 12 m, `palm_young` 3 m · `beach_set` (parasol, two loungers, table) and `_blue`, `_sun` · `beach_huts`, `beach_tower`, `beach_bar`, `beach_boards`, `beach_towels`, `beach_net` · `sea_rock`, `sea_boulder`. Placed by `engine/beach.ts` (`SHORE_FILES`), drawn by `views/shore-view.ts`.
+- **A palm**: the trunk leans then straightens, rings of old scars, slightly thicker foot; 24 fronds in three storeys (young ones upright, old ones hanging and yellow); each frond is a rib that bends under its weight with leaflets **cut** in pairs that hang more and more toward the tip. A flat leaf with a drawn outline looks like plastic.
+- **Weatherboards**: tilted boards in matter `paint`, one above the next. The matter `batten` draws upright grooves: wrong here. **Thatch**: three courses of straw, ragged edge, single straws out of line.
+- **Rock**: layers, then the wet dark band and weed at the foot: without that band it stands *on* the water, not in it.
+- **Placing**: sets in rows of one colour (a let), towels alone near the water, huts and bar against the promenade, towers every 54 m, royal palms in one line along the road, coconut palms in groves. Same spacing everywhere looks false.
+- **Photographs looked at** (Open Images, CC BY 2.0, not in the repository): palms (alisonpavlos, 2590898226; Damien McMahon, 3901636796; thefuturistics, 477909580) · beach huts (Wapster, 3000564298; Akuppa John Wigham) · rock (kangotraveler, 2216403415) · beach chairs (Nico Kaiser, 17825807520).
+
+## 2.84 Machines made of separate pieces: `build_making.py`, `making_kit.py`
+- **Models**: `making_movement` (open clock movement that carries the thing) and `making_clock` (skeleton clock, 61 pieces). Every piece is its own mesh with its place, its way in and its order; the whole recipe is in the skill `making-stage`.
+- **Rule**: wheels that mesh have the same tooth size and turn at the inverse ratio of their teeth, else the eye sees the lie at once.
+
+## 2.86 People on bicycles: `build_cycles.py`
+- **Models**: `bicycle` (straight frame, satchel, jacket, helmet; 68 000 triangles, 630 KB) and `bicycle_basket` (Dutch roadster one steps through, chain case, wicker basket with bread and flowers, long coat, scarf; 75 000, 760 KB).
+- **A town is false without people**: a bicycle rolling alone reads as a bug. The rider is drawn with it, one mesh, one matter for each thing (skin, cloth, leather).
+- **Order**: wheels at their true size (0.70 m, 1.10 m between axles) → frame on five points (axles, crank, seat, head) → saddle and grips → *then* the rider between what they touch: hip on the saddle, foot on the pedal, hand on the grip. The knee is worked out from hip and ankle (`knee`: two bones of 43.5 cm), never placed by eye.
+- **Clothes** are volumes a little larger than the body with long faint waves (3 mm) for folds; a coat is cut by a plane across each thigh (`(P - a) @ u - 0.265`), so it has a hem; zip, buttons and collar are found on the cloth (`chest_at`).
+- **Head** at 6 mm: skull, jaw, nose, lips, chin, hollows of the eyes, ears, then hair as a shell with strands and a hairline. Nobody's face; no make.
+- **Failed first**: rear lamp and basket floating (hang everything on the rack or on two stays); soles drawn as a wide plate (follow the outline of the shoe); every frame white (`structure-view.ts` kept `livery` colours for `car` only: a new painted kind must be named there; `CYCLE_PAINTS`).
+- **Look at it in its street**: `look.cjs '@town=living-city/bicycle-0/follow:3,1.6,3:30'` (`car-N`, `bicycle-N`; metres ahead, up, aside).
+- **Left**: legs do not turn; two riders only; hands without knuckle lines.
+
+## 2.87 Living things of the enchanted realm: `build_enchanted.py`
+Seven models at true size: `giant_mushroom` (plum boletes with golden flakes), `giant_mushroom_parasol`, `crystal_cluster` (amethyst on its rock), `magic_tree` (lilac, five stems wound round each other), `magic_tree_rose` (cherry), `glow_flower` (foxgloves over bluebells), `dragon` (14.6 m long, 17.6 m of span). Class `Fay` = `Tree` + `Legend`.
+- **Dragon**: one spine (`SPINE`: place, height, width of each section), a skin function `skin(u, a)` that raises every scale and the plates of the belly by the *geometry*, spines along the back, wings as thin sheets hung between finger bones with veins, a head modelled apart (jaw, nostrils, brow, horns). References: photos of an iguana (scales, crest) and a crocodile (plates, eye), never a dragon of a film.
+- **Crystal**: matter `crystal` (31): clouds and veils that slide with the eye, light through the thin edges. A glass shell round a core only mirrors a grey sky: do not use one.
+- **Blossom trees**: stems go on as limbs into the crown (a stem that stops is a stub); small core and small fillet, else the grooves between the stems fill up.
+- **Foxglove**: open bells turned outward, spots as small discs (vertex colours smear them), sepals never in the throat.
+- **Far version**: `twins(build)` builds twice from the same dice, rank 2 in full, rank 3 with `self.coarse`. The horizon plants hundreds of them: without it the world drew 117 M triangles. Same cure for one solid: two `put(..., rank=2)` and `rank=3` with a larger `step` (the ghost of `build_haunted.py`: 50,000 → 6,600).
+
+| Seen | Why | Cure |
+|---|---|---|
+| Black dots on bark, rock, cloth | `put` takes a face a little off the field for a cut (`#141517` rubber) | `cut=(same colour, same matter)` |
+| A seam down a mushroom's cap | noise of the angle does not close | `round_noise` |
+| No dragon in the demo | it asked for a voice louder than any note of the song | threshold of the mapping under the loudest notes (0.72). Never in `scenery`: only plants and clouds stand before the first note (`notes-build-world.test.ts`) |
+| Dragons sitting among the far trees | the horizon plants every kind of the scenery | `FLYERS` left out in `horizon-view.ts` |
+| Asphalt, zebras, traffic lights in a fairy tale | every town had modern streets | `oldStreets` (skill `city-plan` § 7c) |
+
+Look at one of them where it stands or flies: `@town=enchanted-realm/dragon-0/follow:16,2,20:110`, `magic_tree-2`, `glow_flower-6` (the n-th object of that name alive at that second).
+
 ## Photographs used (Open Images, CC BY 2.0; looked at for shape and colour, not in the repository)
 Gargoyle (macinate, 2017973242) · bronze grotesque, Manchester (Tim Green, 3285919920) · cemetery rows (Sharon Mollerus, 3531285410) · Highgate cross with ivy (spiraltri3e, 4875447394) · Norse gravestone (silkeybeto, 5207809944) · tombstone, Tattershall (sammydavisdog, 4337173570) · cemetery gate, West Bowdoin (Mike Mozart) · carved pumpkins (apasciuto, 5133837574; Alexander, 1964576196; ShellVacationsHospitality, 5120971844) · amethyst (David Björn, 11634040034) · quartz (Jennifer Murawski, 2147213477) · mushrooms (Dave Shafer, 3011853398; Kristine Paulus, 4724823642; Hüseyin Kici, 9892539643)
 
 Red cabin (J Aaron Farr, 3749374046) · two blue cabins (Gerben Jacobs, 6791904344) · lattice pylon at Gulmarg (Basharat Alam Shah, 2769525434) · dark cabin with a bent arm (Kyle Taylor, 264125986) · large cabin of the Schilthorn (edwin.11, 2521121591) · light metro of Madrid (Ricardo Ricote Rodríguez, 4779707876) · airport metro of Detroit (246-You, 5326417315) · metro of Houston (Roy Luck, 15736328234) · door window (Luca Biada, 6300030305) · Chicago L (Marlin Keesler, 16334528614) · face of a JR train (Curt Smith, 2636860213) · seats of a Belgian IC (R/DV/RS, 977201173) · Skytrain viaduct (Alan Bruce, 131966067) · fast train in China (DaiLuo, 7676260538). The numbers are those of the pages on Flickr.
 
 ## Still made the old way (to do next, in this order)
-Halloween and fantasy props (`build_fantasy.py`: dragon, mushrooms, crystals, flowers, magic tree) · zoo (`build_zoo.py`) and its gate · funfair (`build_funfair.py`) · tour craft (`build_tour.py`) · bicycle, aeroplane, ride car · sea life (`build_ocean.py`, 23) · cloud. Bodies: fields of `sculpt_kit` + `skin`, `fur` or `scale` + `stand_in`; keep the axis (+X nose) and the length, the shader bends them.
+zoo (`build_zoo.py`) and its gate · funfair (`build_funfair.py`) · tour craft (`build_tour.py`) · aeroplane, ride car · sea life (`build_ocean.py`, 23) · cloud. Bodies: fields of `sculpt_kit` + `skin`, `fur` or `scale` + `stand_in`; keep the axis (+X nose) and the length, the shader bends them.
+
+## 2.82 Vehicles from inside: `build_cabins.py`, `cabin_kit.py`
+- **Models** (9 files, 5 KB to 4.1 MB, 21 to 337 thousand triangles): `ride_car` and `ride_wheel` (open roadster of the sixties, whole, seen from outside too), `ride_train` (driving end and saloon of a metro), `ride_cable` (cabin), `ride_balloon` (basket, burner, envelope from inside), `ride_heli`, `ride_plane` and `ride_propeller` (high wing), `ride_boat` (mahogany runabout, whole).
+- **Order of work**: photographs of eight real interiors of the kind → list what the hand touches (wheel, levers, switches, straps) and what the eye rests on (dials, edge of the window) → model from the eye outward: what is within 1 m in full detail (figures on dials, stitches, screws), what is behind the head plainly → look from the seat at 3 angles, by day and at sunset, → then in a true town.
+- **`nacelle`**: the hollow nose of an aircraft. The panes are cut by a **volume** `glass(P)` (negative where the wall is a pane), never by a drawing thrown on the side: thrown drawings gave ragged slits where the wall turns. The rubber is a round cord along the cut (`hypot(distance to the edge, depth in the wall) - radius`). A pane is **one** sheet: two faces some millimetres apart cross each other in black triangles.
+- **Panels**: draw everything in the frame of the panel (`k.on(place, towards)`: x to the right as the traveller sees it). Dials: bezel, black face, figures, one needle, glass. Screens: matter `screen`.
+- **What makes it beautiful**: two or three materials only (cognac leather, walnut, black crackle), a light edge on every form (piping, chrome line, stitches), a dark cap on the panel so the eye goes to the window, sun that moves over it.
+- **Failed first**: windscreen at the end of a tunnel (the room must run forward above the panel); ceiling narrower than the walls (sky in the gap); needles drawn twice; upholstery flutes that did not follow the deck; car's rim with visible facets (145 segments now); eye where a real driver sits in a train (nothing but desk): he stands in the aisle behind it.
+- **Names are invented** (Cantilena, Basso, Melody Lines): no badge of a real make.
+- **The mountain of the island** seen from the cable car: at 20 m a painted slope looks like plastic. `great-range.ts` now draws crowns of trees, bushes, stones and cracks near the eye, gone before they are finer than a pixel. The line itself: `engine/coast-cable.ts` (towers where the rope would touch, trees cut under it).
+- **Left**: no hands nor passengers; mirrors show a flat sky; needles do not follow the speed; not seen on a headset.
+- **Photographs looked at** (Open Images, CC BY 2.0, none in the repository, none copied): cars (Yahya S., 15129746643; Supermac1961; Spanish Coches, 4636289718; Jamiecat *, 12483471284; Katherine Tompkins, 7420112404; J Cornelius, 4161237159; Jay Clark, 4275628606; Michael Sheehan, 8381066234) · trains (hitachiota, 3839148360; Eliazar Parra Cardenas, 3147193009; Steven Vance, 10060674555; Aubrey Morandarte, 18168212338; IrishFireside, 5740174432; South Africa The Good News, 3250655546; Mikey, 9680836949; Ed Webster, 7933151968) · balloons (Anthony Quintano, 2388313379; mnchilemom, 6133764775; daveynin, 526528102; Amila Tennakoon, 7023077305) · cable cars (Derek Morrison, 4352412378; Mihai-Florin Apostu Oota, 411317201; Shearings Holidays, 14348013481) · cab (Kecko, 13488806493) · aircraft (flightlog, 6952911655, 8083581996, 6953116490; jay-jerry, 5707698463; Jelle Vandebeeck, 3413400039; Greg, 2096410630; Walter Schärer, 17216473016; shankar s., 7782393468).

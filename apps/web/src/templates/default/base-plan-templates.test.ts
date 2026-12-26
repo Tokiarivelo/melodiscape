@@ -9,7 +9,7 @@ import { TemplateSchema } from '@/templates/generated';
 import { hasModel } from '@/xr/shapes/model-catalog';
 
 const DIR = resolve(__dirname, '../../../../api/music_world/templates/infrastructure/featured');
-const FILES: Readonly<Record<string, string>> = { hamlet: 'meadow-hamlet', districts: 'walled-districts', citadel: 'hill-citadel', bastion: 'star-bastion', island: 'lake-isle' };
+const FILES: Readonly<Record<string, string>> = { hamlet: 'meadow-hamlet', districts: 'walled-districts', citadel: 'hill-citadel', bastion: 'star-bastion', island: 'lake-isle', coast: 'coral-bay' };
 const load = (id: string) => TemplateSchema.parse(JSON.parse(readFileSync(resolve(DIR, `${id}.json`), 'utf8')));
 
 describe('one featured template per base plan (14-base-plans 1.6)', () => {
@@ -24,7 +24,7 @@ describe('one featured template per base plan (14-base-plans 1.6)', () => {
       it('names its plan, uses polished authored models and has no zoo', () => {
         expect(template.generators?.plan).toBe(plan);
         expect(template.fx.material).toBe('polished');
-        expect(template.recipes.length).toBeGreaterThanOrEqual(8);
+        expect(template.recipes.length).toBeGreaterThanOrEqual(plan === 'coast' ? 5 : 8); // the island is a town: its houses are building types, not recipes
         for (const r of template.recipes) expect(hasModel(`recipe:${r.name}`), r.name).toBe(true);
         expect(template.recipes.some((r) => r.name === 'zoo_gate')).toBe(false);
       });
@@ -33,7 +33,7 @@ describe('one featured template per base plan (14-base-plans 1.6)', () => {
         expect(city.plan).toBe(plan);
         expect(city.lots.length).toBeGreaterThan(30);
         const spawn = buildSpawnPlan(demo, template, 1);
-        const houses = spawn.records.slice(spawn.sceneryCount).filter((r) => r.kind.startsWith('recipe:village_'));
+        const houses = spawn.records.slice(spawn.sceneryCount).filter((r) => (plan === 'coast' ? r.kind === 'building' : r.kind.startsWith('recipe:village_')));
         expect(houses.length).toBeGreaterThan(10);
       });
     });

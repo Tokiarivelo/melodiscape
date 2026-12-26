@@ -935,3 +935,8 @@ repository:
 
 - New skill `chibi-decor`, invoked by itself: a place for each character, from free photographs to one small file. A first set took more than ten minutes to compute; fewer samples and the denoiser
   made it a matter of minutes. Its rules (nothing near where they fight, weight, limits) are tests on the committed files. Steering: rules.md (table of skills).
+
+## 2026-12-26 — spec 19 task 2.84 (Claude Code)
+
+- New skill `making-stage`, invoked by itself: a song that sculpts and paints a chibi or puts an object together. The rule that held it together was written first: every picture is a pure function of
+  the time of the song. Nine moments looked at instead of one found the framing faults. Steering: rules.md (table of skills).

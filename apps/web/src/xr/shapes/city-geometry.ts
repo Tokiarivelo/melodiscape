@@ -7,17 +7,23 @@
 import { BufferGeometry, Color } from 'three';
 import { BEACH_WIDTH, inLake, streetGrid, type City, type CityZone, type Lake } from '@/engine/city';
 
-const Y_BLOCK = 0.004;
-const Y_YARD = 0.006;
+const Y_BLOCK = 0.004; // the verges of the free roads and the land under them
 const Y_STREET = 0.009;
 const Y_MARK = 0.0115;
-const Y_WATER = 0.007;
+const Y_PAVE = 0.0148; // a pavement stands above its road (one plate metre is ten real ones), behind a kerb of stone
+const Y_KERB = 0.0158;
+const Y_YARD = 0.0152;
+const Y_WATER = 0.0162;
+const KERB_WIDTH = 0.018;
 const DECK_THICK = 0.03;
 const PARAPET = 0.05;
 const SIDEWALK_COLOR = new Color('#a9a79f');
+const KERB_COLOR = new Color('#c3bfb4');
 const YARD_COLOR = new Color('#7f9a63');
 const PARK_COLOR = new Color('#4f9d3f');
-const ASPHALT = new Color('#43454e');
+const ASPHALT = new Color('#47474a');
+/** Setts of an old street: `ground-glsl.ts` lays them wherever it finds this grey, between the asphalt and the slabs. */
+const SETTS = new Color('#7a766e');
 const DIRT = new Color('#9a8460');
 const DASH = new Color('#e8e4d0');
 const ZEBRA = new Color('#ecebe4');
@@ -28,6 +34,7 @@ const WATER_SHORE = new Color('#5fc7d6');
 const WATER_DEEP = new Color('#1f6fa8');
 
 export { Builder, DAY_TONE, type CityTone } from './ground-builder';
+import { coastKerb, type Coast } from '@/engine/coast';
 import { Builder, DAY_TONE, pyramid, type CityTone } from './ground-builder';
 import { buildFarmland, hasFarmland } from './farm-geometry';
 import type { LoopLine, RailLine } from '@/engine/transit';
@@ -70,9 +77,9 @@ function groundDisc(b: Builder, city: City): void {
 }
 
 /** The free roads (rings, spokes, lanes, a spiral) as ribbons: a pale verge under the carriageway, which is dirt on a lane. */
-function drawPaths(b: Builder, city: City): void {
+function drawPaths(b: Builder, city: City, street = ASPHALT): void {
   for (const path of city.paths) {
-    const road = path.kind === 'lane' ? DIRT : ASPHALT;
+    const road = path.kind === 'lane' ? DIRT : street;
     for (const [grow, y, colour] of [[0.05, Y_BLOCK, SIDEWALK_COLOR], [0, Y_STREET, road]] as const) {
       const w = path.half + grow;
       for (let i = 1; i < path.pts.length; i += 1) {
@@ -87,34 +94,118 @@ function drawPaths(b: Builder, city: City): void {
         b.quad([[p[0][0], y, p[0][1]], [p[1][0], y, p[1][1]], [p[2][0], y, p[2][1]], [p[3][0], y, p[3][1]]], colour);
       }
     }
+    if (!city.coast) continue;
+    const w = 0.0045 * city.propScale; // the dashes of the coast road, one step in three
+    for (let i = 1; i < path.pts.length; i += 3) {
+      const [ax, az] = path.pts[i - 1]!;
+      const [bx, bz] = path.pts[i]!;
+      const len = Math.hypot(bx - ax, bz - az) || 1;
+      const nx = (-(bz - az) / len) * w;
+      const nz = ((bx - ax) / len) * w;
+      b.quad([[ax + nx, Y_MARK, az + nz], [ax - nx, Y_MARK, az - nz], [bx - nx, Y_MARK, bz - nz], [bx + nx, Y_MARK, bz + nz]], DASH);
+    }
   }
+}
+
+/** The part of a flat rectangle that lies inside the coast road of an island: a block on the shore is cut by it. */
+function landRect(b: Builder, coast: Coast, x0: number, z0: number, x1: number, z1: number, y: number, c: Color): void {
+  const nx = Math.max(1, Math.ceil((x1 - x0) / 0.35));
+  const nz = Math.max(1, Math.ceil((z1 - z0) / 0.35));
+  /** A corner of the grid and the room left there before the road. */
+  const at = (i: number, j: number): readonly [number, number, number] => {
+    const x = x0 + ((x1 - x0) * i) / nx;
+    const z = z0 + ((z1 - z0) * j) / nz;
+    return [x, z, coastKerb(coast, Math.atan2(z, x)) - Math.hypot(x, z)];
+  };
+  if ([at(0, 0), at(nx, 0), at(0, nz), at(nx, nz)].every((p) => p[2] > 1.5)) {
+    b.rect(x0, z0, x1, z1, y, c);
+    return;
+  }
+  for (let i = 0; i < nx; i += 1) {
+    for (let j = 0; j < nz; j += 1) {
+      const cell = [at(i, j), at(i, j + 1), at(i + 1, j + 1), at(i + 1, j)];
+      const kept: number[] = [];
+      cell.forEach((p, n) => {
+        const q = cell[(n + 1) % 4]!;
+        if (p[2] >= 0) kept.push(b.vertex(p[0], y, p[1], c));
+        if (p[2] >= 0 === q[2] >= 0) return;
+        const f = p[2] / (p[2] - q[2]);
+        kept.push(b.vertex(p[0] + (q[0] - p[0]) * f, y, p[1] + (q[1] - p[1]) * f, c));
+      });
+      for (let n = 2; n < kept.length; n += 1) b.indices.push(kept[0]!, kept[n - 1]!, kept[n]!);
+    }
+  }
+}
+
+/** The kerb round a block: stones 18 cm wide that stand 7 cm above the road, cut where the coast road of an island passes. */
+function kerb(b: Builder, coast: Coast | null | undefined, x0: number, z0: number, x1: number, z1: number): void {
+  const w = KERB_WIDTH;
+  const side = (ax: number, az: number, bx: number, bz: number, nx: number, nz: number): void => {
+    const n = coast ? Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 0.12)) : 1;
+    for (let i = 0; i < n; i += 1) {
+      const p = [ax + ((bx - ax) * i) / n, az + ((bz - az) * i) / n, ax + ((bx - ax) * (i + 1)) / n, az + ((bz - az) * (i + 1)) / n] as const;
+      if (coast) {
+        const mx = (p[0] + p[2]) / 2;
+        const mz = (p[1] + p[3]) / 2;
+        if (coastKerb(coast, Math.atan2(mz, mx)) - Math.hypot(mx, mz) < 0.05) continue;
+      }
+      b.wall(p[0], p[1], p[2], p[3], 0, Y_KERB, KERB_COLOR);
+      b.wall(p[0] + nx * w, p[1] + nz * w, p[2] + nx * w, p[3] + nz * w, Y_PAVE - 0.001, Y_KERB, KERB_COLOR);
+      const low = Math.min(p[1], p[3]) + Math.min(0, nz * w); // the corner stones belong to the sides along x: two tops at one place would take the shadow twice
+      const high = Math.max(p[1], p[3]) + Math.max(0, nz * w);
+      b.rect(Math.min(p[0], p[2]) + Math.min(0, nx * w), nx ? Math.max(low, z0 + w) : low, Math.max(p[0], p[2]) + Math.max(0, nx * w), nx ? Math.min(high, z1 - w) : high, Y_KERB, KERB_COLOR);
+    }
+  };
+  side(x0, z0, x1, z0, 0, 1);
+  side(x0, z1, x1, z1, 0, -1);
+  side(x0, z0, x0, z1, 1, 0);
+  side(x1, z0, x1, z1, -1, 0);
 }
 
 /** The ground of a block by its quarter: paved where shops and offices stand, bare concrete at the works, gardens elsewhere (`ground-glsl.ts` draws slabs on greys). */
 const QUARTER_GROUND: Partial<Record<CityZone, Color>> = { downtown: new Color('#a9a59c'), commercial: new Color('#a39d92'), oldtown: new Color('#a1978a'), works: new Color('#8f8d88') };
 
-export function buildCityGeometry(city: City, tone: CityTone = DAY_TONE, metro: readonly RailLine[] = [], loops: readonly LoopLine[] = [], ramparts = false): BufferGeometry {
+export function buildCityGeometry(city: City, tone: CityTone = DAY_TONE, metro: readonly RailLine[] = [], loops: readonly LoopLine[] = [], ramparts = false, old = false): BufferGeometry {
+  const carriageway = old ? SETTS : ASPHALT;
   const b = new Builder(tone);
   const STREET_HALF = city.streetHalf;
   const SIDEWALK = city.sidewalk;
   const AVENUE_HALF = city.avenueHalf; // the streets along z
+  const level = city.paths.length > 0 && !city.coast; // free roads run across the blocks of a village: its ground is level, without kerbs
+  const pave = level ? Y_BLOCK : Y_PAVE;
+  const yard = level ? 0.006 : Y_YARD;
   for (const block of city.free ? [] : city.blocks) {
     const x0 = block.x0 + AVENUE_HALF;
     const x1 = block.x1 - AVENUE_HALF;
     const z0 = block.z0 + STREET_HALF;
     const z1 = block.z1 - STREET_HALF;
-    b.rect(x0, z0, x1, z1, Y_BLOCK, SIDEWALK_COLOR);
-    b.rect(x0 + SIDEWALK, z0 + SIDEWALK, x1 - SIDEWALK, z1 - SIDEWALK, Y_YARD, block.park ? PARK_COLOR : (block.zone && QUARTER_GROUND[block.zone]) || YARD_COLOR);
+    const patch = (u0: number, v0: number, u1: number, v1: number, y: number, c: Color): void => (city.coast ? landRect(b, city.coast, u0, v0, u1, v1, y, c) : b.rect(u0, v0, u1, v1, y, c));
+    if (x1 - x0 < 2 * SIDEWALK || z1 - z0 < 2 * SIDEWALK) {
+      patch(x0, z0, x1, z1, pave, SIDEWALK_COLOR);
+      continue;
+    }
+    if (!level) kerb(b, city.coast, x0, z0, x1, z1);
+    const k = level ? -0.04 : KERB_WIDTH; // the pavement runs round the yard, never under it: nothing flickers from afar. Without a kerb it goes on under the road
+    patch(x0 + k, z0 + k, x1 - k, z0 + SIDEWALK, pave, SIDEWALK_COLOR);
+    patch(x0 + k, z1 - SIDEWALK, x1 - k, z1 - k, pave, SIDEWALK_COLOR);
+    patch(x0 + k, z0 + SIDEWALK, x0 + SIDEWALK, z1 - SIDEWALK, pave, SIDEWALK_COLOR);
+    patch(x1 - SIDEWALK, z0 + SIDEWALK, x1 - k, z1 - SIDEWALK, pave, SIDEWALK_COLOR);
+    patch(x0 + SIDEWALK, z0 + SIDEWALK, x1 - SIDEWALK, z1 - SIDEWALK, yard, block.park ? PARK_COLOR : (block.zone && QUARTER_GROUND[block.zone]) || YARD_COLOR);
   }
   if (city.free) groundDisc(b, city);
-  drawPaths(b, city);
+  drawPaths(b, city, carriageway);
+  const { xs, zs } = streetGrid(city);
+  /** The lines of a street stop where the zebras of the streets it meets begin. */
+  const atCrossing = (axis: 'x' | 'z', u: number): boolean => (axis === 'x' ? xs : zs).some((s) => Math.abs(u + 0.07 - s) < (axis === 'x' ? AVENUE_HALF : STREET_HALF) + 0.35);
   for (const street of city.streets) {
     const half = street.axis === 'x' ? STREET_HALF : AVENUE_HALF;
     const wide = half / 0.15; // 1 on the small streets, 6 on New York's
     for (const [u0, u1] of dryParts(city, street.axis, street.at)) {
       const [ax, az, bx, bz] = along(street.axis, street.at, u0, u1, half);
-      b.rect(ax, az, bx, bz, Y_STREET, ASPHALT);
+      b.rect(ax, az, bx, bz, Y_STREET, carriageway);
+      if (old) continue; // no paint on setts
       for (let u = u0 + 0.1; u < u1 - 0.2; u += 0.3) {
+        if (atCrossing(street.axis, u)) continue;
         const [dx0, dz0, dx1, dz1] = along(street.axis, street.at, u, u + 0.14, 0.008 * Math.sqrt(wide)); // the centre line of a wide street is a little bolder
         b.rect(dx0, dz0, dx1, dz1, Y_MARK, DASH);
       }
@@ -122,6 +213,7 @@ export function buildCityGeometry(city: City, tone: CityTone = DAY_TONE, metro: 
         // Lane lines of a wide street: one each side of the centre line, and the edge lines at the kerbs.
         for (const o of [-half * 0.5, half * 0.5]) {
           for (let u = u0 + 0.1; u < u1 - 0.2; u += 0.3) {
+            if (atCrossing(street.axis, u)) continue;
             const [dx0, dz0, dx1, dz1] = along(street.axis, street.at + o, u, u + 0.14, 0.006);
             b.rect(dx0, dz0, dx1, dz1, Y_MARK, DASH);
           }
@@ -130,18 +222,17 @@ export function buildCityGeometry(city: City, tone: CityTone = DAY_TONE, metro: 
     }
   }
   // Zebra crossings on the four arms of every crossing that is on dry land.
-  const { xs, zs } = streetGrid(city);
-  for (const sx of xs) {
+  for (const sx of old ? [] : xs) {
     for (const sz of zs) {
       if (inLake(city, sx, sz, 0.35) || Math.hypot(sx, sz) > city.limit) continue;
       for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
-        const reach = (dx !== 0 ? AVENUE_HALF : STREET_HALF) + 0.1; // the arm starts at the kerb of the street it leaves
+        const reach = (dx !== 0 ? AVENUE_HALF : STREET_HALF) + 0.15; // the arm starts at the kerb of the street it leaves
         const across = dx !== 0 ? STREET_HALF : AVENUE_HALF; // and runs across the street it lies on
-        const stripes = Math.max(2, Math.round(across / 0.055 - 0.5)); // stripes either side of the centre: 2 on the small streets, more on wide ones
+        const stripes = Math.max(2, Math.round(across / 0.075 - 0.5)); // stripes either side of the centre: 2 on the small streets, more on wide ones
         for (let k = -stripes; k <= stripes; k += 1) {
-          const cx = sx + dx * reach + (dz !== 0 ? k * 0.055 : 0);
-          const cz = sz + dz * reach + (dx !== 0 ? k * 0.055 : 0);
-          b.rect(cx - (dx !== 0 ? 0.035 : 0.018), cz - (dz !== 0 ? 0.035 : 0.018), cx + (dx !== 0 ? 0.035 : 0.018), cz + (dz !== 0 ? 0.035 : 0.018), Y_MARK, ZEBRA);
+          const cx = sx + dx * reach + (dz !== 0 ? k * 0.075 : 0);
+          const cz = sz + dz * reach + (dx !== 0 ? k * 0.075 : 0);
+          b.rect(cx - (dx !== 0 ? 0.12 : 0.02), cz - (dz !== 0 ? 0.12 : 0.02), cx + (dx !== 0 ? 0.12 : 0.02), cz + (dz !== 0 ? 0.12 : 0.02), Y_MARK, ZEBRA);
         }
       }
     }
@@ -229,7 +320,7 @@ function ringPoint(city: City, a: number, d: number): [number, number] {
 
 const SAND_STOPS = ['#9c8a63', '#b9a477', '#d2bf8b', '#e6d6a0', '#efe2b4', '#e2d49f', '#b9b36f', '#8ea35a'].map((c) => new Color(c));
 const FOAM = new Color('#f4fbff');
-const ROCKS = ['#7d7b76', '#8f8c85', '#6b6a68', '#a09a8f', '#5f5e5c'].map((c) => new Color(c));
+export const ROCKS = ['#7d7b76', '#8f8c85', '#6b6a68', '#a09a8f', '#5f5e5c'].map((c) => new Color(c));
 const PEBBLE = ['#b8b2a6', '#9d978c', '#cfc8b8', '#847f76'].map((c) => new Color(c));
 const TUFT = [new Color('#7fa04d'), new Color('#9ab85a'), new Color('#6c8f45')] as const;
 const SHELL = new Color('#f3ebe0');
@@ -259,8 +350,10 @@ function riverBanks(b: Builder, city: City): void {
         const p1 = ringPoint(city, a1, side * prev1);
         const q1 = ringPoint(city, a1, side * d1);
         const q0 = ringPoint(city, a0, side * d0);
-        const tone = SAND_STOPS[band]!.clone().multiplyScalar(0.94 + 0.1 * ((i * 7 + band * 3) % 5) / 4);
-        b.quad([[p0[0], y, p0[1]], [p1[0], y, p1[1]], [q1[0], y, q1[1]], [q0[0], y, q0[1]]], tone);
+        // wet sand runs into dry sand: each edge of the band has its own tone, a little lighter or darker along the shore
+        const tone = (stop: number, a: number): Color => SAND_STOPS[Math.min(stops - 1, stop)]!.clone().multiplyScalar(0.97 + 0.04 * Math.sin(a * 23 + stop) + 0.03 * Math.sin(a * 61));
+        const v = [b.vertex(p0[0], y, p0[1], tone(band, a0)), b.vertex(p1[0], y, p1[1], tone(band, a1)), b.vertex(q1[0], y, q1[1], tone(band + 1, a1)), b.vertex(q0[0], y, q0[1], tone(band + 1, a0))] as const;
+        b.indices.push(v[0], v[1], v[2], v[0], v[2], v[3], v[0], v[2], v[1], v[0], v[3], v[2]);
         prev0 = d0;
         prev1 = d1;
       }
@@ -300,13 +393,12 @@ function riverWater(b: Builder, city: City): void {
 }
 
 /** A rough rock: a jittered ring of vertices between a base and a crown (flat sides, so it reads as stone). */
-function rock(b: Builder, cx: number, cz: number, r: number, h: number, seed: number, c: Color): void {
+export function rock(b: Builder, cx: number, cz: number, r: number, h: number, seed: number, c: Color, base = Y_YARD + 0.0012): void {
   const rnd = (k: number): number => {
     const x = Math.sin(seed * 12.9898 + k * 78.233) * 43758.5453;
     return x - Math.floor(x);
   };
   const sides = 7;
-  const base = Y_YARD + 0.0012;
   const ring = (y: number, scale: number): number[] =>
     Array.from({ length: sides }, (_, k) => {
       const a = (k / sides) * Math.PI * 2 + rnd(k) * 0.4;
@@ -324,11 +416,10 @@ function rock(b: Builder, cx: number, cz: number, r: number, h: number, seed: nu
 }
 
 /** A tuft of dune grass: a few thin blades. */
-function tuft(b: Builder, x: number, z: number, seed: number): void {
+export function tuft(b: Builder, x: number, z: number, seed: number, y = Y_YARD + 0.0016): void {
   for (let k = 0; k < 6; k += 1) {
     const a = seed * 3 + k * 1.3;
     const lean = 0.012 + 0.01 * (k % 3);
-    const y = Y_YARD + 0.0016;
     const c = TUFT[(k + Math.floor(seed)) % 3]!;
     const apex = b.vertex(x + Math.cos(a) * lean, y + 0.035 + 0.014 * (k % 2), z + Math.sin(a) * lean, c);
     const l = b.vertex(x - 0.004, y, z, c);

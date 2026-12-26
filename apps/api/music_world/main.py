@@ -74,6 +74,7 @@ def create_app(
     app.include_router(models_http.router)
     app.include_router(forge_http.router)
     app.include_router(chibi_gallery_http.router)
+    app.include_router(chibi_gallery_http.cast_router)
     if settings.app_env == "development":
         app.include_router(jobs_http.demo_router)
     return app

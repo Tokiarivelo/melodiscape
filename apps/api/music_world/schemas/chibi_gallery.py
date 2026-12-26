@@ -11,6 +11,7 @@ from pydantic import ConfigDict, Field
 from music_world.schemas.base import ContractModel
 
 SCHEMA_ID = "music-world.chibi-gallery.v1"
+CAST_SCHEMA_ID = "music-world.chibi-cast.v1"
 
 
 class ChibiMetric(ContractModel):
@@ -77,3 +78,23 @@ class ChibiGallery(ContractModel):
     model_config = ConfigDict(title="ChibiGallery")
 
     generations: list[ChibiGeneration]
+
+
+class ChibiCastMember(ContractModel):
+    """An original character that a song can make and move."""
+
+    id: str
+    title: str = Field(max_length=120)
+    model_url: str = Field(description="Served by `GET /api/chibi/cast/{generation}/{file}` (public).")
+    yaw: int = Field(default=0, ge=-180, le=180)
+    detail_url: str | None = None
+    place_url: str | None = None
+    portrait_url: str | None = None
+
+
+class ChibiCast(ContractModel):
+    """The characters anyone may play a song with, oldest first."""
+
+    model_config = ConfigDict(title="ChibiCast")
+
+    members: list[ChibiCastMember]

@@ -51,6 +51,7 @@ _PLAN_WORDS: dict[str, str] = {
     "wheel": "a wheel town: ring roads and spokes round a central square",
     "organic": "an organic town: winding lanes, houses along them",
     "spiral": "a spiral town: one road winds from the centre out, houses along it",
+    "coast": "a town on an island in the open sea: beaches, a harbour, a coast road, a green mountain",
 }
 
 

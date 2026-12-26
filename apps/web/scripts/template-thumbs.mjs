@@ -31,6 +31,7 @@ const TEMPLATES = {
   "hill-citadel": "00000000-0000-7000-8000-00000000000c",
   "star-bastion": "00000000-0000-7000-8000-00000000000d",
   "lake-isle": "00000000-0000-7000-8000-00000000000e",
+  "coral-bay": "00000000-0000-7000-8000-00000000000f",
 };
 
 const [outDir, playArg, onlyArg] = process.argv.slice(2);

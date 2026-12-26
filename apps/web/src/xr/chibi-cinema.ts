@@ -31,6 +31,7 @@ import {
   type WebGLRenderer,
 } from 'three';
 import type { CinemaUniforms } from './chibi-cinema-look';
+import { hideUnmade } from './making/matter';
 
 /** The layer of what has hollows: bodies and floor, never the effects. */
 export const BODY_LAYER = 1;
@@ -145,6 +146,7 @@ uniform vec2 uFrame;
 uniform float uBars;
 uniform float uLines;
 uniform float uInk;
+uniform float uFlash;
 uniform float uDrawing;
 uniform vec2 uCentre;
 float chance(float n) { return fract(sin(n * 127.1 + uDrawing * 311.7) * 43758.5453); }
@@ -192,6 +194,7 @@ void main() {
     float lit = smoothstep(0.30, 0.36, max(c.r, max(c.g, c.b)) + 0.25 * strokes(to, 1.0));
     c = mix(c, mix(vec3(0.012, 0.012, 0.03), vec3(0.93, 0.92, 0.88), lit), uInk);
   }
+  c = mix(c, vec3(1.0, 0.97, 0.90), uFlash * smoothstep(-0.2, 0.9, uFlash + 0.5 - length(to)));
   c = abs(vUv.y - 0.5) > 0.5 - uBars ? vec3(0.0) : clamp(c, 0.0, 1.0);
   gl_FragColor = vec4(c, dot(c, vec3(0.299, 0.587, 0.114)));
 }`;
@@ -242,6 +245,8 @@ export interface FilmPrint {
   lines: number;
   /** 0-1: the picture in two inks. */
   ink: number;
+  /** 0-1: the light of the end of a making burns the picture. */
+  flash?: number;
   /** Number of the drawing: the strokes change with it. */
   drawing: number;
   centre: Vector2;
@@ -258,7 +263,7 @@ export class ChibiCinema {
   private readonly hollow = [0, 1].map(() => new WebGLRenderTarget(1, 1, { format: RGFormat, type: HalfFloatType, minFilter: NearestFilter, magFilter: NearestFilter, depthBuffer: false }));
   private readonly spill = Array.from({ length: SPILLS * 2 - 1 }, () => new WebGLRenderTarget(1, 1, { type: HalfFloatType, depthBuffer: false, minFilter: LinearFilter }));
   private readonly paper = new WebGLRenderTarget(1, 1, { depthBuffer: false });
-  private readonly bodies = new MeshNormalMaterial();
+  private readonly bodies: MeshNormalMaterial;
   private readonly sheet = new Mesh(new BufferGeometry());
   private readonly dark = new Scene();
   private readonly eye = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -275,6 +280,7 @@ export class ChibiCinema {
     private readonly renderer: WebGLRenderer,
     private readonly look: CinemaUniforms,
   ) {
+    this.bodies = hideUnmade(new MeshNormalMaterial(), look);
     this.normals.depthTexture = new DepthTexture(1, 1, UnsignedIntType);
     const depth = { value: this.normals.depthTexture };
     const pass = (fragmentShader: string, uniforms: Uniforms): ShaderMaterial =>
@@ -290,7 +296,7 @@ export class ChibiCinema {
     this.smooth = pass(SMOOTH, { uSource: { value: null }, uStep: { value: new Vector2() } });
     this.shrink = pass(SHRINK, { uSource: { value: null }, uStep: { value: new Vector2() }, uFirst: { value: false } });
     this.grow = pass(GROW, { uSource: { value: null }, uUnder: { value: null }, uStep: { value: new Vector2() } });
-    this.develop = pass(DEVELOP, { uSource: { value: this.full.texture }, uGlow: { value: null }, uGlowing: { value: GLOW }, uFrame: { value: new Vector2() }, uBars: { value: 0 }, uLines: { value: 0 }, uInk: { value: 0 }, uDrawing: { value: 0 }, uCentre: { value: new Vector2(0.5, 0.5) } });
+    this.develop = pass(DEVELOP, { uSource: { value: this.full.texture }, uGlow: { value: null }, uGlowing: { value: GLOW }, uFrame: { value: new Vector2() }, uBars: { value: 0 }, uLines: { value: 0 }, uInk: { value: 0 }, uFlash: { value: 0 }, uDrawing: { value: 0 }, uCentre: { value: new Vector2(0.5, 0.5) } });
     this.last = pass(PRINT, { uSource: { value: this.paper.texture }, uStep: { value: new Vector2() }, uSeed: { value: 0 } });
     const geometry = this.sheet.geometry;
     geometry.setAttribute('position', new Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
@@ -321,14 +327,20 @@ export class ChibiCinema {
   }
 
   /** For the next pictures. */
-  print({ bars, lines, ink, drawing, centre }: FilmPrint): void {
+  print({ bars, lines, ink, drawing, centre, flash = 0 }: FilmPrint): void {
     const told = this.develop.uniforms;
     const { x, y } = told.uFrame!.value as Vector2;
     told.uBars!.value = bars * Math.min(MOST_BAR, Math.max(0.03, (1 - x / y / WIDE) / 2));
     told.uLines!.value = lines;
     told.uInk!.value = ink;
+    told.uFlash!.value = flash;
     told.uDrawing!.value = drawing % 64;
     (told.uCentre!.value as Vector2).copy(centre);
+  }
+
+  /** 0-1: the light of the end of a making, for the next picture. */
+  flash(k: number): void {
+    this.develop.uniforms.uFlash!.value = k;
   }
 
   private run(material: ShaderMaterial, target: WebGLRenderTarget | null): void {

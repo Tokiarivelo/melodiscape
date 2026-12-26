@@ -34,7 +34,7 @@ describe('base plans (14-base-plans 1.1)', () => {
     const ring = build('ring');
     for (const id of PLAN_IDS.filter((p) => p !== 'ring')) {
       const c = build(id);
-      expect(c.streets.length, id).toBeLessThan(ring.streets.length);
+      if (id !== 'coast') expect(c.streets.length, id).toBeLessThan(ring.streets.length); // the island keeps the streets of the ring, cut at its shore
       expect(c.lots.map((l) => `${l.x.toFixed(2)},${l.z.toFixed(2)}`), id).not.toEqual(ring.lots.map((l) => `${l.x.toFixed(2)},${l.z.toFixed(2)}`));
     }
     expect(build('hamlet').built).toBeLessThan(build('districts').built);
@@ -102,7 +102,7 @@ describe('plan ids match the schema (14-base-plans 1.4)', () => {
   it('the TypeScript table and the pydantic enum list the same ids', async () => {
     const { readFileSync } = await import('node:fs');
     const text = readFileSync(`${process.cwd()}/../api/music_world/schemas/template.py`, 'utf8');
-    const m = /PlanId = Literal\[(.*?)\]/.exec(text);
+    const m = /PlanId = Literal\[([^\]]*)\]/.exec(text);
     const ids = [...(m?.[1] ?? '').matchAll(/"([a-z]+)"/g)].map((x) => x[1]);
     expect(ids).toEqual([...PLAN_IDS]);
   });

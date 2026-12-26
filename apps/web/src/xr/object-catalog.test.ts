@@ -6,8 +6,8 @@ import { categoryOf, fileLabel, kindOfFile, MODEL_FILES, modelsByCategory, OBJEC
 const MODELS_DIR = join(__dirname, '../../public/models');
 
 describe('object catalogue', () => {
-  it('lists exactly the model files of public/models', () => {
-    const onDisk = readdirSync(MODELS_DIR).filter((f) => f.endsWith('.glb')).map((f) => f.slice(0, -4)).sort();
+  it('lists exactly the model files of public/models, but the machines a song puts together (engine/making)', () => {
+    const onDisk = readdirSync(MODELS_DIR).filter((f) => f.endsWith('.glb') && !f.startsWith('making_')).map((f) => f.slice(0, -4)).sort();
     expect([...MODEL_FILES].sort()).toEqual(onDisk);
   });
 

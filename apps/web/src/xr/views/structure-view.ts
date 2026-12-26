@@ -22,7 +22,7 @@ import {
   type MeshStandardMaterial,
 } from 'three';
 import { isRecordShown } from '@/engine/layers';
-import { isRiddenCar, riddenCarVersion } from './ride-car';
+import { isRidden, riddenVersion } from './ridden';
 import { crowdItemsOf, crowdPosesAt, type CrowdItem } from '@/engine/crowd';
 import { buildRoads, templateHasRoads } from '@/engine/roads';
 import { gardenGrowOf, templateIsCity, townClassOf, TOWN_RECIPE_SCALE } from '@/engine/town';
@@ -131,6 +131,7 @@ const CAR_PAINTS = [ // the paints of a real street: a third of greys, then whit
   [0.86, 0.86, 0.84], [0.86, 0.86, 0.84], [0.5, 0.52, 0.55], [0.3, 0.31, 0.33], [0.035, 0.037, 0.042], [0.05, 0.05, 0.055], [0.16, 0.17, 0.19],
   [0.5, 0.03, 0.03], [0.62, 0.05, 0.03], [0.03, 0.09, 0.33], [0.06, 0.2, 0.42], [0.02, 0.13, 0.09], [0.78, 0.42, 0.03], [0.46, 0.4, 0.3], [0.1, 0.32, 0.36], [0.24, 0.06, 0.09],
 ] as const;
+const CYCLE_PAINTS = [[0.02, 0.022, 0.026], [0.05, 0.16, 0.12], [0.5, 0.05, 0.04], [0.06, 0.2, 0.42], [0.72, 0.64, 0.48], [0.34, 0.5, 0.46], [0.75, 0.33, 0.03], [0.36, 0.24, 0.42], [0.8, 0.8, 0.77]] as const;
 const FACADES = [
   [0.58, 0.58, 0.62], [0.62, 0.32, 0.24], [0.76, 0.66, 0.46], [0.32, 0.52, 0.72], [0.86, 0.86, 0.84], [0.22, 0.28, 0.4],
   [0.72, 0.45, 0.3], [0.83, 0.74, 0.58], [0.55, 0.68, 0.5], [0.8, 0.55, 0.55], [0.45, 0.4, 0.5], [0.9, 0.8, 0.4],
@@ -747,7 +748,8 @@ export class StructureView implements WorldView {
   private naturalColor(kind: ShapeKind, seed: number, emissive: number): void {
     const u = unitHash(seed);
     if (kind === 'car' || kind === 'bicycle') {
-      const p = CAR_PAINTS[Math.floor(u * CAR_PAINTS.length)]!;
+      const paints = kind === 'car' ? CAR_PAINTS : CYCLE_PAINTS;
+      const p = paints[Math.floor(u * paints.length)]!;
       this.color.setRGB(p[0], p[1], p[2]).multiplyScalar(0.95);
     } else if (kind === 'building') {
       const f = FACADES[Math.floor(u * FACADES.length)]!;
@@ -850,14 +852,15 @@ export class StructureView implements WorldView {
 
   update(state: WorldState): void {
     this.matterTime.value = state.t;
-    if (state.t === this.lastT && riddenCarVersion() === this.riddenSeen) {
+    if (state.t === this.lastT && riddenVersion() === this.riddenSeen) {
       for (const twins of this.twins.values()) twins.sync(); // the song is paused, the visitor still walks
       this.lotFences?.update(this.housed);
       this.fleet?.update(state.t);
+      this.cityView?.update(state);
       return;
     } // paused: nothing changed, skip the GPU upload
     this.lastT = state.t;
-    this.riddenSeen = riddenCarVersion();
+    this.riddenSeen = riddenVersion();
     const all = [...this.meshes.values(), ...[...this.variantMeshes.values()].flat()];
     for (const mesh of all) {
       this.cursor.set(mesh, 0);
@@ -912,7 +915,7 @@ export class StructureView implements WorldView {
       this.scale.set(footprint * wk, Math.max(MIN_SCALE, built) * unit * hk, footprint * wk);
       const pose = poses?.get(s.index) ?? null;
       if (pose?.hidden) continue; // this animal, plane or car has left: its kind shows only its most recent ones
-      if (pose && s.kind === 'car' && isRiddenCar(pose.x, pose.z, state.t)) continue; // the ride view drives this one: the roadster stands in its place
+      if (pose && s.kind === 'car' && isRidden(pose.x, pose.z, state.t)) continue; // the ride view drives this one: the roadster stands in its place
       if (pose) this.q.setFromEuler(this.euler.set(pose.roll ?? 0, -pose.yaw, pose.pitch ?? 0, 'YZX')); // yaw, then nose pitch, then bank
       else this.q.setFromAxisAngle(Y_UP, s.yaw);
       this.m.compose(
@@ -940,7 +943,7 @@ export class StructureView implements WorldView {
         } else this.naturalColor(s.kind, s.index * 131 + s.slot, s.emissive);
         if (s.kind === 'bush') this.varyProp(s.index * 71 + s.slot);
         if (s.kind === 'building' && s.growth < 1) this.color.lerp(CONCRETE_TINT, (1 - smooth(s.growth * 1.15)) * 0.75);
-        if (this.twins.has(mesh) && s.kind !== 'car') { // a car keeps the paint it drew: only its `livery` faces take it
+        if (this.twins.has(mesh) && s.kind !== 'car' && s.kind !== 'bicycle') { // a car or a bicycle keeps the paint it drew: only its `livery` faces take it
           const v = 0.94 + 0.12 * unitHash(s.index * 53.7 + s.slot);
           this.color.setRGB(v, v, v);
           if (s.kind === 'building' && s.growth < 1) this.color.lerp(CONCRETE_TINT, (1 - smooth(s.growth * 1.15)) * 0.75);

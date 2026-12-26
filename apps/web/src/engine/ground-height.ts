@@ -3,7 +3,11 @@
  * Pure. The walk camera lifts the eye by this height (scaled to metres by the host) so the walker climbs the
  * humpback of a bridge instead of sinking into its deck.
  */
+import { coastHeight, type Coast } from './coast';
 import { BRIDGE_WSCALE, bridgeDeckY, keepPlinthHeight, type Bridge, type City } from './city';
+
+/** Deepest one stands in the sea (plate units). */
+const WADE = 0.1;
 
 /** Half width of the deck as drawn: the street half width plus the kerb, widened by `BRIDGE_WSCALE`. */
 export function bridgeHalfWidth(streetHalf: number): number {
@@ -25,7 +29,7 @@ export function bridgeGroundAt(bridge: Bridge, streetHalf: number, x: number, z:
  * has laid (`bridgeBuilt`, 0 to 1, default all): they are laid one after another, so the k-th of N open bridges can be
  * walked once `built` reaches (k + 1) / N; before that its deck is not there and the eye stays at ground level.
  */
-export function groundHeightAt(city: Pick<City, 'bridges' | 'streetHalf' | 'avenueHalf'> & { readonly keep?: number }, x: number, z: number, built = 1): number {
+export function groundHeightAt(city: Pick<City, 'bridges' | 'streetHalf' | 'avenueHalf'> & { readonly keep?: number; readonly coast?: Coast | null }, x: number, z: number, built = 1): number {
   let y = keepPlinthHeight(city.keep ?? 0, Math.hypot(x, z)); // the stepped plinth of a keep is walked on, not through
   const open = city.bridges.filter((b) => !b.closed);
   for (const b of city.bridges) {
@@ -34,5 +38,10 @@ export function groundHeightAt(city: Pick<City, 'bridges' | 'streetHalf' | 'aven
     const h = bridgeGroundAt(b, half, x, z);
     if (h !== null && h > y) y = h;
   }
-  return y;
+  return city.coast && y === 0 ? wadeHeight(city.coast, x, z) : y;
+}
+
+/** On an island the walker goes down the beach and into the water up to the waist, then swims at that height. */
+function wadeHeight(coast: Coast, x: number, z: number): number {
+  return Math.max(coastHeight(coast, x, z), coast.sea - WADE * coast.scale);
 }

@@ -31,7 +31,12 @@ from music_world.analysis.application.use_cases.analysis_cache import AnalysisCa
 from music_world.analysis.application.use_cases.get_project_analysis import GetProjectAnalysis
 from music_world.analysis.infrastructure.project_audio_source import ProjectsAudioSource
 from music_world.analysis.infrastructure.sqlalchemy_analysis_repository import SqlAlchemyAnalysisRepository
-from music_world.chibi_gallery.application.use_cases import GetGalleryFile, ListGenerations
+from music_world.chibi_gallery.application.use_cases import (
+    GetCastFile,
+    GetGalleryFile,
+    ListCast,
+    ListGenerations,
+)
 from music_world.chibi_gallery.infrastructure.filesystem_store import FilesystemGalleryStore
 from music_world.director.application.ports import LayoutStore, LLMProvider, ProjectAnalyses, ProjectOwners
 from music_world.director.application.use_cases.direct_layout import DirectDemoLayout, DirectLayout
@@ -340,13 +345,20 @@ def build_chibi_gallery(settings: Settings) -> "ChibiGalleryServices | None":
     if not settings.chibi_gallery_dir:
         return None
     store = FilesystemGalleryStore(Path(settings.chibi_gallery_dir))
-    return ChibiGalleryServices(list_generations=ListGenerations(store), get_file=GetGalleryFile(store))
+    return ChibiGalleryServices(
+        list_generations=ListGenerations(store),
+        get_file=GetGalleryFile(store),
+        list_cast=ListCast(store),
+        get_cast_file=GetCastFile(store),
+    )
 
 
 @dataclass
 class ChibiGalleryServices:
     list_generations: ListGenerations
     get_file: GetGalleryFile
+    list_cast: ListCast
+    get_cast_file: GetCastFile
 
 
 @dataclass

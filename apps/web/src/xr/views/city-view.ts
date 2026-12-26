@@ -23,7 +23,7 @@ import {
 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { bridgeBuilt } from '@/engine/bridges';
-import { cityFront, cityOf, signalColor, type City, type TrafficLight } from '@/engine/city';
+import { cityFront, cityOf, oldStreets, signalColor, type City, type TrafficLight } from '@/engine/city';
 import { templateIsCity, templateKeepsPlate } from '@/engine/town';
 import { metroLines, metroLoop, type LoopLine } from '@/engine/transit';
 import type { SpawnPlan } from '@/engine/spawn-plan';
@@ -31,6 +31,7 @@ import type { WorldState } from '@/engine/world-state';
 import { buildBridgeGeometry } from '../shapes/bridge-geometry';
 import { BridgeRecipePieces, bridgeSkipOf } from './bridge-recipe-pieces';
 import { bridgeMaterial } from '../shapes/bridge-material';
+import { underOpenSky } from '../lighting/air';
 import { buildCityGeometry, buildWaterGeometry, type CityTone } from '../shapes/city-geometry';
 import { waterMaterial, syncWater } from '../shapes/water-material';
 import { revealMaterial, setReveal } from '../shapes/reveal-material';
@@ -38,9 +39,11 @@ import { groundCatchesShadows, shadowCatcher } from '../lighting/shadow-catcher'
 import { mountainMaterial } from '../shapes/great-range';
 import { addMatter } from '../shapes/matter-shading';
 import { buildRamparts } from '../shapes/rampart-geometry';
+import { buildIsland } from '../shapes/coast-geometry';
 import { buildTerritory, isDesertLook, type TerritorySign } from '../shapes/territory-geometry';
 import { resolvePoleGeometry } from '../shapes/site-recipes';
 import { forestMeshes } from '../shapes/forest-cards';
+import { ShoreView } from './shore-view';
 import { MatterSwarm, TOWN_METRE } from './matter-swarm';
 import { StreetLamps } from './street-lamps';
 import { qualityStore } from '../quality-tier';
@@ -82,6 +85,7 @@ function lensGeometry({ y, z, r }: Lenses, low = false): BufferGeometry {
 /** Night palettes get a darker ground that leans toward the template's terrain color. */
 function toneOf(plan: SpawnPlan): CityTone {
   const { background, terrain } = plan.template.palette;
+  if (underOpenSky(plan.template)) return { gain: 1, tint: new Color(terrain), tintAmount: 0 }; // the light of the hour does the rest (`GROUND_LIGHT`): asphalt stays grey in a violet world
   const bg = new Color(background);
   const luminance = 0.2126 * bg.r + 0.7152 * bg.g + 0.0722 * bg.b;
   return { gain: luminance < 0.08 ? 0.62 : 1, tint: new Color(terrain), tintAmount: luminance < 0.08 ? 0.22 : 0.08 };
@@ -157,6 +161,8 @@ export class CityView implements WorldView {
   private readonly lights: readonly TrafficLight[];
   /** Their model; `null` where the template draws its own pole, and at the headset tier (`poles`). */
   private readonly signals: MatterSwarm | null;
+  /** What stands on the beaches of an island. */
+  private shore: ShoreView | null = null;
   private readonly poles: InstancedMesh;
   /** Every lens of every signal in one mesh (one draw call): instance `k * lights + i` is lens `k` of signal `i`. */
   private readonly lamps: InstancedMesh;
@@ -179,7 +185,7 @@ export class CityView implements WorldView {
     poleMaterial.color.set(0x23252b);
     this.materials = [groundMaterial, waterMat, poleMaterial, lampMaterial, bridgeMat];
     const rails = [templateIsCity(plan.template) ? metroLines(this.city) : [], loopsOf(this.city, templateIsCity(plan.template))] as const;
-    this.ground = new Mesh(buildCityGeometry(this.city, toneOf(plan), ...rails, true), groundMaterial);
+    this.ground = new Mesh(buildCityGeometry(this.city, toneOf(plan), ...rails, true, oldStreets(plan.template)), groundMaterial);
     if (this.city.walls.length > 0) {
       const masonry = new MeshStandardMaterial({ vertexColors: true });
       addMatter(masonry, { metres: RAMPART_METRES });
@@ -210,13 +216,13 @@ export class CityView implements WorldView {
     this.water = new Mesh(buildWaterGeometry(this.city, toneOf(plan)), waterMat);
     this.water.name = 'city:water';
     this.water.onBeforeRender = () => syncWater(waterMat);
-    const n = this.city.lights.length;
+    const n = oldStreets(plan.template) ? 0 : this.city.lights.length;
     const low = qualityStore.quality === 'low';
     const plainPole = poleGeometry(low);
     const pole = resolvePoleGeometry(plan.template.recipes as Parameters<typeof resolvePoleGeometry>[0], plainPole, plan.template.palette);
     const own = pole !== plainPole; // the template draws its own pole
     const lenses = own ? RECIPE_LENSES : MODEL_LENSES;
-    this.lights = [...this.city.lights].sort((a, b) => a.key - b.key); // the first ones are those the town has reached
+    this.lights = (oldStreets(plan.template) ? [] : [...this.city.lights]).sort((a, b) => a.key - b.key); // the first ones are those the town has reached
     this.signals = own || low ? null : new MatterSwarm(this.object, 'traffic_signal', Math.max(1, n));
     this.poles = new InstancedMesh(pole, poleMaterial, n);
     this.poles.visible = !this.signals;
@@ -246,13 +252,15 @@ export class CityView implements WorldView {
 
   private addTerritory(): void {
     const { background, terrain } = this.plan.template.palette;
-    const t = buildTerritory(this.city, this.plan.seed, { terrain, background }, qualityStore.quality === 'low');
+    const { coast } = this.city;
+    const low = qualityStore.quality === 'low';
+    const t = coast ? buildIsland(coast, this.plan.seed, toneOf(this.plan), low) : buildTerritory(this.city, this.plan.seed, { terrain, background, old: oldStreets(this.plan.template) }, low);
     const solid = revealMaterial({ vertexColors: true, side: DoubleSide }, true);
-    const wet = waterMaterial({ vertexColors: true, side: DoubleSide });
-    const dry = isDesertLook(terrain);
+    const wet = coast ? waterMaterial({ vertexColors: true, transparent: true }, true) : waterMaterial({ vertexColors: true, side: DoubleSide });
+    const dry = !coast && isDesertLook(terrain);
     const rock = mountainMaterial(dry
       ? { forest: '#c79a62', meadow: '#d8b27a', rock: '#b98455', trees: 1, snow: 900, metres: 40, air: 1500 }
-      : { forest: '#3d5530', meadow: '#7f8f4c', rock: '#8b857c', trees: 60, snow: 900, metres: 40, air: 1500 });
+      : { forest: '#3d5530', meadow: '#7f8f4c', rock: '#8b857c', trees: 60, snow: 900, metres: 40, air: 1500, ...(coast ? { air: 4200, forest: '#3c6a2c', meadow: '#6c8f3e', cliff: 0.22, foot: '#7f9a5c' } : {}) });
     this.territoryDisposables.push(t.geometry, t.water, t.mountains, solid, wet, rock);
     for (const mesh of forestMeshes(t.forest, new Color('#8fb3c9'))) {
       this.territoryDisposables.push(mesh, mesh.geometry, mesh.material as Material);
@@ -272,7 +280,7 @@ export class CityView implements WorldView {
     }
     // All the signs in one mesh (one draw call), their texts on one atlas.
     const texts = [...new Set(t.signs.map((sign) => sign.text))];
-    const atlas = signAtlas(texts);
+    const atlas = texts.length ? signAtlas(texts) : null;
     const boards = atlas ? signBoardsGeometry(t.signs, texts) : null;
     if (atlas && boards) {
       const material = new MeshBasicMaterial({ map: atlas });
@@ -282,13 +290,17 @@ export class CityView implements WorldView {
       this.territory.add(mesh);
     }
     this.object.add(this.territory);
+    if (!coast) return;
+    this.shore = new ShoreView(this.city, this.plan.seed);
+    this.object.add(this.shore.object);
   }
 
   drawCalls(): number {
-    return 8 + this.ramparts.length + this.territory.children.length; // ground, water, bridges, poles, lenses, three street-lamp meshes
+    return 8 + this.ramparts.length + this.territory.children.length + (this.shore?.drawCalls() ?? 0); // ground, water, bridges, poles, lenses, three street-lamp meshes
   }
 
   update(state: WorldState): void {
+    this.shore?.sync();
     if (state.t === this.lastT) {
       this.lanterns.sync(); // paused: the visitor may still walk
       this.signals?.sync();
@@ -331,6 +343,7 @@ export class CityView implements WorldView {
     for (const d of this.territoryDisposables) d.dispose();
     this.lanterns.dispose();
     this.signals?.dispose();
+    this.shore?.dispose();
     this.bridgePieces.dispose();
   }
 }

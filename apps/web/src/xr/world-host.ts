@@ -31,13 +31,17 @@ import { cityOf, templateHasCity, walkStartZ, worldSize, worldSpan, type City } 
 
 /** Metres south of the plate centre where the walk starts by default (`walk-camera.ts`). */
 const WALK_DEFAULT_START_DZ = 30;
-import { chaseClearance, rideRoutes, type RideRoute } from "@/engine/ride";
+import { chaseClearance, filmClear, rideRoutes, type RideRoute } from "@/engine/ride";
 import { AgXToneMapping, type Object3D } from "three";
 import { RideMarker } from "./views/ride-marker";
 import { zoneToPlateRect, type ZoneHighlight } from "./zone-highlight";
 import { RideCockpit } from "./views/ride-cockpit";
 import { RideSound, rideSoundAt } from "./ride-sound";
-import { setRiddenCar } from "./views/ride-car";
+import { setRidden } from "./views/ridden";
+import { RIDE_CABINS } from "./views/ride-cabins";
+import { fleetOf } from "@/engine/fleet";
+import { cabinPoint, RIDE_EYES } from "@/engine/ride-seats";
+import { rideShotAt, type RideFrame } from "@/engine/ride-shots";
 import { streetTrafficOf } from "@/engine/traffic";
 import { tourOf, tourRoutes } from "@/engine/tour";
 import { templateIsCity } from "@/engine/town";
@@ -215,6 +219,8 @@ export interface WorldHandle {
   setRideCalm(on: boolean): void;
   /** Ride mode seen from behind the vehicle (free follow camera) or from its cab. */
   setRideChase(on: boolean): void;
+  /** Films the ride: the camera cuts on the music between the seat and the outside of the vehicle. */
+  setRideCinema(on: boolean): void;
   /** Flies the Explore camera to the vehicle of the current route. */
   seeVehicle(): void;
   /** Objects present in the world now, one entry per kind and body variant (view-only). */
@@ -872,6 +878,10 @@ async function buildWorld(
   let routeCache: { plan: SpawnPlan; routes: RideRoute[]; scale: number } | null = null;
   let rideId: string | null = null;
   let frameT: number | null = null;
+  const craftsOf = (plan: SpawnPlan) => {
+    const fleet = fleetOf(cityOf(plan.template, plan.seed), plan.template, plan.seed);
+    return [...fleet.aircraft, ...fleet.boats];
+  };
   const routesOf = (): RideRoute[] => {
     if (!basePlan) return [];
     if (routeCache?.plan !== basePlan) {
@@ -879,7 +889,7 @@ async function buildWorld(
       routeCache = {
         plan: basePlan,
         routes: templateHasCity(basePlan.template)
-          ? rideRoutes(cityOf(basePlan.template, basePlan.seed), templateIsCity(basePlan.template), streetTrafficOf(basePlan))
+          ? rideRoutes(cityOf(basePlan.template, basePlan.seed), templateIsCity(basePlan.template), streetTrafficOf(basePlan), craftsOf(basePlan))
           : line ? tourRoutes(line) : [],
         scale: rootScale("immersive", basePlan.template.terrain.size),
       };
@@ -890,13 +900,53 @@ async function buildWorld(
     const routes = routesOf();
     return routes.find((r) => r.id === rideId) ?? routes[0] ?? null;
   };
+  /** How a route goes at time `t`: bend (radians a second, to the right) and speed (0..1 of a brisk ride), read from its own path. */
+  const motionOf = (route: RideRoute, t: number): { bend: number; speed: number } => {
+    const cabin = route.cabin;
+    if (!cabin) return { bend: 0, speed: 0 };
+    const a = cabin.at(t - 0.25);
+    const b = cabin.at(t + 0.25);
+    const turn = Math.atan2(a.hx * b.hz - a.hz * b.hx, a.hx * b.hx + a.hz * b.hz);
+    return { bend: Math.abs(turn) > 1.2 ? 0 : turn / 0.5, speed: Math.min(1, Math.hypot(b.x - a.x, b.z - a.z) / 0.5 / cabin.metre / 14) };
+  };
+  // The film of the ride: which shots from outside see their vehicle (a house in the way sends the camera back to the seat).
+  let filmCache: { route: RideRoute; clear: Map<number, boolean> } | null = null;
+  const filmAt = (route: RideRoute, t: number): RideFrame | null => {
+    const cabin = route.cabin;
+    if (!cabin || !basePlan) return null;
+    const plan = basePlan;
+    if (filmCache?.route !== route) filmCache = { route, clear: new Map() };
+    const known = filmCache.clear;
+    return rideShotAt(cabin.kind, plan.beats, t, (index, shot, from, to) => {
+      let free = known.get(index);
+      if (free === undefined) {
+        free = filmClear(cityOf(plan.template, plan.seed), cabin, shot, from, to);
+        known.set(index, free);
+      }
+      return free;
+    });
+  };
   nav.configureRide(() => {
     const route = currentRoute();
     if (!route || !baseClock || !routeCache) return null;
     // The very instant the vehicles are drawn at (the frame's world state), so the eye never drifts against its own pod.
-    const p = route.at(frameT ?? baseClock.now());
+    const t = frameT ?? baseClock.now();
+    const p = route.at(t);
     const k = routeCache.scale;
-    return { x: centre.x + p.x * k, y: p.y * k, z: centre.z + p.z * k, hx: p.hx, hz: p.hz, size: route.size * k };
+    const world = (q: { x: number; y: number; z: number }) => ({ x: centre.x + q.x * k, y: q.y * k, z: centre.z + q.z * k });
+    const cabin = route.cabin;
+    if (!cabin) return { ...world(p), hx: p.hx, hz: p.hz, size: route.size * k };
+    let shot = null;
+    const frame = nav.filming ? filmAt(route, t) : null;
+    if (frame) {
+      const lean = frame.shot.inside ? { pitch: p.pitch ?? 0, roll: p.roll ?? 0, about: RIDE_EYES[cabin.kind] } : undefined;
+      const place = cabin.at(t);
+      shot = { eye: world(cabinPoint(place, frame.eye, cabin.metre, lean)), at: world(cabinPoint(place, frame.at, cabin.metre, lean)) };
+    }
+    return {
+      ...world(p), hx: p.hx, hz: p.hz, size: route.size * k, metre: cabin.metre * k, roll: p.roll ?? 0,
+      gaze: (RIDE_CABINS[cabin.kind].gaze * Math.PI) / 180, ...motionOf(route, t), shot,
+    };
   });
   nav.configureRideClear((from, to) => {
     if (!basePlan || !routeCache || !templateHasCity(basePlan.template)) return 1;
@@ -920,7 +970,7 @@ async function buildWorld(
   if (qualityStore.quality === "low") singlePassTransparent(rideMarker.object);
   scene.addToRoot?.(rideMarker.object);
   const updateRideMarker = (t: number): void => {
-    const route = nav.mode === "ride" && !nav.chasing ? null : currentRoute();
+    const route = nav.filming || (nav.mode === "ride" && !nav.chasing) ? null : currentRoute();
     rideMarker.update(route ? route.at(t) : null, route ? route.size : 0, t);
     nav.setRideStop(nav.mode === "ride" && !!route?.stopAt(t));
   };
@@ -928,13 +978,18 @@ async function buildWorld(
   const rideCockpit = new RideCockpit();
   scene.addToRoot?.(rideCockpit.object);
   const updateRideCockpit = (t: number): void => {
-    // "My car" is the roadster in every view, whether or not its street car has landed yet (a street car is drawn only
-    // once a car note has landed on its slot, so the halo and the follow camera would point at an empty road): the
-    // street car it replaces is not drawn.
+    // The cabin is drawn while the camera is in it. "My car" is the roadster in every view, whether or not its street car has landed yet (a street car
+    // is drawn only once a car note has landed on its slot, so the halo and the follow camera would point at an empty road).
     const route = currentRoute();
-    const seat = route && route.kind === "car" ? route.at(t) : null;
-    rideCockpit.update(seat, route ? route.size / 4 : 0); // a car's `size` is four eye heights
-    setRiddenCar(seat && rideCockpit.ready && route ? route.at : null);
+    const cabin = route?.cabin ?? null;
+    const inside = !!cabin && !!route && nav.mode === "ride" && (nav.filming ? filmAt(route, t)?.shot.inside === true : !nav.chasing);
+    if (!route || !cabin || !(inside || RIDE_CABINS[cabin.kind].always)) {
+      rideCockpit.update(null, null, 0, t);
+      setRidden(null);
+      return;
+    }
+    rideCockpit.update(cabin.kind, { ...route.at(t), ...motionOf(route, t) }, cabin.metre, t, inside ? cabin.metre * (routeCache?.scale ?? 1) : 0);
+    setRidden(rideCockpit.ready(cabin.kind) ? cabin.body : null);
   };
   // Boarding (or choosing another vehicle) while paused: no frame runs, so read the stop from the last frame time.
   const refreshRideStop = (): void => {
@@ -1136,6 +1191,9 @@ async function buildWorld(
     setRideChase(on) {
       if (!disposed) nav.setChase(on);
     },
+    setRideCinema(on) {
+      if (!disposed) nav.setCinema(on);
+    },
     setRideSound(on) {
       rideSoundOn = on;
     },
@@ -1301,7 +1359,7 @@ async function buildWorld(
       for (const resolve of waiters.splice(0)) resolve();
       rideMarker.dispose();
       rideCockpit.dispose();
-      setRiddenCar(null);
+      setRidden(null);
       unbind();
       offTouch();
       resizeObserver?.disconnect();

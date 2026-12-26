@@ -144,7 +144,7 @@ $('#luck').onclick=()=>wearAll(s=>{const l=offers(s);return s=='hair'?null:/cape
 $('#own').onclick=()=>wearAll(()=>null);
 
 const read=async(url,size,me)=>{const r=await fetch(url);if(!r.ok)throw 0;const p=r.body.getReader(),all=[];let n=0;for(;;){const {done,value}=await p.read();if(done)break;all.push(value);n+=value.length;if(me==run)$('#prog').value=100*n/size}return open(await new Blob(all).arrayBuffer())};
-const open=b=>new Blob([ChibiArena.unpack(new Uint8Array(b))]);
+const open=b=>new Blob([b]);
 const load=async k=>{who=k;const me=++run,c=CAST[k];queue=[];now=null;picks={};ask++;for(const v of ['bg','deep','hot','soft'])document.documentElement.style.setProperty('--'+v,c[v]);press($('#who'),cast[k]);$('#note').textContent=c.note;$('#bad').hidden=true;info={};label(null);wardrobe();
  $('#stage').style.opacity=0;$('#load').hidden=false;$('#msg').textContent='Chargement de '+c.name;$('#prog').value=0;
  try{const b=await read(at(k,'figure'),c.size,me);if(me!=run)return;

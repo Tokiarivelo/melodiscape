@@ -11,7 +11,8 @@ export const REPLAY_FALLBACK_MS = 6000;
  * then starts. Pass `onWorldLoaded` to the world view.
  */
 export function useReplayWhenReady(player: Pick<SongPlayer, 'playing' | 'toggle' | 'seek' | 'restart'>): {
-  replay(): void;
+  /** `waitMs`: how long the song waits for the new world at most. */
+  replay(waitMs?: number): void;
   onWorldLoaded(): void;
 } {
   const waiting = useRef(false);
@@ -30,13 +31,13 @@ export function useReplayWhenReady(player: Pick<SongPlayer, 'playing' | 'toggle'
     live.current.restart();
   }, []);
 
-  const replay = useCallback(() => {
+  const replay = useCallback((waitMs = REPLAY_FALLBACK_MS) => {
     const p = live.current;
     if (p.playing) p.toggle();
     p.seek(0);
     waiting.current = true;
     if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(start, REPLAY_FALLBACK_MS);
+    timer.current = setTimeout(start, waitMs);
   }, [start]);
 
   useEffect(

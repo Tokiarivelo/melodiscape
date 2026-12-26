@@ -6,8 +6,11 @@
 import { BufferGeometry, Color } from 'three';
 import { withPlan, type PlanId } from '@/engine/base-plan';
 import { BUILDING_VARIANT_FOOTPRINT, BUILDING_VARIANT_HEIGHT, cityOf, templateHasCity, type City } from '@/engine/city';
+import type { Coast } from '@/engine/coast';
 import type { Template } from '@/templates/generated';
 import { buildCityGeometry, buildWaterGeometry } from '../shapes/city-geometry';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { buildIsland, buildSea } from '../shapes/coast-geometry';
 import { Builder, DAY_TONE, pyramid } from '../shapes/ground-builder';
 import { buildTerritory } from '../shapes/territory-geometry';
 
@@ -98,6 +101,7 @@ export function buildMiniature(template: Template, plan?: PlanId | null): Miniat
   }
   const city = cityOf(shown, SEED);
   const built = houses(city, shown);
+  if (city.coast) return islandMiniature(city, city.coast, built, background);
   const territory = buildTerritory(city, SEED, { terrain: shown.palette.terrain, background });
   return {
     ground: buildCityGeometry(city),
@@ -105,6 +109,30 @@ export function buildMiniature(template: Template, plan?: PlanId | null): Miniat
     houses: built.geometry,
     mountains: territory.geometry,
     radius: Math.max(city.reach, city.half) * 1.05,
+    background,
+    plan: city.plan,
+    houseCount: built.count,
+  };
+}
+
+/** An island: its land and mountains in one mesh, a disc of sea round it. */
+function islandMiniature(city: City, coast: Coast, built: ReturnType<typeof houses>, background: string): MiniatureWorld {
+  const island = buildIsland(coast, SEED, undefined, true);
+  island.water.dispose();
+  const parts = [island.geometry, island.mountains].map((g) => {
+    const flat = new BufferGeometry();
+    flat.setAttribute('position', g.getAttribute('position'));
+    flat.setAttribute('color', g.getAttribute('color'));
+    flat.setIndex(g.index);
+    flat.computeVertexNormals();
+    return flat;
+  });
+  return {
+    ground: buildCityGeometry(city),
+    water: buildSea(coast, undefined, 9),
+    houses: built.geometry,
+    mountains: mergeGeometries(parts),
+    radius: coast.outer * 1.05,
     background,
     plan: city.plan,
     houseCount: built.count,

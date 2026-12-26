@@ -36,7 +36,7 @@
     {
       "when": {
         "stem": "vocals",
-        "velocity": ">0.85"
+        "velocity": ">0.72"
       },
       "spawn": "recipe:dragon",
       "heightFrom": "velocity"

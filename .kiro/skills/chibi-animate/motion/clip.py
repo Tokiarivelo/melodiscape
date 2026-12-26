@@ -3,6 +3,7 @@ import numpy as np
 from scipy.interpolate import CubicSpline
 
 from . import fx, hands
+from .gait import STYLES, Go, pivot, settle
 from .pose import EASE, bake, solve, tracks
 from .turns import euler, smooth_signs, spin
 
@@ -19,7 +20,7 @@ class Clip:
         self.startup, self.active = startup if startup is not None else (active[0][0] if active else None), list(active)
         self.rival, self.step_back, self.looks = None, None, {}
         self.keys, self.effects, self.events, self.lights, self.shade, self.wakes, self.marks = [], [], [], [], [], [], {}
-        self.ways, self.puppets = {}, []
+        self.ways, self.puppets, self.gaits = {}, [], []
         self.key(0)
 
     def key(self, t, ease="io", **pose):
@@ -45,6 +46,12 @@ class Clip:
         """A joint let go that follows an effect: keys as for `fx` (time, place, anything[, turn[, ease]]); it leaves its place at the first one and is back in it at the last. Unlike `free_NAME` in the poses,
         the poses written in between do not cut its way."""
         self.ways["free_" + joint] = keys
+        return self
+
+    def go(self, t0, t1, a, b, steps, style="walk", first="r", held=(), moving=False, power=1.0):
+        """On foot from a to b (places of the stage, x and z), in so many steps: feet, hips, shoulders, arms and head are worked out (`gait`). The poses only say where it stands before
+        and after, `turn` towards b, and what is particular to this figure; held: the arms they keep ("arm_r"). moving: seen already on its way, and not stopped at the end."""
+        self.gaits.append(Go(t0, t1, a, b, steps, STYLES[style], first, tuple(held), moving, power))
         return self
 
     def track(self, channel, rows):
@@ -146,6 +153,9 @@ class Clip:
     def poses(self, rig, springs=()):
         """(channels, places, turns) of the joints, a row a frame."""
         ch = bake(rig, self.keys, self.length, FPS, lag=not self.loop)
+        settle(rig, pivot(rig, ch, FPS), FPS)
+        for g in self.gaits:
+            g.apply(rig, ch, FPS)
         T = len(ch["at"])
         t = np.arange(T) / FPS
         for n, keys in self.ways.items():

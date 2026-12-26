@@ -296,6 +296,45 @@ describe("NavigationController ride mode (V01)", () => {
     expect(Math.abs(cam.at.z - cam.eye.z)).toBeGreaterThan(0.5); // turned toward the side
   });
 
+  it("rests the eye below the horizon, looks into a bend and tilts with the craft; upright and still when motion is reduced", () => {
+    const run = (reduced: boolean) => {
+      const c = new NavigationController();
+      c.reducedMotion = reduced;
+      c.configureRide(() => ({ ...seat, gaze: 0.1, bend: 0.5, roll: 0.4, metre: 0.1, speed: 1 }));
+      c.setMode("ride");
+      for (let i = 0; i < 30; i += 1) c.step(0.1, false, VIEWPORT, FOV);
+      return c.consumeRideCamera()!;
+    };
+    const cam = run(false);
+    expect(cam.at.y).toBeLessThan(cam.eye.y);
+    expect(cam.at.z).toBeGreaterThan(cam.eye.z + 0.05); // the bend goes to the right: +z when heading +x
+    expect(cam.roll).toBeGreaterThan(0.1);
+    expect(cam.roll).toBeLessThan(0.4);
+    const calm = run(true);
+    expect(calm.at.z).toBeCloseTo(calm.eye.z, 6);
+    expect(calm.roll).toBe(0);
+    expect(calm.eye.y).toBeCloseTo(seat.y, 6);
+  });
+
+  it("films the ride with the shots of the host, and gives the camera back on a drag or another view", () => {
+    const c = new NavigationController();
+    const shot = { eye: { x: 1, y: 9, z: 1 }, at: { x: 10, y: 2, z: 5 } };
+    c.configureRide(() => ({ ...seat, shot }));
+    c.setCinema(true);
+    expect(c.mode).toBe("ride");
+    expect(c.state.cinema).toBe(true);
+    c.step(0.016, false, VIEWPORT, FOV);
+    expect(c.consumeRideCamera()).toEqual(shot);
+    c.setChase(true);
+    expect(c.filming).toBe(false);
+    c.setCinema(true);
+    c.input.pointerDown(1, 0, 0, 0, false);
+    c.input.pointerMove(1, 120, 0);
+    c.step(0.016, false, VIEWPORT, FOV);
+    expect(c.state.cinema).toBeUndefined();
+    expect(c.consumeRideCamera()!.eye.x).toBeCloseTo(seat.x, 3); // back in the seat
+  });
+
   it("slides across and turns round when the train reverses; leaves by zooming out", () => {
     const c = new NavigationController();
     let current = seat;
