@@ -58,8 +58,8 @@ import { bakeModel, modelSpecOf, morphPresets, type ModelBlock } from '../shapes
 import { loadModelParts } from '../shapes/model-parts';
 import { AUTHORED_BUILDING_SIZE, buildingModelsOf, CURVED_BUILDING_MODELS, fitBuildingModel, fitModel, hasModel, isNaturalModel, loadModelFile, loadModelGeometry, MODEL_VARIANTS, MODELS, peekModelFile, variantOf } from '../shapes/model-catalog';
 import { modelDetailOf } from '../shapes/lod';
-import { LOD_REACH, LodTwins, lodGeometries } from '../shapes/lod-twins';
-import { matterBuilding } from '../shapes/matter-building';
+import { CARD_REACH, LOD_REACH, LodTwins, lodGeometries } from '../shapes/lod-twins';
+import { matterBuilding, matterProp } from '../shapes/matter-building';
 import { hasMatter } from '../shapes/matter-shading';
 import { withLitAttributes } from '../shapes/lit-geometry';
 import {
@@ -183,6 +183,8 @@ export class StructureView implements WorldView {
   /** Buildings with a matter to each surface: what is really drawn, by distance, for the mesh that holds their places. */
   private readonly twins = new Map<InstancedMesh, LodTwins>();
   private readonly matterTime = { value: 0 };
+  /** Among the twins, those whose livery takes the colour of the template; the others keep their own colours. */
+  private readonly painted = new Set<InstancedMesh>();
   private authoredMaterial: MeshBasicMaterial | null = null;
   private authoredCurvedMaterial: MeshBasicMaterial | null = null;
   private readonly materials = new Map<ShapeKind, Material>();
@@ -299,7 +301,7 @@ export class StructureView implements WorldView {
     this.addShadows();
     if (templateHasRoads(plan.template)) {
       const geometry = buildRoadGeometry(buildRoads(plan.seed, worldSize(plan.template)));
-      this.roadMesh = new Mesh(geometry, revealMaterial({ vertexColors: true }));
+      this.roadMesh = new Mesh(geometry, revealMaterial({ vertexColors: true }, true));
       this.roadMesh.name = 'roads';
       this.roadMesh.frustumCulled = false;
       this.object.add(this.roadMesh);
@@ -547,6 +549,7 @@ export class StructureView implements WorldView {
       const mesh = this.meshes.get(kind);
       if (mesh) mesh.visible = true; // loaded, or the file could not load and the procedural shape stays
       if (!raw || !mesh || this.disposed) return;
+      if (this.useMatter(mesh, raw, spec, kind)) return;
       const fitted = fitModel(raw, spec, this.footprintIn(kind), nominalHeightOf(kind, this.plan.template));
       const geometry = withLitAttributes(fitted);
       if (geometry !== fitted) fitted.dispose();
@@ -565,6 +568,18 @@ export class StructureView implements WorldView {
     });
     this.addVariants(kind);
     if (looks.length > 1) this.addLooks(kind, looks, spec, palette);
+  }
+
+  /** A model with a matter to each surface is drawn by its twins; `false`: an older model, one mesh with the material of its kind. */
+  private useMatter(mesh: InstancedMesh, raw: BufferGeometry, spec: NonNullable<ReturnType<typeof modelSpecOf>>, kind: ShapeKind): boolean {
+    if (!hasMatter(raw)) return false;
+    const { geometry, layers, card, side, painted } = matterProp(raw, spec, this.footprintIn(kind), nominalHeightOf(kind, this.plan.template), this.matterTime);
+    const quality = qualityStore.quality;
+    mesh.geometry = lodGeometries(geometry)[2]; // for the pointer only
+    this.twins.set(mesh, new LodTwins(mesh, layers, side, LOD_REACH[quality], this.object, card && { ...card, from: CARD_REACH[quality] }));
+    if (painted) this.painted.add(mesh);
+    this.lastT = Number.NaN;
+    return true;
   }
 
   /** One more InstancedMesh per extra shape key look (same material and slots), baked from the same parts. */
@@ -620,6 +635,7 @@ export class StructureView implements WorldView {
       void loadModelGeometry(file, undefined, modelDetailOf(qualityStore.quality)).then((raw) => {
         mesh.visible = true;
         if (!raw || this.disposed) return;
+        if (this.useMatter(mesh, raw, MODELS[file]!, kind)) return;
         const fitted = fitModel(raw, MODELS[file]!, this.footprintIn(kind), nominalHeightOf(kind, this.plan.template));
         const geometry = withLitAttributes(fitted);
         if (geometry !== fitted) fitted.dispose();
@@ -913,7 +929,7 @@ export class StructureView implements WorldView {
         if (this.twins.has(mesh)) {
           const v = 0.94 + 0.12 * unitHash(s.index * 53.7 + s.slot);
           this.color.setRGB(v, v, v);
-          if (s.growth < 1) this.color.lerp(CONCRETE_TINT, (1 - smooth(s.growth * 1.15)) * 0.75);
+          if (s.kind === 'building' && s.growth < 1) this.color.lerp(CONCRETE_TINT, (1 - smooth(s.growth * 1.15)) * 0.75);
         } else if (s.kind === 'building' && s.growth < BUILD_FLOORS_END) this.color.multiplyScalar(2.4); // roofs are dark in the shader: a slab or an open floor reads as pale concrete
         const rainbow = this.rainbow(s.index, state.t); // a touched object blinks in rainbow colours for RAINBOW_SEC
         if (rainbow) this.color.copy(rainbow).multiplyScalar(POLISH_GAIN);
@@ -926,13 +942,17 @@ export class StructureView implements WorldView {
         const tone = s.structureHex || !this.cityMode ? null : townClass === 'building' || townClass === 'monument' ? 'house' : townClass !== null ? 'prop' : null;
         if (site && s.growth < 1) this.color.lerp(CONCRETE_TINT, (1 - smooth(s.growth * 1.15)) * 0.75); // bare concrete until finished
         const rainbow = this.rainbow(s.index, state.t); // a touched object blinks in rainbow colours for RAINBOW_SEC
+        const own = this.twins.has(mesh) && !this.painted.has(mesh); // a real object keeps its real colours, a little lighter or darker
         if (rainbow) this.color.copy(rainbow).multiplyScalar(POLISH_GAIN);
+        else if (own) this.color.setScalar(0.9 + 0.2 * unitHash(s.index * 53.7 + s.slot));
+        else if (this.painted.has(mesh)) this.color.lerp(WHITE, 0.15);
         else if (this.litKinds.has(s.kind) && isNaturalModel(s.kind)) {
           // The animal keeps its own colours; the palette (water hue) tints it a little so it belongs to the scene.
           this.color.lerp(WHITE, 1 - NATURAL_TINT).multiplyScalar(NATURAL_GAIN * (0.85 + 0.15 * Math.min(1.4, s.emissive)));
         } else if (this.litKinds.has(s.kind)) this.color.multiplyScalar(POLISH_GAIN);
         // Last, after the natural-colour blend that pulls the colour toward white: each object keeps its own tint.
-        if (!rainbow && tone === 'house') this.varyHouse(s.index * 131 + s.slot);
+        if (own) void tone;
+        else if (!rainbow && tone === 'house') this.varyHouse(s.index * 131 + s.slot);
         else if (!rainbow && tone === 'prop') this.varyProp(s.index * 131 + s.slot);
         mesh.setColorAt(at, s.kind === 'spike' ? this.color.multiplyScalar(SPIKE_GLOW) : this.color);
       }

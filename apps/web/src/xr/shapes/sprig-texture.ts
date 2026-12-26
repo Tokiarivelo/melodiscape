@@ -5,7 +5,7 @@
  */
 import { DataTexture, LinearFilter, LinearMipmapLinearFilter, RGBAFormat, UnsignedByteType } from 'three';
 
-export const SPRIG_SIZE = 512;
+export const SPRIG_SIZE = 1024;
 /** Lower left corner of each drawing, in shares of the picture (each is 0.5 wide). */
 export const SPRIGS = { broad: [0, 0], small: [0.5, 0], needle: [0, 0.5], blade: [0.5, 0.5] } as const;
 
@@ -23,18 +23,36 @@ const rand = (n: number): number => {
   return s - Math.floor(s);
 };
 
+/** Gaps between the leaves matter as much as the leaves: a full card reads as one big leaf. */
+const SPRAY = { broad: [3, 0.4, 3, 0.155, 0.044], small: [4, 0.4, 4, 0.105, 0.022], needle: [6, 0.44, 13, 0.066, 0.0042] } as const;
+
+/** The side twigs of a spray, left and right in turn, and the stem's own end. */
+function twigsOf(count: number, long: number): { x: number; y: number; angle: number; long: number }[] {
+  const out = [{ x: 0.5, y: 0.5, angle: Math.PI / 2, long: 0.4 }];
+  for (let i = 0; i < count * 2; i += 1) {
+    const t = i / (count * 2);
+    const side = i % 2 ? 1 : -1;
+    out.push({ x: 0.5, y: 0.06 + t * 0.66, angle: Math.PI / 2 - side * (1.0 - 0.3 * t + 0.16 * (rand(i + 21) - 0.5)), long: long * (1 - 0.55 * Math.abs(t - 0.25)) * (0.85 + 0.3 * rand(i + 60)) });
+  }
+  return out;
+}
+
 function leavesOf(kind: keyof typeof SPRIGS): Leaf[] {
   const out: Leaf[] = [];
-  const add = (x: number, y: number, angle: number, long: number, wide: number): void => void out.push({ x, y, angle, long, wide, light: 0.35 + 0.6 * rand(out.length + 3) });
-  if (kind === 'broad') {
-    for (let i = 0; i < 7; i += 1) for (const side of [-1, 1]) add(0.5 + side * 0.01, 0.10 + i * 0.105, Math.PI / 2 - side * (0.95 - i * 0.06 + 0.2 * rand(i * 2 + side)), 0.36 - Math.abs(i - 2.5) * 0.026, 0.088);
-    add(0.5, 0.74, Math.PI / 2, 0.24, 0.08);
-  } else if (kind === 'small') {
-    for (let i = 0; i < 10; i += 1) for (const side of [-1, 1]) add(0.5 + 0.03 * Math.sin(i * 0.8), 0.08 + i * 0.083 + (side > 0 ? 0.03 : 0), Math.PI / 2 - side * (0.75 + 0.45 * rand(i * 2 + side)), 0.17 + 0.17 * rand(i * 5 + side), 0.036);
-    add(0.5, 0.88, Math.PI / 2, 0.11, 0.03);
-  } else if (kind === 'needle') {
-    for (let i = 0; i < 34; i += 1) for (const side of [-1, 1]) add(0.5, 0.03 + i * 0.026, Math.PI / 2 - side * (0.75 + 0.25 * rand(i * 2 + side)), 0.27 - i * 0.0045, 0.0085);
-    for (const side of [-1, 1]) for (let i = 0; i < 16; i += 1) for (const s2 of [-1, 1]) add(0.5 + side * (0.03 + i * 0.019), 0.22 + i * 0.017, Math.PI / 2 - side * 0.85 - s2 * 0.8, 0.13, 0.008);
+  const add = (x: number, y: number, angle: number, long: number, wide: number): void => void out.push({ x, y, angle, long, wide, light: 0.2 + 0.75 * rand(out.length + 3) });
+  if (kind !== 'blade') {
+    // A stem with side twigs, each with its leaves: [side twigs, their length, leaves on each side of a twig, leaf length, leaf width].
+    const [twigs, long, leaves, l, w] = SPRAY[kind];
+    for (const twig of twigsOf(twigs, long)) {
+      for (let i = 0; i < leaves; i += 1) {
+        const t = (i + 0.7) / (leaves + 0.2);
+        for (const side of [-1, 1]) {
+          const n = out.length;
+          add(twig.x + Math.cos(twig.angle) * twig.long * t, twig.y + Math.sin(twig.angle) * twig.long * t, twig.angle + side * (kind === 'needle' ? 0.85 : 0.75 + 0.4 * rand(n + 7)), l * (0.75 + 0.45 * rand(n + 90)) * (1 - 0.25 * t), w * (0.85 + 0.3 * rand(n + 50)));
+        }
+      }
+      add(twig.x + Math.cos(twig.angle) * twig.long * 0.95, twig.y + Math.sin(twig.angle) * twig.long * 0.95, twig.angle, l * 0.9, w * 0.9);
+    }
   } else {
     for (let i = 0; i < 17; i += 1) add(0.32 + 0.022 * i + 0.02 * rand(i), 0, Math.PI / 2 + (8 - i) * 0.055 + 0.16 * (rand(i + 40) - 0.5), 0.62 + 0.36 * rand(i + 9), 0.013);
   }
@@ -53,7 +71,13 @@ export function drawSprigs(size = SPRIG_SIZE): Uint8Array {
       const at = ((py + Math.round(oy * size)) * size + px + Math.round(ox * size)) * 4;
       if (alpha * 255 >= data[at + 3]!) data.set([Math.round(Math.max(0, Math.min(1, value)) * 255), 128, 128, Math.round(alpha * 255)], at);
     };
-    if (kind !== 'blade') for (let y = 0; y < half * 0.92; y += 1) for (let w = -1; w <= 1; w += 1) put(Math.round(half * (0.5 + (kind === 'small' ? 0.03 * Math.sin((y / half) * 8.6) : 0))) + w, y, 0.15, 1);
+    if (kind !== 'blade') {
+      const wood = [{ x: 0.5, y: 0, angle: Math.PI / 2, long: 0.86 }, ...twigsOf(SPRAY[kind][0], SPRAY[kind][1])];
+      const thick = Math.max(1, Math.round(size / 512));
+      wood.forEach((w, n) => {
+        for (let t = 0; t <= w.long * half; t += 0.6) for (let k = 0; k <= (n ? thick - 1 : thick); k += 1) put(Math.round(w.x * half + Math.cos(w.angle) * t) + k, Math.round(w.y * half + Math.sin(w.angle) * t), 0.15, 1);
+      });
+    }
     for (const l of leavesOf(kind)) {
       const [c, s] = [Math.cos(l.angle), Math.sin(l.angle)];
       const steps = Math.ceil(l.long * half * 1.5);
@@ -65,7 +89,7 @@ export function drawSprigs(size = SPRIG_SIZE): Uint8Array {
         for (let k = -wide; k <= wide; k += 1) {
           const q = k / wide;
           const [u, v] = [t * l.long, q * w];
-          const vein = kind === 'broad' ? 0.16 * (Math.abs(q) < 0.07 ? 1 : 0) + 0.07 * Math.max(0, Math.cos((t * 9 - Math.abs(q) * 1.8) * Math.PI * 2)) ** 6 : 0;
+          const vein = kind === 'broad' ? 0.16 * (Math.abs(q) < 0.1 ? 1 : 0) + 0.07 * Math.max(0, Math.cos((t * 9 - Math.abs(q) * 1.8) * Math.PI * 2)) ** 6 : 0;
           put(Math.round((l.x + u * c - v * s + bend) * half), Math.round((l.y + u * s + v * c) * half), l.light + (q > 0 ? 0.09 : -0.07) + vein, 1);
         }
       }

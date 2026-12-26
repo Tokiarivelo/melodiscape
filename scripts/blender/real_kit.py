@@ -80,6 +80,7 @@ class Kit:
         self.m: list[np.ndarray] = []
         self.n: list[np.ndarray | None] = []  # own normals (per vertex) or None: from the faces
         self.t: list[np.ndarray | None] = []  # `_room`: rooms and storeys on the panes, the place in the drawing on the sprigs
+        self.k: list[int | None] = []  # `_lod` given by hand, or None: from the size of the part
         self.count = 0
         self.at = Matrix.Identity(4)
         self.mirror = False
@@ -94,7 +95,7 @@ class Kit:
         build()
         self.at, self.mirror = keep
 
-    def add(self, v, faces, color: str, matter: str, normals=None, vary: float = 0.0, room=None) -> None:
+    def add(self, v, faces, color: str, matter: str, normals=None, vary: float = 0.0, room=None, rank: int | None = None) -> None:
         v = np.asarray(v, float)
         tri = np.asarray([t for f in faces for t in ((f[0], f[k], f[k + 1]) for k in range(1, len(f) - 1))], int).reshape(-1, 3)
         M = np.array(self.at)
@@ -112,6 +113,7 @@ class Kit:
         self.m.append(np.full(len(v), float(MATTER[matter])))
         self.n.append(normals)
         self.t.append(None if room is None else np.asarray(room, float))
+        self.k.append(rank)
         self.count += len(v)
 
     # -- solids --------------------------------------------------------------------------------------------------------
@@ -377,8 +379,10 @@ class Kit:
         longest side): a glazing bar five centimetres wide is less than a pixel at 80 m. Leaves are thinned at random."""
         rnd = np.random.default_rng(5)
         out = []
-        for v, m in zip(self.v, self.m):
-            if m[0] == MATTER["sprig"]:
+        for v, m, given in zip(self.v, self.m, self.k):
+            if given is not None:
+                rank = given
+            elif m[0] == MATTER["sprig"]:
                 r = rnd.random()
                 rank = 0 if r < 0.16 else 1 if r < 0.45 else 2
             else:

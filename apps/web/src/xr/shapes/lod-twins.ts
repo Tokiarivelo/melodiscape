@@ -2,7 +2,8 @@
  * Detailed models that repeat all over a town, drawn at the detail their distance deserves. The view fills one InstancedMesh as it
  * always did (the source, itself not drawn); its instances are then dealt out to three twins: everything up close, without
  * the bars and handles further off, the bare volumes at the horizon. The three share the vertices of the file: only the list of
- * triangles changes, sorted by the `_lod` number that `scripts/blender/real_kit.py` gives each part.
+ * triangles changes, sorted by the `_lod` number that `scripts/blender/real_kit.py` gives each part. A tree has a fourth twin: beyond
+ * `CARD_REACH` it is its own portrait on crossed cards (`tree-cards.ts`).
  */
 import { BufferAttribute, BufferGeometry, InstancedBufferAttribute, InstancedMesh, MeshBasicMaterial, Vector3, type Camera, type Material, type Object3D } from 'three';
 import { LOD_ATTRIBUTE } from './matter-shading';
@@ -10,6 +11,8 @@ import { LOD_ATTRIBUTE } from './matter-shading';
 /** Up to how many real metres of the model each level is drawn (the last one goes on for ever), by render tier. */
 export const LOD_REACH = { high: [90, 380], low: [30, 150] } as const;
 export const LOD_LEVELS = 3;
+/** From how many real metres a tree is drawn as cards. */
+export const CARD_REACH = { high: 170, low: 60 } as const;
 
 /** `[near, mid, far]`: the same vertices, fewer and fewer triangles. A geometry without the attribute gives itself three times. */
 export function lodGeometries(geometry: BufferGeometry): [BufferGeometry, BufferGeometry, BufferGeometry] {
@@ -38,6 +41,13 @@ export interface TwinLayer {
   readonly material: Material;
   /** The panes are drawn after the walls and cast no shadow. */
   readonly glass?: boolean;
+  /** Draws the shadow of a material that cuts holes in its surface (leaves). */
+  readonly shadow?: Material;
+}
+
+/** The portrait that stands for the whole model beyond `from` metres. */
+export interface TwinCard extends TwinLayer {
+  readonly from: number;
 }
 
 /** Drawn by nobody: the source keeps the matrices (and answers the pointer), its twins are what is seen. */
@@ -56,13 +66,15 @@ export class LodTwins {
     private readonly side: number,
     private readonly reach: readonly [number, number],
     parent: Object3D,
+    private readonly card: TwinCard | null = null,
   ) {
     const capacity = source.instanceMatrix.count;
     const split = layers.map((layer) => lodGeometries(layer.geometry));
-    this.levels = Array.from({ length: LOD_LEVELS }, (_, level) =>
-      layers.map((layer, n) => {
-        const mesh = new InstancedMesh(split[n]![level]!, layer.material, capacity);
-        mesh.name = `${source.name}:${['near', 'mid', 'far'][level]}${layer.glass ? ':glass' : ''}`;
+    this.levels = Array.from({ length: LOD_LEVELS + (card ? 1 : 0) }, (_, level) =>
+      (level < LOD_LEVELS ? layers : [card!]).map((layer, n) => {
+        const mesh = new InstancedMesh(level < LOD_LEVELS ? split[n]![level]! : layer.geometry, layer.material, capacity);
+        mesh.name = `${source.name}:${['near', 'mid', 'far', 'card'][level]}${layer.glass ? ':glass' : ''}`;
+        if (layer.shadow) mesh.customDepthMaterial = layer.shadow;
         mesh.frustumCulled = false;
         mesh.count = 0;
         if (layer.glass) mesh.renderOrder = 2;
@@ -81,18 +93,18 @@ export class LodTwins {
     return this.levels.flat();
   }
 
-  /** Deals the instances of the source out to the three levels, by their distance to the camera of the last picture. */
+  /** Deals the instances of the source out to the levels, by their distance to the camera of the last picture. */
   sync(): void {
     const { source } = this;
     const from = source.instanceMatrix.array as Float32Array;
     const colors = source.instanceColor?.array as Float32Array | undefined;
     const local = this.camera ? source.worldToLocal(eye.copy(this.camera)) : null;
-    const counts = [0, 0, 0];
+    const counts = this.levels.map(() => 0);
     for (let i = 0; i < source.count && source.visible; i += 1) {
       const o = i * 16;
       const unit = Math.hypot(from[o]!, from[o + 1]!, from[o + 2]!) / this.side; // one real metre of this building, in the units of the town
       const metres = local && unit > 0 ? Math.hypot(from[o + 12]! - local.x, from[o + 13]! - local.y, from[o + 14]! - local.z) / unit : Infinity;
-      const level = metres < this.reach[0] ? 0 : metres < this.reach[1] ? 1 : 2;
+      const level = this.card && metres >= this.card.from ? LOD_LEVELS : metres < this.reach[0] ? 0 : metres < this.reach[1] ? 1 : 2;
       const to = counts[level]!;
       counts[level] = to + 1;
       for (const mesh of this.levels[level]!) {

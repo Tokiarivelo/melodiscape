@@ -5,7 +5,7 @@
  * it gets finer than a pixel. Glass is drawn apart (`splitGlass`), so that the inside of a vehicle shows through its reflections.
  * A model without the attribute looks as it did.
  */
-import { BufferAttribute, BufferGeometry, MeshPhysicalMaterial, type MeshStandardMaterial, type Texture } from 'three';
+import { BufferAttribute, BufferGeometry, DoubleSide, MeshDepthMaterial, MeshPhysicalMaterial, RGBADepthPacking, type MeshStandardMaterial, type Texture } from 'three';
 import { GLASS_LIGHT } from './city-materials';
 import { MW_INSTANCE_GLSL } from './instance-glsl';
 import { ROOM_BODY, ROOM_GLSL, SWAY, WALL_GLSL } from './matter-glsl';
@@ -135,8 +135,8 @@ ${WALL_GLSL}` +
   mwWall(diffuseColor.rgb, mwBump);
 ${rooms ? `  if (mwIs(${MATTER.sprig}.0)) {
     vec4 leaf = texture2D(uMwSprig, vMwRoom);
-    float lod = max(0.0, log2(max(length(dFdx(vMwRoom)), length(dFdy(vMwRoom))) * 512.0));
-    if (leaf.a * (1.0 + lod * 0.13) < 0.5) discard; // twigs keep their mass in the distance
+    float lod = max(0.0, log2(max(length(dFdx(vMwRoom)), length(dFdy(vMwRoom))) * 1024.0));
+    if (leaf.a * (1.0 + lod * 0.09) < 0.5) discard; // twigs keep their mass in the distance
     diffuseColor.rgb *= mix(vec3(0.42, 0.50, 0.36), vec3(1.42, 1.32, 1.05), leaf.r);
   }
   vec3 mwInside = vec3(0.0);
@@ -162,10 +162,22 @@ ${rooms ? `  if (mwIs(${MATTER.sprig}.0)) normal = normalize(vNormal); // both s
   if (mwIs(${MATTER.lamp}.0)) totalEmissiveRadiance += diffuseColor.rgb * mix(0.55, 1.6, uMwNight);
   if (mwIs(${MATTER.screen}.0)) totalEmissiveRadiance += diffuseColor.rgb * 0.9;
 ${rooms ? `  totalEmissiveRadiance += mwInside;
-  if (mwIs(${MATTER.sprig}.0)) totalEmissiveRadiance += diffuseColor.rgb * vec3(0.9, 1.0, 0.35) * 0.16 * (1.0 - uMwNight); // the sun through the leaves` : ''}`,
+  if (mwIs(${MATTER.sprig}.0)) totalEmissiveRadiance += diffuseColor.rgb * vec3(0.95, 1.0, 0.6) * 0.10 * (1.0 - uMwNight); // the sun through the leaves` : ''}`,
         );
   };
-  material.customProgramCacheKey = () => `mw-matter-v2-${[mx, my, mz].map((v) => v.toFixed(3)).join('-')}-${liveryOnly ? 1 : 0}${rooms ? 'r' : ''}${time ? 't' : ''}`;
+  material.customProgramCacheKey = () => `mw-matter-v3-${[mx, my, mz].map((v) => v.toFixed(3)).join('-')}-${liveryOnly ? 1 : 0}${rooms ? 'r' : ''}${time ? 't' : ''}`;
+}
+
+/** The shadow of a tree has the holes of its twigs, not the squares of its cards. */
+export function leafShadowMaterial(): MeshDepthMaterial {
+  const material = new MeshDepthMaterial({ depthPacking: RGBADepthPacking, side: DoubleSide });
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.uMwSprig = { value: sprigTexture() };
+    shader.vertexShader = `attribute float ${MATTER_ATTRIBUTE};\nattribute vec2 ${ROOM_ATTRIBUTE};\nflat varying float vMwMatter;\nvarying vec2 vMwRoom;\n${shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n  vMwMatter = ${MATTER_ATTRIBUTE};\n  vMwRoom = ${ROOM_ATTRIBUTE};`)}`;
+    shader.fragmentShader = `flat varying float vMwMatter;\nvarying vec2 vMwRoom;\nuniform sampler2D uMwSprig;\n${shader.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>\n  if (abs(vMwMatter - ${MATTER.sprig}.0) < 0.5 && texture2D(uMwSprig, vMwRoom).a < 0.4) discard;`)}`;
+  };
+  material.customProgramCacheKey = () => 'mw-leaf-shadow-v1';
+  return material;
 }
 
 /** Splits the glass off a model: `[everything else, the panes]`; the panes are `null` when there are none. */

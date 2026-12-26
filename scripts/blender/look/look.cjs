@@ -6,6 +6,7 @@ ESBUILD=path/to/esbuild NODE_PATH=... node scripts/blender/look/look.cjs OUT.jpg
   @transit:LINE,U,OFF,Y,AU,AOFF,AY,T   the metro (LINE 0..) or the cable car (9) of a city in place: eye and aim along, across and above the first
                 station (or from the lower terminal), song time T
   @town=ID:X,Y,Z,AX,AY,AZ[:SECONDS]   a whole world of the store (living-city, ...) as the Walk view draws it: eye and aim in plate units
+  --cards FILE.webp   the portraits of the trees for the distance (`tree-cards.ts`): run it again after any change of a tree
 Each NAME is `NAME.glb` in DIR (default apps/web/public/models). */
 const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), { execFileSync } = require('child_process');
 const argv = process.argv.slice(2), opt = { size: '640x420', time: 'day', livery: '#d94b3a', columns: 3 }, args = [];
@@ -27,6 +28,12 @@ const VIEWS = { front34: [0.8, 0.38, 0.8], side: [0, 0.12, 1], rear34: [-0.8, 0.
   p.on('console', (m) => /GL Driver|GPU stall|404/.test(m.text()) || console.log(m.type(), m.text().slice(0, 1800)));
   p.on('pageerror', (e) => console.log('ERROR', e.message));
   await p.goto(`http://localhost:${serve.address().port}/`);
+  if (opt.cards) { // the far trees: node look.cjs --cards apps/web/public/textures/tree-cards.webp
+    fs.writeFileSync(opt.cards, Buffer.from((await p.evaluate(() => cards(512))).split(',')[1], 'base64'));
+    await b.close();
+    serve.close();
+    return fs.unlinkSync(js);
+  }
   const shots = [];
   for (const a of args.slice(1)) {
     const [name, view = 'front34', zoom = '1', aim = '0,0.5,0'] = a.split(':');

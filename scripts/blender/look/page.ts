@@ -1,5 +1,5 @@
 /** The page `look.cjs` photographs: a model of `/models` with the very materials of the app, on a ground, in the light of a time of day. */
-import { AgXToneMapping, Box3, Color, DirectionalLight, DoubleSide, FrontSide, Group, HemisphereLight, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, PCFShadowMap, PerspectiveCamera, PlaneGeometry, Scene, Vector3, WebGLRenderer, type Texture } from 'three';
+import { AgXToneMapping, Box3, Color, DirectionalLight, DoubleSide, FloatType, FrontSide, Group, HemisphereLight, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, OrthographicCamera, PCFShadowMap, PerspectiveCamera, PlaneGeometry, Scene, Vector3, WebGLRenderer, WebGLRenderTarget, type Texture } from 'three';
 import { buildSpawnPlan } from '../../../apps/web/src/engine/spawn-plan';
 import { worldStateAt } from '../../../apps/web/src/engine/world-state';
 import { EnvironmentView } from '../../../apps/web/src/xr/views/environment-view';
@@ -12,8 +12,9 @@ import { cableCar, cablePoint, metroLines } from '../../../apps/web/src/engine/t
 import { TransitView } from '../../../apps/web/src/xr/views/transit-view';
 import { GLASS_LIGHT, authoredBuildingMaterial } from '../../../apps/web/src/xr/shapes/city-materials';
 import { skyPanorama } from '../../../apps/web/src/xr/lighting/sky-panorama';
-import { addMatter, glassMaterial, hasMatter, ROOM_ATTRIBUTE, splitGlass } from '../../../apps/web/src/xr/shapes/matter-shading';
+import { addMatter, glassMaterial, hasMatter, leafShadowMaterial, ROOM_ATTRIBUTE, splitGlass } from '../../../apps/web/src/xr/shapes/matter-shading';
 import { CURVED_BUILDING_MODELS, fitBuildingModel, isNaturalModel, loadModelFile, MODELS } from '../../../apps/web/src/xr/shapes/model-catalog';
+import { CARD_COLUMNS, CARD_ROWS, TREE_CARDS } from '../../../apps/web/src/xr/shapes/tree-cards';
 import { loadSkyEnvironment, polishedMaterial } from '../../../apps/web/src/xr/shapes/polished-materials';
 
 const LIGHTS = {
@@ -208,6 +209,7 @@ async function draw(file: string, time: keyof typeof LIGHTS, dir: [number, numbe
     mesh.setMatrixAt(0, building ? new Matrix4().makeScale(side, size.y, side) : new Matrix4());
     mesh.setColorAt(0, paint);
     mesh.castShadow = cast;
+    if (g.hasAttribute(ROOM_ATTRIBUTE)) mesh.customDepthMaterial = leafShadowMaterial();
     mesh.receiveShadow = true;
     mesh.frustumCulled = false;
     scene.add(mesh);
@@ -223,4 +225,65 @@ async function draw(file: string, time: keyof typeof LIGHTS, dir: [number, numbe
   shoot(scene, camera);
   return `${file} ${Math.round((g.index ? g.index.count : g.getAttribute('position').count) / 3)} triangles, ${size.toArray().map((v) => v.toFixed(2)).join(' x ')}`;
 }
-Object.assign(window, { draw });
+/** The portraits of the trees (`tree-cards.ts`): each seen level from the side in an even light, as a colour to be lit later. */
+async function cards(cell: number): Promise<string> {
+  const over = 3;
+  const canvas = document.createElement('canvas');
+  [canvas.width, canvas.height] = [cell * CARD_COLUMNS, cell * CARD_ROWS];
+  const out = canvas.getContext('2d')!;
+  GLASS_LIGHT.night.value = 1; // no glow of its own
+  for (const [n, file] of TREE_CARDS.entries()) {
+    const g = (await loadModelFile(file))!.clone();
+    g.computeBoundingBox();
+    const box = g.boundingBox!;
+    const half = Math.max(box.max.x - box.min.x, box.max.z - box.min.z) / 2;
+    const high = box.max.y - box.min.y;
+    g.translate(-(box.min.x + box.max.x) / 2, -box.min.y, -(box.min.z + box.max.z) / 2);
+    const material = new MeshStandardMaterial({ vertexColors: true, side: DoubleSide });
+    addMatter(material, { metres: 1, rooms: true });
+    const scene = new Scene();
+    const mesh = new InstancedMesh(g, material, 1);
+    mesh.setMatrixAt(0, new Matrix4());
+    mesh.frustumCulled = false;
+    scene.add(mesh, new HemisphereLight(0xffffff, 0x9a9a9a, Math.PI));
+    const pad = 1.03;
+    const camera = new OrthographicCamera(-half * pad, half * pad, high * 1.02, 0, 0.1, 200);
+    camera.position.set(0, 0, 80);
+    const size = cell * over;
+    const target = new WebGLRenderTarget(size, size, { type: FloatType });
+    renderer.setRenderTarget(target);
+    renderer.setClearColor(0x000000, 0);
+    renderer.clear();
+    renderer.render(scene, camera);
+    const px = new Float32Array(size * size * 4);
+    renderer.readRenderTargetPixels(target, 0, 0, size, size, px);
+    renderer.setRenderTarget(null);
+    const small = new Float32Array(cell * cell * 4);
+    for (let y = 0; y < cell; y += 1) for (let x = 0; x < cell; x += 1) {
+      const sum = [0, 0, 0, 0];
+      for (let j = 0; j < over; j += 1) for (let i = 0; i < over; i += 1) {
+        const at = ((y * over + j) * size + x * over + i) * 4;
+        if (px[at + 3]! > 0.5) for (let k = 0; k < 4; k += 1) sum[k]! += k < 3 ? px[at + k]! : 1;
+      }
+      const to = ((cell - 1 - y) * cell + x) * 4;
+      if (sum[3]) small.set([sum[0]! / sum[3], sum[1]! / sum[3], sum[2]! / sum[3], sum[3] / (over * over)], to);
+    }
+    for (let pass = 0; pass < 10; pass += 1) { // the colour goes on past the edge: no dark rim when the picture is made smaller
+      const old = small.slice();
+      for (let i = 0; i < cell * cell; i += 1) {
+        if (old[i * 4]! + old[i * 4 + 1]! > 0) continue;
+        const near = [i - 1, i + 1, i - cell, i + cell].filter((q) => q >= 0 && q < cell * cell && old[q * 4]! + old[q * 4 + 1]! > 0);
+        if (near.length) for (let k = 0; k < 3; k += 1) small[i * 4 + k] = near.reduce((v, q) => v + old[q * 4 + k]!, 0) / near.length;
+      }
+    }
+    const image = out.createImageData(cell, cell);
+    for (let i = 0; i < cell * cell; i += 1) {
+      for (let k = 0; k < 3; k += 1) { const v = Math.min(1, small[i * 4 + k]!); image.data[i * 4 + k] = 255 * (v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055); }
+      const edge = i % cell === 0 || i % cell === cell - 1 || i < cell;
+      image.data[i * 4 + 3] = edge ? 0 : Math.max(1, Math.min(255, small[i * 4 + 3]! * 1.35 * 255)); // 1, not 0: the encoder keeps the colour
+    }
+    out.putImageData(image, (n % CARD_COLUMNS) * cell, (CARD_ROWS - 1 - Math.floor(n / CARD_COLUMNS)) * cell);
+  }
+  return canvas.toDataURL('image/webp', 0.9);
+}
+Object.assign(window, { draw, cards });

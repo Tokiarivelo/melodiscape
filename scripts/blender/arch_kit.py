@@ -282,7 +282,7 @@ class Arch(Kit):
         i = min(int(t), len(greens) - 2) if len(greens) > 1 else 0
         return srgb(greens[i]) * (1 - (t - i)) + srgb(greens[min(i + 1, len(greens) - 1)]) * (t - i)
 
-    def twig(self, at, out, up, size, color, kind="broad", crown=None) -> None:
+    def twig(self, at, out, up, size, color, kind="broad", crown=None, rank=None, wide=1.0) -> None:
         """A card with the drawing of a twig: its foot at `at`, growing along `up`, facing `out`. `crown`: the direction its light comes from."""
         at, out, up = (np.asarray(v, float) for v in (at, out, up))
         up = up / np.linalg.norm(up)
@@ -290,10 +290,10 @@ class Arch(Kit):
         side /= max(np.linalg.norm(side), 1e-9)
         n = np.asarray(crown if crown is not None else out, float)
         n = n / max(np.linalg.norm(n), 1e-9)
-        h = size / 2
+        h = size / 2 * wide
         v = [at - side * h, at + side * h, at + side * h + up * size, at - side * h + up * size]
         u, w = SPRIG[kind]
-        self.add(v, [(0, 1, 2, 3)], color, "sprig", np.tile(n, (4, 1)), room=[(u, w), (u + 0.5, w), (u + 0.5, w + 0.5), (u, w + 0.5)])
+        self.add(v, [(0, 1, 2, 3)], color, "sprig", np.tile(n, (4, 1)), room=[(u, w), (u + 0.5, w), (u + 0.5, w + 0.5), (u, w + 0.5)], rank=rank)
 
     def clump(self, centre, radii, n, size, greens, kind="broad", low=-0.2) -> None:
         """A mass of leaves: cards spread in an ellipsoid, thicker at the skin, darker inside and below."""

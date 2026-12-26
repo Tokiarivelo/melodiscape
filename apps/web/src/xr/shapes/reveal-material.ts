@@ -4,6 +4,7 @@
  * mesh's own frame) are dropped, with a thin bright rim on the front line.
  */
 import { MeshBasicMaterial, type IUniform } from 'three';
+import { GROUND_GLSL } from './ground-glsl';
 
 export interface RevealMaterial extends MeshBasicMaterial {
   userData: { reveal: IUniform<number> };
@@ -11,7 +12,8 @@ export interface RevealMaterial extends MeshBasicMaterial {
 
 const RIM = 0.25; // width of the bright rim, plate metres
 
-export function revealMaterial(parameters: ConstructorParameters<typeof MeshBasicMaterial>[0] = {}): RevealMaterial {
+/** `ground`: the surface is the soil of a town, drawn as grass, asphalt, slabs or sand (`ground-glsl.ts`). */
+export function revealMaterial(parameters: ConstructorParameters<typeof MeshBasicMaterial>[0] = {}, ground = false): RevealMaterial {
   const material = new MeshBasicMaterial(parameters) as RevealMaterial;
   const reveal: IUniform<number> = { value: 1e6 };
   material.userData.reveal = reveal;
@@ -20,11 +22,12 @@ export function revealMaterial(parameters: ConstructorParameters<typeof MeshBasi
     shader.vertexShader = 'varying vec2 vMwPlate;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvMwPlate = transformed.xz;');
     shader.fragmentShader =
       'uniform float uReveal;\nvarying vec2 vMwPlate;\n' +
+      (ground ? GROUND_GLSL : '') +
       shader.fragmentShader
-        .replace('#include <color_fragment>', '#include <color_fragment>\nfloat mwR = length(vMwPlate);\nif (mwR > uReveal) discard;')
+        .replace('#include <color_fragment>', '#include <color_fragment>\nfloat mwR = length(vMwPlate);\nif (mwR > uReveal) discard;' + (ground ? '\ndiffuseColor.rgb = mwGround(diffuseColor.rgb, vMwPlate);' : ''))
         .replace('#include <opaque_fragment>', `float mwRim = smoothstep(uReveal - ${RIM.toFixed(3)}, uReveal, mwR);\noutgoingLight += vec3(0.5, 0.45, 0.2) * mwRim;\n#include <opaque_fragment>`);
   };
-  material.customProgramCacheKey = () => 'mw-city-reveal-v1';
+  material.customProgramCacheKey = () => `mw-city-reveal-v2${ground ? '-ground' : ''}`;
   return material;
 }
 

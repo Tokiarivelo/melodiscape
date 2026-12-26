@@ -15,6 +15,7 @@ import {
   Matrix4,
   Mesh,
   MeshBasicMaterial,
+  MeshLambertMaterial,
   PlaneGeometry,
   Quaternion,
   Vector3,
@@ -36,6 +37,7 @@ import { revealMaterial, setReveal } from '../shapes/reveal-material';
 import { groundCatchesShadows, shadowCatcher } from '../lighting/shadow-catcher';
 import { buildTerritory, type TerritorySign } from '../shapes/territory-geometry';
 import { resolvePoleGeometry } from '../shapes/site-recipes';
+import { forestMeshes } from '../shapes/forest-cards';
 import { StreetLamps } from './street-lamps';
 import { qualityStore } from '../quality-tier';
 import type { WorldView } from './world-view';
@@ -153,7 +155,7 @@ export class CityView implements WorldView {
   constructor(private readonly plan: SpawnPlan) {
     this.city = cityOf(plan.template, plan.seed);
     this.object.name = 'city';
-    const groundMaterial = revealMaterial({ vertexColors: true });
+    const groundMaterial = revealMaterial({ vertexColors: true }, true);
     const waterMat = waterMaterial({ vertexColors: true });
     const bridgeMat = bridgeMaterial();
     const poleMaterial = revealMaterial({ color: 0x3a3d45 });
@@ -209,14 +211,19 @@ export class CityView implements WorldView {
     // The mountains carry their own haze in their vertex colours; scene fog would turn the far rows into the sky colour and cut the near ones.
     const solid = new MeshBasicMaterial({ vertexColors: true, side: DoubleSide, fog: false });
     const wet = waterMaterial({ vertexColors: true, side: DoubleSide });
-    this.territoryDisposables.push(t.geometry, t.water, solid, wet);
+    const rock = new MeshLambertMaterial({ vertexColors: true, fog: false });
+    this.territoryDisposables.push(t.geometry, t.water, t.mountains, solid, wet, rock);
+    for (const mesh of forestMeshes(t.forest, new Color('#8fb3c9'))) {
+      this.territoryDisposables.push(mesh, mesh.geometry, mesh.material as Material);
+      this.territory.add(mesh);
+    }
     this.territory.name = 'city:territory';
     if (groundCatchesShadows(this.plan.template)) {
       const catcher = shadowCatcher(t.geometry);
       this.territoryDisposables.push(catcher.material);
       this.territory.add(catcher);
     }
-    for (const [geometry, material] of [[t.geometry, solid], [t.water, wet]] as const) {
+    for (const [geometry, material] of [[t.geometry, solid], [t.mountains, rock], [t.water, wet]] as const) {
       const mesh = new Mesh(geometry, material);
       mesh.frustumCulled = false;
       if (material === wet) mesh.onBeforeRender = () => syncWater(wet);

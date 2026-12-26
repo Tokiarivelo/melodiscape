@@ -17,11 +17,23 @@ describe('territory', () => {
   it('draws lighter mountains at the low tier, same ring, signs and outer edge', () => {
     const full = buildTerritory(city, 7, look);
     const low = buildTerritory(city, 7, look, true);
-    const tris = (t: typeof full) => t.geometry.getAttribute('position').count / 3;
+    const tris = (t: typeof full) => t.mountains.index!.count / 3;
     expect(MOUNTAIN_GRID.low).toBeLessThan(MOUNTAIN_GRID.full);
     expect(tris(low)).toBeLessThan(tris(full) * 0.6);
     expect(low.outer).toBe(full.outer);
     expect(low.signs).toEqual(full.signs);
+    expect(low.forest.length).toBeLessThan(full.forest.length / 3);
+  });
+
+  it('grows its woods on the lower slopes, on the ground of the mountain', () => {
+    const t = buildTerritory(city, 7, look);
+    const top = t.mountains.boundingBox!.max.y;
+    expect(t.forest.length).toBeGreaterThan(500);
+    for (const tree of t.forest) {
+      expect(tree.y).toBeGreaterThan(-0.04);
+      expect(tree.y).toBeLessThan(top * 0.5);
+    }
+    expect(buildTerritory(city, 7, { terrain: '#d9a441', background: '#201408' }).forest).toEqual([]); // no wood on the dunes
   });
 
   it('lets the main streets leave the town both ways, with a gate sign each way', () => {

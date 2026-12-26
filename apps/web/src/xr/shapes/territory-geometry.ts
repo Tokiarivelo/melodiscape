@@ -24,9 +24,25 @@ export interface TerritorySign {
   readonly nz: number;
 }
 
+export interface ForestTree {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+  /** Height in plate metres. */
+  readonly tall: number;
+  /** How much of the haze of its row lies over it, 0 to 1. */
+  readonly haze: number;
+  /** 0 to 1, to choose its species and its turn. */
+  readonly pick: number;
+}
+
 export interface Territory {
   readonly geometry: BufferGeometry;
   readonly water: BufferGeometry;
+  /** The mountains, smooth and lit by the scene. */
+  readonly mountains: BufferGeometry;
+  /** Where the trees of their slopes stand. */
+  readonly forest: readonly ForestTree[];
   readonly signs: readonly TerritorySign[];
   /** Radius where the mountains end, plate metres. */
   readonly outer: number;
@@ -49,8 +65,6 @@ const CONCRETE_DARK = new Color('#6c6f78');
 const POST = new Color('#eceae0');
 const BOARD = new Color('#1f7a4d');
 const BOARD_EDGE = new Color('#e8f2e8');
-const PINE = new Color('#2f6b3b');
-const PINE_DARK = new Color('#1f4d2c');
 const RIVER = new Color('#2f87b8');
 const Y_ROAD = 0.009;
 const Y_MARK = 0.0115;
@@ -180,13 +194,34 @@ function heightField(summits: readonly Summit[], seed: number, smooth: boolean):
     for (const m of summits) {
       const d = Math.hypot(x - m.x, z - m.z) / m.r;
       if (d >= 1) continue;
-      const cone = smooth ? (1 - d * d) ** 1.4 : (1 - d) ** 1.35;
-      const ridge = smooth ? 0 : (1 - Math.abs(noise(seed, x * 5 / m.r, z * 5 / m.r) * 2 - 1)) * 0.28 + noise(seed + 3, x * 11 / m.r, z * 11 / m.r) * 0.1;
-      best = Math.max(best, m.h * Math.max(0, cone * (1 + ridge * (1 - d * 0.5)) - ridge * 0.12));
+      if (smooth) {
+        best = Math.max(best, m.h * (1 - d * d) ** 1.4);
+        continue;
+      }
+      // Ridges and gullies: folded noise, finer and finer, each octave stronger on the crests of the one before (as erosion leaves them).
+      const [bx, bz] = [x + (noise(seed + 5, (x * 2.5) / m.r, (z * 2.5) / m.r) - 0.5) * m.r * 0.5, z + (noise(seed + 6, (x * 2.5) / m.r, (z * 2.5) / m.r) - 0.5) * m.r * 0.5];
+      let [sum, weight, amp, f] = [0, 1, 0.55, 2.6 / m.r];
+      for (let o = 0; o < 4; o += 1) {
+        const fold = (1 - Math.abs(noise(seed + o * 11, bx * f, bz * f) * 2 - 1)) ** 2;
+        sum += fold * amp * weight;
+        weight = Math.min(1, fold * 1.6);
+        amp *= 0.5;
+        f *= 2.1;
+      }
+      best = Math.max(best, m.h * ((0.5 + 0.5 * Math.cos(Math.PI * d)) ** 0.85 * (0.55 + 1.1 * sum)));
     }
     return best;
   };
 }
+
+interface Land {
+  readonly positions: number[];
+  readonly normals: number[];
+  readonly colors: number[];
+  readonly index: number[];
+}
+
+const clamp01 = (v: number): number => Math.max(0, Math.min(1, v));
 
 interface Rocks {
   readonly forest: Color;
@@ -197,7 +232,7 @@ interface Rocks {
   readonly fade: number;
 }
 
-function mountain(soup: Soup, cx: number, cz: number, r: number, h: number, c: Rocks, seed: number, smooth: boolean, rng: () => number, N: number = MOUNTAIN_GRID.full): (x: number, z: number) => number {
+function mountain(land: Land, cx: number, cz: number, r: number, h: number, c: Rocks, seed: number, smooth: boolean, rng: () => number, N: number = MOUNTAIN_GRID.full): (x: number, z: number) => number {
   const summits: Summit[] = [{ x: 0, z: 0, h, r: r * 0.95 }];
   const extra = smooth ? 1 : 2 + Math.floor(rng() * 2);
   for (let i = 0; i < extra; i += 1) {
@@ -207,50 +242,52 @@ function mountain(soup: Soup, cx: number, cz: number, r: number, h: number, c: R
   }
   const field = heightField(summits, seed, smooth);
   const step = (2 * r) / N;
-  const grid: number[][] = [];
-  for (let i = 0; i <= N; i += 1) {
-    const row: number[] = [];
-    for (let j = 0; j <= N; j += 1) row.push(field(-r + i * step, -r + j * step));
-    grid.push(row);
-  }
+  const across = N + 1;
+  const base = land.positions.length / 3;
+  const heights = new Float32Array(across * across);
+  for (let i = 0; i <= N; i += 1) for (let j = 0; j <= N; j += 1) heights[i * across + j] = field(-r + i * step, -r + j * step);
+  const at = (i: number, j: number): number => heights[Math.max(0, Math.min(N, i)) * across + Math.max(0, Math.min(N, j))]!;
   const color = new Color();
-  const colorOf = (y: number, ny: number, x: number, z: number): Color => {
-    const f = y / h;
-    const n = noise(seed + 9, x * 6, z * 6) * 0.14;
-    color.copy(smooth ? c.rock : f < 0.2 + n * 0.5 ? c.forest : c.rock);
-    if (!smooth && ny < 0.55 && f > 0.2) color.copy(c.rockDark);
-    if (c.snow && f + n > 0.58 && ny > 0.35) color.copy(c.snow);
-    return color.lerp(c.haze, c.fade);
-  };
+  for (let i = 0; i <= N; i += 1) {
+    for (let j = 0; j <= N; j += 1) {
+      const y = at(i, j);
+      const [sx, sz] = [(at(i - 1, j) - at(i + 1, j)) / (2 * step), (at(i, j - 1) - at(i, j + 1)) / (2 * step)];
+      const long = Math.hypot(sx, 1, sz);
+      const flat = 1 / long; // 1 on a flat, 0 on a cliff
+      const [x, z] = [cx - r + i * step, cz - r + j * step];
+      const f = y / h;
+      const n = noise(seed + 9, (x * 14) / r, (z * 14) / r) - 0.5;
+      if (smooth) color.copy(c.rock);
+      else {
+        const layers = 0.5 + 0.5 * Math.sin((f * 46 + n * 5) * 1.0); // beds of rock
+        color.copy(c.rock).lerp(c.rockDark, 0.25 + 0.4 * layers * (1 - flat) + 0.5 * Math.max(0, 0.6 - flat));
+        const green = clamp01((0.40 + n * 0.22 - f) * 7) * clamp01((flat - 0.42) * 6);
+        color.lerp(c.forest, green);
+        if (c.snow) color.lerp(c.snow, clamp01((f + n * 0.22 - 0.50) * 9) * clamp01((flat - 0.40) * 5));
+      }
+      color.multiplyScalar(0.94 + 0.24 * n).lerp(c.haze, c.fade);
+      land.positions.push(x, y - (y < 0.01 ? 0.02 : 0), z); // the foot goes just under the ground
+      land.normals.push(sx / long, flat, sz / long);
+      land.colors.push(color.r, color.g, color.b);
+    }
+  }
   for (let i = 0; i < N; i += 1) {
     for (let j = 0; j < N; j += 1) {
-      const p = (a: number, b: number): number[] => [cx - r + a * step, grid[a]![b]!, cz - r + b * step];
-      const q = [p(i, j), p(i + 1, j), p(i + 1, j + 1), p(i, j + 1)];
-      if (q.every((v) => v[1]! < 0.01)) continue;
-      for (const t of [[0, 1, 2], [0, 2, 3]] as const) {
-        const [a, b, d] = [q[t[0]]!, q[t[1]]!, q[t[2]]!];
-        const ux = b[0]! - a[0]!, uy = b[1]! - a[1]!, uz = b[2]! - a[2]!;
-        const vx = d[0]! - a[0]!, vy = d[1]! - a[1]!, vz = d[2]! - a[2]!;
-        const ny = Math.abs(uz * vx - ux * vz) / (Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) || 1);
-        const y = (a[1]! + b[1]! + d[1]!) / 3;
-        soup.tri(a, b, d, colorOf(y, ny, (a[0]! + b[0]! + d[0]!) / 3, (a[2]! + b[2]! + d[2]!) / 3));
-      }
+      const q = [i * across + j, (i + 1) * across + j, (i + 1) * across + j + 1, i * across + j + 1] as const;
+      if (q.every((v) => heights[v]! < 0.01)) continue;
+      const [p0, p1, p2, p3] = q.map((v) => v + base) as [number, number, number, number];
+      if (Math.abs(heights[q[0]]! - heights[q[2]]!) < Math.abs(heights[q[1]]! - heights[q[3]]!)) land.index.push(p0, p2, p1, p0, p3, p2);
+      else land.index.push(p0, p3, p1, p1, p3, p2); // cut along the ridge, not across it
     }
   }
   return (x, z) => field(x - cx, z - cz);
 }
 
-function pine(soup: Soup, x: number, y: number, z: number, s: number): void {
-  const tiers: [number, number, number][] = [[0.32 * s, 0.5 * s, 0.05 * s], [0.24 * s, 0.45 * s, 0.38 * s], [0.15 * s, 0.4 * s, 0.7 * s]];
-  for (const [rr, hh, up] of tiers) {
-    const top = [x, y + up + hh, z];
-    const ring = Array.from({ length: 5 }, (_, i) => [x + Math.cos((i / 5) * Math.PI * 2) * rr, y + up, z + Math.sin((i / 5) * Math.PI * 2) * rr]);
-    for (let i = 0; i < 5; i += 1) soup.tri(ring[i]!, ring[(i + 1) % 5]!, top, up > 0.3 * s ? PINE : PINE_DARK);
-  }
-}
+/** Grid cells across one mountain: `low` (headset tier) is a seventh of the triangles, same heights (the field is sampled, not changed). */
+export const MOUNTAIN_GRID = { full: 44, low: 16 } as const;
 
-/** Grid cells across one mountain: `low` (headset tier) is a fifth of the triangles, same heights (the field is sampled, not changed). */
-export const MOUNTAIN_GRID = { full: 18, low: 8 } as const;
+/** Trees tried on each mountain. */
+export const FOREST = { full: 100, low: 14 } as const;
 
 export function buildTerritory(city: City, seed: number, look: TerritoryLook, low = false): Territory {
   const half = city.half;
@@ -260,8 +297,8 @@ export function buildTerritory(city: City, seed: number, look: TerritoryLook, lo
   const terrain = new Color(look.terrain);
   const dark = new Color(look.background);
   const rocks: Rocks = {
-    forest: desert ? new Color('#d8b878') : new Color('#2f5a3a').lerp(terrain, 0.2),
-    rock: desert ? new Color('#e6cb8f') : new Color('#7c7770'),
+    forest: desert ? new Color('#d8b878') : new Color('#47603a').lerp(terrain, 0.12),
+    rock: desert ? new Color('#e6cb8f') : new Color('#8d867c'),
     rockDark: desert ? new Color('#b8935a') : new Color('#4d4a50'),
     snow: desert ? null : new Color('#f1f5fa'),
     haze: new Color('#8fb3c9').lerp(dark, 0.25),
@@ -270,6 +307,8 @@ export function buildTerritory(city: City, seed: number, look: TerritoryLook, lo
   const exits = exitsOf(city);
   const soup = new Soup();
   const water = new Soup();
+  const land: Land = { positions: [], normals: [], colors: [], index: [] };
+  const forest: ForestTree[] = [];
   const signs: TerritorySign[] = [];
 
   // Mountains: three rows, bigger and taller outward, with a pass wherever a road leaves.
@@ -291,17 +330,26 @@ export function buildTerritory(city: City, seed: number, look: TerritoryLook, lo
       if (exits.some((e) => roadDistance(e, x, z) < r * 0.75 + STREET_HALF * 5)) continue;
       const h = half * 0.13 * row.tall * (0.7 + rng() * 0.6) * (desert ? 0.4 : 1) * city.land.mountainH;
       serial += 1;
-      const field = mountain(soup, x, z, r * (desert ? 1.4 : 1), h, { ...rocks, fade: row.fade }, serial + seed, desert, rng, low ? MOUNTAIN_GRID.low : MOUNTAIN_GRID.full);
+      const field = mountain(land, x, z, r * (desert ? 1.4 : 1), h, { ...rocks, fade: row.fade }, serial + seed, desert, rng, low ? MOUNTAIN_GRID.low : MOUNTAIN_GRID.full);
       outer = Math.max(outer, dist + r);
       if (desert) continue;
-      for (let k = 0; k < 16; k += 1) {
-        const a = rng() * Math.PI * 2;
-        const px = x + Math.cos(a) * r * (0.35 + rng() * 0.6);
-        const pz = z + Math.sin(a) * r * (0.35 + rng() * 0.6);
+      const wood = mulberry32(hashSeed(seed, `forest-${serial}`)); // its own dice: the headset has fewer trees on the same mountains
+      const clumps = Array.from({ length: 7 }, () => [wood() * Math.PI * 2, 0.45 + wood() * 0.5] as const);
+      for (let k = 0; k < (low ? FOREST.low : FOREST.full); k += 1) {
+        const [ca, cd] = clumps[Math.floor(wood() * clumps.length)]!;
+        const loose = k % 3 === 0;
+        const a = loose ? wood() * Math.PI * 2 : ca + (wood() + wood() - 1) * 0.42;
+        const d = r * (loose ? 0.3 + wood() * 0.65 : Math.min(0.96, cd + (wood() + wood() - 1) * 0.22));
+        const px = x + Math.cos(a) * d;
+        const pz = z + Math.sin(a) * d;
         const py = field(px, pz);
-        if (py > h * 0.3 || py < 0.01) continue; // pines stand on the lower slopes only
-        if (exits.some((e) => roadDistance(e, px, pz) < STREET_HALF * 6)) continue;
-        pine(soup, px, py - 0.02, pz, (0.8 + rng() * 1.0) * (1 - row.fade * 0.5));
+        const tall = (0.9 + wood() * 1.1) * (1 - (0.5 * py) / h);
+        const pick = wood();
+        if (py > h * 0.36 || py < 0.01) continue; // up to the tree line
+        const e1 = r * 0.03;
+        if (Math.hypot(field(px + e1, pz) - py, field(px, pz + e1) - py) / e1 > 1.7) continue; // none on a cliff
+        if (exits.some((e) => roadDistance(e, px, pz) < STREET_HALF * 5)) continue;
+        forest.push({ x: px, y: py - 0.03, z: pz, tall, haze: row.fade, pick });
       }
     }
   }
@@ -378,5 +426,12 @@ export function buildTerritory(city: City, seed: number, look: TerritoryLook, lo
     }
   }
 
-  return { geometry: soup.geometry(), water: water.geometry(), signs, outer };
+  const mountains = new BufferGeometry();
+  mountains.setAttribute('position', new Float32BufferAttribute(land.positions, 3));
+  mountains.setAttribute('normal', new Float32BufferAttribute(land.normals, 3));
+  mountains.setAttribute('color', new Float32BufferAttribute(land.colors, 3));
+  mountains.setIndex(land.index);
+  mountains.computeBoundingBox();
+  mountains.computeBoundingSphere();
+  return { geometry: soup.geometry(), water: water.geometry(), mountains, forest, signs, outer };
 }
