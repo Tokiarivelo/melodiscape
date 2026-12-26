@@ -41,6 +41,19 @@ def srgb(c):
     return np.where(c <= 0.0031308, c * 12.92, 1.055 * np.maximum(c, 1e-9) ** (1 / 2.4) - 0.055)
 
 
+def filled(plan, least=0.38):
+    """Where a stone or a post stood, the floor seen from above is a black hole: no spot is darker than a share of what lies around it."""
+    n = 16
+    b = plan.shape[0] // n
+    mid = np.median(plan[:b * n, :b * n].reshape(n, b, n, b, 3).transpose(0, 2, 1, 3, 4).reshape(n, n, -1, 3), 2)
+    pad = np.pad(mid, ((1, 1), (1, 1), (0, 0)), "edge")
+    mid = np.median(np.stack([pad[i:i + n, j:j + n] for i in range(3) for j in range(3)]), 0)
+    at = np.clip((np.arange(plan.shape[0]) + 0.5) / b - 0.5, 0, n - 1.001)
+    i, k = at.astype(int), (at % 1)[:, None]
+    rows_ = mid[i] * (1 - k[..., None]) + mid[i + 1] * k[..., None]
+    return np.maximum(plan, least * (rows_[:, i] * (1 - k) + rows_[:, i + 1] * k))
+
+
 def cycles(scene, samples):
     scene.render.engine = "CYCLES"
     c = scene.cycles
@@ -148,7 +161,7 @@ def write(path, pieces, jpegs, told, span):
     g = dict(asset=dict(version="2.0", generator="chibi-decor"), scene=0, nodes=[], meshes=[], extensionsUsed=["KHR_materials_unlit", "KHR_mesh_quantization"], extensionsRequired=["KHR_mesh_quantization"])
     unlit = dict(extensions=dict(KHR_materials_unlit={}))
     g["materials"] = [dict(name="sky", pbrMetallicRoughness=dict(baseColorTexture=dict(index=0)), **unlit), dict(name="set", doubleSided=True, **unlit),
-                      dict(name="floor", alphaMode="BLEND", pbrMetallicRoughness=dict(baseColorTexture=dict(index=1)), **unlit), dict(name="beam", alphaMode="BLEND", doubleSided=True, **unlit)]
+                      dict(name="floor", alphaMode="BLEND", doubleSided=True, pbrMetallicRoughness=dict(baseColorTexture=dict(index=1)), **unlit), dict(name="beam", alphaMode="BLEND", doubleSided=True, **unlit)]
     p, uv, f = dome()
     g["nodes"].append(dict(name="sky", mesh=0))
     g["meshes"].append(dict(primitives=[dict(attributes=dict(POSITION=W.put(p, 5126, 34962, bounds=True), TEXCOORD_0=W.put(uv, 5126, 34962)), indices=W.index(f, len(p)), material=0)]))
@@ -237,7 +250,7 @@ def main():
     h, w = small.shape[:2]
     seen, above = small[round(h * 0.75):, round(w * 0.3):round(w * 0.7)], plan[round(side * (0.5 - 1.1 / span / 2)):round(side * (0.5 + 1.4 / span / 2)), round(side * (0.5 - 1 / span / 2)):round(side * (0.5 + 1 / span / 2))]
     tone = np.clip(np.median(seen.reshape(-1, 3), 0) / np.maximum(np.median(above.reshape(-1, 3), 0), 1e-4), 0.8, 3.0)
-    plan = plan * tone
+    plan = filled(plan * tone)
     print(o.name, "floor tone", np.round(tone, 2).tolist(), flush=True)
     under = Image.fromarray((srgb(soft(plan)) * 255 + 0.5).astype(np.uint8))
     for ob in others:

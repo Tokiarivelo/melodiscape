@@ -60,6 +60,8 @@ Every animated character has a place that tells who they are. The file is `set.g
 | Rays drawn as cardboard tongues | A beam is a surface that shines for Cycles: hidden from the render, colour given to the file |
 | Doors like archery targets | Rings of flat colour. Five narrow tones and spiral arms |
 | Rocks in the air around a waterfall | A cliff is one wall pushed by noise, with a dip where the water falls, not a heap of rocks |
+| Black spots on the floor beside a stone | The stone is only in the panorama, its footprint in the floor's picture: `filled` lifts them. Better: what stands nearer than 8 heights is `real` |
+| Blurred ground, black spots that do not move with the stones | The real floor was not drawn at all (its faces looked down): only the panorama was seen. To know which layer a fault is in, take nodes out of the file and look again |
 | Rocks that stand on a point | Sunk by a quarter of their height (`rock`) |
 | Town hidden by the terrace | Roofs under the eye's line are not seen: raise them to just under the edge |
 | Twenty minutes for one set | The denoiser needs 6 samples when the picture is large; spend the time on pixels. 32 for the points, all baked as one mesh: each bake loads the scene again |

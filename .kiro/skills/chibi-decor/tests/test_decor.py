@@ -44,6 +44,16 @@ class Shapes(unittest.TestCase):
         self.assertLess(v[:, 2].min(), -0.05)
 
 
+class Floor(unittest.TestCase):
+    def test_a_footprint_is_lifted_and_the_rest_kept(self):
+        import bake
+        plan = np.full((256, 256, 3), 0.4)
+        plan[100:112, 100:112] = 0
+        out = bake.filled(plan)
+        self.assertGreater(out[105, 105, 0], 0.1)
+        np.testing.assert_allclose(out[:90], 0.4)
+
+
 class Files(unittest.TestCase):
     def test_every_place_has_a_function(self):
         cast = json.loads((SKILLS / "chibi-animate/arena/cast.json").read_text())
@@ -62,6 +72,7 @@ class Files(unittest.TestCase):
                 self.assertLess(tris, 100_001)
                 names = {n["name"] for n in g["nodes"]}
                 self.assertTrue({"sky", "floor"} <= names)
+                self.assertTrue(next(m for m in g["materials"] if m["name"] == "floor")["doubleSided"])      # else it is not drawn
                 self.assertIn(g["scenes"][0]["extras"]["set"]["name"], sets.ALL)
 
     def test_nothing_stands_where_they_fight(self):
