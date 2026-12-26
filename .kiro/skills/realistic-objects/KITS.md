@@ -1,7 +1,7 @@
 # Every function of the kits
 
 Written by `python3 scripts/blender/tools/kit_index.py` from `scripts/blender/*_kit.py`: change the docstring there, then run it again.
-Each class holds all of the one before: Kit, Arch, Town, Sculpt, Hamlet, Legend. Names in `_` are for the kit only.
+Each class holds all of the one before: Kit, Arch, Town, Sculpt, Hamlet, Legend; Quarter follows Hamlet. Names in `_` are for the kit only.
 
 ## `real_kit.py`
 
@@ -239,3 +239,38 @@ Constants: `TAU`
 - `.tufts(n, spot, h=0.5)`: Grass where `spot()` says (x, y, z).
 - `.bend(start: int, move)`: Moves everything added since the part number `start`: `move(v) -> v`. (Normals given by hand are kept.)
 - `.star(at, r, color='#d9b84e', thick=0.02, points=5, turn=0.0, matter='steel')`
+
+## `quarter_kit.py`
+
+What the buildings of a real town share (bpy 5): façades of punched windows, car parks, signs on masts, shop shelves behind panes,
+sheds, saw-tooth and mansard roofs, air conditioners, bicycles' racks, flags. Used by `build_shops.py`, `build_civic.py`, `build_homes.py`.
+
+Metres, Z up, the front looks at -Y. Inside `on` / `around` / `rows`, x runs along the wall, y goes into the building, z up.
+
+Constants: `TARMAC`, `KERB`, `LINE`, `CARS`, `GREENS`
+
+- `louvres(k, a, b, c, d, y=0.05, color='#8f9498', n=None)`: A louvred panel in the opening (a, b, c, d).
+
+### `Quarter` (all of `Hamlet`, and)
+
+- `.rows(length, z0, floors, s, bays, w, h, color, matter='stone', sill=0.9, deep=0.2, win=None, top=0.0, skip=None, edge=0.0)`: A wall with `floors` x `bays` windows; `win(q, i, j)` draws each (default: a sash); `skip(i, j)`: no window there.
+- `.lap(length, z0, z1, holes, color, gauge=0.17, gable=0.0)`: Painted weatherboards, each lapping the one below, round the openings of the wall y = 0; `gable`: the top is a triangle that high.
+- `.window_box(a, b, z, y=0.0, colors=('#c9283a', '#e0566a', '#f3ece4', '#d98fb4', '#8d5bb5'))`: A box of geraniums with a fifth of the leaves of `Hamlet.window_box`: a street has a hundred of them.
+- `.yard(x0, x1, y0, y1, color=TARMAC, kerb=True)`: A tarmac yard with its kerb, a hand above the ground.
+- `.bays(x0, y, n, turn=90, wide=2.5, long=4.9, cars=0.6, seed=0, line=LINE)`: `n` parking bays side by side along +X from `x0`, their middle at `y`; `cars`: share of them taken.
+- `.car(color, glass='#15191c')`: A parked car, nose to +X, 4.3 m long: rounded body, cabin of glass, wheels in their arches, lamps and plates.
+- `.mast_sign(x, y, high, w, h, build, post='#d9d8d4', posts=1, r=0.13)`: A sign seen from both sides on a mast: `build()` draws one face, local x 0..w, z 0..h, on the plane y = 0.
+- `.disc(x, y, z, r, color, matter='paint', thick=0.04, seg=28)`: A flat disc looking at -Y.
+- `.shelves(x0, x1, y, z=0.05, high=1.7, n=4, colors=('#c8452f', '#d99a2b', '#6f9a35', '#3f7fb0', '#e8e2d2', '#8a3f7a', '#e07a30'))`: Shop shelves full of goods, looking at -Y: what a pane shows by day.
+- `.glazed(length, z0, z1, bay=1.7, frame='#33373a', glass='#1a1f21', y=0.12, rooms=2, x0=0.0, mid=None)`: A wall all of glass in slim posts, `mid`: heights of cross bars.
+- `.slide_door(a, b, z=2.4, y=0.08, frame='#3a3f43')`: Two sliding leaves of glass with their track box.
+- `.mansard(x0, x1, y0, y1, z, high=3.0, back=1.25, color='#5d666c', matter='steel', dormers=4, side=2, stone='#d8ccb2', frame='#e8e4da', deck='#6d7276')`: The zinc attic of a Paris building: a steep slope all round with dormers in stone, a flat zinc top with its ridge and chimneys.
+- `.slopes(x0, x1, y0, y1, eave, ridge, over=0.45, verge=0.3, color='#7d4434', matter='tile', cap=None, board='#4a3a2c', gutter='#4d5052', hip=0.0)`: A two-sided roof, ridge along X, its tiles drawn by the matter (`Hamlet.gable_roof` lays every tile: a hundred thousand triangles, for a cottage seen from its garden only). `hip`: metres the ends lean in.
+- `.gable_end(x, y0, y1, z, ridge, color, matter='brick', face=1)`: The triangle of wall under a ridge along X; `face` 1 looks to +X, -1 to -X.
+- `.sawtooth(x0, x1, y0, y1, z, teeth=4, high=2.4, roof='#7d6f64', wall='#8d5a46', frame='#4a5358')`: A north-light factory roof: `teeth` along X, the glazed faces look at -X.
+- `.flag(x, y, high, colors, w=1.8, h=1.2)`: A flag of upright bands on a white pole, in a light wind.
+- `.bin(x, y, z=0.05, color='#3f6b4f', s=1.0)`
+- `.ac(x, y, z, turn=0)`: The outdoor half of an air conditioner.
+- `.hedge(x0, x1, y0, y1, high=1.0, n=None)`
+- `.lawn(x0, x1, y0, y1, color='#5b7434')`
+- `.end(name, reach=1.6, hollow=0.6)`

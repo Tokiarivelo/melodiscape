@@ -2,8 +2,9 @@ import { rideFraction } from '@/engine/zoo';
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { BUILDING_TYPES } from '@/engine/building-types';
 import { funfairLayout } from '@/engine/funfair';
-import { BUILDING_VARIANTS, MALL_VARIANT, cityOf, templateHasCity } from '@/engine/city';
+import { BUILDING_VARIANTS, cityOf, templateHasCity } from '@/engine/city';
 import { cableCar, metroLines } from '@/engine/transit';
 import { exitsOf } from '@/xr/shapes/territory-geometry';
 import { templateIsCity } from '@/engine/town';
@@ -103,7 +104,7 @@ describe('new-york-skyline featured template', () => {
 
   it('Living City draws every variant of its zones from an authored model (no procedural box) and every file exists with a size', () => {
     const models = buildingModelsOf('living-city');
-    for (let v = 0; v <= MALL_VARIANT; v += 1) expect(models[v], `variant ${v}`).toBeTruthy();
+    for (let v = 0; v < BUILDING_TYPES.length; v += 1) expect(models[v], `variant ${v}`).toBeTruthy();
     expect(new Set(Object.values(models)).size).toBe(Object.keys(models).length); // no model listed twice
     for (const file of Object.values(models)) {
       expect(existsSync(join(process.cwd(), 'public/models', `${file}.glb`)), file).toBe(true);

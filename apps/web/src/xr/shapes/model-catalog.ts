@@ -8,6 +8,7 @@
  */
 import { BufferGeometry, Matrix4 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { BUILDING_TYPES } from '@/engine/building-types';
 import { LOD_MATTER_TRIANGLES, LOD_MAX_TRIANGLES, simplifyGeometry, type ModelDetail } from './lod';
 import { LOD_ATTRIBUTE, hasMatter } from './matter-shading';
 import { loadModelParts } from './model-parts';
@@ -252,6 +253,7 @@ export const BUILDING_VARIANT_MODELS: Readonly<Record<number, string>> = {
  * house is a box; the lot itself follows the urban norm of the template (`URBAN_BLOCK_PITCH`: 28 m lots in New York).
  */
 export const AUTHORED_BUILDING_SIZE: Readonly<Record<string, { readonly fill: number; readonly minAspect: number; readonly maxAspect: number }>> = {
+  ...Object.fromEntries(BUILDING_TYPES.map((b) => [b.model, { fill: 0.95, minAspect: b.h / Math.max(b.w, b.d), maxAspect: b.h / Math.max(b.w, b.d) }])), // `engine/building-types.ts`
   city_brownstone: { fill: 0.95, minAspect: 1.176, maxAspect: 1.176 },
   city_shop: { fill: 0.87, minAspect: 0.956, maxAspect: 0.956 },
   city_brick_apartment: { fill: 0.95, minAspect: 1.871, maxAspect: 1.871 },
@@ -304,50 +306,7 @@ export const AUTHORED_BUILDING_SIZE: Readonly<Record<string, { readonly fill: nu
  * brownstones, terraces, tenements and balcony blocks in the residential districts, so no procedural box is drawn and no
  * one model repeats everywhere.
  */
-const LIVING_CITY_MODELS: Readonly<Record<number, string>> = {
-  0: 'city_curved_tower',
-  1: 'city_brownstone',
-  2: 'city_lit_apartment',
-  3: 'city_shop',
-  4: 'city_prism_tower',
-  5: 'city_townhouse_row',
-  6: 'city_oval_block',
-  7: 'city_round_tower',
-  8: 'city_crown_tower',
-  9: 'city_bank',
-  10: 'city_church',
-  11: 'city_glass_slab',
-  12: 'city_balcony_block',
-  13: 'city_tenement',
-  14: 'city_stepped_tower',
-  15: 'city_garage',
-  16: 'city_hotel',
-  17: 'city_retail_row',
-  18: 'city_mall',
-  19: 'city_brick_apartment',
-  20: 'city_loft',
-  // On double lots (`ZONE_WIDE_VARIANTS` in `engine/city.ts`).
-  21: 'arch_twist',
-  22: 'arch_garden_tower',
-  23: 'arch_sail',
-  24: 'arch_blades',
-  25: 'arch_petal',
-  26: 'arch_helix',
-  27: 'arch_glass_corner',
-  28: 'arch_copper_block',
-  29: 'arch_timber_block',
-  30: 'arch_atrium',
-  31: 'arch_brick_lofts',
-  32: 'arch_rowhouse',
-  33: 'villa_terraces',
-  34: 'villa_sunset',
-  35: 'villa_concrete',
-  36: 'villa_stone',
-  37: 'villa_pavilion',
-  38: 'city_artdeco',
-  39: 'city_glass_tower',
-  40: 'city_skyscraper',
-};
+const LIVING_CITY_MODELS: Readonly<Record<number, string>> = Object.fromEntries(BUILDING_TYPES.map((t, i) => [i, t.model]));
 
 /** Authored buildings whose facades turn round their axis: their window columns follow the angle (`MW_CURVED`). */
 export const CURVED_BUILDING_MODELS: ReadonlySet<string> = new Set(['city_round_tower', 'city_oval_block', 'city_prism_tower', 'city_curved_tower']);

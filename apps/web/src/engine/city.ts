@@ -16,7 +16,11 @@ import { hashSeed, mulberry32, uniform } from './prng';
 import { buildPaths, nearestPath, pathCrossings, type RoadPath } from './road-paths';
 import { transitFreeLots } from './transit';
 import { buildRoads, nearestRoad, ROAD_HALF_WIDTH, type RoadNetwork } from './roads';
+import { BUILDING_TYPES, type CityZone } from './building-types';
+import { boxGap, Dealer, layBlock, layPark, placeCivic, quarterOf, QUARTERS, unevenLines, type BlockArea, type Placed } from './city-plan';
 import type { ShapeKind, WorldTemplate } from './types';
+
+export type { CityZone } from './building-types';
 
 export const STREET_HALF = 0.15;
 export const SIDEWALK = 0.1;
@@ -24,6 +28,8 @@ export const SIDEWALK = 0.1;
 export const BLOCK_PITCH = 2.1;
 /** Wider block pitch for towns and villages, giving generous lots where rustic houses sit cleanly off the street. */
 export const TOWN_BLOCK_PITCH = 2.1;
+/** Mean pitch of a planned city (`city-plan.ts`): 104 m, room for a court, a school or a shopping centre with its car park. */
+export const PLANNED_BLOCK_PITCH = 2.6;
 const CELLS = 4; // lots per block side
 /**
  * The street scale of a template (`docs/reference/urban-norms.md`): 1 plate unit = 10 m. Without a norm a town keeps the small
@@ -88,46 +94,11 @@ const BUILT_SHARE: Readonly<Record<'core' | 'mid' | 'edge', number>> = { core: 0
  * Far fewer buildings than the plain grid, and each zone draws from its own set of models, so no model repeats everywhere.
  */
 export const ZONED_CITIES: ReadonlySet<string> = new Set(['living-city']);
-/** Building variant of the shopping centre (a whole block); variants 9 and up have no procedural shape, only a model. */
-export const MALL_VARIANT = 18;
-export type CityZone = 'downtown' | 'commercial' | 'residential';
-/** Share of the cells of a zone that hold a building (the plain grid builds 70 % / 40 % / 20 %). */
-const ZONE_BUILT: Readonly<Record<CityZone, number>> = { downtown: 0.9, commercial: 0.75, residential: 0.55 };
-/** Share of the blocks of a zone that are parks. */
-const ZONE_PARK: Readonly<Record<CityZone, number>> = { downtown: 0, commercial: 0.1, residential: 0.27 };
-/** Share of the commercial blocks that hold a shopping centre. */
-const MALL_SHARE = 0.3;
-/** Share of the unbuilt residential cells that keep a yard with a tree or a bush. */
-const YARD_SHARE = 0.15;
-/** Share of the cells of a zoned park that hold a tree (the rest is lawn). */
-const ZONED_PARK_TREES = 0.35;
-/** Share of the residential blocks of a zoned city with street furniture (adverts, signs) on their sidewalks. */
+/** Share of the blocks outside the shopping streets of a zoned city with street furniture (adverts, signs) on their sidewalks. */
 const RESIDENTIAL_ADS = 0.2;
-/** Radius of downtown and of the commercial ring round it, as a share of the plan reach. */
-const DOWNTOWN_FAR = 0.11;
-const COMMERCIAL_FAR = 0.16;
-/**
- * Variants of each zone, cumulative: downtown towers and offices; stores, banks, hotels and a garage on the commercial
- * avenues; houses and walk-ups in the residential districts (indices into `LIVING_CITY_MODELS`, `model-catalog.ts`).
- */
-const ZONE_VARIANTS: Readonly<Record<CityZone, readonly [number, number][]>> = {
-  downtown: [[2, 0.24], [16, 0.46], [20, 0.62], [19, 0.76], [9, 0.86], [15, 0.93], [3, 1]], // the towers stand on the wide lots
-  commercial: [[17, 0.24], [3, 0.4], [9, 0.48], [16, 0.55], [15, 0.62], [2, 0.7], [19, 0.78], [20, 0.86], [12, 0.93], [10, 1]],
-  residential: [[1, 0.17], [5, 0.34], [13, 0.47], [12, 0.58], [19, 0.67], [2, 0.75], [20, 0.82], [17, 0.9], [10, 0.94], [3, 1]],
-};
-
-/** Share of the quarters of a block (two lots by two) that hold one wide building at its real size, with its garden, in place of four. */
-const ZONE_WIDE: Readonly<Record<CityZone, number>> = { downtown: 0.85, commercial: 0.6, residential: 0.45 };
-/** What stands on the double lots, cumulative: towers in the middle, offices and lofts on the avenues, villas and terraces beyond. */
-const ZONE_WIDE_VARIANTS: Readonly<Record<CityZone, readonly [number, number][]>> = {
-  downtown: [[21, 0.07], [22, 0.14], [23, 0.21], [24, 0.28], [25, 0.35], [0, 0.42], [4, 0.49], [7, 0.56], [8, 0.63], [11, 0.7], [14, 0.77], [38, 0.84], [39, 0.91], [6, 0.96], [26, 1]],
-  commercial: [[27, 0.16], [28, 0.31], [29, 0.46], [30, 0.58], [31, 0.7], [26, 0.79], [6, 0.88], [11, 0.92], [14, 0.95], [40, 0.98], [7, 1]],
-  residential: [[32, 0.18], [31, 0.29], [29, 0.36], [33, 0.5], [34, 0.63], [35, 0.76], [36, 0.88], [37, 1]],
-};
-
-/** Half the width of what may stand on a lot (plate units): a wide building fills its own plot. */
-export function lotHalfWidth(lot: Pick<Lot, 'variant' | 'plot' | 'wide'>): number {
-  if (lot.wide && lot.plot) return Math.min(lot.plot.x1 - lot.plot.x0, lot.plot.z1 - lot.plot.z0) / 2;
+/** Half the width of what may stand on a lot (plate units). */
+export function lotHalfWidth(lot: Pick<Lot, 'variant' | 'side'>): number {
+  if (lot.side) return lot.side / 2;
   return (BUILDING_VARIANT_FOOTPRINT[lot.variant] ?? 0.4) * 0.5;
 }
 
@@ -180,8 +151,8 @@ export interface Lot {
   readonly key: number;
   /** The whole plot of the house (house, yard and fence line), in plate metres. */
   readonly plot?: { readonly x0: number; readonly x1: number; readonly z0: number; readonly z1: number };
-  /** A double lot (two small ones by two): its building fills the plot at its real size. */
-  readonly wide?: true;
+  /** A planned city (`city-plan.ts`): the longest side of the building, which stands at its real size. */
+  readonly side?: number;
   /** The side of the plot that faces a street, where the gate stands: 0 = -x, 1 = +x, 2 = -z, 3 = +z. */
   readonly gate?: 0 | 1 | 2 | 3;
 }
@@ -748,7 +719,7 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
   const roadDist = (x: number, z: number): number => (roads ? nearestRoad(roads, x, z).dist : Infinity);
   // A template with its own urban norm (`URBAN_BLOCK_PITCH`) cuts big, equal lots like a city; without one, two cells per side means a town.
   const townMode = cells === TOWN_CELLS && !norm;
-  const blockPitch = roadOverride?.pitch ?? norm?.pitch ?? (townMode ? TOWN_BLOCK_PITCH : BLOCK_PITCH);
+  const blockPitch = roadOverride?.pitch ?? norm?.pitch ?? (zoned ? PLANNED_BLOCK_PITCH : townMode ? TOWN_BLOCK_PITCH : BLOCK_PITCH);
   const streetHalf = roadOverride?.streetHalf ?? norm?.streetHalf ?? STREET_HALF;
   const sidewalkW = roadOverride?.sidewalk ?? norm?.sidewalk ?? SIDEWALK;
   const cellsPerSide = Math.max(2, Math.round((2 * half) / blockPitch));
@@ -761,11 +732,11 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
     const mid = all.reduce((best, v, i) => (Math.abs(v) < Math.abs(all[best]!) ? i : best), 0);
     return all.filter((_, i) => (i - mid) % plan.keepEvery === 0);
   };
-  const lines = thin(Array.from({ length: cellsPerSide + 1 }, (_, i) => -edge + i * pitch)); // the cross streets (along x), at these z
+  const lines = zoned ? unevenLines(seed, 'x', -edge, 2 * edge, cellsPerSide) : thin(Array.from({ length: cellsPerSide + 1 }, (_, i) => -edge + i * pitch)); // the cross streets (along x), at these z
   // The avenues (along z) are fewer and wider: blocks are rectangles, long along x.
   const avenueCells0 = norm?.avenue ? Math.max(2, Math.round((2 * half) / norm.avenue.pitch)) : cellsPerSide;
   const edgeX = half - avenueHalf - 0.04;
-  const linesX = norm?.avenue ? thin(Array.from({ length: avenueCells0 + 1 }, (_, i) => -edgeX + (i * 2 * edgeX) / avenueCells0)) : lines; // at these x
+  const linesX = norm?.avenue ? thin(Array.from({ length: avenueCells0 + 1 }, (_, i) => -edgeX + (i * 2 * edgeX) / avenueCells0)) : zoned ? unevenLines(seed, 'z', -edge, 2 * edge, cellsPerSide) : lines; // at these x
   const avenueCells = linesX.length - 1;
   const rowCells = lines.length - 1;
   const streets: Street[] = [...lines.map((at) => ({ axis: 'x' as const, at })), ...linesX.map((at) => ({ axis: 'z' as const, at }))];
@@ -890,6 +861,7 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
       }
     }
   }
+  const areas: (BlockArea & { readonly park: boolean })[] = [];
   let funfair: ZooEstate | null = null;
   let zoo: ZooEstate | null = null;
   const innerX = free ? 0.04 : avenueHalf + sidewalkW; // from an avenue to the lots (a free plan has no avenue: the old grid lines leave no gap)
@@ -906,10 +878,10 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
       const far = Math.hypot(mx, mz) / reach;
       const isZoo = zooAt !== null && zooAt[0] === i && zooAt[1] === j;
       const isFun = funAt !== null && funAt[0] === i && funAt[1] === j;
-      // A zoned city: downtown in the middle, stores along the two main streets and in a ring round downtown, homes beyond.
+      // A zoned city: its quarters (`city-plan.ts`).
       const onMain = Math.abs(z0 - exitAt.x) < 1e-6 || Math.abs(z1 - exitAt.x) < 1e-6 || Math.abs(x0 - exitAt.z) < 1e-6 || Math.abs(x1 - exitAt.z) < 1e-6;
-      const zone: CityZone = far < DOWNTOWN_FAR ? 'downtown' : onMain || far < COMMERCIAL_FAR ? 'commercial' : 'residential';
-      const park = !isZoo && !isFun && far > 0.12 && blockRng() < (zoned ? ZONE_PARK[zone] : 0.16);
+      const zone: CityZone = zoned ? quarterOf(seed, mx, mz, built, onMain) : 'residential';
+      const park = !isZoo && !isFun && far > 0.12 && blockRng() < (zoned ? QUARTERS[zone].park : 0.16);
       if (isZoo || isFun) blockRng(); // the sequence of the other blocks stays what it was
       blocks.push({ x0, x1, z0, z1, park, ...(isZoo || isFun ? { zoo: true } : {}), ...(zoned ? { zone } : {}) });
       if (isFun) {
@@ -922,21 +894,10 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
         zoo = { x0: x0 + innerX, x1: x1 - innerX, z0: z0 + innerZ, z1: z1 - innerZ, gate };
         continue;
       }
-      // A shopping centre takes the whole block, its car park included, and faces the town centre.
-      if (zoned && !park && zone === 'commercial' && far > DOWNTOWN_FAR + 0.02 && mulberry32(hashSeed(seed, `mall:${i}:${j}`))() < MALL_SHARE) {
-        const px0 = x0 + innerX;
-        const px1 = x1 - innerX;
-        const pz0 = z0 + innerZ;
-        const pz1 = z1 - innerZ;
-        const corners: Array<[number, number]> = [[px0, pz0], [px1, pz0], [px0, pz1], [px1, pz1]];
-        if (corners.every(([x, z]) => Math.hypot(x, z) <= built && !wet(x, z, 0.2) && roadDist(x, z) > ROAD_HALF_WIDTH + 0.28)) {
-          const alongZ = Math.abs(mz) >= Math.abs(mx);
-          const yaw = alongZ ? (mz > 0 ? Math.PI : 0) : mx > 0 ? -Math.PI / 2 : Math.PI / 2; // the front (+z of the model) toward the centre
-          const gate = alongZ ? (mz > 0 ? 2 : 3) : mx > 0 ? 0 : 1;
-          const key = Math.hypot(mx, mz) * (0.8 + 0.4 * mulberry32(hashSeed(seed, `mall-key:${i}:${j}`))());
-          lots.push({ x: mx, z: mz, yaw, district: 'mid', variant: MALL_VARIANT, key, plot: { x0: px0, x1: px1, z0: pz0, z1: pz1 }, gate });
-          continue;
-        }
+      if (zoned) {
+        const inside = { x0: x0 + innerX, x1: x1 - innerX, z0: z0 + innerZ, z1: z1 - innerZ };
+        if ([[inside.x0, inside.z0], [inside.x1, inside.z0], [inside.x0, inside.z1], [inside.x1, inside.z1], [mx, mz]].some(([x, z]) => Math.hypot(x!, z!) < built)) areas.push({ ...inside, zone, park });
+        continue; // laid below, once every block is known
       }
       const variants = new Map<string, number>();
       // Plots are not all the same: a block in a town is cut where the block's own seed says, so the plots are wider or narrower.
@@ -957,41 +918,8 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
       const offZ = cd.map((_, n) => cd.slice(0, n).reduce((u, v) => u + v, 0));
       const cellsX = cw.length;
       const cellsZ = cd.length;
-      // Quarters of a zoned block that one wide building takes for itself; its front looks at the street.
-      const wide = new Set<string>();
-      if (zoned && !park && cellsX === 4 && cellsZ === 4) {
-        const here = new Set<number>();
-        for (const a of [0, 2]) {
-          for (const b of [0, 2]) {
-            const rng = mulberry32(hashSeed(seed, `wide:${i}:${j}:${a}:${b}`));
-            if (rng() >= ZONE_WIDE[zone]) continue;
-            const w = cw[a]! + cw[a + 1]!;
-            const d = cd[b]! + cd[b + 1]!;
-            const px0 = x0 + innerX + offX[a]!;
-            const pz0 = z0 + innerZ + offZ[b]!;
-            const x = px0 + w / 2;
-            const z = pz0 + d / 2;
-            const reachOut = Math.hypot(w, d) / 2;
-            if (Math.hypot(x, z) + reachOut * 0.5 > built || wet(x, z, reachOut) || roadDist(x, z) < ROAD_HALF_WIDTH + 0.08 + reachOut || !clearOfPaths(x, z, LOT_ROAD_CLEAR + reachOut)) continue;
-            const draw = (): number => {
-              const u = rng();
-              return ZONE_WIDE_VARIANTS[zone].find(([, upTo]) => u <= upTo)![0];
-            };
-            let variant = draw();
-            for (let tries = 0; tries < 6 && here.has(variant); tries += 1) variant = draw();
-            here.add(variant);
-            const sideways = rng() < 0.5;
-            const yaw = sideways ? (a === 0 ? -Math.PI / 2 : Math.PI / 2) : b === 0 ? Math.PI : 0;
-            const r = Math.hypot(x, z) / reach;
-            const key = r * reach * (0.55 + 0.9 * rng());
-            lots.push({ x, z, yaw, district: r < 0.26 ? 'core' : r < 0.58 ? 'mid' : 'edge', variant, key, plot: { x0: px0, x1: px0 + w, z0: pz0, z1: pz0 + d }, gate: sideways ? (a === 0 ? 0 : 1) : b === 0 ? 2 : 3, wide: true });
-            for (const m of [a, a + 1]) for (const n of [b, b + 1]) wide.add(`${m}:${n}`);
-          }
-        }
-      }
       for (let a = 0; a < cellsX; a += 1) {
         for (let b = 0; b < cellsZ; b += 1) {
-          if (wide.has(`${a}:${b}`)) continue;
           const w = cw[a]!;
           const d = cd[b]!;
           const x = x0 + innerX + offX[a]! + w / 2;
@@ -1008,16 +936,13 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
           const cellRng = mulberry32(hashSeed(seed, `cell:${i}:${j}:${a}:${b}`));
           const ragged = r * reach * (0.55 + 0.9 * cellRng()); // a wide ragged edge: the music builds towers all over the disc, denser in the middle
           // Not every cell is built: dense in the core, scattered at the edge; the rest is garden or open yard.
-          const isBuilt = !park && cellRng() < (zoned ? ZONE_BUILT[zone] : band ? band.built : BUILT_SHARE[district]);
+          const isBuilt = !park && cellRng() < (band ? band.built : BUILT_SHARE[district]);
           // Trees stand in the parks and in the gardens of outlying houses only: never between the towers of the core or the middle ring.
           const yardDraw = park || isBuilt ? 1 : cellRng(); // same draws as before, so the lots keep their places
-          // A zoned park is mostly lawn and paths: trees stand in about a third of it, one per spot.
-          const lawn = zoned && park && cellRng() > ZONED_PARK_TREES;
-          if (lawn) continue;
-          const garden = park || (!isBuilt && (zoned ? zone === 'residential' && yardDraw < YARD_SHARE : district === 'edge' && yardDraw < GARDEN_SHARE));
+          const garden = park || (!isBuilt && district === 'edge' && yardDraw < GARDEN_SHARE);
           if (!isBuilt && !garden) continue;
           if (garden) {
-            const spots = park && !zoned ? 2 : 1;
+            const spots = park ? 2 : 1;
             for (let k = 0; k < spots; k += 1) {
               const gx = x + (k - (spots - 1) / 2) * w * 0.5 + (cellRng() - 0.5) * w * 0.2;
               const gz = z + (cellRng() - 0.5) * d * 0.2;
@@ -1031,7 +956,7 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
           const facesZ = b === 0 || b === cellsZ - 1;
           const faceX = facesX && (!facesZ || cellRng() < 0.5);
           // No two neighbours alike: the variant is drawn again (a few times) when a lot beside it already has it.
-          const draw = (): number => (zoned ? zoneVariant(zone, cellRng()) : pickVariant(district, cellRng(), !!norm));
+          const draw = (): number => pickVariant(district, cellRng(), !!norm);
           let variant = draw();
           for (let tries = 0; tries < 6 && (variants.get(`${i}:${j}:${a - 1}:${b}`) === variant || variants.get(`${i}:${j}:${a}:${b - 1}`) === variant); tries += 1) {
             variant = draw();
@@ -1049,7 +974,7 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
           const radial = planned && plan.orient === 'radial';
           // A radial plan turns every house toward the centre (the keep), so the houses stand in rings; a grid plan turns them toward their street.
           const alongPath = planned && plan.orient === 'path';
-          const yaw = alongPath ? nearestPath(paths, x + jx, z + jz).angle + flip + (cellRng() - 0.5) * 0.2 : radial ? Math.atan2(-(x + jx), -(z + jz)) + (cellRng() - 0.5) * 0.18 : (zoned && (facesX || facesZ) ? (faceX ? (a === 0 ? -Math.PI / 2 : Math.PI / 2) : b === 0 ? Math.PI : 0) : (faceX ? Math.PI / 2 : 0) + flip) + (cellRng() - 0.5) * 0.12;
+          const yaw = alongPath ? nearestPath(paths, x + jx, z + jz).angle + flip + (cellRng() - 0.5) * 0.2 : radial ? Math.atan2(-(x + jx), -(z + jz)) + (cellRng() - 0.5) * 0.18 : ((faceX ? Math.PI / 2 : 0) + flip) + (cellRng() - 0.5) * 0.12;
           const px0 = x0 + innerX + offX[a]!;
           const pz0 = z0 + innerZ + offZ[b]!;
           const gate = a === 0 ? 0 : a === cellsX - 1 ? 1 : b === 0 ? 2 : 3;
@@ -1057,6 +982,29 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
         }
       }
     }
+  }
+  if (zoned) {
+    const free = (x: number, z: number, r: number): boolean => Math.hypot(x, z) + r * 0.6 <= built && !wet(x, z, r) && clearOfPaths(x, z, r);
+    const dealer = new Dealer(mulberry32(hashSeed(seed, 'dealer')));
+    const civic = placeCivic(areas.map((a) => (a.park ? null : a)), seed, dealer, free);
+    const push = (l: Placed, rng: () => number, fenced: boolean): void => {
+      const r = Math.hypot(l.x, l.z);
+      const share = r / built;
+      const { variant, x, z, yaw, plot, side, gate } = l;
+      lots.push({ x, z, yaw, district: share < 0.36 ? 'core' : share < 0.7 ? 'mid' : 'edge', variant, key: r * (0.55 + 0.9 * rng()), side, ...(fenced ? { plot, gate } : {}) });
+    };
+    areas.forEach((area, n) => {
+      const rng = mulberry32(hashSeed(seed, `block:${n}`));
+      if (area.park) {
+        for (const g of layPark(area, rng, free)) gardens.push({ ...g, key: Math.hypot(g.x, g.z) * (0.55 + 0.9 * rng()) });
+        return;
+      }
+      const own = civic.get(n);
+      if (own) push(own, rng, false);
+      const plan = own && BUILDING_TYPES[own.variant]!.estate ? { lots: [], gardens: layPark(area, rng, (x, z, r) => free(x, z, r) && boxGap(own, x, z) > 0.08) } : layBlock(area, dealer, rng, own ? (x, z, r) => free(x, z, r) && boxGap(own, x, z) > r + 0.02 : free);
+      for (const l of plan.lots) push(l, rng, area.zone === 'suburb' || area.zone === 'garden'); // only houses with a garden have a fence
+      for (const g of plan.gardens) gardens.push({ ...g, key: Math.hypot(g.x, g.z) * (0.55 + 0.9 * rng()) });
+    });
   }
   lots.sort((p, q) => p.key - q.key);
   gardens.sort((p, q) => p.key - q.key);
@@ -1125,7 +1073,7 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
   for (const [n, block] of blocks.entries()) {
     // A zoned city keeps its adverts where people shop: one spot a side downtown and on the commercial avenues, a few
     // residential blocks, none in the parks.
-    if (zoned && (block.park || (block.zone === 'residential' && mulberry32(hashSeed(seed, `ads:${n}`))() > RESIDENTIAL_ADS))) continue;
+    if (zoned && (block.park || (block.zone !== 'downtown' && block.zone !== 'commercial' && mulberry32(hashSeed(seed, `ads:${n}`))() > RESIDENTIAL_ADS))) continue;
     for (const t of zoned ? ([0.5] as const) : ([0.25, 0.5, 0.75] as const)) {
       const sides: Array<[number, number, number]> = [
         [block.x0 + sideX, block.z0 + (block.z1 - block.z0) * t, -Math.PI / 2],
@@ -1155,10 +1103,6 @@ const URBAN_VARIANT_TABLE: Readonly<Record<District, readonly [number, number][]
   mid: [[2, 0.12], [12, 0.24], [13, 0.36], [5, 0.46], [3, 0.54], [9, 0.6], [15, 0.66], [11, 0.72], [6, 0.8], [10, 0.86], [16, 0.93], [1, 1]],
   edge: [[1, 0.2], [16, 0.42], [13, 0.56], [10, 0.64], [6, 0.74], [3, 0.84], [2, 0.92], [5, 1]],
 };
-
-function zoneVariant(zone: CityZone, u: number): number {
-  return ZONE_VARIANTS[zone].find(([, upTo]) => u <= upTo)![0];
-}
 
 function pickVariant(district: District, u: number, urban = false): number {
   if (urban) return URBAN_VARIANT_TABLE[district].find(([, upTo]) => u <= upTo)![0];
@@ -1250,10 +1194,6 @@ function sparse<T extends { readonly x: number; readonly z: number }>(pool: read
   const kept: T[] = [];
   let credit = 0.5;
   for (const spot of pool) {
-    if ((spot as { variant?: number }).variant === MALL_VARIANT) {
-      kept.push(spot); // a shopping centre is a landmark of its block: never left out
-      continue;
-    }
     credit += share;
     if (credit >= 1) {
       credit -= 1;
@@ -1267,7 +1207,8 @@ function sparse<T extends { readonly x: number; readonly z: number }>(pool: read
 
 /** The spots a town really uses for a class (a share of `poolOf`): the notes, the companions and the sites all index this pool. */
 export function townPool(city: City, cls: 'building' | 'garden' | 'monument' | 'roadside'): readonly { readonly x: number; readonly z: number }[] {
-  return sparse(cls === 'building' ? transitFreeLots(city) : poolOf(city, cls), cls);
+  const pool = cls === 'building' ? transitFreeLots(city) : poolOf(city, cls);
+  return city.zoned && cls === 'building' ? pool : sparse(pool, cls); // a planned city has its gaps where the plan wants them
 }
 
 

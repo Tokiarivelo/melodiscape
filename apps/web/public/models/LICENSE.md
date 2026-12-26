@@ -158,4 +158,52 @@ MIT, modelled from primitives; reference photographs were only read for proporti
 | `city_crown_tower.glb` | Living City building variant 8 (limestone tower, floodlit gold crown) | 3800 |
 | `city_prism_tower.glb` | Living City building variant 4 (faceted glass tower, cyan crown) | 3600 |
 | `fair_gate.glb`, `fair_ferris_frame.glb`, `fair_ferris_wheel.glb`, `fair_ferris_gondola.glb`, `fair_carousel.glb`, `fair_coaster.glb`, `fair_drop_tower.glb`, `fair_big_top.glb` | Funfair block of New York Skyline (`build_funfair.py`) | 1800-3800 each |
+| `arch_twist.glb` | Living City: contemporary building (`build_architecture.py`) | real size, no budget |
+| `arch_garden_tower.glb` | Living City: contemporary building (`build_architecture.py`) | real size, no budget |
+| `arch_sail.glb` | Living City: contemporary building (`build_architecture.py`) | real size, no budget |
+| `arch_blades.glb` | Living City: contemporary building (`build_architecture.py`) | real size, no budget |
+| `arch_petal.glb` | Living City: contemporary building (`build_architecture.py`) | real size, no budget |
+| `arch_helix.glb` | Living City: contemporary building (`build_architecture.py`) | real size, no budget |
+| `arch_glass_corner.glb` | Living City: contemporary building (`build_architecture.py`) | real size, no budget |
+| `arch_copper_block.glb` | Living City: contemporary building (`build_architecture.py`) | real size, no budget |
+| `arch_timber_block.glb` | Living City: contemporary building (`build_architecture.py`) | real size, no budget |
+| `arch_atrium.glb` | Living City: contemporary building (`build_architecture.py`) | real size, no budget |
+| `arch_brick_lofts.glb` | Living City: contemporary building (`build_architecture.py`) | real size, no budget |
+| `arch_rowhouse.glb` | Living City: contemporary building (`build_architecture.py`) | real size, no budget |
+| `villa_terraces.glb` | Living City: contemporary villa (`build_architecture.py`) | real size, no budget |
+| `villa_sunset.glb` | Living City: contemporary villa (`build_architecture.py`) | real size, no budget |
+| `villa_concrete.glb` | Living City: contemporary villa (`build_architecture.py`) | real size, no budget |
+| `villa_stone.glb` | Living City: contemporary villa (`build_architecture.py`) | real size, no budget |
+| `villa_pavilion.glb` | Living City: contemporary villa (`build_architecture.py`) | real size, no budget |
+| `shop_burger.glb` | Living City: burger restaurant with drive-through (invented brand BIG SUNNY) (`build_shops.py`) | real size, no budget |
+| `shop_petrol.glb` | Living City: petrol station with canopy, pumps and shop (AURORA) (`build_shops.py`) | real size, no budget |
+| `shop_market.glb` | Living City: supermarket with its car park (GREENMART) (`build_shops.py`) | real size, no budget |
+| `shop_konbini.glb` | Living City: corner shop open all night under flats (KOBAN 24) (`build_shops.py`) | real size, no budget |
+| `shop_cinema.glb` | Living City: cinema with marquee (LUMEN) (`build_shops.py`) | real size, no budget |
+| `shop_cars.glb` | Living City: car showroom (VOLTA) (`build_shops.py`) | real size, no budget |
+| `shop_books.glb` | Living City: bookshop with a turret (PAGE & PLUME) (`build_shops.py`) | real size, no budget |
+| `shop_halls.glb` | Living City: covered market of iron and glass (`build_shops.py`) | real size, no budget |
+| `civic_school.glb` | Living City: school with playground (`build_civic.py`) | real size, no budget |
+| `civic_hospital.glb` | Living City: hospital with helipad and emergency yard (`build_civic.py`) | real size, no budget |
+| `civic_fire.glb` | Living City: fire station with tower and engines (`build_civic.py`) | real size, no budget |
+| `civic_police.glb` | Living City: police station (`build_civic.py`) | real size, no budget |
+| `civic_museum.glb` | Living City: museum with dome and portico (`build_civic.py`) | real size, no budget |
+| `civic_station.glb` | Living City: railway station with glazed train shed (`build_civic.py`) | real size, no budget |
+| `civic_stadium.glb` | Living City: stadium (`build_civic.py`) | real size, no budget |
+| `civic_townhall.glb` | Living City: town hall with belfry (`build_civic.py`) | real size, no budget |
+| `home_paris.glb` | Living City: Paris block of 1870 (`build_homes.py`) | real size, no budget |
+| `home_canal.glb` | Living City: three canal houses of Amsterdam (`build_homes.py`) | real size, no budget |
+| `home_timber.glb` | Living City: half-timbered row of Alsace (`build_homes.py`) | real size, no budget |
+| `home_machiya.glb` | Living City: townhouse of Kyoto (`build_homes.py`) | real size, no budget |
+| `home_anime.glb` | Living City: suburban house of Japanese animation (`build_homes.py`) | real size, no budget |
+| `home_danchi.glb` | Living City: gallery block of flats, Japan 1978 (`build_homes.py`) | real size, no budget |
+| `home_villa_white.glb` | Living City: white villa with pool (`build_homes.py`) | real size, no budget |
+| `home_bungalow.glb` | Living City: Craftsman bungalow (`build_homes.py`) | real size, no budget |
+| `home_family.glb` | Living City: clapboard family house (`build_homes.py`) | real size, no budget |
+| `home_loggias.glb` | Living City: flats with coloured loggias (`build_homes.py`) | real size, no budget |
+| `home_mansion.glb` | Living City: red mansion block of Kensington (`build_homes.py`) | real size, no budget |
+| `home_courtyard.glb` | Living City: Mediterranean house round its court (`build_homes.py`) | real size, no budget |
+| `works_warehouse.glb` | Living City: brick warehouse by the water (`build_homes.py`) | real size, no budget |
+| `works_factory.glb` | Living City: works under saw-tooth roofs (`build_homes.py`) | real size, no budget |
+| `works_greenhouse.glb` | Living City: plant nursery (`build_homes.py`) | real size, no budget |
 | `ride_roadster.glb` | car of the ride view (open roadster with its full cockpit, `build_ride_car.py`) | 17200 |

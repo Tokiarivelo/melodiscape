@@ -4,6 +4,8 @@
  * back and forth; and a cable car (téléphérique) on pylons across the roofs, two cabins passing in the middle.
  * Everything is a pure function of the city and the time, so a seek gives the same picture.
  */
+import { BUILDING_TYPES } from './building-types';
+import { boxGap, halfSizes, METRES } from './city-plan';
 import { lotHalfWidth, streetGrid, type City, type Lot } from './city';
 import type { Pt, RoadPath } from './road-paths';
 
@@ -374,6 +376,8 @@ export interface Corridor {
   readonly bx: number;
   readonly bz: number;
   readonly half: number;
+  /** What is lower than this may stand under the line (the cable car passes over the houses); absent: nothing may. */
+  readonly under?: number;
 }
 
 /** Room kept between a building wall and the vehicle gauge (plate metres). */
@@ -390,7 +394,7 @@ export function transitCorridors(city: City): Corridor[] {
   if (car) {
     const half = (PYLON_SIDE + CABIN_SIZE / 2) * city.transitScale + CORRIDOR_MARGIN;
     for (let i = 1; i < car.pylons.length; i += 1) {
-      out.push({ ax: car.pylons[i - 1]![0], az: car.pylons[i - 1]![1], bx: car.pylons[i]![0], bz: car.pylons[i]![1], half });
+      out.push({ ax: car.pylons[i - 1]![0], az: car.pylons[i - 1]![1], bx: car.pylons[i]![0], bz: car.pylons[i]![1], half, under: (CABLE_HEIGHT - CABIN_DROP - CABIN_SIZE) * city.transitScale - car.sag - 0.05 });
     }
   }
   return out;
@@ -405,9 +409,31 @@ function distToSegment(c: Corridor, x: number, z: number): number {
 }
 
 /** Whether the footprint of a lot reaches a corridor (a circle round the lot, in plan). */
-export function lotOnCorridor(lot: Pick<Lot, 'x' | 'z' | 'variant' | 'plot'>, corridors: readonly Corridor[]): boolean {
+export function lotOnCorridor(lot: Pick<Lot, 'x' | 'z' | 'variant' | 'side'> & { readonly yaw?: number }, corridors: readonly Corridor[]): boolean {
+  if (lot.side && lot.yaw !== undefined) {
+    // A planned city: the real walls of the building, so a viaduct over a street does not clear the houses along it.
+    const at = { variant: lot.variant, x: lot.x, z: lot.z, yaw: lot.yaw };
+    const [hx, hz] = halfSizes(at);
+    const high = BUILDING_TYPES[lot.variant]!.h / METRES;
+    return corridors.some((c) => high > (c.under ?? 0) && (segmentHitsBox(c, lot.x, lot.z, hx, hz) || boxGap(at, c.ax, c.az) < c.half || boxGap(at, c.bx, c.bz) < c.half || [[-1, -1], [1, -1], [-1, 1], [1, 1]].some(([i, j]) => distToSegment(c, lot.x + i! * hx, lot.z + j! * hz) < c.half)));
+  }
   const radius = lotHalfWidth(lot) * Math.SQRT2;
   return corridors.some((c) => distToSegment(c, lot.x, lot.z) < c.half + radius);
+}
+
+/** Does the axis of a corridor run through the box of half sizes `hx`, `hz` round `(x, z)`? */
+function segmentHitsBox(c: Corridor, x: number, z: number, hx: number, hz: number): boolean {
+  let [from, to] = [0, 1];
+  for (const [a, d, h] of [[c.ax - x, c.bx - c.ax, hx], [c.az - z, c.bz - c.az, hz]] as const) {
+    if (Math.abs(d) < 1e-9) {
+      if (Math.abs(a) > h) return false;
+      continue;
+    }
+    const [p, q] = [(-h - a) / d, (h - a) / d];
+    from = Math.max(from, Math.min(p, q));
+    to = Math.min(to, Math.max(p, q));
+  }
+  return from <= to;
 }
 
 const freeLotsCache = new WeakMap<City, readonly Lot[]>();

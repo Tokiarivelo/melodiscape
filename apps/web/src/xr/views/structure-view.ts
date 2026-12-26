@@ -151,6 +151,9 @@ export function footprintOf(kind: ShapeKind, template?: WorldTemplate): number {
   return template ? recipeScale(template, kind).footprint : RECIPE_FOOTPRINT;
 }
 
+/** Top of the ground of a block (`Y_YARD` of `city-geometry.ts`): a planned building brings its own forecourt, which must lie on it and not under it. */
+const BLOCK_LEVEL = 0.0062;
+
 /** Instance height (m) of a kind before the per-note factor: what `engine/spawn-plan.ts` uses as base + extra / 2. */
 function nominalHeightOf(kind: ShapeKind, template: WorldTemplate): number {
   const { base, extra } = KIND_HEIGHT[kind] ?? RECIPE_HEIGHT;
@@ -672,8 +675,9 @@ export class StructureView implements WorldView {
 
   /** Width of an authored building: a share of the plot it stands on (the lot of the urban norm), 0.4 when it has no plot. */
   private authoredFootprint(s: { slot: number }, fill: number): number {
-    const plot = this.city ? (townPool(this.city, 'building') as readonly { plot?: { x0: number; x1: number; z0: number; z1: number } }[])[s.slot]?.plot : undefined;
-    return plot ? fill * Math.min(plot.x1 - plot.x0, plot.z1 - plot.z0) : 0.4;
+    const lot = this.city ? (townPool(this.city, 'building') as readonly { side?: number; plot?: { x0: number; x1: number; z0: number; z1: number } }[])[s.slot] : undefined;
+    if (lot?.side) return lot.side; // a planned city: every building at its real size
+    return lot?.plot ? fill * Math.min(lot.plot.x1 - lot.plot.x0, lot.plot.z1 - lot.plot.z0) : 0.4;
   }
 
   /** Full height of an authored building: its width times an aspect inside the range of its model, higher for a stronger note, varied by lot. */
@@ -893,8 +897,8 @@ export class StructureView implements WorldView {
           : s.height;
       // Every object of a town is a little different: slightly narrower (never wider than its lot) and taller or shorter.
       const vary = this.cityMode && !pose0(poses, s.index) && s.kind !== RIDGE_KIND;
-      const wk = vary ? 0.84 + 0.16 * unitHash(s.index * 17.3 + s.slot) : 1;
-      const hk = this.twins.has(mesh) ? wk * (0.97 + 0.06 * unitHash(s.index * 29.1 + 5)) : vary ? 0.88 + 0.3 * unitHash(s.index * 29.1 + 5) : 1; // a real building keeps its proportions
+      const wk = vary && !(size && this.city?.zoned) ? 0.84 + 0.16 * unitHash(s.index * 17.3 + s.slot) : 1;
+      const hk = size && this.city?.zoned ? 1 : this.twins.has(mesh) ? wk * (0.97 + 0.06 * unitHash(s.index * 29.1 + 5)) : vary ? 0.88 + 0.3 * unitHash(s.index * 29.1 + 5) : 1; // a real building keeps its proportions
       this.scale.set(footprint * wk, Math.max(MIN_SCALE, built) * unit * hk, footprint * wk);
       const pose = poses?.get(s.index) ?? null;
       if (pose?.hidden) continue; // this animal, plane or car has left: its kind shows only its most recent ones
@@ -902,7 +906,7 @@ export class StructureView implements WorldView {
       if (pose) this.q.setFromEuler(this.euler.set(pose.roll ?? 0, -pose.yaw, pose.pitch ?? 0, 'YZX')); // yaw, then nose pitch, then bank
       else this.q.setFromAxisAngle(Y_UP, s.yaw);
       this.m.compose(
-        pose ? this.pos.set(pose.x, pose.y, pose.z) : this.pos.set(s.position.x, s.position.y, s.position.z),
+        pose ? this.pos.set(pose.x, pose.y, pose.z) : this.pos.set(s.position.x, s.position.y + (size && this.city?.zoned ? BLOCK_LEVEL : 0), s.position.z),
         this.q,
         this.scale,
       );

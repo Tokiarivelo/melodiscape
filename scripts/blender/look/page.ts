@@ -135,6 +135,7 @@ async function drawTown(time: keyof typeof LIGHTS, eye: number[], id: string, t:
     scene.fog = environment.fog;
     const views = [structures, weather, environment];
     const state = worldStateAt(plan, t);
+    for (const v of views) v.update(state); // asks for the picture of the sky
     for (let i = 0; i < 40; i += 1) {
       await new Promise((r) => setTimeout(r, 120));
     }
@@ -175,7 +176,8 @@ async function drawTown(time: keyof typeof LIGHTS, eye: number[], id: string, t:
     heavy.push([((g.index ? g.index.count : g.getAttribute('position').count) / 3) * (m.isInstancedMesh ? m.count : 1), `${m.name || m.parent?.name}x${m.isInstancedMesh ? m.count : 1}`]);
   });
   heavy.sort((a, b) => b[0] - a[0]);
-  return `${heavy.slice(0, 14).map(([n, name]) => `${name} ${Math.round(n / 1000)}k`).join(', ')}\n${near.join(' ')}\n${id}: ${renderer.info.render.triangles} triangles, ${renderer.info.render.calls} calls, ${root.scale.x} m a unit`;
+  (globalThis as { NEAR?: string }).NEAR = near.join(' '); // what stands within six units, for a doubt
+  return `${heavy.slice(0, 14).map(([n, name]) => `${name} ${Math.round(n / 1000)}k`).join(', ')}\n${id}: ${renderer.info.render.triangles} triangles, ${renderer.info.render.calls} calls, ${root.scale.x} m a unit`;
 }
 
 async function draw(file: string, time: keyof typeof LIGHTS, dir: [number, number, number], zoom: number, aim: [number, number, number], livery: string): Promise<string> {
