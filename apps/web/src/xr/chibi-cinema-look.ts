@@ -26,6 +26,7 @@ import {
   type Texture,
 } from 'three';
 import type { DetailMaps } from './chibi-cinema-detail';
+import { NOT_MAKING } from './making/matter';
 
 /** How a matter answers the light. */
 export interface Matter {
@@ -64,9 +65,11 @@ export interface CinemaUniforms {
   uHollowStep: IUniform<Vector2>;
   /** Threads of a weave in one unit of the scene. */
   uThread: IUniform<number>;
+  /** Time of the song while a figure is made (`making/matter`): what is not there yet has no hollow. */
+  uMaking: IUniform<number>;
 }
 
-export const cinemaUniforms = (): CinemaUniforms => ({ uHollow: { value: null }, uFrame: { value: new Vector2(1, 1) }, uHollowStep: { value: new Vector2(1, 1) }, uThread: { value: 1 } });
+export const cinemaUniforms = (): CinemaUniforms => ({ uHollow: { value: null }, uFrame: { value: new Vector2(1, 1) }, uHollowStep: { value: new Vector2(1, 1) }, uThread: { value: 1 }, uMaking: { value: NOT_MAKING } });
 
 const HEAD = /* glsl */ `
 uniform sampler2D uHollow;
@@ -213,8 +216,12 @@ export class CinemaMatter {
     this.kept.set(material, { hook: material.onBeforeCompile, key: material.customProgramCacheKey, roughness: material.roughness });
     const matter = matterOf(material.name);
     if (matter.rough !== null && material.metalness < 0.3) material.roughness = Math.min(material.roughness, matter.rough);
-    material.onBeforeCompile = (shader) => {
-      Object.assign(shader.uniforms, this.uniforms, { uMatter: { value: [matter.through, matter.fuzz, matter.weave, matter.veil] }, uPacked: { value: packed } });
+    const { hook, key } = this.kept.get(material)!;
+    material.onBeforeCompile = (shader, renderer) => {
+      // What the material already does to its shader stays.
+      hook.call(material, shader, renderer);
+      const { uHollow, uFrame, uHollowStep, uThread } = this.uniforms;
+      Object.assign(shader.uniforms, { uHollow, uFrame, uHollowStep, uThread }, { uMatter: { value: [matter.through, matter.fuzz, matter.weave, matter.veil] }, uPacked: { value: packed } });
       const maps = material.userData.detail as DetailMaps | undefined;
       if (maps) Object.assign(shader.uniforms, { uDetailNormal: { value: maps.normal }, uDetailColour: { value: maps.colour } });
       // Where the point is on the figure at rest: the weave moves with the cloth.
@@ -224,7 +231,7 @@ export class CinemaMatter {
         .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${BUMP}`)
         .replace('#include <aomap_fragment>', `#include <aomap_fragment>\n${ANSWER}`);
     };
-    material.customProgramCacheKey = () => 'chibi-cinema';
+    material.customProgramCacheKey = () => `chibi-cinema ${key.call(material)}`;
     material.needsUpdate = true;
   }
 

@@ -43,6 +43,13 @@ import { ChibiSet, SET_REACH } from './chibi-set';
 import { ChibiWardrobe, readWear, WEAR_SLOTS, type Outfit, type WearPack, type WearSlot } from './chibi-wardrobe';
 
 import { ChibiGround } from './chibi-ground';
+import { CHIBI_LENGTH, CHIBI_STAGES, chapterAt, makingPlan, type MakingAnalysis, type MakingPlan } from '../engine/making/plan';
+import { makingShots, makingViewAt, type MakingShot } from '../engine/making/camera';
+import { programme, turnAt, type Turn } from '../engine/making/programme';
+import { Clockwork } from './making/clockwork';
+import { AFTERGLOW_S, ChibiGenesis } from './making/genesis';
+import { NOT_MAKING } from './making/matter';
+import { factsOf } from './making/run-time';
 export type { ChibiMove } from './chibi-player';
 
 /** What one slot is given: the address of a file of pieces, `none`, or `own`; a colour (`#rrggbb`) for its main cloth. */
@@ -97,6 +104,13 @@ export interface ChibiViewer {
   detailed(): Promise<void>;
   /** Where the move on stage is, in seconds. */
   time(): number;
+  /** Gives the figure on stage to a song: it is made with its first part (`engine/making`), then plays its moves with the rest. From then on the page's clock is the
+   * song's, told by `at`; null gives the figure back to its buttons. False when the figure has no moves. */
+  perform(song: MakingAnalysis | null): boolean;
+  /** Shows the moment `t` of the song, wherever it was before. */
+  at(t: number): void;
+  /** What is going on at the moment shown: a chapter of the making or a move, and how far into it, 0-1. */
+  performing(): { chapter: string | null; share: number; move: string | null };
   /** Triangles of the shown model, or null. */
   triangles(): number | null;
   dispose(): void;
@@ -141,6 +155,13 @@ const GIVE_BACK_S = 0.8;
 const INK_S = 0.085;
 const TWOS = 12;
 const HOME_FOV = 30;
+/** A jump of the song's time larger than this is not a picture that came late. */
+const JUMP_S = 0.4;
+/** Seconds the camera of a making is left to the user after they moved it. */
+const LEFT_TO_USER_MS = 6000;
+/** The light that hides the last cut: how fast it comes and goes. */
+const FLASH_IN_S = 0.22;
+const FLASH_OUT_S = 0.75;
 /** Where the eyes are between the head's joint and the top of the figure. */
 const FACE_IN_HEAD = 0.42;
 
@@ -345,6 +366,25 @@ export function createChibiViewer(container: HTMLElement, { calm = false, onMove
   const live = new Vector3();
   let twos = false;
 
+  /** The song the figure is made and moved by. */
+  let song: {
+    analysis: MakingAnalysis;
+    plan: MakingPlan;
+    shots: MakingShot[];
+    clock: Clockwork;
+    genesis: ChibiGenesis;
+    turns: Turn[];
+    turn: Turn | null;
+    /** The time shown, and whether the figure is still being made then; null before the first picture. */
+    shown: number | null;
+    making: boolean;
+    /** The turn of the camera that ends in front of the figure. */
+    offset: number;
+    freeUntil: number;
+    /** The time for what is in the air, which outlives the making. */
+    afterglow: { value: number };
+  } | null = null;
+
   const standingAt = (figure: Figure): Stage => {
     const h = figure.size.y;
     const hero_ = new Vector3();
@@ -420,6 +460,10 @@ export function createChibiViewer(container: HTMLElement, { calm = false, onMove
   };
   /** The user takes the camera: from where it is, with their own lens. */
   const takeOver = (): void => {
+    if (song?.making) {
+      song.freeUntil = performance.now() + LEFT_TO_USER_MS;
+      return;
+    }
     if (!film && home.left <= 0) return;
     film = null;
     home.left = 0;
@@ -483,11 +527,11 @@ export function createChibiViewer(container: HTMLElement, { calm = false, onMove
 
   /** Reads the fine detail of a figure and lays it on; again and again without harm. */
   const refine = async (figure: Figure | null): Promise<void> => {
-    if (!cinema || !figure?.detailUrl) return;
+    if (!cinema || !figure?.detailUrl || (song?.making && figure === hero)) return;
     const mode = cinema;
     figure.detail ??= ChibiDetail.load(figure.detailUrl);
     const detail = await figure.detail;
-    if (!detail || disposed || mode !== cinema || (figure !== hero && figure !== rival)) return;
+    if (!detail || disposed || mode !== cinema || (figure !== hero && figure !== rival) || (song?.making && figure === hero)) return;
     figure.wardrobe?.clear();
     detail.putOn(figure.root);
     adopt(figure.root);
@@ -593,6 +637,175 @@ export function createChibiViewer(container: HTMLElement, { calm = false, onMove
     else renderer.render(scene, camera);
   };
 
+  /** The figure goes back to its first wire, or is given whole. */
+  const makeOrGive = (making: boolean): void => {
+    if (!song || !hero?.player || !hero.ground) return;
+    const { genesis, clock } = song;
+    song.making = making;
+    clock.group.visible = making;
+    ground.visible = !making;
+    if (setting) setting.group.visible = !making;
+    if (rival) rival.holder.visible = !making;
+    hero.ground.standing = making;
+    hero.wardrobe?.clear();
+    if (making) {
+      film = null;
+      home.left = 0;
+      hero.player.freeze();
+      hero.effects?.show(null, 0);
+      setStudio(0);
+      stage.position.set(0, 0, 0);
+      ring.position.set(0, 0, 0);
+      ring.rotation.y = 0;
+      void hero.detail?.then((d) => song?.making && d?.takeOff());
+      genesis.lend();
+    } else {
+      genesis.release();
+      told.uMaking.value = NOT_MAKING;
+      hero.holder.rotation.y = 0;
+      setSide('front');
+      void refine(hero);
+    }
+    stand(hero);
+    adopt(hero.root);
+    placeLamps(hero.size.y, hero.size.y * (making ? 2 : 1.7));
+  };
+
+  /** The camera of the making at `t`. */
+  const filmMaking = (t: number): void => {
+    if (!song || !hero) return;
+    const h = hero.size.y;
+    const { shots, genesis, offset, plan } = song;
+    // Reduced motion: one view, still, in front.
+    const at = calm ? { az: 0, el: 8, away: 3.4, fov: HOME_FOV, look: 0.48, work: 0, roll: 0 } : makingViewAt(shots, t);
+    genesis.workAt(t, looked);
+    looked.applyAxisAngle(UP, hero.holder.rotation.y);
+    looked.set(looked.x * at.work, at.look + (looked.y - at.look) * at.work, looked.z * at.work).multiplyScalar(h);
+    if (performance.now() < song.freeUntil) return;
+    const a = (at.az + (calm ? 0 : offset)) * DEG + (calm ? hero.holder.rotation.y : 0);
+    const e = at.el * DEG;
+    // On a phone held upright the width is what is short.
+    const away = at.away * h * Math.max(1, 0.86 / camera.aspect);
+    camera.position.set(looked.x + Math.sin(a) * Math.cos(e) * away, Math.max(0.03 * h, looked.y + Math.sin(e) * away), looked.z + Math.cos(a) * Math.cos(e) * away);
+    camera.lookAt(looked);
+    camera.rotateZ(at.roll * DEG);
+    lens(at.fov);
+    controls.target.copy(looked);
+    const flash = calm ? 0 : Math.max(0, 1 - (plan.madeAt - t) / FLASH_IN_S);
+    cinema?.film.print({ bars: 0, lines: 0, ink: 0, drawing: 0, centre: aim.set(0.5, 0.5), flash: flash * flash });
+  };
+
+  /** Shows the moves of the song at `t`; `passed` seconds after the last picture, or from anywhere. */
+  const moveTo = (t: number, passed: number): void => {
+    if (!song || !hero?.player) return;
+    const { turns, plan, genesis } = song;
+    const now = calm ? null : turnAt(turns, t);
+    const goOn = (seconds: number): void => {
+      for (let left = seconds; left > 1e-6; left -= MAX_STEP_S) step(Math.min(MAX_STEP_S, left));
+    };
+    const jumped = passed < 0 || passed > JUMP_S;
+    if (now && (jumped || now.turn !== song.turn)) {
+      song.turn = now.turn;
+      if (jumped) ring.position.set(0, 0, 0);
+      play(now.turn.name);
+      moving = true;
+      goOn(now.seconds);
+    } else if (!now && (jumped || (song.turn && hero.player.current === song.turn.name))) {
+      song.turn = null;
+      if (!calm) hero.player.rest();
+      moving = !calm;
+      follow(0);
+      shoot(jumped ? GIVE_BACK_S : passed);
+    } else {
+      if (!calm) moving = true;
+      goOn(passed);
+    }
+    const since = t - plan.madeAt;
+    genesis.group.visible = since < AFTERGLOW_S;
+    if (cinema && since < FLASH_OUT_S && !calm) cinema.film.flash((1 - since / FLASH_OUT_S) ** 2);
+  };
+
+  const at = (t: number): void => {
+    if (!song || !hero || disposed) return;
+    const now = performance.now();
+    if (song.shown !== null && t > song.shown && t - song.shown < JUMP_S && !recording) spare((now - before) / 1000);
+    before = now;
+    const making = t < song.plan.madeAt;
+    const first = song.shown === null || making !== song.making;
+    const passed = first ? NaN : t - song.shown!;
+    if (first) makeOrGive(making);
+    song.shown = t;
+    if (making) {
+      told.uMaking.value = t;
+      song.clock.update(t, t / song.plan.madeAt, song.plan.beats);
+      song.genesis.group.visible = true;
+      song.genesis.update(t);
+      hero.holder.rotation.y = song.clock.table.rotation.y;
+      filmMaking(t);
+    } else {
+      moveTo(t, first ? -1 : passed);
+    }
+    // What is in the air goes on after the figure is made.
+    song.afterglow.value = t;
+    draw();
+  };
+
+  const perform = (analysis: MakingAnalysis | null): boolean => {
+    if (song) {
+      const { clock, genesis } = song;
+      if (song.making) makeOrGive(false);
+      if (hero && cinema) cinema.matter.forget(hero.root);
+      song = null;
+      genesis.dispose();
+      clock.dispose();
+      ground.visible = true;
+      if (setting) setting.group.visible = true;
+      if (hero) adopt(hero.root);
+      hero?.player?.rest();
+      if (hero?.player && !calm) start();
+      render();
+    }
+    if (!analysis || !hero?.player || !hero.ground) return false;
+    const { player, holder, root, size } = hero;
+    if (frame) cancelAnimationFrame(frame);
+    frame = 0;
+    moving = false;
+    hero.wardrobe?.clear();
+    player.freeze();
+    hero.ground.standing = true;
+    holder.rotation.y = 0;
+    stand(hero);
+    const plan = makingPlan(analysis, CHIBI_STAGES, CHIBI_LENGTH);
+    const clock = new Clockwork();
+    clock.group.scale.setScalar(size.y);
+    const afterglow = { value: 0 };
+    const genesis = new ChibiGenesis({ meshes: bodyMeshes(root), holder, height: size.y, plan, time: told.uMaking, air: afterglow });
+    holder.add(genesis.group);
+    stage.add(clock.group);
+    const shots = makingShots(plan);
+    clock.update(plan.madeAt, 1, plan.beats);
+    const facts = player.moves.map((m) => factsOf(m, player.clip(m.name)!, cinema !== null && !calm));
+    song = {
+      analysis,
+      plan,
+      shots,
+      clock,
+      genesis,
+      turns: programme(facts, analysis, plan.madeAt),
+      turn: null,
+      shown: null,
+      making: false,
+      offset: clock.table.rotation.y / DEG - makingViewAt(shots, plan.madeAt).az,
+      freeUntil: 0,
+      afterglow,
+    };
+    genesis.release();
+    adopt(clock.group);
+    adopt(genesis.group);
+    at(0);
+    return true;
+  };
+
   /** Everything goes on by `passed` real seconds. */
   const step = (passed: number): void => {
     if (!moving || !hero?.player) return;
@@ -607,22 +820,32 @@ export function createChibiViewer(container: HTMLElement, { calm = false, onMove
     shoot(Math.min(MAX_STEP_S, passed));
   };
 
+  /** Too slow a device loses pixels, then the cinema mode, then the shadows. */
+  const spare = (passed: number): void => {
+    const cut = budget.add(passed);
+    if (cut === 'pixels') {
+      renderer.setPixelRatio(1);
+      resize();
+    } else if (cut === 'cinema' && cinema) {
+      setCinema(false);
+      onCinemaLost?.();
+    } else if (cut === 'shadows') key.castShadow = false;
+  };
+
   const render = (): void => {
     if (disposed || frame || recording) return;
     frame = requestAnimationFrame((now) => {
       frame = 0;
       if (disposed) return;
+      if (song) {
+        // The song moves the figure; here a view that was turned or a window that grew is drawn again.
+        draw();
+        return;
+      }
       if (moving && hero?.player) {
         const passed = Math.max(0, (now - before) / 1000);
         step(passed);
-        const cut = budget.add(passed);
-        if (cut === 'pixels') {
-          renderer.setPixelRatio(1);
-          resize();
-        } else if (cut === 'cinema' && cinema) {
-          setCinema(false);
-          onCinemaLost?.();
-        } else if (cut === 'shadows') key.castShadow = false;
+        spare(passed);
       }
       before = now;
       draw();
@@ -673,6 +896,7 @@ export function createChibiViewer(container: HTMLElement, { calm = false, onMove
   };
 
   const start = (): void => {
+    if (song) return;
     if (!moving) before = performance.now();
     moving = true;
     render();
@@ -887,6 +1111,7 @@ export function createChibiViewer(container: HTMLElement, { calm = false, onMove
         return false;
       }
       rivalRequest++;
+      perform(null);
       sendAway();
       drop(hero);
       hero = made;
@@ -947,6 +1172,14 @@ export function createChibiViewer(container: HTMLElement, { calm = false, onMove
     setTwos(on) {
       twos = on;
     },
+    perform,
+    at,
+    performing() {
+      if (!song || song.shown === null) return { chapter: null, share: 0, move: null };
+      if (!song.making) return { chapter: null, share: 1, move: hero?.player?.current ?? null };
+      const { index, share } = chapterAt(song.plan, song.shown);
+      return { chapter: song.plan.stages[index]!.id, share, move: null };
+    },
     advance(seconds, drawn = true) {
       recording = true;
       step(seconds);
@@ -965,6 +1198,7 @@ export function createChibiViewer(container: HTMLElement, { calm = false, onMove
     time: () => hero?.player?.time ?? 0,
     triangles: () => hero?.triangles ?? null,
     dispose() {
+      perform(null);
       setCinema(false);
       disposed = true;
       if (frame) cancelAnimationFrame(frame);

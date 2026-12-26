@@ -23,6 +23,8 @@ interface Blow {
 }
 
 const FADE_S = 0.15;
+/** How long a figure holds still on a blow. */
+export const stopOf = (power: number): number => STOP_BASE_S + STOP_POWER_S * power;
 const STOP_BASE_S = 0.04;
 const STOP_POWER_S = 0.12;
 /** After the contact: the burst of the blow is then at its widest, and that is the picture to hold (games draw it widest at once). */
@@ -47,7 +49,7 @@ export function readMoves(clips: readonly AnimationClip[]): ChibiMove[] {
   });
 }
 
-function readBlows(clip: AnimationClip): Blow[] {
+export function readBlows(clip: AnimationClip): Blow[] {
   const events = (clip.userData as Record<string, unknown>).events;
   if (!Array.isArray(events)) return [];
   return (events as Partial<Blow>[])
@@ -130,6 +132,14 @@ export class ChibiPlayer {
     return true;
   }
 
+  /** The pose it was modelled in, held. */
+  freeze(): void {
+    this.mixer.stopAllAction();
+    this.action = null;
+    this.blows = [];
+    this.held = this.shakePower = 0;
+  }
+
   /** Back to the guard, or to the modelled pose when calm. */
   rest(): void {
     const idle = this.moves.find((m) => m.kind === 'idle');
@@ -159,7 +169,7 @@ export class ChibiPlayer {
       this.struck = blow.t;
       this.shakePower = blow.power;
       this.shakeTime = 0;
-      this.held = STOP_BASE_S + STOP_POWER_S * blow.power;
+      this.held = stopOf(blow.power);
       const stop = Math.min(this.held, left);
       this.held -= stop;
       left -= stop;
