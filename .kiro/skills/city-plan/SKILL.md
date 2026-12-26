@@ -89,6 +89,9 @@ civic buildings present, no twin next door, no overlap, fronts on the street, sa
 | A town of small huts and giants | Every lot stretched to its plot | `Lot.side`: the longest side in real metres, no random shrinking |
 | Forecourts under the grass | Buildings stood at 0, the ground of a block at 0.006 | `BLOCK_LEVEL` in `structure-view.ts` |
 | Grass between skyscrapers | One ground for all blocks | `QUARTER_GROUND` |
+| Houses with their back to the street (three in four) | on the grid towns the turn of a house was drawn at random | `city.ts`: a house looks at the street of its gate, corner lots take turns |
+| One model for a whole village (task 2.88) | the recipe had one model | `TOWN_HOUSES` and `dealHouses` in `engine/town.ts` (skill `realistic-objects`, `WIRING.md` § 1b) |
+| A garish lawn in a haunted town (task 2.89) | one green for the parks of every world | `CityTone.park`; the template says it with `wildParks` (`engine/city.ts`). Keep a green: the shader knows grass by its flat colour |
 | A quarter with two types only | Types listed for the rich quarters only | The test asks for six types in each quarter |
 
 ### 7b. The ground seen from the pavement (task 2.86: look at every town at eye height, not only from above)
@@ -110,5 +113,6 @@ Every world that is not a modern city (villages, citadel, haunted hollow, fairy 
 
 ## 8. Not done yet
 
-`new-york-skyline`, `haunted-hollow`, `rustic-village` and `enchanted-realm` still deal their houses without quarters: give them their own list of types
+`haunted-hollow` has no quarters either, but its ten types are dealt by `dealHouses` (twins 39 m apart or more, two manors in a town). The other
+villages can have the same: a list in `TOWN_HOUSES`. `new-york-skyline`, `rustic-village` and `enchanted-realm` still deal their houses without quarters: give them their own list of types
 (`Dealer` takes any list) before adding them to `ZONED_CITIES`.

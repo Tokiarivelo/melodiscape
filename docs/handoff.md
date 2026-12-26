@@ -10,38 +10,31 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 1. Repository state
 
-- Branch `claude/jolly-knuth-9tth8a`: PRs #109 (2.44–2.54) and #110 (2.55–2.80) are merged. **Tasks 2.81–2.87 are on the branch, in a new pull request to `main`** (the owner merges).
+- Branch `claude/gracious-planck-tg4ppj` from `main` (4212a224): tasks 2.88 and 2.89, in pull request #112 to `main` (the owner merges).
 - PR #105 (`phase-G3-chibi-collar-points`, tasks 2.36–2.40 on the older `ai/parts/`) is merged, worktree in
   `.claude/worktrees/`; it holds `scripts/chibi/gallery_version.py`.
 - Not ours, left uncommitted: `apps/web/src/app/oauth/complete/route.ts`, `infra/.env.example`,
   `infra/docker-compose.yml`, `ai/parts/garment.py`, the v20–v22 entries in `scripts/chibi/build_gallery.py`, the gen8-sheet gallery manifest
   and versions v28–v30, the `morpho-v1` / `morpho-v2` gallery versions and their manifests, the local reference viewer under
   `apps/web/src/{app/(bare)/forge/reference,app/dev-reference,features/forge-reference,xr/forge/reference-viewer.ts}`.
-- Tests 2026-12-25: chibi-figure 176 OK, chibi-animate 44 OK (`~/.venvs/bpy/bin/python -m unittest discover -s tests` in each skill), web 1886 OK (then only `src/xr/chibi*` again: 32 OK), API 594 OK (one needs the setting of § 5),
-  `make arch`, ruff, mypy, eslint, tsc OK. Web and API not running.
+- Tests 2026-12-26: web 2165 OK (`src/engine`, `src/xr`, the rest, side by side), tsc and eslint without error; API 595 OK, 2 failed because `torch` could not be installed in the cloud session (`test_real_models.py`), ruff OK, mypy: only the missing `torch`;
+  `make arch` OK; skills: chibi-figure 176, chibi-animate 51, realistic-objects 5, city-plan 3 OK. Web and API not running.
 - Owner's files: `~/Téléchargements/chibi-morpho/<character>/` and `~/Téléchargements/chibi-boy-gen8/parties-v30/`.
 
-## 2. Last session (2026-12-26, Claude Code, spec 19 tasks 2.55–2.68)
+## 2. Last session (2026-12-26, Claude Code, spec 19 tasks 2.88 and 2.89)
 
-- **Read first for any chibi work**: `chibi-figure/memory/README.md`, `RECIPE.md` (every step and command) and `INDEX.md` (one card per generation, `python3 ai/memory.py find WORD`; `check` is a test).
-- 2.55–2.57: Jack with open arms, Feo and her music, fingers, brows, a fall, four entrances each, an opponent (`xr/chibi-duel.ts`, `?rival=`).
-- 2.58: five scouts from one picture, one body and loose pieces of clothing, their own powers.
-- 2.59: wardrobe for every figure but the red vest (`motion/wear.py`, `xr/chibi-wardrobe.ts`, `wearUrl` / `wearItems`, `?wear=`).
-- 2.60: generation 13, Vavahady, an original teleporter (`cast/gen13.py`, `motion/doors.py`): outline 0.920 (TripoSR 0.841), colour 19.8 (17.9).
-- 2.61: the arena page (`chibi-animate/arena/`, now twelve figures, no real person's likeness); a chosen colour is laid on the cloth that covers most, by surface.
-- 2.63: generation 14, Sakamanga (outline 0.902, TripoSR 0.861), cats and moon. 2.64: generation 15, Landy (0.867, TripoSR 0.903), dragons drawn as in Japanese animation (`motion/dragon.py`, inked meshes in
-  `xr/chibi-effects.ts`). Both looks come from third-party advertisements: not MIT, pictures not in git. 2.65: the recipe, and the scratch tools moved into the skills.
-- 2.66: Sakamanga's cats are bodies with joints drawn as in Japanese animation (`motion/feline.py`), she chases the ball on four paws (`motion/prowl.py`); effects may have bones (`Clip.puppet`, shader in `chibi-effects.ts`).
-- 2.67: the cinema mode, its camera, the fine detail of the full models, films: read skill `chibi-cinema` and decision 010 before touching `xr/chibi-cinema*.ts`, `chibi-camera.ts`. Full models are not in git: rebuild them to bake `detail.glb` again.
-- 2.68: a place for each of the 13 animated figures (`set.glb`, skill `chibi-decor`, `xr/chibi-set.ts`), fine detail of the last four figures. A set takes minutes to bake: `--quick` first.
-- 2.62: memory of the generations. Earlier tasks 2.44–2.54: `docs/handoff-archive/2026-12.md` (history only).
-
-- 2.69–2.80 (merged): every 3D object remade at real size with true matters (skill `realistic-objects`, one memory card a family), city plan generator (`city-plan`), landscapes and skies (`world-landscape`), fleet on land, sea and in the air.
-- 2.87 enchanted realm `build_enchanted.py` (matter `crystal`, `twins` for far versions) and `oldStreets` (skill `city-plan` § 7c); 2.86 riders `build_cycles.py`, kerbs and street ground (skill `city-plan` § 7b); 2.85 walks and runs come from `motion/gait.py` (`c.go`), never from hand-written `slide` keys; 2.81 island `coral-bay`; 2.82 vehicles seen from inside and the cinema ride; 2.83 no plinth once a chibi moves; 2.84 the song makes a chibi or an object: read skill `making-stage` before touching `engine/making`, `xr/making`, `features/making`.
+- `haunted-hollow` is a town: nine new buildings (`scripts/blender/build_hollow.py`) and the manor, ten houses behind `recipe:haunted_manor`. Card 2.88 in `realistic-objects/MEMORY.md` (sizes, faults, photo credits).
+- `TOWN_HOUSES` / `dealHouses` (`engine/town.ts`): landmarks first, then the type whose twin is the farthest. Seeds 1, 2, 7, 42, 99: 179 to 192 houses, 2 manors, nearest twin 39 to 47 m. Adding a house: `WIRING.md` § 1b.
+- `engine/city.ts`: every house of a grid town now looks at the street of its gate (44 of 190 did). This also changes `rustic-village`, `enchanted-realm` and the others (looked at: these two).
+- 2.89: the scenery of `haunted-hollow` has no `cloud` any more, its parks are dry grass (`wildParks`, `CityTone.park`), rooms are lit warmer at night in every world (`mwRoom`, looked at in `living-city` too).
+- Total size of the models: limit raised knowingly from 150 to 160 MB (156 MB now); the 4 MiB per model is untouched.
+- Kits: `twins` moved up to `Legend`, `clapboards` drawn as one sheet far away, `stack(clay=)`.
+- Tag `haunted-hollow-before` on 4212a224 could not be pushed from the cloud session (HTTP 403): the owner pushes it.
+- Before (merged or on earlier branches): 2.44–2.87, see `docs/handoff-archive/2026-12.md` (history only). For any chibi work read first `chibi-figure/memory/README.md`, `RECIPE.md` and `INDEX.md`; full chibi models are not in git.
 
 ## 3. Next actions
 
-0. **Agent** — left of "every object, one by one": `cloud`, `zoo_gate`, `fair_*`, `tour_*`, ocean (22); same manor everywhere in haunted-hollow;
+0. **Agent** — left of "every object, one by one": `cloud`, `zoo_gate`, `fair_*`, `tour_*`, ocean (22); the other villages may get a list in `TOWN_HOUSES` too;
    `airplane.glb` still used by `template-editor/lib/object-source.ts`. `coral-bay` (22–40 M triangles) and `enchanted-realm` (80–94 M) are too heavy for a Quest as they are.
 0a. **Human** — play `?make=chibi` and `?make=object` on a computer with a graphics card and on a phone; listen to the atelier's tune.
 
@@ -63,7 +56,7 @@ Read docs/handoff.md and continue with the next actions.
 | Task | Owner | Status | Note |
 |---|---|---|---|
 | 19-chibi-pipeline-v2 2.41 | Claude Code | done | `ai/morpho/` |
-| 19-chibi-pipeline-v2 2.42–2.87 | Claude Code | done | `ai/morpho/cast/`, `panels.py`, `boards.py`, `angles.py`, `oval.py`, `prior.py`, `facescore.py`, `chibi-animate/motion/` |
+| 19-chibi-pipeline-v2 2.42–2.89 | Claude Code | done | `ai/morpho/cast/`, `panels.py`, `boards.py`, `angles.py`, `oval.py`, `prior.py`, `facescore.py`, `chibi-animate/motion/` |
 | Chibi v30 verdict | Human | todo | § 3 |
 | 19-chibi-pipeline-v2 2.4 | — | todo | head alone; superseded by 2.12? |
 | Chibi bench 2 verdict + new sheet | Human | todo | gallery link in § 3 |
@@ -99,7 +92,7 @@ Read docs/handoff.md and continue with the next actions.
 
 | Spec | Status | Next task | Section to read |
 |---|---|---|---|
-| 19-chibi-pipeline-v2 | 0–1, 2.1–2.3, 2.5–2.87 done | 2.4 | tasks.md; chibi-figure SKILL.md § 2 |
+| 19-chibi-pipeline-v2 | 0–1, 2.1–2.3, 2.5–2.89 done | 2.4 | tasks.md; chibi-figure SKILL.md § 2 |
 | 18-music-forge | phases 0–14.5 done | human visual/Quest checks | design.md § phases 11–14e |
 | 16-pico-port | 1.1–1.2, 2.1–2.7 done | 1.3, then 3.1 | tasks.md § P3; design.md § Headset tier cuts |
 | 01-foundation | 1–5, 6.1 done | 6.2 / 7, credentials | design.md § Infra |

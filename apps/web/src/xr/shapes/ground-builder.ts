@@ -6,6 +6,8 @@ export interface CityTone {
   readonly gain: number;
   readonly tint: Color;
   readonly tintAmount: number;
+  /** Grass of the parks; by default a mown lawn. Keep it a green (`ground-glsl.ts` knows grass by its flat colour). */
+  readonly park?: Color;
 }
 
 export const DAY_TONE: CityTone = { gain: 1, tint: new Color('#ffffff'), tintAmount: 0 };

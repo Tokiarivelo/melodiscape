@@ -205,7 +205,7 @@ Constants: `TAU`, `OAK`, `PLASTER`, `IRON`, `CLAY`, `SLATE`, `STONESLATE`, `SHAK
 - `.border(x0, x1, y0, y1, n=None, colors=('#b9456b', '#e8d9ee', '#7b5bb0', '#f0c34a', '#d8434f', '#f4efe6'))`: A cottage border: low leaves, grasses, tall spires of hollyhock and lupin at the back.
 - `.barrel(x, y, z=0.0, h=0.85, r=0.3, lying=None)`: An oak cask with iron hoops, on end or lying along an angle.
 - `.flags(path, w=1.1, seed=0)`: Stepping stones along a path (x, y).
-- `.stack(x, y, z0, z1, w=0.95, d=0.62, color='#84472f', matter='brick', pots=2, foot=None)`: A chimney stack with a corbelled head and clay pots; `foot`: (width, top of the slopes) of a wider breast below.
+- `.stack(x, y, z0, z1, w=0.95, d=0.62, color='#84472f', matter='brick', pots=2, foot=None, clay='#a65f42')`: A chimney stack with a corbelled head and clay pots; `foot`: (width, top of the slopes) of a wider breast below.
 - `.done(name, reach=1.3, hollow=0.66)`
 
 ## `legend_kit.py`
@@ -223,12 +223,13 @@ Constants: `TAU`
 
 ### `Legend` (all of `Hamlet`, and)
 
+- `.twins(build)`: `build()` twice from the same dice: in full for the visitor beside it, plain (`self.coarse`) for the middle distance and beyond.
 - `.spun_tiles(profile, centre=(0, 0, 0), pal=SLATE, gauge=0.2, w=0.24, thick=0.018, moss=0.05, wobble=1.0, base=True, seg=40)`: Tiles in rings on the surface turned from `profile` ((radius, height) from the eave up).
 - `.laid_stones(profile, centre=(0, 0, 0), color='#8c8375', gauge=0.42, w=0.62, out=0.05, seg=48)`: Walling of real stones on a turned wall (`profile`: (radius, height)): each a cushion of its own size, the mortar set back.
 - `.hip_roof(x0, x1, y0, y1, levels, pal=SLATE, gauge=0.2, w=0.24, thick=0.016, moss=0.05, hip='#5a5e63', flat=True, sag=0.0)`: Four slopes through `levels` ((inset, height) from the eaves up): one step is a pyramid or a hipped roof, two a bell-cast or a mansard.
 - `.cresting(x0, x1, y0, y1, z, high=0.8, color='#1c1e20', step=0.34, miss=0.0)`: Iron lace round a flat roof: rails, spears, rings; `miss`: share of the pieces that time took away.
 - `.finial(x, y, z, s=1.0, color='#b8923c', flag=None, bend=0.0)`
-- `.clapboards(L, z0, z1, holes, color, gauge=0.13, bare=0.1)`: Weatherboards nailed on the wall y = 0 round its openings, each lapping the one below; `bare`: share that lost its paint.
+- `.clapboards(L, z0, z1, holes, color, gauge=0.13, bare=0.1, gone=0.0, side=None)`: Weatherboards nailed on the wall y = 0 round its openings, each lapping the one below; `bare`: share that lost its paint, `gone`: share that fell off (tarred felt behind). `side(z)`: the (left, right) ends of a row, for a gable. From afar one flat sheet stands for them.
 - `.dress(start: int, color, stone_=('stone',))`: The flat walls of `color` added since the part number `start` become blocks in courses (matter `ashlar`, its place in metres).
 - `.drum(profile, centre, color, seg=48)`: A turned wall ((height, radius) upward) of dressed stone whose blocks run round it.
 - `.facing(cx, cy, r, deg, build)`: `build` drawn on a wall that is `r` from an axis and looks along `deg` (degrees, -90 = the front).

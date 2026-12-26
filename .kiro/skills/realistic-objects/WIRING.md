@@ -7,6 +7,12 @@
 - `parts`: the older file whose named parts and morphs the object editor opens, when the new one has none (cottage, elephant). Keep that file.
 - City buildings have no recipe: `AUTHORED_BUILDING_SIZE[file] = { fill, minAspect, maxAspect }` = share of the lot, height / longest side (both the real one: a building is never stretched).
 
+## 1b. One recipe, many houses in a town (`TOWN_HOUSES` in `engine/town.ts`)
+
+A building recipe of a town may stand for a whole list of houses. One line each: file, longest side and height in metres (`dims.cjs`), `share` (how often) or `at` (a landmark: its places in the ranking
+of the lots), `fenced` when the model has its own fence. **New lines at the end only**: the place in the list is the variant number. `MODELS` and `MODEL_VARIANTS` are derived from it, `dealHouses` deals it
+(no twin within 45 m while another type is left), and each house stands at its true height. Still by hand: the file in `MODEL_FILES` (`xr/object-catalog.ts`), its row in `LICENSE.md`. Test: `town-houses.test.ts`.
+
 ## 2. One metre is one metre
 
 `TOWN_METRE` = 0.04 plate units. An object is fitted to the footprint of its recipe, capped by its class (`TOWN_MAX_FOOTPRINT` in `engine/town.ts`: building .64, garden .8, monument .92,

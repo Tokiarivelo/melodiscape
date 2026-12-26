@@ -265,6 +265,9 @@ export function bridgeThemeOf(template: Pick<WorldTemplate, 'id' | 'mappings'>):
   return 'stone';
 }
 
+/** Is the grass of the parks left to itself? Nobody mows in a haunted town: rank, dry, no green lawn. */
+export const wildParks = (template: Pick<WorldTemplate, 'id' | 'mappings'>): boolean => bridgeThemeOf(template) === 'gothic';
+
 export interface TrafficLight {
   readonly x: number;
   readonly z: number;
@@ -1001,10 +1004,12 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
           const radial = planned && plan.orient === 'radial';
           // A radial plan turns every house toward the centre (the keep), so the houses stand in rings; a grid plan turns them toward their street.
           const alongPath = planned && plan.orient === 'path';
-          const yaw = alongPath ? nearestPath(paths, x + jx, z + jz).angle + flip + (cellRng() - 0.5) * 0.2 : radial ? Math.atan2(-(x + jx), -(z + jz)) + (cellRng() - 0.5) * 0.18 : ((faceX ? Math.PI / 2 : 0) + flip) + (cellRng() - 0.5) * 0.12;
+          // A corner lot of a town looks at one of its two streets, the next corner at the other one: every street has fronts.
+          const turned = townMode && (b === 0 || b === cellsZ - 1) && (i + j + a + b) % 2 !== 0;
+          const gate = a === 0 && !turned ? 0 : a === cellsX - 1 && !turned ? 1 : b === 0 ? 2 : 3;
+          const yaw = alongPath ? nearestPath(paths, x + jx, z + jz).angle + flip + (cellRng() - 0.5) * 0.2 : radial ? Math.atan2(-(x + jx), -(z + jz)) + (cellRng() - 0.5) * 0.18 : (townMode ? GATE_YAW[gate]! : (faceX ? Math.PI / 2 : 0) + flip) + (cellRng() - 0.5) * 0.12;
           const px0 = x0 + innerX + offX[a]!;
           const pz0 = z0 + innerZ + offZ[b]!;
-          const gate = a === 0 ? 0 : a === cellsX - 1 ? 1 : b === 0 ? 2 : 3;
           lots.push(radial || alongPath || free ? { x: x + jx, z: z + jz, yaw, district, variant, key: ragged } : { x: x + jx, z: z + jz, yaw, district, variant, key: ragged, plot: { x0: px0, x1: px0 + w, z0: pz0, z1: pz0 + d }, gate });
         }
       }
@@ -1176,6 +1181,8 @@ export function signalColor(axis: 0 | 1, t: number, phase: number): 0 | 1 | 2 {
 }
 
 /** Footprints (plate metres) in a city, where a car must be smaller than a house and fit its lane. */
+/** Turns a front (+z of a model) to the street of a gate: -x, +x, -z, +z. */
+const GATE_YAW: readonly number[] = [-Math.PI / 2, Math.PI / 2, Math.PI, 0];
 /** Seconds over which the extra buildings of a note are built one after another. */
 export const COMPANION_SPREAD_SEC = 2.4;
 

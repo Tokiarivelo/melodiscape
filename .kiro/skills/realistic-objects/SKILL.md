@@ -139,6 +139,10 @@ of 60 m (15 to 25 cm on a cottage); fewer sides on twigs; terrain grids; fewer s
 | Two buildings in one | two notes took one lot | solved in `spawn-plan.ts` (`owners`); a test holds it |
 | Object twice too large in the world | `scale` kept from the old model | `WIRING.md` § 2 |
 | Everything one grey tone | colours too close, no `shade` | vary each piece, add a second material, dirt at the foot |
+| Black strips at the corners of a house | the dark sheet behind the openings is wider than the wall | dark only round each opening (`hollow` in `build_hollow.py`) |
+| Brick loud red from afar | the shader fades to the mean colour, brighter than the wall seen near | duller, browner hex; judge it at 150 m |
+| A blind flank like a slab | no window, one colour | patches, soot, damp, iron ties, an old advert (`blind` in `build_hollow.py`) |
+| The same sign or advert at every corner | a house one notices is dealt like the others | a landmark: `at` in `TOWN_HOUSES`, few places |
 | `look.cjs` stops | file not in the folder looked at | ship it, or `--models $WORK/out` |
 | `sed` over a build script changed another model | same text twice | limit the change to the function; build and look at the others you touched |
 

@@ -152,10 +152,6 @@
     {
       "kind": "recipe:spooky_tree",
       "count": 10
-    },
-    {
-      "kind": "cloud",
-      "count": 4
     }
   ],
   "recipes": [

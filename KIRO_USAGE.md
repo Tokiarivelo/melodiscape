@@ -940,3 +940,8 @@ repository:
 
 - New skill `making-stage`, invoked by itself: a song that sculpts and paints a chibi or puts an object together. The rule that held it together was written first: every picture is a pure function of
   the time of the song. Nine moments looked at instead of one found the framing faults. Steering: rules.md (table of skills).
+
+## 2026-12-26 — spec 19 task 2.88 (Claude Code)
+
+- Skills `realistic-objects`, `city-plan` and `pro-render` followed for a haunted town: the memory cards gave the kit to start from, the look rounds found what tests could not (houses with their back to the
+  street, an advert read at every corner). Both are now rules and tests. Steering: `WIRING.md` § 1b, faults in both skills, card 2.88.

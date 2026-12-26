@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { cityOf, oldStreets } from '@/engine/city';
+import { Color } from 'three';
+import { cityOf, oldStreets, wildParks } from '@/engine/city';
 import type { WorldTemplate } from '@/engine/types';
-import { buildCityGeometry } from './city-geometry';
+import { DAY_TONE, WILD_PARK, buildCityGeometry } from './city-geometry';
 import { buildTerritory } from './territory-geometry';
 
 const template = (id: string): WorldTemplate => JSON.parse(readFileSync(`../api/music_world/templates/infrastructure/featured/${id}.json`, 'utf8')) as WorldTemplate;
@@ -30,5 +31,22 @@ describe('old streets', () => {
     const look = { terrain: '#7c9a5a', background: '#a8c8e8' };
     expect(buildTerritory(city, 1, look, true).signs.length).toBeGreaterThan(0);
     expect(buildTerritory(city, 1, { ...look, old: true }, true).signs).toEqual([]);
+  });
+
+  it('leave the parks of a haunted town to dry grass, the others keep their lawn', () => {
+    expect(wildParks(template('haunted-hollow'))).toBe(true);
+    for (const id of ['rustic-village', 'enchanted-realm', 'living-city']) expect(wildParks(template(id)), id).toBe(false);
+    const city = cityOf(template('haunted-hollow'), 1);
+    const count = (park: Color | undefined, seen: Color): number => {
+      const c = buildCityGeometry(city, { ...DAY_TONE, ...(park && { park }) }, [], [], true, true).getAttribute('color')!;
+      let n = 0;
+      for (let i = 0; i < c.count; i += 1) if (Math.abs(c.getX(i) - seen.r) + Math.abs(c.getY(i) - seen.g) + Math.abs(c.getZ(i) - seen.b) < 1e-4) n += 1;
+      return n;
+    };
+    const lawn = new Color('#4f9d3f');
+    expect(count(undefined, lawn)).toBeGreaterThan(0);
+    expect(count(WILD_PARK, lawn)).toBe(0);
+    expect(count(WILD_PARK, WILD_PARK)).toBe(count(undefined, lawn));
+    expect(WILD_PARK.g / WILD_PARK.r).toBeGreaterThan(1.22); // still grass for `ground-glsl.ts`
   });
 });

@@ -50,7 +50,8 @@ export const MODEL_FILES: readonly string[] = [
   'traffic_signal', 'van_ambulance', 'van_delivery', 'village_cottage_oak', 'village_cottage_stone',
   'village_cottage_thatch', 'works_factory', 'works_greenhouse', 'works_warehouse', 'beach_bar', 'beach_boards',
   'beach_huts', 'beach_net', 'beach_set', 'beach_set_blue', 'beach_set_sun', 'beach_towels', 'beach_tower',
-  'palm_coconut', 'palm_royal', 'palm_young', 'sea_boulder', 'sea_rock',
+  'palm_coconut', 'palm_royal', 'palm_young', 'sea_boulder', 'sea_rock', 'haunted_chapel', 'haunted_cottage', 'haunted_gothic',
+  'haunted_greenhouse', 'haunted_inn', 'haunted_stockhouse', 'haunted_terrace', 'haunted_townhouse', 'haunted_watchtower',
 ];
 
 /** First matching rule wins. */
@@ -59,7 +60,7 @@ const RULES: readonly (readonly [RegExp, ObjectCategory])[] = [
   [/^(sea_lighthouse|sea_buoy|sea_pontoon|sea_rock|sea_boulder|beach_.*)$/, 'sea'],
   [/^fair_/, 'funfair'],
   [/^(ad_.*|road_sign.*|street_sign.*)$/, 'street'],
-  [/^((city|arch|villa|shop|civic|home|works)_.*|castle|haunted_manor|mushroom_house|wizard_tower|village_(chapel|cottage.*|gate|tavern|windmill)|statue_of_liberty|zoo_gate)$/, 'buildings'],
+  [/^((city|arch|villa|shop|civic|home|works)_.*|castle|haunted_.*|mushroom_house|wizard_tower|village_(chapel|cottage.*|gate|tavern|windmill)|statue_of_liberty|zoo_gate)$/, 'buildings'],
   [/^(tree.*|palm_.*|conifer.*|bush|boxwood_hedge|spooky_tree|magic_tree.*|giant_mushroom.*|glow_flower|flower_planter)$/, 'plants'],
   [/^(brain_coral|coral_fan|staghorn_coral|tube_sponge|sea_anemone|seashell|shipwreck|kelp|seagrass)$/, 'sea'],
   [/^(elephant|giraffe|lion|zebra|dragon|dolphin|whale|shark|clownfish|crab|fish_school|jellyfish|manta_ray|octopus|pufferfish|seahorse|sea_turtle|starfish|sea_urchin|halloween_ghost|halloween_monster)$/, 'animals'],

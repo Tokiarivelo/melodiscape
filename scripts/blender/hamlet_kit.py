@@ -444,7 +444,7 @@ class Hamlet(Sculpt):
                     nx, ny = -(y1 - y0) / L, (x1 - x0) / L
                     stone(self, x0 + (x1 - x0) * t + nx * w * s + self.rnd.normal(0, 0.03), y0 + (y1 - y0) * t + ny * w * s + self.rnd.normal(0, 0.03), 0.015, 0.56 + self.rnd.normal(0, 0.05), 0.54, 0.07, shade("#9a9384", self.rnd.uniform(0.85, 1.1)), 0.10)
 
-    def stack(self, x, y, z0, z1, w=0.95, d=0.62, color="#84472f", matter="brick", pots=2, foot=None) -> None:
+    def stack(self, x, y, z0, z1, w=0.95, d=0.62, color="#84472f", matter="brick", pots=2, foot=None, clay="#a65f42") -> None:
         """A chimney stack with a corbelled head and clay pots; `foot`: (width, top of the slopes) of a wider breast below."""
         if foot:
             fw, ft = foot
@@ -461,7 +461,7 @@ class Hamlet(Sculpt):
         self.box((x, y, z1 - 0.04), (w + 0.10, d + 0.10, 0.08), "#8f887a", "stone", 0.03)
         for i in range(pots):
             px = x + (i - (pots - 1) / 2) * w / pots
-            self.lathe([(0, 0.13), (0.10, 0.12), (0.42, 0.095), (0.44, 0.125), (0.50, 0.125), (0.50, 0.085), (0.2, 0.08)], (px, y, z1), shade("#a65f42", self.rnd.uniform(0.85, 1.1)), "stone", "Z", 16)
+            self.lathe([(0, 0.13), (0.10, 0.12), (0.42, 0.095), (0.44, 0.125), (0.50, 0.125), (0.50, 0.085), (0.2, 0.08)], (px, y, z1), shade(clay, self.rnd.uniform(0.85, 1.1)), "stone", "Z", 16)
 
     def done(self, name, reach=1.3, hollow=0.66):
         return self.finish(name, hollow, reach, 24, ground=True)

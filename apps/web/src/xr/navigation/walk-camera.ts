@@ -14,6 +14,7 @@ import {
   townPool,
   townFootprint,
 } from "@/engine/city";
+import { dealHouses, houseScale, TOWN_HOUSES } from "@/engine/town";
 import { MODELS } from "../shapes/model-catalog";
 import { crowdItemsOf, crowdPosesAt, type CrowdItem } from "@/engine/crowd";
 import type { SpawnPlan } from "@/engine/spawn-plan";
@@ -286,10 +287,11 @@ export function obstaclesAt(
         )
           continue;
         const recipeFp = recipeFootprint.get(record.kind) ?? RECIPE_FOOTPRINT;
+        const house = TOWN_HOUSES[record.kind]?.[dealHouses(record.kind, pool)?.[j] ?? 0];
         const half =
           record.kind.startsWith("recipe:")
             ? ((townFootprint(record.kind, recipeFp) ?? recipeFp) *
-                (MODELS[record.kind]?.scale ?? 1)) /
+                (house ? houseScale(house) : (MODELS[record.kind]?.scale ?? 1))) /
               2
             : cls === "building"
               ? lotHalfWidth(spot as (typeof city.lots)[number]) * 1.2
