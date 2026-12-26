@@ -17,6 +17,7 @@ import { cabinFromRecipe, tieFromRecipe, trainFromRecipe } from '../shapes/trans
 import { buildCabinGeometry, buildTrainGeometry, CABIN_COLORS, LINE_COLOR, loopTieMatrices, tieMatrices } from '../shapes/transit-geometry';
 import { buildSleeperGeometry, buildTransitGeometry, sleeperPlaces } from '../shapes/transit-structure';
 import { addMatter, glassMaterial, hasMatter, splitGlass } from '../shapes/matter-shading';
+import { isRidden, riddenVersion } from './ridden';
 
 export interface TransitOptions {
   /** Metro lines (a literal city); the cable car is in every town and city. */
@@ -58,6 +59,7 @@ export class TransitView {
   private readonly scale = new Vector3();
   private readonly tilt = new Euler();
   private lastT = Number.NaN;
+  private riddenSeen = -1;
   private disposed = false;
   /** Scale of the metro and the cable car of this city (`City.transitScale`). */
   private readonly k: number;
@@ -193,8 +195,11 @@ export class TransitView {
   }
 
   update(t: number): void {
-    if (t === this.lastT) return;
+    if (t === this.lastT && this.riddenSeen === riddenVersion()) return;
     this.lastT = t;
+    this.riddenSeen = riddenVersion();
+    // The car or the cabin the ride view sits in shrinks to nothing: its inside stands in its place.
+    const size = (x: number, z: number, full: number): number => (isRidden(x, z, t) ? 0 : full);
     this.trains.forEach(({ line, loop, index }, i) => {
       if (loop) {
         // On the ring the cars follow the curve: each car sits at its own arc position and turns with the track.
@@ -204,7 +209,7 @@ export class TransitView {
           [CAR_LENGTH * k, 0, -CAR_LENGTH * k].forEach((offset, part) => {
             const f = loopFrame(loop, head + offset);
             this.q.setFromAxisAngle(UP, -f.angle + (part === 2 ? Math.PI : 0));
-            this.m.compose(this.pos.set(f.x, (loop.height + RAIL_TOP) * k, f.z), this.q, this.scale.setScalar(CAR_LENGTH * k));
+            this.m.compose(this.pos.set(f.x, (loop.height + RAIL_TOP) * k, f.z), this.q, this.scale.setScalar(size(f.x, f.z, CAR_LENGTH * k)));
             if (part === 1) this.cars!.setMatrixAt(i, this.m);
             else this.heads!.setMatrixAt(i * 2 + (part === 0 ? 0 : 1), this.m);
           });
@@ -228,7 +233,9 @@ export class TransitView {
         front.forEach((offset, part) => {
           const u = tr.u + tr.dir * offset;
           this.q.setFromAxisAngle(UP, yaw + (part === 2 ? Math.PI : 0));
-          this.m.compose(this.pos.set(along ? u : across, (line.height + RAIL_TOP) * k, along ? across : u), this.q, this.scale.setScalar(CAR_LENGTH * k));
+          const x = along ? u : across;
+          const z = along ? across : u;
+          this.m.compose(this.pos.set(x, (line.height + RAIL_TOP) * k, z), this.q, this.scale.setScalar(size(x, z, CAR_LENGTH * k)));
           if (part === 1) this.cars!.setMatrixAt(i, this.m);
           else this.heads!.setMatrixAt(i * 2 + (part === 0 ? 0 : 1), this.m);
         });
@@ -246,7 +253,7 @@ export class TransitView {
           const c = cabinAt(this.car, index, t);
           // turned along the rope, swinging across it a little more than along it, from the pivot under the grip
           this.q.setFromAxisAngle(UP, -Math.atan2(c.tz, c.tx)).multiply(this.swing.setFromEuler(this.tilt.set(c.sway, 0, c.sway * 0.4)));
-          this.m.compose(this.pos.set(c.x, c.y, c.z), this.q, this.scale.setScalar(this.cabins ? CABIN_SIZE * this.k : this.k));
+          this.m.compose(this.pos.set(c.x, c.y, c.z), this.q, this.scale.setScalar(size(c.x, c.z, this.cabins ? CABIN_SIZE * this.k : this.k)));
           target.setMatrixAt(index, this.m);
         }
         target.instanceMatrix.needsUpdate = true;

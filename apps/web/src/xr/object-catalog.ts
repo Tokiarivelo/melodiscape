@@ -31,7 +31,7 @@ export const MODEL_FILES: readonly string[] = [
   'fair_ferris_frame', 'fair_ferris_gondola', 'fair_ferris_wheel', 'fair_gate', 'fish_school', 'flower_planter',
   'giant_mushroom', 'giraffe', 'glow_flower', 'gothic_tombstone', 'halloween_ghost', 'halloween_monster', 'haunted_manor',
   'iron_gate', 'jack_o_lantern', 'jellyfish', 'kelp', 'lion', 'magic_tree', 'manta_ray', 'market_stall', 'metro_car',
-  'metro_head', 'mushroom_house', 'octopus', 'park_bench', 'picket_fence', 'pufferfish', 'rail_fence', 'ride_roadster',
+  'metro_head', 'mushroom_house', 'octopus', 'park_bench', 'picket_fence', 'pufferfish', 'rail_fence', 'ride_balloon', 'ride_boat', 'ride_cable', 'ride_car', 'ride_heli', 'ride_plane', 'ride_propeller', 'ride_train', 'ride_wheel',
   'road_sign', 'road_sign_no_entry', 'road_sign_parking', 'sea_anemone', 'seagrass', 'seahorse', 'seashell', 'sea_turtle',
   'sea_urchin', 'shark', 'shipwreck', 'spooky_tree', 'staghorn_coral', 'starfish', 'statue_of_liberty', 'stone_fountain',
   'stone_wall', 'street_sign', 'street_sign_bus', 'street_sign_crossing', 'tour_bathy', 'tour_saucer', 'tour_sub',

@@ -206,7 +206,15 @@ MIT, modelled from primitives; reference photographs were only read for proporti
 | `works_warehouse.glb` | Living City: brick warehouse by the water (`build_homes.py`) | real size, no budget |
 | `works_factory.glb` | Living City: works under saw-tooth roofs (`build_homes.py`) | real size, no budget |
 | `works_greenhouse.glb` | Living City: plant nursery (`build_homes.py`) | real size, no budget |
-| `ride_roadster.glb` | car of the ride view (open roadster with its full cockpit, `build_ride_car.py`) | 17200 |
+| `ride_car.glb` | the ridden roadster with its whole cockpit (`build_cabins.py`) | real size, no budget |
+| `ride_wheel.glb` | its steering wheel (`build_cabins.py`) | real size, no budget |
+| `ride_train.glb` | driving end and saloon of a metro train (`build_cabins.py`) | real size, no budget |
+| `ride_cable.glb` | cabin of the cable car from inside (`build_cabins.py`) | real size, no budget |
+| `ride_balloon.glb` | basket, burner and envelope of a hot-air balloon (`build_cabins.py`) | real size, no budget |
+| `ride_heli.glb` | cockpit of a light helicopter (`build_cabins.py`) | real size, no budget |
+| `ride_plane.glb` | cockpit of a high-wing light plane (`build_cabins.py`) | real size, no budget |
+| `ride_propeller.glb` | its propeller (`build_cabins.py`) | real size, no budget |
+| `ride_boat.glb` | mahogany runabout (`build_cabins.py`) | real size, no budget |
 | `cab_taxi.glb` | taxi (`build_fleet.py`) | real size, no budget |
 | `car_police.glb` | police car (`build_fleet.py`) | real size, no budget |
 | `van_delivery.glb` | delivery van (`build_fleet.py`) | real size, no budget |

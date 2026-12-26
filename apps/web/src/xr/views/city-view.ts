@@ -258,7 +258,7 @@ export class CityView implements WorldView {
     const dry = !coast && isDesertLook(terrain);
     const rock = mountainMaterial(dry
       ? { forest: '#c79a62', meadow: '#d8b27a', rock: '#b98455', trees: 1, snow: 900, metres: 40, air: 1500 }
-      : { forest: '#3d5530', meadow: '#7f8f4c', rock: '#8b857c', trees: 60, snow: 900, metres: 40, air: 1500, ...(coast ? { air: 4200, forest: '#3c6a2c', meadow: '#6c8f3e', cliff: 0.22 } : {}) });
+      : { forest: '#3d5530', meadow: '#7f8f4c', rock: '#8b857c', trees: 60, snow: 900, metres: 40, air: 1500, ...(coast ? { air: 4200, forest: '#3c6a2c', meadow: '#6c8f3e', cliff: 0.22, foot: '#7f9a5c' } : {}) });
     this.territoryDisposables.push(t.geometry, t.water, t.mountains, solid, wet, rock);
     for (const mesh of forestMeshes(t.forest, new Color('#8fb3c9'))) {
       this.territoryDisposables.push(mesh, mesh.geometry, mesh.material as Material);

@@ -144,6 +144,8 @@ src/xr/shapes/wall-geometry.test.ts` and `python3 -m unittest discover .kiro/ski
 
 ## 10. Memory (add a line after each work)
 
+- 2026-12-26: the mountain near the eye (cable car, helicopter): `crown()` in `great-range.ts` draws the wood from above (two sizes of crowns, each its own green, dark between them), stones in three sizes, cracks; `foot` in
+  `MountainPaint` ends the wood in clearings on the lawn: without it the edge of the mesh is a line. The heights live in `engine/relief.ts` (`islandGround`): ask it before a camera, a tower or a craft goes near the mountain.
 - 2026-12-26: the island. Traps: a mountain painted for the great range (3 km away) turns grey and pale when it stands at 200 m: give it its own `air` and `forest`; models stay at their far
   level while the song is paused if the view returns before `cityView.update`; huts placed by a share of the sand end up on the pavement where the beach is narrow: keep a distance in metres.
 - 2026-12-26: whole landscape made again: nine sky photographs replaced by five baked skies of our own (1.8 MB), one air for all, range, water, fields, ramparts. Worst

@@ -32,6 +32,7 @@ export interface CoastPeak {
 }
 
 export interface Coast {
+  readonly seed: number;
   /** Distance from the centre to the water line, to the back of the beach (the promenade ends there) and to the last lot. */
   readonly shore: Float32Array;
   readonly back: Float32Array;
@@ -122,7 +123,7 @@ export function buildCoast(seed: number, half: number, scale = 1): Coast {
   for (let i = 0; i < COAST_STEPS; i += 1) front[i] = Math.min(front[i]!, back[i]! - (FRONT - 0.12) * scale);
   const at = (angle: number, dist: number, r: number, h: number): CoastPeak => ({ angle, x: Math.cos(angle) * dist * half, z: Math.sin(angle) * dist * half, r: r * half, h: h * half });
   const peaks = [at(mountain, 1.45, 0.52, 0.34), at(mountain - 0.36, 1.32, 0.33, 0.17), at(mountain + 0.35, 1.36, 0.35, 0.2)];
-  return { shore: line, back, edge: front, scale, sea: -SEA_DROP * scale, peaks, harbour, bays: bays.map((b) => ((b.at % TAU) + TAU) % TAU), inner: Math.min(...front), outer: Math.max(...line) };
+  return { seed, shore: line, back, edge: front, scale, sea: -SEA_DROP * scale, peaks, harbour, bays: bays.map((b) => ((b.at % TAU) + TAU) % TAU), inner: Math.min(...front), outer: Math.max(...line) };
 }
 
 export const shoreAt = (coast: Coast, a: number): number => sample(coast.shore, a);

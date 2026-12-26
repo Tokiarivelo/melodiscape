@@ -37,6 +37,20 @@ const ACTIVE = "bg-[var(--mw-accent)] text-black";
  * The world dock: every button of the 3D view (explore, walk, presets, reset, View, note editor) in one place above
  * the player bar, centred, like the transport. Siblings of the canvas: they never move the camera.
  */
+/** The name of each kind of vehicle one can ride. */
+const ROUTE_LABELS: Readonly<Record<string, "nav.route.tour" | "nav.route.car" | "nav.route.cable" | "nav.route.loop" | "nav.route.metro-A" | "nav.route.metro-B" | "nav.route.balloon" | "nav.route.heli" | "nav.route.plane" | "nav.route.boat">> = {
+  tour: "nav.route.tour",
+  car: "nav.route.car",
+  cable: "nav.route.cable",
+  loop: "nav.route.loop",
+  "metro-A": "nav.route.metro-A",
+  "metro-B": "nav.route.metro-B",
+  balloon: "nav.route.balloon",
+  heli: "nav.route.heli",
+  plane: "nav.route.plane",
+  boat: "nav.route.boat",
+};
+
 /** The route buttons grouped by kind of vehicle, in the order of the routes: `metro-A`, `metro-A-1`, `cable`… share a group. */
 export function routeGroups(
   ids: readonly string[],
@@ -63,18 +77,7 @@ export function NavigationControls({
   const exploring = state.mode === "explore";
   const walking = state.mode === "walk";
   const riding = state.mode === "ride";
-  const routeLabel = (base: string): string =>
-    base === "tour"
-      ? t("nav.route.tour")
-      : base === "car"
-        ? t("nav.route.car")
-        : base === "cable"
-          ? t("nav.route.cable")
-          : base === "loop"
-            ? t("nav.route.loop")
-            : base === "metro-B"
-              ? t("nav.route.metro-B")
-              : t("nav.route.metro-A");
+  const routeLabel = (base: string): string => t(ROUTE_LABELS[base] ?? "nav.route.metro-A");
   const offers = (mode: NavMode): boolean =>
     !navModes || navModes.includes(mode);
   const full = !navModes; // vehicles and rides only exist in the unrestricted dock
@@ -329,6 +332,15 @@ export function NavigationControls({
                 type="button"
               >
                 {t("nav.chase")}
+              </button>
+              <button
+                aria-pressed={state.cinema === true}
+                className={`${BUTTON} ${state.cinema ? ACTIVE : IDLE}`}
+                onClick={() => handle?.setRideCinema(!state.cinema)}
+                title={t("nav.cinemaHint")}
+                type="button"
+              >
+                {t("nav.cinema")}
               </button>
             </>
           )}

@@ -1,7 +1,7 @@
 # Every function of the kits
 
 Written by `python3 scripts/blender/tools/kit_index.py` from `scripts/blender/*_kit.py`: change the docstring there, then run it again.
-Each class holds all of the one before: Kit, Arch, Town, Sculpt, Hamlet, Legend; Quarter follows Hamlet, `craft_kit` follows Sculpt. Names in `_` are for the kit only.
+Each class holds all of the one before: Kit, Arch, Town, Sculpt, Hamlet, Legend; Quarter follows Hamlet, `craft_kit` follows Sculpt, `cabin_kit` follows `craft_kit`. Names in `_` are for the kit only.
 
 ## `real_kit.py`
 
@@ -308,3 +308,36 @@ Constants: `UNDER`, `ROPE`, `TEAK`, `OAR`
 - `.airfoil(chord, thick, n=14, camber=0.02)`: The section of a wing: (behind the leading edge, up), nose first, over the top and back below.
 - `.wing(sections, color, matter='paint', tip=None, upright=False, inside=False)`: A skin through `sections` = [(x of the leading edge, y, z, chord, thickness)...]; `upright`: a fin (its thickness lies along Y).
 - `.done(name, far=None, hollow=0.7, reach=1.2, rays=28, ground=False)`: `far()`: what is drawn from afar in place of everything; without it the parts go by their size.
+
+## `cabin_kit.py`
+
+What one sees and touches inside a vehicle (bpy 5): dials with their figures, screens, switches, vents, levers, wheels, seats in fluted leather with their
+piping, stitches, trimmed panels, straps, wicker. On top of `craft_kit.py`; used by `build_cabins.py` for the views from inside.
+
+Everything on a panel is drawn in the frame of that panel: `k.on(place, towards)` then x to the right **as the traveller sees it**, y up, z towards the eye.
+
+Constants: `INK`, `IVORY`, `RED`, `UPRIGHT`
+
+
+### `Cabin` (all of `Craft`, and)
+
+- `.on(place, towards=(-1, 0, 0), up=(0, 0, 1), turn: float=0.0)`: The frame of a panel: origin at `place`, z along `towards` (to the eye), y as near `up` as it can be, turned by `turn` degrees.
+- `.words(text, x, y, high, color=IVORY, matter='plain', z=0.001, turn=0.0)`: Flat letters centred at (x, y) of the panel.
+- `.flat(loop, color, matter='plain', z=0.0)`: A flat shape on the panel.
+- `.dial(x, y, r, figures=(), title='', start=-128.0, end=128.0, ticks=40, face=INK, ink=IVORY, ring=SILVER, hand=0.3, red=None, deep=0.012, hub=True, lit=True)`: A round instrument: bezel, sunk face, ticks (a long one at each figure), figures, name, hand at the share `hand` of its way (None: the app draws it).
+- `.lcd(x, y, w, h, what='map', frame='#0b0c0e', seed=3)`: A lit display in its black frame: "map" streets and a blue way, "horizon" the artificial horizon, "list" lines of text, "bars" levels, "stops" a line and its stations.
+- `.button(x, y, w=0.018, h=0.012, color='#1d1f23', mark=None, z=0.0)`
+- `.lamp(x, y, r=0.006, color='#38d46a', z=0.0)`
+- `.knob(x, y, r=0.014, high=0.016, color='#1b1c1f', cap=SILVER, z=0.0)`: A knurled knob with its bright cap and its mark.
+- `.toggle(x, y, up=True, z=0.0)`: A bat switch in its nut.
+- `.vent(x, y, w=0.14, h=0.07, round_=False)`: An outlet of air: its frame, slats that lean, a wheel in the middle.
+- `.grill(x, y, r=0.07, color='#a9adb2')`: A loudspeaker under its pierced plate.
+- `.quadrant(x, y, levers, high=0.1)`: Levers in their slots: `levers` = [(colour of the knob, share of the way)...].
+- `.stitch(path, color='#e9d8b6', long=0.007, gap=0.004, r=0.0009)`: A seam: small threads one after the other along a path that lies on the leather.
+- `.pad(lo, hi, color, matter='leather', r=0.03, step=0.014, keep=0.5, tufts=None, wave=0.004)`: A stuffed block. `tufts` = (axis along which the flutes follow each other, pitch): seams pressed in between two flutes.
+- `.armchair(x, y, z, w=0.52, color='#8b4a26', piping='#e9d8b6', lean=17.0, head=True, belt=True, high=0.66, matter='leather', flutes=0.062, step=0.012, shell=None)`: A seat worth a photograph: fluted cushion and back, fat bolsters, piping, head rest on its rods, belt and buckle. (x, y, z): middle of the cushion's top; faces +X.
+- `.webbing(path, w=0.046, color='#1a1b1e')`: A flat strap along a path.
+- `.gaiter(x, y, z, r=0.055, high=0.09, color='#1f2023')`: The leather boot of a lever, in folds.
+- `.steering(r=0.19, rim='#4a2413', matter='wood', spokes=3, drop=0.0, hub='M')`: A wheel in its own frame: centre at the origin, its face along +z (to the driver), y up. Rim, pierced spokes of polished steel, boss, rivets.
+- `.strap(p, color='#e9e6de', drop=0.24)`: A strap for a standing traveller: the loop of webbing and its ring, under the bar at `p`.
+- `.wicker(loop, z0, z1, r=0.011, stakes=0.055, colors=('#b07d45', '#a06f3a', '#bd8c52', '#94632f'), inward=False)`: A wall of woven willow round `loop` (closed, x y): strands over and under the stakes, no two rows in step.

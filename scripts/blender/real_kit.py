@@ -25,7 +25,7 @@ from mathutils.geometry import delaunay_2d_cdt
 
 # Keep in step with `MATTER` in apps/web/src/xr/shapes/matter-shading.ts (a test compares them).
 MATTER = {"plain": 0, "paint": 1, "glass": 2, "steel": 3, "chrome": 4, "rubber": 5, "lamp": 6, "cast": 7, "cloth": 8, "wood": 9, "stone": 10, "leaf": 11, "screen": 12, "livery": 13, "room": 14, "sprig": 15, "bark": 16, "brick": 17, "batten": 18, "rubble": 19, "water": 20, "tile": 21, "board": 22,
-          "advert": 23, "holo": 24, "skin": 25, "fur": 26, "scale": 27, "glow": 28, "ashlar": 29}
+          "advert": 23, "holo": 24, "skin": 25, "fur": 26, "scale": 27, "glow": 28, "ashlar": 29, "leather": 30}
 SHARP = 34.0
 
 

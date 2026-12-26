@@ -6,6 +6,10 @@ ESBUILD=path/to/esbuild NODE_PATH=... node scripts/blender/look/look.cjs OUT.jpg
   @transit:LINE,U,OFF,Y,AU,AOFF,AY,T   the metro (LINE 0..) or the cable car (9) of a city in place: eye and aim along, across and above the first
                 station (or from the lower terminal), song time T
   @town=ID:X,Y,Z,AX,AY,AZ[:SECONDS]   a whole world of the store (living-city, ...) as the Walk view draws it: eye and aim in plate units
+  @seat=KIND:YAW,PITCH,FOV[,X,Y,Z][:T]   a vehicle from its seat (car train cable balloon heli plane boat): head turned to the right and up (degrees), eye
+                moved forward, up and right (metres); KIND from `ride-cabins.ts`
+  @town=ID/ROUTE/SHOT:YAW,PITCH[:SECONDS]   the same world from a vehicle (car, metro-A, cable, balloon, heli, plane, boat, ...-1): SHOT `seat`, or a
+                shot of `ride-shots.ts` (front, chase, window, burner, ...). Several of one world in one call share its loading.
   --cards FILE.webp   the portraits of the trees for the distance (`tree-cards.ts`): run it again after any change of a tree
 Each NAME is `NAME.glb` in DIR (default apps/web/public/models); NAME~1 and NAME~2: as drawn from the middle distance and from afar. */
 const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), { execFileSync } = require('child_process');

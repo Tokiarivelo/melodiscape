@@ -1,7 +1,7 @@
 /* Size in metres and weight of models by matter:   node scripts/blender/tools/dims.cjs FILE.glb ...
    Sizes work on packed files too; the count by matter needs a file as built ($WORK/out), before `ship.sh`. */
 const fs = require('fs'), path = require('path');
-const NAMES = 'plain paint glass steel chrome rubber lamp cast cloth wood stone leaf screen livery room sprig bark brick batten rubble water tile board advert holo skin fur scale glow ashlar'.split(' ');
+const NAMES = 'plain paint glass steel chrome rubber lamp cast cloth wood stone leaf screen livery room sprig bark brick batten rubble water tile board advert holo skin fur scale glow ashlar leather'.split(' ');
 for (const file of process.argv.slice(2)) {
   const b = fs.readFileSync(file), n = b.readUInt32LE(12), j = JSON.parse(b.subarray(20, 20 + n).toString()), bin = b.subarray(28 + n);
   const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9], by = {};

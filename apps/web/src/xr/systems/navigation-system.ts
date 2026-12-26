@@ -14,6 +14,7 @@ import { isImmersive } from './xr-systems';
 export interface NavigationCamera {
   position: { set(x: number, y: number, z: number): unknown };
   lookAt(x: number, y: number, z: number): unknown;
+  rotateZ?(angle: number): unknown;
   fov: number;
   /** Near plane, moved out in orbit views (`orbitNear`); optional so test doubles can leave it out. */
   near?: number;
@@ -54,6 +55,8 @@ export class NavigationSystem extends createSystem({}) {
       if (walking) {
         b.camera.position.set(walking.eye.x, walking.eye.y, walking.eye.z);
         b.camera.lookAt(walking.at.x, walking.at.y, walking.at.z);
+        const roll = 'roll' in walking ? walking.roll : 0;
+        if (roll) b.camera.rotateZ?.(-roll);
       }
       return;
     }

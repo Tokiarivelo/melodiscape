@@ -67,6 +67,17 @@ export interface RideSeat {
   hz: number;
   /** Length of the vehicle in world metres (the follow camera and the fly-to distance are scaled from it). */
   size?: number;
+  /** Where the eye rests, radians below the horizon: a little of the dashboard is in the picture. */
+  gaze?: number;
+  /** Bend of the way (radians a second, to the right) and speed (0..1): the head looks into the bend and moves with the road. */
+  bend?: number;
+  speed?: number;
+  /** Lean of the craft to the right (radians): the horizon tilts with it, less than the craft. */
+  roll?: number;
+  /** World units in one metre of the vehicle. */
+  metre?: number;
+  /** The picture of the film of the ride (`engine/ride-shots.ts`), when it runs. */
+  shot?: { readonly eye: Vec3Like; readonly at: Vec3Like } | null;
 }
 
 /** Follow camera: how far behind (vehicle lengths) and how high above (vehicle lengths) the vehicle it hangs. */
@@ -95,6 +106,19 @@ const RIDE_CALM_TURN_RATE = 1.2;
 const RIDE_EYE_RATE = 5;
 const RIDE_EYE_SNAP_M = 4;
 const RIDE_SLIDE_SEC = 1;
+/** Looking into a bend: radians of the head for a bend of one radian a second, its limit, and how fast it follows (1/s). */
+const RIDE_LEAD = 0.45;
+const RIDE_LEAD_MAX = 0.3;
+const RIDE_LEAD_RATE = 1.6;
+/** The head moves with the road: metres of the vehicle at full speed. */
+const RIDE_SWAY_M = 0.009;
+/** Share of the lean of the craft that the horizon takes: a head keeps itself nearly upright. */
+const RIDE_ROLL_SHARE = 0.55;
+/** A drag this long (pixels in one picture) takes the camera back from the film. */
+const CINEMA_TAKE_PX = 3;
+
+/** A camera of the ride: where it is, what it looks at, and its tilt to the right (radians). */
+export type RideCamera = ReturnType<typeof walkCamera> & { roll?: number };
 
 export interface NavigationState {
   mode: CameraMode;
@@ -102,6 +126,8 @@ export interface NavigationState {
   preset: ViewPresetId | null;
   /** Ride mode seen from behind the vehicle instead of from its cab (free follow camera). */
   chase?: boolean;
+  /** Ride mode filmed: the camera cuts on the music between the seat and the outside. */
+  cinema?: boolean;
   /** Ride mode while the vehicle waits at a stop: "Get off here" is offered (R9). */
   atStop?: boolean;
 }
@@ -177,6 +203,7 @@ export class NavigationController {
   get state(): NavigationState {
     const state: NavigationState = { mode: this.modeValue, preset: this.presetValue };
     if (this.chaseValue && this.modeValue === "ride") state.chase = true;
+    if (this.cinemaValue && this.modeValue === "ride") state.cinema = true;
     if (this.atStopValue && this.modeValue === "ride") state.atStop = true;
     return state;
   }
@@ -308,9 +335,12 @@ export class NavigationController {
   private rideRaw: { hx: number; hz: number } | null = null;
   private rideEye: { x: number; y: number; z: number } | null = null;
   private rideSlide: { from: { x: number; y: number; z: number }; t: number } | null = null;
-  private rideCam: ReturnType<typeof walkCamera> | null = null;
+  private rideCam: RideCamera | null = null;
   private rideY: number | null = null;
   private chaseValue = false;
+  private cinemaValue = false;
+  private rideLead = 0;
+  private rideClock = 0;
   private atStopValue = false;
 
   /** The seat of the ride mode (set by the host, which knows the clock and the plate scale); null when the world has no route. */
@@ -343,6 +373,7 @@ export class NavigationController {
     this.rideSlide = null;
     this.rideY = null;
     this.rideCam = null;
+    this.rideLead = 0;
   }
 
   /** Boards the (new) vehicle again while riding: the view starts facing forward. */
@@ -360,12 +391,28 @@ export class NavigationController {
   /** Free follow camera: the ride mode seen from behind the vehicle (drag orbits round it); off returns to the cab. */
   setChase(on: boolean): void {
     if (on && this.modeValue !== "ride") this.setMode("ride");
-    if (this.modeValue !== "ride" || this.chaseValue === on) return;
+    if (this.modeValue !== "ride" || (this.chaseValue === on && !this.cinemaValue)) return;
     this.chaseValue = on;
+    this.cinemaValue = false;
     this.chaseK = 1;
     this.rideLookYaw = 0;
     this.rideLookPitch = 0;
     this.emit();
+  }
+
+  /** The film of the ride: the camera cuts on the music between the seat and the outside; a drag takes it back. */
+  setCinema(on: boolean): void {
+    if (on && this.modeValue !== "ride") this.setMode("ride");
+    if (this.modeValue !== "ride" || this.cinemaValue === on) return;
+    this.boardRide();
+    this.cinemaValue = on;
+    this.chaseValue = false;
+    this.emit();
+  }
+
+  /** True while the ride is filmed. */
+  get filming(): boolean {
+    return this.modeValue === "ride" && this.cinemaValue;
   }
 
   /** "See my vehicle": the explore camera flies to the vehicle (the view-space `target`, `size` in view metres) and looks down at it. */
@@ -396,7 +443,7 @@ export class NavigationController {
   }
 
   /** Camera of the ride mode: changes every frame (null when not riding). */
-  consumeRideCamera(): ReturnType<typeof walkCamera> | null {
+  consumeRideCamera(): RideCamera | null {
     return this.modeValue === "ride" ? this.rideCam : null;
   }
 
@@ -407,6 +454,13 @@ export class NavigationController {
       return;
     }
     const dt = Math.min(Math.max(dtSec, 0), NAV_MAX_STEP_SEC);
+    if (this.cinemaValue) {
+      if (Math.abs(d.orbitX) + Math.abs(d.orbitY) > CINEMA_TAKE_PX) this.setCinema(false);
+      else if (seat.shot) {
+        this.rideCam = seat.shot;
+        return;
+      }
+    }
     // Look around: drag, arrows and Q / E turn the head; the heading of the vehicle carries it.
     this.rideLookYaw -= d.orbitX * WALK_LOOK_RAD_PER_PX + d.keys.turn * (this.calmTurns ? 0.7 : 1.4) * dt;
     this.rideLookPitch = Math.max(
@@ -441,8 +495,13 @@ export class NavigationController {
       const diff = Math.atan2(Math.sin(target - this.rideHeading), Math.cos(target - this.rideHeading));
       this.rideHeading += diff * (this.reducedMotion ? 1 : 1 - Math.exp(-(this.calmTurns ? RIDE_CALM_TURN_RATE : RIDE_TURN_RATE) * dt));
     }
-    const yaw = this.rideHeading + this.rideLookYaw;
-    const cosP = Math.cos(this.rideLookPitch);
+    const still = this.reducedMotion || this.calmTurns || this.chaseValue;
+    const lead = still ? 0 : Math.max(-RIDE_LEAD_MAX, Math.min(RIDE_LEAD_MAX, (seat.bend ?? 0) * RIDE_LEAD));
+    this.rideLead += (lead - this.rideLead) * (1 - Math.exp(-RIDE_LEAD_RATE * dt));
+    this.rideClock += dt;
+    const yaw = this.rideHeading + this.rideLookYaw - this.rideLead;
+    const gaze = Math.max(-WALK_PITCH_LIMIT_RAD, this.rideLookPitch - (this.chaseValue ? 0 : seat.gaze ?? 0));
+    const cosP = Math.cos(gaze);
     if (this.chaseValue) {
       // Third person: behind and above the vehicle, looking at it; the drag orbits round it.
       const size = seat.size ?? 1;
@@ -463,13 +522,18 @@ export class NavigationController {
       this.rideCam = { eye: { x: eye.x + (cam.x - eye.x) * k, y: eye.y + (cam.y - eye.y) * k, z: eye.z + (cam.z - eye.z) * k }, at: { ...eye } };
       return;
     }
+    if (!still) {
+      const sway = RIDE_SWAY_M * (seat.metre ?? 0) * (seat.speed ?? 0);
+      eye = { x: eye.x, y: eye.y + sway * (Math.sin(this.rideClock * 7.1) * 0.6 + Math.sin(this.rideClock * 4.3) * 0.4), z: eye.z };
+    }
     this.rideCam = {
       eye,
       at: {
         x: eye.x - Math.sin(yaw) * cosP,
-        y: eye.y + Math.sin(this.rideLookPitch),
+        y: eye.y + Math.sin(gaze),
         z: eye.z - Math.cos(yaw) * cosP,
       },
+      roll: this.reducedMotion ? 0 : (seat.roll ?? 0) * RIDE_ROLL_SHARE * Math.cos(this.rideLookYaw),
     };
   }
 
@@ -497,6 +561,7 @@ export class NavigationController {
       if (this.modeValue === "walk" && this.walkPoseValue) this.lastWalkPose = this.walkPoseValue;
       this.modeValue = "ride";
       this.chaseValue = false;
+      this.cinemaValue = false;
       this.boardRide();
       this.emit();
       return;
@@ -504,6 +569,7 @@ export class NavigationController {
     if (this.modeValue === "ride") {
       this.rideCam = null;
       this.chaseValue = false;
+      this.cinemaValue = false;
     }
     if (this.modeValue === "walk") {
       const walkPose = this.walkPoseValue;

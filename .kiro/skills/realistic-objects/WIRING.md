@@ -21,7 +21,9 @@ roadside .56, free .68), times `TOWN_RECIPE_SCALE`, times `scale`. So `scale = l
 | Lamps, signals, fences, any crowd outside the notes | `views/matter-swarm.ts` `MatterSwarm` | done |
 | Trains, cable car | `views/transit-view.ts` | done |
 | Trees and mountains round the town | `views/horizon-view.ts` | done |
-| Zoo and funfair, tour craft, ride cockpit | `zoo-view.ts`, `tour-view.ts`, `ride-cockpit.ts` | older models: give them `MatterSwarm` or `addMatter` when their models are remade |
+| Fleet on the water and in the air, shore | `views/fleet-view.ts`, `views/shore-view.ts` | done |
+| A vehicle seen from its seat | `views/ride-cockpit.ts` (see § 6) | done |
+| Zoo and funfair, tour craft | `zoo-view.ts`, `tour-view.ts` | older models: give them `MatterSwarm` or `addMatter` when their models are remade |
 
 A view that loads a file with matters must call `hasMatter` and use one of these: with a plain material it looks like flat paint, all levels of detail drawn on top of each other.
 
@@ -41,3 +43,21 @@ npx tsc --noEmit -p .   &   npx eslint src/xr/shapes src/xr/views   &   npx vite
 ~/.venvs/bpy/bin/python -m unittest discover -s .kiro/skills/realistic-objects/tests      # from the root: the guide is true
 ```
 `asset-budget.test.ts` holds the weight, `model-catalog.test.ts` that each file exists and has its matters, `town-districts.test.ts` one building per lot.
+
+## 6. A vehicle seen from its seat (task 2.82)
+
+| Step | Where |
+|---|---|
+| 1. Model it, true metres, nose +X, right +Z in the app (Blender -Y), turning parts in files of their own | `scripts/blender/build_cabins.py`, `cabin_kit.py` |
+| 2. Its row: file, moving parts, gaze, room (box, window band, posts, roof) for the sun, lamps, fire | `views/ride-cabins.ts` |
+| 3. The eye of the traveller, in metres of the model; for a craft of the fleet: which file, where its middle is, its length | `engine/ride-seats.ts` (`RIDE_EYES`, `CRAFT_CABINS`) |
+| 4. The pictures of its film: name, inside or outside, eye and aim at the first and the last picture | `engine/ride-shots.ts` |
+| 5. Its name on the button, in three languages | `NavigationControls.tsx` (`ROUTE_LABELS`), `world.json` `nav.route.*` |
+
+- **Its own depth** (`seatDepth`): a metre is 0.04 of a plate unit, the camera cuts what is nearer than about 4 real metres. From the seat, the cabin is drawn with its own near plane (8 cm) in the first
+  1/200 of the depth range. A larger share lets the town behind show through as dotted lines on the seats.
+- **Its own sun** (`shapes/cabin-light.ts`): one ray from each pixel to the box of the room; it passes through the window band, stops at posts and roof.
+- **The town's own copy is not drawn** while its cabin is (`views/ridden.ts`): a view that draws a ridden vehicle must ask `isRidden(x, z, t)`.
+- **The head** (`navigation-controller.ts` `stepRide`): rests a few degrees below the horizon, looks into the bend, takes 55 % of the lean, moves 9 mm with the road; nothing of it when motion is reduced.
+- **The film** (`setRideCinema`): a cut every 16 beats, never under 5 s; `filmClear` (`engine/ride.ts`) sends an outside shot back to the seat when a house, a column or the mountain is in the way. A drag gives the camera back.
+- **Look**: `look.cjs OUT.jpg "@seat=plane:0,0,62"` (empty sky, quick) then `"@town=coral-bay/plane/wing:0,0:58"` (true world, every shot by its name, at second 58). It says when the film would refuse the shot.

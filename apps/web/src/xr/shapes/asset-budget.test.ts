@@ -20,10 +20,6 @@ const isReal = (glb: Glb): boolean => (glb.meshes ?? []).some((m) => m.primitive
 const SPECIES = /^(tree|conifer)(_[a-z]+)?\.glb$/;
 const SPECIES_TRIANGLES = 11000;
 const SPECIES_BYTES = 600 * 1024;
-// The car of the ride view (`build_ride_car.py`): one instance only, a full cockpit.
-const RIDE = /^ride_[a-z]+\.glb$/;
-const RIDE_TRIANGLES = 20000;
-const RIDE_BYTES = 760 * 1024;
 const TEXTURE_SIDE = 1024;
 const TEXTURE_MEMORY = 64 * 1024 * 1024; // decoded RGBA with mipmaps, all textures together (budget is 256 MB)
 
@@ -78,9 +74,8 @@ describe('bundled asset budgets (I28)', () => {
     const path = join(PUBLIC, 'models', name);
     const glb = readGlb(path);
     const species = SPECIES.test(name);
-    const ride = RIDE.test(name);
-    expect(triangles(glb)).toBeLessThanOrEqual(isReal(glb) ? REAL_TRIANGLES : ride ? RIDE_TRIANGLES : species ? SPECIES_TRIANGLES : MODEL_TRIANGLES);
-    expect(statSync(path).size).toBeLessThanOrEqual(isReal(glb) ? REAL_BYTES : ride ? RIDE_BYTES : species ? SPECIES_BYTES : MODEL_BYTES);
+    expect(triangles(glb)).toBeLessThanOrEqual(isReal(glb) ? REAL_TRIANGLES : species ? SPECIES_TRIANGLES : MODEL_TRIANGLES);
+    expect(statSync(path).size).toBeLessThanOrEqual(isReal(glb) ? REAL_BYTES : species ? SPECIES_BYTES : MODEL_BYTES);
     expect(glb.images ?? []).toHaveLength(0); // colors are baked into vertex colors: no texture memory
     expect(glb.animations ?? []).toHaveLength(0);
   });

@@ -7,6 +7,7 @@
 import { BUILDING_TYPES } from './building-types';
 import { boxGap, halfSizes, METRES } from './city-plan';
 import { offTown } from './coast';
+import { coastCable } from './coast-cable';
 import { lotHalfWidth, streetGrid, type City, type Lot } from './city';
 import type { Pt, RoadPath } from './road-paths';
 
@@ -285,6 +286,11 @@ export interface CableCar {
   /** Height of the cable at a pylon, and how far it sags between two. */
   readonly height: number;
   readonly sag: number;
+  /** On a mountain (`coast-cable.ts`): height of the cable and of the ground at each tower, sag of each span, speed of the cabins. */
+  readonly tops?: readonly number[];
+  readonly feet?: readonly number[];
+  readonly sags?: readonly number[];
+  readonly speed?: number;
   /** Cumulative length at each pylon, and the total. */
   readonly arc: readonly number[];
   readonly length: number;
@@ -301,6 +307,7 @@ export const CABIN_SIZE = 0.125;
 
 /** A cable car across the roofs: pylons on the corner sidewalks of crossings on a diagonal, or null when there is no room. Pure in the city. */
 export function cableCar(city: City): CableCar | null {
+  if (city.coast) return coastCable(city.coast);
   const { xs, zs } = streetGrid(city);
   if (zs.length < 8) return null;
   const cornerX = city.avenueHalf + 0.08;
@@ -332,6 +339,9 @@ export interface CablePoint {
   readonly tz: number;
 }
 
+/** Height of the cable at tower `i`. */
+export const ropeTop = (car: CableCar, i: number): number => car.tops?.[i] ?? car.height;
+
 /** Where the rope of one side (-1, 1; 0 = the axis of the line) is at arc length `s`. It sags between two pylons, and turns with the line at a pylon. */
 export function cablePoint(car: CableCar, s: number, side: -1 | 0 | 1 = 0): CablePoint {
   const clamped = Math.min(car.length, Math.max(0, s));
@@ -350,7 +360,7 @@ export function cablePoint(car: CableCar, s: number, side: -1 | 0 | 1 = 0): Cabl
   const run = Math.hypot(to[0] - from[0], to[1] - from[1]) || 1;
   return {
     x: a[0] + (b[0] - a[0]) * f + across[0] * off,
-    y: car.height - car.sag * Math.sin(Math.PI * f),
+    y: ropeTop(car, i - 1) + (ropeTop(car, i) - ropeTop(car, i - 1)) * f - (car.sags?.[i - 1] ?? car.sag) * Math.sin(Math.PI * f),
     z: a[1] + (b[1] - a[1]) * f + across[1] * off,
     tx: (to[0] - from[0]) / run,
     tz: (to[1] - from[1]) / run,
@@ -373,7 +383,7 @@ export function cableTurn(car: Pick<CableCar, 'pylons'>, i: number): readonly [n
 
 /** A cabin of the car at `t` (index 0 and 1 start at opposite ends, each on its own rope, and pass in the middle): its point on the rope, the way it points and its sway. */
 export function cabinAt(car: CableCar, index: 0 | 1, t: number): CablePoint & { readonly sway: number; readonly moving: boolean } {
-  const trip = shuttle([0, car.length], CABLE_SPEED, CABLE_DWELL, t);
+  const trip = shuttle([0, car.length], car.speed ?? CABLE_SPEED, CABLE_DWELL, t);
   const s = index === 0 ? trip.u : car.length - trip.u;
   const p = cablePoint(car, s, index === 0 ? 1 : -1);
   return { ...p, sway: trip.moving ? 0.05 * Math.sin(t * 1.7 + index * 2) : 0, moving: trip.moving };
@@ -401,7 +411,7 @@ export function transitCorridors(city: City): Corridor[] {
     out.push(l.axis === 'x' ? { ax: l.from, az: l.at, bx: l.to, bz: l.at, half: metro } : { ax: l.at, az: l.from, bx: l.at, bz: l.to, half: metro });
   }
   const car = cableCar(city);
-  if (car) {
+  if (car && !car.tops) { // (the one of an island leaves from the edge of the town)
     const half = (PYLON_SIDE + CABIN_SIZE / 2) * city.transitScale + CORRIDOR_MARGIN;
     for (let i = 1; i < car.pylons.length; i += 1) {
       out.push({ ax: car.pylons[i - 1]![0], az: car.pylons[i - 1]![1], bx: car.pylons[i]![0], bz: car.pylons[i]![1], half, under: (CABLE_HEIGHT - CABIN_DROP - CABIN_SIZE) * city.transitScale - car.sag - 0.05 });

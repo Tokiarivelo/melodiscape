@@ -369,6 +369,7 @@ function aircraftOf(city: City, theme: Theme, seed: number): Craft[] {
     add('heli_city', { ring: 0.99, up: 118, speed: 24, phase: from, bank: 0.12 });
     add('airship', { ring: 0.9, up: 240, speed: 8, phase: from + 2.4, way: -1, sway: 6 });
     add('plane_light', { ring: 1.12, up: 180, speed: 34, phase: from + 4, bank: 0.2 });
+    for (let i = 0; i < 3; i += 1) add('balloon_hot', { ring: 0.86 + 0.15 * i, up: 128 + 42 * ((i * 2) % 3), speed: 1.8, phase: from + 1.2 + i * 1.9, sway: 8 });
   }
   if (theme === 'country') {
     add('plane_sea', { ring: 1.08, up: 150, speed: 34, phase: from + 1, bank: 0.18 });

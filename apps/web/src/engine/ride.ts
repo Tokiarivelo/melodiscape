@@ -5,20 +5,21 @@
  */
 import { BUILDING_VARIANT_HEIGHT, lotHalfWidth, townPool, type City, type Lot } from './city';
 import { RECIPE_HEIGHT } from './constants';
+import { FLEET_METRE, type Craft } from './fleet';
+import { cabinPoint, CRAFT_CABINS, RIDE_EYES, type CabinKind, type CabinPlace } from './ride-seats';
+import { islandGround } from './relief';
+import type { RideShot } from './ride-shots';
 import type { StreetTraffic } from './traffic';
 import { cabinAt, cableCar, CABIN_SIZE, CAR_LENGTH, RAIL_TOP, loopFrame, loopTrainAt, LOOP_TRAINS, metroLines, metroLoop, TRACK_OFFSET, trainAt } from './transit';
 
-/** The eye above the deck, in transit units: a passenger looking through the middle of the windows (2.45 m above the rails of a car of 12 m, `build_transit.py`). */
-export const RIDE_EYE = RAIL_TOP + 0.0613;
-/** How far forward of the middle of the front car the passenger is (share of a car length): between two doors, clear of the poles. */
-const SEAT_FORWARD = 0.13;
-/** Where the passenger's eye hangs below the rope (transit units): 1.5 m above the bottom of `cable_cabin`, whose rope passes at 2.89 m. */
-const CABIN_EYE_DROP = ((2.89 - 1.5) / 2.55) * CABIN_SIZE;
+/** Transit units in one metre of a car of 12 m and of a cabin of 2.55 m (`build_transit.py`). */
+const TRAIN_METRE = CAR_LENGTH / 12;
+const CABLE_METRE = CABIN_SIZE / 2.55;
+/** The rope passes this high above the bottom of the cabin (metres). */
+const ROPE_UP = 2.89;
 /** Time steps (s) used to read the heading of a cabin from its motion, the last one longer than a stop at a station. */
 const CABLE_PROBES = [0.2, 1, 3, 8, 16];
 
-/** The eye of a driver above the road, in plate units for a car of `propScale` 1. */
-const CAR_EYE = 0.044; // 1.1 m on a 4.26 m car of 0.17 plate units: the eye of a roadster driver (`build_ride_car.py`)
 /** Ride the first car from the song start: the search for the first instant it is on the road, step (s) and horizon (s). */
 const CAR_SCAN_STEP = 0.5;
 const CAR_SCAN_END = 600;
@@ -39,12 +40,28 @@ export interface RidePose {
   readonly hx: number;
   readonly hz: number;
   readonly moving: boolean;
+  /** Nose up, and lean to the right (radians): a craft in the air or on the water. */
+  readonly pitch?: number;
+  readonly roll?: number;
+}
+
+export type RideKind = 'line' | 'loop' | 'cable' | 'car' | 'tour' | 'balloon' | 'heli' | 'plane' | 'boat';
+
+/** The cabin one sits in: its kind, plate units in one of its metres, and where its origin is. */
+export interface RideCabin {
+  readonly kind: CabinKind;
+  readonly metre: number;
+  readonly at: (t: number) => CabinPlace;
+  /** Middle of the vehicle the town draws in this place (plate units): that one is not drawn while its cabin is. */
+  readonly body: (t: number) => { readonly x: number; readonly z: number };
 }
 
 export interface RideRoute {
-  /** `metro-A`, `metro-B`, `loop`, `cable`, `car` or `tour` (`engine/tour.ts`). */
+  /** `metro-A`, `metro-B`, `loop`, `cable`, `car`, `balloon`, `heli`, `plane`, `boat` or `tour` (`engine/tour.ts`). */
   readonly id: string;
-  readonly kind: 'line' | 'loop' | 'cable' | 'car' | 'tour';
+  readonly kind: RideKind;
+  /** Its inside, when it has a modelled one. */
+  readonly cabin?: RideCabin;
   /** Length of the vehicle in plate units (the halo and the follow camera are scaled from it). */
   readonly size: number;
   /** The pose of the seat at time `t`. */
@@ -69,15 +86,48 @@ export const stopWhenStill = (at: (t: number) => RidePose) => (t: number): RideS
   return p.moving ? null : { x: p.x, z: p.z };
 };
 
-/** The routes of a city: the metro when the template has one (`metro`) and the town is big enough, the cable car of any town that has one. Pure. */
-/** A route with its stops: a vehicle that halts (train, cabin, pod) can be left while it is still; a street car never stops. */
-const withStops = (route: Omit<RideRoute, 'stopAt' | 'sound'>): RideRoute => ({
-  ...route,
-  sound: route.kind === 'car' ? 'road' : route.kind === 'cable' ? 'air' : 'rail',
-  stopAt: route.kind === 'car' ? () => null : stopWhenStill(route.at),
-});
+const SOUNDS: Readonly<Partial<Record<RideKind, RideSoundKind>>> = { car: 'road', cable: 'air', balloon: 'air', heli: 'air', plane: 'air', boat: 'water' };
+/** What halts at stations and can be left there; a street car, a boat or an aircraft never stops. */
+const HALTS: ReadonlySet<RideKind> = new Set(['line', 'loop', 'cable', 'tour']);
 
-export function rideRoutes(city: City, metro: boolean, traffic: StreetTraffic | null = null): RideRoute[] {
+interface Trip {
+  readonly id: string;
+  readonly kind: RideKind;
+  readonly size: number;
+  readonly cabin: CabinKind;
+  readonly metre: number;
+  readonly place: (t: number) => CabinPlace & { readonly moving: boolean; readonly pitch?: number; readonly roll?: number };
+  readonly body: (t: number) => { readonly x: number; readonly z: number };
+}
+
+/** A route from the way its cabin goes: the eye sits where the seat is, whatever way the vehicle points. */
+function routeOf({ id, kind, size, cabin, metre, place, body }: Trip): RideRoute {
+  const at = (t: number): RidePose => {
+    const p = place(t);
+    return { ...p, ...cabinPoint(p, RIDE_EYES[cabin], metre) };
+  };
+  return { id, kind, size, at, cabin: { kind: cabin, metre, at: place, body }, sound: SOUNDS[kind] ?? 'rail', stopAt: HALTS.has(kind) ? stopWhenStill(at) : () => null };
+}
+
+/** The unit heading from the way something last moved: read from its place a moment before (a longer moment while it waits); east when it never moved. */
+function headingOf(spot: (t: number) => { x: number; z: number } | null, t: number): { hx: number; hz: number; known: boolean } {
+  const here = spot(t);
+  for (const dt of here ? CABLE_PROBES : []) {
+    const before = spot(t - dt);
+    if (!before) continue;
+    const dx = here!.x - before.x;
+    const dz = here!.z - before.z;
+    const len = Math.hypot(dx, dz);
+    if (len > 1e-4) return { hx: dx / len, hz: dz / len, known: true };
+  }
+  return { hx: 1, hz: 0, known: false };
+}
+
+/**
+ * The routes of a city: the metro when the template has one (`metro`) and the town is big enough, the cable car of any town that has one,
+ * a few cars of its streets, and the craft of its `fleet` that have a cabin (balloon, helicopter, light plane, motor boat). Pure.
+ */
+export function rideRoutes(city: City, metro: boolean, traffic: StreetTraffic | null = null, fleet: readonly Craft[] = []): RideRoute[] {
   const k = city.transitScale;
   const routes: RideRoute[] = [];
   // The first vehicle of a kind keeps its plain id (`metro-A`, `loop`, `cable`, `car`); the next ones get `-1`, `-2`…
@@ -85,73 +135,43 @@ export function rideRoutes(city: City, metro: boolean, traffic: StreetTraffic | 
   for (const line of metro ? metroLines(city) : []) {
     if (line.id === 'C') continue; // the ring sides are short pieces of one ring: not a trip
     for (let index = 0; index < METRO_TRAINS; index += 1) {
-      routes.push(withStops({
-        id: idOf(`metro-${line.id}`, index),
-        kind: 'line',
-        size: CAR_LENGTH * k,
-        at: (t) => {
-          const tr = trainAt(line, index, t);
-          const along = line.axis === 'x';
-          const u = tr.u + tr.dir * CAR_LENGTH * k * (1 + SEAT_FORWARD);
-          const across = line.at + tr.side * TRACK_OFFSET * k; // its own track, on the right of the direction of travel
-          return {
-            x: along ? u : across,
-            y: (line.height + RIDE_EYE) * k,
-            z: along ? across : u,
-            hx: along ? tr.dir : 0,
-            hz: along ? 0 : tr.dir,
-            moving: tr.moving,
-          };
-        },
-      }));
+      const along = line.axis === 'x';
+      const place = (t: number): ReturnType<Trip['place']> => {
+        const tr = trainAt(line, index, t);
+        const u = tr.u + tr.dir * CAR_LENGTH * k; // the middle of the front car
+        const across = line.at + tr.side * TRACK_OFFSET * k; // its own track, on the right of the direction of travel
+        return { x: along ? u : across, y: (line.height + RAIL_TOP) * k, z: along ? across : u, hx: along ? tr.dir : 0, hz: along ? 0 : tr.dir, moving: tr.moving };
+      };
+      routes.push(routeOf({ id: idOf(`metro-${line.id}`, index), kind: 'line', size: CAR_LENGTH * k, cabin: 'train', metre: TRAIN_METRE * k, place, body: place }));
     }
   }
   const loop = metro ? metroLoop(city) : null;
   if (loop) {
     for (let index = 0; index < LOOP_TRAINS; index += 1) {
-      routes.push(withStops({
-        id: idOf('loop', index),
-        kind: 'loop',
-        size: CAR_LENGTH * k,
-        at: (t) => {
-          const tr = loopTrainAt(loop, index, t);
-          const s = tr.s + CAR_LENGTH * k * (1 + SEAT_FORWARD);
-          const here = loopFrame(loop, s);
-          const back = loopFrame(loop, s - LOOP_LOOK);
-          const ahead = loopFrame(loop, s + LOOP_LOOK);
-          const dx = ahead.x - back.x;
-          const dz = ahead.z - back.z;
-          const len = Math.hypot(dx, dz) || 1;
-          return { x: here.x, y: (loop.height + RIDE_EYE) * k, z: here.z, hx: dx / len, hz: dz / len, moving: tr.moving };
-        },
-      }));
+      const place = (t: number): ReturnType<Trip['place']> => {
+        const tr = loopTrainAt(loop, index, t);
+        const s = tr.s + CAR_LENGTH * k;
+        const here = loopFrame(loop, s);
+        const back = loopFrame(loop, s - LOOP_LOOK);
+        const ahead = loopFrame(loop, s + LOOP_LOOK);
+        const len = Math.hypot(ahead.x - back.x, ahead.z - back.z) || 1;
+        return { x: here.x, y: (loop.height + RAIL_TOP) * k, z: here.z, hx: (ahead.x - back.x) / len, hz: (ahead.z - back.z) / len, moving: tr.moving };
+      };
+      routes.push(routeOf({ id: idOf('loop', index), kind: 'loop', size: CAR_LENGTH * k, cabin: 'train', metre: TRAIN_METRE * k, place, body: place }));
     }
   }
   const car = cableCar(city);
   if (car) {
     for (const index of [0, 1] as const) {
-      routes.push(withStops({
-        id: idOf('cable', index),
-        kind: 'cable',
-        size: CAR_LENGTH * k * 0.6,
-        at: (t) => {
-          const c = cabinAt(car, index, t);
-          // The heading is the way the cabin last moved: read it from the position a moment before (a moment after at the start).
-          let dx = 0;
-          let dz = 0;
-          for (const dt of CABLE_PROBES) {
-            const before = cabinAt(car, index, t - dt);
-            dx = c.x - before.x;
-            dz = c.z - before.z;
-            if (Math.hypot(dx, dz) > 1e-4) break;
-          }
-          const len = Math.hypot(dx, dz);
-          const known = len > 1e-4; // a cabin that never moved (t = 0 of a still clock) faces east
-          return { x: c.x, y: c.y - CABIN_EYE_DROP * k, z: c.z, hx: known ? dx / len : 1, hz: known ? dz / len : 0, moving: c.moving };
-        },
-      }));
+      const place = (t: number): ReturnType<Trip['place']> => {
+        const c = cabinAt(car, index, t);
+        const { hx, hz } = headingOf((u) => cabinAt(car, index, u), t);
+        return { x: c.x, y: c.y - ROPE_UP * CABLE_METRE * k, z: c.z, hx, hz, moving: c.moving };
+      };
+      routes.push(routeOf({ id: idOf('cable', index), kind: 'cable', size: CAR_LENGTH * k * 0.6, cabin: 'cable', metre: CABLE_METRE * k, place, body: place }));
     }
   }
+  const metre = FLEET_METRE * city.propScale;
   for (let slot = 0; traffic && slot < Math.min(traffic.caps.car, RIDE_CARS); slot += 1) {
     // A car of the street traffic. It joins the road once the city has reached its route: until then it waits at its first place.
     let first: number | null = null;
@@ -162,33 +182,31 @@ export function rideRoutes(city: City, metro: boolean, traffic: StreetTraffic | 
       }
       return first;
     };
-    const eye = CAR_EYE * city.propScale;
-    const pose = (t: number): { x: number; y: number; z: number; moving: boolean } | null => {
-      const p = traffic.poseAt('car', slot, Math.max(t, start()));
-      return p ? { x: p.x, y: p.y + eye, z: p.z, moving: true } : null;
+    const spot = (t: number): { x: number; y: number; z: number } | null => traffic.poseAt('car', slot, Math.max(t, start()));
+    if (!spot(start())) continue;
+    const place = (t: number): ReturnType<Trip['place']> => {
+      const p = spot(t)!;
+      const { hx, hz, known } = headingOf(spot, t); // (at a red light it keeps facing the road ahead)
+      return { x: p.x, y: p.y, z: p.z, hx, hz, moving: known };
     };
-    if (!pose(start())) continue;
-    routes.push(withStops({
-      id: idOf('car', slot),
-      kind: 'car',
-      size: CAR_EYE * city.propScale * 4,
-      at: (t) => {
-        const here = pose(t)!;
-        // The heading is the way the car last moved (at a red light it keeps facing the road ahead).
-        let dx = 0;
-        let dz = 0;
-        for (const dt of CABLE_PROBES) {
-          const before = pose(t - dt);
-          if (!before) continue;
-          dx = here.x - before.x;
-          dz = here.z - before.z;
-          if (Math.hypot(dx, dz) > 1e-4) break;
-        }
-        const len = Math.hypot(dx, dz);
-        const known = len > 1e-4;
-        return { ...here, hx: known ? dx / len : 1, hz: known ? dz / len : 0, moving: known };
-      },
-    }));
+    routes.push(routeOf({ id: idOf('car', slot), kind: 'car', size: 4.4 * metre, cabin: 'car', metre, place, body: place }));
+  }
+  const taken = new Map<string, number>();
+  for (const craft of fleet) {
+    const seat = CRAFT_CABINS[craft.file];
+    const n = taken.get(craft.file) ?? 0;
+    if (!seat || n >= seat.most) continue;
+    const a = craft.at(0);
+    const b = craft.at(30);
+    if (Math.hypot(a.x - b.x, a.z - b.z) < metre * 20) continue; // at anchor: not a trip
+    taken.set(craft.file, n + 1);
+    const place = (t: number): ReturnType<Trip['place']> => {
+      const p = craft.at(t);
+      const hx = Math.cos(p.yaw);
+      const hz = Math.sin(p.yaw);
+      return { x: p.x + hx * seat.forward * metre, y: p.y + seat.up * metre, z: p.z + hz * seat.forward * metre, hx, hz, moving: true, pitch: p.pitch ?? 0, roll: p.roll ?? 0 };
+    };
+    routes.push(routeOf({ id: idOf(seat.cabin, n), kind: seat.cabin as RideKind, size: seat.length * metre, cabin: seat.cabin, metre, place, body: (t) => craft.at(t) }));
   }
   return routes;
 }
@@ -246,4 +264,48 @@ export function chaseClearance(city: City, from: Vec3, to: Vec3): number {
     if (hit) nearest = Math.min(nearest, t0);
   }
   return nearest >= 1 ? 1 : Math.max(0, nearest - CHASE_WALL_GAP / length);
+}
+
+/** Two columns stand under a viaduct at each pillar: this far on either side of its axis, this thick (transit units). */
+const COLUMN_OFF = 0.17;
+const COLUMN_HALF = 0.045;
+
+/** Does a column of a viaduct stand between two points of the street? */
+function behindColumn(city: City, a: Vec3, b: Vec3): boolean {
+  const [dx, dz] = [b.x - a.x, b.z - a.z];
+  const len2 = dx * dx + dz * dz || 1;
+  for (const line of metroLines(city)) {
+    if (Math.min(a.y, b.y) > line.height * city.transitScale) continue;
+    for (const u of line.pillars) {
+      for (const side of [-1, 1]) {
+        const across = line.at + side * COLUMN_OFF * city.transitScale;
+        const [x, z] = line.axis === 'x' ? [u, across] : [across, u];
+        const f = Math.min(1, Math.max(0, ((x - a.x) * dx + (z - a.z) * dz) / len2));
+        if (Math.hypot(a.x + dx * f - x, a.z + dz * f - z) < COLUMN_HALF * city.transitScale) return true;
+      }
+    }
+  }
+  return false;
+}
+
+/**
+ * Does the camera of an outside shot see its vehicle, from the first picture to the last (no house, column of a viaduct or mountain between
+ * them, and the camera above the ground and the sea)? Otherwise the film goes back to a seat. Pure.
+ */
+export function filmClear(city: City, cabin: RideCabin, shot: RideShot, from: number, to: number): boolean {
+  const { metre } = cabin;
+  const ground = city.coast ? islandGround(city.coast) : () => 0;
+  for (let i = 0; i <= 6; i += 1) {
+    const f = i / 6;
+    const place = cabin.at(from + (to - from) * f);
+    const between = (axis: 0 | 1 | 2): number => shot.eye[0][axis] + (shot.eye[1][axis] - shot.eye[0][axis]) * f;
+    const eye = cabinPoint(place, [between(0), between(1), between(2)], metre);
+    const body = cabinPoint(place, [0, 1.2, 0], metre);
+    for (const g of [1, 0.75, 0.5]) { // the camera, then the way to the vehicle
+      const p = { x: body.x + (eye.x - body.x) * g, y: body.y + (eye.y - body.y) * g, z: body.z + (eye.z - body.z) * g };
+      if (p.y < Math.max(city.coast ? city.coast.sea : 0, ground(p.x, p.z)) + (g === 1 ? 0.25 * metre : 0)) return false;
+    }
+    if (chaseClearance(city, body, eye) < 1 || behindColumn(city, body, eye)) return false;
+  }
+  return true;
 }

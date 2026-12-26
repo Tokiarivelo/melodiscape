@@ -9,6 +9,8 @@ import { hashSeed, mulberry32 } from '@/engine/prng';
 import { Builder, DAY_TONE, type CityTone } from './ground-builder';
 import { rock, ROCKS, tuft } from './city-geometry';
 import { mountain, MOUNTAIN_GRID, type ForestTree, type Land, type Rocks, type Territory } from './territory-geometry';
+import { islandRng, peakSeed } from '@/engine/relief';
+import { underCable } from '@/engine/coast-cable';
 
 const TAU = Math.PI * 2;
 /** The sheet of water ends here (plate units, times the scale): five kilometres, lost in the air long before. */
@@ -194,9 +196,9 @@ export function buildIsland(coast: Coast, seed: number, tone: CityTone = DAY_TON
   breakwaters(ground, coast, low);
   shoreRocks(ground, coast, seed, low);
   const land: Land = { positions: [], normals: [], colors: [], index: [] };
-  const rng = mulberry32(hashSeed(seed, 'island'));
+  const rng = islandRng(seed);
   const bottom = (x: number, z: number): number => coastHeight(coast, x, z);
-  const heights = coast.peaks.map((p, i) => mountain(land, p.x, p.z, p.r, p.h, PAINT, seed + 31 * (i + 1), false, rng, low ? 32 : i === 0 ? 150 : 90, bottom));
+  const heights = coast.peaks.map((p, i) => mountain(land, p.x, p.z, p.r, p.h, PAINT, peakSeed(seed, i), false, rng, low ? 32 : i === 0 ? 150 : 90, bottom));
   const heightAt = (x: number, z: number): number => Math.max(...heights.map((f) => f(x, z)));
 
   // Woods on the mountain and round its foot, clearings between them.
@@ -222,7 +224,9 @@ export function buildIsland(coast: Coast, seed: number, tone: CityTone = DAY_TON
     if (chance > 0.35 + 0.65 * Math.min(1, Math.max(0, clump))) continue;
     const e = 0.08 * k;
     if (Math.hypot(heightAt(x + e, z) - up, heightAt(x, z + e) - up) / e > 2.1) continue; // none on a cliff
-    forest.push({ x, y: up + bottom(x, z) - 0.02 * k, z, tall: (0.3 + 0.34 * size) * (1 - (0.25 * up) / main.h) * k, haze: 0, pick });
+    const tall = (0.3 + 0.34 * size) * (1 - (0.25 * up) / main.h) * k;
+    if (underCable(coast, x, up + bottom(x, z), z, tall)) continue;
+    forest.push({ x, y: up + bottom(x, z) - 0.02 * k, z, tall, haze: 0, pick });
   }
 
   let outer = coast.outer;

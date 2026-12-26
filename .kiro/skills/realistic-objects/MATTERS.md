@@ -35,6 +35,7 @@ metalness, grain, light) and `matter-glsl.ts` (patterns, rooms, films). The numb
 | 27 | scale | fish, reptiles | wet shine |
 | 28 | glow | what gives its own soft light: crystals, jellyfish, embers | light by day, more at night |
 | 29 | ashlar | dressed stone in courses of 46 cm; set by `drum` and `dress` | blocks that run round a tower; needs `_room` in metres |
+| 30 | leather | seats, rims, trimmed panels | grain of pores and creases, satin that turns with the light |
 
 **A new matter**: add its name and number at the end of both lists, its line in `LOOK` (roughness, metalness, grain), its pattern in `matter-glsl.ts` if it has one
 (fade it out with `fwidth` before it is finer than two pixels; measure `fwidth` **before** shifting courses), raise the number in `customProgramCacheKey` (`mw-matter-vN`), add its row here.

@@ -22,7 +22,7 @@ import {
   type MeshStandardMaterial,
 } from 'three';
 import { isRecordShown } from '@/engine/layers';
-import { isRiddenCar, riddenCarVersion } from './ride-car';
+import { isRidden, riddenVersion } from './ridden';
 import { crowdItemsOf, crowdPosesAt, type CrowdItem } from '@/engine/crowd';
 import { buildRoads, templateHasRoads } from '@/engine/roads';
 import { gardenGrowOf, templateIsCity, townClassOf, TOWN_RECIPE_SCALE } from '@/engine/town';
@@ -850,7 +850,7 @@ export class StructureView implements WorldView {
 
   update(state: WorldState): void {
     this.matterTime.value = state.t;
-    if (state.t === this.lastT && riddenCarVersion() === this.riddenSeen) {
+    if (state.t === this.lastT && riddenVersion() === this.riddenSeen) {
       for (const twins of this.twins.values()) twins.sync(); // the song is paused, the visitor still walks
       this.lotFences?.update(this.housed);
       this.fleet?.update(state.t);
@@ -858,7 +858,7 @@ export class StructureView implements WorldView {
       return;
     } // paused: nothing changed, skip the GPU upload
     this.lastT = state.t;
-    this.riddenSeen = riddenCarVersion();
+    this.riddenSeen = riddenVersion();
     const all = [...this.meshes.values(), ...[...this.variantMeshes.values()].flat()];
     for (const mesh of all) {
       this.cursor.set(mesh, 0);
@@ -913,7 +913,7 @@ export class StructureView implements WorldView {
       this.scale.set(footprint * wk, Math.max(MIN_SCALE, built) * unit * hk, footprint * wk);
       const pose = poses?.get(s.index) ?? null;
       if (pose?.hidden) continue; // this animal, plane or car has left: its kind shows only its most recent ones
-      if (pose && s.kind === 'car' && isRiddenCar(pose.x, pose.z, state.t)) continue; // the ride view drives this one: the roadster stands in its place
+      if (pose && s.kind === 'car' && isRidden(pose.x, pose.z, state.t)) continue; // the ride view drives this one: the roadster stands in its place
       if (pose) this.q.setFromEuler(this.euler.set(pose.roll ?? 0, -pose.yaw, pose.pitch ?? 0, 'YZX')); // yaw, then nose pitch, then bank
       else this.q.setFromAxisAngle(Y_UP, s.yaw);
       this.m.compose(

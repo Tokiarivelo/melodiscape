@@ -8,6 +8,7 @@
 import { BufferGeometry, Color, Float32BufferAttribute } from 'three';
 import { type City } from '@/engine/city';
 import { hashSeed, mulberry32 } from '@/engine/prng';
+import { heightField, noise, summitsOf } from '@/engine/relief';
 
 export interface TerritoryLook {
   readonly terrain: string;
@@ -165,55 +166,6 @@ class Soup {
   }
 }
 
-/** Smooth deterministic noise in [0, 1) from a seed and a 2D point. */
-function noise(seed: number, x: number, z: number): number {
-  const cell = (i: number, j: number): number => {
-    const v = Math.sin(i * 127.1 + j * 311.7 + seed * 74.7) * 43758.5453;
-    return v - Math.floor(v);
-  };
-  const i = Math.floor(x), j = Math.floor(z);
-  const fx = x - i, fz = z - j;
-  const u = fx * fx * (3 - 2 * fx), w = fz * fz * (3 - 2 * fz);
-  return (cell(i, j) * (1 - u) + cell(i + 1, j) * u) * (1 - w) + (cell(i, j + 1) * (1 - u) + cell(i + 1, j + 1) * u) * w;
-}
-
-interface Summit {
-  readonly x: number;
-  readonly z: number;
-  readonly h: number;
-  readonly r: number;
-}
-
-/**
- * A real mountain: a main summit with shoulders and lesser peaks, sharp ridges running down its flanks (ridged noise),
- * not a cone. Height of the ground at a local point; `smooth` makes soft dunes instead.
- */
-function heightField(summits: readonly Summit[], seed: number, smooth: boolean): (x: number, z: number) => number {
-  return (x, z) => {
-    let best = 0;
-    for (const m of summits) {
-      const d = Math.hypot(x - m.x, z - m.z) / m.r;
-      if (d >= 1) continue;
-      if (smooth) {
-        best = Math.max(best, m.h * (1 - d * d) ** 1.4);
-        continue;
-      }
-      // Ridges and gullies: folded noise, finer and finer, each octave stronger on the crests of the one before (as erosion leaves them).
-      const [bx, bz] = [x + (noise(seed + 5, (x * 2.5) / m.r, (z * 2.5) / m.r) - 0.5) * m.r * 0.5, z + (noise(seed + 6, (x * 2.5) / m.r, (z * 2.5) / m.r) - 0.5) * m.r * 0.5];
-      let [sum, weight, amp, f] = [0, 1, 0.55, 2.6 / m.r];
-      for (let o = 0; o < 4; o += 1) {
-        const fold = (1 - Math.abs(noise(seed + o * 11, bx * f, bz * f) * 2 - 1)) ** 2;
-        sum += fold * amp * weight;
-        weight = Math.min(1, fold * 1.6);
-        amp *= 0.5;
-        f *= 2.1;
-      }
-      best = Math.max(best, m.h * ((0.5 + 0.5 * Math.cos(Math.PI * d)) ** 0.85 * (0.55 + 1.1 * sum)));
-    }
-    return best;
-  };
-}
-
 export interface Land {
   readonly positions: number[];
   readonly normals: number[];
@@ -234,14 +186,7 @@ export interface Rocks {
 
 /** Adds a mountain to `land` and returns its height at a point; `ground` is the height of what it stands on (the bottom of the sea at a cliff). */
 export function mountain(land: Land, cx: number, cz: number, r: number, h: number, c: Rocks, seed: number, smooth: boolean, rng: () => number, N: number = MOUNTAIN_GRID.full, ground: (x: number, z: number) => number = () => 0): (x: number, z: number) => number {
-  const summits: Summit[] = [{ x: 0, z: 0, h, r: r * 0.95 }];
-  const extra = smooth ? 1 : 2 + Math.floor(rng() * 2);
-  for (let i = 0; i < extra; i += 1) {
-    const a = rng() * Math.PI * 2;
-    const d = r * (0.35 + rng() * 0.25);
-    summits.push({ x: Math.cos(a) * d, z: Math.sin(a) * d, h: h * (0.5 + rng() * 0.3), r: r * (0.45 + rng() * 0.25) });
-  }
-  const field = heightField(summits, seed, smooth);
+  const field = heightField(summitsOf(r, h, smooth, rng), seed, smooth);
   const step = (2 * r) / N;
   const across = N + 1;
   const base = land.positions.length / 3;
