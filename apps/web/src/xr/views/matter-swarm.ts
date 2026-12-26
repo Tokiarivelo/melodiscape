@@ -3,18 +3,16 @@
  * the funfair. It loads the file, gives each surface its matter, draws the copies by their distance (`lod-twins.ts`) and keeps one
  * matrix a copy. A model made before the matters is drawn as it always was, by one mesh.
  */
-import { InstancedMesh, Matrix4, MeshStandardMaterial, Quaternion, Vector3, type BufferGeometry, type Color, type Material, type Object3D } from 'three';
+import { InstancedMesh, Matrix4, MeshStandardMaterial, Euler, Quaternion, Vector3, type BufferGeometry, type Color, type Material, type Object3D } from 'three';
 import { LOD_REACH, LodTwins, lodGeometries } from '../shapes/lod-twins';
 import { modelDetailOf } from '../shapes/lod';
 import { matterProp } from '../shapes/matter-building';
 import { hasMatter } from '../shapes/matter-shading';
-import { fitModel, loadModelGeometry, MODELS } from '../shapes/model-catalog';
+import { fitModel, loadModelGeometry, specOf } from '../shapes/model-catalog';
 import { qualityStore } from '../quality-tier';
 
 /** Units of the town in one real metre: the 4.26 m car is 0.17 long. */
 export const TOWN_METRE = 0.04;
-
-const Y_UP = new Vector3(0, 1, 0);
 
 export interface SwarmOptions {
   /** Drawn until the file is there (and when it never comes), in units of the town. */
@@ -33,6 +31,7 @@ export class MatterSwarm {
   private readonly place_: Float32Array;
   private readonly m = new Matrix4();
   private readonly q = new Quaternion();
+  private readonly turn = new Euler();
   private readonly at = new Vector3();
   private readonly s = new Vector3();
   private disposed = false;
@@ -46,9 +45,9 @@ export class MatterSwarm {
     this.mesh.visible = standIn !== undefined;
     this.owned.push(this.mesh.geometry, this.mesh.material as Material);
     this.spans = new Float32Array(capacity);
-    this.place_ = new Float32Array(capacity * 4);
+    this.place_ = new Float32Array(capacity * 6);
     parent.add(this.mesh);
-    const spec = MODELS[kind]!;
+    const spec = specOf(kind)!;
     void loadModelGeometry(kind, undefined, modelDetailOf(qualityStore.quality)).then((raw) => {
       if (!raw || this.disposed) return;
       this.mesh.visible = true;
@@ -78,9 +77,10 @@ export class MatterSwarm {
     this.mesh.count = this.count_;
   }
 
-  /** Stands copy `i` at (x, y, z), turned by `yaw`. `span`: its longest side in units of the town; without it, its real size (times `size`). */
-  place(i: number, x: number, y: number, z: number, yaw: number, { span = 0, size = 1 }: { span?: number; size?: number } = {}): void {
-    this.place_.set([x, y, z, yaw], i * 4);
+  /** Stands copy `i` at (x, y, z), turned by `yaw`. `span`: its longest side in units of the town; without it, its real size (times `size`). `yaw` is an angle about the up axis;
+   * `pitch` lifts the nose (+x), `roll` leans the copy to its right. */
+  place(i: number, x: number, y: number, z: number, yaw: number, { span = 0, size = 1, pitch = 0, roll = 0 }: { span?: number; size?: number; pitch?: number; roll?: number } = {}): void {
+    this.place_.set([x, y, z, yaw, pitch, roll], i * 6);
     this.spans[i] = span > 0 ? span : -size;
     this.write(i);
   }
@@ -91,10 +91,10 @@ export class MatterSwarm {
   }
 
   private write(i: number): void {
-    const [x, y, z, yaw] = this.place_.subarray(i * 4, i * 4 + 4) as unknown as [number, number, number, number];
+    const [x, y, z, yaw, pitch, roll] = this.place_.subarray(i * 6, i * 6 + 6) as unknown as [number, number, number, number, number, number];
     const span = this.spans[i]!;
     const scale = this.side === 0 ? (span < 0 ? -span : span) : span > 0 ? span : -span * this.side * TOWN_METRE;
-    this.m.compose(this.at.set(x, y, z), this.q.setFromAxisAngle(Y_UP, yaw), this.s.setScalar(scale));
+    this.m.compose(this.at.set(x, y, z), this.q.setFromEuler(this.turn.set(roll, yaw, pitch, 'YZX')), this.s.setScalar(scale));
     this.mesh.setMatrixAt(i, this.m);
     this.mesh.instanceMatrix.needsUpdate = true;
   }

@@ -283,17 +283,6 @@ def helicopter():
                               [[(-0.54, 1.40), (-0.04, 1.34), (-0.04, 2.08), (-0.40, 2.04)], [(0.04, 1.34), (0.54, 1.40), (0.40, 2.04), (0.04, 2.08)]], navy, 0.03, [([(-7, 0.3), (4, 0.3), (4, 1.05), (1.0, 1.02), (-1.0, 1.55), (-7, 2.0)], WHITE), ([(4, 1.05), (4, 1.12), (1.0, 1.09), (-1.0, 1.62), (-7, 2.08), (-7, 2.0), (-1.0, 1.55), (1.0, 1.02)], gold)])
     # mast, hub, blades drooping under their own weight
     k.lathe([(2.68, 0.24), (2.80, 0.13), (3.25, 0.10), (3.30, 0.18), (3.40, 0.18), (3.44, 0.0)], (0.15, 0, 0), "#3a3f43", "steel", "Z", 20)
-    for i in range(3):
-        t = math.radians(24) + i * math.tau / 3
-        u, w = np.array([math.cos(t), math.sin(t), 0]), np.array([-math.sin(t), math.cos(t), 0])
-        k.tube([np.array([0.15, 0, 3.34]) + u * 0.1, np.array([0.15, 0, 3.36]) + u * 0.75], 0.05, "#3a3f43", "steel", 8)
-        rows = []
-        for q in np.linspace(0.12, 1, 12):
-            m = np.array([0.15, 0, 3.36 - 0.34 * q**2.2]) + u * q * 5.35
-            rows.append([m + w * a * 0.31 + (0, 0, b) for a, b in ((0.5, 0.0), (0.2, 0.022), (-0.5, 0.0), (0.2, -0.012))])
-        k.rows(rows[:-1], "#24282c")
-        k.rows(rows[-2:], "#e8c13a")
-        k.bar(np.array([0.15, 0, 2.95]) + w * 0.12, np.array([0.15, 0, 3.32]) + u * 0.4 + w * 0.12, 0.018, "#8b9196", "steel", 6)
     k.wing([(-6.0, 0, 1.55, 0.62, 0.12), (-6.25, 0, 2.25, 0.75, 0.12), (-6.75, 0, 3.25, 0.45, 0.10)], navy, upright=True)
     k.wing([(-4.6, -0.95, 2.14, 0.50, 0.12), (-4.6, 0.95, 2.14, 0.50, 0.12)], WHITE)
     for s in (0, 1):
@@ -321,6 +310,26 @@ def helicopter():
     for s in (False, True):
         k.decal(side, "SKYTONE", -3.35, 2.12 + 0.02, 0.20, gold, flip=s, off=0.008)
     return k.done("heli_city", reach=0.7)
+
+
+def rotor():
+    """The four blades of `heli_city`, apart from it so that the app can turn them: its hub stands at (0.15, 0, 3.36) of the helicopter."""
+    k = Craft()
+    k.lathe([(-0.12, 0.12), (0.03, 0.14), (0.07, 0.0)], (0, 0, 0), "#3a3f43", "steel", "Z", 16)
+    k.force = 0  # thin as they are, the blades are drawn at every distance
+    for i in range(4):
+        t = 0.0 + i * math.tau / 4
+        u, w = np.array([math.cos(t), math.sin(t), 0]), np.array([-math.sin(t), math.cos(t), 0])
+        k.tube([np.array([0, 0, -0.02]) + u * 0.1, np.array([0, 0, 0.0]) + u * 0.75], 0.05, "#3a3f43", "steel", 8)
+        rows = []
+        for q in np.linspace(0.12, 1, 12):
+            m = np.array([0, 0, -0.34 * q**2.2]) + u * q * 5.35
+            rows.append([m + w * a * 0.31 + (0, 0, b) for a, b in ((0.5, 0.0), (0.2, 0.022), (-0.5, 0.0), (0.2, -0.012))])
+        k.rows(rows[:-1], "#24282c")
+        k.rows(rows[-2:], "#e8c13a")
+        k.bar(np.array([0, 0, -0.41]) + w * 0.12, np.array([0, 0, -0.04]) + u * 0.4 + w * 0.12, 0.018, "#8b9196", "steel", 6)
+    k.force = None
+    return k.done("heli_rotor", reach=0.4)
 
 
 def balloon():
@@ -416,7 +425,7 @@ def airship():
     return k.done("airship", reach=2.0)
 
 
-MODELS = {"plane_airliner": airliner, "plane_light": light_plane, "plane_sea": seaplane, "heli_city": helicopter, "balloon_hot": balloon, "airship": airship}
+MODELS = {"plane_airliner": airliner, "plane_light": light_plane, "plane_sea": seaplane, "heli_city": helicopter, "heli_rotor": rotor, "balloon_hot": balloon, "airship": airship}
 
 if __name__ == "__main__":
     raise SystemExit(ba.run(MODELS))

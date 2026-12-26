@@ -467,6 +467,7 @@ def lighthouse():
 
 def buoy():
     k = Craft()
+    k.force = 0  # its frame is what tells it from afar
     g = "#1f7a4a"
     k.lathe([(-UNDER, 0.0), (-UNDER, 0.95), (0.35, 1.15), (0.55, 1.15), (0.62, 1.0), (0.62, 0.0)], (0, 0, 0), g, "paint", "Z", 36)
     a = np.linspace(0, math.tau, 33)
@@ -486,6 +487,7 @@ def buoy():
     k.lathe([(4.0, 0.0), (4.001, 0.34)], (0, 0, 0), g, "paint", "Z", 20)
     k.bar((0, 0, 3.8), (0, 0, 4.05), 0.02, g, "paint", 6)
     k.box((0.99, 0, 0.45), (0.02, 0.5, 0.3), WHITE, "paint", 0.0)
+    k.force = None
     return k.done("sea_buoy", reach=0.7)
 
 
@@ -519,7 +521,14 @@ def pontoon():
     k.ring_buoy((11.6, 0.0, 1.35), "X", 0.36)
     k.box((11.66, 0, 1.2), (0.05, 0.10, 1.3), "#eceae2", "paint", 0.01)
     k.box((11.70, 0, 1.4), (0.03, 0.8, 0.85), RED, "paint", 0.02)
-    return k.done("sea_pontoon", reach=0.8)
+    def far():
+        k.box((0, 0, 0.49), (24, 2.35, 0.10), "#9a8467", "wood", 0.0)
+        for x in np.arange(-10.5, 11, 4.2):
+            k.box((x, 0, 0.05), (2.6, 2.1, 0.62), "#c9ccc8", "rubber", 0.0)
+        for x in (-9.5, 0.0, 9.5):
+            for y in (-1.45, 1.45):
+                k.lathe([(-UNDER, 0.17), (2.7, 0.17), (2.95, 0)], (x, y, 0), "#8b8f90", "steel", "Z", 8)
+    return k.done("sea_pontoon", far, reach=0.8)
 
 
 MODELS = {"boat_sail": sloop, "boat_fishing": fishing, "boat_ferry": ferry, "boat_tug": tug, "boat_cargo": cargo, "boat_speed": speed, "sea_lighthouse": lighthouse, "sea_buoy": buoy, "sea_pontoon": pontoon}

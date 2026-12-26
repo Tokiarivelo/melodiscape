@@ -47,7 +47,7 @@ export const MODELS: Readonly<Record<string, ModelSpec>> = {
   car_suv: { file: 'car_suv', forward: 'x' },
   car_city: { file: 'car_city', forward: 'x' },
   bicycle: { file: 'bicycle', forward: 'x' },
-  airplane: { file: 'airplane', forward: 'x', natural: true }, // its own airline livery (raw colours, `build_models.py`), not the palette
+  airplane: { file: 'plane_airliner', forward: 'x', natural: true }, // `build_aircraft.py`, in the paint of its invented airline
   // Ocean life (I37, `scripts/blender/build_ocean.py`): used by polished templates that define a recipe of that name.
   'recipe:whale': { file: 'whale', forward: 'x', natural: true },
   'recipe:shark': { file: 'shark', forward: 'x', natural: true },
@@ -167,6 +167,20 @@ export const MODELS: Readonly<Record<string, ModelSpec>> = {
   'recipe:forge_townhouse': { file: 'forge_townhouse', forward: 'x', natural: true },
   'recipe:forge_music_box': { file: 'forge_music_box', forward: 'x', natural: true },
 };
+
+/**
+ * What moves by itself round a town (`engine/fleet.ts`): service vehicles, boats, moorings, aircraft, at their real size. Kept apart from
+ * `MODELS`, which is fetched ahead for every world and offered in the template editor: these load with the world that shows them.
+ */
+export const FLEET_FILES = [
+  'cab_taxi', 'car_police', 'van_delivery', 'van_ambulance', 'bus_city', 'bus_double', 'lorry_box', 'fire_engine',
+  'boat_sail', 'boat_fishing', 'boat_ferry', 'boat_tug', 'boat_cargo', 'boat_speed', 'sea_lighthouse', 'sea_buoy', 'sea_pontoon',
+  'plane_airliner', 'plane_light', 'plane_sea', 'heli_city', 'heli_rotor', 'balloon_hot', 'airship',
+] as const;
+
+/** The model of a kind of the catalogue, or a file of the fleet. */
+export const specOf = (kind: string): ModelSpec | undefined =>
+  MODELS[kind] ?? ((FLEET_FILES as readonly string[]).includes(kind) ? { file: kind, forward: 'x', natural: true } : undefined);
 
 /**
  * Body variants of a kind: instance slot `s` wears the model `[kind, ...variants][s % (1 + variants.length)]`, each variant
@@ -368,7 +382,7 @@ export function peekModelFile(file: string, detail: ModelDetail = 'full'): Buffe
 
 /** The raw merged geometry of a kind's model, loaded once; `null` when there is none or it cannot load. */
 export function loadModelGeometry(kind: string, base = '/models', detail: ModelDetail = 'full'): Promise<BufferGeometry | null> {
-  const spec = MODELS[kind];
+  const spec = specOf(kind);
   if (!spec) return Promise.resolve(null);
   return loadModelFile(spec.file, base, detail);
 }

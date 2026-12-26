@@ -31,6 +31,7 @@ import { LotFences } from './lot-fences';
 import { ZooView } from './zoo-view';
 import { funfairLayout } from '@/engine/funfair';
 import { TransitView } from './transit-view';
+import { FleetView } from './fleet-view';
 import { TourView } from './tour-view';
 import { tourOf } from '@/engine/tour';
 import { buildRoadGeometry } from '../shapes/road-geometry';
@@ -126,9 +127,9 @@ const smooth = (x: number): number => {
   return t * t * (3 - 2 * t);
 };
 /** Realistic colours of a city (I40): car paints, building facades; trees and bushes use `foliageTint`. */
-const CAR_PAINTS = [
-  [0.88, 0.88, 0.86], [0.88, 0.88, 0.86], [0.62, 0.64, 0.68], [0.62, 0.64, 0.68], [0.2, 0.2, 0.22], [0.2, 0.2, 0.22],
-  [0.36, 0.37, 0.4], [0.68, 0.07, 0.07], [0.1, 0.2, 0.55], [0.06, 0.28, 0.17], [0.92, 0.68, 0.08], [0.72, 0.63, 0.48],
+const CAR_PAINTS = [ // the paints of a real street: a third of greys, then white and black, the rest in colours
+  [0.86, 0.86, 0.84], [0.86, 0.86, 0.84], [0.5, 0.52, 0.55], [0.3, 0.31, 0.33], [0.035, 0.037, 0.042], [0.05, 0.05, 0.055], [0.16, 0.17, 0.19],
+  [0.5, 0.03, 0.03], [0.62, 0.05, 0.03], [0.03, 0.09, 0.33], [0.06, 0.2, 0.42], [0.02, 0.13, 0.09], [0.78, 0.42, 0.03], [0.46, 0.4, 0.3], [0.1, 0.32, 0.36], [0.24, 0.06, 0.09],
 ] as const;
 const FACADES = [
   [0.58, 0.58, 0.62], [0.62, 0.32, 0.24], [0.76, 0.66, 0.46], [0.32, 0.52, 0.72], [0.86, 0.86, 0.84], [0.22, 0.28, 0.4],
@@ -170,7 +171,7 @@ export class StructureView implements WorldView {
     if (!this.cityMode) return footprintOf(kind, this.plan.template);
     const own = CITY_FOOTPRINT[kind];
     const props = this.city?.propScale ?? 1; // a city with its own urban norm has full-size cars and trees
-    if (own !== undefined) return (kind === 'car' || kind === 'bicycle' ? own : own * gardenGrowOf(this.plan.template)) * props; // trees and bushes stand next to the houses of their world
+    if (own !== undefined) return (kind === 'car' || kind === 'bicycle' || kind === 'airplane' ? own : own * gardenGrowOf(this.plan.template)) * props; // trees and bushes stand next to the houses of their world
     return townFootprint(kind, recipeScale(this.plan.template, kind).footprint) ?? footprintOf(kind, this.plan.template);
   }
 
@@ -221,6 +222,7 @@ export class StructureView implements WorldView {
   private zooView: ZooView | null = null;
   private funfairView: ZooView | null = null;
   private transit: TransitView | null = null;
+  private fleet: FleetView | null = null;
   /** Tour line of a world without a town (V01 ride view). */
   private tour: TourView | null = null;
   private readonly housed = new Set<number>();
@@ -408,6 +410,10 @@ export class StructureView implements WorldView {
     if (this.city) {
       this.transit = new TransitView(this.city, { metro: templateIsCity(this.plan.template), recipes: this.plan.template.recipes as never, palette: this.plan.template.palette });
       this.object.add(this.transit.object);
+      if (this.plan.template.fx.material === 'polished') {
+        this.fleet = new FleetView(this.plan, this.city);
+        this.object.add(this.fleet.object);
+      }
     }
     if (this.city?.zoo) {
       this.zooView = new ZooView(this.city.zoo, this.plan.records.filter((r) => r.stem !== null).map((r) => ({ landAt: r.landAt, stem: r.stem })));
@@ -820,7 +826,7 @@ export class StructureView implements WorldView {
   drawCalls(): number {
     let variants = 0;
     for (const list of this.variantMeshes.values()) variants += this.batched ? 0 : list.length; // batched: the kind is one call
-    return this.meshes.size + variants + (this.shadows ? 1 : 0) + (this.roadMesh ? 1 : 0) + (this.cityView ? this.cityView.drawCalls() : 0) + (this.lotFences ? this.lotFences.drawCalls() : 0) + (this.zooView ? this.zooView.drawCalls() : 0) + (this.funfairView ? this.funfairView.drawCalls() : 0) + (this.transit ? this.transit.drawCalls() : 0) + (this.tour ? this.tour.drawCalls() : 0) + (this.site ? 2 : 0);
+    return this.meshes.size + variants + (this.shadows ? 1 : 0) + (this.roadMesh ? 1 : 0) + (this.cityView ? this.cityView.drawCalls() : 0) + (this.lotFences ? this.lotFences.drawCalls() : 0) + (this.fleet ? this.fleet.drawCalls() : 0) + (this.zooView ? this.zooView.drawCalls() : 0) + (this.funfairView ? this.funfairView.drawCalls() : 0) + (this.transit ? this.transit.drawCalls() : 0) + (this.tour ? this.tour.drawCalls() : 0) + (this.site ? 2 : 0);
   }
 
   mesh(kind: ShapeKind): InstancedMesh | undefined {
@@ -846,6 +852,8 @@ export class StructureView implements WorldView {
     this.matterTime.value = state.t;
     if (state.t === this.lastT && riddenCarVersion() === this.riddenSeen) {
       for (const twins of this.twins.values()) twins.sync(); // the song is paused, the visitor still walks
+      this.lotFences?.update(this.housed);
+      this.fleet?.update(state.t);
       return;
     } // paused: nothing changed, skip the GPU upload
     this.lastT = state.t;
@@ -932,7 +940,7 @@ export class StructureView implements WorldView {
         } else this.naturalColor(s.kind, s.index * 131 + s.slot, s.emissive);
         if (s.kind === 'bush') this.varyProp(s.index * 71 + s.slot);
         if (s.kind === 'building' && s.growth < 1) this.color.lerp(CONCRETE_TINT, (1 - smooth(s.growth * 1.15)) * 0.75);
-        if (this.twins.has(mesh)) {
+        if (this.twins.has(mesh) && s.kind !== 'car') { // a car keeps the paint it drew: only its `livery` faces take it
           const v = 0.94 + 0.12 * unitHash(s.index * 53.7 + s.slot);
           this.color.setRGB(v, v, v);
           if (s.kind === 'building' && s.growth < 1) this.color.lerp(CONCRETE_TINT, (1 - smooth(s.growth * 1.15)) * 0.75);
@@ -974,6 +982,7 @@ export class StructureView implements WorldView {
     this.zooView?.update(state.t);
     this.funfairView?.update(state.t);
     this.transit?.update(state.t);
+    this.fleet?.update(state.t);
     this.tour?.update(state.t);
     if (this.cityView) this.cityView.update(state);
     if (this.roadMesh && this.cityView) setReveal(this.roadMesh.material as MeshBasicMaterial, cityFront(this.cityView.city, state.t, this.plan.durationSec));
@@ -1054,6 +1063,7 @@ export class StructureView implements WorldView {
     this.authoredMaterial?.dispose();
     this.authoredCurvedMaterial?.dispose();
     this.transit?.dispose();
+    this.fleet?.dispose();
     this.tour?.dispose();
     if (this.site) {
       for (const mesh of [this.site.scaffold, this.site.crane]) {
