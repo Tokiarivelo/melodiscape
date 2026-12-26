@@ -119,7 +119,8 @@ export class Clockwork {
   private readonly far = new Group();
   private readonly metals = new Map<MetalName, Material>();
 
-  constructor() {
+  /** `disc`: radius of the disc the thing stands on. */
+  constructor(disc = TABLE) {
     const { group } = this;
     const put = (geometry: BufferGeometry, name: MetalName, into: Group = group): Mesh => {
       const mesh = new Mesh(geometry, this.metal(name));
@@ -155,8 +156,8 @@ export class Clockwork {
 
     // The table: a dish of steel with a rim of brass, the great wheel turning under it.
     const table = this.table;
-    put(turned([[0.0001, 0], [TABLE - 0.02, 0], [TABLE - 0.012, -0.003], [TABLE, -0.012], [TABLE, -0.03], [TABLE - 0.02, -0.04]], 128), 'plate', table);
-    put(new TorusGeometry(TABLE - 0.004, 0.005, 8, 128).rotateX(Math.PI / 2).translate(0, -0.005, 0), 'brass', table);
+    put(turned([[0.0001, 0], [disc - 0.02, 0], [disc - 0.012, -0.003], [disc, -0.012], [disc, -0.03], [disc - 0.02, -0.04]], 128), 'plate', table);
+    put(new TorusGeometry(disc - 0.004, 0.005, 8, 128).rotateX(Math.PI / 2).translate(0, -0.005, 0), 'brass', table);
     group.add(table);
 
     // The hand: a leaf of blued steel that points at the minutes from outside the wheels.
