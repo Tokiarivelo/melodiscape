@@ -56,10 +56,11 @@ python -I scripts/blender/build_models.py --out apps/web/public/models
 | `dragon.glb` | `recipe:dragon` (fantasy, polished templates) | see `build_fantasy.py` |
 | `glow_flower.glb` | `recipe:glow_flower` (fantasy, polished templates) | see `build_fantasy.py` |
 | `village_cottage.glb` | `recipe:village_cottage` (realistic village, polished templates) | 3500 (`build_village.py`) |
-| `village_tavern.glb` | `recipe:village_tavern` (realistic village, polished templates) | 3500 (`build_village.py`) |
-| `village_chapel.glb` | `recipe:village_chapel` (realistic village, polished templates) | 3800 (`build_village.py`) |
-| `village_windmill.glb` | `recipe:village_windmill` (realistic village, polished templates) | 1500 (`build_village.py`) |
-| `village_well.glb` | `recipe:village_well` (realistic village, polished templates) | 1800 (`build_village.py`) |
+| `village_cottage_oak.glb`, `village_cottage_thatch.glb`, `village_cottage_stone.glb` | `recipe:village_cottage` as drawn in the world (three variants) | real size, levels of detail (`build_hamlet.py`) |
+| `village_tavern.glb` | `recipe:village_tavern` (realistic village, polished templates) | real size, levels of detail (`build_hamlet.py`) |
+| `village_chapel.glb` | `recipe:village_chapel` (realistic village, polished templates) | real size, levels of detail (`build_hamlet.py`) |
+| `village_windmill.glb` | `recipe:village_windmill` (realistic village, polished templates) | real size, levels of detail (`build_hamlet.py`) |
+| `village_well.glb` | `recipe:village_well` (realistic village, polished templates) | real size, levels of detail (`build_hamlet.py`) |
 | `jack_o_lantern.glb` | `recipe:jack_o_lantern` (Halloween, polished templates) | see `build_halloween.py` |
 | `haunted_manor.glb` | `recipe:haunted_manor` (Halloween, polished templates) | see `build_halloween.py` |
 | `halloween_ghost.glb` | `recipe:halloween_ghost` (Halloween, polished templates) | see `build_halloween.py` |

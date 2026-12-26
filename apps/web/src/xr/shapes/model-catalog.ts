@@ -21,6 +21,8 @@ export interface ModelSpec {
   readonly flip?: boolean;
   /** Painted in the colours of the real thing (ocean life): the palette only tints it slightly instead of recolouring it. */
   readonly natural?: boolean;
+  /** The file whose named parts the object editor opens, when the one drawn in the world has none (`build_zoo.py`, `build_village.py`). */
+  readonly parts?: string;
   /** Scale on top of the footprint (a castle must tower over the village though recipes stop at a 1.5 footprint). */
   readonly scale?: number;
 }
@@ -81,11 +83,13 @@ export const MODELS: Readonly<Record<string, ModelSpec>> = {
   'recipe:dragon': { file: 'dragon', forward: 'x', natural: true, scale: 1.5 },
   'recipe:glow_flower': { file: 'glow_flower', forward: 'x', natural: true },
   // Realistic village (`scripts/blender/build_village.py`): used by polished village templates.
-  'recipe:village_cottage': { file: 'village_cottage', forward: 'x', natural: true },
-  'recipe:village_tavern': { file: 'village_tavern', forward: 'x', natural: true, scale: 1.15 },
-  'recipe:village_chapel': { file: 'village_chapel', forward: 'x', natural: true, scale: 1.35 },
-  'recipe:village_windmill': { file: 'village_windmill', forward: 'x', natural: true, scale: 1.4 },
-  'recipe:village_well': { file: 'village_well', forward: 'x', natural: true, scale: 0.7 },
+  'recipe:village_cottage': { file: 'village_cottage_oak', parts: 'village_cottage', forward: 'x', natural: true, scale: 0.79 },
+  village_cottage_thatch: { file: 'village_cottage_thatch', forward: 'x', natural: true, scale: 0.71 },
+  village_cottage_stone: { file: 'village_cottage_stone', forward: 'x', natural: true, scale: 0.64 },
+  'recipe:village_tavern': { file: 'village_tavern', forward: 'x', natural: true, scale: 0.92 },
+  'recipe:village_chapel': { file: 'village_chapel', forward: 'x', natural: true, scale: 1.25 },
+  'recipe:village_windmill': { file: 'village_windmill', forward: 'x', natural: true, scale: 1.25 },
+  'recipe:village_well': { file: 'village_well', forward: 'x', natural: true, scale: 0.273 },
   // Zoo (`scripts/blender/build_zoo.py`): the zoo block of a town.
   'recipe:zoo_gate': { file: 'zoo_gate', forward: 'x', natural: true },
   'recipe:elephant': { file: 'elephant', forward: 'x', natural: true },
@@ -171,6 +175,7 @@ export const MODEL_VARIANTS: Readonly<Record<string, readonly string[]>> = {
   car: ['car_sedan', 'car_suv', 'car_city'],
   tree: ['tree_oak', 'tree_linden', 'tree_birch', 'tree_poplar', 'tree_willow'],
   conifer: ['conifer_pine'],
+  'recipe:village_cottage': ['village_cottage_thatch', 'village_cottage_stone'],
   'recipe:billboard': ['ad_billboard_travel', 'ad_billboard_car'],
   'recipe:road_sign': ['road_sign_no_entry', 'road_sign_parking'],
   'recipe:street_sign': ['street_sign_bus', 'street_sign_crossing'],

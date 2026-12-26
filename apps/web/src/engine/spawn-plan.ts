@@ -281,6 +281,8 @@ function placerFor(
   const seen = { building: 0, garden: 0, monument: 0, roadside: 0 };
   const districts = districtRotationOf(template, isCityKind);
   const inDistrict = new Map<string, number>();
+  /** What stands on each lot: a lot taken again keeps its building (`worldStateAt` lights it), a church never lands on a cottage. */
+  const owners = new Map<number, ShapeKind>();
   return (kind, at) => {
     const cls = isCityKind(kind);
     if (cls === null) return plain(kind, at);
@@ -301,7 +303,9 @@ function placerFor(
     const order = districts.get(key);
     const n = inDistrict.get(key) ?? 0;
     if (order) inDistrict.set(key, n + 1);
-    const chosen = order ? order[n % order.length]! : kind;
+    const owner = cls === 'building' ? owners.get(from) : undefined;
+    const chosen = owner ?? (order ? order[n % order.length]! : kind);
+    if (cls === 'building') owners.set(from, chosen);
     const authored = chosen.startsWith('recipe:'); // a recipe of the template stands on the base at the size of the base
     return {
       target: { x: spot.x, y: 0, z: spot.z },

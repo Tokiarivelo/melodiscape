@@ -163,12 +163,13 @@ export const SWIM_MODES: Readonly<Record<string, { mode: SwimMode; speed: number
 };
 
 const SWIM_BODY: Readonly<Record<SwimMode, string>> = {
-  spin: `float hubY = mwHeight * 0.608;
-  float sail = step(0.24, position.x) * step(0.2, position.y / max(mwHeight, 0.001));
+  // the mill of `build_hamlet.py`: axle at 58 % of the height, sails alone ahead of 0.326 at its scale of 1.25 (`model-catalog.ts`)
+  spin: `float hubY = mwHeight * 0.5816;
+  float sail = step(0.326, position.z) * step(0.1, position.y / max(mwHeight, 0.001));
   float dy = (position.y - hubY) / max(mwAspect, 0.001);
   float ang = (mwTime * mwSpeed + mwPhase) * sail;
-  transformed.y = hubY + (dy * cos(ang) - position.z * sin(ang)) * mwAspect;
-  transformed.z = dy * sin(ang) + position.z * cos(ang);`,
+  transformed.y = hubY + (dy * cos(ang) - position.x * sin(ang)) * mwAspect;
+  transformed.x = dy * sin(ang) + position.x * cos(ang);`,
   tail: `float w = pow(clamp(0.5 - position.x, 0.0, 1.0), 1.5);
   transformed.z += sin(mwTime * mwSpeed - position.x * 5.0 + mwPhase) * mwAmount * w;`,
   fluke: `float w = pow(clamp(0.5 - position.x, 0.0, 1.0), 1.5);

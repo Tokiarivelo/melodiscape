@@ -58,4 +58,17 @@ describe('town districts of the director layout (spec 17, 3.3)', () => {
     // Same layout and seed: the same town on every play.
     expect(buildSpawnPlan(demo, DIRECTED, 99).records.map((r) => [r.kind, r.target])).toEqual(plan.records.map((r) => [r.kind, r.target]));
   });
+
+  it('never builds two buildings on one lot: a lot taken again keeps what stands on it', () => {
+    for (const template of [VILLAGE, DIRECTED]) {
+      const byLot = new Map<string, Set<string>>();
+      for (const r of buildSpawnPlan(demo, template, 5).records) {
+        if (isCityKind(r.kind) !== 'building') continue;
+        const at = `${r.target.x}:${r.target.z}`;
+        byLot.set(at, (byLot.get(at) ?? new Set()).add(r.kind));
+      }
+      expect(byLot.size).toBeGreaterThan(0);
+      expect([...byLot.values()].filter((kinds) => kinds.size > 1)).toEqual([]);
+    }
+  });
 });

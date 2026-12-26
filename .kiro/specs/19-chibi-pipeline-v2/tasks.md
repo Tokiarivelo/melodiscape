@@ -97,3 +97,4 @@ One task = one commit (`19-chibi-pipeline-v2: <n> <summary>`). One phase = one b
 
 - [ ] 4.1 Run the chosen pipeline on the owner's new sheet; nothing personal is committed
 - [x] 2.73 Street furniture and adverts at real size (24 models, `build_street.py`, `build_adverts.py`), four cars sculpted from distance fields (`build_motor.py`, `sculpt_kit.py`), stand-ins for the far levels, animated screens and holograms as matters, one shared swarm for lamps, signals and fences (`views/matter-swarm.ts`)
+- [x] 2.74 The village at real size (`hamlet_kit.py`, `build_hamlet.py`): three cottages (oak frame, thatch, stone) as variants of `village_cottage`, inn, church, tower mill (sails turn), well; the parted cottage stays for the object editor (`ModelSpec.parts`); one building per lot (`spawn-plan.ts`, tested).
