@@ -257,7 +257,7 @@ export class ChibiSet {
 
   /** The cinema mode lets lamps be brighter than white. */
   film(on: boolean): void {
-    this.shared.uGlow.value = on ? 1.6 : 0.35;
+    this.shared.uGlow.value = on ? 0.8 : 0.35;
   }
 
   dim(dark: number): void {

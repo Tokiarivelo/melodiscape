@@ -59,7 +59,7 @@ class Files(unittest.TestCase):
             with self.subTest(p.parent.parent.name):
                 self.assertLess(p.stat().st_size, 3_000_000)
                 tris = sum(g["accessors"][m["primitives"][0]["indices"]]["count"] // 3 for m in g["meshes"])
-                self.assertLess(tris, 75_000)
+                self.assertLess(tris, 100_001)
                 names = {n["name"] for n in g["nodes"]}
                 self.assertTrue({"sky", "floor"} <= names)
                 self.assertIn(g["scenes"][0]["extras"]["set"]["name"], sets.ALL)

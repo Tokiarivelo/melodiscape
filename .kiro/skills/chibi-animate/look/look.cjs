@@ -58,7 +58,7 @@ const pose = (p, clip, t) => p.evaluate(([clip, t]) => new Promise((k) => { v.po
         const [who, at, side, o] = job.split('|'), [clip, t] = at.split(':');
         if (who !== shown) await p.evaluate((u) => v.show(u, 0), '/a/' + (shown = who));
         const slots = Object.fromEntries(Object.entries(JSON.parse(o || '{}')).map(([k, x]) => { const [f, colour] = x.split('#'); return [k, { from: f === 'own' || f === 'none' ? f : '/w/' + f, colour: colour ? '#' + colour : null }]; }));
-        const whole = await p.evaluate(async ([own, slots, side]) => { const ok = await v.dress(Object.keys(slots).length ? { own, slots, hair: '/w/voninafo' } : null); v.setSide(side); return ok; }, ['/w/' + who, slots, side || 'front']);
+        const whole = await p.evaluate(async ([own, slots, side]) => { const ok = await v.dress(Object.keys(slots).length ? { own, slots, hair: '/w/voninafo' } : null); v.setSide(side); return ok; }, ['/w/' + who, slots, side === 'quarter' ? 'three-quarter' : side || 'front']);
         if (!whole) console.log('not whole', job);
         await pose(p, clip, t);
         await take(i % +opt.columns, Math.floor(i / +opt.columns), who + ' ' + (o || '').replace(/["{}]/g, ''));
@@ -70,7 +70,7 @@ const pose = (p, clip, t) => p.evaluate(([clip, t]) => new Promise((k) => { v.po
     if (opt.cinema) await p.evaluate(async (detail) => { v.setCinema(true); if (detail) await v.detailed(); }, !!opt.detail);
     if (opt.rival) await p.evaluate(() => v.setRival('/r.glb', 0));
     if (opt.place) await p.evaluate(() => v.setPlace('/p.glb'));
-    if (opt.side) await p.evaluate((s) => v.setSide(s), opt.side);
+    if (opt.side) await p.evaluate((s) => v.setSide(s), opt.side === 'quarter' ? 'three-quarter' : opt.side);
     for (const [y, r] of rows.entries()) {
       const [clip, ts] = r.split(':');
       for (const [x, t] of ts.split(',').entries()) { await pose(p, clip, t); await take(x, y, `${clip} ${t}`); }

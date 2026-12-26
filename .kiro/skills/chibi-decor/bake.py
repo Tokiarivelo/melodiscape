@@ -1,7 +1,7 @@
 """Paints a set and writes its file: `set.glb` = the panorama of what is far, and the pieces near the figure with their light in their colours. Nothing is lit in the browser: a phone draws it for the price of one picture.
 
 From this folder, with the Python that has bpy:
-$PY bake.py OUT_DIR NAME [--wide 4096] [--samples 20] [--light 56] [--quick]
+$PY bake.py OUT_DIR NAME [--wide 5120] [--samples 6] [--light 32] [--quick]
     writes OUT_DIR/NAME/set.glb, pano.jpg and view.jpg (what the viewer's camera sees behind the figure); --quick: a small one to look at (under a minute)."""
 import argparse
 import io
@@ -26,8 +26,8 @@ EYE = 0.62                      # where the panorama is seen from, in heights of
 LOW, HIGH = -24.0, 52.0         # degrees of the panorama; under and above, its last row goes on
 DOME = 40.0
 FADE = (5.2, 7.8)               # where the real floor gives way to the painted one
-FLOOR, PLAN = 8.0, 2048         # the floor has a picture of its own, seen from above: this far on each side, that many points
-TRIANGLES = 70_000
+FLOOR, PLAN = 8.0, 1536         # the floor has a picture of its own, seen from above: this far on each side, that many points
+TRIANGLES = 100_000
 LONGEST = 0.34                  # no edge of a real piece is longer: its light is kept at its points
 
 
@@ -143,7 +143,7 @@ def dome(cols=96):
     return np.array(p), np.array(uv), np.array(f)
 
 
-def write(path, pieces, jpegs, told):
+def write(path, pieces, jpegs, told, span):
     W = Writer()
     g = dict(asset=dict(version="2.0", generator="chibi-decor"), scene=0, nodes=[], meshes=[], extensionsUsed=["KHR_materials_unlit", "KHR_mesh_quantization"], extensionsRequired=["KHR_mesh_quantization"])
     unlit = dict(extensions=dict(KHR_materials_unlit={}))
@@ -157,7 +157,7 @@ def write(path, pieces, jpegs, told):
         q = dict(POSITION=W.padded((v - mid) / half, 5122, 32767, bounds=True), COLOR_0=W.put(np.round(np.clip(c, 0, 1) * 65535), 5123, 34962, True))
         beam = bool(extra.get("beam"))
         if name == "floor":                                                                  # x to the right, the back of the place at the top of the picture
-            q["TEXCOORD_0"] = W.put(np.stack([0.5 + v[:, 0] / FLOOR / 2, 0.5 + v[:, 2] / FLOOR / 2], 1), 5126, 34962)
+            q["TEXCOORD_0"] = W.put(np.stack([0.5 + v[:, 0] / span / 2, 0.5 + v[:, 2] / span / 2], 1), 5126, 34962)
         g["meshes"].append(dict(primitives=[dict(attributes=q, indices=W.index(f, len(v)), material=3 if beam else 2 if name == "floor" else 1)]))
         g["nodes"].append(dict(name=name, translation=about.tolist(), extras=extra, children=[len(g["nodes"]) + 1]))
         g["nodes"].append(dict(name=name + ".shape", mesh=len(g["meshes"]) - 1, translation=mid.tolist(), scale=[half] * 3))
@@ -186,9 +186,9 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("out", type=Path)
     ap.add_argument("name")
-    ap.add_argument("--wide", type=int, default=4096)
-    ap.add_argument("--samples", type=int, default=20)
-    ap.add_argument("--light", type=int, default=56)
+    ap.add_argument("--wide", type=int, default=5120)
+    ap.add_argument("--samples", type=int, default=6)
+    ap.add_argument("--light", type=int, default=32)
     ap.add_argument("--threads", type=int, default=0)
     ap.add_argument("--quick", action="store_true")
     o = ap.parse_args()
@@ -214,15 +214,31 @@ def main():
     if o.quick:
         return
 
+    for ob in near.values():
+        cut(ob)
+    count = sum(len(ob.data.polygons) for ob in near.values())
+    print(o.name, count, "triangles", flush=True)
+    if count > TRIANGLES:
+        sys.exit(f"{o.name}: {count} triangles, {TRIANGLES} at most")
+
     # The floor from above, alone in the picture, with the shadows of all the rest.
     others = [ob for ob in scene.objects if ob.type == "MESH" and ob is not near["floor"] and ob.visible_camera]
     for ob in others:
         ob.visible_camera = False
-    cam.type, cam.ortho_scale, cam.clip_end = "ORTHO", FLOOR * 2, 20
+    edge = np.abs(np.array([v.co[:2] for v in near["floor"].data.vertices])).max(0)
+    ends = edge.min() < FLOOR                                                                 # a terrace, a pier: smaller than the picture of a ground without end
+    span = max(FLOOR, float(edge.max())) if ends else FLOOR
+    cam.type, cam.ortho_scale, cam.clip_end = "ORTHO", span * 2, 20
     view.location, view.rotation_euler = (0, 0, 6), (0, 0, 0)
     scene.cycles.samples = o.samples
     side = PLAN if o.wide > 2048 else PLAN // 4
     plan = picture(scene, view, side, side, out / "plan.exr")
+    # From above a floor has none of the shine it has when the eye is low: it takes the tone it has in the first picture.
+    h, w = small.shape[:2]
+    seen, above = small[round(h * 0.75):, round(w * 0.3):round(w * 0.7)], plan[round(side * (0.5 - 1.1 / span / 2)):round(side * (0.5 + 1.4 / span / 2)), round(side * (0.5 - 1 / span / 2)):round(side * (0.5 + 1 / span / 2))]
+    tone = np.clip(np.median(seen.reshape(-1, 3), 0) / np.maximum(np.median(above.reshape(-1, 3), 0), 1e-4), 0.8, 3.0)
+    plan = plan * tone
+    print(o.name, "floor tone", np.round(tone, 2).tolist(), flush=True)
     under = Image.fromarray((srgb(soft(plan)) * 255 + 0.5).astype(np.uint8))
     for ob in others:
         ob.visible_camera = True
@@ -244,9 +260,7 @@ def main():
     im.save(out / "pano.jpg", quality=86, optimize=True, progressive=True)
     print(o.name, "panorama", round(time.time() - t0), "s", flush=True)
 
-    pieces, count = {}, 0
-    for ob in near.values():
-        cut(ob)
+    pieces = {}
     light = bake(scene, {k: v for k, v in near.items() if k != "floor" and not s.near[k].get("beam")}, o.light)
     print(o.name, "light", round(time.time() - t0), "s", flush=True)
     for name, ob in near.items():
@@ -257,11 +271,11 @@ def main():
         me.vertices.foreach_get("co", v)
         v = v.reshape(-1, 3)
         f = np.array([p.vertices[:] for p in me.polygons])
-        count += len(f)
         alpha = np.ones(len(v))
         if name == "floor":
             k = np.clip((np.hypot(v[:, 0], v[:, 1]) - FADE[0]) / (FADE[1] - FADE[0]), 0, 1)
-            alpha = 1 - k * k * (3 - 2 * k)
+            if not ends:                                      # a terrace that ends before has an edge of its own
+                alpha = 1 - k * k * (3 - 2 * k)
         extra = dict(s.near[name])
         about = web(np.array([extra.pop("about")]))[0]
         if "spin" in extra:
@@ -271,10 +285,7 @@ def main():
             c, alpha = np.tile(s.shine[s.parts[name][0][1]], (len(v), 1)), np.asarray(s.extras[name](v + np.array(s.near[name]["about"])))
         extra["reach"] = round(float(np.linalg.norm(v, axis=1).max()), 3)
         pieces[name] = (web(v), f, np.column_stack([c, alpha]), about, extra)
-    print(o.name, count, "triangles", round(time.time() - t0), "s", flush=True)
-    if count > TRIANGLES:
-        sys.exit(f"{o.name}: {count} triangles, {TRIANGLES} at most")
-    a, b = round(side * (0.5 - 1.5 / FLOOR / 2)), round(side * (0.5 + 1.5 / FLOOR / 2))
+    a, b = round(side * (0.5 - 1.5 / span / 2)), round(side * (0.5 + 1.5 / span / 2))
     told = dict(name=o.name, eye=EYE, ground=[round(float(k), 4) for k in np.median(soft(plan[a:b, a:b]).reshape(-1, 3), 0)], haze=[round(float(k), 4) for k in kit.lin(s.haze)[:3]],
                 lamps={k: [round(float(c), 4) for c in kit.lin(v)[:3]] for k, v in s.lamps.items()}, drift=s.drift)
     jpegs = []
@@ -282,7 +293,7 @@ def main():
         buffer = io.BytesIO()
         picture_.save(buffer, "JPEG", quality=84, optimize=True, progressive=True)
         jpegs.append(buffer.getvalue())
-    write(out / "set.glb", pieces, jpegs, told)
+    write(out / "set.glb", pieces, jpegs, told, span)
     print(o.name, "%.2f MB" % ((out / "set.glb").stat().st_size / 1e6), round(time.time() - t0), "s", flush=True)
 
 

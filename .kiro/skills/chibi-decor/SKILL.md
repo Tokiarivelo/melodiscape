@@ -33,7 +33,7 @@ Every animated character has a place that tells who they are. The file is `set.g
 - **Unit**: the height of the figure. z up, the figure in the middle looks at -y. `at(azimuth, radius)`: 0 degrees right behind it, plus on the right of the picture.
 - **What the camera shows** (30 degrees high, 4.7 heights away): behind the figure, about 22 degrees left and right and **10 degrees up**. A tower 5 heights tall must stand 20 heights away to be seen whole. Near pieces at azimuths 25 to 60, 3.5 to 6 heights away, frame the picture; around the rest of the circle a few more, for the views from the side.
 - **Nothing real nearer than 5 heights between -25 and 25 degrees** except what lies on the floor or hangs above: that is where the opponent and the powers are. Level floor to 4 heights.
-- **Near or far**: `s.real(node)` puts a piece in the file; everything else is only in the panorama and may be as heavy as you like (a forest of 200 000 leaves costs nothing). Limits: 70 000 triangles, 3 MB a file.
+- **Near or far**: `s.real(node)` puts a piece in the file; everything else is only in the panorama and may be as heavy as you like (a forest of 200 000 leaves costs nothing). Limits: 100 000 triangles, 3 MB a file.
 - **Light behind** the figure or on its rim side (sun azimuth -30 to 35), a weak lamp in front and above (`s.lamp(…, (1.5, -3, 4.5), 1.4)`) for the floor. `lamps=` gives the figure's own lamps the colours of the place: without it the figure looks pasted.
 - **Its colours are not the figure's**: Landy is dark and pink, her place is pale; Feo is red, hers is dark with turquoise.
 - **Haze** is depth: `mist=(from, to, share)`. Three planes: near and dark, middle, far and pale.
@@ -43,9 +43,9 @@ Every animated character has a place that tells who they are. The file is `set.g
 
 ## 3. How the file is made, how it is shown
 
-- **All the light is computed by Cycles, once.** The panorama (4096 pixels, -24 to 52 degrees) is seen from the middle at 0.62 height, without the near pieces but with their shadows. The near pieces get their light at their points (edges longer than 0.34 are cut first), without highlights: a highlight depends on the eye.
+- **All the light is computed by Cycles, once.** The panorama (5120 pixels, -24 to 52 degrees) is seen from the middle at 0.62 height, without the near pieces but with their shadows. The near pieces get their light at their points (edges longer than 0.34 are cut first), without highlights: a highlight depends on the eye.
 - The same bend (`soft`) goes on both, or a rock changes tone between file and picture.
-- The floor has its own picture (2048 points for 16 heights), taken from above with nothing else in it; it fades into the panorama between 5.2 and 7.8 heights. Kept at points only, it was a blur under the feet.
+- The floor has its own picture (1536 points for 16 heights), taken from above with nothing else in it; it fades into the panorama between 5.2 and 7.8 heights. Kept at points only, it was a blur under the feet. A terrace that ends before 8 heights is not faded: the far town would show through its boards. Taken from above a floor loses its shine, so it is brought to the tone it has in `view.jpg`.
 - In the browser everything is unlit: a set is one picture and 15 to 40 small meshes, so a phone draws it. Lamps brighter than white cannot be in a JPEG: `chibi-set.ts` gives the brightest colours more (`uGlow`), which makes the lanterns glow in the cinema mode.
 - **What stands between the eye and the figure opens**: points more than 0.75 to 1.35 heights before the figure, on the eye's side, are left out in a fine grain. So the camera may go all around, and a set needs no empty side.
 - The floor of the studio becomes a material that only takes shadows. A power that takes the light of the studio takes the place's down to a third (`dim`).
@@ -62,4 +62,4 @@ Every animated character has a place that tells who they are. The file is `set.g
 | Rocks in the air around a waterfall | A cliff is one wall pushed by noise, with a dip where the water falls, not a heap of rocks |
 | Rocks that stand on a point | Sunk by a quarter of their height (`rock`) |
 | Town hidden by the terrace | Roofs under the eye's line are not seen: raise them to just under the edge |
-| Twenty minutes for one set | 20 samples and the denoiser are enough for a panorama that is out of focus anyway; 56 for the points |
+| Twenty minutes for one set | The denoiser needs 6 samples when the picture is large; spend the time on pixels. 32 for the points, all baked as one mesh: each bake loads the scene again |
