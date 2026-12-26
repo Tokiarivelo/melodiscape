@@ -121,3 +121,5 @@ One task = one commit (`19-chibi-pipeline-v2: <n> <summary>`). One phase = one b
   (strips and drift of the feet), four tests, 13 figures built again, `chibi-animate` § 5j2
 - [x] 2.86 People on bicycles and streets seen at eye height (owner's "review one by one"): `build_cycles.py` (two riders, real size, frames in many colours), kerbs of stone, paved pavements, worn zebras,
   grained asphalt without tint, blocks of the island that end at the coast road, hills behind the bank of the lake (boats no longer cross a wood), beach without steps; `look.cjs` `follow`; `street-ground.test.ts`
+- [x] 2.87 Living things of the enchanted realm and old streets: `build_enchanted.py` (dragon, crystals, two mushrooms, two blossom trees, flowers), matter `crystal` (31), a far version of each (`twins`), a light ghost far away,
+  setts, earth roads and no modern sign or light in the worlds that are not a modern city (`oldStreets`), tufts in the lawns, dragons that fly on the loud notes; `old-streets.test.ts`; `look.cjs` `follow` for plants and flyers

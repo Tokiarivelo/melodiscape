@@ -92,13 +92,31 @@ the photographs taught, what failed and what cured it, what is still not right. 
 - **Look at it in its street**: `look.cjs '@town=living-city/bicycle-0/follow:3,1.6,3:30'` (`car-N`, `bicycle-N`; metres ahead, up, aside).
 - **Left**: legs do not turn; two riders only; hands without knuckle lines.
 
+## 2.87 Living things of the enchanted realm: `build_enchanted.py`
+Seven models at true size: `giant_mushroom` (plum boletes with golden flakes), `giant_mushroom_parasol`, `crystal_cluster` (amethyst on its rock), `magic_tree` (lilac, five stems wound round each other), `magic_tree_rose` (cherry), `glow_flower` (foxgloves over bluebells), `dragon` (14.6 m long, 17.6 m of span). Class `Fay` = `Tree` + `Legend`.
+- **Dragon**: one spine (`SPINE`: place, height, width of each section), a skin function `skin(u, a)` that raises every scale and the plates of the belly by the *geometry*, spines along the back, wings as thin sheets hung between finger bones with veins, a head modelled apart (jaw, nostrils, brow, horns). References: photos of an iguana (scales, crest) and a crocodile (plates, eye), never a dragon of a film.
+- **Crystal**: matter `crystal` (31): clouds and veils that slide with the eye, light through the thin edges. A glass shell round a core only mirrors a grey sky: do not use one.
+- **Blossom trees**: stems go on as limbs into the crown (a stem that stops is a stub); small core and small fillet, else the grooves between the stems fill up.
+- **Foxglove**: open bells turned outward, spots as small discs (vertex colours smear them), sepals never in the throat.
+- **Far version**: `twins(build)` builds twice from the same dice, rank 2 in full, rank 3 with `self.coarse`. The horizon plants hundreds of them: without it the world drew 117 M triangles. Same cure for one solid: two `put(..., rank=2)` and `rank=3` with a larger `step` (the ghost of `build_haunted.py`: 50,000 → 6,600).
+
+| Seen | Why | Cure |
+|---|---|---|
+| Black dots on bark, rock, cloth | `put` takes a face a little off the field for a cut (`#141517` rubber) | `cut=(same colour, same matter)` |
+| A seam down a mushroom's cap | noise of the angle does not close | `round_noise` |
+| No dragon in the demo | it asked for a voice louder than any note of the song | threshold of the mapping under the loudest notes (0.72). Never in `scenery`: only plants and clouds stand before the first note (`notes-build-world.test.ts`) |
+| Dragons sitting among the far trees | the horizon plants every kind of the scenery | `FLYERS` left out in `horizon-view.ts` |
+| Asphalt, zebras, traffic lights in a fairy tale | every town had modern streets | `oldStreets` (skill `city-plan` § 7c) |
+
+Look at one of them where it stands or flies: `@town=enchanted-realm/dragon-0/follow:16,2,20:110`, `magic_tree-2`, `glow_flower-6` (the n-th object of that name alive at that second).
+
 ## Photographs used (Open Images, CC BY 2.0; looked at for shape and colour, not in the repository)
 Gargoyle (macinate, 2017973242) · bronze grotesque, Manchester (Tim Green, 3285919920) · cemetery rows (Sharon Mollerus, 3531285410) · Highgate cross with ivy (spiraltri3e, 4875447394) · Norse gravestone (silkeybeto, 5207809944) · tombstone, Tattershall (sammydavisdog, 4337173570) · cemetery gate, West Bowdoin (Mike Mozart) · carved pumpkins (apasciuto, 5133837574; Alexander, 1964576196; ShellVacationsHospitality, 5120971844) · amethyst (David Björn, 11634040034) · quartz (Jennifer Murawski, 2147213477) · mushrooms (Dave Shafer, 3011853398; Kristine Paulus, 4724823642; Hüseyin Kici, 9892539643)
 
 Red cabin (J Aaron Farr, 3749374046) · two blue cabins (Gerben Jacobs, 6791904344) · lattice pylon at Gulmarg (Basharat Alam Shah, 2769525434) · dark cabin with a bent arm (Kyle Taylor, 264125986) · large cabin of the Schilthorn (edwin.11, 2521121591) · light metro of Madrid (Ricardo Ricote Rodríguez, 4779707876) · airport metro of Detroit (246-You, 5326417315) · metro of Houston (Roy Luck, 15736328234) · door window (Luca Biada, 6300030305) · Chicago L (Marlin Keesler, 16334528614) · face of a JR train (Curt Smith, 2636860213) · seats of a Belgian IC (R/DV/RS, 977201173) · Skytrain viaduct (Alan Bruce, 131966067) · fast train in China (DaiLuo, 7676260538). The numbers are those of the pages on Flickr.
 
 ## Still made the old way (to do next, in this order)
-Halloween and fantasy props (`build_fantasy.py`: dragon, mushrooms, crystals, flowers, magic tree) · zoo (`build_zoo.py`) and its gate · funfair (`build_funfair.py`) · tour craft (`build_tour.py`) · aeroplane, ride car · sea life (`build_ocean.py`, 23) · cloud. Bodies: fields of `sculpt_kit` + `skin`, `fur` or `scale` + `stand_in`; keep the axis (+X nose) and the length, the shader bends them.
+zoo (`build_zoo.py`) and its gate · funfair (`build_funfair.py`) · tour craft (`build_tour.py`) · aeroplane, ride car · sea life (`build_ocean.py`, 23) · cloud. Bodies: fields of `sculpt_kit` + `skin`, `fur` or `scale` + `stand_in`; keep the axis (+X nose) and the length, the shader bends them.
 
 ## 2.82 Vehicles from inside: `build_cabins.py`, `cabin_kit.py`
 - **Models** (9 files, 5 KB to 4.1 MB, 21 to 337 thousand triangles): `ride_car` and `ride_wheel` (open roadster of the sixties, whole, seen from outside too), `ride_train` (driving end and saloon of a metro), `ride_cable` (cabin), `ride_balloon` (basket, burner, envelope from inside), `ride_heli`, `ride_plane` and `ride_propeller` (high wing), `ride_boat` (mahogany runabout, whole).

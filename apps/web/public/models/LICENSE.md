@@ -50,11 +50,11 @@ python -I scripts/blender/build_models.py --out apps/web/public/models
 | `castle.glb` | `recipe:castle` (fantasy, polished templates) | real size, levels of detail (`build_legends.py`) |
 | `wizard_tower.glb` | `recipe:wizard_tower` (fantasy, polished templates) | real size, levels of detail (`build_legends.py`) |
 | `mushroom_house.glb` | `recipe:mushroom_house` (fantasy, polished templates) | real size, levels of detail (`build_legends.py`) |
-| `giant_mushroom.glb` | `recipe:giant_mushroom` (fantasy, polished templates) | see `build_fantasy.py` |
-| `crystal_cluster.glb` | `recipe:crystal_cluster` (fantasy, polished templates) | see `build_fantasy.py` |
-| `magic_tree.glb` | `recipe:magic_tree` (fantasy, polished templates) | see `build_fantasy.py` |
-| `dragon.glb` | `recipe:dragon` (fantasy, polished templates) | see `build_fantasy.py` |
-| `glow_flower.glb` | `recipe:glow_flower` (fantasy, polished templates) | see `build_fantasy.py` |
+| `giant_mushroom.glb`, `giant_mushroom_parasol.glb` | `recipe:giant_mushroom` (fantasy, polished templates) | real size, `build_enchanted.py` |
+| `crystal_cluster.glb` | `recipe:crystal_cluster` (fantasy, polished templates) | real size, `build_enchanted.py` |
+| `magic_tree.glb`, `magic_tree_rose.glb` | `recipe:magic_tree` (fantasy, polished templates) | real size, `build_enchanted.py` |
+| `dragon.glb` | `recipe:dragon` (fantasy, polished templates) | real size, `build_enchanted.py` |
+| `glow_flower.glb` | `recipe:glow_flower` (fantasy, polished templates) | real size, `build_enchanted.py` |
 | `village_cottage.glb` | `recipe:village_cottage` (realistic village, polished templates) | 3500 (`build_village.py`) |
 | `village_cottage_oak.glb`, `village_cottage_thatch.glb`, `village_cottage_stone.glb` | `recipe:village_cottage` as drawn in the world (three variants) | real size, levels of detail (`build_hamlet.py`) |
 | `village_tavern.glb` | `recipe:village_tavern` (realistic village, polished templates) | real size, levels of detail (`build_hamlet.py`) |

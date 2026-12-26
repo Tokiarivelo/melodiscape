@@ -102,6 +102,12 @@ civic buildings present, no twin next door, no overlap, fronts on the street, sa
 | Villages whose lanes cross the blocks | a raised block would hide the lane | `level`: no kerb there, everything flat |
 | Boat sailing through a wood (lake-isle) | hills were set at a share of the plate, the lake is wider | hills start behind the far bank (`territory-geometry.ts`), test in `street-ground.test.ts` |
 
+### 7c. Old streets (task 2.87)
+Every world that is not a modern city (villages, citadel, haunted hollow, fairy realm) has `oldStreets(template)`:
+- carriageway of setts: colour `SETTS` in `city-geometry.ts`, drawn by `ground-glsl.ts` (16 by 11 cm, rows in bond, domed heads, moss in the joints, each stone its own grey). The shader knows the surface **by its flat colour**: keep that grey between the asphalt and the slabs;
+- no painted line, no zebra, no traffic light (`city-view.ts`), no road plaque nor tall green sign; the roads out of the town are beaten earth (`territory-geometry.ts`, `look.old`). Test: `old-streets.test.ts`;
+- lawns seen from eye height need tufts, not only noise: `mwTuft` (cells of 8 and 31 cm, each its own green), faded before it is finer than a pixel. When the shader changes, raise the number in the cache key of `reveal-material.ts` and `open-ground.ts`.
+
 ## 8. Not done yet
 
 `new-york-skyline`, `haunted-hollow`, `rustic-village` and `enchanted-realm` still deal their houses without quarters: give them their own list of types

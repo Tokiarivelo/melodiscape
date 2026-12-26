@@ -12,6 +12,8 @@ import { heightField, noise, summitsOf } from '@/engine/relief';
 
 export interface TerritoryLook {
   readonly terrain: string;
+  /** An old world: the roads out of it are beaten earth, without paint, plaques or tall signs. */
+  readonly old?: boolean;
   readonly background: string;
 }
 
@@ -60,6 +62,7 @@ interface Exit {
 
 const LIGHT = [-0.45, 0.8, 0.35] as const;
 const ASPHALT = new Color('#43454e');
+const EARTH = new Color('#7d6a4e');
 const DASH = new Color('#e8e4d0');
 const CONCRETE = new Color('#b4b6bd');
 const CONCRETE_DARK = new Color('#6c6f78');
@@ -311,14 +314,14 @@ export function buildTerritory(city: City, seed: number, look: TerritoryLook, lo
       const [x1, z1] = pointOn(e, to);
       const wx = e.axis === 'x' ? 0 : roadHalf;
       const wz = e.axis === 'x' ? roadHalf : 0;
-      soup.rect(Math.min(x0, x1) - wx, Math.min(z0, z1) - wz, Math.max(x0, x1) + wx, Math.max(z0, z1) + wz, Y_ROAD, ASPHALT);
+      soup.rect(Math.min(x0, x1) - wx, Math.min(z0, z1) - wz, Math.max(x0, x1) + wx, Math.max(z0, z1) + wz, Y_ROAD, look.old ? EARTH : ASPHALT);
     };
     const outer = !city.river; // a town ringed by a river already crossed it by its own bridge: the road goes straight on to the mountains
     if (outer) {
       strip(e.start, riverAt - riverW / 2);
       strip(riverAt + riverW / 2, e.end);
     } else strip(e.start, e.end);
-    for (let u = e.start + 0.2; u < e.end; u += 0.6) {
+    for (let u = e.start + 0.2; u < e.end && !look.old; u += 0.6) {
       if (outer && Math.abs(u - riverAt) < riverW) continue;
       const [x0, z0] = pointOn(e, u);
       const [x1, z1] = pointOn(e, u + 0.3);
@@ -334,11 +337,12 @@ export function buildTerritory(city: City, seed: number, look: TerritoryLook, lo
     const [bx1, bz1] = pointOn(e, riverAt + riverW / 2 + 0.1);
     const ox = e.axis === 'x' ? 0 : roadHalf + 0.02;
     const oz = e.axis === 'x' ? roadHalf + 0.02 : 0;
-    soup.rect(Math.min(bx0, bx1) - ox, Math.min(bz0, bz1) - oz, Math.max(bx0, bx1) + ox, Math.max(bz0, bz1) + oz, DECK_Y, ASPHALT);
+    soup.rect(Math.min(bx0, bx1) - ox, Math.min(bz0, bz1) - oz, Math.max(bx0, bx1) + ox, Math.max(bz0, bz1) + oz, DECK_Y, look.old ? EARTH : ASPHALT);
     for (const s of [-1, 1]) {
       soup.quad([bx0 + s * ox, 0, bz0 + s * oz], [bx1 + s * ox, 0, bz1 + s * oz], [bx1 + s * ox, DECK_Y + 0.05, bz1 + s * oz], [bx0 + s * ox, DECK_Y + 0.05, bz0 + s * oz], CONCRETE, true);
     }
     }
+    if (look.old) continue;
     // Road posts and direction plaques.
     for (let u = e.start + 0.6; u < e.end; u += 1.2) {
       if (outer && Math.abs(u - riverAt) < riverW) continue;

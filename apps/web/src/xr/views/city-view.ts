@@ -23,7 +23,7 @@ import {
 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { bridgeBuilt } from '@/engine/bridges';
-import { cityFront, cityOf, signalColor, type City, type TrafficLight } from '@/engine/city';
+import { cityFront, cityOf, oldStreets, signalColor, type City, type TrafficLight } from '@/engine/city';
 import { templateIsCity, templateKeepsPlate } from '@/engine/town';
 import { metroLines, metroLoop, type LoopLine } from '@/engine/transit';
 import type { SpawnPlan } from '@/engine/spawn-plan';
@@ -185,7 +185,7 @@ export class CityView implements WorldView {
     poleMaterial.color.set(0x23252b);
     this.materials = [groundMaterial, waterMat, poleMaterial, lampMaterial, bridgeMat];
     const rails = [templateIsCity(plan.template) ? metroLines(this.city) : [], loopsOf(this.city, templateIsCity(plan.template))] as const;
-    this.ground = new Mesh(buildCityGeometry(this.city, toneOf(plan), ...rails, true), groundMaterial);
+    this.ground = new Mesh(buildCityGeometry(this.city, toneOf(plan), ...rails, true, oldStreets(plan.template)), groundMaterial);
     if (this.city.walls.length > 0) {
       const masonry = new MeshStandardMaterial({ vertexColors: true });
       addMatter(masonry, { metres: RAMPART_METRES });
@@ -216,13 +216,13 @@ export class CityView implements WorldView {
     this.water = new Mesh(buildWaterGeometry(this.city, toneOf(plan)), waterMat);
     this.water.name = 'city:water';
     this.water.onBeforeRender = () => syncWater(waterMat);
-    const n = this.city.lights.length;
+    const n = oldStreets(plan.template) ? 0 : this.city.lights.length;
     const low = qualityStore.quality === 'low';
     const plainPole = poleGeometry(low);
     const pole = resolvePoleGeometry(plan.template.recipes as Parameters<typeof resolvePoleGeometry>[0], plainPole, plan.template.palette);
     const own = pole !== plainPole; // the template draws its own pole
     const lenses = own ? RECIPE_LENSES : MODEL_LENSES;
-    this.lights = [...this.city.lights].sort((a, b) => a.key - b.key); // the first ones are those the town has reached
+    this.lights = (oldStreets(plan.template) ? [] : [...this.city.lights]).sort((a, b) => a.key - b.key); // the first ones are those the town has reached
     this.signals = own || low ? null : new MatterSwarm(this.object, 'traffic_signal', Math.max(1, n));
     this.poles = new InstancedMesh(pole, poleMaterial, n);
     this.poles.visible = !this.signals;
@@ -254,7 +254,7 @@ export class CityView implements WorldView {
     const { background, terrain } = this.plan.template.palette;
     const { coast } = this.city;
     const low = qualityStore.quality === 'low';
-    const t = coast ? buildIsland(coast, this.plan.seed, toneOf(this.plan), low) : buildTerritory(this.city, this.plan.seed, { terrain, background }, low);
+    const t = coast ? buildIsland(coast, this.plan.seed, toneOf(this.plan), low) : buildTerritory(this.city, this.plan.seed, { terrain, background, old: oldStreets(this.plan.template) }, low);
     const solid = revealMaterial({ vertexColors: true, side: DoubleSide }, true);
     const wet = coast ? waterMaterial({ vertexColors: true, transparent: true }, true) : waterMaterial({ vertexColors: true, side: DoubleSide });
     const dry = !coast && isDesertLook(terrain);
@@ -280,7 +280,7 @@ export class CityView implements WorldView {
     }
     // All the signs in one mesh (one draw call), their texts on one atlas.
     const texts = [...new Set(t.signs.map((sign) => sign.text))];
-    const atlas = signAtlas(texts);
+    const atlas = texts.length ? signAtlas(texts) : null;
     const boards = atlas ? signBoardsGeometry(t.signs, texts) : null;
     if (atlas && boards) {
       const material = new MeshBasicMaterial({ map: atlas });

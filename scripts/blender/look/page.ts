@@ -1,5 +1,6 @@
 /** The page `look.cjs` photographs: a model of `/models` with the very materials of the app, on a ground, in the light of a time of day. */
 import { AgXToneMapping, BackSide, Box3, Color, DirectionalLight, DoubleSide, FloatType, FrontSide, Group, HemisphereLight, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, OrthographicCamera, PCFShadowMap, PerspectiveCamera, PlaneGeometry, Scene, ShaderMaterial, SphereGeometry, Vector3, WebGLRenderer, WebGLRenderTarget, type Texture } from 'three';
+import { crowdItemsOf, crowdPosesAt } from '../../../apps/web/src/engine/crowd';
 import { buildSpawnPlan } from '../../../apps/web/src/engine/spawn-plan';
 import { worldStateAt } from '../../../apps/web/src/engine/world-state';
 import { EnvironmentView } from '../../../apps/web/src/xr/views/environment-view';
@@ -250,8 +251,10 @@ async function drawTown(time: keyof typeof LIGHTS, eye: number[], spec: string, 
   if (shotName === 'follow') { // somebody or something of the street, looked at from beside it
     const [, kind = '', n = '0'] = /^(\w+?)-(\d+)$/.exec(routeId) ?? [];
     const metre = (CITY_FOOTPRINT.car! * (cityOf(plan.template, plan.seed)?.propScale ?? 1)) / 4.4; // a car is 4.4 m long
-    const at = streetTrafficOf(plan).poseAt(kind as 'bicycle', Number(n), t);
-    if (!at) throw new Error(`${routeId} is not on the road at ${t} s`);
+    const thing = worldStateAt(plan, t).structures.filter((q) => q.kind === `recipe:${kind}` || q.kind === kind)[Number(n)]; // a plant, a dragon: the n-th that stands
+    const moved = thing && crowdPosesAt(plan, crowdItemsOf(plan, () => 0.3), t).get(thing.index); // where it flies or swims
+    const at = moved ?? (thing ? { ...thing.position, yaw: thing.yaw } : streetTrafficOf(plan).poseAt(kind as 'bicycle', Number(n), t));
+    if (!at) throw new Error(`${routeId} is not there at ${t} s`);
     const [ahead = 3, up = 1.6, side = 3] = eye;
     const c = Math.cos(at.yaw), d = Math.sin(at.yaw);
     camera.position.copy(root.localToWorld(new Vector3(at.x + (c * ahead - d * side) * metre, at.y + up * metre, at.z + (-d * ahead - c * side) * metre)));

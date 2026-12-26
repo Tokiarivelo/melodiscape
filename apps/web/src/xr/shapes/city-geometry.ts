@@ -22,6 +22,8 @@ const KERB_COLOR = new Color('#c3bfb4');
 const YARD_COLOR = new Color('#7f9a63');
 const PARK_COLOR = new Color('#4f9d3f');
 const ASPHALT = new Color('#47474a');
+/** Setts of an old street: `ground-glsl.ts` lays them wherever it finds this grey, between the asphalt and the slabs. */
+const SETTS = new Color('#7a766e');
 const DIRT = new Color('#9a8460');
 const DASH = new Color('#e8e4d0');
 const ZEBRA = new Color('#ecebe4');
@@ -75,9 +77,9 @@ function groundDisc(b: Builder, city: City): void {
 }
 
 /** The free roads (rings, spokes, lanes, a spiral) as ribbons: a pale verge under the carriageway, which is dirt on a lane. */
-function drawPaths(b: Builder, city: City): void {
+function drawPaths(b: Builder, city: City, street = ASPHALT): void {
   for (const path of city.paths) {
-    const road = path.kind === 'lane' ? DIRT : ASPHALT;
+    const road = path.kind === 'lane' ? DIRT : street;
     for (const [grow, y, colour] of [[0.05, Y_BLOCK, SIDEWALK_COLOR], [0, Y_STREET, road]] as const) {
       const w = path.half + grow;
       for (let i = 1; i < path.pts.length; i += 1) {
@@ -163,7 +165,8 @@ function kerb(b: Builder, coast: Coast | null | undefined, x0: number, z0: numbe
 /** The ground of a block by its quarter: paved where shops and offices stand, bare concrete at the works, gardens elsewhere (`ground-glsl.ts` draws slabs on greys). */
 const QUARTER_GROUND: Partial<Record<CityZone, Color>> = { downtown: new Color('#a9a59c'), commercial: new Color('#a39d92'), oldtown: new Color('#a1978a'), works: new Color('#8f8d88') };
 
-export function buildCityGeometry(city: City, tone: CityTone = DAY_TONE, metro: readonly RailLine[] = [], loops: readonly LoopLine[] = [], ramparts = false): BufferGeometry {
+export function buildCityGeometry(city: City, tone: CityTone = DAY_TONE, metro: readonly RailLine[] = [], loops: readonly LoopLine[] = [], ramparts = false, old = false): BufferGeometry {
+  const carriageway = old ? SETTS : ASPHALT;
   const b = new Builder(tone);
   const STREET_HALF = city.streetHalf;
   const SIDEWALK = city.sidewalk;
@@ -190,7 +193,7 @@ export function buildCityGeometry(city: City, tone: CityTone = DAY_TONE, metro: 
     patch(x0 + SIDEWALK, z0 + SIDEWALK, x1 - SIDEWALK, z1 - SIDEWALK, yard, block.park ? PARK_COLOR : (block.zone && QUARTER_GROUND[block.zone]) || YARD_COLOR);
   }
   if (city.free) groundDisc(b, city);
-  drawPaths(b, city);
+  drawPaths(b, city, carriageway);
   const { xs, zs } = streetGrid(city);
   /** The lines of a street stop where the zebras of the streets it meets begin. */
   const atCrossing = (axis: 'x' | 'z', u: number): boolean => (axis === 'x' ? xs : zs).some((s) => Math.abs(u + 0.07 - s) < (axis === 'x' ? AVENUE_HALF : STREET_HALF) + 0.35);
@@ -199,7 +202,8 @@ export function buildCityGeometry(city: City, tone: CityTone = DAY_TONE, metro: 
     const wide = half / 0.15; // 1 on the small streets, 6 on New York's
     for (const [u0, u1] of dryParts(city, street.axis, street.at)) {
       const [ax, az, bx, bz] = along(street.axis, street.at, u0, u1, half);
-      b.rect(ax, az, bx, bz, Y_STREET, ASPHALT);
+      b.rect(ax, az, bx, bz, Y_STREET, carriageway);
+      if (old) continue; // no paint on setts
       for (let u = u0 + 0.1; u < u1 - 0.2; u += 0.3) {
         if (atCrossing(street.axis, u)) continue;
         const [dx0, dz0, dx1, dz1] = along(street.axis, street.at, u, u + 0.14, 0.008 * Math.sqrt(wide)); // the centre line of a wide street is a little bolder
@@ -218,7 +222,7 @@ export function buildCityGeometry(city: City, tone: CityTone = DAY_TONE, metro: 
     }
   }
   // Zebra crossings on the four arms of every crossing that is on dry land.
-  for (const sx of xs) {
+  for (const sx of old ? [] : xs) {
     for (const sz of zs) {
       if (inLake(city, sx, sz, 0.35) || Math.hypot(sx, sz) > city.limit) continue;
       for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {

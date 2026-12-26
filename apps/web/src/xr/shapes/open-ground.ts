@@ -50,6 +50,6 @@ diffuseColor.rgb *= 1.0 + 0.35 * mwGn(at / 61.0) + 0.3 * mwGn(at / 19.0);
 diffuseColor.rgb *= uGroundLight;
 { vec3 v = vMwW - cameraPosition; float far = length(v); diffuseColor.rgb = mwFilm(mwAirHaze(diffuseColor.rgb, v / far, 1.0 - exp(-pow(far / 1500.0, 1.15)))); }`);
   };
-  material.customProgramCacheKey = () => `mw-open-ground-v2${farmed ? '-farmed' : ''}`;
+  material.customProgramCacheKey = () => `mw-open-ground-v4${farmed ? '-farmed' : ''}`;
   return material;
 }

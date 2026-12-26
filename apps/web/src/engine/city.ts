@@ -254,6 +254,9 @@ export type BridgeStyle = 'arch' | 'suspension' | 'tower' | 'stone' | 'gothic' |
 /** Which bridges a world builds: those of a modern city, a village, a haunted hollow, a fairy realm. */
 export type BridgeTheme = 'city' | 'stone' | 'gothic' | 'timber';
 
+/** Streets of setts, without painted lines or signals: every world that is not a modern city (villages, a citadel, a fairy realm) has no cars either. */
+export const oldStreets = (template: Pick<WorldTemplate, 'id' | 'mappings'>): boolean => !templateIsCity(template);
+
 /** The bridge theme of a template: a literal city has landmarks; towns follow their template. */
 export function bridgeThemeOf(template: Pick<WorldTemplate, 'id' | 'mappings'>): BridgeTheme {
   if (templateIsCity(template)) return 'city';

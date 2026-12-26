@@ -29,7 +29,7 @@ export function revealMaterial(parameters: ConstructorParameters<typeof MeshBasi
         .replace('#include <color_fragment>', '#include <color_fragment>\nfloat mwR = length(vMwPlate);\nif (mwR > uReveal) discard;' + (ground ? '\ndiffuseColor.rgb = mwGround(diffuseColor.rgb, vMwPlate) * uGroundLight;' : ''))
         .replace('#include <opaque_fragment>', `float mwRim = smoothstep(uReveal - ${RIM.toFixed(3)}, uReveal, mwR);\noutgoingLight += vec3(0.5, 0.45, 0.2) * mwRim;\n#include <opaque_fragment>`);
   };
-  material.customProgramCacheKey = () => `mw-city-reveal-v4${ground ? '-ground' : ''}`;
+  material.customProgramCacheKey = () => `mw-city-reveal-v6${ground ? '-ground' : ''}`;
   return material;
 }
 
