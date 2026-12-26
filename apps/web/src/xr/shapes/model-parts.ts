@@ -17,10 +17,10 @@ import {
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { buildModelParts, forgeModelSource } from './forge-models';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
-import { MATTER_ATTRIBUTE } from './matter-shading';
+import { LOD_ATTRIBUTE, MATTER_ATTRIBUTE, ROOM_ATTRIBUTE } from './matter-shading';
 
 /** The attributes the runtime keeps; the others (uv, tangents, skin) are dropped. */
-const KEPT_ATTRIBUTES = ['position', 'normal', 'color', MATTER_ATTRIBUTE];
+const KEPT_ATTRIBUTES = ['position', 'normal', 'color', MATTER_ATTRIBUTE, ROOM_ATTRIBUTE, LOD_ATTRIBUTE];
 
 /** Material name prefix that follows the template palette: `mw:primary`, `mw:accent`… */
 export const PALETTE_MATERIAL_PREFIX = 'mw:';
@@ -173,14 +173,21 @@ export function partsOfScene(scene: Object3D): ModelPart[] {
     const count = (seen.get(base) ?? 0) + 1;
     seen.set(base, count);
     const color = (material as { color?: Color } | undefined)?.color;
+    const flat = geometry.index ? geometry.toNonIndexed() : geometry;
+    if (geometry.index && geometry.hasAttribute(LOD_ATTRIBUTE)) flat.userData.indexed = geometry; // a detailed model is drawn with its index: a third of the vertices
     parts.push({
       name: count === 1 ? base : `${base}_${count}`,
-      geometry: geometry.index ? geometry.toNonIndexed() : geometry,
+      geometry: flat,
       material: material?.name ?? '',
       baseColor: color ? color.clone() : null,
       morphs,
     });
   });
+  // All parts with the same attributes, or they could not be merged: what a part does not say is 0 (plain matter).
+  for (const [name, size] of [[MATTER_ATTRIBUTE, 1], [ROOM_ATTRIBUTE, 2], [LOD_ATTRIBUTE, 1]] as const) {
+    if (!parts.some((p) => p.geometry.hasAttribute(name))) continue;
+    for (const { geometry: g } of parts) if (!g.hasAttribute(name)) g.setAttribute(name, new Float32BufferAttribute(new Float32Array(g.getAttribute('position').count * size), size));
+  }
   return parts;
 }
 

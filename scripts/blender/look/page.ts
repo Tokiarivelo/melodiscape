@@ -1,11 +1,18 @@
 /** The page `look.cjs` photographs: a model of `/models` with the very materials of the app, on a ground, in the light of a time of day. */
-import { AgXToneMapping, Box3, Color, DirectionalLight, HemisphereLight, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, PCFShadowMap, PerspectiveCamera, PlaneGeometry, Scene, Vector3, WebGLRenderer, type Texture } from 'three';
+import { AgXToneMapping, Box3, Color, DirectionalLight, DoubleSide, FrontSide, Group, HemisphereLight, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, PCFShadowMap, PerspectiveCamera, PlaneGeometry, Scene, Vector3, WebGLRenderer, type Texture } from 'three';
+import { buildSpawnPlan } from '../../../apps/web/src/engine/spawn-plan';
+import { worldStateAt } from '../../../apps/web/src/engine/world-state';
+import { EnvironmentView } from '../../../apps/web/src/xr/views/environment-view';
+import { StructureView } from '../../../apps/web/src/xr/views/structure-view';
+import { WeatherView } from '../../../apps/web/src/xr/views/weather-view';
+import { weatherStore } from '../../../apps/web/src/xr/weather-store';
+import { anchorPlacement, rootScale, scaleStore } from '../../../apps/web/src/xr/scale';
 import { buildCity } from '../../../apps/web/src/engine/city';
 import { cableCar, cablePoint, metroLines } from '../../../apps/web/src/engine/transit';
 import { TransitView } from '../../../apps/web/src/xr/views/transit-view';
 import { GLASS_LIGHT, authoredBuildingMaterial } from '../../../apps/web/src/xr/shapes/city-materials';
 import { skyPanorama } from '../../../apps/web/src/xr/lighting/sky-panorama';
-import { addMatter, glassMaterial, hasMatter, splitGlass } from '../../../apps/web/src/xr/shapes/matter-shading';
+import { addMatter, glassMaterial, hasMatter, ROOM_ATTRIBUTE, splitGlass } from '../../../apps/web/src/xr/shapes/matter-shading';
 import { CURVED_BUILDING_MODELS, fitBuildingModel, isNaturalModel, loadModelFile, MODELS } from '../../../apps/web/src/xr/shapes/model-catalog';
 import { loadSkyEnvironment, polishedMaterial } from '../../../apps/web/src/xr/shapes/polished-materials';
 
@@ -99,13 +106,82 @@ async function transit(time: keyof typeof LIGHTS, eye: number[]): Promise<string
   return `transit, scale ${k}, ${parts.join(', ')}`;
 }
 
+/** `@town`: a whole world of the store, built by a made-up song, as the app draws it in the Walk view. Eye and aim in plate units. */
+let town: Promise<{ root: Group; views: { object: import('three').Object3D; update(s: ReturnType<typeof worldStateAt>): void }[]; plan: ReturnType<typeof buildSpawnPlan>; scene: Scene; sun: DirectionalLight }> | null = null;
+async function drawTown(time: keyof typeof LIGHTS, eye: number[], id: string, t: number): Promise<string> {
+  town ??= (async () => {
+    scaleStore.set('immersive');
+    const template = await (await fetch(`/template/${id}.json`)).json();
+    const notes = Array.from({ length: 1400 }, (_, i) => ({ id: `n${i}`, time: i * 0.04, duration: 0.3, midi: 30 + ((i * 37) % 62), velocity: 0.35 + 0.6 * ((i * 17) % 10) / 10, stem: (['bass', 'other', 'vocals', 'drums'] as const)[i % 4], chordId: null }));
+    const plan = buildSpawnPlan({ durationSec: 60, tempoBpm: 120, beats: Array.from({ length: 120 }, (_, i) => i / 2), chords: [], energy: [], notes } as never, template, 1);
+    const scene = new Scene();
+    const root = new Group();
+    const s = rootScale('immersive', template.terrain.size);
+    const at = anchorPlacement('immersive');
+    root.scale.setScalar(s);
+    root.position.set(at.x, at.y, at.z);
+    const hemi = new HemisphereLight(0xffffff, 0x808080, 0.8);
+    const sun = new DirectionalLight(0xc9b8ff, 1.2);
+    root.add(hemi, sun);
+    scene.add(root);
+    weatherStore.patch({ time, mode: 'clear' } as never);
+    const structures = new StructureView(plan), weather = new WeatherView(plan), environment = new EnvironmentView(plan);
+    root.add(structures.object);
+    scene.add(weather.object, environment.object);
+    scene.fog = environment.fog;
+    const views = [structures, weather, environment];
+    const state = worldStateAt(plan, t);
+    for (let i = 0; i < 40; i += 1) {
+      await new Promise((r) => setTimeout(r, 120));
+    }
+    for (const v of views) v.update(state);
+    return { root, views, plan, scene, sun };
+  })();
+  const { root, views, plan, scene, sun } = await town;
+  weatherStore.patch({ time, mode: 'clear' } as never);
+  const camera = new PerspectiveCamera(60, innerWidth / innerHeight, 0.15, 3600);
+  const [x, y, z, ax, ay, az] = eye as [number, number, number, number, number, number];
+  camera.position.copy(root.localToWorld(new Vector3(x, y, z)));
+  camera.lookAt(root.localToWorld(new Vector3(ax, ay, az)));
+  scene.environment = time === 'night' ? await loadSkyEnvironment() : skyPanorama(time);
+  scene.environmentIntensity = 0.6;
+  scene.add(camera);
+  sun.position.set(0.5, 0.9, 0.4).multiplyScalar(20);
+  for (let i = 0; i < 2; i += 1) { // the second picture has the levels of detail of its own camera
+    const state = worldStateAt(plan, t);
+    for (const v of views) v.update(state);
+    shoot(scene, camera);
+  }
+  const near: string[] = [];
+  root.traverse((o) => {
+    const m = o as InstancedMesh;
+    if (!m.isInstancedMesh || !/:(near|mid|far)$/.test(m.name) || !m.visible) return;
+    const p = new Matrix4();
+    for (let i = 0; i < m.count; i += 1) {
+      m.getMatrixAt(i, p);
+      const d = Math.hypot(p.elements[12]! - x, p.elements[14]! - z);
+      if (d < 6) near.push(`${m.name.replace('structures:', '')}@${p.elements[12]!.toFixed(1)},${p.elements[14]!.toFixed(1)}`);
+    }
+  });
+  const heavy: [number, string][] = [];
+  scene.traverse((o) => {
+    const m = o as InstancedMesh;
+    const g = m.geometry;
+    if (!g || !m.visible || (m.material as { visible?: boolean }).visible === false) return;
+    heavy.push([((g.index ? g.index.count : g.getAttribute('position').count) / 3) * (m.isInstancedMesh ? m.count : 1), `${m.name || m.parent?.name}x${m.isInstancedMesh ? m.count : 1}`]);
+  });
+  heavy.sort((a, b) => b[0] - a[0]);
+  return `${heavy.slice(0, 14).map(([n, name]) => `${name} ${Math.round(n / 1000)}k`).join(', ')}\n${near.join(' ')}\n${id}: ${renderer.info.render.triangles} triangles, ${renderer.info.render.calls} calls, ${root.scale.x} m a unit`;
+}
+
 async function draw(file: string, time: keyof typeof LIGHTS, dir: [number, number, number], zoom: number, aim: [number, number, number], livery: string): Promise<string> {
+  if (file.startsWith('@town=')) return drawTown(time, dir as unknown as number[], file.slice(6), zoom);
   if (file === '@transit') return transit(time, dir as unknown as number[]);
   const { scene, sky } = await stage(time, 0);
   const raw = await loadModelFile(file);
   if (!raw) throw new Error(`no model ${file}`);
   const kind = Object.keys(MODELS).find((k) => MODELS[k]!.file === file) ?? `recipe:${file}`;
-  const building = file.startsWith('city_');
+  const building = file.startsWith('city_') && !hasMatter(raw);
   const g = raw.clone();
   g.computeBoundingBox();
   const box = g.boundingBox!.clone();
@@ -116,8 +192,8 @@ async function draw(file: string, time: keyof typeof LIGHTS, dir: [number, numbe
   let material;
   if (building) material = authoredBuildingMaterial(CURVED_BUILDING_MODELS.has(file));
   else if (hasMatter(g)) {
-    material = new MeshStandardMaterial({ vertexColors: true });
-    addMatter(material, { metres: 1, liveryOnly: true });
+    material = new MeshStandardMaterial({ vertexColors: true, side: g.hasAttribute(ROOM_ATTRIBUTE) ? DoubleSide : FrontSide });
+    addMatter(material, { metres: 1, liveryOnly: true, rooms: g.hasAttribute(ROOM_ATTRIBUTE) });
   } else {
     material = polishedMaterial(kind, g.hasAttribute('color'), sky, 1);
   }

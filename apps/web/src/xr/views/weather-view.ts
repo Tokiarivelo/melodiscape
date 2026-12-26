@@ -527,6 +527,7 @@ export class WeatherView implements WorldView {
    */
   private lightGlass(w: Weather, time: 'day' | 'sunset' | 'night', flash: number): void {
     const g = GLASS_LIGHT;
+    g.time = time;
     g.sunDir.copy(this.sun.position).normalize();
     g.sunColor.copy(this.sunColor);
     const clear = 1 - Math.min(1, w.cloudCover * 0.85);

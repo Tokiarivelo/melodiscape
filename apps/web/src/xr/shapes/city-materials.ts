@@ -35,6 +35,8 @@ export const GLASS_LIGHT = {
    * left behind the clouds (`sun`, 0..1), how wet the facades are (`wet`, 0..1: rain makes glass and stone shine), and
    * how dark the evening is (`night`, 0..1: windows light up, the street glow shows in the lower floors).
    */
+  /** Time of day of the sky, for what mirrors a whole panorama (`scene.environment`). */
+  time: 'night' as 'day' | 'sunset' | 'night',
   sunDir: new Vector3(0.45, 0.8, 0.35).normalize(),
   sunColor: new Color('#ffe2b0'),
   horizon: new Color('#ff9a5a'),

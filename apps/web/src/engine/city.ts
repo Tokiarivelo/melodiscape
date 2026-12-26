@@ -116,6 +116,23 @@ const ZONE_VARIANTS: Readonly<Record<CityZone, readonly [number, number][]>> = {
   residential: [[1, 0.17], [5, 0.34], [13, 0.47], [12, 0.58], [19, 0.67], [2, 0.75], [20, 0.82], [17, 0.9], [10, 0.94], [3, 1]],
 };
 
+/** Share of the quarters of a block (two lots by two) that hold one wide building at its real size, with its garden, in place of four. */
+const ZONE_WIDE: Readonly<Record<CityZone, number>> = { downtown: 0.85, commercial: 0.6, residential: 0.45 };
+/** First variant that needs a double lot. */
+const FIRST_WIDE_VARIANT = 21;
+/** What stands on the double lots, cumulative: towers in the middle, offices and lofts on the avenues, villas and terraces beyond. */
+const ZONE_WIDE_VARIANTS: Readonly<Record<CityZone, readonly [number, number][]>> = {
+  downtown: [[21, 0.15], [22, 0.3], [23, 0.44], [24, 0.58], [25, 0.72], [26, 0.82], [27, 0.92], [28, 1]],
+  commercial: [[27, 0.17], [28, 0.33], [29, 0.49], [30, 0.62], [31, 0.75], [26, 0.84], [22, 0.88], [23, 0.92], [21, 0.96], [25, 1]],
+  residential: [[32, 0.18], [31, 0.29], [29, 0.36], [33, 0.5], [34, 0.63], [35, 0.76], [36, 0.88], [37, 1]],
+};
+
+/** Half the width of what may stand on a lot (plate units): a wide building fills its own plot. */
+export function lotHalfWidth(lot: Pick<Lot, 'variant' | 'plot'>): number {
+  if (lot.variant >= FIRST_WIDE_VARIANT && lot.plot) return Math.min(lot.plot.x1 - lot.plot.x0, lot.plot.z1 - lot.plot.z0) / 2;
+  return (BUILDING_VARIANT_FOOTPRINT[lot.variant] ?? 0.4) * 0.5;
+}
+
 /** Houses, shops and so on, in the order of `BUILDING_VARIANT_*`. */
 export const BUILDING_VARIANTS = ['tower', 'house', 'apartment', 'shop', 'skyscraper', 'villa', 'warehouse', 'twin', 'pagoda'] as const;
 export type BuildingVariant = (typeof BUILDING_VARIANTS)[number];
@@ -936,8 +953,41 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
       const offZ = cd.map((_, n) => cd.slice(0, n).reduce((u, v) => u + v, 0));
       const cellsX = cw.length;
       const cellsZ = cd.length;
+      // Quarters of a zoned block that one wide building takes for itself; its front looks at the street.
+      const wide = new Set<string>();
+      if (zoned && !park && cellsX === 4 && cellsZ === 4) {
+        const here = new Set<number>();
+        for (const a of [0, 2]) {
+          for (const b of [0, 2]) {
+            const rng = mulberry32(hashSeed(seed, `wide:${i}:${j}:${a}:${b}`));
+            if (rng() >= ZONE_WIDE[zone]) continue;
+            const w = cw[a]! + cw[a + 1]!;
+            const d = cd[b]! + cd[b + 1]!;
+            const px0 = x0 + innerX + offX[a]!;
+            const pz0 = z0 + innerZ + offZ[b]!;
+            const x = px0 + w / 2;
+            const z = pz0 + d / 2;
+            const reachOut = Math.hypot(w, d) / 2;
+            if (Math.hypot(x, z) + reachOut * 0.5 > built || wet(x, z, reachOut) || roadDist(x, z) < ROAD_HALF_WIDTH + 0.08 + reachOut || !clearOfPaths(x, z, LOT_ROAD_CLEAR + reachOut)) continue;
+            const draw = (): number => {
+              const u = rng();
+              return ZONE_WIDE_VARIANTS[zone].find(([, upTo]) => u <= upTo)![0];
+            };
+            let variant = draw();
+            for (let tries = 0; tries < 6 && here.has(variant); tries += 1) variant = draw();
+            here.add(variant);
+            const sideways = rng() < 0.5;
+            const yaw = sideways ? (a === 0 ? -Math.PI / 2 : Math.PI / 2) : b === 0 ? Math.PI : 0;
+            const r = Math.hypot(x, z) / reach;
+            const key = r * reach * (0.55 + 0.9 * rng());
+            lots.push({ x, z, yaw, district: r < 0.26 ? 'core' : r < 0.58 ? 'mid' : 'edge', variant, key, plot: { x0: px0, x1: px0 + w, z0: pz0, z1: pz0 + d }, gate: sideways ? (a === 0 ? 0 : 1) : b === 0 ? 2 : 3 });
+            for (const m of [a, a + 1]) for (const n of [b, b + 1]) wide.add(`${m}:${n}`);
+          }
+        }
+      }
       for (let a = 0; a < cellsX; a += 1) {
         for (let b = 0; b < cellsZ; b += 1) {
+          if (wide.has(`${a}:${b}`)) continue;
           const w = cw[a]!;
           const d = cd[b]!;
           const x = x0 + innerX + offX[a]! + w / 2;
@@ -995,7 +1045,7 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
           const radial = planned && plan.orient === 'radial';
           // A radial plan turns every house toward the centre (the keep), so the houses stand in rings; a grid plan turns them toward their street.
           const alongPath = planned && plan.orient === 'path';
-          const yaw = alongPath ? nearestPath(paths, x + jx, z + jz).angle + flip + (cellRng() - 0.5) * 0.2 : radial ? Math.atan2(-(x + jx), -(z + jz)) + (cellRng() - 0.5) * 0.18 : (faceX ? Math.PI / 2 : 0) + flip + (cellRng() - 0.5) * 0.12;
+          const yaw = alongPath ? nearestPath(paths, x + jx, z + jz).angle + flip + (cellRng() - 0.5) * 0.2 : radial ? Math.atan2(-(x + jx), -(z + jz)) + (cellRng() - 0.5) * 0.18 : (zoned && (facesX || facesZ) ? (faceX ? (a === 0 ? -Math.PI / 2 : Math.PI / 2) : b === 0 ? Math.PI : 0) : (faceX ? Math.PI / 2 : 0) + flip) + (cellRng() - 0.5) * 0.12;
           const px0 = x0 + innerX + offX[a]!;
           const pz0 = z0 + innerZ + offZ[b]!;
           const gate = a === 0 ? 0 : a === cellsX - 1 ? 1 : b === 0 ? 2 : 3;

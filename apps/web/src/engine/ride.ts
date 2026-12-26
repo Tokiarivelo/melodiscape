@@ -3,7 +3,7 @@
  * seek or a pause gives the same seat. The route follows the transit of the town: the straight metro lines A and B of
  * a grid plan, the closed loop of a free plan (citadel, wheel, organic…). The seat is the front cab of the first train.
  */
-import { BUILDING_VARIANT_FOOTPRINT, BUILDING_VARIANT_HEIGHT, townPool, type City, type Lot } from './city';
+import { BUILDING_VARIANT_HEIGHT, lotHalfWidth, townPool, type City, type Lot } from './city';
 import { RECIPE_HEIGHT } from './constants';
 import type { StreetTraffic } from './traffic';
 import { cabinAt, cableCar, CABIN_SIZE, CAR_LENGTH, RAIL_TOP, loopFrame, loopTrainAt, LOOP_TRAINS, metroLines, metroLoop, TRACK_OFFSET, trainAt } from './transit';
@@ -215,7 +215,7 @@ export function chaseClearance(city: City, from: Vec3, to: Vec3): number {
   let nearest = 1;
   for (const spot of townPool(city, 'building')) {
     const lot = spot as Lot;
-    const half = (BUILDING_VARIANT_FOOTPRINT[lot.variant] ?? 0.4) * 0.5;
+    const half = lotHalfWidth(lot);
     const top = (RECIPE_HEIGHT.base + RECIPE_HEIGHT.extra) * (BUILDING_VARIANT_HEIGHT[lot.variant] ?? 1);
     // slab test against the box [x ± half] × [0, top] × [z ± half]
     let t0 = 0;

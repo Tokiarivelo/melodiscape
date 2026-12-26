@@ -12,7 +12,7 @@
  */
 import { cachedComponent } from '../component-cache';
 import { createComponent, createSystem, Types, type Entity, type World } from '@iwsdk/core';
-import { Color, DirectionalLight, Group, HemisphereLight } from 'three';
+import { Color, DirectionalLight, Group, HemisphereLight, type Texture } from 'three';
 import type { SpawnPlan } from '@/engine/spawn-plan';
 import { worldStateAt, type WorldState } from '@/engine/world-state';
 import { worldSpan } from '@/engine/city';
@@ -24,6 +24,8 @@ import { createComposer } from '../post/composer';
 import { postBloom, renderPath, wrapRender } from '../post/render-path';
 import { qualityStore } from '../quality-tier';
 import { singlePassTransparent } from '../low-tier';
+import { skyPanorama } from '../lighting/sky-panorama';
+import { GLASS_LIGHT } from '../shapes/city-materials';
 import { loadSkyEnvironment } from '../shapes/polished-materials';
 import { EnvironmentView } from '../views/environment-view';
 import { HorizonView } from '../views/horizon-view';
@@ -280,9 +282,29 @@ export function installMusicSystems(world: World, options: { perfLog?: boolean }
   anchor.add(root);
   // One environment for the whole scene: the same texture as the polished materials' reflections, or its fallback.
   world.scene.environmentIntensity = BASE_ENVIRONMENT;
+  // By day and at sunset steel, paint and panes mirror a sky of that hour (computed here), at night the photographed one.
+  let night: Texture | null = null;
+  let hour: string | null = null;
   void loadSkyEnvironment().then((sky) => {
-    if (sky) world.scene.environment = sky;
+    night = sky;
+    hour = null;
   });
+  const skies = new Map<string, Texture>();
+  world.registerSystem(
+    class SkyMirrorSystem extends createSystem({}) {
+      init(): void {
+        this.cleanupFuncs.push(() => skies.forEach((sky) => sky.dispose()));
+      }
+      update(): void {
+        const time = GLASS_LIGHT.time;
+        if (time === hour) return;
+        hour = time;
+        if (time !== 'night' && !skies.has(time)) skies.set(time, skyPanorama(time));
+        const sky = time === 'night' ? night : skies.get(time)!;
+        if (sky) this.world.scene.environment = sky;
+      }
+    },
+  );
   scaleStore.subscribe((mode) => {
     applyFar(mode);
     applyScale();

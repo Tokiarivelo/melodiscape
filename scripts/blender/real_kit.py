@@ -23,7 +23,7 @@ from mathutils.bvhtree import BVHTree
 from mathutils.geometry import delaunay_2d_cdt
 
 # Keep in step with `MATTER` in apps/web/src/xr/shapes/matter-shading.ts (a test compares them).
-MATTER = {"plain": 0, "paint": 1, "glass": 2, "steel": 3, "chrome": 4, "rubber": 5, "lamp": 6, "cast": 7, "cloth": 8, "wood": 9, "stone": 10, "leaf": 11, "screen": 12, "livery": 13}
+MATTER = {"plain": 0, "paint": 1, "glass": 2, "steel": 3, "chrome": 4, "rubber": 5, "lamp": 6, "cast": 7, "cloth": 8, "wood": 9, "stone": 10, "leaf": 11, "screen": 12, "livery": 13, "room": 14, "sprig": 15, "bark": 16, "brick": 17, "batten": 18, "rubble": 19, "water": 20, "tile": 21, "board": 22}
 SHARP = 34.0
 
 
@@ -79,6 +79,7 @@ class Kit:
         self.c: list[np.ndarray] = []
         self.m: list[np.ndarray] = []
         self.n: list[np.ndarray | None] = []  # own normals (per vertex) or None: from the faces
+        self.t: list[np.ndarray | None] = []  # `_room`: rooms and storeys on the panes, the place in the drawing on the sprigs
         self.count = 0
         self.at = Matrix.Identity(4)
         self.mirror = False
@@ -93,7 +94,7 @@ class Kit:
         build()
         self.at, self.mirror = keep
 
-    def add(self, v, faces, color: str, matter: str, normals=None, vary: float = 0.0) -> None:
+    def add(self, v, faces, color: str, matter: str, normals=None, vary: float = 0.0, room=None) -> None:
         v = np.asarray(v, float)
         tri = np.asarray([t for f in faces for t in ((f[0], f[k], f[k + 1]) for k in range(1, len(f) - 1))], int).reshape(-1, 3)
         M = np.array(self.at)
@@ -110,6 +111,7 @@ class Kit:
         self.c.append(c)
         self.m.append(np.full(len(v), float(MATTER[matter])))
         self.n.append(normals)
+        self.t.append(None if room is None else np.asarray(room, float))
         self.count += len(v)
 
     # -- solids --------------------------------------------------------------------------------------------------------
@@ -325,7 +327,7 @@ class Kit:
         # occlusion: one trace for each place and direction, glass lets the light through
         key = np.column_stack([np.round(v[f.ravel()], 4), np.round(cn, 1)])
         _, first, back = np.unique(key, axis=0, return_index=True, return_inverse=True)
-        solid = f[~np.isin(m[f[:, 0]], (MATTER["glass"],))]
+        solid = f[~np.isin(m[f[:, 0]], (MATTER["glass"], MATTER["sprig"]))]  # (light goes through glass and through leaves)
         tree = BVHTree.FromPolygons(v.tolist(), solid.tolist())
         rnd = np.random.default_rng(7)
         z = np.sqrt(1 - (np.arange(rays) + 0.5) / rays)
@@ -336,7 +338,10 @@ class Kit:
         P, N = v[f.ravel()[first]], cn[first]
         fc = v[f].mean(1)[first // 3]
         P = P + (fc - P) * 0.02 + N * 0.003  # a hair inside the face: a corner that touches a wall is not black
+        unlit = np.isin(m[f.ravel()[first]], [MATTER[k] for k in ("lamp", "screen", "glass", "room", "sprig")])
         for i in range(len(first)):
+            if unlit[i]:
+                continue
             n = N[i]
             u = np.cross(n, (0, 0, 1) if abs(n[2]) < 0.9 else (1, 0, 0))
             u /= max(np.linalg.norm(u), 1e-9)
@@ -353,12 +358,34 @@ class Kit:
             dark[i] = got / rays
         light = 1 - hollow * dark[back.ravel()]
         corner = f.ravel()
-        light = np.where(np.isin(m[corner], (MATTER["lamp"], MATTER["screen"], MATTER["glass"])), 1.0, light)
+        light = np.where(np.isin(m[corner], (MATTER["lamp"], MATTER["screen"], MATTER["glass"], MATTER["room"], MATTER["sprig"])), 1.0, light)
         col = np.column_stack([np.clip(c[corner] * light[:, None], 0, 1), np.ones(len(corner))])
         layer = mesh.color_attributes.new("Col", "FLOAT_COLOR", "CORNER")
         layer.data.foreach_set("color", col.ravel())
         mesh.color_attributes.active_color = layer
         mesh.attributes.new("_matter", "FLOAT", "POINT").data.foreach_set("value", m)
+        if any(t is not None for t in self.t):
+            uv = np.vstack([np.zeros((len(a), 2)) if t is None else t for a, t in zip(self.v, self.t)])
+            mesh.attributes.new("_room", "FLOAT2", "POINT").data.foreach_set("vector", uv.ravel())
+        mesh.attributes.new("_lod", "FLOAT", "POINT").data.foreach_set("value", self.far_away())
         obj = bpy.data.objects.new(name, mesh)
         bpy.context.scene.collection.objects.link(obj)
         return obj
+
+    def far_away(self) -> np.ndarray:
+        """`_lod` of each vertex: 0 = drawn at any distance, 1 = up to about 350 m, 2 = near only. A part goes by its width (its second
+        longest side): a glazing bar five centimetres wide is less than a pixel at 80 m. Leaves are thinned at random."""
+        rnd = np.random.default_rng(5)
+        out = []
+        for v, m in zip(self.v, self.m):
+            if m[0] == MATTER["sprig"]:
+                r = rnd.random()
+                rank = 0 if r < 0.16 else 1 if r < 0.45 else 2
+            else:
+                p = v - v.mean(0)
+                _, axes = np.linalg.eigh(p.T @ p)
+                wide = np.sort(np.ptp(p @ axes, axis=0))[1]
+                far, mid = (0.14, 0.05) if m[0] == MATTER["bark"] else (0.45, 0.10)
+                rank = 0 if wide >= far else 1 if wide >= mid else 2
+            out.append(np.full(len(v), float(rank)))
+        return np.concatenate(out)

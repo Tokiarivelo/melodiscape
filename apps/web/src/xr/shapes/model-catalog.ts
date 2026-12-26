@@ -9,7 +9,7 @@
 import { BufferGeometry, Matrix4 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { LOD_MATTER_TRIANGLES, LOD_MAX_TRIANGLES, simplifyGeometry, type ModelDetail } from './lod';
-import { hasMatter } from './matter-shading';
+import { LOD_ATTRIBUTE, hasMatter } from './matter-shading';
 import { loadModelParts } from './model-parts';
 
 export interface ModelSpec {
@@ -269,6 +269,24 @@ export const AUTHORED_BUILDING_SIZE: Readonly<Record<string, { readonly fill: nu
   // Low and wide: the mall fills its whole block (car park included), the parade of stores a lot.
   city_mall: { fill: 0.96, minAspect: 0.2, maxAspect: 0.24 },
   city_retail_row: { fill: 0.9, minAspect: 0.4, maxAspect: 0.5 },
+  // Contemporary architecture (`build_architecture.py`), at its real size on a double lot of 32 m: height / longest side of the file.
+  arch_twist: { fill: 0.92, minAspect: 4.643, maxAspect: 4.643 },
+  arch_garden_tower: { fill: 0.96, minAspect: 4.192, maxAspect: 4.192 },
+  arch_sail: { fill: 0.96, minAspect: 3.898, maxAspect: 3.898 },
+  arch_blades: { fill: 0.92, minAspect: 5.101, maxAspect: 5.101 },
+  arch_petal: { fill: 0.94, minAspect: 4.484, maxAspect: 4.484 },
+  arch_helix: { fill: 0.96, minAspect: 1.977, maxAspect: 1.977 },
+  arch_glass_corner: { fill: 0.86, minAspect: 1.159, maxAspect: 1.159 },
+  arch_copper_block: { fill: 0.78, minAspect: 1.211, maxAspect: 1.211 },
+  arch_timber_block: { fill: 0.78, minAspect: 1.163, maxAspect: 1.163 },
+  arch_atrium: { fill: 0.94, minAspect: 0.613, maxAspect: 0.613 },
+  arch_brick_lofts: { fill: 0.78, minAspect: 0.705, maxAspect: 0.705 },
+  arch_rowhouse: { fill: 0.92, minAspect: 0.305, maxAspect: 0.305 },
+  villa_terraces: { fill: 0.96, minAspect: 0.399, maxAspect: 0.399 },
+  villa_sunset: { fill: 0.92, minAspect: 0.446, maxAspect: 0.446 },
+  villa_concrete: { fill: 0.8, minAspect: 0.303, maxAspect: 0.303 },
+  villa_stone: { fill: 0.92, minAspect: 0.323, maxAspect: 0.323 },
+  villa_pavilion: { fill: 0.96, minAspect: 0.284, maxAspect: 0.284 },
 };
 
 /**
@@ -300,6 +318,24 @@ const LIVING_CITY_MODELS: Readonly<Record<number, string>> = {
   18: 'city_mall',
   19: 'city_brick_apartment',
   20: 'city_loft',
+  // On double lots (`ZONE_WIDE_VARIANTS` in `engine/city.ts`).
+  21: 'arch_twist',
+  22: 'arch_garden_tower',
+  23: 'arch_sail',
+  24: 'arch_blades',
+  25: 'arch_petal',
+  26: 'arch_helix',
+  27: 'arch_glass_corner',
+  28: 'arch_copper_block',
+  29: 'arch_timber_block',
+  30: 'arch_atrium',
+  31: 'arch_brick_lofts',
+  32: 'arch_rowhouse',
+  33: 'villa_terraces',
+  34: 'villa_sunset',
+  35: 'villa_concrete',
+  36: 'villa_stone',
+  37: 'villa_pavilion',
 };
 
 /** Authored buildings whose facades turn round their axis: their window columns follow the angle (`MW_CURVED`). */
@@ -382,10 +418,11 @@ export function loadModelFile(file: string, base = '/models', detail: ModelDetai
         ? loadModelParts(file, base)
             .then((model) => {
               if (!model) return null;
-              return mergeGeometries(model.parts.map((p) => p.geometry));
+              const indexed = model.parts.length === 1 ? (model.parts[0]!.geometry.userData.indexed as BufferGeometry | undefined) : undefined;
+              return indexed ?? mergeGeometries(model.parts.map((p) => p.geometry));
             })
             .catch(() => null)
-        : loadModelFile(file, base).then((full) => (full ? simplifyGeometry(full, hasMatter(full) ? LOD_MATTER_TRIANGLES : LOD_MAX_TRIANGLES[detail]) : null));
+        : loadModelFile(file, base).then((full) => (full?.hasAttribute(LOD_ATTRIBUTE) ? full : full ? simplifyGeometry(full, hasMatter(full) ? LOD_MATTER_TRIANGLES : LOD_MAX_TRIANGLES[detail]) : null));
     promise = source.then((geometry) => {
       settled.set(key, geometry);
       return geometry;

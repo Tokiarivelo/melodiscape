@@ -4,7 +4,7 @@
  * back and forth; and a cable car (téléphérique) on pylons across the roofs, two cabins passing in the middle.
  * Everything is a pure function of the city and the time, so a seek gives the same picture.
  */
-import { BUILDING_VARIANT_FOOTPRINT, streetGrid, type City, type Lot } from './city';
+import { lotHalfWidth, streetGrid, type City, type Lot } from './city';
 import type { Pt, RoadPath } from './road-paths';
 
 export interface RailLine {
@@ -405,8 +405,8 @@ function distToSegment(c: Corridor, x: number, z: number): number {
 }
 
 /** Whether the footprint of a lot reaches a corridor (a circle round the lot, in plan). */
-export function lotOnCorridor(lot: Pick<Lot, 'x' | 'z' | 'variant'>, corridors: readonly Corridor[]): boolean {
-  const radius = (BUILDING_VARIANT_FOOTPRINT[lot.variant] ?? 0.4) * 0.5 * Math.SQRT2;
+export function lotOnCorridor(lot: Pick<Lot, 'x' | 'z' | 'variant' | 'plot'>, corridors: readonly Corridor[]): boolean {
+  const radius = lotHalfWidth(lot) * Math.SQRT2;
   return corridors.some((c) => distToSegment(c, lot.x, lot.z) < c.half + radius);
 }
 

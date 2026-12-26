@@ -27,8 +27,10 @@ for (const file of files) {
   }
   for (const mesh of doc.getRoot().listMeshes()) {
     for (const prim of mesh.listPrimitives()) {
-      const matter = prim.getAttribute('_MATTER');
-      if (matter) matter.setArray(Uint8Array.from(matter.getArray(), Math.round));
+      for (const name of ['_MATTER', '_LOD']) {
+        const whole = prim.getAttribute(name);
+        if (whole) whole.setArray(Uint8Array.from(whole.getArray(), Math.round));
+      }
     }
   }
   await doc.transform(weld(), prune({ keepAttributes: true, keepLeaves: true }), reorder({ encoder: MeshoptEncoder, target: 'size' }), quantize({ quantizePosition: 14, quantizeNormal: 10, quantizeColor: 12, pattern: /^(POSITION|NORMAL|COLOR_0)$/ }));
