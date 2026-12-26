@@ -58,7 +58,7 @@ import { recipeRoughness } from '../shapes/recipe-builder';
 import { addPartTextures, TEXTURE_ATTRIBUTE } from '../shapes/part-textures';
 import { bakeModel, modelSpecOf, morphPresets, type ModelBlock } from '../shapes/model-bake';
 import { loadModelParts } from '../shapes/model-parts';
-import { AUTHORED_BUILDING_SIZE, buildingModelsOf, CURVED_BUILDING_MODELS, fitBuildingModel, fitModel, hasModel, isNaturalModel, loadModelFile, loadModelGeometry, MODEL_VARIANTS, MODELS, peekModelFile, variantOf } from '../shapes/model-catalog';
+import { AUTHORED_BUILDING_SIZE, buildingModelsOf, CURVED_BUILDING_MODELS, fitBuildingModel, fitModel, hasModel, isNaturalModel, modelKindOf, loadModelFile, loadModelGeometry, MODEL_VARIANTS, MODELS, peekModelFile, variantOf } from '../shapes/model-catalog';
 import { modelDetailOf } from '../shapes/lod';
 import { CARD_REACH, LOD_REACH, LodTwins, lodGeometries } from '../shapes/lod-twins';
 import { matterBuilding, matterProp } from '../shapes/matter-building';
@@ -327,8 +327,9 @@ export class StructureView implements WorldView {
       }
     }
     if (polished) {
+      if (this.underwater) for (const track of plan.tracks) if (modelKindOf(track.kind, true) !== track.kind && !this.litKinds.has(track.kind)) this.useModel(track.kind);
       for (const kind of this.litKinds) {
-        if ((hasModel(kind) && !kindRecipe(this.plan.template.recipes, kind)) || this.recipeModel(kind)) this.useModel(kind); // an edited builtin (kind_<kind>) beats its authored model
+        if ((hasModel(modelKindOf(kind, this.underwater)) && !kindRecipe(this.plan.template.recipes, kind)) || this.recipeModel(kind)) this.useModel(kind); // an edited builtin (kind_<kind>) beats its authored model
         const set = TEXTURE_SET[kind];
         const material = this.materials.get(kind) as MeshStandardMaterial;
         if (set) {
@@ -431,7 +432,7 @@ export class StructureView implements WorldView {
       this.object.add(this.funfairView.object);
     }
     const base = this.meshes.get('building');
-    if (base) {
+    if (base && !(this.plan.template.fx?.material === 'polished' && this.underwater)) { // under water a tower is a pinnacle of the reef (`modelKindOf`)
       const [tower, ...others] = resolveBuildingGeometries(this.plan.template.recipes as Parameters<typeof resolveBuildingGeometries>[0], this.plan.template.palette);
       const material = base.material as MeshBasicMaterial;
       if (tower!.hasAttribute('color')) material.vertexColors = true; // part colours tint the building (the window shader derives walls, windows and roofs from it)
@@ -550,6 +551,10 @@ export class StructureView implements WorldView {
     return morphPresets(r?.model, r?.variants);
   }
 
+  private get underwater(): boolean {
+    return this.plan.template.fx?.environment === 'underwater';
+  }
+
   /** Swaps the procedural shape of `kind` for its authored model when the file has loaded. */
   private useModel(kind: ShapeKind): void {
     // The procedural shape is only a fallback: hidden while the model loads, so no old shape shows before (or inside) it.
@@ -562,11 +567,12 @@ export class StructureView implements WorldView {
     // A recipe with a `model` block names its own GLB and edits (parts, colours); the baked result is one geometry.
     const block = this.recipeModel(kind);
     const looks = this.recipeLooks(kind);
-    const spec = modelSpecOf(MODELS[kind], block)!;
+    const source = modelKindOf(kind, this.underwater);
+    const spec = modelSpecOf(MODELS[source], block)!;
     const palette = (this.plan.template as { palette?: Record<string, string> }).palette;
     const load = block
       ? loadModelParts(spec.file).then((model) => (model ? bakeModel(model, looks[0] ?? block, palette) : null))
-      : loadModelGeometry(kind, undefined, modelDetailOf(qualityStore.quality));
+      : loadModelGeometry(source, undefined, modelDetailOf(qualityStore.quality));
     void load.then((raw) => {
       const mesh = this.meshes.get(kind);
       if (mesh) mesh.visible = true; // loaded, or the file could not load and the procedural shape stays
@@ -958,7 +964,7 @@ export class StructureView implements WorldView {
         this.m.compose(this.pos.set(this.m.elements[12]!, SHADOW_LIFT, this.m.elements[14]!), FLAT, this.scale);
         this.shadows.setMatrixAt(shadowCount++, this.m);
       }
-      if (s.kind === RIDGE_KIND) mesh.setColorAt(at, this.color.copy(this.ridgeColor));
+      if (s.kind === RIDGE_KIND && !this.twins.has(mesh)) mesh.setColorAt(at, this.color.copy(this.ridgeColor));
       else if (this.cityMode && NATURAL_CITY_KINDS.has(s.kind) && !s.structureHex) {
         if (s.kind === 'building' && this.authoredVariants.has(s.variant)) {
           const v = 0.88 + 0.24 * unitHash(s.index * 53.7 + s.slot);

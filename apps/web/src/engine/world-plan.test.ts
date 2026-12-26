@@ -38,6 +38,18 @@ describe('world plans', () => {
     expect(reefOf(ABYSS, 3)).toEqual(reef);
   });
 
+  it('keeps springs of bubbles, wrecks and lost things rare, whatever the notes ask', () => {
+    const count = (template: typeof ABYSS, kind: string) => {
+      const plan = buildSpawnPlan(demo, template, 3);
+      return plan.records.slice(plan.sceneryCount).filter((r) => r.kind === `recipe:${kind}`).length;
+    };
+    const nemo = featured('nemo-reef');
+    const asked = buildSpawnPlan(demo, nemo, 3).records.length;
+    expect(count(nemo, 'shipwreck')).toBe(0); // the one of the scenery is enough
+    for (const kind of ['bubble_column', 'anchor', 'treasure_chest']) expect(count(nemo, kind), kind).toBeLessThan(asked * 0.06);
+    expect(count(ABYSS, 'shipwreck')).toBe(0);
+  });
+
   it('grows seabed life in the patches, and keeps the swimmers and giants of the rules', () => {
     const plan = buildSpawnPlan(demo, ABYSS, 3);
     const reef = reefOf(ABYSS, 3);

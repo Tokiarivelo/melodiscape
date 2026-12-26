@@ -251,7 +251,7 @@
     },
     {
       "kind": "recipe:shipwreck",
-      "count": 3
+      "count": 1
     },
     {
       "kind": "terrain_ridge",
@@ -1129,6 +1129,7 @@
     "bloom": 0.9,
     "beatPulse": true,
     "chordLinks": "light_arc",
-    "environment": "underwater"
+    "environment": "underwater",
+    "material": "polished"
   }
 }

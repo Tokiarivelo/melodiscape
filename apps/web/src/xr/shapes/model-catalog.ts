@@ -28,7 +28,12 @@ export interface ModelSpec {
   readonly parts?: string;
   /** Scale on top of the footprint (a castle must tower over the village though recipes stop at a 1.5 footprint). */
   readonly scale?: number;
+  /** For the levels of detail, count the model as at least this many metres long: a creature shown far larger than life would stay at its finest from any distance. */
+  readonly lodSide?: number;
 }
+
+/** Life of the sea (`build_sea.py`, `build_reef.py`): `scale` holds the order of sizes, whale over shark over turtle over clownfish. */
+const sea = (file: string, scale = 1): ModelSpec => ({ file, forward: 'x', natural: true, scale, lodSide: 14 });
 
 /** Kind (`tree`, `recipe:shark`…) to model. Kinds not listed keep their procedural shape. */
 export const MODELS: Readonly<Record<string, ModelSpec>> = {
@@ -51,30 +56,35 @@ export const MODELS: Readonly<Record<string, ModelSpec>> = {
   bicycle: { file: 'bicycle', forward: 'x' }, // somebody on it (`build_cycles.py`); the frame takes the colour
   bicycle_basket: { file: 'bicycle_basket', forward: 'x' },
   airplane: { file: 'plane_airliner', forward: 'x', natural: true }, // `build_aircraft.py`, in the paint of its invented airline
-  // Ocean life (I37, `scripts/blender/build_ocean.py`): used by polished templates that define a recipe of that name.
-  'recipe:whale': { file: 'whale', forward: 'x', natural: true },
-  'recipe:shark': { file: 'shark', forward: 'x', natural: true },
-  'recipe:dolphin': { file: 'dolphin', forward: 'x', natural: true },
-  'recipe:manta_ray': { file: 'manta_ray', forward: 'x', natural: true },
-  'recipe:sea_turtle': { file: 'sea_turtle', forward: 'x', natural: true },
-  'recipe:jellyfish': { file: 'jellyfish', forward: 'x', natural: true },
-  'recipe:octopus': { file: 'octopus', forward: 'x', natural: true },
-  'recipe:seahorse': { file: 'seahorse', forward: 'x', natural: true },
-  'recipe:clownfish': { file: 'clownfish', forward: 'x', natural: true },
-  'recipe:fish_school': { file: 'fish_school', forward: 'x', natural: true },
-  'recipe:pufferfish': { file: 'pufferfish', forward: 'x', natural: true },
-  'recipe:kelp': { file: 'kelp', forward: 'x', natural: true },
-  'recipe:seagrass': { file: 'seagrass', forward: 'x', natural: true },
-  'recipe:staghorn_coral': { file: 'staghorn_coral', forward: 'x', natural: true },
-  'recipe:brain_coral': { file: 'brain_coral', forward: 'x', natural: true },
-  'recipe:coral_fan': { file: 'coral_fan', forward: 'x', natural: true },
-  'recipe:tube_sponge': { file: 'tube_sponge', forward: 'x', natural: true },
-  'recipe:sea_anemone': { file: 'sea_anemone', forward: 'x', natural: true },
-  'recipe:starfish': { file: 'starfish', forward: 'x', natural: true },
-  'recipe:sea_urchin': { file: 'sea_urchin', forward: 'x', natural: true },
-  'recipe:crab': { file: 'crab', forward: 'x', natural: true },
-  'recipe:seashell': { file: 'seashell', forward: 'x', natural: true },
-  'recipe:shipwreck': { file: 'shipwreck', forward: 'x', natural: true },
+  // Ocean life (`scripts/blender/build_sea.py`, `build_reef.py`): used by polished templates that define a recipe of that name.
+  'recipe:whale': sea('whale', 2.1),
+  'recipe:shark': sea('shark', 1.25),
+  'recipe:dolphin': sea('dolphin', 0.95),
+  'recipe:manta_ray': sea('manta_ray', 0.9),
+  'recipe:sea_turtle': sea('sea_turtle', 0.6),
+  'recipe:jellyfish': sea('jellyfish', 0.85),
+  'recipe:octopus': sea('octopus', 0.8),
+  'recipe:seahorse': sea('seahorse', 0.8),
+  'recipe:clownfish': sea('clownfish', 0.5),
+  'recipe:fish_school': sea('fish_school', 1.2),
+  'recipe:pufferfish': sea('pufferfish', 0.65),
+  'recipe:kelp': sea('kelp', 1.7),
+  'recipe:seagrass': sea('seagrass', 1.1),
+  'recipe:staghorn_coral': sea('staghorn_coral', 1.15),
+  'recipe:brain_coral': sea('brain_coral', 0.95),
+  'recipe:coral_fan': sea('coral_fan', 0.95),
+  'recipe:tube_sponge': sea('tube_sponge'),
+  'recipe:sea_anemone': sea('sea_anemone', 0.8),
+  'recipe:starfish': sea('starfish', 0.5),
+  'recipe:sea_urchin': sea('sea_urchin', 0.95),
+  'recipe:crab': sea('crab', 0.55),
+  'recipe:seashell': sea('seashell', 0.5),
+  'recipe:shipwreck': sea('shipwreck', 2.7),
+  'recipe:bubble_column': sea('bubble_column', 0.9),
+  'recipe:anchor': sea('anchor', 0.9),
+  'recipe:treasure_chest': sea('treasure_chest', 0.75),
+  reef_rock: sea('reef_rock', 1.6),
+  reef_pinnacle: sea('reef_pinnacle', 1.4),
   // Enchanted Realm (I40, `scripts/blender/build_fantasy.py`): used by polished templates that define a recipe of that name.
   'recipe:castle': { file: 'castle', forward: 'x', natural: true, scale: 1.8 },
   // New York Skyline (`scripts/blender/build_city.py`): the monument of the park.
@@ -218,6 +228,14 @@ export function variantOf(kind: string, slot: number): number {
 /** Models painted in natural colours (see `ModelSpec.natural`). */
 export function isNaturalModel(kind: string): boolean {
   return MODELS[kind]?.natural === true;
+}
+
+/** Under water the plain shapes of the notes (hills, crystals, towers) are rocks of the reef. */
+const REEF_STAND_INS: Readonly<Record<string, string>> = { terrain_ridge: 'reef_rock', crystal: 'reef_rock', cluster: 'reef_rock', spike: 'reef_pinnacle', building: 'reef_pinnacle' };
+
+/** The catalogue entry that draws `kind` in a world: its own, or the reef rock that stands for it under water. */
+export function modelKindOf(kind: string, underwater: boolean): string {
+  return (underwater && REEF_STAND_INS[kind]) || kind;
 }
 
 export function hasModel(kind: string): boolean {

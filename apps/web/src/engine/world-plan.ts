@@ -280,18 +280,29 @@ export function spotDistrict(index: number, poolLength: number): TownDistrict {
 /** Share of the notes the reef plan turns into seabed life (the rest keep their rule: swimmers, giants, bubbles). */
 export const REEF_SHARE = 0.4;
 
+/** Share of their notes that really become these: a drum part of two hundred hits filled the water with bubbles, and sixty wrecks lay on one spot. */
+const RARE_IN_REEF: Readonly<Record<string, number>> = { 'recipe:bubble_column': 0.06, 'recipe:shipwreck': 0, 'recipe:anchor': 0.12, 'recipe:treasure_chest': 0.12 };
+
 /** What a note becomes in a reef: seabed life of the inventory, picked by weight, or the kind its rule gave it. */
 export function reefKind(template: WorldTemplate, seed: number, noteId: string, mapped: ShapeKind, index = 0): ShapeKind {
   const role = roleOf(mapped);
+  const rare = RARE_IN_REEF[mapped];
+  if (rare !== undefined && noteStream(seed, `${noteId}:rare`)() >= rare) return seabedKind(template, seed, noteId, index) ?? mapped;
   if (role === 'giant' || role === 'effect') return mapped;
   const rotation = rotationOf(template);
   // The director's sequence orders every grounded note, whatever its rule gave it; swimmers keep their rule.
   if (role === 'benthic') return rotation ? rotation[index % rotation.length]! : mapped;
-  const rng = noteStream(seed, `${noteId}:reefkind`);
-  if (rng() >= REEF_SHARE) return mapped;
+  if (noteStream(seed, `${noteId}:reefkind`)() >= REEF_SHARE) return mapped;
+  return seabedKind(template, seed, noteId, index) ?? mapped;
+}
+
+/** Seabed life for a note: the next of the director's sequence, or one of the inventory by weight; `null` when the world has none. */
+function seabedKind(template: WorldTemplate, seed: number, noteId: string, index: number): ShapeKind | null {
+  const rotation = rotationOf(template);
   if (rotation) return rotation[index % rotation.length]!;
   const items = inventoryOf(template).filter((i) => i.role === 'benthic' && (PICK_WEIGHT[i.kind] ?? 1) > 0);
-  if (items.length === 0) return mapped;
+  if (items.length === 0) return null;
+  const rng = noteStream(seed, `${noteId}:seabed`);
   const total = items.reduce((n, i) => n + (PICK_WEIGHT[i.kind] ?? 1), 0);
   let u = rng() * total;
   for (const item of items) {

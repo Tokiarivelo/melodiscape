@@ -24,29 +24,6 @@ python -I scripts/blender/build_models.py --out apps/web/public/models
 | `airplane.glb` | `airplane` (A320-type airliner: swept wings, sharklets, turbofans, livery) | 1800 |
 | `bicycle.glb`, `bicycle_basket.glb` | `bicycle` (somebody on a town bicycle, somebody on a Dutch roadster with a basket; `build_cycles.py`) | real size |
 
-| `whale.glb` | `recipe:whale` (ocean life, humpback whale, long pectoral flippers, ventral pleats; `build_ocean.py`, helpers `ocean_helpers.py`) | 2600 |
-| `shark.glb` | `recipe:shark` (ocean life, great white shark, countershaded, gill slits; `build_ocean.py`, helpers `ocean_helpers.py`) | 2200 |
-| `dolphin.glb` | `recipe:dolphin` (ocean life, bottlenose dolphin, beak, falcate dorsal; `build_ocean.py`, helpers `ocean_helpers.py`) | 1990 |
-| `manta_ray.glb` | `recipe:manta_ray` (ocean life, giant oceanic manta, cephalic lobes, whip tail; `build_ocean.py`, helpers `ocean_helpers.py`) | 1800 |
-| `sea_turtle.glb` | `recipe:sea_turtle` (ocean life, green sea turtle, scute carapace, paddle flippers; `build_ocean.py`, helpers `ocean_helpers.py`) | 2400 |
-| `jellyfish.glb` | `recipe:jellyfish` (ocean life, moon jellyfish bell, oral arms, tentacles; `build_ocean.py`, helpers `ocean_helpers.py`) | 1800 |
-| `octopus.glb` | `recipe:octopus` (ocean life, common octopus, mantle, eight suckered arms; `build_ocean.py`, helpers `ocean_helpers.py`) | 2600 |
-| `seahorse.glb` | `recipe:seahorse` (ocean life, seahorse, curled prehensile tail, snout; `build_ocean.py`, helpers `ocean_helpers.py`) | 1800 |
-| `clownfish.glb` | `recipe:clownfish` (ocean life, ocellaris clownfish, three white bands; `build_ocean.py`, helpers `ocean_helpers.py`) | 1100 |
-| `fish_school.glb` | `recipe:fish_school` (ocean life, school of small silver fish; `build_ocean.py`, helpers `ocean_helpers.py`) | 3600 |
-| `pufferfish.glb` | `recipe:pufferfish` (ocean life, spiny pufferfish, inflated body; `build_ocean.py`, helpers `ocean_helpers.py`) | 1600 |
-| `kelp.glb` | `recipe:kelp` (ocean life, giant kelp Macrocystis, stipes with pneumatocysts and lanceolate blades, haptera holdfast; `build_ocean.py`, helpers `ocean_helpers.py`) | 1500 |
-| `seagrass.glb` | `recipe:seagrass` (ocean life, eelgrass Zostera, strap leaves in sheathed shoots on a rooted rhizome; `build_ocean.py`, helpers `ocean_helpers.py`) | 1200 |
-| `staghorn_coral.glb` | `recipe:staghorn_coral` (ocean life, Acropora cervicornis, forking antler branches; `build_ocean.py`, helpers `ocean_helpers.py`) | 2600 |
-| `brain_coral.glb` | `recipe:brain_coral` (ocean life, grooved brain coral Diploria, dome with winding ridges and a dead skirt; `build_ocean.py`, helpers `ocean_helpers.py`) | 1300 |
-| `coral_fan.glb` | `recipe:coral_fan` (ocean life, gorgonian sea fan, flat forking branches fused into a lace; `build_ocean.py`, helpers `ocean_helpers.py`) | 1400 |
-| `tube_sponge.glb` | `recipe:tube_sponge` (ocean life, branching tube sponge, fused tubes with lipped dark oscula; `build_ocean.py`, helpers `ocean_helpers.py`) | 1000 |
-| `sea_anemone.glb` | `recipe:sea_anemone` (ocean life, bubble-tip anemone, column and oral disc with a crown of bulb-tipped tentacles; `build_ocean.py`, helpers `ocean_helpers.py`) | 1500 |
-| `starfish.glb` | `recipe:starfish` (ocean life, common starfish Asterias, curved arms with a spine row and an ambulacral groove; `build_ocean.py`, helpers `ocean_helpers.py`) | 1000 |
-| `sea_urchin.glb` | `recipe:sea_urchin` (ocean life, violet sea urchin, flattened test with ten spine bands; `build_ocean.py`, helpers `ocean_helpers.py`) | 1200 |
-| `crab.glb` | `recipe:crab` (ocean life, red rock crab Plagusia, toothed carapace, stalked eyes, jointed claws and legs; `build_ocean.py`, helpers `ocean_helpers.py`) | 1500 |
-| `seashell.glb` | `recipe:seashell` (ocean life, spiral whelk shell, ribbed whorls, shoulder knobs, flared pink aperture; `build_ocean.py`, helpers `ocean_helpers.py`) | 1100 |
-| `shipwreck.glb` | `recipe:shipwreck` (ocean life, wooden shipwreck, ribs, broken masts, silt mound; `build_ocean.py`, helpers `ocean_helpers.py`) | 3000 |
 | `castle.glb` | `recipe:castle` (fantasy, polished templates) | real size, levels of detail (`build_legends.py`) |
 | `wizard_tower.glb` | `recipe:wizard_tower` (fantasy, polished templates) | real size, levels of detail (`build_legends.py`) |
 | `mushroom_house.glb` | `recipe:mushroom_house` (fantasy, polished templates) | real size, levels of detail (`build_legends.py`) |
@@ -264,3 +241,31 @@ MIT, modelled from primitives; reference photographs were only read for proporti
 | `fair_drop_seats.glb` | its carriage of seats (`build_rides.py`) | real size, no budget |
 | `fair_big_top.glb` | circus tent (`build_rides.py`) | real size, no budget |
 | `fair_paving.glb` | alleys of the funfair (`build_rides.py`) | real size, no budget |
+| `whale.glb` | `recipe:whale`: humpback whale, 13.5 m, knobs, pleats, long flippers, ragged flukes (`build_sea.py`) | real size, no budget |
+| `shark.glb` | `recipe:shark`: great white, 4.6 m, teeth, gill slits, countershaded (`build_sea.py`) | real size, no budget |
+| `dolphin.glb` | `recipe:dolphin`: bottlenose dolphin, 2.8 m (`build_sea.py`) | real size, no budget |
+| `manta_ray.glb` | `recipe:manta_ray`: reef manta, 3.9 m across (`build_sea.py`) | real size, no budget |
+| `sea_turtle.glb` | `recipe:sea_turtle`: green turtle, 1.5 m with its flippers, plated shell (`build_sea.py`) | real size, no budget |
+| `clownfish.glb` | `recipe:clownfish`: ocellaris clownfish, ten times its size (`build_sea.py`) | real size, no budget |
+| `pufferfish.glb` | `recipe:pufferfish`: porcupine puffer blown up, five times its size (`build_sea.py`) | real size, no budget |
+| `fish_school.glb` | `recipe:fish_school`: 46 blue-striped snappers, 2.3 m (`build_sea.py`) | real size, no budget |
+| `jellyfish.glb` | `recipe:jellyfish`: sea nettle, bell of 0.9 m (`build_sea.py`) | real size, no budget |
+| `octopus.glb` | `recipe:octopus`: common octopus, 1.4 m across, suckers (`build_sea.py`) | real size, no budget |
+| `seahorse.glb` | `recipe:seahorse`: seahorse, eight times its size, bony rings (`build_sea.py`) | real size, no budget |
+| `bubble_column.glb` | `recipe:bubble_column`: spring of bubbles on the sea floor, 2.5 m (`build_sea.py`) | real size, no budget |
+| `staghorn_coral.glb` | `recipe:staghorn_coral`: thicket of staghorn coral, 1.3 m (`build_reef.py`) | real size, no budget |
+| `brain_coral.glb` | `recipe:brain_coral`: brain coral, 1.1 m (`build_reef.py`) | real size, no budget |
+| `coral_fan.glb` | `recipe:coral_fan`: gorgonian sea fan, 1.3 m (`build_reef.py`) | real size, no budget |
+| `tube_sponge.glb` | `recipe:tube_sponge`: tube sponges, 1.2 m (`build_reef.py`) | real size, no budget |
+| `sea_anemone.glb` | `recipe:sea_anemone`: magnificent anemone, 210 tentacles (`build_reef.py`) | real size, no budget |
+| `starfish.glb` | `recipe:starfish`: red-knobbed star (`build_reef.py`) | real size, no budget |
+| `sea_urchin.glb` | `recipe:sea_urchin`: long-spined urchin, 420 needles (`build_reef.py`) | real size, no budget |
+| `crab.glb` | `recipe:crab`: Sally Lightfoot crab (`build_reef.py`) | real size, no budget |
+| `seashell.glb` | `recipe:seashell`: queen conch (`build_reef.py`) | real size, no budget |
+| `kelp.glb` | `recipe:kelp`: giant kelp, 4.3 m, gas floats (`build_reef.py`) | real size, no budget |
+| `seagrass.glb` | `recipe:seagrass`: tuft of eelgrass (`build_reef.py`) | real size, no budget |
+| `shipwreck.glb` | `recipe:shipwreck`: wreck of a wooden schooner, hull of 15 m (`build_reef.py`) | real size, no budget |
+| `anchor.glb` | `recipe:anchor`: admiralty anchor with its chain, 2.7 m (`build_reef.py`) | real size, no budget |
+| `treasure_chest.glb` | `recipe:treasure_chest`: sea chest with coins, 1.05 m (`build_reef.py`) | real size, no budget |
+| `reef_rock.glb` | rocks of the reef under water (`terrain_ridge`, `crystal`, `cluster`), 3 m (`build_reef.py`) | real size, no budget |
+| `reef_pinnacle.glb` | pinnacle of the reef under water (`spike`, `building`), 3.4 m (`build_reef.py`) | real size, no budget |
