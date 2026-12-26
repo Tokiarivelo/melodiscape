@@ -37,7 +37,7 @@ export const MODEL_FILES: readonly string[] = [
   'stone_wall', 'street_sign', 'street_sign_bus', 'street_sign_crossing', 'tour_bathy', 'tour_saucer', 'tour_sub',
   'tour_zeppelin', 'tree', 'tree_birch', 'tree_linden', 'tree_oak', 'tree_poplar', 'tree_willow', 'tube_sponge',
   'village_chapel', 'village_cottage', 'village_gate', 'village_tavern', 'village_well', 'village_windmill', 'whale',
-  'witch_cauldron', 'wizard_tower', 'zebra', 'zoo_gate', 'arch_atrium', 'arch_blades', 'arch_brick_lofts',
+  'witch_cauldron', 'wizard_tower', 'zebra', 'zoo_gate', 'anchor', 'bubble_column', 'reef_pinnacle', 'reef_rock', 'treasure_chest', 'arch_atrium', 'arch_blades', 'arch_brick_lofts',
   'arch_copper_block', 'arch_garden_tower', 'arch_glass_corner', 'arch_helix', 'arch_petal', 'arch_rowhouse', 'arch_sail',
   'arch_timber_block', 'arch_twist', 'villa_concrete', 'villa_pavilion', 'villa_stone', 'villa_sunset', 'villa_terraces',
   'airship', 'balloon_hot', 'boat_cargo', 'boat_ferry', 'boat_fishing', 'boat_sail', 'boat_speed', 'boat_tug',
@@ -62,7 +62,7 @@ const RULES: readonly (readonly [RegExp, ObjectCategory])[] = [
   [/^(ad_.*|road_sign.*|street_sign.*)$/, 'street'],
   [/^((city|arch|villa|shop|civic|home|works)_.*|castle|haunted_.*|mushroom_house|wizard_tower|village_(chapel|cottage.*|gate|tavern|windmill)|statue_of_liberty|zoo_gate)$/, 'buildings'],
   [/^(tree.*|palm_.*|conifer.*|bush|boxwood_hedge|spooky_tree|magic_tree.*|giant_mushroom.*|glow_flower|flower_planter)$/, 'plants'],
-  [/^(brain_coral|coral_fan|staghorn_coral|tube_sponge|sea_anemone|seashell|shipwreck|kelp|seagrass)$/, 'sea'],
+  [/^(brain_coral|coral_fan|staghorn_coral|tube_sponge|sea_anemone|seashell|shipwreck|kelp|seagrass|anchor|bubble_column|reef_pinnacle|reef_rock|treasure_chest)$/, 'sea'],
   [/^((savanna_)?elephant|giraffe|lion|zebra|dragon|dolphin|whale|shark|clownfish|crab|fish_school|jellyfish|manta_ray|octopus|pufferfish|seahorse|sea_turtle|starfish|sea_urchin|halloween_ghost|halloween_monster)$/, 'animals'],
   [/^cloud$/, 'sky'],
 ];
