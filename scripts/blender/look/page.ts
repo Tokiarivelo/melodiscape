@@ -251,8 +251,9 @@ async function drawTown(time: keyof typeof LIGHTS, eye: number[], spec: string, 
   if (shotName === 'follow') { // somebody or something of the street, looked at from beside it
     const [, kind = '', n = '0'] = /^(\w+?)-(\d+)$/.exec(routeId) ?? [];
     const metre = (CITY_FOOTPRINT.car! * (cityOf(plan.template, plan.seed)?.propScale ?? 1)) / 4.4; // a car is 4.4 m long
-    const thing = worldStateAt(plan, t).structures.filter((q) => q.kind === `recipe:${kind}` || q.kind === kind)[Number(n)]; // a plant, a dragon: the n-th that stands
-    const moved = thing && crowdPosesAt(plan, crowdItemsOf(plan, () => 0.3), t).get(thing.index); // where it flies or swims
+    const poses = crowdPosesAt(plan, crowdItemsOf(plan, () => 0.3), t); // where things fly or swim; those over the cap of their kind are put away far below
+    const thing = worldStateAt(plan, t).structures.filter((q) => (q.kind === `recipe:${kind}` || q.kind === kind) && (poses.get(q.index)?.y ?? 0) > -1)[Number(n)]; // a plant, a dragon: the n-th that shows
+    const moved = thing && poses.get(thing.index);
     const at = moved ?? (thing ? { ...thing.position, yaw: thing.yaw } : streetTrafficOf(plan).poseAt(kind as 'bicycle', Number(n), t));
     if (!at) throw new Error(`${routeId} is not there at ${t} s`);
     const [ahead = 3, up = 1.6, side = 3] = eye;
