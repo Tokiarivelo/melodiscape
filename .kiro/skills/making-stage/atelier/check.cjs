@@ -4,10 +4,14 @@
 const http = require('http'), fs = require('fs'), path = require('path');
 const argv = process.argv.slice(2), p0 = argv.indexOf('--port'), PORT = p0 < 0 ? 3611 : +argv.splice(p0, 2)[1], [DIR, what, ...rest] = argv;
 (async () => {
+  // as the host serves it, WebAssembly refused
+  if (what === 'page' && !rest.length) rest.push(path.join(DIR, '..', 'page'));
+  const POLICY = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self'";
   const serve = http.createServer((q, r) => {
     const f = path.join(DIR, path.normalize(q.url.split('?')[0] === '/' ? '/index.html' : q.url.split('?')[0]));
     if (!fs.existsSync(f)) { r.statusCode = 404; return r.end(); }
     if (f.endsWith('.html')) r.setHeader('content-type', 'text/html; charset=utf-8');
+    r.setHeader('content-security-policy', POLICY);
     fs.createReadStream(f).pipe(r);
   }).listen(PORT);
   const browser = await require('playwright').chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });

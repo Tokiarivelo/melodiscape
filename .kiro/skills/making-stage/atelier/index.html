@@ -145,7 +145,7 @@ async function open(next,{play=false,from=0}={}){
   let ok=false;
   try{
     if(kind==='chibi'){
-      const d='chibis/'+item.id+'/',file=Atelier.unpack(await read(d+'figure.glb',item.size,mine));if(mine!==turn)return;
+      const d='chibis/'+item.id+'/',file=await read(d+'figure.glb',item.size,mine);if(mine!==turn)return;
       wait('Mise en scène',.95);
       const url=URL.createObjectURL(new Blob([file],{type:'model/gltf-binary'}));
       viewer.setCinema(true);ok=await viewer.show(url,0,d+'detail.glb');URL.revokeObjectURL(url);if(mine!==turn)return;

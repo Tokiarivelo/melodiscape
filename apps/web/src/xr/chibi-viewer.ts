@@ -30,6 +30,7 @@ import {
 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { filmAt, framingAt, inkBlows, shotsOf, type Shot, type Stage } from './chibi-camera';
 import { BODY_LAYER, ChibiCinema } from './chibi-cinema';
@@ -314,7 +315,7 @@ export function createChibiViewer(container: HTMLElement, { calm = false, onMove
   /** Turned as a whole: a fight is seen from the side, an entrance from the front. */
   const ring = new Group();
   stage.add(ring);
-  const loader = new GLTFLoader();
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder); // the figures of the stand-alone pages are packed
   let hero: Figure | null = null;
   let rival: Figure | null = null;
   let rivalFile: { url: string; yaw: number; detail: string | null } | null = null;

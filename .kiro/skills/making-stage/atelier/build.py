@@ -5,7 +5,6 @@ Then  node check.cjs OUT_DIR thumbs [ID ...]   makes the small pictures of the t
 Publish every file but the folder vignettes/, in calls of 64 MB at most.
 Only original characters are in it (`catalogue.json`): no likeness, no figure under someone's licence."""
 import base64
-import gzip
 import json
 import re
 import shutil
@@ -18,17 +17,19 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
 GALLERY = ROOT / "apps/api/chibi-gallery"
 MODELS = ROOT / "apps/web/public/models"
+sys.path.insert(0, str(HERE.parents[1] / "chibi-animate/arena"))
+from page import bundle, pack  # noqa: E402
 
 
 def main(out, esbuild, views):
     told = json.loads((HERE / "catalogue.json").read_text())
-    items = []
+    items, home = [], {who: GALLERY / gen / "anim" for who, gen, *_ in told["chibis"]}
+    for who in home:
+        (out / "chibis" / who).mkdir(parents=True, exist_ok=True)
+    pack([(next(src.glob("00-*.glb")), out / "chibis" / who / "figure.glb") for who, src in home.items()], esbuild)
     for who, gen, name, note in told["chibis"]:
         src, d = GALLERY / gen / "anim", out / "chibis" / who
         assert json.loads((GALLERY / gen / "manifest.json").read_text()).get("cast"), f"{gen} is not in the public cast"
-        d.mkdir(parents=True, exist_ok=True)
-        if not (d / "figure.glb").exists():                                        # slow: an empty OUT_DIR packs them again
-            (d / "figure.glb").write_bytes(gzip.compress(next(src.glob("00-*.glb")).read_bytes(), 9, mtime=0))
         for part in ("detail.glb", "set.glb"):
             shutil.copyfile(src / part, d / part)
         items.append({"id": who, "group": "Personnages", "name": name, "note": note, "kind": "chibi", "size": (d / "figure.glb").stat().st_size})
@@ -49,7 +50,7 @@ def main(out, esbuild, views):
             subprocess.run([esbuild, HERE / "sound.ts", "--bundle", "--platform=node", f"--outfile={tmp}/sound.js", f"--alias:three={ROOT / 'apps/web/node_modules/three'}", "--log-level=error"], check=True)
             subprocess.run(["node", f"{tmp}/sound.js", f"{tmp}/tune.wav"], check=True)
             subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", f"{tmp}/tune.wav", "-b:a", "160k", str(out / "remontoir.mp3")], check=True)
-    subprocess.run([esbuild, HERE / "atelier.ts", "--bundle", "--minify", "--format=iife", "--global-name=Atelier", f"--outfile={out / 'atelier.js'}", f"--alias:three={ROOT / 'apps/web/node_modules/three'}", "--log-level=error"], check=True)
+    bundle(HERE / "atelier.ts", "Atelier", out / "atelier.js", esbuild)
 
 
 if __name__ == "__main__":

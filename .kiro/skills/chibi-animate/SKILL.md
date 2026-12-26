@@ -116,7 +116,9 @@ ring cut by the floor, nobody floating when lying down.
 ## 5g. The arena page: `arena/`
 
 `python3 arena/build.py OUT ESBUILD` makes a page with no server: figures and clothes from `/chibi`'s files, `cast.json` (names, colours, sentences), `thumbs/`. A new figure: one entry and one
-face there. No likeness of a real person in it: it is shared. `node arena/check.cjs OUT PREFIX` tests it at 390 and 1280 wide with the host's strict content policy (`--perf`: on a slow processor); then replace the files before the page. Figures are packed (gzip): the host refuses a page over 256 MB in all.
+face there. No likeness of a real person in it: it is shared. `node arena/check.cjs OUT PREFIX` tests it at 390 and 1280 wide with the host's strict content policy (`--perf`: on a slow processor); then replace the files before the page. Figures and clothes are packed
+without loss by `pack_figure.mjs` (meshopt, plain glTF; half the size, unpacked by a plain script in 0.2 s): the host refuses a page over 256 MB in all, and counts the old files with the new ones while they are replaced
+(send the lightest first). **The host gives no 3D file to somebody who opens a public link**: its owner and invited people see the fights, a stranger sees the page without figures. Send strangers a film (`chibi-cinema`).
 
 ## 5f. Doors, and things that leave the body: `motion/doors.py`, `cast/vavahady.py`
 
