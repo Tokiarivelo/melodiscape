@@ -854,6 +854,7 @@ export class StructureView implements WorldView {
       for (const twins of this.twins.values()) twins.sync(); // the song is paused, the visitor still walks
       this.lotFences?.update(this.housed);
       this.fleet?.update(state.t);
+      this.cityView?.update(state);
       return;
     } // paused: nothing changed, skip the GPU upload
     this.lastT = state.t;

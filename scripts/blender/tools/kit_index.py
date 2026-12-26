@@ -5,7 +5,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 OUT = ROOT / ".kiro/skills/realistic-objects/KITS.md"
-KITS = ("real_kit", "arch_kit", "town_kit", "sculpt_kit", "hamlet_kit", "legend_kit", "quarter_kit")
+KITS = ("real_kit", "arch_kit", "town_kit", "sculpt_kit", "hamlet_kit", "legend_kit", "quarter_kit", "craft_kit")
 
 
 def line(n, mark):
@@ -16,7 +16,7 @@ def line(n, mark):
 
 def text():
     out = ["# Every function of the kits", "", "Written by `python3 scripts/blender/tools/kit_index.py` from `scripts/blender/*_kit.py`: change the docstring there, then run it again.",
-           "Each class holds all of the one before: Kit, Arch, Town, Sculpt, Hamlet, Legend; Quarter follows Hamlet. Names in `_` are for the kit only.", ""]
+           "Each class holds all of the one before: Kit, Arch, Town, Sculpt, Hamlet, Legend; Quarter follows Hamlet, `craft_kit` follows Sculpt. Names in `_` are for the kit only.", ""]
     for name in KITS:
         tree = ast.parse((ROOT / f"scripts/blender/{name}.py").read_text(encoding="utf-8"))
         out += [f"## `{name}.py`", "", (ast.get_docstring(tree) or "").strip(), ""]

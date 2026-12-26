@@ -60,6 +60,24 @@ the photographs taught, what failed and what cured it, what is still not right. 
 - **Left**: plant box of the hospital plain; cars of the forecourts simpler than those of `build_motor.py`.
 - **References**: written from knowledge of the real types and the spirit of the owner's 18 pictures (not in the repository); no photograph was copied. Next time, photographs first.
 
+## 2.80 Fleet: `build_fleet.py`, `build_boats.py`, `build_aircraft.py`, `craft_kit.py`
+- **Models**: `cab_taxi`, `car_police`, `van_delivery`, `van_ambulance`, `bus_city`, `bus_double`, `lorry_box`, `fire_engine` · `boat_sail`, `boat_fishing`, `boat_ferry`, `boat_tug`, `boat_cargo`, `boat_speed`, `sea_lighthouse`, `sea_buoy`, `sea_pontoon` · `plane_airliner`, `plane_light`, `plane_sea`, `heli_city`, `balloon_hot`, `airship`.
+- **Recipe of a vehicle**: side view x plan x section, crossed with round edges → hollowed → windows, doors, arches and lamps cut out → colours cut too (`bands`), so a stripe has a sharp edge. The one colour the app may change is the matter `coat`; every other keeps its own.
+- **Recipe of a boat or a craft**: `craft_kit`: hull through rows of points with its bands of paint, deckhouse with real windows, rails, rigging, wings, engines. A boat floats at z = 0 and has at most `UNDER` metres below.
+- **Levels**: what carries something (mast, post, leg, pole) is `k.ranked(0, ...)`: ranked by its width it vanishes far away and the thing it carries floats in the air. The body of a vehicle far away is `k.stand_in`.
+- **Letters** on a curved skin: `decal` and `split_long` (cut into short pieces that follow the skin), else they sink into it. **Names are invented**, never a real make.
+- **Who moves them**: `engine/fleet.ts` (lanes at sea, laps in the air, moorings: pure in the time), `engine/traffic.ts` (kinds on the road), drawn by `views/fleet-view.ts`; a new file goes in `FLEET_FILES`.
+- **Failed first**: `Kit.lathe` turned inside out (fixed in the kit: any older turned part must be built again); cars all white because the paint was not `coat`; rotor blades drawn once and frozen → they spin in the shader.
+- **Left**: far taxi with rough dark patches; `bicycle.glb` is still the old one.
+
+## 2.81 Beach and sea shore: `build_beach.py`
+- **Models** (14): `palm_coconut` 11 m, `palm_royal` 12 m, `palm_young` 3 m · `beach_set` (parasol, two loungers, table) and `_blue`, `_sun` · `beach_huts`, `beach_tower`, `beach_bar`, `beach_boards`, `beach_towels`, `beach_net` · `sea_rock`, `sea_boulder`. Placed by `engine/beach.ts` (`SHORE_FILES`), drawn by `views/shore-view.ts`.
+- **A palm**: the trunk leans then straightens, rings of old scars, slightly thicker foot; 24 fronds in three storeys (young ones upright, old ones hanging and yellow); each frond is a rib that bends under its weight with leaflets **cut** in pairs that hang more and more toward the tip. A flat leaf with a drawn outline looks like plastic.
+- **Weatherboards**: tilted boards in matter `paint`, one above the next. The matter `batten` draws upright grooves: wrong here. **Thatch**: three courses of straw, ragged edge, single straws out of line.
+- **Rock**: layers, then the wet dark band and weed at the foot: without that band it stands *on* the water, not in it.
+- **Placing**: sets in rows of one colour (a let), towels alone near the water, huts and bar against the promenade, towers every 54 m, royal palms in one line along the road, coconut palms in groves. Same spacing everywhere looks false.
+- **Photographs looked at** (Open Images, CC BY 2.0, not in the repository): palms (alisonpavlos, 2590898226; Damien McMahon, 3901636796; thefuturistics, 477909580) · beach huts (Wapster, 3000564298; Akuppa John Wigham) · rock (kangotraveler, 2216403415) · beach chairs (Nico Kaiser, 17825807520).
+
 ## Photographs used (Open Images, CC BY 2.0; looked at for shape and colour, not in the repository)
 Gargoyle (macinate, 2017973242) · bronze grotesque, Manchester (Tim Green, 3285919920) · cemetery rows (Sharon Mollerus, 3531285410) · Highgate cross with ivy (spiraltri3e, 4875447394) · Norse gravestone (silkeybeto, 5207809944) · tombstone, Tattershall (sammydavisdog, 4337173570) · cemetery gate, West Bowdoin (Mike Mozart) · carved pumpkins (apasciuto, 5133837574; Alexander, 1964576196; ShellVacationsHospitality, 5120971844) · amethyst (David Björn, 11634040034) · quartz (Jennifer Murawski, 2147213477) · mushrooms (Dave Shafer, 3011853398; Kristine Paulus, 4724823642; Hüseyin Kici, 9892539643)
 

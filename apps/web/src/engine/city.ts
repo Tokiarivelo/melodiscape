@@ -12,6 +12,7 @@ import { BENTHIC_THEME } from './benthic';
 import { PLATE_INSET } from './constants';
 import { planOf, type BasePlan, type PlanId } from './base-plan';
 import { TOWN_CELLS, TOWN_MAX_FOOTPRINT, TOWN_RECIPE_SCALE, groundedKindsOf, templateHasTown, templateIsCity, townClassOf } from './town';
+import { buildCoast, coastRoad, offTown, streetEnd, type Coast } from './coast';
 import { hashSeed, mulberry32, uniform } from './prng';
 import { buildPaths, nearestPath, pathCrossings, type RoadPath } from './road-paths';
 import { transitFreeLots } from './transit';
@@ -93,7 +94,7 @@ const BUILT_SHARE: Readonly<Record<'core' | 'mid' | 'edge', number>> = { core: 0
  * shopping centres (a mall takes a whole block with its car park), residential districts with yards, and many parks.
  * Far fewer buildings than the plain grid, and each zone draws from its own set of models, so no model repeats everywhere.
  */
-export const ZONED_CITIES: ReadonlySet<string> = new Set(['living-city']);
+export const ZONED_CITIES: ReadonlySet<string> = new Set(['living-city', 'coral-bay']);
 /** Share of the blocks outside the shopping streets of a zoned city with street furniture (adverts, signs) on their sidewalks. */
 const RESIDENTIAL_ADS = 0.2;
 /** Half the width of what may stand on a lot (plate units). */
@@ -292,7 +293,7 @@ export interface LampSpot {
 }
 
 /** Where the lamps stand: on the kerb at 1/3 and 2/3 of every block side, alternating sides. Pure in the city. */
-export function lampSpots(city: Pick<City, 'streets' | 'half'> & { readonly paths?: readonly RoadPath[]; readonly limit?: number; readonly streetHalf?: number; readonly avenueHalf?: number }): LampSpot[] {
+export function lampSpots(city: Pick<City, 'streets' | 'half'> & { readonly paths?: readonly RoadPath[]; readonly limit?: number; readonly streetHalf?: number; readonly avenueHalf?: number; readonly coast?: Coast | null }): LampSpot[] {
   const kerbX = (city.streetHalf ?? STREET_HALF) + 0.035; // a street along x
   const kerbZ = (city.avenueHalf ?? city.streetHalf ?? STREET_HALF) + 0.035; // an avenue, along z
   const { xs, zs } = streetGrid(city);
@@ -300,7 +301,7 @@ export function lampSpots(city: Pick<City, 'streets' | 'half'> & { readonly path
   const add = (x: number, z: number, toX: number, toZ: number): void => {
     const key = Math.hypot(x, z);
     if (city.paths && city.paths.length > 0 && nearestPath(city.paths, x, z).edge < LAMP_ROAD_CLEAR) return; // a lamp of one road never stands on the asphalt of another
-    if (key < Math.min(city.half * 0.98, city.limit ?? Infinity)) spots.push({ x, z, key, facing: Math.atan2(toX, toZ) });
+    if (city.coast ? key < streetEnd(city.coast, Math.atan2(z, x)) + 0.2 * city.coast.scale : key < Math.min(city.half * 0.98, city.limit ?? Infinity)) spots.push({ x, z, key, facing: Math.atan2(toX, toZ) });
   };
   // Lamps along every street along x (at z), between consecutive avenues, and along every avenue (at x), between consecutive streets.
   for (const at of zs) {
@@ -376,6 +377,8 @@ export interface City {
   readonly bridges: readonly Bridge[];
   /** The river that surrounds the town (none on a plate that has boulevards). */
   readonly river: River | null;
+  /** The coast of an island (plan `coast`), or none. */
+  readonly coast?: Coast | null;
   /** Radius of the town: nothing is built beyond it (the beach and the river lie outside). */
   readonly limit: number;
   readonly lots: readonly Lot[]; // sorted by key
@@ -498,6 +501,9 @@ function clearanceFrom(city: Pick<City, 'streets' | 'streetHalf' | 'avenueHalf'>
 export function templateHasCity(template: WorldTemplate): boolean {
   return templateHasTown(template);
 }
+
+/** Does the town stand on an island in the open sea (plan `coast`)? A world with its own urban norm keeps its plan. */
+export const templateIsIsland = (template: WorldTemplate): boolean => template.generators?.plan === 'coast' && !URBAN_NORM[template.id] && templateHasCity(template);
 
 /** A city fills a compact world this many times wider than the template's plate: no empty rim round the built land. */
 export const CITY_SPAN = 2.4;
@@ -656,7 +662,7 @@ export function landOverrideOf(template: Pick<WorldTemplate, 'generators'>): Par
 /** The city of a world: streets in a grid with traffic lights at the crossings (the traffic follows them, `traffic.ts`). */
 export function cityOf(template: WorldTemplate, seed: number): City {
   const norm = URBAN_NORM[template.id];
-  const zoned = !norm && templateIsCity(template) && !template.generators?.plan && ZONED_CITIES.has(template.id);
+  const zoned = !norm && templateIsCity(template) && (template.generators?.plan ?? 'coast') === 'coast' && ZONED_CITIES.has(template.id);
   const city = buildCity(seed, worldSize(template), false, norm ? URBAN_CELLS : templateIsCity(template) ? CELLS : TOWN_CELLS, templateHasZoo(template), bridgeThemeOf(template), norm, landOverrideOf(template), roadOverrideOf(template), norm ? undefined : (template.generators?.plan ?? undefined), zoned); // the street grid is the only road network of a city
   const own = template.generators?.bridge;
   const rail = definedOnly(template.generators?.rail ?? {});
@@ -699,7 +705,9 @@ export function lakeLevel(lake: Lake, x: number, z: number, margin = 0): number 
   return Math.hypot(u, v);
 }
 
-export function inLake(city: Pick<City, 'lakes'> & { readonly river?: River | null }, x: number, z: number, margin = 0): boolean {
+/** No dry ground of the town here: a lake, the river, or beyond the last lots of an island. */
+export function inLake(city: Pick<City, 'lakes'> & { readonly river?: River | null; readonly coast?: Coast | null }, x: number, z: number, margin = 0): boolean {
+  if (city.coast) return offTown(city.coast, x, z, margin);
   return city.lakes.some((l) => lakeLevel(l, x, z, margin) < 1) || (city.river ? riverLevel(city.river, x, z, margin) < 1 : false);
 }
 
@@ -742,13 +750,14 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
   const streets: Street[] = [...lines.map((at) => ({ axis: 'x' as const, at })), ...linesX.map((at) => ({ axis: 'z' as const, at }))];
 
   // The river ring (a town or a city, not a boulevard plate); the town lies inside it, beach included.
-  const river = rings ? null : buildRiver(seed, half, theme, landNorm?.river, landNorm?.riverOuter, planned ? plan.river : undefined);
-  const limit = river ? river.radius - river.amp - river.halfWidth - BEACH_WIDTH : half;
+  const coast = !rings && plan.coast ? buildCoast(seed, half, norm?.props ?? 1) : null;
+  const river = rings || coast ? null : buildRiver(seed, half, theme, landNorm?.river, landNorm?.riverOuter, planned ? plan.river : undefined);
+  const limit = coast ? Math.max(...coast.edge) : river ? river.radius - river.amp - river.halfWidth - BEACH_WIDTH : half;
   // The built disc of the plan; the rest, up to the river, is farmland.
   const built = planned && river ? limit * plan.town : limit;
   const walls: CityWall[] = !planned || !river ? [] : plan.walls.map((w) => ({ radius: w.at * built, amp: w.at * river.amp, lobes: river.lobes, phase: river.phase, height: w.height, thick: w.thick, tower: w.tower }));
   const keep = planned ? plan.keep : 0;
-  const paths: RoadPath[] = planned ? buildPaths(plan.paths, built, keep, seed) : [];
+  const paths: RoadPath[] = coast ? [coastRoad(coast)] : planned ? buildPaths(plan.paths, built, keep, seed) : [];
   const free = planned && !!plan.free;
   const clearOfPaths = (x: number, z: number, radius: number): boolean => paths.length === 0 || nearestPath(paths, x, z).edge >= radius;
   const nearWall = (x: number, z: number): boolean => {
@@ -758,7 +767,7 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
   };
   // Lakes: in dry spots clear of the boulevards, away from the very centre (none inside a ringed town: it has its river).
   const lakes: Lake[] = [];
-  const wanted = river ? 0 : 2 + Math.floor(rng() * 2);
+  const wanted = river || coast ? 0 : 2 + Math.floor(rng() * 2);
   for (let attempt = 0; attempt < 120 && lakes.length < wanted; attempt += 1) {
     const rx = uniform(rng, 0.8, 1.35);
     const rz = rx * uniform(rng, 0.55, 0.85);
@@ -771,7 +780,7 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
     const apart = lakes.every((o) => Math.hypot(o.cx - cx, o.cz - cz) > o.rx + rx + 0.8);
     if (clear && apart) lakes.push(lake);
   }
-  const wet = (x: number, z: number, margin: number): boolean => inLake({ lakes, river }, x, z, margin);
+  const wet = (x: number, z: number, margin: number): boolean => inLake({ lakes, river, coast }, x, z, margin);
 
   // Bridges where a street crosses water. With a river ring only the two central streets (four roads out of the town)
   // get one; every other street is cut at the beach.
@@ -781,6 +790,20 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
   const exitAt = { x: nearest0(lines), z: nearest0(linesX) }; // the street of each axis nearest the centre
   for (const street of streets) {
     const at = (u: number): [number, number] => (street.axis === 'x' ? [u, street.at] : [street.at, u]);
+    if (coast) {
+      // On an island a street stops at the coast road, on each side; one that leaves the land in a bay starts again behind it.
+      let gone: number | null = null;
+      for (let u = -half - 0.1; u <= half + 0.14; u += 0.04) {
+        const [x, z] = at(u);
+        const off = u > half + 0.1 ? false : Math.hypot(x, z) > streetEnd(coast, Math.atan2(z, x));
+        if (off && gone === null) gone = u;
+        if (!off && gone !== null) {
+          bridges.push({ axis: street.axis, at: street.at, from: gone, to: u, style: 'arch', closed: true });
+          gone = null;
+        }
+      }
+      continue;
+    }
     if (river && street.at !== exitAt[street.axis]) {
       for (const dir of [-1, 1]) {
         for (let u = 0; Math.abs(u) <= half; u += dir * 0.04) {
@@ -875,6 +898,7 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
       const mx = (x0 + x1) / 2;
       const mz = (z0 + z1) / 2;
       if (river && Math.hypot(mx, mz) > river.radius - river.amp - river.halfWidth) continue; // beyond the river there is no town
+      if (coast && offTown(coast, mx, mz, -0.5)) continue; // nor in the sea
       const far = Math.hypot(mx, mz) / reach;
       const isZoo = zooAt !== null && zooAt[0] === i && zooAt[1] === j;
       const isFun = funAt !== null && funAt[0] === i && funAt[1] === j;
@@ -896,7 +920,7 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
       }
       if (zoned) {
         const inside = { x0: x0 + innerX, x1: x1 - innerX, z0: z0 + innerZ, z1: z1 - innerZ };
-        if ([[inside.x0, inside.z0], [inside.x1, inside.z0], [inside.x0, inside.z1], [inside.x1, inside.z1], [mx, mz]].some(([x, z]) => Math.hypot(x!, z!) < built)) areas.push({ ...inside, zone, park });
+        if ([[inside.x0, inside.z0], [inside.x1, inside.z0], [inside.x0, inside.z1], [inside.x1, inside.z1], [mx, mz]].some(([x, z]) => Math.hypot(x!, z!) < built && !(coast && offTown(coast, x!, z!)))) areas.push({ ...inside, zone, park });
         continue; // laid below, once every block is known
       }
       const variants = new Map<string, number>();
@@ -1067,7 +1091,7 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
   }
   // Street furniture: placed on the sidewalk, well clear of crossings, traffic lights and street lamps.
   const roadside: Roadside[] = [];
-  const lamps = lampSpots({ streets: free ? [] : streets, half, limit, streetHalf, avenueHalf, paths });
+  const lamps = lampSpots({ streets: free ? [] : streets, half, limit, streetHalf, avenueHalf, paths, coast });
   const sideZ = streetHalf + sidewalkW * 0.78;
   const sideX = avenueHalf + sidewalkW * 0.78;
   for (const [n, block] of blocks.entries()) {
@@ -1092,7 +1116,7 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
   }
   roadside.sort((p, q) => p.key - q.key);
 
-  const city: City = { half, streets: free ? [] : streets, streetHalf, avenueHalf, sidewalk: sidewalkW, land: landNorm ?? { river: 1, mountainR: 1, mountainH: 1 }, propScale: norm?.props ?? 1, transitScale: norm?.transit ?? 1, rail: DEFAULT_RAIL, blocks, zoo, funfair, lakes, bridges: styleBridges(bridges, theme), river, limit, lots, gardens, monuments, roadside, lights, maxRadius: half, bridgeSpec: bridgeSpecOf(streetHalf, norm?.bridge), reach: river ? Math.max(half, river.radius + river.amp + river.halfWidth + BEACH_WIDTH + 1) : half, plan: plan.id, built, walls, keep, paths, free, ...(zoned ? { zoned } : {}) };
+  const city: City = { half, streets: free ? [] : streets, streetHalf, avenueHalf, sidewalk: sidewalkW, land: landNorm ?? { river: 1, mountainR: 1, mountainH: 1 }, propScale: norm?.props ?? 1, transitScale: norm?.transit ?? 1, rail: DEFAULT_RAIL, blocks, zoo, funfair, lakes, bridges: styleBridges(bridges, theme), river, limit, lots, gardens, monuments, roadside, lights, maxRadius: half, coast, bridgeSpec: bridgeSpecOf(streetHalf, norm?.bridge), reach: coast ? Math.max(half, limit + 1) : river ? Math.max(half, river.radius + river.amp + river.halfWidth + BEACH_WIDTH + 1) : half, plan: plan.id, built, walls, keep, paths, free, ...(zoned ? { zoned } : {}) };
   cache.set(key, city);
   return city;
 }

@@ -118,6 +118,8 @@ export interface MountainPaint {
   readonly metres: number;
   /** Distance (world metres) at which the air has taken two thirds of the colour. */
   readonly air: number;
+  /** How much steeper than usual the ground stays green (0 by default): a wet island keeps its woods on slopes where an alp is bare. */
+  readonly cliff?: number;
 }
 
 const VERTEX = /* glsl */ `
@@ -137,7 +139,7 @@ const FRAGMENT = /* glsl */ `
 ${AIR_GLSL}
 #include <logdepthbuf_pars_fragment>
 uniform vec3 uForest, uMeadow, uRock, uLightSun, uLightSky, uLightGround;
-uniform float uTrees, uSnow, uMetres, uFar;
+uniform float uTrees, uSnow, uMetres, uFar, uCliff;
 varying vec3 vAt, vN, vWorld;
 varying float vHollow;
 float mh(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
@@ -151,7 +153,7 @@ void main() {
   float a = mo(m, 420.0), b = mo(m, 130.0), c = mo(m, 42.0), e = mo(m, 14.0);
   float rough = a * 0.5 + b * 0.8 + c * 0.55 + e * 0.35;
   vec3 n = normalize(vN);
-  float steep = 1.0 - n.y;
+  float steep = max(0.0, 1.0 - n.y - uCliff);
   float cliff = smoothstep(0.24, 0.52, steep + rough * 0.22);
   // stones and gullies bend the light
   n = normalize(n + (vec3(mo(m + 31.0, 90.0), 0.0, mo(m + 77.0, 90.0)) * 0.55 + vec3(mo(m + 13.0, 26.0), 0.0, mo(m + 57.0, 26.0)) * 0.5) * mix(0.55, 1.5, cliff));
@@ -198,7 +200,7 @@ export function mountainMaterial(paint: MountainPaint): ShaderMaterial {
     uniforms: {
       ...airUniforms(), uLightSun: LIGHT.sun, uLightSky: LIGHT.sky, uLightGround: LIGHT.ground,
       uForest: { value: new Color(paint.forest) }, uMeadow: { value: new Color(paint.meadow) }, uRock: { value: new Color(paint.rock) },
-      uTrees: { value: paint.trees }, uSnow: { value: paint.snow }, uMetres: { value: paint.metres }, uFar: { value: paint.air },
+      uTrees: { value: paint.trees }, uSnow: { value: paint.snow }, uMetres: { value: paint.metres }, uFar: { value: paint.air }, uCliff: { value: paint.cliff ?? 0 },
     },
   });
 }

@@ -38,9 +38,11 @@ import { groundCatchesShadows, shadowCatcher } from '../lighting/shadow-catcher'
 import { mountainMaterial } from '../shapes/great-range';
 import { addMatter } from '../shapes/matter-shading';
 import { buildRamparts } from '../shapes/rampart-geometry';
+import { buildIsland } from '../shapes/coast-geometry';
 import { buildTerritory, isDesertLook, type TerritorySign } from '../shapes/territory-geometry';
 import { resolvePoleGeometry } from '../shapes/site-recipes';
 import { forestMeshes } from '../shapes/forest-cards';
+import { ShoreView } from './shore-view';
 import { MatterSwarm, TOWN_METRE } from './matter-swarm';
 import { StreetLamps } from './street-lamps';
 import { qualityStore } from '../quality-tier';
@@ -157,6 +159,8 @@ export class CityView implements WorldView {
   private readonly lights: readonly TrafficLight[];
   /** Their model; `null` where the template draws its own pole, and at the headset tier (`poles`). */
   private readonly signals: MatterSwarm | null;
+  /** What stands on the beaches of an island. */
+  private shore: ShoreView | null = null;
   private readonly poles: InstancedMesh;
   /** Every lens of every signal in one mesh (one draw call): instance `k * lights + i` is lens `k` of signal `i`. */
   private readonly lamps: InstancedMesh;
@@ -246,13 +250,15 @@ export class CityView implements WorldView {
 
   private addTerritory(): void {
     const { background, terrain } = this.plan.template.palette;
-    const t = buildTerritory(this.city, this.plan.seed, { terrain, background }, qualityStore.quality === 'low');
+    const { coast } = this.city;
+    const low = qualityStore.quality === 'low';
+    const t = coast ? buildIsland(coast, this.plan.seed, toneOf(this.plan), low) : buildTerritory(this.city, this.plan.seed, { terrain, background }, low);
     const solid = revealMaterial({ vertexColors: true, side: DoubleSide }, true);
-    const wet = waterMaterial({ vertexColors: true, side: DoubleSide });
-    const dry = isDesertLook(terrain);
+    const wet = coast ? waterMaterial({ vertexColors: true, transparent: true }, true) : waterMaterial({ vertexColors: true, side: DoubleSide });
+    const dry = !coast && isDesertLook(terrain);
     const rock = mountainMaterial(dry
       ? { forest: '#c79a62', meadow: '#d8b27a', rock: '#b98455', trees: 1, snow: 900, metres: 40, air: 1500 }
-      : { forest: '#3d5530', meadow: '#7f8f4c', rock: '#8b857c', trees: 60, snow: 900, metres: 40, air: 1500 });
+      : { forest: '#3d5530', meadow: '#7f8f4c', rock: '#8b857c', trees: 60, snow: 900, metres: 40, air: 1500, ...(coast ? { air: 4200, forest: '#3c6a2c', meadow: '#6c8f3e', cliff: 0.22 } : {}) });
     this.territoryDisposables.push(t.geometry, t.water, t.mountains, solid, wet, rock);
     for (const mesh of forestMeshes(t.forest, new Color('#8fb3c9'))) {
       this.territoryDisposables.push(mesh, mesh.geometry, mesh.material as Material);
@@ -282,13 +288,17 @@ export class CityView implements WorldView {
       this.territory.add(mesh);
     }
     this.object.add(this.territory);
+    if (!coast) return;
+    this.shore = new ShoreView(this.city, this.plan.seed);
+    this.object.add(this.shore.object);
   }
 
   drawCalls(): number {
-    return 8 + this.ramparts.length + this.territory.children.length; // ground, water, bridges, poles, lenses, three street-lamp meshes
+    return 8 + this.ramparts.length + this.territory.children.length + (this.shore?.drawCalls() ?? 0); // ground, water, bridges, poles, lenses, three street-lamp meshes
   }
 
   update(state: WorldState): void {
+    this.shore?.sync();
     if (state.t === this.lastT) {
       this.lanterns.sync(); // paused: the visitor may still walk
       this.signals?.sync();
@@ -331,6 +341,7 @@ export class CityView implements WorldView {
     for (const d of this.territoryDisposables) d.dispose();
     this.lanterns.dispose();
     this.signals?.dispose();
+    this.shore?.dispose();
     this.bridgePieces.dispose();
   }
 }

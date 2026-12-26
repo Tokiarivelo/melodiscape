@@ -214,7 +214,7 @@ function heightField(summits: readonly Summit[], seed: number, smooth: boolean):
   };
 }
 
-interface Land {
+export interface Land {
   readonly positions: number[];
   readonly normals: number[];
   readonly colors: number[];
@@ -223,7 +223,7 @@ interface Land {
 
 const clamp01 = (v: number): number => Math.max(0, Math.min(1, v));
 
-interface Rocks {
+export interface Rocks {
   readonly forest: Color;
   readonly rock: Color;
   readonly rockDark: Color;
@@ -232,7 +232,8 @@ interface Rocks {
   readonly fade: number;
 }
 
-function mountain(land: Land, cx: number, cz: number, r: number, h: number, c: Rocks, seed: number, smooth: boolean, rng: () => number, N: number = MOUNTAIN_GRID.full): (x: number, z: number) => number {
+/** Adds a mountain to `land` and returns its height at a point; `ground` is the height of what it stands on (the bottom of the sea at a cliff). */
+export function mountain(land: Land, cx: number, cz: number, r: number, h: number, c: Rocks, seed: number, smooth: boolean, rng: () => number, N: number = MOUNTAIN_GRID.full, ground: (x: number, z: number) => number = () => 0): (x: number, z: number) => number {
   const summits: Summit[] = [{ x: 0, z: 0, h, r: r * 0.95 }];
   const extra = smooth ? 1 : 2 + Math.floor(rng() * 2);
   for (let i = 0; i < extra; i += 1) {
@@ -266,7 +267,7 @@ function mountain(land: Land, cx: number, cz: number, r: number, h: number, c: R
         if (c.snow) color.lerp(c.snow, clamp01((f + n * 0.22 - 0.50) * 9) * clamp01((flat - 0.40) * 5));
       }
       color.multiplyScalar(0.94 + 0.24 * n).lerp(c.haze, c.fade);
-      land.positions.push(x, y - (y < 0.01 ? 0.02 : 0), z); // the foot goes just under the ground
+      land.positions.push(x, y + ground(x, z) - (y < 0.01 ? 0.02 : 0), z); // the foot goes just under the ground
       land.normals.push(sx / long, flat, sz / long);
       land.colors.push(color.r, color.g, color.b);
     }

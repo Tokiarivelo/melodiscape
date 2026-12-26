@@ -6,6 +6,7 @@
  * shape is drawn until the file has loaded, and stays if it cannot load. The LLM never sees these files: it only picks
  * kind names (data).
  */
+import { SHORE_FILES } from '@/engine/beach';
 import { BufferGeometry, Matrix4 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { BUILDING_TYPES } from '@/engine/building-types';
@@ -178,9 +179,9 @@ export const FLEET_FILES = [
   'plane_airliner', 'plane_light', 'plane_sea', 'heli_city', 'heli_rotor', 'balloon_hot', 'airship',
 ] as const;
 
-/** The model of a kind of the catalogue, or a file of the fleet. */
+/** The model of a kind of the catalogue, or a file of the fleet or of the beach. */
 export const specOf = (kind: string): ModelSpec | undefined =>
-  MODELS[kind] ?? ((FLEET_FILES as readonly string[]).includes(kind) ? { file: kind, forward: 'x', natural: true } : undefined);
+  MODELS[kind] ?? ((FLEET_FILES as readonly string[]).includes(kind) || (SHORE_FILES as readonly string[]).includes(kind) ? { file: kind, forward: 'x', natural: true } : undefined);
 
 /**
  * Body variants of a kind: instance slot `s` wears the model `[kind, ...variants][s % (1 + variants.length)]`, each variant
@@ -328,6 +329,7 @@ export const CURVED_BUILDING_MODELS: ReadonlySet<string> = new Set(['city_round_
 /** Templates whose nine building variants are all authored models: none of the procedural boxes is ever drawn. */
 const FULL_BUILDING_MODELS: Readonly<Record<string, Readonly<Record<number, string>>>> = {
   'living-city': LIVING_CITY_MODELS,
+  'coral-bay': LIVING_CITY_MODELS,
   'new-york-skyline': {
     ...BUILDING_VARIANT_MODELS,
     1: 'city_brownstone',

@@ -128,7 +128,7 @@ def traffic_signal():
     head on the side, a call button, a base with an inspection door. The lenses are drawn by the app: here their dark bowls."""
     k = Sculpt(5)
     k.lathe([(0, 0.16), (0.03, 0.16), (0.05, 0.11), (0.42, 0.10), (0.46, 0.062)], (0, 0, 0), "#2b2e31", "paint", "Z", 28)
-    k.lathe([(0.46, 0.055), (3.86, 0.055), (3.90, 0.045), (3.91, 0.0)], (0, 0, 0), "#2b2e31", "paint", "Z", 24)
+    k.ranked(0, lambda: k.lathe([(0.46, 0.055), (3.86, 0.055), (3.90, 0.045), (3.91, 0.0)], (0, 0, 0), "#2b2e31", "paint", "Z", 24))  # seen from afar too: no head hangs in the air
     y = -0.20
     for z in (2.98, 3.66):
         k.bar((0, 0, z), (0, y + 0.06, z), 0.020, "#2b2e31", "paint", 10)

@@ -639,6 +639,8 @@
   "generators.plan.organic.hint": "Crooked lanes wander in from the edge; houses line up with them.",
   "generators.plan.spiral": "Spiral town",
   "generators.plan.spiral.hint": "One road winds from the middle out, houses stand along it.",
+  "generators.plan.coast": "Island in the sea",
+  "generators.plan.coast.hint": "Beaches, bays, a harbour and a green mountain, with open sea to the horizon.",
   "generators.planUse": "Use this ground plan",
   "generators.planCurrent": "Current ground plan",
   "pages.label": "Editor pages",

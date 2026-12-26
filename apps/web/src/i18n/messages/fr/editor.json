@@ -639,6 +639,8 @@
   "generators.plan.organic.hint": "Des ruelles tortueuses venues du bord, les maisons s’alignent dessus.",
   "generators.plan.spiral": "Ville-spirale",
   "generators.plan.spiral.hint": "Une route s’enroule du centre vers le bord, les maisons la bordent.",
+  "generators.plan.coast": "Île en pleine mer",
+  "generators.plan.coast.hint": "Des plages, des baies, un port et une montagne verte, la mer jusqu’à l’horizon.",
   "generators.planUse": "Utiliser ce plan de terrain",
   "generators.planCurrent": "Plan de terrain actuel",
   "pages.label": "Pages de l'éditeur",

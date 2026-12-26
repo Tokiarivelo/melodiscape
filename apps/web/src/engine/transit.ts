@@ -6,6 +6,7 @@
  */
 import { BUILDING_TYPES } from './building-types';
 import { boxGap, halfSizes, METRES } from './city-plan';
+import { offTown } from './coast';
 import { lotHalfWidth, streetGrid, type City, type Lot } from './city';
 import type { Pt, RoadPath } from './road-paths';
 
@@ -71,15 +72,24 @@ export function metroLines(city: City): RailLine[] {
     }
     return { id, axis, at, from, to, height: METRO_HEIGHT[id], stations: uniqueSorted(stations), pillars };
   };
-  const chord = (at: number): number => Math.sqrt(Math.max(0, limit * limit - at * at)); // half the length of the town along a street at `at`
+  const { coast } = city;
+  /** Is a point far enough from the end of the town for a line? */
+  const room = (x: number, z: number, more = 0): boolean => (coast ? !offTown(coast, x, z, END_MARGIN + more) : Math.hypot(x, z) <= limit - more);
+  /** Half the length of the town along a street at `at` (on an island the shorter of its two sides). */
+  const chord = (at: number, axis: 'x' | 'z'): number => {
+    if (!coast) return Math.sqrt(Math.max(0, limit * limit - at * at));
+    let u = 0;
+    while (u < limit && [-1, 1].every((s) => (axis === 'x' ? room(s * u, at) : room(at, s * u)))) u += 0.05;
+    return u;
+  };
   const az = nearest(zs, 0);
   const bx = nearest(xs, 0);
-  const lines = [make('A', 'x', az, xs, chord(az), 6), make('B', 'z', bx, zs, chord(bx), 6)];
+  const lines = [make('A', 'x', az, xs, chord(az, 'x'), 6), make('B', 'z', bx, zs, chord(bx, 'z'), 6)];
   // The ring: a rectangle on the biggest avenue pair and cross-street pair whose corner still lies inside the town.
   let best: [number, number] | null = null;
   for (const rx of xs.filter((x) => x > 0)) {
     for (const rz of zs.filter((z) => z > 0)) {
-      if (Math.hypot(rx, rz) > limit - 0.3 || (best && rx + rz <= best[0] + best[1])) continue;
+      if (![-1, 1].every((s) => room(s * rx, rz, 0.3) && room(s * rx, -rz, 0.3)) || (best && rx + rz <= best[0] + best[1])) continue;
       best = [rx, rz];
     }
   }

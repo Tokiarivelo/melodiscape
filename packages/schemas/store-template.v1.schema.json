@@ -296,7 +296,8 @@
                 "island",
                 "wheel",
                 "organic",
-                "spiral"
+                "spiral",
+                "coast"
               ],
               "type": "string"
             },

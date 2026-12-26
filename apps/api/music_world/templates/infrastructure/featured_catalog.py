@@ -28,6 +28,7 @@ WALLED_DISTRICTS_STORE_ID = "00000000-0000-7000-8000-00000000000b"
 HILL_CITADEL_STORE_ID = "00000000-0000-7000-8000-00000000000c"
 STAR_BASTION_STORE_ID = "00000000-0000-7000-8000-00000000000d"
 LAKE_ISLE_STORE_ID = "00000000-0000-7000-8000-00000000000e"
+CORAL_BAY_STORE_ID = "00000000-0000-7000-8000-00000000000f"
 FEATURED_AT = datetime(2026, 11, 26, tzinfo=UTC)
 # Store id → file. Fixed UUIDv7-shaped ids so links to a launch template never change.
 FEATURED_FILES: dict[str, str] = {
@@ -47,6 +48,8 @@ FEATURED_FILES: dict[str, str] = {
     HILL_CITADEL_STORE_ID: "hill-citadel.json",  # plan citadel: three walls, a keep, houses in rings
     STAR_BASTION_STORE_ID: "star-bastion.json",  # plan bastion: a star fort
     LAKE_ISLE_STORE_ID: "lake-isle.json",  # plan island: a town in a lake
+    # Plan coast: a planned city on an island in the open sea, with beaches, a harbour and a mountain.
+    CORAL_BAY_STORE_ID: "coral-bay.json",
 }
 
 

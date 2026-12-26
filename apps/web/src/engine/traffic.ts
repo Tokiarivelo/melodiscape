@@ -339,7 +339,7 @@ function shifted(route: Route, k: number): Route {
 function simulate(city: City, seed: number, durationSec: number, services: boolean): { traffic: Table; caps: Record<VehicleKind, number>; routes: Route[]; kinds: VehicleKind[]; first: Record<VehicleKind, number> } {
   const lines = streetGrid(city);
   const blocks = Math.max((lines.xs.length - 1) * (lines.zs.length - 1), (lines.zs.length - 1) ** 2); // few long blocks hold as many cars as the cross streets say
-  const loops = city.free ? freeRoutes(city) : [];
+  const loops = city.free || city.coast ? freeRoutes(city) : []; // the free roads, or the coast road of an island
   const loopLength = loops.reduce((sum, r) => sum + r.length, 0);
   const carRoutes = candidateSpecs(city, lines, 2);
   const bikeRoutes = candidateSpecs(city, lines, 1);
@@ -370,6 +370,13 @@ function simulate(city: City, seed: number, durationSec: number, services: boole
   const offsets: number[] = [];
   const spots: { x: number; z: number }[] = [];
   kinds.forEach((kind, slot) => {
+    if (city.coast && loops.length > 0 && slot % 4 === 1) {
+      const rank = slot - first[kind]; // one vehicle in four drives along the sea
+      routes.push(kind !== 'bicycle' ? loops[0]! : shifted(loops[0]!, LANE_SHARE_FREE_BIKE));
+      offsets.push(((rank * 0.618 + (kind === 'car' ? 0 : kind === 'bicycle' ? 0.31 : 0.17)) % 1) * loops[0]!.length);
+      spots.push({ x: 0, z: 0 });
+      return;
+    }
     if (city.free) {
       // Free plans: a vehicle circles one of the ring roads, nearest the centre first as the town grows.
       const rank = slot - first[kind];
@@ -460,7 +467,9 @@ function simulate(city: City, seed: number, durationSec: number, services: boole
         const dz = pz[o]! - pz[c]!;
         const ahead = dx * hx + dz * hz;
         if (ahead <= 0 || ahead > LOOK_AHEAD) continue;
-        if (Math.cos(pyaw[o]! - pyaw[c]!) < 0.5) continue; // an oncoming or crossing vehicle is not a leader (the signals keep crossings apart)
+        const along = Math.cos(pyaw[o]! - pyaw[c]!);
+        if (loops.length > 0 && along < 0.5 && along > -0.6 && o < c && ahead < 0.26 && Math.abs(-dx * hz + dz * hx) < 0.13) limit = 0; // rings and spokes merge without a light: the later one lets the other by
+        if (along < 0.5) continue; // an oncoming or crossing vehicle is not a leader (the signals keep crossings apart)
         const side = Math.abs(-dx * hz + dz * hx);
         if (side > 0.09) continue;
         const gap = ahead - (lengths[c]! + lengths[o]!) / 2 - MIN_GAP;

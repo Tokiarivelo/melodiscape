@@ -38,7 +38,7 @@ import type { WorldState } from '@/engine/world-state';
 import { LANDSCAPES, type LandscapeId } from '@/engine/landscapes';
 import { domeStore } from '../dome-store';
 import { loadSurfaceTexture } from '../textures/surface-texture';
-import { templateHasCity } from '@/engine/city';
+import { templateHasCity, templateIsIsland } from '@/engine/city';
 import { templateKeepsPlate } from '@/engine/town';
 import { AIR, film, underOpenSky } from '../lighting/air';
 import { qualityStore } from '../quality-tier';
@@ -348,12 +348,15 @@ export class EnvironmentView implements WorldView {
   private readonly bubbles: Points<BufferGeometry, ShaderMaterial> | null = null;
   private readonly reduced: boolean;
   private readonly meadowDecor: MeadowDecorView;
+  /** The world is an island: the sea of the town (`city-view.ts`) runs to the horizon in place of the ground and the mountains. */
+  private readonly island: boolean;
   /** A town stands at the centre: the meadow's river and path (fixed through the middle of the world) would run under it. */
   private readonly hasTown: boolean;
 
   constructor(plan: SpawnPlan) {
     this.underwater = plan.template.fx.environment === 'underwater';
     this.plate = templateKeepsPlate(plan.template);
+    this.island = templateIsIsland(plan.template);
     this.open = underOpenSky(plan.template);
     this.reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
     const water = underwaterColors(plan.template.palette);
@@ -491,6 +494,7 @@ export class EnvironmentView implements WorldView {
     this.hasTown = templateHasCity(plan.template);
     this.meadowDecor = new MeadowDecorView(plan.seed);
     this.object.add(this.sky, this.ground, this.hills, this.mist);
+    if (this.island) this.ground.visible = this.hills.visible = false;
     this.applyScale(scaleStore.mode);
     const offScale = scaleStore.subscribe((mode) => this.applyScale(mode));
     const offBoost = scaleStore.onFogBoost(() => this.applyScale(scaleStore.mode));

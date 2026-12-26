@@ -210,6 +210,8 @@
   "plan.organic.hint": "Des ruelles tortueuses venues du bord, les maisons s’alignent dessus.",
   "plan.spiral": "Ville-spirale",
   "plan.spiral.hint": "Une route s’enroule du centre vers le bord, les maisons la bordent.",
+  "plan.coast": "Île en pleine mer",
+  "plan.coast.hint": "Des plages, des baies, un port et une montagne verte, la mer jusqu’à l’horizon.",
   "inventory.title": "Objets",
   "inventory.hint": "Tous les objets présents dans le monde, par catégorie. Chacun s'ouvre seul dans la page des objets, dans un nouvel onglet.",
   "inventory.empty": "Aucun objet dans le monde pour l'instant. Lancez la chanson pour le construire.",

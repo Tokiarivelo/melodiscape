@@ -26,6 +26,7 @@ open-world games; the most elements"**. The model of each building is made with 
 |---|---|
 | `apps/web/src/engine/building-types.ts` | `BUILDING_TYPES`: one line a model: size in metres `w d h`, how gladly each quarter takes it (`in`), `max` in a town, `civic` (placed first), `estate` (a block for itself). **New lines at the end only**: the place in the list is the variant number |
 | `apps/web/src/engine/city-plan.ts` | `QUARTERS` (share built, gap, distance to the pavement, parks, trees), `unevenLines`, `quarterOf`, `Dealer` (who comes next), `placeCivic`, `layBlock`, `layPark`, `halfSizes`, `boxGap` |
+| `apps/web/src/engine/coast.ts` | Plan `coast`: the town of an island. Streets and lots are cut to the coast (`offTown`), a road follows the shore, one side is a harbour; details in the skill `world-landscape` § 6 |
 | `apps/web/src/engine/city.ts` | `buildCity`: streets, river, blocks, then hands the blocks to the plan. `ZONED_CITIES`: the templates that have a plan |
 | `apps/web/src/engine/transit.ts` | The metro and the cable car: `lotOnCorridor` takes away what stands under a track, measured on the real walls; low houses stay under the cable car |
 | `apps/web/src/xr/shapes/model-catalog.ts` | Reads `BUILDING_TYPES`: nothing to write there for a new type |

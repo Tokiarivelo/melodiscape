@@ -207,3 +207,40 @@ MIT, modelled from primitives; reference photographs were only read for proporti
 | `works_factory.glb` | Living City: works under saw-tooth roofs (`build_homes.py`) | real size, no budget |
 | `works_greenhouse.glb` | Living City: plant nursery (`build_homes.py`) | real size, no budget |
 | `ride_roadster.glb` | car of the ride view (open roadster with its full cockpit, `build_ride_car.py`) | 17200 |
+| `cab_taxi.glb` | taxi (`build_fleet.py`) | real size, no budget |
+| `car_police.glb` | police car (`build_fleet.py`) | real size, no budget |
+| `van_delivery.glb` | delivery van (`build_fleet.py`) | real size, no budget |
+| `van_ambulance.glb` | ambulance (`build_fleet.py`) | real size, no budget |
+| `bus_city.glb` | city bus (`build_fleet.py`) | real size, no budget |
+| `bus_double.glb` | double-deck bus (`build_fleet.py`) | real size, no budget |
+| `lorry_box.glb` | box lorry (`build_fleet.py`) | real size, no budget |
+| `fire_engine.glb` | fire engine (`build_fleet.py`) | real size, no budget |
+| `boat_sail.glb` | sailing boat (`build_boats.py`) | real size, no budget |
+| `boat_fishing.glb` | fishing boat (`build_boats.py`) | real size, no budget |
+| `boat_ferry.glb` | harbour ferry (`build_boats.py`) | real size, no budget |
+| `boat_tug.glb` | tug (`build_boats.py`) | real size, no budget |
+| `boat_cargo.glb` | container ship (`build_boats.py`) | real size, no budget |
+| `boat_speed.glb` | motor boat (`build_boats.py`) | real size, no budget |
+| `sea_lighthouse.glb` | lighthouse (`build_boats.py`) | real size, no budget |
+| `sea_buoy.glb` | buoy (`build_boats.py`) | real size, no budget |
+| `sea_pontoon.glb` | marina pontoon (`build_boats.py`) | real size, no budget |
+| `plane_airliner.glb` | airliner (`build_aircraft.py`) | real size, no budget |
+| `plane_light.glb` | light aeroplane (`build_aircraft.py`) | real size, no budget |
+| `plane_sea.glb` | seaplane (`build_aircraft.py`) | real size, no budget |
+| `heli_city.glb` | helicopter (`build_aircraft.py`) | real size, no budget |
+| `balloon_hot.glb` | hot-air balloon (`build_aircraft.py`) | real size, no budget |
+| `airship.glb` | airship (`build_aircraft.py`) | real size, no budget |
+| `palm_coconut.glb` | coconut palm (`build_beach.py`) | real size, no budget |
+| `palm_royal.glb` | royal palm (`build_beach.py`) | real size, no budget |
+| `palm_young.glb` | young palm (`build_beach.py`) | real size, no budget |
+| `beach_set.glb` | parasol and loungers (`build_beach.py`) | real size, no budget |
+| `beach_set_blue.glb` | the same, blue (`build_beach.py`) | real size, no budget |
+| `beach_set_sun.glb` | the same, yellow (`build_beach.py`) | real size, no budget |
+| `beach_huts.glb` | bathing huts (`build_beach.py`) | real size, no budget |
+| `beach_tower.glb` | lifeguard tower (`build_beach.py`) | real size, no budget |
+| `beach_bar.glb` | thatched bar (`build_beach.py`) | real size, no budget |
+| `beach_boards.glb` | surf boards (`build_beach.py`) | real size, no budget |
+| `beach_towels.glb` | towels and sand castle (`build_beach.py`) | real size, no budget |
+| `beach_net.glb` | volleyball court (`build_beach.py`) | real size, no budget |
+| `sea_rock.glb` | rock in the sea (`build_beach.py`) | real size, no budget |
+| `sea_boulder.glb` | boulders (`build_beach.py`) | real size, no budget |

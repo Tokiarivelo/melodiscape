@@ -210,6 +210,8 @@
   "plan.organic.hint": "Crooked lanes wander in from the edge; houses line up with them.",
   "plan.spiral": "Spiral town",
   "plan.spiral.hint": "One road winds from the middle out, houses stand along it.",
+  "plan.coast": "Island in the sea",
+  "plan.coast.hint": "Beaches, bays, a harbour and a green mountain, with open sea to the horizon.",
   "inventory.title": "Objects",
   "inventory.hint": "Every object in the world now, by category. Each one opens alone in the object page, in a new tab.",
   "inventory.empty": "No object in the world yet. Play the song to build it.",

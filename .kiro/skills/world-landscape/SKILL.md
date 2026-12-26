@@ -100,6 +100,20 @@ One material for all, `waterMaterial()`; `syncWater` (before the draw) and `setW
   A face is seen from the side its corners turn counter-clockwise on: if merlons look hollow, the winding is wrong.
 - Lamp pools on the road follow the night squared: none on a sunny road.
 
+### An island in the open sea (template `coral-bay`, plan `coast`)
+
+| File | Holds |
+|---|---|
+| `engine/coast.ts` | `buildCoast(seed, half, scale)`: in 720 directions, the edge of the town, the back of the beach and the shore; bays (wide sand), one harbour, the mountain side; `coastHeight`, `coastRoad`, `breakwater` |
+| `engine/beach.ts` | What stands on the shore, all pure in the seed |
+| `xr/shapes/coast-geometry.ts` | `buildIsland`: land, dunes, breakwaters, mountain, islets and far islands; `buildSea`: rings that follow the shore, then circles as far as 5 km |
+| `xr/shapes/water-material.ts` | `surf`: rollers that rise with the bottom, foam that runs up the sand, clear shallows, all from `aShore` (distance to the shore) |
+| `xr/views/shore-view.ts` | One swarm a file; one thing in three on a weak device |
+
+What makes it an island and not a disc: the shore is **never a circle** (longest radius at least 1.4 x the shortest), the beach is wide in the bays and none under the cliffs, the
+mountain stands on one side only, other islands sit pale on the horizon, and the sea goes on until the air hides its end. Land falls under the water without a step; the
+sand is dark and wet where the waves come. Look at it from the air, from the sand at 1.7 m, along the shore at sunset, and from the sea to the harbour.
+
 ## 7. Look
 
 ```bash
@@ -130,6 +144,8 @@ src/xr/shapes/wall-geometry.test.ts` and `python3 -m unittest discover .kiro/ski
 
 ## 10. Memory (add a line after each work)
 
+- 2026-12-26: the island. Traps: a mountain painted for the great range (3 km away) turns grey and pale when it stands at 200 m: give it its own `air` and `forest`; models stay at their far
+  level while the song is paused if the view returns before `cityView.update`; huts placed by a share of the sand end up on the pavement where the beach is narrow: keep a distance in metres.
 - 2026-12-26: whole landscape made again: nine sky photographs replaced by five baked skies of our own (1.8 MB), one air for all, range, water, fields, ramparts. Worst
   traps: the dome of the look tool (500 m) hid the mountains (3,000 now); ring triangles wound downward are invisible; a shader variable named like one of
   another patch (`mwR`) breaks only where both are used. Not seen on a real headset: the dome reads two pictures of 4096 x 1024, measure it there.
