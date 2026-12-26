@@ -18,6 +18,8 @@ Four times: TripoSR alone, then the modeller, then "the head is not even the sam
 ## Do it again
 `$PY` is `~/.venvs/bpy/bin/python`, from `ai/`. `-m morpho.cast.gen3 - OUT.blend` (parts apart with `--parts head`, `helmet`, `body`, `cape,hammer`, then `morpho.join`); paint: `-m morpho.drawnpaint OUT.blend ../references/gen3-thor/src/thor_ref_cut.png morpho/cast/gen3-pins.json PAINTED.blend`. Moves: `cast/hammer.py`.
 
+Place (`chibi-decor/sets.py`): marteau: a ring of standing stones under a storm.
+
 ## What worked
 - Edges of each lock, wing and boot read under a grid and sent back through `drawnpaint.camera` at their depth.
 - The hammer's pose fitted on its drawn silhouette (0.84 to 0.94).

@@ -37,6 +37,7 @@ async function look(b, w, h, n, who, rival) {
   if ((await p.isChecked('#cinema')) !== (n === 'd')) console.log(n, 'ERR the cinema mode is on for a large screen with a mouse, off on a phone');
   await p.evaluate(() => { const c = document.querySelector('#cinema'); c.checked || c.click(); arena.pose('ultimate', 1); });
   await p.evaluate(() => arena.detailed());
+  console.log(n, 'place', await p.evaluate(async () => [document.querySelector('#place').options.length, await arena.setPlace(document.querySelector('#place').value === 'own' ? 'landy/set.glb' : null)]));
   await p.waitForTimeout(1500);
   await p.screenshot({ path: OUT + n + '3.png' });
   console.log(n, 'cinema', await p.evaluate(() => [document.querySelector('#cinema').checked, document.querySelector('#paced').hidden, document.documentElement.scrollWidth, innerWidth]));

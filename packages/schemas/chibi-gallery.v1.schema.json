@@ -196,6 +196,19 @@
           "default": null,
           "description": "Fine detail of the full model (normals and colours), laid on the figure by the cinema mode.",
           "title": "Detailurl"
+        },
+        "placeUrl": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "GLB of the place this figure belongs to (a stage set with its light in its colours).",
+          "title": "Placeurl"
         }
       },
       "required": [

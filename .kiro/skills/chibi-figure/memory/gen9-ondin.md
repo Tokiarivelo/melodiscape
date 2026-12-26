@@ -18,6 +18,8 @@ Better heads and faces, shown on an original character; then cheek, ear, hood an
 ## Do it again
 `$PY` is `~/.venvs/bpy/bin/python`, from `ai/`. `-m morpho.cast.gen9 - OUT.blend`; `-m morpho.facescore OUT.blend ../references/gen9-ondin/src/ondin_cut.png SCORE.png --who gen9`; `--only coat,cuff` for one piece. Moves: `cast/ondin.py`.
 
+Place (`chibi-decor/sets.py`): ondin: a lighthouse on a rock in the sea.
+
 ## What worked
 - Face lines traced on the enlarged head and laid on it along the sight lines, each a thin part (`cast/traced.py`).
 - The head's pose solved from landmarks before modelling.

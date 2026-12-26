@@ -18,6 +18,8 @@ First a protected captain, then "a Malagasy captain, change the costume, the col
 ## Do it again
 `$PY` is `~/.venvs/bpy/bin/python`, from `ai/`. `ai/sketch.py`, `ai/refine.py` at 0.45, `-m morpho.cast.gen10 - OUT.blend`, `morpho.facescore ... --who gen10`. Moves: `cast/ravinala.py`.
 
+Place (`chibi-decor/sets.py`): ravinala: the avenue of the baobabs at sunset.
+
 ## What worked
 - Hand-placed shapes refined at 0.45 with no picture as a prompt.
 - Sash, collar, shield and medals drawn on the body's front in the picture's own pixels, laid on by the camera.

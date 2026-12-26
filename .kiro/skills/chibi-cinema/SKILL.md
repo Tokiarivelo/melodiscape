@@ -110,7 +110,9 @@ Study principles, write our own: no clip, frame, pose sequence or named techniqu
 
 ## 7. A film, with free tools
 
-`node look/film.cjs OUT.mp4 FIG.glb --rival FOE.glb --detail D.glb --play entrance,combo,ultimate --frame 1280x720 --jobs 2 --keep PARTS` stops the page's clock and draws each picture (`viewer.advance(1/24)`): the same film on a slow machine as on a fast one. 1 to 3 s a picture without a graphics card; `--dense 2` for the last version (clean outlines, about 6 s a picture: in the background).
+Always with a place around the figure (`--place SET.glb`, skill `chibi-decor`): in the plain studio a film looks unfinished.
+
+`node look/film.cjs OUT.mp4 FIG.glb --rival FOE.glb --detail D.glb --place SET.glb --play entrance,combo,ultimate --frame 1280x720 --jobs 2 --keep PARTS` stops the page's clock and draws each picture (`viewer.advance(1/24)`): the same film on a slow machine as on a fast one. 1 to 3 s a picture without a graphics card; `--dense 2` for the last version (clean outlines, about 6 s a picture: in the background).
 
 The edit, with ffmpeg (it does what an editing suite would: cut, dissolve, colour, titles, sound):
 ```

@@ -93,7 +93,8 @@
             "title_fr": "Lecteur de musique"
           }
         ]
-      }
+      },
+      "detail": "detail.glb"
     }
   ]
 }

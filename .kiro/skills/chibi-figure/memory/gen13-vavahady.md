@@ -18,6 +18,8 @@ start_from_it_when: a long open coat, swept hair, a beard, rings or things that 
 ## Do it again
 `$PY` is `~/.venvs/bpy/bin/python`, from `ai/`. `references/gen13-vavahady/src/sketch.py`, `ai/refine.py` at 0.42 and 0.50, `assemble.py`, refine at 0.24, `-m morpho.cast.gen13 OUT.blend`, `morpho.export`; then `motion.lighten full.glb light.glb --ratio 0.04`, `motion.build vavahady`, `motion.wear vavahady`. Moves: `cast/vavahady.py`, doors: `motion/doors.py`.
 
+Place (`chibi-decor/sets.py`): vavahady: a dial of stone and doors between two places.
+
 ## What worked
 - Drawing on the scouts' body: their joints, hands, trousers and boots served again.
 - Pictures with author and licence from Open Images, when other picture sites are closed.

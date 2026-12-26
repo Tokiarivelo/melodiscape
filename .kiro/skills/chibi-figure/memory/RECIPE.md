@@ -127,6 +127,17 @@ node look/film.cjs $W/board.jpg $W/landy.glb --rival FOE.glb --play ultimate --f
 ```
 A move that is badly filmed has bad marks (`startup`, `active`, `events`): correct the move, not the camera. After a change of the meshes, bake again.
 
+## 10c. Its place: skill `chibi-decor`
+
+A figure is delivered with the place it belongs to, drawn after two or three free photographs, never with a void:
+```
+cd $AN/../chibi-decor                                       write the function `landy` in sets.py, add the name to ALL
+$PY bake.py $W/decor landy --quick                          a minute: $W/decor/landy/view.jpg, what is seen behind the figure; look, correct, again
+$PY bake.py $W/decor landy                                  4 to 10 minutes: set.glb, 1 to 3 MB; put it in animated/ beside landy.glb
+node $AN/look/look.cjs shot $W/landy.glb $W/p.png --size 1100 --cinema 1 --place $W/decor/landy/set.glb idle:0
+$PY -m unittest discover -s tests
+```
+
 ## 11. The wardrobe
 
 Add the figure to `CAST` in `motion/wear.py` (slots, titles in English and French, `hold`, `skin`), then `$PY -m motion.wear landy $W/light.glb $W/wear.glb --ratio 0.3 --least 700` (3 to 4 MB).
@@ -134,10 +145,10 @@ Try it: `node look/look.cjs wear out.png --figures DIR --clothes DIR 'landy|idle
 
 ## 12. Into the repository
 
-1. `references/<gen>/` like `references/gen13-vavahady/`: `README.md` (rights, table of files, both scores, rebuild commands, what is guessed), `brief.json`, `morpho/comparison.jpg`, `morpho/model/`, `triposr/full.glb`, `animated/` (`NAME.glb`, `detail.glb`, `wear.glb`, `moves.jpg`),
+1. `references/<gen>/` like `references/gen13-vavahady/`: `README.md` (rights, table of files, both scores, rebuild commands, what is guessed), `brief.json`, `morpho/comparison.jpg`, `morpho/model/`, `triposr/full.glb`, `animated/` (`NAME.glb`, `detail.glb`, `set.glb`, `wear.glb`, `moves.jpg`),
    `src/` (scripts, drawing, `imagined/`, `photos/` with `CREDITS.md`). A third-party picture: neither it, nor a cut-out, nor the drawing column of the comparison. No file over 100 MB.
 2. `scripts/chibi/build_gallery.py`: one entry, versions `v1` and `anim`; `python3 scripts/chibi/build_gallery.py`. It is on `/chibi`.
-3. `chibi-animate/arena/`: `cast.json` (colours, note, a French sentence a move), `thumbs/NAME.jpg` (132 pixels: `look.cjs shot .. --clip 0.38,0.2,0.24 idle:0`), the grid's columns in `index.html`.
+3. `chibi-animate/arena/`: `cast.json` (colours, note, `set`: the French name of its place, a French sentence a move), `thumbs/NAME.jpg` (132 pixels: `look.cjs shot .. --clip 0.38,0.2,0.24 idle:0`), the grid's columns in `index.html`.
    `python3 arena/build.py OUT $ESBUILD`; `node arena/check.cjs OUT PREFIX`; open the pictures. The page is shared: no likeness of a real person in it.
 4. Online: figures first, page last, then load it once. The host refuses a page over 256 MB in all: `build.py` packs the figures (gzip, 2.2 times smaller) and the page unpacks them in one go (`unpack`), never by the stream of the browser, which waits a frame for each of its hundreds of pieces. Files of 3D are not served to visitors who only have a public link: tell the owner.
 

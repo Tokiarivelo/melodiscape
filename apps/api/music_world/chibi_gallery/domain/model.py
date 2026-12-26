@@ -60,6 +60,7 @@ class Version:
     wear: str | None = None
     wear_items: tuple[WearItem, ...] = ()
     detail: str | None = None
+    place: str | None = None
 
 
 @dataclass(frozen=True)

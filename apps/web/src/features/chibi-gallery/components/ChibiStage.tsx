@@ -12,6 +12,8 @@ interface ChibiStageProps {
   /** Fine detail of the full model, read in the cinema mode only. */
   detail: string | null;
   yaw: number;
+  /** The place around the figure; null for the plain studio. */
+  place: string | null;
   side: ChibiSide;
   onTriangles(count: number | null): void;
   rivals: readonly Rival[];
@@ -30,7 +32,7 @@ interface ChibiStageProps {
 }
 
 /** The 3D stage: mounts `xr/chibi-viewer` (browser only) and drives it; Three.js never renders in React. An animated figure gets its move bar. */
-export function ChibiStage({ url, detail, yaw, side, onTriangles, rivals, rival, onRival, dress, onDressed, cinema, twos, onCinemaLost }: ChibiStageProps) {
+export function ChibiStage({ url, detail, yaw, place, side, onTriangles, rivals, rival, onRival, dress, onDressed, cinema, twos, onCinemaLost }: ChibiStageProps) {
   const t = useT('chibi');
   const calm = useReducedMotion();
   const ref = useRef<HTMLDivElement>(null);
@@ -59,6 +61,9 @@ export function ChibiStage({ url, detail, yaw, side, onTriangles, rivals, rival,
 
   useEffect(() => viewer?.setCinema(cinema), [viewer, cinema]);
   useEffect(() => viewer?.setTwos(twos), [viewer, twos]);
+  useEffect(() => {
+    void viewer?.setPlace(place);
+  }, [viewer, place]);
 
   useEffect(() => {
     if (!viewer) return;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Generation } from '../api/chibi-gallery.api';
-import { rivalFor, rivalsOf } from './rivals';
+import { NO_PLACE, OWN_PLACE, placeUrlOf, rivalFor, rivalsOf } from './rivals';
 
 const version = (id: string, modelUrl: string | null) => ({ id, label: id, note: '', modelUrl, yaw: 0, images: [], metrics: [] });
 const generation = (id: string, ...versions: ReturnType<typeof version>[]) =>
@@ -17,5 +17,14 @@ describe('opponents', () => {
     expect(rivalFor(rivals, 'b', 'unknown')?.id).toBe('c');
     expect(rivalFor(rivals, 'b', 'none')).toBeNull();
     expect(rivalFor([], 'b', null)).toBeNull();
+  });
+
+  it('lend their place: its own first, the studio or another one when asked', () => {
+    const lent = rivals.map((r) => ({ ...r, place: r.id === 'b' ? '/b-set' : null }));
+    expect(placeUrlOf(lent, '/own', OWN_PLACE)).toBe('/own');
+    expect(placeUrlOf(lent, null, OWN_PLACE)).toBeNull();
+    expect(placeUrlOf(lent, '/own', NO_PLACE)).toBeNull();
+    expect(placeUrlOf(lent, '/own', 'b')).toBe('/b-set');
+    expect(placeUrlOf(lent, '/own', 'c')).toBeNull();
   });
 });

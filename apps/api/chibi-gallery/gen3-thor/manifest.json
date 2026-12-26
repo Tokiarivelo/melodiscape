@@ -205,7 +205,8 @@
             "title_fr": "Marteau"
           }
         ]
-      }
+      },
+      "detail": "detail.glb"
     }
   ]
 }

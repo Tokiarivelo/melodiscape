@@ -21,6 +21,8 @@ Asked again: "the picture of the cats and of the great cat is not very good, dow
 The whole way is in `RECIPE.md`. `$PY` is `~/.venvs/bpy/bin/python`, from `ai/`: `-m morpho.parallel gen14 OUT.blend --split "head,eye,lash,crease,brow,mouth,hair,hat!hair_tail|hair_tail|"`. Compare with `--wide` (arms as drawn) and
 `morpho.deliver .. --el 9 --without plinth`. From `chibi-animate/`: `motion.lighten full.glb light.glb --ratio 0.022 --least 5000 --keep head=0.10,top_cloth=0.09,eye_l=0.3,eye_r=0.3`, `motion.build sakamanga`.
 
+Place (`chibi-decor/sets.py`): sakamanga: roofs under a large moon.
+
 ## What worked
 - Eyes, lash, mouth read one by one on the head enlarged three times, under a grid at seven times.
 - Tails as 40 wavy locks each, their own part and their own process (hair was half of the build time).

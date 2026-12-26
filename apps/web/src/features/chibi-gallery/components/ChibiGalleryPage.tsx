@@ -16,7 +16,7 @@ import {
   writeSelectionToUrl,
   type ChibiSelection,
 } from '../lib/selection-url';
-import { rivalFor, rivalsOf, type Rival } from '../lib/rivals';
+import { NO_PLACE, OWN_PLACE, placeUrlOf, rivalFor, rivalsOf, type Rival } from '../lib/rivals';
 import { checkedPicks, dressRequest, readPicks, wardrobeOf, writePicks, type OutfitPicks, type Wardrobe } from '../lib/wardrobe';
 import { ChibiStage } from './ChibiStage';
 import { ChibiWardrobe } from './ChibiWardrobe';
@@ -212,6 +212,10 @@ function VersionView({ generation, version, side, onSide, rivals, rival, onRival
   const [slow, setSlow] = useState(false);
   const [twos, setTwos] = useState(false);
   const cinema = chosen ?? strong;
+  const own = version.placeUrl ?? null;
+  const [placeOf, setPlaceOf] = useState(OWN_PLACE);
+  const place = placeUrlOf(rivals, own, placeOf);
+  const places = rivals.filter((r) => r.place !== null && r.place !== own);
   const onCinemaLost = useCallback(() => {
     setChosen(false);
     setSlow(true);
@@ -231,6 +235,20 @@ function VersionView({ generation, version, side, onSide, rivals, rival, onRival
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--mw-border)] p-2">
                 <span className="px-1 text-sm font-medium">{t('model')}</span>
                 <div className="flex flex-wrap items-center gap-2">
+                  {(own !== null || places.length > 0) && (
+                    <label className="flex items-center gap-2 text-sm text-[var(--mw-text-muted)]">
+                      {t('place')}
+                      <select className="h-8 rounded-[var(--mw-r-sm)] border border-[var(--mw-border-strong)] bg-[var(--mw-surface)] px-2 text-[var(--mw-text)] max-sm:h-11" onChange={(e) => setPlaceOf(e.target.value)} value={placeOf}>
+                        <option value={OWN_PLACE}>{own ? t('placeOwn') : t('placeStudio')}</option>
+                        {own && <option value={NO_PLACE}>{t('placeStudio')}</option>}
+                        {places.map((p) => (
+                          <option key={p.id} value={p.id}>
+                            {p.title}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
                   {cinema && version.wearUrl && (
                     <Button aria-pressed={twos} className="max-sm:h-11 aria-pressed:border-[var(--mw-primary)] aria-pressed:text-[var(--mw-primary-text)]" onClick={() => setTwos(!twos)} size="sm" title={t('twosHint')} variant={twos ? 'secondary' : 'ghost'}>
                       {t('twos')}
@@ -266,7 +284,7 @@ function VersionView({ generation, version, side, onSide, rivals, rival, onRival
             label={t('model')}
           >
             <div className="h-[56dvh] min-h-[320px] lg:h-[520px]">
-              <ChibiStage cinema={cinema} detail={version.detailUrl ?? null} dress={dress} onCinemaLost={onCinemaLost} onDressed={setWhole} onRival={onRival} onTriangles={onTriangles} rival={rival} rivals={rivals} side={side} twos={twos} url={version.modelUrl} yaw={version.yaw} />
+              <ChibiStage cinema={cinema} detail={version.detailUrl ?? null} dress={dress} onCinemaLost={onCinemaLost} onDressed={setWhole} onRival={onRival} onTriangles={onTriangles} place={place} rival={rival} rivals={rivals} side={side} twos={twos} url={version.modelUrl} yaw={version.yaw} />
             </div>
           </Panel>
         ) : (

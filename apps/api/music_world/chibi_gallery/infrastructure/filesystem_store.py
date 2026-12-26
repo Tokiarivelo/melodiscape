@@ -10,7 +10,8 @@ A figure whose clothes others can wear adds::
 
     "wear": {"file": "wear.glb", "items": [{"slot": "hat", "title": "…", "title_fr": "…"}]}
 
-A figure with a file for the cinema mode adds ``"detail": "detail.glb"``.
+A figure with a file for the cinema mode adds ``"detail": "detail.glb"``; one with a place of its own,
+``"place": "set.glb"``.
 
 A version's files sit in `<dir>/<generation>/<version>/`. Only files a manifest lists are ever served.
 """
@@ -91,6 +92,7 @@ class FilesystemGalleryStore:
             pieces,
             _wear_items(wear.get("items")) if pieces else (),
             present(raw.get("detail")),
+            present(raw.get("place")),
         )
 
     def _load(self, gen_dir: Path) -> Generation | None:
@@ -129,7 +131,13 @@ class FilesystemGalleryStore:
             return None
         listed = self._load(gen_dir)
         match = next((v for v in listed.versions if v.id == version), None) if listed else None
-        if match is None or name not in {match.model, match.wear, match.detail, *(i.file for i in match.images)}:
+        if match is None or name not in {
+            match.model,
+            match.wear,
+            match.detail,
+            match.place,
+            *(i.file for i in match.images),
+        }:
             return None
         path = (gen_dir / version / name).resolve()
         return path if path.is_relative_to(self._root.resolve()) and path.is_file() else None

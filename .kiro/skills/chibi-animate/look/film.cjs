@@ -1,6 +1,6 @@
 /* A film of a figure's moves as the cinema mode shows them, picture by picture: same film every time, however slow the machine. Free tools only (Chromium, ffmpeg).
 
-node film.cjs OUT.mp4 GLB --play entrance,combo,ultimate [--rival GLB] [--detail DETAIL.glb] [--rival-detail DETAIL.glb] [--frame 1280x720] [--fps 24] [--jobs 3] [--dense 2] [--tail 0.6] [--twos 1] [--plain 1]
+node film.cjs OUT.mp4 GLB --play entrance,combo,ultimate [--rival GLB] [--detail DETAIL.glb] [--rival-detail DETAIL.glb] [--place SET.glb] [--frame 1280x720] [--fps 24] [--jobs 3] [--dense 2] [--tail 0.6] [--twos 1] [--plain 1]
 node film.cjs OUT.jpg ...the same...  [--every 6]                      a storyboard: one picture in `every`, to judge the camera before the film (about 1 s a picture with no graphics card)
 --dense 2 draws four pixels for one, then halves the picture: clean outlines, four times slower. For the final film only.
 
@@ -14,7 +14,7 @@ const PAGE = path.join(os.tmpdir(), 'chibi-look-page.js'), dir = opt.keep || fs.
 fs.mkdirSync(dir, { recursive: true });
 
 async function shoot(move, n) {
-  const files = { '/page.js': PAGE, '/m.glb': glb, '/r.glb': opt.rival, '/d.glb': opt.detail, '/e.glb': opt['rival-detail'] };
+  const files = { '/page.js': PAGE, '/m.glb': glb, '/r.glb': opt.rival, '/d.glb': opt.detail, '/e.glb': opt['rival-detail'], '/p.glb': opt.place };
   const serve = http.createServer((q, r) => {
     if (q.url === '/film') { r.setHeader('content-type', 'text/html'); return r.end('<body style="margin:0"><div id="s" style="width:100vw;height:100vh"></div><script>window.film=1</script><script src="/page.js"></script>'); }
     if (!files[q.url]) { r.statusCode = 404; return r.end(); }
@@ -29,6 +29,7 @@ async function shoot(move, n) {
     v.advance(0, false);
     await v.show('/m.glb', 0, o.detail ? '/d.glb' : null);
     if (!o.plain) v.setCinema(true);
+    if (o.place && !(await v.setPlace('/p.glb'))) console.log('no place');
     if (o.twos) v.setTwos(true);
     if (o.rival) await v.setRival('/r.glb', 0, o['rival-detail'] ? '/e.glb' : null);
     await v.detailed();

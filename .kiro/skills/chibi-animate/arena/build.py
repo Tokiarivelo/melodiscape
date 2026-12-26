@@ -34,6 +34,10 @@ def main(out, esbuild):
         c["fine"] = (src / "detail.glb").is_file()
         if c["fine"]:                                                       # read by the cinema mode only; pictures, so not packed
             shutil.copyfile(src / "detail.glb", d / "detail.glb")
+        if (src / "set.glb").is_file():
+            shutil.copyfile(src / "set.glb", d / "set.glb")
+        else:
+            c.pop("set", None)
         shutil.copyfile(HERE / "thumbs" / f"{who}.jpg", d / "face.jpg")
         c["size"], c["wear"] = (d / "figure.glb").stat().st_size, titles(src / "wear.glb")
     page = (HERE / "index.html").read_text().replace("/*CAST*/{}", json.dumps(cast, ensure_ascii=False, separators=(",", ":")))

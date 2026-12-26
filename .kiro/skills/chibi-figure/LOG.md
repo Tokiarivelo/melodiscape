@@ -811,3 +811,11 @@ One entry per generation, roughly oldest first: what was asked, the steps, the n
 - What changed the picture most, in this order: large soft lamps, dark hollows that keep their colour, a tone curve at the very end, then the lost detail of the full model baked as differences.
 - The full model is needed for the detail and is not in git (230 to 300 MB): **keep the rebuild line of every figure's README true**.
 - First bakes showed the steps of the voxels (one nearest point): the mean of ten took them away.
+
+## A place for every figure (2026-12-26)
+
+- Asked: "besides the frame design, there should be decors proper to the environments of the characters around them; download pictures and references to feed them".
+- Made: skill `chibi-decor` (13 places, `kit.py`, `sets.py`, `bake.py`, tests), `apps/web/src/xr/chibi-set.ts`, "Place" on `/chibi` and "Décor" in the arena: its own, another one's, or the studio.
+- 32 free photographs (Open Images, CC BY 2.0) were looked at first and are kept with credits; nothing of them is pasted.
+- What decided the look: one large thing that says where we are, light from behind, haze in three planes, and all the light computed once in Blender instead of in the browser.
+- First pictures: things stood too near and were cut at 10 degrees up, cracks of lava hid the feet, rays of light were opaque. § 4 of the skill has them all.

@@ -63,5 +63,8 @@
   "cinemaHint": "Studio light, fine detail and a camera that films each move. Drag to take the camera back.",
   "cinemaLost": "The cinema mode was too slow on this device and was turned off.",
   "twos": "Anime pace",
-  "twosHint": "The moves are drawn 12 times a second, as in a Japanese animated film."
+  "twosHint": "The moves are drawn 12 times a second, as in a Japanese animated film.",
+  "place": "Place",
+  "placeOwn": "Its own",
+  "placeStudio": "Studio"
 }

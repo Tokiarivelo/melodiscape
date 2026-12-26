@@ -18,6 +18,8 @@ A chibi with headphones and a music player, one power about music with notes.
 ## Do it again
 `$PY` is `~/.venvs/bpy/bin/python`, from `ai/`. `-m morpho.cast.gen11 - OUT.blend`, `morpho.export`; from `chibi-animate/`: `motion.lighten`, `motion.build feo`. Moves: `cast/feo.py`, notes in `motion/shapes.py`.
 
+Place (`chibi-decor/sets.py`): feo: a stage with its loudspeakers and rays.
+
 ## What worked
 - The same way as gen10, with `cast/traced.py` as it was.
 - Camera angle found from the ellipse of the record under the feet.

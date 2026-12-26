@@ -63,5 +63,8 @@
   "cinemaHint": "Lumière de studio, détails fins et une caméra qui filme chaque mouvement. Faites glisser pour reprendre la caméra.",
   "cinemaLost": "Le mode cinéma était trop lent sur cet appareil : il a été arrêté.",
   "twos": "Rythme anime",
-  "twosHint": "Les mouvements sont dessinés 12 fois par seconde, comme dans un film d'animation japonais."
+  "twosHint": "Les mouvements sont dessinés 12 fois par seconde, comme dans un film d'animation japonais.",
+  "place": "Décor",
+  "placeOwn": "Le sien",
+  "placeStudio": "Studio"
 }

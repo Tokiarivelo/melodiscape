@@ -18,6 +18,7 @@ import {
   PMREMGenerator,
   RingGeometry,
   Scene,
+  ShadowMaterial,
   Vector2,
   Vector3,
   WebGLRenderer,
@@ -38,6 +39,7 @@ import { duelPlace, reactionsOf, stepBack, type DuelPlace, type Reaction } from 
 import { ChibiEffects, EFFECT } from './chibi-effects';
 import { ChibiPlayer, type ChibiMove } from './chibi-player';
 import { FrameBudget } from './chibi-quality';
+import { ChibiSet, SET_REACH } from './chibi-set';
 import { ChibiWardrobe, readWear, WEAR_SLOTS, type Outfit, type WearPack, type WearSlot } from './chibi-wardrobe';
 
 export type { ChibiMove } from './chibi-player';
@@ -84,6 +86,8 @@ export interface ChibiViewer {
   setSpeed(speed: number): void;
   /** Studio light, soft shadows, dark hollows, glow, and a camera that films each move (not in reduced motion); false for the plain picture. A drag of the pointer takes the camera back until the next move. */
   setCinema(on: boolean): void;
+  /** The place around the figure (a file of the skill `chibi-decor`); null for the plain studio. Kept when another figure is shown. False when it could not be read. */
+  setPlace(url: string | null): Promise<boolean>;
   /** 12 drawings in a second for the moves, as in a Japanese animated film; false for one in every picture. */
   setTwos(on: boolean): void;
   /** Stops the clock of the page and goes on by `seconds`, then draws unless told not to: a film is recorded picture by picture. */
@@ -104,6 +108,10 @@ const BACKGROUND = new Color(0x1c1d22);
 const NIGHT = new Color(0x05060a);
 const GROUND = new Color(0x34363f);
 const CINEMA_GROUND = new Color(0x2b2d36);
+/** The top of a plinth is not a mirror. */
+const PLINTH_ROUGHNESS = 0.75;
+const RIM_LIGHT = 0xbfd4ff;
+const BACK_LIGHT = 0xffd9b8;
 /** The studio: room light, sky light, key lamp, rim lamp. They go down together when a power is played. */
 const STUDIO = { room: 0.45, sky: 0.45, key: 1.75, rim: 1.1 } as const;
 /** The same in the cinema mode: its panels are in the room, the key lamp is made of several, `back` answers the rim lamp from the other side. */
@@ -222,12 +230,17 @@ export function createChibiViewer(container: HTMLElement, { calm = false, onMove
   key.castShadow = true;
   key.shadow.mapSize.set(SHADOW_MAP, SHADOW_MAP);
   key.shadow.radius = 4;
-  const rim = new DirectionalLight(0xbfd4ff, STUDIO.rim);
+  const rim = new DirectionalLight(RIM_LIGHT, STUDIO.rim);
   rim.position.set(-2, 2.5, -3);
   scene.add(sky, key, key.target, rim);
   /** What the cinema mode adds; null in the plain picture. */
   let cinema: { film: ChibiCinema; matter: CinemaMatter; studio: Texture; backdrop: Texture; soft: DirectionalLight[]; back: DirectionalLight } | null = null;
   const told = cinemaUniforms();
+  const tint = new Color();
+  /** The place around the figure, and the shadows on its floor. */
+  let setting: ChibiSet | null = null;
+  let placeRequest = 0;
+  const cast = new ShadowMaterial({ opacity: 0.5, transparent: true, depthWrite: false });
   let darkness = 0;
   const setStudio = (dark: number): void => {
     darkness = dark;
@@ -238,9 +251,22 @@ export function createChibiViewer(container: HTMLElement, { calm = false, onMove
     rim.intensity = level.rim * left;
     key.intensity = level.key * left;
     key.color.setHex(cinema ? 0xfffaf5 : 0xfff6ea);
+    rim.color.setHex(RIM_LIGHT);
+    cinema?.back.color.setHex(BACK_LIGHT);
+    if (setting) {
+      // The figure is lit by where it is.
+      const { key: a, rim: b, back: c } = setting.told.lamps;
+      if (a) key.color.lerp(tint.setRGB(...a), 0.7);
+      if (b) rim.color.lerp(tint.setRGB(...b), 0.85);
+      if (c) cinema?.back.color.lerp(tint.setRGB(...c), 0.85);
+      setting.dim(dark);
+    }
     if (cinema) {
       key.intensity /= KEY_SPREAD.length;
-      for (const lamp of cinema.soft) lamp.intensity = key.intensity;
+      for (const lamp of cinema.soft) {
+        lamp.intensity = key.intensity;
+        lamp.color.copy(key.color);
+      }
       cinema.back.intensity = CINEMA_STUDIO.back * left;
       scene.backgroundIntensity = 1 - 0.8 * dark;
     }
@@ -248,7 +274,7 @@ export function createChibiViewer(container: HTMLElement, { calm = false, onMove
   };
   setStudio(0);
   const groundMaterial = new MeshStandardMaterial({ color: GROUND, roughness: 0.95, transparent: true, vertexColors: true, depthWrite: false });
-  const ground = new Mesh(groundGeometry(), groundMaterial);
+  const ground = new Mesh<RingGeometry, Material>(groundGeometry(), groundMaterial);
   ground.receiveShadow = true;
   ground.renderOrder = -1;
   ground.rotation.x = -Math.PI / 2;
@@ -431,6 +457,17 @@ export function createChibiViewer(container: HTMLElement, { calm = false, onMove
     cinema.matter.adopt(root);
   };
 
+  /** The place takes the height of the figure that stands in it, and its floor takes the shadows. */
+  const settlePlace = (): void => {
+    ground.material = setting ? cast : groundMaterial;
+    if (!setting || !hero) return;
+    setting.fit(hero.size.y);
+    setting.film(cinema !== null);
+    camera.far = Math.max(camera.far, SET_REACH * hero.size.y);
+    camera.updateProjectionMatrix();
+    resize();
+  };
+
   /** Reads the fine detail of a figure and lays it on; again and again without harm. */
   const refine = async (figure: Figure | null): Promise<void> => {
     if (!cinema || !figure?.detailUrl) return;
@@ -516,7 +553,7 @@ export function createChibiViewer(container: HTMLElement, { calm = false, onMove
         made.shadow.radius = key.shadow.radius;
         return made;
       };
-      const back = new DirectionalLight(0xffd9b8, 0);
+      const back = new DirectionalLight(BACK_LIGHT, 0);
       back.position.set(2.6, 1.8, -2.6);
       rim.position.set(-2.6, 2.2, -2.6);
       cinema = { film: new ChibiCinema(renderer, told), matter: new CinemaMatter(told), studio, backdrop: cinemaBackdrop(), soft: KEY_SPREAD.slice(1).map(lamp), back };
@@ -533,6 +570,7 @@ export function createChibiViewer(container: HTMLElement, { calm = false, onMove
       }
     }
     relight();
+    settlePlace();
     setStudio(darkness);
     resize();
   };
@@ -545,6 +583,7 @@ export function createChibiViewer(container: HTMLElement, { calm = false, onMove
   /** Everything goes on by `passed` real seconds. */
   const step = (passed: number): void => {
     if (!moving || !hero?.player) return;
+    setting?.update(Math.min(MAX_STEP_S, passed));
     const pace = film && hero.player.current === film.clip.name ? filmAt(film.clip, hero.player.time).pace : 1;
     const seconds = Math.min(MAX_STEP_S, passed) * speed * pace;
     hero.player.drawings = cinema && twos ? TWOS : 0;
@@ -585,6 +624,7 @@ export function createChibiViewer(container: HTMLElement, { calm = false, onMove
     const h = Math.max(1, container.clientHeight);
     renderer.setSize(w, h, false);
     cinema?.film.setSize(w, h, renderer.getPixelRatio());
+    setting?.sharpen((h * renderer.getPixelRatio()) / 2);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     render();
@@ -606,7 +646,7 @@ export function createChibiViewer(container: HTMLElement, { calm = false, onMove
     const distance = (radius / Math.sin((camera.fov * DEG) / 2)) * room;
     camera.position.set(Math.sin(a) * distance, controls.target.y + radius * 0.25, Math.cos(a) * distance);
     camera.near = distance / 100;
-    camera.far = distance * 10;
+    camera.far = Math.max(distance * 10, setting ? SET_REACH * (hero?.size.y ?? 1) : 0);
     camera.updateProjectionMatrix();
     controls.update();
     render();
@@ -689,6 +729,13 @@ export function createChibiViewer(container: HTMLElement, { calm = false, onMove
       const index = mesh.geometry.index;
       count += (index ? index.count : mesh.geometry.attributes.position!.count) / 3;
       mesh.castShadow = mesh.receiveShadow = true;
+      // A flat lacquered top sends the lamp straight into the eye behind the figure: a white disc.
+      const matter = mesh.material as MeshStandardMaterial;
+      if (/plinth|base/.test(mesh.name) && matter.roughness < PLINTH_ROUGHNESS) {
+        mesh.material = matter.clone();
+        (mesh.material as MeshStandardMaterial).roughness = PLINTH_ROUGHNESS;
+        (mesh.material as MeshStandardMaterial).name = 'plinth';
+      }
     }
     const holder = new Group();
     holder.add(root);
@@ -844,6 +891,7 @@ export function createChibiViewer(container: HTMLElement, { calm = false, onMove
       radius = Math.max(size.x, size.y, size.z) * 0.6;
       ground.scale.setScalar(Math.max(size.x, size.z) * (player ? 5 : 2.4));
       relight();
+      settlePlace();
       adopt(made.root);
       void refine(made);
       homeY = size.y / 2;
@@ -864,6 +912,21 @@ export function createChibiViewer(container: HTMLElement, { calm = false, onMove
       return Promise.resolve(true);
     },
     dress,
+    async setPlace(url) {
+      const mine = ++placeRequest;
+      const made = url === null ? null : await ChibiSet.load(url, loader);
+      if (disposed || mine !== placeRequest) {
+        made?.dispose();
+        return false;
+      }
+      setting?.dispose();
+      setting = made;
+      if (made) stage.add(made.group);
+      settlePlace();
+      setStudio(darkness);
+      render();
+      return url === null || made !== null;
+    },
     setCinema,
     setTwos(on) {
       twos = on;
@@ -900,6 +963,8 @@ export function createChibiViewer(container: HTMLElement, { calm = false, onMove
       packs.clear();
       ground.geometry.dispose();
       groundMaterial.dispose();
+      cast.dispose();
+      setting?.dispose();
       environment.dispose();
       room.dispose();
       pmrem.dispose();

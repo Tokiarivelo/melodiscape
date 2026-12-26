@@ -18,6 +18,8 @@ start_from_it_when: a complete sheet, an adult face, a beard, short curls, or cr
 ## Do it again
 `$PY` is `~/.venvs/bpy/bin/python`, from `ai/`. `references/gen5-jack-chibi/run-morpho.sh OUT_DIR` (sheet to export). Open arms: `-m morpho.cast.gen5 SHEET OUT.blend --pose open`. Moves: `cast/jack.py`. Score of v4 on its five views: 0.955.
 
+Place (`chibi-decor/sets.py`): jack: a roof above the clouds, a great clock.
+
 ## What worked
 - Panels redrawn on one middle before any 3D (`morpho.panels`).
 - The true angle of each panel, then straight views laid on TripoSR's head (`morpho.rectify`).

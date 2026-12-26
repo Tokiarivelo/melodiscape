@@ -19,6 +19,8 @@ start_from_it_when: a bust only, a long skirt, wide sleeves, a sword, a straight
 The whole way is in `RECIPE.md`. Drawing: `references/gen15-landy/src/sketch.py`, `ai/refine.py` with `jobs.json`, `assemble.py`, `jobs2.json`, `face.py`. Model, from `ai/`: `$PY -m morpho.parallel gen15 OUT.blend --split "head,eye,lash,crease,brow,mouth,hair,hat|"`.
 From `chibi-animate/`: `motion.lighten full.glb light.glb --ratio 0.04 --least 3600 --keep head=0.12,eye_l=0.3,eye_r=0.3`, `motion.build landy`. Dragons: `motion/dragon.py` (skill `chibi-animate` § 5h).
 
+Place (`chibi-decor/sets.py`): landy: a terrace among peaks in the mist.
+
 ## What worked
 - The missing body drawn first, on the scouts' body, before any modelling.
 - Photographs of temple dragons (Open Images, `ai/photos.py`): brow, whiskers, belly plates.

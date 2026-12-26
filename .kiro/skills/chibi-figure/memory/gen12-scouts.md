@@ -18,6 +18,8 @@ start_from_it_when: variants of one character, several outfits, a staff, a hat, 
 ## Do it again
 `$PY` is `~/.venvs/bpy/bin/python`, from `ai/`. `-m morpho.cast.gen12 N OUT.blend --fine 1.0` (N 1 to 5, 0 the boy alone), `morpho.export`; from `chibi-animate/`: `motion.lighten OUT.glb light.glb --ratio 0.055 --keep prop_wheel=0.6,top_emblem=1,prop_leaves=0.3`, `motion.build WHO`, `motion.wear WHO`.
 
+Place (`chibi-decor/sets.py`): voninafo: a volcano; fanilo: a pier with lanterns; lokanga: a forest and its waterfall; jiro: a village at dusk; rivotra: a hill with kites.
+
 ## What worked
 - One boy modelled once, each outfit as loose pieces (`cast/gen12_wear.py`, `ITEMS`).
 - Wardrobe: warp from the wearer's own measures, skull radius in every direction, hair measured with the hat's owner.

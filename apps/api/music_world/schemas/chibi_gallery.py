@@ -53,6 +53,10 @@ class ChibiVersion(ContractModel):
         default=None,
         description="Fine detail of the full model (normals and colours), laid on the figure by the cinema mode.",
     )
+    place_url: str | None = Field(
+        default=None,
+        description="GLB of the place this figure belongs to (a stage set with its light in its colours).",
+    )
 
 
 class ChibiGeneration(ContractModel):

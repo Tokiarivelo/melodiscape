@@ -930,3 +930,8 @@ repository:
 
 - New skill `chibi-cinema`, invoked by itself: light, detail, camera and films of every chibi, with the values that were wrong first and why. Decision 010 compares the usual video tools with what an agent
   can drive for free. A picture of the arena showed a frozen move filmed from the wrong place and stairs on the outlines: both now corrected at the source. Steering: rules.md (table of skills).
+
+## 2026-12-26 — spec 19 task 2.68 (Claude Code)
+
+- New skill `chibi-decor`, invoked by itself: a place for each character, from free photographs to one small file. A first set took more than ten minutes to compute; fewer samples and the denoiser
+  made it a matter of minutes. Its rules (nothing near where they fight, weight, limits) are tests on the committed files. Steering: rules.md (table of skills).

@@ -64,6 +64,7 @@ def _out(g: Generation) -> ChibiGeneration:
                     for w in v.wear_items
                 ],
                 detail_url=url(v.id, v.detail) if v.detail else None,
+                place_url=url(v.id, v.place) if v.place else None,
             )
             for v in g.versions
         ],
