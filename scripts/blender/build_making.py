@@ -13,7 +13,23 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import making_kit as K  # noqa: E402
-from making_kit import TAU, Machine, box, escape_wheel, jewel, joined, lathe, moved, outline, ring_path, screw, spiral, text, tube, wheel  # noqa: E402
+from making_kit import (  # noqa: E402
+    TAU,
+    Machine,
+    box,
+    escape_wheel,
+    jewel,
+    joined,
+    lathe,
+    moved,
+    outline,
+    ring_path,
+    screw,
+    spiral,
+    text,
+    tube,
+    wheel,
+)
 
 UPRIGHT = (90, 0, 0)  # what is drawn flat faces the front (-Y)
 

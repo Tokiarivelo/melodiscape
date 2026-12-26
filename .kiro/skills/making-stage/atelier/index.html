@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>L’atelier de Melodiscape</title>
+<meta name="claude:search" content="An interactive 3D workshop led by music: pick a small character, a car, a boat, a plane, a house, a castle or a skeleton clock, press play, and it is put together on a stage of turning clock wheels, on the beats. A built-in tune plays, or a song of one's own. Below, pictures of a city, an island, beaches, skies and rides seen from inside vehicles. Dark blue night look, brass and ruby.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,500;6..96,600&family=Instrument+Sans:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0a0f2c;--up:#141b47;--line:#2f3a7a;--ink:#eef0ff;--soft:#b4bce6;--ruby:#ff3b64}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Bodoni Moda",Didot,Georgia,serif;font-weight:600;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,3.6vw,44px);max-width:8em}h2{font-size:clamp(30px,4vw,44px)}
+p{margin:0;max-width:62ch}
+button,label.file{font:inherit;color:inherit;min-height:44px;cursor:pointer;border:1px solid var(--line);background:var(--up);border-radius:99px;padding:8px 18px;display:inline-flex;align-items:center;gap:8px}
+button:hover,label.file:hover{border-color:var(--soft)}
+:focus-visible,label.file:focus-within{outline:2px solid var(--ruby);outline-offset:2px}
+#stage{position:relative;height:min(80vh,860px);min-height:460px;background:#050817;overflow:hidden}
+#box{position:absolute;inset:0;touch-action:pan-y}
+#told{position:absolute;top:clamp(14px,2.2vw,28px);left:max(5vw,16px);right:max(5vw,16px);pointer-events:none;text-shadow:0 1px 14px #050817,0 0 3px #050817}
+#told p{color:var(--soft);margin-top:8px;max-width:26ch}
+#bar{position:absolute;inset:auto 0 0;padding:56px max(5vw,16px) 16px;background:linear-gradient(transparent,#050817e6 55%);display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px 16px;align-items:center}
+#play{width:64px;height:64px;border-radius:50%;padding:0;justify-content:center;background:var(--ruby);border:0;color:#1a0010}
+#play:hover{background:#ff6283}#play svg{width:26px;height:26px;fill:currentColor}
+#now{display:flex;justify-content:space-between;gap:12px;font-size:15px}#now b{font-weight:600}#now span{color:var(--soft);font-variant-numeric:tabular-nums}
+#seek{appearance:none;width:100%;height:28px;background:none;margin:0;display:block;cursor:pointer}
+#seek::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,#e2b65f var(--done),#5a69c8 0)}
+#seek::-moz-range-track{height:6px;border-radius:3px;background:linear-gradient(90deg,#e2b65f var(--done),#5a69c8 0)}
+#seek::-webkit-slider-thumb{appearance:none;width:18px;height:18px;border-radius:50%;background:var(--ink);margin-top:-6px}
+#seek::-moz-range-thumb{width:18px;height:18px;border:0;border-radius:50%;background:var(--ink)}
+#tools{display:flex;gap:8px}
+#wait{position:absolute;inset:auto 0 50%;margin:auto;width:min(280px,70vw);text-align:center;text-shadow:0 0 8px #050817}
+#wait i{display:block;height:4px;border-radius:2px;background:#ffffff2e;margin-top:10px;overflow:hidden}#wait i::after{content:"";display:block;height:100%;width:var(--w,12%);background:var(--ruby);transition:width .2s}
+[hidden]{display:none!important}
+.band{padding:clamp(32px,5vw,72px) max(5vw,16px)}.in{max-width:1240px;margin:auto}
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between;margin-bottom:22px}.top p{color:var(--soft)}
+#groups{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 14px;scrollbar-width:thin}#groups button{flex:none}
+#groups [aria-selected=true]{background:var(--ink);color:#0a0f2c;border-color:var(--ink)}
+#items{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+#items button{display:block;padding:0;border-radius:14px;overflow:hidden;text-align:left;background:#0d1338}
+#items img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;background:#050817}
+#items span{display:block;padding:9px 12px 11px;line-height:1.3;font-weight:600}#items small{display:block;font-size:13px;font-weight:400;color:var(--soft)}
+#items [aria-pressed=true]{border-color:var(--ruby);box-shadow:0 0 0 1px var(--ruby)}
+.sea{background:#0c3b52}.dusk{background:#3a1a45}.sea p,.dusk p{color:#d6e2f2}
+.wide{display:block;width:100%;height:auto}
+figure{margin:0}figcaption{padding:8px 0 0;font-size:15px;color:#dfe6fb}
+.two,.three{display:grid;gap:18px;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:22px}.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+figure img{display:block;width:100%;height:auto;aspect-ratio:16/10;object-fit:cover;border-radius:10px}.three img{aspect-ratio:3/2}
+.end{background:#060a20}.end a{color:var(--ink);text-underline-offset:3px}.end ul{margin:16px 0 0;padding-left:1.1em;color:var(--soft);display:grid;gap:8px;max-width:70ch}
+@media(max-width:760px){.three{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}#stage{height:76svh}#bar{grid-template-columns:auto minmax(0,1fr)}#tools{grid-column:1/-1;flex-wrap:wrap}#tools>*{flex:1;justify-content:center;padding-inline:12px;white-space:nowrap}#items{grid-template-columns:repeat(auto-fill,minmax(132px,1fr))}}
+@media(max-width:480px){.two{grid-template-columns:1fr}}
+</style></head><body>
+<main>
+<section id="stage" aria-label="Scène en 3D">
+ <div id="box"></div>
+ <div id="told"><h1>L’atelier de Melodiscape</h1><p id="what">La musique fabrique, pièce par pièce, ce que vous choisissez.</p></div>
+ <div id="wait" role="status"><span>Ouverture de l’atelier</span><i></i></div>
+ <div id="bar">
+  <button id="play" aria-label="Lire"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg></button>
+  <div><div id="now"><b id="chapter">Prêt</b><span id="time">0:00</span></div><input id="seek" type="range" min="0" max="1" step="0.0005" value="0" aria-label="Moment du morceau"></div>
+  <div id="tools"><label class="file">Votre musique<input id="own" type="file" accept="audio/*" style="position:absolute;opacity:0;width:1px;height:1px"></label><button id="big">Plein écran</button></div>
+ </div>
+</section>
+<section class="band"><div class="in">
+ <div class="top"><h2>Que fabrique-t-on ?</h2><p id="song">Le morceau : « Le remontoir », écrit pour cette page. Vous pouvez mettre le vôtre, il ne quitte pas votre appareil.</p></div>
+ <div id="groups" role="tablist" aria-label="Familles"></div>
+ <div id="items"></div>
+</div></section>
+<section>
+ <img class="wide" src="vues/ville-soir.jpg" alt="La ville au coucher du soleil, avec ses tours et ses quartiers" loading="lazy">
+ <div class="band"><div class="in">
+  <div class="top"><h2>La ville</h2><p>Des quartiers, des rues inégales, un métro aérien. Aucun immeuble n’est le jumeau de son voisin.</p></div>
+  <div class="two"><figure><img src="vues/ville-jour.jpg" alt="" loading="lazy"><figcaption>La même ville en plein jour</figcaption></figure><figure><img src="vues/rue.jpg" alt="" loading="lazy"><figcaption>Un carrefour sous le métro</figcaption></figure></div>
+ </div></div>
+</section>
+<section class="sea">
+ <img class="wide" src="vues/ile.jpg" alt="L’île vue du ciel : la ville, la montagne et la côte" loading="lazy">
+ <div class="band"><div class="in">
+  <div class="top"><h2>L’île</h2><p>Des plages, une montagne, un port, et la mer jusqu’à l’horizon.</p></div>
+  <div class="two"><figure><img src="vues/plage.jpg" alt="" loading="lazy"><figcaption>La plage à midi</figcaption></figure><figure><img src="vues/plage-soir.jpg" alt="" loading="lazy"><figcaption>La promenade le soir</figcaption></figure><figure><img src="vues/r6_10.jpg" alt="" loading="lazy"><figcaption>Le téléphérique devant la falaise</figcaption></figure><figure><img src="vues/montgolfiere-mer.jpg" alt="" loading="lazy"><figcaption>La montgolfière au large</figcaption></figure></div>
+ </div></div>
+</section>
+<section class="dusk">
+ <img class="wide" src="vues/r2_02.jpg" alt="Le canot de bois devant l’île au coucher du soleil" loading="lazy">
+ <div class="band"><div class="in">
+  <div class="top"><h2>Vu de l’intérieur</h2><p>Chaque engin a son poste de conduite ou sa cabine, modélisé d’après des photographies.</p></div>
+  <div class="three"><figure><img src="vues/r2_10.jpg" alt="" loading="lazy"><figcaption>La voiture</figcaption></figure><figure><img src="vues/r3_00.jpg" alt="" loading="lazy"><figcaption>Le métro</figcaption></figure><figure><img src="vues/r6_00.jpg" alt="" loading="lazy"><figcaption>Le téléphérique</figcaption></figure><figure><img src="vues/fr_00.jpg" alt="" loading="lazy"><figcaption>La nacelle</figcaption></figure><figure><img src="vues/r3_01.jpg" alt="" loading="lazy"><figcaption>Sous le brûleur</figcaption></figure><figure><img src="vues/v2_01.jpg" alt="" loading="lazy"><figcaption>L’hélicoptère</figcaption></figure><figure><img src="vues/r2_01.jpg" alt="" loading="lazy"><figcaption>L’avion</figcaption></figure><figure><img src="vues/v3_13.jpg" alt="" loading="lazy"><figcaption>Le canot</figcaption></figure><figure><img src="vues/r2_00.jpg" alt="" loading="lazy"><figcaption>En tête du métro</figcaption></figure></div>
+ </div></div>
+</section>
+<section>
+ <img class="wide" src="vues/sky2_0.jpg" alt="Coucher de soleil sur un lac entouré de montagnes" loading="lazy">
+ <div class="band"><div class="in">
+  <div class="top"><h2>Ciels et montagnes</h2><p>Un seul air pour tout : le soleil, la brume, l’eau et les sommets changent ensemble.</p></div>
+  <div class="two"><figure><img src="vues/sky1_01.jpg" alt="" loading="lazy"><figcaption>Nuages sur les cimes</figcaption></figure><figure><img src="vues/sky2_1.jpg" alt="" loading="lazy"><figcaption>Après le coucher du soleil</figcaption></figure></div>
+ </div></div>
+</section>
+<section class="band end"><div class="in">
+ <h2>Bon à savoir</h2>
+ <ul><li>Les combats, les tenues et tous les pouvoirs sont dans <a href="https://claude.ai/artifact/BTmmcF8UpYLGW4NgR2Ddes">l’arène des chibis</a>.</li>
+ <li>La ville, l’île et les vues intérieures sont ici en images. En 3D, elles se visitent dans l’application Melodiscape.</li>
+ <li>Votre morceau est écouté par la page seulement. L’application l’analyse bien plus finement.</li>
+ <li>Un personnage pèse environ 20 Mo : comptez quelques secondes la première fois.</li>
+ <li>Personnages originaux de Melodiscape. Les marques visibles sur les véhicules et les enseignes sont inventées.</li></ul>
+</div></section>
+</main>
+<script src="vignettes.js"></script>
+<script src="atelier.js"></script>
+<script>
+{
+const ITEMS=/*ITEMS*/[];
+const $=(id)=>document.getElementById(id),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const CHAPTERS={armature:'L’armature de fil',clay:'La terre',shape:'Le modelage',detail:'Les détails',paint:'La peinture',varnish:'Le vernis',foundations:'Les fondations',walls:'Les murs',openings:'Portes et fenêtres',finish:'Les finitions',lights:'Les lumières',chassis:'Le châssis',cabin:'L’habitacle',body:'La carrosserie',windows:'Les vitres',base:'Le socle',frame:'Les platines',train:'Le rouage',escapement:'L’échappement',dial:'Le cadran',case:'Les aiguilles et la cage'};
+const PLAY='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg>',STOP='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>';
+let song=Atelier.tune,sound=null,drawing=null,ctx=null,source=null,began=0,at=0,item=null,viewer=null,kind='',ready=false,turn=0,busyUntil=0,seen=true,moves=[];
+
+/* The sound leads: the picture shows the moment the ear hears. */
+const now=()=>source?Math.min(song.durationSec,ctx.currentTime-began):at;
+function hush(){if(!source)return;at=now();source.onended=null;try{source.stop()}catch{}source=null;face()}
+async function start(){
+  ctx??=new AudioContext();ctx.resume();
+  const mine=turn;
+  if(!sound){wait('Mise en musique',.5);sound=await (drawing??=tune());if(ready)wait(null)}
+  if(mine!==turn||!ready||source)return;
+  if(at>song.durationSec-.3)at=0;
+  source=new AudioBufferSourceNode(ctx,{buffer:sound});source.connect(ctx.destination);began=ctx.currentTime-at;source.start(0,at);
+  source.onended=()=>{source=null;at=song.durationSec;face()};face();
+}
+function seek(t){const on=!!source;hush();at=Math.max(0,Math.min(song.durationSec,t));busyUntil=performance.now()+1500;if(on)start()}
+function face(){$('play').innerHTML=source?STOP:PLAY;$('play').setAttribute('aria-label',source?'Pause':'Lire')}
+function wait(text,share){$('wait').hidden=!text;if(text){$('wait').firstElementChild.textContent=text;$('wait').style.setProperty('--w',Math.round((share??.12)*100)+'%')}}
+
+async function read(url,size,mine){
+  const r=await fetch(url);if(!r.ok||!r.body)throw new Error(url);
+  const parts=[];let got=0;
+  for(const reader=r.body.getReader();;){const {done,value}=await reader.read();if(done)break;parts.push(value);got+=value.length;if(mine===turn)wait('Chargement de '+item.name,.9*got/size)}
+  const all=new Uint8Array(got);let o=0;for(const p of parts){all.set(p,o);o+=p.length}return all;
+}
+/* `from`: the moment to show, in shares of the song; `play`: with sound. */
+async function open(next,{play=false,from=0}={}){
+  const mine=++turn;hush();item=next;ready=false;at=0;moves=[];wait('Chargement de '+item.name);
+  $('what').textContent=item.name+(item.note?', '+item.note:'');$('chapter').textContent='Prêt';
+  for(const b of document.querySelectorAll('#items button'))b.setAttribute('aria-pressed',b.dataset.id===item.id);
+  if(play)ctx??=new AudioContext();
+  const wanted=item.kind==='chibi'?'chibi':'object';
+  if(kind!==wanted){viewer?.dispose();$('box').replaceChildren();viewer=wanted==='chibi'?Atelier.createChibiViewer($('box'),{calm}):Atelier.createMachineViewer($('box'),{calm});kind=wanted}
+  let ok=false;
+  try{
+    if(kind==='chibi'){
+      const d='chibis/'+item.id+'/',file=Atelier.unpack(await read(d+'figure.glb',item.size,mine));if(mine!==turn)return;
+      wait('Mise en scène',.95);
+      const url=URL.createObjectURL(new Blob([file],{type:'model/gltf-binary'}));
+      viewer.setCinema(true);ok=await viewer.show(url,0,d+'detail.glb');URL.revokeObjectURL(url);if(mine!==turn)return;
+      await viewer.setPlace(d+'set.glb');if(mine!==turn)return;
+      ok=ok&&viewer.perform(song);if(ok)moves=viewer.moves();
+    }else ok=await viewer.show(item.kind==='machine'?{kind:'machine',url:'models/'+item.model+'.glb',front:item.front}:{kind:item.kind,model:item.model,base:'models',front:item.front,paint:item.paint},song);
+  }catch(e){console.error(e)}
+  if(mine!==turn)return;
+  if(!ok){wait('Impossible de charger '+item.name+'. Choisissez autre chose ou rechargez la page.',0);return}
+  ready=true;wait(null);at=from*song.durationSec;busyUntil=performance.now()+3000;
+  $('seek').style.setProperty('--done',(100*Atelier.doneAt(song,kind==='chibi')/song.durationSec)+'%');
+  if(play)start();
+}
+const tune=async()=>(ctx??=new AudioContext()).decodeAudioData(await (await fetch('remontoir.mp3')).arrayBuffer());
+const clock=(t)=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
+function frame(){
+  requestAnimationFrame(frame);
+  if(!ready||!seen||(!source&&performance.now()>busyUntil))return;
+  const t=now();viewer.at(t);
+  const {chapter,share,move}=viewer.performing(),name=moves.find((m)=>m.name===move);
+  $('chapter').textContent=chapter?(CHAPTERS[chapter]??chapter)+', '+Math.round(share*100)+' %':name?name.titleFr||name.title:kind==='chibi'?'En scène':'En marche';
+  $('time').textContent=clock(t)+' / '+clock(song.durationSec);if(document.activeElement!==$('seek')||source)$('seek').value=t/song.durationSec;
+}
+
+const BEST='À essayer d’abord',PICKED=['making-clock','ondin','car-sedan','castle','feo','plane-sea','villa-sunset','village-windmill','vavahady','boat-sail','home-timber','fire-engine'];
+const groups=[BEST,...new Set(ITEMS.filter((i)=>i.kind!=='machine').map((i)=>i.group))],of=(group)=>group===BEST?PICKED.map((id)=>ITEMS.find((i)=>i.id===id)):ITEMS.filter((i)=>i.group===group);
+function list(group){
+  for(const b of $('groups').children)b.setAttribute('aria-selected',b.textContent===group);
+  $('items').innerHTML=of(group).map((i)=>`<button data-id="${i.id}" aria-pressed="${i.id===item?.id}"><img src="${self.VIGNETTES?.[i.id]??''}" alt="" width="320" height="240"><span>${i.name}${i.note?`<small>${i.note}</small>`:''}</span></button>`).join('');
+}
+$('groups').innerHTML=groups.map((g)=>`<button role="tab">${g}</button>`).join('');
+$('groups').onclick=(e)=>{if(e.target.matches('button'))list(e.target.textContent)};
+$('items').onclick=(e)=>{const b=e.target.closest('button');if(!b)return;$('stage').scrollIntoView({behavior:calm?'auto':'smooth'});open(ITEMS.find((i)=>i.id===b.dataset.id),{play:true})};
+$('play').onclick=()=>source?hush():(at===poster?at=0:0,poster=-1,start());
+$('seek').oninput=()=>{poster=-1;seek($('seek').value*song.durationSec)};
+$('big').onclick=()=>{(document.fullscreenElement?document.exitFullscreen():$('stage').requestFullscreen?.())?.catch?.(()=>{})};
+for(const e of ['pointerdown','pointermove','wheel'])$('box').addEventListener(e,()=>busyUntil=performance.now()+8000,{passive:true});
+$('own').onchange=async()=>{
+  const file=$('own').files[0];if(!file)return;
+  const mine=++turn;hush();ready=false;poster=-1;wait('Écoute de votre morceau',.3);ctx??=new AudioContext();ctx.resume();
+  try{
+    const heard=await ctx.decodeAudioData(await file.arrayBuffer());if(mine!==turn)return;
+    if(heard.duration<20)throw new Error('short');
+    song=Atelier.listen(Array.from({length:heard.numberOfChannels},(_,c)=>heard.getChannelData(c)),heard.sampleRate);sound=heard;
+    $('song').textContent='Le morceau : « '+file.name.replace(/\.\w+$/,'')+' », '+Math.round(60/((song.beats.at(-1)-song.beats[0])/(song.beats.length-1)))+' battements par minute. Il ne quitte pas votre appareil.';
+    open(item,{play:true});
+  }catch(e){ready=true;wait(null);$('song').textContent=e.message==='short'?'Ce morceau est trop court : il en faut un d’au moins 20 secondes.':'Ce fichier audio ne peut pas être lu ici. Essayez un MP3 ou un WAV.'}
+};
+addEventListener('keydown',(e)=>{if(e.code==='Space'&&!e.target.closest('button,input,a,label')){e.preventDefault();$('play').click()}});
+new IntersectionObserver((s)=>{seen=s[0].isIntersecting}).observe($('stage'));
+let poster=0;
+const first=ITEMS.find((i)=>i.id===location.hash.slice(1))??ITEMS.find((i)=>i.kind==='machine')??ITEMS[0];
+list(PICKED.includes(first.id)?BEST:first.group);frame();
+open(first,{from:.93}).then(()=>{poster=at;$('what').textContent='La musique fabrique, pièce par pièce, ce que vous choisissez.';(window.requestIdleCallback??setTimeout)(()=>{drawing??=tune()})});
+window.atelier={open:(id,from)=>open(ITEMS.find((i)=>i.id===id),{from}),items:ITEMS,at:(t)=>{poster=-1;seek(t)},state:()=>({ready,at:now(),playing:!!source,chapter:$('chapter').textContent})};
+}
+</script></body></html>

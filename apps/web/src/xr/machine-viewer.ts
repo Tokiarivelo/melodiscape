@@ -4,6 +4,7 @@
  */
 import { Color, DirectionalLight, Mesh, NeutralToneMapping, PCFShadowMap, PerspectiveCamera, PMREMGenerator, Scene, SpotLight, Vector2, Vector3, WebGLRenderer } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { openAt, openingsOf, showStages, type AssemblyKind, type Opening } from '../engine/making/assembly';
 import { makingShots, makingViewAt, TURN, type MakingShot } from '../engine/making/camera';
@@ -22,6 +23,8 @@ import { loadModelFile } from './shapes/model-catalog';
 export type MakingObject = ({ readonly kind: 'machine'; readonly url: string } | { readonly kind: AssemblyKind; readonly model: string; readonly paint?: string }) & {
   /** Degrees from +z to the side to be seen last, seen from above, from z to x. */
   readonly front?: number;
+  /** Folder of the models, when it is not the web app's own. */
+  readonly base?: string;
 };
 
 export interface MachineViewer {
@@ -44,8 +47,8 @@ const REACH = 0.62;
 const CLOSER = 0.75;
 /** Degrees the camera goes to each side of a thing that is made. */
 const SWING = 48;
-/** Once made, all of the thing is in the picture. */
-const LEAST_AWAY = 2.7;
+/** Once made, all of the thing is in the picture: the picture for one of the thing, each way. */
+const WHOLE = 1.3;
 
 export function createMachineViewer(container: HTMLElement, { calm = false }: { calm?: boolean } = {}): MachineViewer {
   const renderer = new WebGLRenderer({ antialias: true });
@@ -179,14 +182,16 @@ export function createMachineViewer(container: HTMLElement, { calm = false }: { 
     // The work turns with the table.
     looked.applyAxisAngle(camera.up, play.clock.table.rotation.y);
     const work = making ? v.work : 0;
-    looked.set(looked.x * work, v.look * assembly.size.y * (1 - work) + looked.y * work, looked.z * work);
+    const look = making ? v.look : 0.5 + 0.3 * (v.look - 0.5);
+    looked.set(looked.x * work, look * assembly.size.y * (1 - work) + looked.y * work, looked.z * work);
     if (performance.now() >= freeUntil) {
       // While it is made the camera goes round; once made it stays on the good side, to and fro, and the table brings the rest.
       const table = play.clock.table.rotation.y;
       const a = making ? (v.az + play.offset) * DEG : table + (play.front + SWING * Math.sin((t - plan.madeAt) * 0.23) + 0.6 * (v.az - TURN * t)) * DEG;
       const e = v.el * DEG;
       const reach = Math.max(1, REACH * Math.hypot(assembly.size.x, assembly.size.z) + 0.25) * CLOSER * (1 + 0.4 * openAt(openings, t));
-      const away = (making ? v.away : Math.max(v.away, LEAST_AWAY)) * (work > 0.5 ? 1 : reach) * Math.max(1, 0.95 / camera.aspect);
+      const far = v.away * (work > 0.5 ? 1 : reach) * Math.max(1, 0.95 / camera.aspect);
+      const away = making ? far : Math.max(far, (Math.max(WHOLE * assembly.size.y, (WHOLE * Math.max(assembly.size.x, assembly.size.z)) / camera.aspect) * (1 + 0.55 * openAt(openings, t))) / (2 * Math.tan((v.fov * DEG) / 2)));
       camera.position.set(looked.x + Math.sin(a) * Math.cos(e) * away, Math.max(0.03, looked.y + Math.sin(e) * away), looked.z + Math.cos(a) * Math.cos(e) * away);
       camera.lookAt(looked);
       camera.rotateZ(v.roll * DEG);
@@ -232,10 +237,10 @@ export function createMachineViewer(container: HTMLElement, { calm = false }: { 
     try {
       if (object.kind === 'machine') assembly = new MachineAssembly((await new GLTFLoader().loadAsync(object.url)).scene);
       else {
-        const model = await loadModelFile(object.model);
-        if (!model || !model.index || !hasMatter(model)) return false;
+        const model = await loadModelFile(object.model, object.base);
+        if (!model || !hasMatter(model)) return false;
         if (disposed || mine !== request) return false;
-        assembly = new CutAssembly(model, object.kind, object.paint ? new Color(object.paint) : null);
+        assembly = new CutAssembly(model.index ? model : mergeVertices(model, 1e-5), object.kind, object.paint ? new Color(object.paint) : null);
       }
     } catch {
       return false;

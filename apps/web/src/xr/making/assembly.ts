@@ -129,7 +129,7 @@ export class MachineAssembly implements Assembly {
     this.unit = 1 / this.told.height;
     this.group.scale.setScalar(this.unit);
     this.group.add(machine);
-    machine.updateMatrixWorld(true);
+    this.group.updateMatrixWorld(true);
     const whole = new Box3().setFromObject(machine);
     this.size = whole.getSize(new Vector3());
     const centre = whole.getCenter(new Vector3());

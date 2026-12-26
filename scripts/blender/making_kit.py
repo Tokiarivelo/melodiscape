@@ -13,9 +13,11 @@ import json
 import math
 from collections.abc import Iterable, Sequence
 
-import bpy  # noqa: I001
+# isort: off
+import bpy  # before bmesh: the module bmesh exists only once bpy is loaded
 import bmesh
 from mathutils import Matrix, Vector
+# isort: on
 
 TAU = 2 * math.pi
 Point = Sequence[float]

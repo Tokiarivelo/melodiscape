@@ -252,3 +252,4 @@ MIT, modelled from primitives; reference photographs were only read for proporti
 | `beach_net.glb` | volleyball court (`build_beach.py`) | real size, no budget |
 | `sea_rock.glb` | rock in the sea (`build_beach.py`) | real size, no budget |
 | `sea_boulder.glb` | boulders (`build_beach.py`) | real size, no budget |
+| `making_clock.glb` | skeleton clock taken to pieces by the music (`build_making.py`) | real size, no budget |
