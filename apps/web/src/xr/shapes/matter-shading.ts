@@ -8,14 +8,14 @@
 import { BufferAttribute, BufferGeometry, DoubleSide, MeshDepthMaterial, MeshPhysicalMaterial, RGBADepthPacking, type MeshStandardMaterial, type Texture } from 'three';
 import { GLASS_LIGHT } from './city-materials';
 import { MW_INSTANCE_GLSL } from './instance-glsl';
-import { ADVERT_GLSL, HOLO_TURN, ROOM_BODY, ROOM_GLSL, SWAY, WALL_GLSL } from './matter-glsl';
+import { ADVERT_GLSL, ASHLAR_GLSL, HOLO_TURN, ROOM_BODY, ROOM_GLSL, SWAY, WALL_GLSL } from './matter-glsl';
 import { sprigTexture } from './sprig-texture';
 
 /** Keep in step with `MATTER` in scripts/blender/real_kit.py (`matter-shading.test.ts` compares them). */
-export const MATTER = { plain: 0, paint: 1, glass: 2, steel: 3, chrome: 4, rubber: 5, lamp: 6, cast: 7, cloth: 8, wood: 9, stone: 10, leaf: 11, screen: 12, livery: 13, room: 14, sprig: 15, bark: 16, brick: 17, batten: 18, rubble: 19, water: 20, tile: 21, board: 22, advert: 23, holo: 24, skin: 25, fur: 26, scale: 27, glow: 28 } as const;
+export const MATTER = { plain: 0, paint: 1, glass: 2, steel: 3, chrome: 4, rubber: 5, lamp: 6, cast: 7, cloth: 8, wood: 9, stone: 10, leaf: 11, screen: 12, livery: 13, room: 14, sprig: 15, bark: 16, brick: 17, batten: 18, rubble: 19, water: 20, tile: 21, board: 22, advert: 23, holo: 24, skin: 25, fur: 26, scale: 27, glow: 28, ashlar: 29 } as const;
 export type Matter = keyof typeof MATTER;
 export const MATTER_ATTRIBUTE = '_matter';
-/** On the window panes: how many rooms along the wall and storeys above the ground; on the leaves: the place in the drawing of a twig. */
+/** On the window panes: how many rooms along the wall and storeys above the ground; on the leaves: the place in the drawing of a twig; on dressed stone: metres along the wall and up. */
 export const ROOM_ATTRIBUTE = '_room';
 
 /** How far a part is worth drawing: 0 always, 1 up to a few hundred metres, 2 near only (`lod-twins.ts`). */
@@ -54,6 +54,7 @@ const LOOK: Readonly<Record<Matter, readonly [number, number, number]>> = {
   fur: [0.84, 0, 0.9],
   scale: [0.24, 0, 0.3],
   glow: [0.4, 0, 0.2],
+  ashlar: [0.88, 0, 0.6],
 };
 
 const vec3 = (v: readonly number[]): string => `vec3(${v.map((x) => x.toFixed(3)).join(', ')})`;
@@ -126,7 +127,7 @@ ${names.map((n, i) => `  ${i ? 'else ' : ''}if (m < ${(MATTER[n] + 0.5).toFixed(
 }
 bool mwIs(float c) { return abs(vMwMatter - c) < 0.5; }
 ${WALL_GLSL}` +
-      (rooms ? ROOM_BODY : '') +
+      (rooms ? ASHLAR_GLSL + ROOM_BODY : '') +
       (time ? `uniform float uMwTime;\nflat varying float vMwWho;\n${rooms ? ADVERT_GLSL : ''}` : '');
     shader.fragmentShader =
       shader.fragmentShader
@@ -155,7 +156,8 @@ ${rooms ? `  if (mwIs(${MATTER.sprig}.0)) {
     diffuseColor.rgb *= mix(vec3(0.42, 0.50, 0.36), vec3(1.42, 1.32, 1.05), leaf.r);
   }
   vec3 mwInside = vec3(0.0);
-  if (mwIs(${MATTER.room}.0)) mwInside = mwRoom(diffuseColor.rgb);` : ''}
+  if (mwIs(${MATTER.room}.0)) mwInside = mwRoom(diffuseColor.rgb);
+  if (mwIs(${MATTER.ashlar}.0)) mwAshlar(diffuseColor.rgb, mwBump);` : ''}
   if (mwIs(${MATTER.water}.0)) mwBump += 0.05 * vec3(mwGrain(vec3(2.4, 1.0, 3.1)) + mwGrain(vec3(7.0, 1.0, 5.0)), 0.0, mwGrain(vec3(3.3, 1.0, 2.2)) + mwGrain(vec3(5.0, 1.0, 8.0)));`,
         )
         .replace(
@@ -189,7 +191,7 @@ ${rooms ? `  totalEmissiveRadiance += mwInside;
   if (mwIs(${MATTER.sprig}.0)) totalEmissiveRadiance += diffuseColor.rgb * vec3(0.95, 1.0, 0.6) * 0.10 * (1.0 - uMwNight); // the sun through the leaves` : ''}`,
         );
   };
-  material.customProgramCacheKey = () => `mw-matter-v4-${motion?.key ?? ''}-${[mx, my, mz].map((v) => v.toFixed(3)).join('-')}-${liveryOnly ? 1 : 0}${rooms ? 'r' : ''}${time ? 't' : ''}`;
+  material.customProgramCacheKey = () => `mw-matter-v5-${motion?.key ?? ''}-${[mx, my, mz].map((v) => v.toFixed(3)).join('-')}-${liveryOnly ? 1 : 0}${rooms ? 'r' : ''}${time ? 't' : ''}`;
 }
 
 /** The shadow of a tree has the holes of its twigs, not the squares of its cards. */

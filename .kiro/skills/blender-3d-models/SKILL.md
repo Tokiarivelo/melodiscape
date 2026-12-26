@@ -5,6 +5,9 @@ description: Model, preview, budget, export and wire authored 3D models (animals
 
 # Authored 3D models with Blender
 
+> **Second generation (I51): load the skill `realistic-objects` first.** Every object made or remade since then follows it (true size, matters, kits, no triangle
+> budget). This page still holds for: the Blender setup, parts for the object editor (§ 5b), swimming and motion hooks, and the models not remade yet.
+
 Rules: `tech.md` (triangle budget, MIT, no GPL asset), `xr-iwsdk.md` (draw calls, fps), `product.md`. Related skills:
 `shape-kind` (procedural recipes), `world-template` (use the model in a template), `xr-verify` (perf on Quest).
 Existing scripts: `scripts/blender/build_models.py` (land: tree, conifer, bush, cloud, cars, airplane, bicycle), `scripts/blender/build_town_props.py` (bench, fountain, stall, fence, hedge, planter; reference photos fetched from Wikimedia Commons with a `User-Agent` header, compared with the preview after each build),

@@ -1,0 +1,241 @@
+# Every function of the kits
+
+Written by `python3 scripts/blender/tools/kit_index.py` from `scripts/blender/*_kit.py`: change the docstring there, then run it again.
+Each class holds all of the one before: Kit, Arch, Town, Sculpt, Hamlet, Legend. Names in `_` are for the kit only.
+
+## `real_kit.py`
+
+Realistic modelling kit (headless Blender): shells with real openings, round edges, traced occlusion, one matter per surface.
+
+What makes a model look real, and where each thing is done here:
+- **Openings, not decals**: `Kit.skin` cuts rounded windows and doors out of a curved shell and gives them a reveal; `Kit.window`
+  puts a rubber joint and a pane of glass *set back* in the hole, so the frame throws its own shadow and the inside shows.
+- **Edges that catch the light**: `Kit.box` carries the normals of its faces, so its chamfer shades like a rounded edge for 44
+  triangles; every other part is smooth below `SHARP` degrees and crisp above.
+- **Hollows that are dark because they are hollow**: `finish` casts rays from every corner (no guess from the height).
+- **Matter**: every vertex says what it is made of (`MATTER`), stored in the attribute `_matter`; the app's shader
+  (`matter-shading.ts`) gives steel, paint, rubber, glass, cloth, wood or concrete their own reflection and grain.
+
+Metres, Z up, nose toward +X. Colours are the hex you want to see. Parts are islands: nothing is welded, nothing decimated.
+
+Constants: `MATTER`, `SHARP`
+
+- `srgb(h: str)`
+- `rrect(cx: float, cy: float, w: float, h: float, r: float=0.08, n: int=5)`: A rounded rectangle, counter-clockwise.
+- `grown(loop: np.ndarray, d: float)`: A closed counter-clockwise outline moved outward by `d` (inward when negative).
+- `inside(p: np.ndarray, loop: np.ndarray)`
+- `smooth_path(points, n: int=6)`: Catmull-Rom through the points.
+
+### `Kit`
+
+- `.__init__()`
+- `.ranked(rank: int | None, build)`: Runs `build()`, all it adds drawn as `rank` says: 0 at any distance, 1 up to about 350 m, 2 near only, 3 everywhere but near (a stand-in).
+- `.place(build, move=(0, 0, 0), turn: float=0.0, flip_y: bool=False)`: Runs `build()` with everything it adds turned round Z (degrees), moved, or mirrored across y = 0.
+- `.add(v, faces, color: str, matter: str, normals=None, vary: float=0.0, room=None, rank: int | None=None)`
+- `.box(centre, size, color, matter='paint', bevel: float=0.012, turn=None, vary: float=0.0)`: A block whose chamfer shades as a round edge (44 triangles; `bevel=0`: crisp, 12). `turn`: a Matrix or (axis, degrees).
+- `.tube(path, r, color, matter='steel', seg: int=10, caps: bool=True)`: A round bar along a path; `r` a number or one radius a point.
+- `.bar(a, b, r, color, matter='steel', seg: int=10)`
+- `.lathe(profile, centre, color, matter='steel', axis: str='Y', seg: int=24, inside: bool=False)`: A turned part: `profile` = (along the axis, radius), from one end to the other. `inside`: seen from the hollow (a bowl, a rim).
+- `.dome(centre, radii, color, matter='paint', seg: int=14, rings: int=7, normal=(0, 0, 1))`: Half an ellipsoid whose pole looks along `normal`: lamps, bolts, buttons.
+- `.plate(outline, thick: float, color, matter='steel', at=None, holes=(), bevel: float=0.0)`: A flat cut plate, drawn in its own plane (u, v), `thick` along w. `at`: 4x4 Matrix placing (u, v, w).
+- `.normal_of(surface, p: np.ndarray)`
+- `.skin(surface, outline, holes, color, matter='paint', step: float=0.45, lines=(), depth: float=0.0, inward: bool=False, reveal=None, push: float=0.0)`: A sheet laid on `surface(points (n, 2)) -> (n, 3)` with holes; each hole gets a reveal `depth` deep along the surface's own normal (in `reveal` = (colour, matter)). `push` moves the sheet along the normal, `inward` turns its face.
+- `.sleeve(surface, loop, d0: float, d1: float, color, matter, out: bool=False)`: The wall of a hole (or, `out`, of a raised rim) between two depths along the normal.
+- `.rim(surface, a, b, d: float, color, matter='rubber')`: A flat band between two outlines of equal length (`a` outer), `d` above the surface.
+- `.pane(surface, loop, d: float, color, matter='glass', step: float=0.35, both: bool=False)`
+- `.window(surface, loop, joint: float=0.035, back: float=0.018, glass: str='#1a2227', rubber: str='#141517', matter: str='glass')`: The rubber joint standing 4 mm proud of the sheet round the hole, and the pane set `back` behind it.
+- `.finish(name: str, hollow: float=0.7, reach: float=0.9, rays: int=40, ground: bool=False)`: The object: smooth or crisp by the angle, darkened where rays meet another part closer than `reach` metres.
+- `.far_away()`: `_lod` of each vertex: 0 = drawn at any distance, 1 = up to about 350 m, 2 = near only. A part goes by its width (its second longest side): a glazing bar five centimetres wide is less than a pixel at 80 m. Leaves are thinned at random.
+
+## `arch_kit.py`
+
+Architecture kit on top of `real_kit.py`: walls with real openings, windows with frames and rooms behind them, balconies, curtain
+walls, lofted towers, roofs with their machines, and planting. Metres, Z up, the street front looks at -Y.
+
+A façade is drawn flat: `on(x, y, turn)` places a sheet whose wall runs along +X from 0 to its length, seen from -Y, the inside
+of the house behind it (+Y). Every window gets its own room (`_room`: which room, how high in the storey); the app draws the
+inside of it, its curtains and its lamps in the shader (`matter-glsl.ts`), so a hundred flats cost no triangles.
+
+Constants: `BLACK`, `WHITE`, `HOME`, `TOWER`, `BRONZE`, `SPRIG`
+
+
+### `Arch` (all of `Kit`, and)
+
+- `.__init__(seed: int=1)`
+- `.on(x: float, y: float, turn: float, build, z: float=0.0)`
+- `.quads(corners, color, matter='paint', room=None, normals=None)`: Quads of four corners each, counter-clockwise seen from outside.
+- `.block(x0, x1, y0, y1, z0, z1, color, matter='paint', skip: str='')`: A plain block with crisp edges. `skip`: faces nobody sees, among x X y Y z Z (small letter = the low side).
+- `.wall(length, z0, z1, holes, color, matter='stone', deep=0.28, reveal=None, x0=0.0, y=0.0, step=2.4)`: A sheet of wall with rectangular openings `(x0, x1, z0, z1)` and their reveals, `deep` metres to the frame.
+- `.window(a, b, c, d, y=0.28, cols=1, rows=1, frame=BLACK, glass=HOME, rooms=1, floor=None, high=3.0, wide=0.055, sill=None, bars=None)`: A window filling the opening (a, b, c, d) of the sheet: frame, bars and panes. `rooms`: rooms behind it; `floor`: the level of their floor; `high`: the height of a storey; `bars`: shares of the height of the cross bars instead of `rows`.
+- `.pane_flat(corners, glass, rooms=1, v0=0.0, v1=1.0, margin=0.03, split=1)`: One sheet of glass; every one of its `split` panes leans a hair differently, so its reflections break as in the street.
+- `.row(spots, z, w, h, **kw)`: Openings of one size at the given x (their left edges).
+- `.balcony(a, b, z, out, rail='glass', slab='#8d8c88', metal=BLACK, y=0.0, high=1.05, thick=0.22, sides=True, soffit=None)`
+- `.rail(path, z, kind='glass', metal=BLACK, high=1.05)`: A guard along a path (x, y): sheets of glass, upright bars, a wire mesh or a solid parapet.
+- `.garage(a, b, c, d, color, y=0.28, boards=9)`
+- `.door(a, b, c, d, color, y=0.28, glazed=0.0)`
+- `.roof(x0, x1, y0, y1, z, rim=0.45, thick=0.28, wall='#8b8c8c', top='#77756f', matter='stone', units=2, sun=0)`: A flat roof behind its parapet, with its machines, a stair hood and solar panels.
+- `.unit(x, y, z, s=1.4)`: A cooling machine on its feet: louvres on the sides, a fan in its ring.
+- `.panel(x, y, z, w=1.05, h=1.7)`
+- `.pipe_down(x, y, z0, z1, color='#3a3d40')`
+- `.loft(sections, color, matter='paint', room=None, inward=False, close=True)`: A skin through closed loops of equal length, one above the other (each (n, 3), counter-clockwise from above).
+- `.cap(loop, color, matter='stone', down=False)`
+- `.storeys(loop_at, levels, glass=TOWER, slab='#c9ccce', band=0.9, fins=None, out=0.12, per_room=2, every=1, slab_matter='paint', only=None, frame='#30353a')`: Floors of a tower between `levels`, glazed all round. `loop_at(z, out)` gives the outline (n, 3) at a height, moved out by `out` metres. `band`: height of the edge of the floor slab; `fins`: depth of the upright fins; `only(i, j)`: which panes are glass.
+- `.ribbon(path, across, w, thick, color, matter='paint', normal=None)`: A flat band swept along a path: `across` one direction a point (the width), `normal` one a point (where its face looks).
+- `.green(greens, p)`: The colour of the leaves at a place: it drifts slowly through the crown from one of the greens to the next.
+- `.twig(at, out, up, size, color, kind='broad', crown=None, rank=None, wide=1.0)`: A card with the drawing of a twig: its foot at `at`, growing along `up`, facing `out`. `crown`: the direction its light comes from.
+- `.clump(centre, radii, n, size, greens, kind='broad', low=-0.2)`: A mass of leaves: cards spread in an ellipsoid, thicker at the skin, darker inside and below.
+- `.shrub(x, y, z, r=0.5, h=0.7, greens=('#4d6b2f', '#3f5c2a', '#5f7c38'), kind='broad', n=None)`
+- `.grass(x, y, z, h=0.7, colors=('#8d8a4e', '#7c8446', '#a39a5c'), n=5)`
+- `.bed(x0, x1, y0, y1, z=0.0, n=None, edge=True, tall=0.55)`: A planted bed: earth, shrubs, grasses and a few stones.
+- `.rock(x, y, z, r, color='#8d8b85')`: A boulder: a ball cut by a few planes, its edges worn, a little rough.
+- `.limb(a, b, r0, r1, color, bend=0.12, n=5, seg=7)`: A branch that is never quite straight; returns its points.
+- `.tree(x, y, z, high=6.5, spread=1.9, greens=('#55752f', '#476628', '#6b8a3a'), bark='#6d6256', leaves=1300, kind='small', size=0.4, bare=0.34)`: A young street tree: a trunk, limbs that fork twice, and cards of leaves along the thin twigs.
+- `.paving(x0, x1, y0, y1, z=0.0, color='#a5a29b', step=1.2, thick=0.1)`
+
+## `town_kit.py`
+
+Masonry on top of `arch_kit.py`: what the streets of an old city are made of. Cornices on brackets, lintels, arches, sash windows,
+stoops, shop fronts with their sign and awning, bay windows, fire escapes, water tanks, chimneys, lettering. Metres, Z up.
+
+Everything is drawn on a flat façade like `Arch.wall` (along +X, seen from -Y); `around` puts one façade on each side of a plan.
+
+Constants: `STONE`, `IRON`
+
+
+### `Town` (all of `Arch`, and)
+
+- `.around(x0, x1, y0, y1, build, sides='fbrl')`: `build(length, side)` on each side of a rectangle: f(ront), r(ight), b(ack), l(eft).
+- `.band(length, z, high=0.22, out=0.06, color=STONE, matter='stone', ends=True, x0=0.0)`
+- `.cornice(length, z, out=0.5, high=0.7, color=STONE, matter='stone', brackets=0.7, ends=True, x0=0.0, dentils=False)`: A crowning cornice: a frieze, brackets, a corona and its gutter mould.
+- `.quoins(length, z0, z1, color=STONE, high=0.42, out=0.035)`
+- `.arch(a, b, spring, color, matter='brick', ring=STONE, deep=0.28, rise=None, n=12, wide=0.24, y=0.0, out=0.05)`: Turns the head of a rectangular opening (a, b) into an arch above `spring`: the corners filled in the plane of the wall, the soffit and the ring of voussoirs. Returns the top of the opening the wall must have.
+- `.sash(h, y=0.22, frame='#ded8ca', floor=None, high=3.2, lintel=STONE, sill=STONE, cols=1, glass=HOME, hood=False, ac=None)`: A sash window in the opening `h`: the upper half stands ahead of the lower one; stone above and below.
+- `.bay(x0, x1, z0, z1, out=0.75, color='#d9d3c6', matter='paint', glass=HOME, cap='#5a5e60', frame='#f0ece2')`: A bay window with canted sides, one storey high; stack them for several.
+- `.fire_escape(a, b, levels, out=1.05, color=IRON)`: Iron landings at the levels with a stair from each to the next and a ladder hung over the street.
+- `.tank(x, y, z, r=1.45, high=3.0, legs=2.6)`: A cedar water tank on its steel trestle.
+- `.chimney(x, y, z, high=1.8, w=0.9, d=0.6, color='#7d4433', pots=2)`
+- `.bulkhead(x, y, z, w=2.6, d=3.4, high=2.6, color='#8d5a45', matter='brick')`: The head of the stairs on a roof, with its door.
+- `.vents(x0, x1, y0, y1, z, n=6)`
+- `.stoop(a, b, z, out=2.4, color='#8a6a56', iron=IRON)`: Steps up to a door between two stone cheeks, with an iron handrail.
+- `.awning(a, b, z, out=1.1, drop=0.55, colors=('#7c2f2a', '#e9e2d2'), stripe=0.32, valance=0.22)`
+- `.shop(a, b, z1, color='#27433a', sign=None, text='#efe6cf', door='r', y=0.35, glass='#1a1f21', riser=0.5, lamps=True, awn=None, high=3.8)`: A shop front filling the opening (a, b, 0, z1): a panelled riser, a wide pane with transoms, a door set back, a sign board.
+- `.text(words, x, y, z, high, color, matter='paint', deep=0.03, down=False, gap=1.25)`: Raised letters centred at (x, z) on the plane y (`down`: one under another).
+- `.flat_roof(x0, x1, y0, y1, z, rim=0.9, wall='#8a5340', matter='brick', coping=STONE, top='#6b6a67', units=1)`
+- `.piers(length, levels, bay=3.0, pier=0.9, deep=0.35, wall=STONE, spandrel='#6d6a62', glass=HOME, lights=2, frame='#2f3234', head=0.62, matter='stone', between='stone', rib=0.0, mull=0.0, corner=None, x0=0.0)`: A façade of upright piers with windows and dark spandrels set back between them, floor over floor: the skin of the towers of the twenties. `head`: share of a storey that is glass; `rib`: a thin rib proud of each pier; `corner`: width of the corner piers.
+- `.car(color, glass='#15191c')`: A parked car, nose to +X, 4.2 m long: only an extra seen through a car park (the cars of the streets are `build_cars.py`).
+- `.deck(x0, x1, y0, y1, z, color='#6f6d69')`
+- `.mast(x, y, z, high, r=0.35, color='#b9bec2', light=True)`
+
+## `sculpt_kit.py`
+
+Sculpted shells and bodies (headless Blender): a shape written as a signed distance, meshed, then really cut.
+
+`Kit.skin` lays a sheet on one surface; a car, an aeroplane or an animal has no single surface. Here:
+- `Sculpt.solid(field, lo, hi, step)` meshes a field `P (n, 3) -> distance (n,)` (negative inside), puts every vertex exactly on it and
+  removes the triangles the flat places do not need. The light still follows the field: a face of twenty centimetres shades as a curve.
+- `outline(points)` turns a drawing seen from the side, the front or above into a field; `smax` crosses three of them (that is how a car
+  body is drawn: side view, plan, section), `smin` joins volumes with a fillet (that is how an animal is made).
+- `Sculpt.front/back/side/top(solid)` are surfaces for `Kit.skin`, `Kit.window`, `Kit.rim`: the drawing is thrown on the solid.
+- `slab(surface, loop, up, down)` is a cutter that follows the surface: windows, lamp pockets, 5 mm gaps between panels.
+- `Solid.cut(cutters)` / `Solid.piece(cutter)` are booleans; `Sculpt.put` paints the outside one matter, what the knife opened another.
+
+Metres, Z up, nose toward +X, like the other kits.
+
+- `smin(a, b, k)`: Union with a fillet `k` wide.
+- `smax(a, b, k)`
+- `ease(t)`
+- `ell(P, c, r)`
+- `cone(P, a, b, ra, rb)`
+- `chain(P, pts, n: int=5)`: A limb through (x, y, z, r) points, smoothed: no beads.
+- `slab_box(P, lo, hi, r=0.0)`
+- `outline(points, smooth: int=0, cell: float=0.012, margin: float=0.6)`: The field of a closed drawing (n, 2): negative inside. `smooth` > 0: a spline through the points.
+- `evaluate(field, P, n: int=400000)`
+- `gradient(field, P, h: float=0.002)`
+- `prism(loop, axis: str, a: float, b: float)`: A closed drawing pushed along an axis: "y" (drawn in x, z), "x" (drawn in y, z), "z" (drawn in x, y).
+- `drum(centre, r: float, half: float, axis: str='y', seg: int=72)`: A cylinder cutter: a wheel arch, a port hole.
+- `ribbon_loop(path, w: float)`: The closed drawing of a line `w` wide.
+- `resample(loop, step: float, closed: bool=True)`
+
+### `Solid`
+
+- `.__init__(v, f, field)`
+- `.cut(*cutters)`
+- `.piece(cutter)`
+- `.split(cutter)`: (what the cutter holds, the rest)
+
+### `Sculpt` (all of `Town`, and)
+
+- `.solid(field, lo, hi, step: float=0.02, keep: float=1.0, loose=None)`: The field as a closed mesh; `keep`: share of the triangles left by the clean-up of the flat places; `loose(P)`: how freely each vertex may go, 0..1 (the hidden side of a shell first).
+- `.put(s: Solid, color, matter='paint', cut=('#141517', 'rubber'), tol: float=0.0015, rank=None, tint=None, vary: float=0.0)`: The solid in the model: its own surface in `color`, what the knife opened in `cut`. `tint(P, N) -> (n, 3)` linear colours.
+- `.stand_in(field, lo, hi, step: float=0.06, keep: float=0.4, reach: float=0.12)`: What is drawn from afar in place of all that is in the model so far: the plain closed volume of `field`, each of its faces in the colour and the matter of the part next to it (panes turn to dark paint). Call it last, before `finish`.
+- `.thrown(field, way: str, start: float, end: float, steps: int=72)`: Surface for the kit: "side" (x, z) on the -Y side, "front" (y, z) at +X, "back" (-y, z) at -X, "top" (x, y), "belly" (x, -y). The first place met from `start` towards `end`.
+- `.normal_of(surface, p)`: Of a solid: from its field; of any other surface: from its two directions.
+- `.slab(surface, loop, up: float=0.03, down: float=0.05, step: float=0.06, holes=())`: A cutter that follows the surface: from `up` above it to `down` under it.
+- `.gap(surface, path, w: float=0.006, down: float=0.014, step: float=0.05, closed: bool=False)`: The cutter of a gap between two panels, along a line drawn on the surface.
+- `.on_surface(surface, path, off: float=0.0, step: float=0.05)`
+
+## `hamlet_kit.py`
+
+Old country building on top of `sculpt_kit.py`: roofs laid tile by tile, thatch, hand-hewn timber frames, leaded casements, plank
+doors, dressed corner stones, climbing roses, cottage gardens. Metres, Z up, the front looks at -Y; walls are drawn flat with `on`.
+
+What makes an old house look real, and where it is done: every tile lies a little differently and is of another firing (`tiles`), the
+ridge sags (`sag`), a beam is never straight (`beam`), stones at the corners break joint (`quoin`), and green grows at the foot.
+
+Constants: `TAU`, `OAK`, `PLASTER`, `IRON`, `CLAY`, `SLATE`, `STONESLATE`, `SHAKE`, `MOSS`
+
+- `noise(x, seed=0.0)`: Smooth, cheap, in -1..1 (one number a point).
+
+### `Hamlet` (all of `Sculpt`, and)
+
+- `.tiles(eave, along, up, wide, high, pal=CLAY, gauge=0.115, w=0.17, thick=0.014, moss=0.06, sag=0.0, side=None, wobble=1.0)`: Rows of tiles on a slope: `eave` its lower left corner, `along` and `up` unit vectors, `wide` x `high` metres. `side(v)`: the (left, right) ends of a row `v` metres up, for hips and valleys. `sag`: how deep the ridge has sunk in the middle.
+- `.deck(q, pal=CLAY, thick=0.05)`: The boards under a slope `q` (four corners, counter-clockwise from above); from afar they stand for its tiles.
+- `.ridge(a, b, r=0.11, color='#7d4430', step=0.42, sag=0.0)`: Half-round tiles astride a ridge or a hip, each lapping the next, bedded in mortar.
+- `.gable_roof(x0, x1, y0, y1, eave, ridge, over=0.42, verge=0.3, pal=CLAY, cap='#7d4430', sag=0.05, moss=0.06, board='#4a3a2c', gutter=True, barge=True, **kw)`: Two slopes over the plan (ridge along X): laid tiles, boarded underside, rafter feet, barge boards, ridge tiles, gutters.
+- `.thatch(x0, x1, y0, y1, eave, ridge, over=0.55, hip=1.1, thick=0.34, color='#8b744a', brows=(), n=(260, 150))`: A combed thatch: one soft skin over the whole house, hipped at the ends, lifted over the windows (`brows`: x, side, half width, height), cut square at the eaves, a scalloped ridge held by hazel rods.
+- `.beam(p, q, w=0.2, out=0.045, color=OAK, n=7, peg=True)`: A hewn oak in the plane of the wall, from p to q (x, z), standing `out` proud, never quite straight.
+- `.frame_wall(length, z0, z1, posts, rails=(), braces=(), holes=(), plaster=PLASTER, w=0.2, deep=0.16, oak=OAK)`: Plaster between oaks. `posts`: x of the uprights, `rails`: heights, `braces`: ((x, z), (x, z)); nothing crosses a hole.
+- `.gable(width, z0, z1, holes=(), color=PLASTER, matter='stone', oak=None, deep=0.16, struts=4)`: The triangle of wall under a roof, `width` at `z0` and its peak at `z1`, with its frame when `oak` is a colour.
+- `.quoin(length, z0, z1, color='#b3a888', big=0.52, small=0.3, high=0.28, out=0.03)`: Dressed stones at both ends of a wall, long and short in turn.
+- `.casement(h, y=0.1, frame='#e6e0d0', lead=(2, 3), leaves=2, glass='#15181a', floor=None, high=2.6, sill=None, shutters=None, flowers=False)`: A small-paned window of `leaves` casements, `lead` panes across and up in each; shutters and a box of flowers if wanted.
+- `.window_box(a, b, z, y=0.0, colors=('#c9283a', '#e0566a', '#f3ece4', '#d98fb4', '#8d5bb5'))`
+- `.planks(a, b, c, d, color='#5d4632', y=0.12, arch=0.0, frame=OAK, light=True)`: A plank door with long iron hinges, studs, a ring and a small leaded light.
+- `.lantern(x, y, z, s=1.0)`: A wall lantern on its bracket, seen from -Y.
+- `.climber(path, spread=0.45, greens=('#4c6c30', '#5d7f3b', '#3f5b2a'), blooms=None, n=130, y=-0.1)`: A rose or ivy on a wall: a woody stem along `path` (x, z) and a coat of leaves, flowers if `blooms` names colours.
+- `.border(x0, x1, y0, y1, n=None, colors=('#b9456b', '#e8d9ee', '#7b5bb0', '#f0c34a', '#d8434f', '#f4efe6'))`: A cottage border: low leaves, grasses, tall spires of hollyhock and lupin at the back.
+- `.barrel(x, y, z=0.0, h=0.85, r=0.3, lying=None)`: An oak cask with iron hoops, on end or lying along an angle.
+- `.flags(path, w=1.1, seed=0)`: Stepping stones along a path (x, y).
+- `.stack(x, y, z0, z1, w=0.95, d=0.62, color='#84472f', matter='brick', pots=2, foot=None)`: A chimney stack with a corbelled head and clay pots; `foot`: (width, top of the slopes) of a wider breast below.
+- `.done(name, reach=1.3, hollow=0.66)`
+
+## `legend_kit.py`
+
+Towers, spires and mounds on top of `hamlet_kit.py`, for castles, manors and everything out of a tale. Metres, Z up, front at -Y.
+
+- `spun_tiles`: tiles laid in rings on any turned roof (cone, bell, witch's hat); `hip_roof`: a roof of four slopes through any levels
+  (pyramid, mansard, bell-cast), tile by tile; `cresting`: the iron lace on a flat roof.
+- `round_tower`: battered base, string courses, corbelled gallery with battlements, windows, roof, finial, flag.
+- `mound`: a hill whose steep parts are bare rock. `bend`: leans or curls what stands above a height (the crooked tower of a wizard).
+
+Constants: `TAU`
+
+- `off_plumb(k, a, b, w, t, up, color, matter='wood', amount=0.03)`: A board nailed by someone in a hurry.
+
+### `Legend` (all of `Hamlet`, and)
+
+- `.spun_tiles(profile, centre=(0, 0, 0), pal=SLATE, gauge=0.2, w=0.24, thick=0.018, moss=0.05, wobble=1.0, base=True, seg=40)`: Tiles in rings on the surface turned from `profile` ((radius, height) from the eave up).
+- `.laid_stones(profile, centre=(0, 0, 0), color='#8c8375', gauge=0.42, w=0.62, out=0.05, seg=48)`: Walling of real stones on a turned wall (`profile`: (radius, height)): each a cushion of its own size, the mortar set back.
+- `.hip_roof(x0, x1, y0, y1, levels, pal=SLATE, gauge=0.2, w=0.24, thick=0.016, moss=0.05, hip='#5a5e63', flat=True, sag=0.0)`: Four slopes through `levels` ((inset, height) from the eaves up): one step is a pyramid or a hipped roof, two a bell-cast or a mansard.
+- `.cresting(x0, x1, y0, y1, z, high=0.8, color='#1c1e20', step=0.34, miss=0.0)`: Iron lace round a flat roof: rails, spears, rings; `miss`: share of the pieces that time took away.
+- `.finial(x, y, z, s=1.0, color='#b8923c', flag=None, bend=0.0)`
+- `.clapboards(L, z0, z1, holes, color, gauge=0.13, bare=0.1)`: Weatherboards nailed on the wall y = 0 round its openings, each lapping the one below; `bare`: share that lost its paint.
+- `.dress(start: int, color, stone_=('stone',))`: The flat walls of `color` added since the part number `start` become blocks in courses (matter `ashlar`, its place in metres).
+- `.drum(profile, centre, color, seg=48)`: A turned wall ((height, radius) upward) of dressed stone whose blocks run round it.
+- `.facing(cx, cy, r, deg, build)`: `build` drawn on a wall that is `r` from an axis and looks along `deg` (degrees, -90 = the front).
+- `.round_tower(cx, cy, r, z0, z1, roof, wall='#cfc6b2', trim='#ddd5c2', pal=SLATE, gallery=0.55, batter=0.35, windows=(), courses=(), flag=None, matter='stone', gauge=0.62, w=0.6, slit=None, merlons=True, gold='#b8923c', corbel=None)`: A tower from `z0` to `z1` and its cone `roof` metres high; `gallery`: how far its head stands out on corbels (0: none); `corbel`: (height) of the drop under a turret that hangs on a wall.
+- `.light(x, z, w, h, trim='#ddd5c2', frame='#4a3b2e', lit=True, y=-0.02)`: A round-headed window set on a wall that stays whole: a stone surround standing out, a room behind its panes.
+- `.battlement(L, z, wall='#cfc6b2', trim='#ddd5c2', deep=0.45, corbels=True, matter='stone', step=1.5)`: The head of a curtain wall drawn on y = 0: corbels, a parapet standing out, merlons with their copes and slits.
+- `.mound(r, high, flat, seed=1.0, rough=1.0, grass='#6b7a3f', rock='#8a8478', na=200, nr=56, shape=None)`: A hill `r` wide at its foot, level inside `flat` (metres, or a function of the angle) at `high`: grass where it is gentle, rock where it is steep.
+- `.tufts(n, spot, h=0.5)`: Grass where `spot()` says (x, y, z).
+- `.bend(start: int, move)`: Moves everything added since the part number `start`: `move(v) -> v`. (Normals given by hand are kept.)
+- `.star(at, r, color='#d9b84e', thick=0.02, points=5, turn=0.0, matter='steel')`

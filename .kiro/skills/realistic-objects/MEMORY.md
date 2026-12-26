@@ -1,0 +1,51 @@
+# Memory of the objects already made
+
+One card for each family. Read the closest one before you begin; write or correct yours before you commit. A card says: script and models, subject and sizes, what
+the photographs taught, what failed and what cured it, what is still not right. Sizes of any model: `node scripts/blender/tools/dims.cjs apps/web/public/models/NAME.glb`.
+
+## 2.69 Trains, viaduct, cable car: `build_transit.py`, `real_kit.py`
+- **Models**: `metro_car`, `metro_head` (12.00 m over the couplers, 2.92 wide, 3.80 high, floor 1.36 above the rails, windows 2.04 to 2.82), `cable_cabin` (2.40 long, 2.06 high, 3.04 with its carriage). Tracks, stations and pylons are code: `transit-structure.ts`.
+- **Seen in photographs**: corrugated lower panels of stainless cars; panes set back in black rubber; a black glass mask in a steel rim for the face; bogies full of things (frame, springs, brake discs, boxes, hoses); a cabin leans in from the waist, its hanger is bent, its grip has wheels on the rope; the rope sags.
+- **Made it true**: `skin` with true holes; seats, bars and floor seen through the glass; the livery as a matter (`livery`, white) so that each line has its colour; one round bellows between cars.
+- **Failed first**: windows as dark plates; bevels made of real rounds (44 triangles with carried normals look the same); all details drawn at any distance (shimmer) → `_lod`.
+- **Left**: turned parts were made before the cure of `lathe` (surfaces facing inward): build again, look at wheels and discs.
+
+## 2.70 Contemporary buildings and villas: `build_architecture.py`, `arch_kit.py`
+- **Models**: 17 (`arch_*`, `villa_*`), 14 to 34 m wide, 8 to 176 m high. Inspired by 18 pictures sent by the owner (architects' renders): read, never copied, never committed.
+- **What such pictures have**: volumes that slide over one another and throw deep shade; two or three honest materials side by side; large panes in thin black frames with a lived-in room behind; balconies with glass; planting at the foot; warm light inside at dusk.
+- **Made it true**: rooms in the shader (`room`, `_room`): a hundred flats, no triangle; each pane leans a hair (`split`) so reflections break; floors from `storeys(loop_at, levels)` for any outline, twisted or swollen; planted terraces; pool and loungers of the villas.
+- **Failed first**: curtain walls too even (add `per_room`, blinds, a floor for machines); a white shell flat until its joints were drawn; towers stretched to the lot → `AUTHORED_BUILDING_SIZE` holds the true shape, wide lots in `engine/city.ts`.
+
+## 2.71 The classic city: `build_town.py`, `build_towers.py`, `town_kit.py`
+- **Models**: 25 (`city_*`), under the names of the older ones. About 14 to 16 m wide for a lot of 16 m, towers to 196 m.
+- **Made it true**: brick as a matter with real arches, sills and lintels as geometry; `cornice` with brackets; shop fronts with sign, awning, riser and door set back; fire escapes, water tanks, vents, bulkheads on roofs; `piers` floor over floor for the towers of the thirties.
+- **Failed first**: bricks shifting their `fwidth` at each course (grey lines) → measure before the shift; backs left bare → `_rear`.
+
+## 2.72 Trees, woods, mountains, grounds: `build_trees.py`, `tree-cards.ts`, `forest-cards.ts`, `ground-glsl.ts`
+- **Models**: ten species, 9 to 21 m, plus `bush`. Grown by space colonisation: points of light in the outline of the species, branches reach for them, each branch as thick as the twigs it carries. Leaves are cards with the drawing of a twig (`sprig-texture.ts`).
+- **Failed first**: balls of leaves (toy); all cards of one size (bald from afar) → large ones deep inside at rank 0, small ones on the skin; leaves lit like flat paper → normals from the middle of the crown.
+- After any change: `look.cjs --cards apps/web/public/textures/tree-cards.webp`.
+- **Left**: mountains a little like needles.
+
+## 2.73 Street furniture, adverts, cars: `build_street.py`, `build_adverts.py`, `build_motor.py`, `sculpt_kit.py`
+- **Street**: 18 models at true size: lamp 4.8 m, mast 7.2, signal 3.9, signs 2.6 to 3.6, bench 1.9 x 0.9, hedge, walls and fences 4.9 long, stall, fountain 6 m.
+- **Adverts**: a poster is a picture **painted by numbers** in the colours of a fine sheet (sharp, no texture); the lit screen is the matter `advert`, the kiosk `holo`. Invented brands only.
+- **Cars**: four of our own design, 3.60 to 4.68 m. The body is a field: side view crossed with plan and section (`smax`), cabin joined with a fillet (`smin`), swollen round the wheels; then the knife: windows, arches, lamps with depth, gaps of 6 mm. `step` 0.018. Seats, wheel, mirrors, plates. `livery` body.
+- **Failed first**: car bodies as smoothed boxes (soap) → fields; no far level (heavy) → `stand_in`; lamps painted on → pockets with a lens and a reflector.
+
+## 2.74 The village: `build_hamlet.py`, `hamlet_kit.py`
+- **Models**: `village_cottage_oak` (Sussex oak frame, clay tiles), `_thatch` (Devon cob), `_stone` (Cotswolds), `village_tavern` (jettied inn), `village_chapel` (Norman, broach spire), `village_windmill` (Dutch tower mill, sails turn), `village_well`.
+- **Made it true**: tiles laid one by one with colours of five clays and moss; roofs that sag 5 cm; hewn beams never straight, with pegs; leaded casements with flower boxes; climbing roses; borders of hollyhocks; stepping stones, barrels, benches.
+- **Failed first**: thatch as a straight prism → one combed skin with brows over the windows; the mill turned about the wrong point → hub height and plane of the sails in `SWIM_BODY.spin`; two houses in one lot → `owners` in `spawn-plan.ts`; the object editor lost its parts → `parts`.
+
+## 2.75 Buildings out of tales: `build_legends.py`, `legend_kit.py`
+- **Models**: `haunted_manor` (17.6 x 18.4 x 20.9 m: Second Empire, mansard, tower, broken shutters, boards over a window), `castle` (67 x 74 x 62.5, on its rock), `wizard_tower` (12.7 x 32.8: laid stones, spiral stair, timbered room, bent hat), `mushroom_house` (9.3 x 8.4), `statue_of_liberty` (92.9 with its base).
+- **Made it true**: `laid_stones` and `ashlar` for round walls; `clapboards` as geometry; `bend` for the hat; the statue is a field with folds, copper green running darker in the hollows; a causeway, trees and rocks at the foot of the castle.
+- **Failed first**: boards past the wall (22 m wide; wrong axis); rubble shader stretched round towers → `ashlar` with its own place; ramp buried in the rock; cap like a bowler hat → elliptic profile; folds like saw teeth → wider fillet; 7 MB → bevels off where nobody sees them, larger slates, fewer trees: 4.2 MB.
+- **Left**: boards of the manor a little violet; the tip of the wizard's hat is flat.
+
+## Photographs used (Open Images, CC BY 2.0; looked at for shape and colour, not in the repository)
+Red cabin (J Aaron Farr, 3749374046) · two blue cabins (Gerben Jacobs, 6791904344) · lattice pylon at Gulmarg (Basharat Alam Shah, 2769525434) · dark cabin with a bent arm (Kyle Taylor, 264125986) · large cabin of the Schilthorn (edwin.11, 2521121591) · light metro of Madrid (Ricardo Ricote Rodríguez, 4779707876) · airport metro of Detroit (246-You, 5326417315) · metro of Houston (Roy Luck, 15736328234) · door window (Luca Biada, 6300030305) · Chicago L (Marlin Keesler, 16334528614) · face of a JR train (Curt Smith, 2636860213) · seats of a Belgian IC (R/DV/RS, 977201173) · Skytrain viaduct (Alan Bruce, 131966067) · fast train in China (DaiLuo, 7676260538). The numbers are those of the pages on Flickr.
+
+## Still made the old way (to do next, in this order)
+Halloween and fantasy props (`build_halloween.py`, `build_fantasy.py`: ghost, monster, dragon, lantern, cauldron, candles, tombstone, iron gate, mushrooms, crystals, flowers, magic tree) · zoo (`build_zoo.py`) and its gate · funfair (`build_funfair.py`) · tour craft (`build_tour.py`) · bicycle, aeroplane, ride car · sea life (`build_ocean.py`, 23) · cloud. Bodies: fields of `sculpt_kit` + `skin`, `fur` or `scale` + `stand_in`; keep the axis (+X nose) and the length, the shader bends them.

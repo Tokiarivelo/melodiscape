@@ -72,11 +72,11 @@ export const MODELS: Readonly<Record<string, ModelSpec>> = {
   'recipe:seashell': { file: 'seashell', forward: 'x', natural: true },
   'recipe:shipwreck': { file: 'shipwreck', forward: 'x', natural: true },
   // Enchanted Realm (I40, `scripts/blender/build_fantasy.py`): used by polished templates that define a recipe of that name.
-  'recipe:castle': { file: 'castle', forward: 'x', natural: true, scale: 2.4 },
+  'recipe:castle': { file: 'castle', forward: 'x', natural: true, scale: 1.8 },
   // New York Skyline (`scripts/blender/build_city.py`): the monument of the park.
-  'recipe:statue_of_liberty': { file: 'statue_of_liberty', forward: 'x', natural: true, scale: 1.4 },
+  'recipe:statue_of_liberty': { file: 'statue_of_liberty', forward: 'x', natural: true, scale: 1.26 },
   'recipe:wizard_tower': { file: 'wizard_tower', forward: 'x', natural: true },
-  'recipe:mushroom_house': { file: 'mushroom_house', forward: 'x', natural: true },
+  'recipe:mushroom_house': { file: 'mushroom_house', forward: 'x', natural: true, scale: 0.63 },
   'recipe:giant_mushroom': { file: 'giant_mushroom', forward: 'x', natural: true },
   'recipe:crystal_cluster': { file: 'crystal_cluster', forward: 'x', natural: true },
   'recipe:magic_tree': { file: 'magic_tree', forward: 'x', natural: true },
@@ -146,7 +146,7 @@ export const MODELS: Readonly<Record<string, ModelSpec>> = {
   traffic_signal: { file: 'traffic_signal', forward: 'x', natural: true },
   // Halloween (`scripts/blender/build_halloween.py`): used by polished Halloween templates.
   'recipe:jack_o_lantern': { file: 'jack_o_lantern', forward: 'x', natural: true },
-  'recipe:haunted_manor': { file: 'haunted_manor', forward: 'x', natural: true, scale: 1.25 },
+  'recipe:haunted_manor': { file: 'haunted_manor', forward: 'x', natural: true, scale: 1.15 },
   'recipe:halloween_ghost': { file: 'halloween_ghost', forward: 'x', natural: true },
   'recipe:halloween_monster': { file: 'halloween_monster', forward: 'x', natural: true },
   'recipe:spooky_tree': { file: 'spooky_tree', forward: 'x', natural: true },

@@ -47,9 +47,9 @@ python -I scripts/blender/build_models.py --out apps/web/public/models
 | `crab.glb` | `recipe:crab` (ocean life, red rock crab Plagusia, toothed carapace, stalked eyes, jointed claws and legs; `build_ocean.py`, helpers `ocean_helpers.py`) | 1500 |
 | `seashell.glb` | `recipe:seashell` (ocean life, spiral whelk shell, ribbed whorls, shoulder knobs, flared pink aperture; `build_ocean.py`, helpers `ocean_helpers.py`) | 1100 |
 | `shipwreck.glb` | `recipe:shipwreck` (ocean life, wooden shipwreck, ribs, broken masts, silt mound; `build_ocean.py`, helpers `ocean_helpers.py`) | 3000 |
-| `castle.glb` | `recipe:castle` (fantasy, polished templates) | see `build_fantasy.py` |
-| `wizard_tower.glb` | `recipe:wizard_tower` (fantasy, polished templates) | see `build_fantasy.py` |
-| `mushroom_house.glb` | `recipe:mushroom_house` (fantasy, polished templates) | see `build_fantasy.py` |
+| `castle.glb` | `recipe:castle` (fantasy, polished templates) | real size, levels of detail (`build_legends.py`) |
+| `wizard_tower.glb` | `recipe:wizard_tower` (fantasy, polished templates) | real size, levels of detail (`build_legends.py`) |
+| `mushroom_house.glb` | `recipe:mushroom_house` (fantasy, polished templates) | real size, levels of detail (`build_legends.py`) |
 | `giant_mushroom.glb` | `recipe:giant_mushroom` (fantasy, polished templates) | see `build_fantasy.py` |
 | `crystal_cluster.glb` | `recipe:crystal_cluster` (fantasy, polished templates) | see `build_fantasy.py` |
 | `magic_tree.glb` | `recipe:magic_tree` (fantasy, polished templates) | see `build_fantasy.py` |
@@ -62,7 +62,7 @@ python -I scripts/blender/build_models.py --out apps/web/public/models
 | `village_windmill.glb` | `recipe:village_windmill` (realistic village, polished templates) | real size, levels of detail (`build_hamlet.py`) |
 | `village_well.glb` | `recipe:village_well` (realistic village, polished templates) | real size, levels of detail (`build_hamlet.py`) |
 | `jack_o_lantern.glb` | `recipe:jack_o_lantern` (Halloween, polished templates) | see `build_halloween.py` |
-| `haunted_manor.glb` | `recipe:haunted_manor` (Halloween, polished templates) | see `build_halloween.py` |
+| `haunted_manor.glb` | `recipe:haunted_manor` (Halloween, polished templates) | real size, levels of detail (`build_legends.py`) |
 | `halloween_ghost.glb` | `recipe:halloween_ghost` (Halloween, polished templates) | see `build_halloween.py` |
 | `halloween_monster.glb` | `recipe:halloween_monster` (Halloween, polished templates) | see `build_halloween.py` |
 | `spooky_tree.glb` | `recipe:spooky_tree` (Halloween, polished templates) | see `build_halloween.py` |
@@ -142,7 +142,7 @@ MIT, modelled from primitives; reference photographs were only read for proporti
 | `city_hotel.glb` | New York Skyline building variant `villa` | 3800 |
 | `city_loft.glb` | New York Skyline building variant `warehouse` | 3600 |
 | `city_chrysler.glb` | New York Skyline building variant `pagoda` | 3800 |
-| `statue_of_liberty.glb` | `recipe:statue_of_liberty` | 3600 |
+| `statue_of_liberty.glb` | `recipe:statue_of_liberty` | real size, levels of detail (`build_legends.py`) |
 | `city_bank.glb` | New York Skyline building variant 9 | 3400 |
 | `city_church.glb` | New York Skyline building variant 10 | 3000 |
 | `city_glass_slab.glb` | New York Skyline building variant 11 | 3200 |

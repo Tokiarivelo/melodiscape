@@ -69,6 +69,25 @@ void mwWall(inout vec3 c, inout vec3 bump) {
 }
 `;
 
+/** Dressed stone in courses of 46 cm, blocks of 60 to 120 cm. The place on the wall comes with the mesh (metres), so it runs round a tower. */
+export const ASHLAR_GLSL = /* glsl */ `
+void mwAshlar(inout vec3 c, inout vec3 bump) {
+  vec2 p = vMwRoom, k = p / vec2(0.90, 0.46), w = fwidth(k);
+  float row = floor(k.y);
+  k.x += 0.5 * mod(row, 2.0) + 0.24 * (mwH3(vec3(row, 3.0, 1.0)) - 0.5);
+  float id = floor(k.x), a = id + 0.32 * (mwH3(vec3(id, row, 2.0)) - 0.5), b = id + 1.0 + 0.32 * (mwH3(vec3(id + 1.0, row, 2.0)) - 0.5);
+  if (k.x < a) { b = a; id -= 1.0; a = id + 0.32 * (mwH3(vec3(id, row, 2.0)) - 0.5); }
+  else if (k.x > b) { a = b; id += 1.0; b = id + 1.0 + 0.32 * (mwH3(vec3(id + 1.0, row, 2.0)) - 0.5); }
+  vec2 lo = vec2(k.x - a, fract(k.y)), hi = vec2(b - k.x, 1.0 - fract(k.y)), j = vec2(0.012, 0.024);
+  float far = smoothstep(0.22, 0.6, max(w.x, w.y)), h = mwH3(vec3(id, row, 4.0));
+  vec2 in2 = smoothstep(j - w, j + w, lo) * smoothstep(j - w, j + w, hi);
+  vec3 stone = c * (0.86 + 0.24 * h) * mix(vec3(1.03, 1.0, 0.95), vec3(0.97, 1.0, 1.03), mwH3(vec3(id, row, 6.0)));
+  c = mix(mix(c * 0.60, stone, in2.x * in2.y), c * 0.97, far);
+  vec2 lean = (smoothstep(vec2(0.0), j * 2.4, hi) - smoothstep(vec2(0.0), j * 2.4, lo)) * (1.0 - far);
+  bump += 0.32 * (mwSide() * lean.x + vec3(0.0, lean.y, 0.0));
+}
+`;
+
 /**
  * The room behind a pane, drawn without one triangle: the look is followed into a box one room wide, one storey high and as deep
  * as it is wide, to its walls, floor, ceiling, a row of furniture and the curtains. `c` (the vertex colour) is what the

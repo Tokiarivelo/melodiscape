@@ -24,7 +24,7 @@ TAU = math.tau
 LIME, RUBBLE = "#e8dfcc", "#8d8676"
 
 
-def gabled_dormer(k, x, y, z, w, high, back, frame="#e6e0d0", pal=CLAY, plaster=PLASTER, oak=OAK, cap="#7d4430", lead=(2, 3)) -> None:
+def gabled_dormer(k, x, y, z, w, high, back, frame="#e6e0d0", pal=CLAY, plaster=PLASTER, oak=OAK, cap="#7d4430", lead=(2, 3), barge="#4d3d2e") -> None:
     """A window standing out of a slope toward -Y: its face at `y`, its foot at `z`, `back` metres of roof behind it."""
     top = z + high
     peak = top + w * 0.52
@@ -46,7 +46,7 @@ def gabled_dormer(k, x, y, z, w, high, back, frame="#e6e0d0", pal=CLAY, plaster=
             k.tiles((ex, y + back, ez + 0.03), (0, -1, 0), up, back + o, L, pal)
         q = [(ex, y - o, ez), (ex, y + back, ez), (x, y + back, peak), (x, y - o, peak)]
         k.deck(q if s > 0 else q[::-1], pal)
-        slat(k, (ex, y - o, ez - 0.03), (x, y - o, peak - 0.03), 0.13, 0.03, (0, -1, 0), "#4d3d2e", "wood")
+        slat(k, (ex, y - o, ez - 0.03), (x, y - o, peak - 0.03), 0.13, 0.03, (0, -1, 0), barge, "wood")
     k.ridge((x, y - o, peak + 0.03), (x, y + back, peak + 0.03), 0.095, cap)
 
 

@@ -376,7 +376,7 @@ class Arch(Kit):
             for k in range(4):
                 s = arm[2 + k % 4]
                 e = s + (q - p) * 0.35 + self.rnd.normal(0, 0.28 * reach, 3) + (0, 0, 0.1 * reach)
-                self.limb(s, e, 0.013, 0.005, bark, 0.1, 4, 4)
+                self.limb(s, e, 0.013, 0.005, bark, 0.1, 3, 3)
                 ends.append((s, e))
         mid = base + (0, 0, high * 0.66)
         for i in range(leaves):

@@ -24,7 +24,7 @@ from mathutils.geometry import delaunay_2d_cdt
 
 # Keep in step with `MATTER` in apps/web/src/xr/shapes/matter-shading.ts (a test compares them).
 MATTER = {"plain": 0, "paint": 1, "glass": 2, "steel": 3, "chrome": 4, "rubber": 5, "lamp": 6, "cast": 7, "cloth": 8, "wood": 9, "stone": 10, "leaf": 11, "screen": 12, "livery": 13, "room": 14, "sprig": 15, "bark": 16, "brick": 17, "batten": 18, "rubble": 19, "water": 20, "tile": 21, "board": 22,
-          "advert": 23, "holo": 24, "skin": 25, "fur": 26, "scale": 27, "glow": 28}
+          "advert": 23, "holo": 24, "skin": 25, "fur": 26, "scale": 27, "glow": 28, "ashlar": 29}
 SHARP = 34.0
 
 
@@ -126,7 +126,7 @@ class Kit:
 
     # -- solids --------------------------------------------------------------------------------------------------------
     def box(self, centre, size, color, matter="paint", bevel: float = 0.012, turn=None, vary: float = 0.0) -> None:
-        """A block whose chamfer shades as a round edge. `turn`: a Matrix or (axis, degrees)."""
+        """A block whose chamfer shades as a round edge (44 triangles; `bevel=0`: crisp, 12). `turn`: a Matrix or (axis, degrees)."""
         h = np.asarray(size, float) / 2
         b = min(bevel, *(h * 0.95))
         v, n = [], []
@@ -147,12 +147,14 @@ class Kit:
             for s in (-1, 1):
                 q = [ids[ax, s, a, e] for a, e in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
                 f.append(q if s > 0 else q[::-1])
+            if b <= 0:  # crisp: twelve triangles
+                continue
             bx = (ax + 1) % 3
             for s in (-1, 1):
                 for a in (-1, 1):  # the edge between face (ax, s) and face (bx, a)
                     q = [ids[ax, s, a, -1], ids[ax, s, a, 1], ids[bx, a, 1, s], ids[bx, a, -1, s]]
                     f.append(q)
-        for sx in (-1, 1):
+        for sx in (-1, 1) if b > 0 else ():
             for sy in (-1, 1):
                 for sz in (-1, 1):
                     f.append([ids[0, sx, sy, sz], ids[1, sy, sz, sx], ids[2, sz, sx, sy]])
