@@ -6,7 +6,7 @@
  * placement uses so every road leaves the grid exactly where a street does.
  */
 import { BufferGeometry, Color, Float32BufferAttribute } from 'three';
-import { type City } from '@/engine/city';
+import { BEACH_WIDTH, riverRadius, type City } from '@/engine/city';
 import { hashSeed, mulberry32 } from '@/engine/prng';
 import { heightField, noise, summitsOf } from '@/engine/relief';
 
@@ -269,7 +269,8 @@ export function buildTerritory(city: City, seed: number, look: TerritoryLook, lo
     let angle = rng() * 0.4;
     while (angle < Math.PI * 2 - 0.2) {
       const r = half * row.size * (0.8 + rng() * 0.5) * city.land.mountainR;
-      const dist = half * row.start * (city.land.mountainPush ?? 1) + r * 0.9; // pushed back from the river by the land scale
+      const bank = city.river ? riverRadius(city.river, Math.cos(angle), Math.sin(angle)) + city.river.halfWidth + BEACH_WIDTH : 0;
+      const dist = Math.max(half * row.start * (city.land.mountainPush ?? 1) + r * 0.9, bank + r + (row.start - 1) * half); // behind the far bank, however wide the water: boats sail there
       const x = Math.cos(angle) * dist;
       const z = Math.sin(angle) * dist;
       angle += (r * row.step) / dist;

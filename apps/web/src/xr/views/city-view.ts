@@ -31,6 +31,7 @@ import type { WorldState } from '@/engine/world-state';
 import { buildBridgeGeometry } from '../shapes/bridge-geometry';
 import { BridgeRecipePieces, bridgeSkipOf } from './bridge-recipe-pieces';
 import { bridgeMaterial } from '../shapes/bridge-material';
+import { underOpenSky } from '../lighting/air';
 import { buildCityGeometry, buildWaterGeometry, type CityTone } from '../shapes/city-geometry';
 import { waterMaterial, syncWater } from '../shapes/water-material';
 import { revealMaterial, setReveal } from '../shapes/reveal-material';
@@ -84,6 +85,7 @@ function lensGeometry({ y, z, r }: Lenses, low = false): BufferGeometry {
 /** Night palettes get a darker ground that leans toward the template's terrain color. */
 function toneOf(plan: SpawnPlan): CityTone {
   const { background, terrain } = plan.template.palette;
+  if (underOpenSky(plan.template)) return { gain: 1, tint: new Color(terrain), tintAmount: 0 }; // the light of the hour does the rest (`GROUND_LIGHT`): asphalt stays grey in a violet world
   const bg = new Color(background);
   const luminance = 0.2126 * bg.r + 0.7152 * bg.g + 0.0722 * bg.b;
   return { gain: luminance < 0.08 ? 0.62 : 1, tint: new Color(terrain), tintAmount: luminance < 0.08 ? 0.22 : 0.08 };

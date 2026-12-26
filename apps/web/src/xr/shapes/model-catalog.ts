@@ -47,7 +47,8 @@ export const MODELS: Readonly<Record<string, ModelSpec>> = {
   car_sedan: { file: 'car_sedan', forward: 'x' },
   car_suv: { file: 'car_suv', forward: 'x' },
   car_city: { file: 'car_city', forward: 'x' },
-  bicycle: { file: 'bicycle', forward: 'x' },
+  bicycle: { file: 'bicycle', forward: 'x' }, // somebody on it (`build_cycles.py`); the frame takes the colour
+  bicycle_basket: { file: 'bicycle_basket', forward: 'x' },
   airplane: { file: 'plane_airliner', forward: 'x', natural: true }, // `build_aircraft.py`, in the paint of its invented airline
   // Ocean life (I37, `scripts/blender/build_ocean.py`): used by polished templates that define a recipe of that name.
   'recipe:whale': { file: 'whale', forward: 'x', natural: true },
@@ -189,6 +190,7 @@ export const specOf = (kind: string): ModelSpec | undefined =>
  */
 export const MODEL_VARIANTS: Readonly<Record<string, readonly string[]>> = {
   car: ['car_sedan', 'car_suv', 'car_city'],
+  bicycle: ['bicycle_basket'],
   tree: ['tree_oak', 'tree_linden', 'tree_birch', 'tree_poplar', 'tree_willow'],
   conifer: ['conifer_pine'],
   'recipe:village_cottage': ['village_cottage_thatch', 'village_cottage_stone'],

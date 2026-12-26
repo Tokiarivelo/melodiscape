@@ -62,13 +62,13 @@ the photographs taught, what failed and what cured it, what is still not right. 
 
 ## 2.80 Fleet: `build_fleet.py`, `build_boats.py`, `build_aircraft.py`, `craft_kit.py`
 - **Models**: `cab_taxi`, `car_police`, `van_delivery`, `van_ambulance`, `bus_city`, `bus_double`, `lorry_box`, `fire_engine` · `boat_sail`, `boat_fishing`, `boat_ferry`, `boat_tug`, `boat_cargo`, `boat_speed`, `sea_lighthouse`, `sea_buoy`, `sea_pontoon` · `plane_airliner`, `plane_light`, `plane_sea`, `heli_city`, `balloon_hot`, `airship`.
-- **Recipe of a vehicle**: side view x plan x section, crossed with round edges → hollowed → windows, doors, arches and lamps cut out → colours cut too (`bands`), so a stripe has a sharp edge. The one colour the app may change is the matter `coat`; every other keeps its own.
+- **Recipe of a vehicle**: side view x plan x section, crossed with round edges → hollowed → windows, doors, arches and lamps cut out → colours cut too (`bands`), so a stripe has a sharp edge. The one colour the app may change is the matter `livery`; every other keeps its own.
 - **Recipe of a boat or a craft**: `craft_kit`: hull through rows of points with its bands of paint, deckhouse with real windows, rails, rigging, wings, engines. A boat floats at z = 0 and has at most `UNDER` metres below.
 - **Levels**: what carries something (mast, post, leg, pole) is `k.ranked(0, ...)`: ranked by its width it vanishes far away and the thing it carries floats in the air. The body of a vehicle far away is `k.stand_in`.
 - **Letters** on a curved skin: `decal` and `split_long` (cut into short pieces that follow the skin), else they sink into it. **Names are invented**, never a real make.
 - **Who moves them**: `engine/fleet.ts` (lanes at sea, laps in the air, moorings: pure in the time), `engine/traffic.ts` (kinds on the road), drawn by `views/fleet-view.ts`; a new file goes in `FLEET_FILES`.
-- **Failed first**: `Kit.lathe` turned inside out (fixed in the kit: any older turned part must be built again); cars all white because the paint was not `coat`; rotor blades drawn once and frozen → they spin in the shader.
-- **Left**: far taxi with rough dark patches; `bicycle.glb` is still the old one.
+- **Failed first**: `Kit.lathe` turned inside out (fixed in the kit: any older turned part must be built again); cars all white because the paint was not `livery`; rotor blades drawn once and frozen → they spin in the shader.
+- **Left**: far taxi with rough dark patches.
 
 ## 2.81 Beach and sea shore: `build_beach.py`
 - **Models** (14): `palm_coconut` 11 m, `palm_royal` 12 m, `palm_young` 3 m · `beach_set` (parasol, two loungers, table) and `_blue`, `_sun` · `beach_huts`, `beach_tower`, `beach_bar`, `beach_boards`, `beach_towels`, `beach_net` · `sea_rock`, `sea_boulder`. Placed by `engine/beach.ts` (`SHORE_FILES`), drawn by `views/shore-view.ts`.
@@ -78,13 +78,27 @@ the photographs taught, what failed and what cured it, what is still not right. 
 - **Placing**: sets in rows of one colour (a let), towels alone near the water, huts and bar against the promenade, towers every 54 m, royal palms in one line along the road, coconut palms in groves. Same spacing everywhere looks false.
 - **Photographs looked at** (Open Images, CC BY 2.0, not in the repository): palms (alisonpavlos, 2590898226; Damien McMahon, 3901636796; thefuturistics, 477909580) · beach huts (Wapster, 3000564298; Akuppa John Wigham) · rock (kangotraveler, 2216403415) · beach chairs (Nico Kaiser, 17825807520).
 
+## 2.84 Machines made of separate pieces: `build_making.py`, `making_kit.py`
+- **Models**: `making_movement` (open clock movement that carries the thing) and `making_clock` (skeleton clock, 61 pieces). Every piece is its own mesh with its place, its way in and its order; the whole recipe is in the skill `making-stage`.
+- **Rule**: wheels that mesh have the same tooth size and turn at the inverse ratio of their teeth, else the eye sees the lie at once.
+
+## 2.86 People on bicycles: `build_cycles.py`
+- **Models**: `bicycle` (straight frame, satchel, jacket, helmet; 68 000 triangles, 630 KB) and `bicycle_basket` (Dutch roadster one steps through, chain case, wicker basket with bread and flowers, long coat, scarf; 75 000, 760 KB).
+- **A town is false without people**: a bicycle rolling alone reads as a bug. The rider is drawn with it, one mesh, one matter for each thing (skin, cloth, leather).
+- **Order**: wheels at their true size (0.70 m, 1.10 m between axles) → frame on five points (axles, crank, seat, head) → saddle and grips → *then* the rider between what they touch: hip on the saddle, foot on the pedal, hand on the grip. The knee is worked out from hip and ankle (`knee`: two bones of 43.5 cm), never placed by eye.
+- **Clothes** are volumes a little larger than the body with long faint waves (3 mm) for folds; a coat is cut by a plane across each thigh (`(P - a) @ u - 0.265`), so it has a hem; zip, buttons and collar are found on the cloth (`chest_at`).
+- **Head** at 6 mm: skull, jaw, nose, lips, chin, hollows of the eyes, ears, then hair as a shell with strands and a hairline. Nobody's face; no make.
+- **Failed first**: rear lamp and basket floating (hang everything on the rack or on two stays); soles drawn as a wide plate (follow the outline of the shoe); every frame white (`structure-view.ts` kept `livery` colours for `car` only: a new painted kind must be named there; `CYCLE_PAINTS`).
+- **Look at it in its street**: `look.cjs '@town=living-city/bicycle-0/follow:3,1.6,3:30'` (`car-N`, `bicycle-N`; metres ahead, up, aside).
+- **Left**: legs do not turn; two riders only; hands without knuckle lines.
+
 ## Photographs used (Open Images, CC BY 2.0; looked at for shape and colour, not in the repository)
 Gargoyle (macinate, 2017973242) · bronze grotesque, Manchester (Tim Green, 3285919920) · cemetery rows (Sharon Mollerus, 3531285410) · Highgate cross with ivy (spiraltri3e, 4875447394) · Norse gravestone (silkeybeto, 5207809944) · tombstone, Tattershall (sammydavisdog, 4337173570) · cemetery gate, West Bowdoin (Mike Mozart) · carved pumpkins (apasciuto, 5133837574; Alexander, 1964576196; ShellVacationsHospitality, 5120971844) · amethyst (David Björn, 11634040034) · quartz (Jennifer Murawski, 2147213477) · mushrooms (Dave Shafer, 3011853398; Kristine Paulus, 4724823642; Hüseyin Kici, 9892539643)
 
 Red cabin (J Aaron Farr, 3749374046) · two blue cabins (Gerben Jacobs, 6791904344) · lattice pylon at Gulmarg (Basharat Alam Shah, 2769525434) · dark cabin with a bent arm (Kyle Taylor, 264125986) · large cabin of the Schilthorn (edwin.11, 2521121591) · light metro of Madrid (Ricardo Ricote Rodríguez, 4779707876) · airport metro of Detroit (246-You, 5326417315) · metro of Houston (Roy Luck, 15736328234) · door window (Luca Biada, 6300030305) · Chicago L (Marlin Keesler, 16334528614) · face of a JR train (Curt Smith, 2636860213) · seats of a Belgian IC (R/DV/RS, 977201173) · Skytrain viaduct (Alan Bruce, 131966067) · fast train in China (DaiLuo, 7676260538). The numbers are those of the pages on Flickr.
 
 ## Still made the old way (to do next, in this order)
-Halloween and fantasy props (`build_fantasy.py`: dragon, mushrooms, crystals, flowers, magic tree) · zoo (`build_zoo.py`) and its gate · funfair (`build_funfair.py`) · tour craft (`build_tour.py`) · bicycle, aeroplane, ride car · sea life (`build_ocean.py`, 23) · cloud. Bodies: fields of `sculpt_kit` + `skin`, `fur` or `scale` + `stand_in`; keep the axis (+X nose) and the length, the shader bends them.
+Halloween and fantasy props (`build_fantasy.py`: dragon, mushrooms, crystals, flowers, magic tree) · zoo (`build_zoo.py`) and its gate · funfair (`build_funfair.py`) · tour craft (`build_tour.py`) · aeroplane, ride car · sea life (`build_ocean.py`, 23) · cloud. Bodies: fields of `sculpt_kit` + `skin`, `fur` or `scale` + `stand_in`; keep the axis (+X nose) and the length, the shader bends them.
 
 ## 2.82 Vehicles from inside: `build_cabins.py`, `cabin_kit.py`
 - **Models** (9 files, 5 KB to 4.1 MB, 21 to 337 thousand triangles): `ride_car` and `ride_wheel` (open roadster of the sixties, whole, seen from outside too), `ride_train` (driving end and saloon of a metro), `ride_cable` (cabin), `ride_balloon` (basket, burner, envelope from inside), `ride_heli`, `ride_plane` and `ride_propeller` (high wing), `ride_boat` (mahogany runabout, whole).

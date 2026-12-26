@@ -91,6 +91,17 @@ civic buildings present, no twin next door, no overlap, fronts on the street, sa
 | Grass between skyscrapers | One ground for all blocks | `QUARTER_GROUND` |
 | A quarter with two types only | Types listed for the rich quarters only | The test asks for six types in each quarter |
 
+### 7b. The ground seen from the pavement (task 2.86: look at every town at eye height, not only from above)
+| Seen | Why | Cure |
+|---|---|---|
+| Bright green line along the kerb | the road was drawn *above* the pavement, so one saw the meadow under its edge | `city-geometry.ts`: pavement 6 cm above the road (`Y_PAVE`), a stone kerb with a face (`kerb`), pavement laid round the yard and never under it |
+| Bare grey pavement, violet asphalt | palettes of night darkened and tinted the ground (`gain` 0.62), so the shader no longer knew a slab from a road | under an open sky the ground keeps its true colours (`toneOf`), the light of the hour does the rest |
+| Zebra like a row of tiles | bars 70 cm long | bars of 2.4 m by 40 cm, lines of the road stop before them, paint worn in patches |
+| Asphalt like wool | one noise, too large | chippings of 13 and 29 mm, patches where the road was opened, tarred cracks near the eye only |
+| Bicycle on the lawn (island) | blocks went on to the middle of the coast road and now cover it | blocks end at its town side (`coastKerb`) |
+| Villages whose lanes cross the blocks | a raised block would hide the lane | `level`: no kerb there, everything flat |
+| Boat sailing through a wood (lake-isle) | hills were set at a share of the plate, the lake is wider | hills start behind the far bank (`territory-geometry.ts`), test in `street-ground.test.ts` |
+
 ## 8. Not done yet
 
 `new-york-skyline`, `haunted-hollow`, `rustic-village` and `enchanted-realm` still deal their houses without quarters: give them their own list of types

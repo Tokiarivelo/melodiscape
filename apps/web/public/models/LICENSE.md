@@ -22,7 +22,7 @@ python -I scripts/blender/build_models.py --out apps/web/public/models
 | `car_suv.glb` | `car`, every fourth instance (compact SUV, Toyota RAV4 XA50 proportions) | 34500 |
 | `car_city.glb` | `car`, every fourth instance (city car, Fiat 500 2007 proportions) | 34500 |
 | `airplane.glb` | `airplane` (A320-type airliner: swept wings, sharklets, turbofans, livery) | 1800 |
-| `bicycle.glb` | `bicycle` (Dutch step-through city bike with mudguards, carrier, chain guard, spokes) | 1800 |
+| `bicycle.glb`, `bicycle_basket.glb` | `bicycle` (somebody on a town bicycle, somebody on a Dutch roadster with a basket; `build_cycles.py`) | real size |
 
 | `whale.glb` | `recipe:whale` (ocean life, humpback whale, long pectoral flippers, ventral pleats; `build_ocean.py`, helpers `ocean_helpers.py`) | 2600 |
 | `shark.glb` | `recipe:shark` (ocean life, great white shark, countershaded, gill slits; `build_ocean.py`, helpers `ocean_helpers.py`) | 2200 |

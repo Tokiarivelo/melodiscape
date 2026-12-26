@@ -21,7 +21,7 @@ export type ObjectCategory = (typeof OBJECT_CATEGORIES)[number];
 /** All model files, without the `.glb` extension. */
 export const MODEL_FILES: readonly string[] = [
   'ad_billboard', 'ad_billboard_car', 'ad_billboard_travel', 'ad_column', 'ad_hologram', 'ad_led_screen', 'airplane',
-  'bicycle', 'boxwood_hedge', 'brain_coral', 'bush', 'cable_cabin', 'candle_cluster', 'car', 'car_city', 'car_sedan',
+  'bicycle', 'bicycle_basket', 'boxwood_hedge', 'brain_coral', 'bush', 'cable_cabin', 'candle_cluster', 'car', 'car_city', 'car_sedan',
   'car_suv', 'castle', 'city_artdeco', 'city_balcony_block', 'city_bank', 'city_brick_apartment', 'city_brownstone',
   'city_chrysler', 'city_church', 'city_crown_tower', 'city_curved_tower', 'city_garage', 'city_glass_slab',
   'city_glass_tower', 'city_hotel', 'city_lit_apartment', 'city_loft', 'city_mall', 'city_oval_block', 'city_prism_tower',
@@ -55,7 +55,7 @@ export const MODEL_FILES: readonly string[] = [
 
 /** First matching rule wins. */
 const RULES: readonly (readonly [RegExp, ObjectCategory])[] = [
-  [/^(car(_.*)?|bicycle|airplane|metro_.*|cable_cabin|ride_.*|tour_.*|cab_.*|van_.*|bus_.*|lorry_.*|fire_engine|boat_.*|plane_.*|heli_.*|balloon_hot|airship)$/, 'vehicles'],
+  [/^(car(_.*)?|bicycle(_.*)?|airplane|metro_.*|cable_cabin|ride_.*|tour_.*|cab_.*|van_.*|bus_.*|lorry_.*|fire_engine|boat_.*|plane_.*|heli_.*|balloon_hot|airship)$/, 'vehicles'],
   [/^(sea_lighthouse|sea_buoy|sea_pontoon|sea_rock|sea_boulder|beach_.*)$/, 'sea'],
   [/^fair_/, 'funfair'],
   [/^(ad_.*|road_sign.*|street_sign.*)$/, 'street'],

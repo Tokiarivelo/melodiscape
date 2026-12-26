@@ -25,13 +25,24 @@ vec3 mwGround(vec3 c, vec2 plate) {
   vec3 lawn = mix(vec3(dot(c, vec3(0.3, 0.6, 0.1))), c, 0.72) * vec3(0.92, 0.94, 0.74) * (1.0 + 1.1 * blades + 0.20 * broad + 0.10 * mown);
   lawn = mix(lawn, lawn * vec3(1.28, 1.08, 0.80), clamp(broad * 1.5, 0.0, 0.6));
   c = mix(c, lawn, grass);
-  // asphalt: chippings, patches, oil in the middle
-  c = mix(c, c * (1.0 + 0.55 * mwGo(at, 0.02) + 0.35 * mwGo(at, 0.11) + 0.28 * broad), road);
+  // asphalt: chippings of pale and dark stone, patches where it was opened and closed again, cracks filled with tar
+  float chip = 0.75 * mwGo(at, 0.013) + 0.7 * mwGo(at + 3.7, 0.029) + 0.28 * mwGo(at, 0.07);
+  vec2 far = fwidth(at);
+  float close = 1.0 - smoothstep(0.02, 0.09, max(far.x, far.y));
+  float vein = abs(mwGn(at / 2.3 + 0.5 * mwGn(at / 0.5)));
+  float crack = (1.0 - smoothstep(0.004, 0.011, vein)) * smoothstep(0.10, 0.22, mwGn(at / 9.0)) * close;
+  vec2 cut = floor(at / vec2(3.1, 2.2)), in3 = fract(at / vec2(3.1, 2.2));
+  float mend = step(0.93, mwGh(cut)) * step(0.12, in3.x) * step(in3.x, 0.8) * step(0.2, in3.y) * step(in3.y, 0.75);
+  c = mix(c, c * (1.0 + chip + 0.24 * broad) * (1.0 - 0.45 * crack) * (1.0 - 0.22 * mend), road);
+  // road paint, worn by the wheels down to the stones
+  float paint = grey * smoothstep(0.62, 0.74, light);
+  float worn = smoothstep(0.02, 0.34, 0.6 * mwGo(at, 0.05) + 0.5 * mwGo(at, 0.017) + 0.7 * mwGn(at / 0.9));
+  c = mix(c, c * (0.92 - 0.52 * worn), paint);
   // slabs of 0.6 by 0.6 m, each its own grey
   vec2 q = at / 0.6, w = fwidth(q), g = abs(fract(q) - 0.5);
   float fine = 1.0 - smoothstep(0.12, 0.45, max(w.x, w.y));
   float joint = max(smoothstep(0.485 - w.x, 0.485 + w.x, g.x), smoothstep(0.485 - w.y, 0.485 + w.y, g.y)) * fine;
-  c = mix(c, c * (1.0 + 0.16 * (mwGh(floor(q)) - 0.5) * fine + 0.2 * mwGo(at, 0.03) + 0.16 * broad) * (1.0 - 0.42 * joint), slab);
+  c = mix(c, c * (1.0 + 0.20 * (mwGh(floor(q)) - 0.5) * fine + 0.30 * mwGo(at, 0.012) + 0.2 * mwGo(at, 0.04) + 0.18 * mwGo(at, 0.4) + 0.16 * broad) * (1.0 - 0.42 * joint), slab);
   // sand and earth
   c = mix(c, c * (1.0 + 0.30 * mwGo(at, 0.03) + 0.30 * mwGo(at, 0.4) + 0.14 * broad), warm);
   return c;

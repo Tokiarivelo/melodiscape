@@ -10,6 +10,7 @@ ESBUILD=path/to/esbuild NODE_PATH=... node scripts/blender/look/look.cjs OUT.jpg
                 moved forward, up and right (metres); KIND from `ride-cabins.ts`
   @town=ID/ROUTE/SHOT:YAW,PITCH[:SECONDS]   the same world from a vehicle (car, metro-A, cable, balloon, heli, plane, boat, ...-1): SHOT `seat`, or a
                 shot of `ride-shots.ts` (front, chase, window, burner, ...). Several of one world in one call share its loading.
+  @town=ID/KIND-SLOT/follow:AHEAD,UP,SIDE[:SECONDS]   something that drives in that world (car-3, bicycle-0), seen from beside it (metres)
   --cards FILE.webp   the portraits of the trees for the distance (`tree-cards.ts`): run it again after any change of a tree
 Each NAME is `NAME.glb` in DIR (default apps/web/public/models); NAME~1 and NAME~2: as drawn from the middle distance and from afar. */
 const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), { execFileSync } = require('child_process');

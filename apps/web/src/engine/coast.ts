@@ -163,6 +163,9 @@ export function coastRoad(coast: Coast): RoadPath {
 /** Where the streets stop: the middle of the coast road. */
 export const streetEnd = (coast: Coast, a: number): number => edgeAt(coast, a) + ROAD_OFF * coast.scale;
 
+/** The town side of the coast road: the pavement of the last blocks ends there, it stands higher than the road. */
+export const coastKerb = (coast: Coast, a: number): number => streetEnd(coast, a) - ROAD_HALF * coast.scale;
+
 /** The line of a breakwater: from the cape beside the quay out into the sea, bending over the mouth of the harbour. Its last point carries a light. */
 export function breakwater(coast: Coast, side: -1 | 1): [number, number][] {
   const { angle, half } = coast.harbour;

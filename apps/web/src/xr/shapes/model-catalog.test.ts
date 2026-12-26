@@ -77,7 +77,8 @@ describe('model files (Blender build)', () => {
 describe('body variants', () => {
   it('spreads the slots of a kind over its models and keeps other kinds on one', () => {
     expect(MODEL_VARIANTS.car).toEqual(['car_sedan', 'car_suv', 'car_city']);
-    for (const f of MODEL_VARIANTS.car!) expect(MODELS[f]).toBeDefined();
+    expect(MODEL_VARIANTS.bicycle).toEqual(['bicycle_basket']);
+    for (const f of [...MODEL_VARIANTS.car!, ...MODEL_VARIANTS.bicycle!]) expect(MODELS[f]).toBeDefined();
     expect([0, 1, 2, 3, 4, 5].map((s) => variantOf('car', s))).toEqual([0, 1, 2, 3, 0, 1]);
     expect(MODEL_VARIANTS.tree).toHaveLength(5);
     for (const f of [...MODEL_VARIANTS.tree!, ...MODEL_VARIANTS.conifer!]) expect(MODELS[f]).toBeDefined();

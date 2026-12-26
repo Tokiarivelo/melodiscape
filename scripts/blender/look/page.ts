@@ -10,7 +10,7 @@ import { worldSpan } from '../../../apps/web/src/engine/city';
 import { WeatherView } from '../../../apps/web/src/xr/views/weather-view';
 import { weatherStore } from '../../../apps/web/src/xr/weather-store';
 import { anchorPlacement, rootScale, scaleStore, setWorldSpan } from '../../../apps/web/src/xr/scale';
-import { buildCity, cityOf } from '../../../apps/web/src/engine/city';
+import { buildCity, CITY_FOOTPRINT, cityOf } from '../../../apps/web/src/engine/city';
 import { cableCar, cablePoint, metroLines } from '../../../apps/web/src/engine/transit';
 import { TransitView } from '../../../apps/web/src/xr/views/transit-view';
 import { RideCockpit } from '../../../apps/web/src/xr/views/ride-cockpit';
@@ -247,7 +247,16 @@ async function drawTown(time: keyof typeof LIGHTS, eye: number[], spec: string, 
   camera.lookAt(root.localToWorld(new Vector3(ax, ay, az)));
   setRidden(null);
   cockpit.object.removeFromParent();
-  if (routeId) {
+  if (shotName === 'follow') { // somebody or something of the street, looked at from beside it
+    const [, kind = '', n = '0'] = /^(\w+?)-(\d+)$/.exec(routeId) ?? [];
+    const metre = (CITY_FOOTPRINT.car! * (cityOf(plan.template, plan.seed)?.propScale ?? 1)) / 4.4; // a car is 4.4 m long
+    const at = streetTrafficOf(plan).poseAt(kind as 'bicycle', Number(n), t);
+    if (!at) throw new Error(`${routeId} is not on the road at ${t} s`);
+    const [ahead = 3, up = 1.6, side = 3] = eye;
+    const c = Math.cos(at.yaw), d = Math.sin(at.yaw);
+    camera.position.copy(root.localToWorld(new Vector3(at.x + (c * ahead - d * side) * metre, at.y + up * metre, at.z + (-d * ahead - c * side) * metre)));
+    camera.lookAt(root.localToWorld(new Vector3(at.x, at.y + 0.9 * metre, at.z)));
+  } else if (routeId) {
     const kind = routeId.startsWith('metro') || routeId.startsWith('loop') ? 'train' : (routeId.replace(/-\d+$/, '') as CabinKind);
     cockpit.prepare(kind);
     for (let i = 0; i < 200 && !cockpit.ready(kind); i += 1) await new Promise((r) => setTimeout(r, 100));

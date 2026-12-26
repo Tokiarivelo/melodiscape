@@ -97,7 +97,7 @@ export class StreetLamps {
     const low = qualityStore.quality === 'low';
     const reach = modern ? 0.055 : 0; // a mast throws its light on the road, not at its foot
     this.glowing = new MeshBasicMaterial({ map: radialAlphaTexture(), color: new Color('#ffb85c'), transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false, toneMapped: false });
-    const poolGeometry = new PlaneGeometry(0.7, 0.7).rotateX(-Math.PI / 2).translate(0, 0.012, reach);
+    const poolGeometry = new PlaneGeometry(0.7, 0.7).rotateX(-Math.PI / 2).translate(0, 0.0175, reach);
     this.pools = new InstancedMesh(poolGeometry, this.glowing, n);
     this.pools.renderOrder = 2;
     this.disposables.push(poolGeometry, this.glowing, this.glowing.map!);

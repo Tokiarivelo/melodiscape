@@ -119,3 +119,5 @@ One task = one commit (`19-chibi-pipeline-v2: <n> <summary>`). One phase = one b
 - [x] 2.85 A natural walk (owner): feet that roll, hips that carry the weight, a body that follows; every walk and entrance on foot:
   `motion/gait.py` (`c.go`: walk, stroll, sneak, run from the skeleton's own sizes; planted feet, heel to toe; hips from the reach of the legs; `pivot`, `settle`), `motion/stride.py`
   (strips and drift of the feet), four tests, 13 figures built again, `chibi-animate` § 5j2
+- [x] 2.86 People on bicycles and streets seen at eye height (owner's "review one by one"): `build_cycles.py` (two riders, real size, frames in many colours), kerbs of stone, paved pavements, worn zebras,
+  grained asphalt without tint, blocks of the island that end at the coast road, hills behind the bank of the lake (boats no longer cross a wood), beach without steps; `look.cjs` `follow`; `street-ground.test.ts`
