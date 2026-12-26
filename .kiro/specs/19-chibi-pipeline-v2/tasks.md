@@ -116,4 +116,6 @@ One task = one commit (`19-chibi-pipeline-v2: <n> <summary>`). One phase = one b
 - [x] 2.84 The song makes one thing (owner): choice City / Chibi / Object in the player and on the choose page (`features/making`, `?make=`); a chibi from wire, clay, tool and paint to its combos,
   an object piece by piece on the movement of a great clock, camera that turns and cuts on the beats (`engine/making`, `xr/making`, `xr/machine-viewer.ts`); skeleton clock of 61 pieces
   (`build_making.py`); original characters open to everyone (`GET /api/chibi/cast`); stand-alone page "L'atelier"; skill `making-stage`; tests
-- [ ] 2.85 A natural walk (owner): feet that roll, hips that carry the weight, a body that follows; every walk and entrance on foot
+- [x] 2.85 A natural walk (owner): feet that roll, hips that carry the weight, a body that follows; every walk and entrance on foot:
+  `motion/gait.py` (`c.go`: walk, stroll, sneak, run from the skeleton's own sizes; planted feet, heel to toe; hips from the reach of the legs; `pivot`, `settle`), `motion/stride.py`
+  (strips and drift of the feet), four tests, 13 figures built again, `chibi-animate` § 5j2

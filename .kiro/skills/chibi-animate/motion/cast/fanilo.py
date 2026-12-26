@@ -42,11 +42,11 @@ def idle():
 def entrance():
     """Night. One red light comes out of the dark, swinging; it is lifted, and there he is."""
     c = Clip("entrance", ("Entrance: a light in the night", "Entrée : une lumière dans la nuit"), "entrance", 4.4)
-    c.keys = [(0, dict(slide=(0, -1.5), chest=(6, 0, 0), head=(12, 0, 0), arm_r=(50, 40, 70, 20), arm_l=(20, 90, 30, 60), fingers_l=0.6), "io")]
-    for k in range(1, 7):                                                               # careful steps
+    c.keys = [(0, dict(slide=(0, -1.25), chest=(6, 0, 0), head=(12, 0, 0), arm_r=(50, 40, 70, 20), arm_l=(20, 90, 30, 60), fingers_l=0.6), "io")]
+    for k in range(1, 6):                                                               # careful steps: he lights one side, then the other
         s = 1 if k % 2 else -1
-        c.key(0.30 * k - 0.14, "lin", at=(0, 0.014, 0), foot_r=(0, 0.045 * (s > 0), 0.01, 0), foot_l=(0, 0.045 * (s < 0), 0.01, 0), slide=(0, -1.5 + 1.5 * (k - 0.5) / 6))
-        c.key(0.30 * k, "lin", at=(0, -0.018, 0), hips=(4, -5 * s, 2 * s), chest=(6, 9 * s, -2 * s), head=(8, 10 * s, 0), foot_r=(0, 0, 0.06 * s if k < 6 else 0, 0), foot_l=(0, 0, -0.06 * s if k < 6 else 0, 0), slide=(0, -1.5 + 1.5 * k / 6), arm_r=(56 + 6 * s, 30, 80 + 6 * s, 10))
+        c.key(0.36 * k, "io", chest=(6, 0, 0), head=(6, 13 * s, 0), arm_r=(56 + 6 * s, 30 - 14 * s, 80 + 6 * s, 10 - 14 * s))
+    c.key(2.12, "io", head=(2, 0, 0), slide=(0, 0)).go(0, 2.12, (0, -1.25), (0, 0), 6, "sneak", held=("arm_r",))
     c.key(2.25, "over", at=(0, 0, 0), hips=(-3, 0, 0), chest=(-7, -10, 0), head=(-4, 8, -4), arm_r=HIGH, arm_l="rest", fingers_l="rest").key(3.2, "io", head=(-2, -6, 0), chest=(-5, -8, 0))
     c.key(3.9, "io", **STAND).key(4.4)
     glow(c, 0.02, 4.2, 0.20, 0.8, 0.95)

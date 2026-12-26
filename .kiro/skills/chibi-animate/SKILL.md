@@ -144,6 +144,39 @@ and tail ride with it. `cut(c, paint, ...)` is a brush stroke that follows the b
 `feline.Cat(t0, t1)`: `run`, `hop`, `pose`, `go(c, skin("snow" | "night" | "great"))`; joints in a skinned effect (`Clip.puppet`). `prowl.Prowl(SKELETON)`: `gallop`, `act` (places on the floor for each paw).
 Judge a run on frames 0.04 s apart, from the side: a paw down does not move, the back bends.
 
+## 5j2. On foot: `motion/gait.py` (owner's remark, 2026-12-26: "the walk is not natural: the foot, the hip, the body")
+
+**Never write a walk by hand** (`slide` with a few `foot_*` keys): the feet skate, the hips stay level, the figure looks pushed along on wheels. One line does it, on any skeleton:
+
+```
+c.go(0.95, 2.72, (0, -1.0), (0, 0), 5)                                      walk: from one place of the stage (x, z) to another, five steps and the one that joins the feet
+c.go(0, 1.04, (-2.3, 0), (-0.12, 0), 6, "run", moving=True)                 seen already running, not stopped at the end: the next pose brakes
+c.go(0, 2.12, (0, -1.25), (0, 0), 6, "sneak", held=["arm_r"])               the right arm stays as the poses put it (a lantern, a shield, a hammer on the shoulder)
+```
+
+Styles: `walk`, `stroll` (at ease), `sneak` (low, careful), `run`. A new character's own way of going = a new `Style` (every number is explained in the class), plus what its poses say of `hips`, `chest`, `head`: they are added.
+**Steps**: one step is 0.17 to 0.24 of the figure's height for a chibi, 0.30 to 0.40 s each in a walk, 0.15 to 0.18 s in a run. Fewer, longer steps than that and the legs cannot reach: the hips sink. Turn the figure towards where it goes (`turn`).
+
+What makes it natural, in the order to judge it (side view first, then front):
+1. a foot on the ground **does not move**; it lands on the heel, toes up, lies flat, then rolls on the ball, and past the ball it stands on its toes;
+2. the knee bends when the leg passes, the ankle comes up behind;
+3. the hips turn with the leg in front (11 degrees), hang on the side of the free leg (5), go over the foot that carries;
+4. their height follows from the reach of the legs, never from a number; smoothed, so that it does not jolt;
+5. the shoulders turn against the hips, the arms against the legs, the forearm late; the head stays still and looks ahead;
+6. it leaves by shifting its weight (`SIGN`) and stops by bringing the feet together.
+
+Two repairs run on every clip by themselves: `pivot` (a figure that spins on the spot turns on one foot, then the other) and `settle` (a slow slide with both feet down becomes two small steps). Fast lunges of a fight may slide.
+
+Look, and measure:
+```
+$PY -m motion.stride WHO light.glb strip.png --clip entrance_4 --from 0.95 --to 2.75 --frames 10 --az 90,0       a strip over a ruled floor; prints the drift of every planted foot (under 0.002)
+node look/look.cjs shot FIGURE.glb OUT.png --size 480 --columns 7 --side quarter entrance_4:1.0,1.05,...          the same in the real viewer; 20 pictures a second make a film (ffmpeg)
+```
+Tests: `tests/test_motion.py`, class `Gait` (planted feet, hips over the foot, arms against legs, steady look, home at the end).
+Faults met: the figure jumped 0.4 at the end of the walk (the gait let go of the pose at `t1` and not of the next one); the first foot slid sideways while planted (it goes to the side only in the air);
+a rigid shoe rolled on its ball sank 0.06 into the floor with its toe (lift the ankle by the lowest point of the sole); an arm "at rest" during the walk stayed stiff (only arms that hold something go in `held`);
+five figures grew by 4 MB when rebuilt because the wrong light copy was used: **build from the file `motion.lighten --ratio 0.15` wrote, and compare the number of points with the file in the repository**.
+
 ## 5e. A stance that is not the model's rest
 
 `Skeleton(stance=...)`: the pose of the drawing when it is not the pose the parts were modelled in; `rest` in a clip then means the stance. `$PY -m motion.still WHO in.glb out.glb` writes the figure in it, for comparisons and printing.

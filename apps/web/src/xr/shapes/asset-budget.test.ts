@@ -17,6 +17,8 @@ const MODEL_BYTES = 1300 * 1024;
 const REAL_TRIANGLES = 400_000;
 const REAL_BYTES = 4 * 1024 * 1024;
 const isReal = (glb: Glb): boolean => (glb.meshes ?? []).some((m) => m.primitives.some((p) => '_MATTER' in p.attributes));
+/** The machines a song puts together (`engine/making`): one alone on the stage, piece by piece, never in a world. */
+const isMachine = (name: string): boolean => name.startsWith('making_');
 const SPECIES = /^(tree|conifer)(_[a-z]+)?\.glb$/;
 const SPECIES_TRIANGLES = 11000;
 const SPECIES_BYTES = 600 * 1024;
@@ -74,8 +76,9 @@ describe('bundled asset budgets (I28)', () => {
     const path = join(PUBLIC, 'models', name);
     const glb = readGlb(path);
     const species = SPECIES.test(name);
-    expect(triangles(glb)).toBeLessThanOrEqual(isReal(glb) ? REAL_TRIANGLES : species ? SPECIES_TRIANGLES : MODEL_TRIANGLES);
-    expect(statSync(path).size).toBeLessThanOrEqual(isReal(glb) ? REAL_BYTES : species ? SPECIES_BYTES : MODEL_BYTES);
+    const real = isReal(glb) || isMachine(name);
+    expect(triangles(glb)).toBeLessThanOrEqual(real ? REAL_TRIANGLES : species ? SPECIES_TRIANGLES : MODEL_TRIANGLES);
+    expect(statSync(path).size).toBeLessThanOrEqual(real ? REAL_BYTES : species ? SPECIES_BYTES : MODEL_BYTES);
     expect(glb.images ?? []).toHaveLength(0); // colors are baked into vertex colors: no texture memory
     expect(glb.animations ?? []).toHaveLength(0);
   });

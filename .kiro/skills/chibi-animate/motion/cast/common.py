@@ -56,13 +56,8 @@ def dash(look, title, name="entrance_2"):
     y = look["floor"]
     c = Clip(name, title, "entrance", 3.6, active=[(1.02, 1.30)])
     held = look.get("run", {})
-    c.keys = [(0, worn(dict(slide=(-2.3, 0), turn=90, hips=(24, 0, 0), chest=(10, 0, 0), head=(-20, 0, 0), arm_r=(60, 170, 100, 170), arm_l=(60, 10, 120, 0)), held), "io")]
-    step = 0.13
-    for k in range(1, 9):                                                               # eight strides: the leg in front pulls, the other one flies behind
-        s = 1 if k % 2 else -1
-        way = dict(arm_r=(55 + 10 * s, 90 - 80 * s, 100, 90 - 80 * s), arm_l=(55 - 10 * s, 90 + 80 * s, 100, 90 + 80 * s))
-        way.update({n: v for n, v in held.items() if n in way})
-        c.key(step * k, "lin", slide=(-2.3 + 2.18 * k / 8, 0), at=(0, 0.035 if k % 2 else 0.0, 0), chest=(10, 12 * s, 0), foot_r=(0, 0.07 * (s < 0), 0.13 * s, 25 * (s < 0)), foot_l=(0, 0.07 * (s > 0), -0.13 * s, 25 * (s > 0)), **way)
+    c.keys = [(0, dict(slide=(-2.3, 0), turn=90, hips=(10, 0, 0), chest=(6, 0, 0), head=(-10, 0, 0), **held), "io")]
+    c.key(1.04, "lin", slide=(-0.12, 0)).go(0, 1.04, (-2.3, 0), (-0.12, 0), 6, "run", held=[k for k in held if k in ("arm_r", "arm_l")], moving=True)
     c.key(1.14, "out", slide=(-0.05, 0), at=(0, -0.055, -0.05), hips=(-16, 0, 0), chest=(-6, 0, 0), head=(12, 0, 0), foot_r=(0, 0, 0.12, -14), foot_l=(0, 0, 0.06, -14), squash=-0.05, **worn(dict(arm_l=(75, 100, 90, 80), arm_r=(75, 100, 90, 80)), held))
     c.key(1.36, "out", slide=(0.0, 0), at=(0, -0.04, -0.03)).key(1.62, "io", turn=0, at=(0, -0.03, 0), hips=(4, 0, 0), chest=(4, 0, 0), head=(0, 0, 0), foot_r=(0, 0, 0, 0), foot_l=(0, 0, 0, 0), squash=-0.03)
     for k in range(7):                                                                  # lines of speed, at the heights of the body
@@ -105,22 +100,16 @@ def flip(look, title, name="entrance_3"):
 
 
 def portal(look, title, name="entrance_4"):
-    """A door of light opens behind the stage; the figure walks out of it, three calm steps."""
+    """A door of light opens behind the stage; the figure walks out of it, five calm steps."""
     a, b = look["colours"]
     y, tall = look["floor"], look.get("tall", 1.0)
-    c = Clip(name, title, "entrance", 4.4)
+    c = Clip(name, title, "entrance", 4.9)
     held = look.get("walk", {})
-    far = -1.05
+    far, out, home = -1.05, 0.95, 2.72
     c.keys = [(0, dict(grow=-1, slide=(0, far)), "io"), (0.60, dict(grow=-0.98), "hold")]
-    c.key(0.95, "over", grow=0, slide=(0, far + 0.10), at=(0, 0.0, 0), chest=(4, 0, 0), head=(10, 0, 0), **worn(dict(arm_l=(14, 170, 30, 20)), held))
-    for k in range(1, 6):
-        s = 1 if k % 2 else -1
-        last = k == 5
-        way = dict(arm_r=(22, 90 + 80 * s, 34, 20), arm_l=(22, 90 - 80 * s, 34, 20))
-        way.update({n: v for n, v in held.items() if n in way})
-        c.key(0.95 + 0.11 * (2 * k - 1), "lin", at=(0, 0.018, 0), foot_r=(0, 0.05 * (s > 0), 0.02, 0), foot_l=(0, 0.05 * (s < 0), 0.02, 0), slide=(0, far + 0.10 + (0.95) * (k - 0.5) / 5))
-        c.key(0.95 + 0.22 * k, "lin", at=(0, -0.012, 0), hips=(0, -5 * s, 2 * s), chest=(3, 9 * s, -2 * s), head=(4, -4 * s, 0), foot_r=(0, 0, 0 if last else 0.07 * s, 0), foot_l=(0, 0, 0 if last else -0.07 * s, 0), slide=(0, far + 0.10 + 0.95 * k / 5), **way)
-    c.key(2.28, "io", at=(0, -0.03, 0), hips=(3, 0, 0), chest=(5, 0, 0), head=(4, 0, 0), foot_r=(0, 0, 0, 0), foot_l=(0, 0, 0, 0))
+    c.key(out, "over", grow=0, slide=(0, far + 0.05), at=(0, 0.0, 0), head=(4, 0, 0), **worn(dict(arm_r="rest", arm_l="rest"), held))
+    c.key(home, "lin", slide=(0, 0)).key(home + 0.10, "io", head=(2, 0, 0))
+    c.go(out, home, (0, far + 0.05), (0, 0), 5, held=[k for k in held if k in ("arm_r", "arm_l")])
     at = (0, y + 0.62 * tall, far - 0.12)
     r = 0.78 * tall
     for k, (col, s) in enumerate(((a, 1.0), (b, 0.86), (a, 0.72))):
@@ -133,9 +122,9 @@ def portal(look, title, name="entrance_4"):
     c.fx(fx.pool(a), (0.4, (0, y, far + 0.25), 0.3), (0.9, (0, y, far + 0.35), (1.0, 1, 1.4)), (2.3, (0, y, far + 0.35), (1.0, 1, 1.4)), fade=[(0.4, 0), (0.9, 0.8), (2.0, 0.7), (2.3, 0)])
     pw.shock(c, 2.40, (0, y + 0.62 * tall, far - 0.12), b, 1.4, 0.6, (90, 0, 0))
     c.light(b, (0.3, (0, 1.2, far + 0.55), 0), (0.9, (0, 1.2, far + 0.55), 0.7), (2.1, (0, 1.2, far + 0.55), 0.6), (2.45, (0, 1.2, far + 0.55), 0))
-    c.dark((0, 0.7), (2.2, 0.7), (3.3, 0.4), (4.0, 0))
-    c.hit(0.95, 0.25, "flare").hit(2.42, 0.4, "land")
-    return finish(c, 2.75, 4.4, look)
+    c.dark((0, 0.7), (2.4, 0.7), (3.7, 0.4), (4.5, 0))
+    c.hit(0.95, 0.25, "flare").hit(2.42, 0.3, "flare")
+    return finish(c, 3.12, 4.9, look)
 
 
 def entrances(look, run, over, door):
