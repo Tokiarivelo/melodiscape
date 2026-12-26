@@ -94,7 +94,8 @@
           }
         ]
       },
-      "detail": "detail.glb"
+      "detail": "detail.glb",
+      "place": "set.glb"
     }
   ]
 }

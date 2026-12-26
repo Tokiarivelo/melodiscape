@@ -202,6 +202,7 @@ def feo():
     floor(s, deck, plain, 11, deck)
     for i in range(3):
         s.put("inlay", tube([(math.cos(b) * (1.9 + i * 0.85), math.sin(b) * (1.9 + i * 0.85), 0.004) for b in np.linspace(0, math.tau, 121)], 0.016, 4), (teal, pink, violet)[i])
+    s.tone = 9.0                                                       # a black deck that shines: from above it has nothing to show
     s.real("inlay")
     # Towers of boxes with their cones.
     for i, (b, r, high) in enumerate([(-37, 4.5, 4), (37, 4.5, 4), (-68, 4.0, 2), (68, 4.0, 2)]):

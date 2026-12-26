@@ -41,6 +41,12 @@ def srgb(c):
     return np.where(c <= 0.0031308, c * 12.92, 1.055 * np.maximum(c, 1e-9) ** (1 / 2.4) - 0.055)
 
 
+def flat(ob):
+    """Lines and rings laid on the floor belong to its picture."""
+    z = [(ob.matrix_world @ v.co).z for v in ob.data.vertices]
+    return max(z) < 0.08 and min(z) > -0.1
+
+
 def filled(plan, least=0.38):
     """Where a stone or a post stood, the floor seen from above is a black hole: no spot is darker than a share of what lies around it."""
     n = 16
@@ -235,7 +241,7 @@ def main():
         sys.exit(f"{o.name}: {count} triangles, {TRIANGLES} at most")
 
     # The floor from above, alone in the picture, with the shadows of all the rest.
-    others = [ob for ob in scene.objects if ob.type == "MESH" and ob is not near["floor"] and ob.visible_camera]
+    others = [ob for ob in scene.objects if ob.type == "MESH" and ob is not near["floor"] and ob.visible_camera and not flat(ob)]
     for ob in others:
         ob.visible_camera = False
     edge = np.abs(np.array([v.co[:2] for v in near["floor"].data.vertices])).max(0)
@@ -249,7 +255,7 @@ def main():
     # From above a floor has none of the shine it has when the eye is low: it takes the tone it has in the first picture.
     h, w = small.shape[:2]
     seen, above = small[round(h * 0.75):, round(w * 0.3):round(w * 0.7)], plan[round(side * (0.5 - 1.1 / span / 2)):round(side * (0.5 + 1.4 / span / 2)), round(side * (0.5 - 1 / span / 2)):round(side * (0.5 + 1 / span / 2))]
-    tone = np.clip(np.median(seen.reshape(-1, 3), 0) / np.maximum(np.median(above.reshape(-1, 3), 0), 1e-4), 0.8, 3.0)
+    tone = np.clip(np.median(seen.reshape(-1, 3), 0) / np.maximum(np.median(above.reshape(-1, 3), 0), 1e-4), 0.8, getattr(s, "tone", 3.0))
     plan = filled(plan * tone)
     print(o.name, "floor tone", np.round(tone, 2).tolist(), flush=True)
     under = Image.fromarray((srgb(soft(plan)) * 255 + 0.5).astype(np.uint8))
