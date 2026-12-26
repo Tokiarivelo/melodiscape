@@ -16,6 +16,7 @@ skill `realistic-objects` (`.kiro/skills/realistic-objects/`), which every agent
 | 2.73 | 18 street objects, 6 adverts, 4 cars | done |
 | 2.74 | 7 village buildings | done |
 | 2.75 | manor, castle, wizard's tower, mushroom house, Statue of Liberty | done |
-| next | Halloween and fantasy props, zoo, funfair, tour craft, bicycle, aeroplane, sea life, cloud | older models |
+| 2.77 | 7 props of the haunted town | done |
+| next | fantasy props, zoo, funfair, tour craft, bicycle, aeroplane, sea life, cloud | older models |
 
 **Limits**: looked at with a software renderer only: no graphics card, no phone, no headset. The heavier worlds have not been measured on a Quest 3 (`xr-verify`).

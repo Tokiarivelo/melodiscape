@@ -61,15 +61,15 @@ python -I scripts/blender/build_models.py --out apps/web/public/models
 | `village_chapel.glb` | `recipe:village_chapel` (realistic village, polished templates) | real size, levels of detail (`build_hamlet.py`) |
 | `village_windmill.glb` | `recipe:village_windmill` (realistic village, polished templates) | real size, levels of detail (`build_hamlet.py`) |
 | `village_well.glb` | `recipe:village_well` (realistic village, polished templates) | real size, levels of detail (`build_hamlet.py`) |
-| `jack_o_lantern.glb` | `recipe:jack_o_lantern` (Halloween, polished templates) | see `build_halloween.py` |
+| `jack_o_lantern.glb` | `recipe:jack_o_lantern`: pumpkin stall: a carved giant of 1.2 m, eight smaller ones, straw bales, maize, raven (`build_haunted.py`) | realistic |
 | `haunted_manor.glb` | `recipe:haunted_manor` (Halloween, polished templates) | real size, levels of detail (`build_legends.py`) |
-| `halloween_ghost.glb` | `recipe:halloween_ghost` (Halloween, polished templates) | see `build_halloween.py` |
-| `halloween_monster.glb` | `recipe:halloween_monster` (Halloween, polished templates) | see `build_halloween.py` |
+| `halloween_ghost.glb` | `recipe:halloween_ghost`: ghost in a worn linen sheet, 2.8 m (`build_haunted.py`) | realistic |
+| `halloween_monster.glb` | `recipe:halloween_monster`: stone gargoyle on its pedestal, 5.2 m (`build_haunted.py`) | realistic |
 | `spooky_tree.glb` | `recipe:spooky_tree` (Halloween, polished templates) | see `build_halloween.py` |
-| `gothic_tombstone.glb` | `recipe:gothic_tombstone` (Halloween, polished templates) | see `build_halloween.py` |
-| `witch_cauldron.glb` | `recipe:witch_cauldron` (Halloween, polished templates) | see `build_halloween.py` |
-| `candle_cluster.glb` | `recipe:candle_cluster`: five dripping church candles on a rusted iron dish | 1800 |
-| `iron_gate.glb` | `recipe:iron_gate`: cemetery gate, stone piers with lanterns, spear-topped double gate, arch and cross | 2600 |
+| `gothic_tombstone.glb` | `recipe:gothic_tombstone`: corner of a graveyard: Celtic cross under ivy, leaning headstones, ledger, railing (`build_haunted.py`) | realistic |
+| `witch_cauldron.glb` | `recipe:witch_cauldron`: cauldron on a tripod over a log fire, stool with an open book, bottles, broom (`build_haunted.py`) | realistic |
+| `candle_cluster.glb` | `recipe:candle_cluster`: altar of three stone steps, fifty burnt candles, candelabrum (`build_haunted.py`) | realistic |
+| `iron_gate.glb` | `recipe:iron_gate`: cemetery gate 7.6 m wide: piers, urns, wrought-iron leaves, overthrow, lantern (`build_haunted.py`) | realistic |
 
 Halloween and fantasy models (i47, 2026-12-03): shapes and surface colours refined from Wikimedia Commons photo
 references in `docs/reference/{halloween,fantasy}/<model>/` (git-ignored, with `sources.json` licences) using the

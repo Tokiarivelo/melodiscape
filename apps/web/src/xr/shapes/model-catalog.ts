@@ -145,15 +145,15 @@ export const MODELS: Readonly<Record<string, ModelSpec>> = {
   street_mast: { file: 'street_mast', forward: 'x', natural: true },
   traffic_signal: { file: 'traffic_signal', forward: 'x', natural: true },
   // Halloween (`scripts/blender/build_halloween.py`): used by polished Halloween templates.
-  'recipe:jack_o_lantern': { file: 'jack_o_lantern', forward: 'x', natural: true },
+  'recipe:jack_o_lantern': { file: 'jack_o_lantern', forward: 'x', natural: true, scale: 0.46 },
   'recipe:haunted_manor': { file: 'haunted_manor', forward: 'x', natural: true, scale: 1.15 },
-  'recipe:halloween_ghost': { file: 'halloween_ghost', forward: 'x', natural: true },
-  'recipe:halloween_monster': { file: 'halloween_monster', forward: 'x', natural: true },
+  'recipe:halloween_ghost': { file: 'halloween_ghost', forward: 'x', natural: true, scale: 0.34 },
+  'recipe:halloween_monster': { file: 'halloween_monster', forward: 'x', natural: true, scale: 0.36 },
   'recipe:spooky_tree': { file: 'spooky_tree', forward: 'x', natural: true },
-  'recipe:gothic_tombstone': { file: 'gothic_tombstone', forward: 'x', natural: true },
-  'recipe:witch_cauldron': { file: 'witch_cauldron', forward: 'x', natural: true },
+  'recipe:gothic_tombstone': { file: 'gothic_tombstone', forward: 'x', natural: true, scale: 0.6 },
+  'recipe:witch_cauldron': { file: 'witch_cauldron', forward: 'x', natural: true, scale: 0.36 },
   'recipe:candle_cluster': { file: 'candle_cluster', forward: 'x', natural: true, scale: 0.45 },
-  'recipe:iron_gate': { file: 'iron_gate', forward: 'x', natural: true },
+  'recipe:iron_gate': { file: 'iron_gate', forward: 'x', natural: true, scale: 0.7 },
   // Forged objects (spec 18 task 11.1, `forge-models.ts`): kept from the Music Forge and placed in a world as landmarks;
   // made from their procedural build or their figurine GLB, not from a file of `/models`.
   'recipe:forge_iron_warden': { file: 'forge_iron_warden', forward: 'x', natural: true },
