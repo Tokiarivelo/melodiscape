@@ -41,6 +41,10 @@ const BANK = 0.9;
 export interface PilotGroundWorld extends PilotWorld {
   /** Dry ground, a street or the deck of a bridge that stands. */
   readonly land: (x: number, z: number) => boolean;
+  /** Nothing solid touches it there: as `free`, but for the ground, the water and the end of the world. */
+  readonly clear: (x: number, y: number, z: number, yaw?: number) => boolean;
+  /** Nothing hangs above this place: no viaduct, no rope. */
+  readonly sky: (x: number, z: number) => boolean;
   /** The height a craft must have (its origin) to pass over all there is at (x, z). */
   readonly over: (x: number, z: number) => number;
 }
@@ -91,14 +95,16 @@ export function pilotWorld(place: PilotPlace): PilotGroundWorld {
     if (solids().some(hit) || posts.some(hit)) return true;
     return flies && decks.some((d) => foot0 < d.top && foot0 + high > d.low && deckGap(d, x, z) < d.half + wide);
   };
+  const touchesNone = (x: number, foot0: number, z: number, yaw: number): boolean => !hull.some((a) => meets(x + Math.cos(yaw) * a, foot0, z + Math.sin(yaw) * a));
   const free = (x: number, y: number, z: number, yaw = 0): boolean => {
     if (Math.hypot(x, z) > limit) return false;
     if (spec.class === 'road' && !land(x, z)) return false;
     if (spec.class === 'boat' && !water(x, z)) return false;
     if (hills && spec.class === 'road' && hills(x, z) > 0.05 * coast!.scale) return false; // no road up the mountain
-    const foot0 = flies ? y - foot : 0;
-    return !hull.some((a) => meets(x + Math.cos(yaw) * a, foot0, z + Math.sin(yaw) * a));
+    return touchesNone(x, flies ? y - foot : 0, z, yaw);
   };
+  const clear = (x: number, y: number, z: number, yaw = 0): boolean => touchesNone(x, y - foot, z, yaw);
+  const sky = (x: number, z: number): boolean => !decks.some((d) => deckGap(d, x, z) < d.half + wide + reach);
   const over = (x: number, z: number): number => {
     let top = floor(x, z);
     const near = wide + reach;
@@ -106,5 +112,5 @@ export function pilotWorld(place: PilotPlace): PilotGroundWorld {
     for (const d of decks) if (d.top + foot > top && deckGap(d, x, z) < d.half + near) top = d.top + foot;
     return top;
   };
-  return { metre, floor, ceiling, free, rail, land, over };
+  return { metre, floor, ceiling, free, rail, land, clear, sky, over };
 }

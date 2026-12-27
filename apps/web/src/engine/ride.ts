@@ -10,7 +10,8 @@ import { cabinPoint, CRAFT_CABINS, FLYER_KINDS, RIDE_EYES, type CabinKind, type 
 import { islandGround } from './relief';
 import type { RideShot } from './ride-shots';
 import type { StreetTraffic } from './traffic';
-import { cabinAt, cableCar, CABIN_SIZE, CAR_LENGTH, RAIL_TOP, loopFrame, loopTrainAt, LOOP_TRAINS, metroLines, metroLoop, TRACK_OFFSET, trainAt } from './transit';
+import { cabinAt, cableCar, CABIN_SIZE, CAR_LENGTH, RAIL_TOP, loopFrame, loopTrainAt, LOOP_TRAINS, metroLines, metroLoop, TRACK_OFFSET, trainAt, cableLap, loopLap, trainLap } from './transit';
+import type { RailLap } from './rail-queue';
 
 /** Transit units in one metre of a car of 12 m and of a cabin of 2.55 m (`build_transit.py`). */
 const TRAIN_METRE = CAR_LENGTH / 12;
@@ -70,6 +71,8 @@ export interface RideRoute {
   readonly sound: RideSoundKind;
   /** The stop the vehicle waits at at time `t` (the place on the ground below it, plate units), or null while it runs. Pure in `t`. */
   readonly stopAt: (t: number) => RideStop | null;
+  /** Its lap, for what runs on rails or on a rope. */
+  readonly lap?: RailLap;
   /** How it goes now, when somebody drives it (`xr/ride-pilot.ts`): its places then no longer depend on the time. */
   readonly motion?: () => RideMotion;
 }
@@ -110,15 +113,16 @@ interface Trip {
   readonly metre: number;
   readonly place: (t: number) => CabinPlace & { readonly moving: boolean; readonly pitch?: number; readonly roll?: number };
   readonly body: (t: number) => { readonly x: number; readonly z: number };
+  readonly lap?: RailLap | null;
 }
 
 /** A route from the way its cabin goes: the eye sits where the seat is, whatever way the vehicle points. */
-function routeOf({ id, kind, size, cabin, metre, place, body }: Trip): RideRoute {
+function routeOf({ id, kind, size, cabin, metre, place, body, lap }: Trip): RideRoute {
   const at = (t: number): RidePose => {
     const p = place(t);
     return { ...p, ...cabinPoint(p, RIDE_EYES[cabin], metre) };
   };
-  return { id, kind, size, at, cabin: { kind: cabin, metre, at: place, body }, sound: SOUNDS[kind] ?? 'rail', stopAt: HALTS.has(kind) ? stopWhenStill(at) : () => null };
+  return { id, kind, size, at, cabin: { kind: cabin, metre, at: place, body }, sound: SOUNDS[kind] ?? 'rail', stopAt: HALTS.has(kind) ? stopWhenStill(at) : () => null, ...(lap ? { lap } : {}) };
 }
 
 /** How a route goes at time `t`, read from its own path: bend (radians a second, to the right), speed (0..1 of a brisk ride), height and climb in its own metres. */
@@ -170,7 +174,7 @@ export function rideRoutes(city: City, metro: boolean, traffic: StreetTraffic | 
         const across = line.at + tr.side * TRACK_OFFSET * k; // its own track, on the right of the direction of travel
         return { x: along ? u : across, y: (line.height + RAIL_TOP) * k, z: along ? across : u, hx: along ? tr.dir : 0, hz: along ? 0 : tr.dir, moving: tr.moving };
       };
-      routes.push(routeOf({ id: idOf(`metro-${line.id}`, index), kind: 'line', size: CAR_LENGTH * k, cabin: 'train', metre: TRAIN_METRE * k, place, body: place }));
+      routes.push(routeOf({ id: idOf(`metro-${line.id}`, index), kind: 'line', size: CAR_LENGTH * k, cabin: 'train', metre: TRAIN_METRE * k, place, body: place, lap: trainLap(line, index) }));
     }
   }
   const loop = metro ? metroLoop(city) : null;
@@ -185,7 +189,7 @@ export function rideRoutes(city: City, metro: boolean, traffic: StreetTraffic | 
         const len = Math.hypot(ahead.x - back.x, ahead.z - back.z) || 1;
         return { x: here.x, y: (loop.height + RAIL_TOP) * k, z: here.z, hx: (ahead.x - back.x) / len, hz: (ahead.z - back.z) / len, moving: tr.moving };
       };
-      routes.push(routeOf({ id: idOf('loop', index), kind: 'loop', size: CAR_LENGTH * k, cabin: 'train', metre: TRAIN_METRE * k, place, body: place }));
+      routes.push(routeOf({ id: idOf('loop', index), kind: 'loop', size: CAR_LENGTH * k, cabin: 'train', metre: TRAIN_METRE * k, place, body: place, lap: loopLap(loop, index) }));
     }
   }
   const car = cableCar(city);
@@ -196,7 +200,7 @@ export function rideRoutes(city: City, metro: boolean, traffic: StreetTraffic | 
         const { hx, hz } = headingOf((u) => cabinAt(car, index, u), t);
         return { x: c.x, y: c.y - ROPE_UP * CABLE_METRE * k, z: c.z, hx, hz, moving: c.moving };
       };
-      routes.push(routeOf({ id: idOf('cable', index), kind: 'cable', size: CAR_LENGTH * k * 0.6, cabin: 'cable', metre: CABLE_METRE * k, place, body: place }));
+      routes.push(routeOf({ id: idOf('cable', index), kind: 'cable', size: CAR_LENGTH * k * 0.6, cabin: 'cable', metre: CABLE_METRE * k, place, body: place, lap: cableLap(car, index) }));
     }
   }
   const metre = FLEET_METRE * city.propScale;

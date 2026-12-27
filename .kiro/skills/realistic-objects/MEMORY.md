@@ -234,4 +234,11 @@ Red cabin (J Aaron Farr, 3749374046) · two blue cabins (Gerben Jacobs, 67919043
 - **Look ahead at level flight, not at the climb of the moment**: else the plane stops climbing as soon as its climb would do, and touches.
 - **The way home is measured in numbers** for every kind in four worlds, eight random drives each: greatest leap between two frames, frames inside something, seconds, place and heading at the end. Each fault showed there: a helicopter against
   a wall (rises on the spot first), one under a deck (comes out from under it), a car with its nose on a wall (reverses), a boat out of a nook (finer grid), a plan of 1.7 s for a boat (wider grid on water).
-- **Left**: a train that catches up may pass through the one before; a vehicle with no way home slides straight to its place.
+
+## 2.104 Trains in a queue, never home through a wall: `engine/rail-queue.ts`, `engine/pilot-home.ts`
+- **One closed lap instead of distances on the map**: two trains side by side on two tracks are far apart on the lap, two at a terminus are near. The points of a terminus hold one train at a time.
+- **The others must stop too**: a late train that keeps its distance is not enough, the one on time behind it would drive through it.
+- **The timetable goes round**: a delay of a whole lap is none, so nobody is ever more than half a lap late.
+- **A way that surely exists is the way one came**: a trail without its loops. Only then over the walls, on the spot first, never across.
+- **Fly the curve once in thought**: a line that is free is not enough for a long hull that turns on it.
+- **Left**: a car walled in under a viaduct waits for a way to open.

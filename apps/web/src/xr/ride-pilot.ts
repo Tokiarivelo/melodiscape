@@ -8,6 +8,7 @@ import { drive, kmh, PILOTS, takeOver, type PilotClass, type PilotInput, type Pi
 import { HomeTrip } from '@/engine/pilot-home';
 import { pilotWorld, type Solid } from '@/engine/pilot-world';
 import { motionOf, type RidePose, type RideRoute } from '@/engine/ride';
+import { freeWay, safeRate } from '@/engine/rail-queue';
 import { cabinPoint, CRAFT_CABINS, RIDE_EYES, type CabinKind, type CabinPlace } from '@/engine/ride-seats';
 import type { Pose } from '@/engine/motion';
 
@@ -21,6 +22,8 @@ export interface PilotGround {
   readonly built: () => number;
   /** The other vehicles of the world. */
   readonly routes: readonly RideRoute[];
+  /** The instant of its timetable another train has really reached, when it is not on time. */
+  readonly wayOf?: (route: RideRoute) => number | undefined;
 }
 
 /** The dials of the driver: what the page shows. */
@@ -35,8 +38,8 @@ export interface PilotDials {
 
 /** Slower than this one may step out (m/s). */
 const STILL = 1.5;
-/** Two trains keep this many of their cars between them. */
-const HEADWAY = 3.6;
+/** The trail of a vehicle on the ground: metres between two of its points, and its most. */
+const TRAIL = { step: 2.5, most: 1500 } as const;
 const TAU = Math.PI * 2;
 
 const seatOf = (kind: CabinKind) => Object.values(CRAFT_CABINS).find((c) => c.cabin === kind);
@@ -56,6 +59,9 @@ export class RidePilot {
   /** The way back to its route, when nobody drives it any more. */
   private trip: HomeTrip | null = null;
   private isBack = false;
+  /** Where it was driven on the ground, without its loops. */
+  private readonly trail: [number, number][] = [];
+  private readonly room: ((way: number, sense: 1 | -1) => number) | null;
 
   constructor(readonly base: RideRoute, t: number, ground: PilotGround) {
     const cabin = base.cabin!;
@@ -71,12 +77,10 @@ export class RidePilot {
     this.foot = (craft?.up ?? 0) * metre;
     const own = cabin.body;
     const { solids, routes } = ground;
-    const line = base.id.replace(/-\d+$/, '');
-    const others = base.kind === 'line' || base.kind === 'loop' ? routes.filter((r) => r !== base && r.cabin && r.id.replace(/-\d+$/, '') === line) : [];
-    const gap = (way: number): number => {
-      const me = own(way);
-      return others.reduce((least, r) => { const o = r.cabin!.body(this.now); return Math.min(least, Math.hypot(o.x - me.x, o.z - me.z)); }, Infinity);
-    };
+    const { lap } = base;
+    const others = lap ? routes.filter((r) => r !== base && r.lap?.line === lap.line) : [];
+    const room = lap ? (way: number, sense: 1 | -1): number => freeWay(lap, lap.pos(way), others.map((r) => r.lap!.pos(ground.wayOf?.(r) ?? this.now)), base.size, sense) : null;
+    this.room = room;
     let known: readonly Solid[] | null = null;
     let mine: readonly Solid[] = [];
     this.solids = () => {
@@ -91,7 +95,7 @@ export class RidePilot {
     this.world = pilotWorld({
       kind, metre, city: ground.city, size: ground.size, metro: ground.metro, start: { x: this.state.x, y: this.state.y, z: this.state.z }, foot: this.foot, built: ground.built,
       solids: this.solids,
-      rail: { moving: (way) => base.at(way).moving, free: (way, from) => { const g = gap(way); return g > HEADWAY * base.size || g >= gap(from); } },
+      rail: { moving: (way) => base.at(way).moving, free: (way, from) => { const far = lap && room ? Math.abs(lap.pos(way) - lap.pos(from)) : 0; return far === 0 || far <= room!(from, way > from ? 1 : -1); } },
     });
     const rides = this.class === 'rail';
     const at = (): RidePose => {
@@ -122,16 +126,29 @@ export class RidePilot {
       const next = this.trip.step(dt, t, playing);
       this.state = next.state;
       this.isBack = next.arrived;
-      return;
-    }
-    this.state = drive(this.kind, this.state, input, dt, this.world, this.level);
+    } else this.state = drive(this.kind, this.state, input, dt, this.world, this.level);
+    this.mark();
+  }
+
+  /** Leaves a point on its trail; where it crosses the trail, the loop between is forgotten. */
+  private mark(): void {
+    if (this.class !== 'road' && this.class !== 'boat') return;
+    const { trail, state: { x, y, z, yaw } } = this;
+    const step = TRAIL.step * this.base.cabin!.metre;
+    const last = trail[trail.length - 1];
+    if ((last && Math.hypot(x - last[0], z - last[1]) < step) || !this.world.free(x, y, z, yaw)) return;
+    const met = trail.findIndex((p) => Math.hypot(x - p[0], z - p[1]) < step);
+    if (met >= 0) trail.length = met + 1;
+    else trail.push([x, z]);
+    if (trail.length > TRAIL.most) trail.shift();
   }
 
   /** Nobody drives it any more: the autopilot takes it back to its route, from where it is. */
   goHome(t: number, playing: boolean): void {
     if (this.trip) return;
-    const { city } = this;
-    this.trip = new HomeTrip({ kind: this.kind, at: this.base.cabin!.at, world: this.world, level: this.level, street: city && this.class === 'road' ? (x, z) => onStreet(city, x, z) : undefined }, this.state, t, playing);
+    const { city, room, trail } = this;
+    const { lap } = this.base;
+    this.trip = new HomeTrip({ kind: this.kind, at: this.base.cabin!.at, trail, rail: lap && room ? { lap, room } : undefined, world: this.world, level: this.level, street: city && this.class === 'road' ? (x, z) => onStreet(city, x, z) : undefined }, this.state, t, playing);
   }
 
   /** The driver takes the controls again on the way. */
@@ -205,4 +222,15 @@ export class RidePilot {
       heading: Math.round(((Math.atan2(here.hx, -here.hz) / TAU) * 360 + 360) % 360),
     };
   }
+}
+
+/** The trains on time that come too near one that is not: they must queue behind it. */
+export function trainsToHold(routes: readonly RideRoute[], driven: readonly RidePilot[], t: number): RideRoute[] {
+  const late = driven.filter((p) => p.base.lap);
+  if (late.length === 0) return [];
+  return routes.filter(({ lap, size, ...r }) => {
+    if (!lap || late.some((p) => p.base.id === r.id)) return false;
+    const before = late.filter((p) => p.base.lap!.line === lap.line).map((p) => p.base.lap!.pos(p.way));
+    return before.length > 0 && safeRate(lap, t, freeWay(lap, lap.pos(t), before, size, 1)) < 1;
+  });
 }

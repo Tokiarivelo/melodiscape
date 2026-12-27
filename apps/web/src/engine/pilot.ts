@@ -237,9 +237,13 @@ function along(spec: PilotSpec, s: PilotState, gas: number, hold: boolean, dt: n
   else if (gas < 0) speed = toward(speed, speed > 0 ? 0 : spec.back * gas, spec.gain * (speed > 0 ? 2 : 1) * dt);
   else if (!hold) speed = toward(speed, 0, spec.drag * dt);
   const { rail: line } = world;
-  const step = speed * dt * (line && !line.moving(s.way) ? DEPART : 1);
-  const way = Math.max(0, s.way + step);
-  if (way === s.way || (line && !line.free(way, s.way))) return { ...s, speed: way === s.way && speed !== 0 && step !== 0 ? 0 : line && !line.free(way, s.way) ? 0 : speed };
+  let { way } = s;
+  // the wait at a stop goes by faster, up to the instant the doors are shut
+  for (let i = 0; i < DEPART && (i === 0 || (line && !line.moving(way))); i += 1) {
+    const next = Math.max(0, way + speed * dt);
+    if (speed !== 0 && (next === way || (line && !line.free(next, way)))) return { ...s, way, speed: 0 };
+    way = next;
+  }
   return { ...s, way, speed };
 }
 

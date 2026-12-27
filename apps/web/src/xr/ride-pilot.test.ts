@@ -14,7 +14,7 @@ import { tourOf, tourRoutes } from '@/engine/tour';
 import { streetTrafficOf } from '@/engine/traffic';
 import type { WorldTemplate } from '@/engine/types';
 import { obstaclesAt } from './navigation/walk-camera';
-import { RidePilot, type PilotGround } from './ride-pilot';
+import { RidePilot, trainsToHold, type PilotGround } from './ride-pilot';
 
 const FOLDER = join(__dirname, '../../../api/music_world/templates/infrastructure/featured');
 const world = (id: string): WorldTemplate => ({ recipes: [], ...JSON.parse(readFileSync(join(FOLDER, `${id}.json`), 'utf8')) }) as WorldTemplate;
@@ -106,6 +106,74 @@ describe.each(['living-city', 'rustic-village', 'lake-isle', ...TOURS.slice(0, 2
       expect(a.hx * b.hx + a.hz * b.hz, `${route.id} looks elsewhere`).toBeGreaterThan(0.999);
       expect(inside, `${route.id} goes through a house`).toBeLessThan(10);
     }
+  });
+});
+
+describe.each(['living-city', 'coral-bay'])('the trains of %s', (id) => {
+  const { routes, ground } = place(id);
+  const lines = [...new Set(routes.filter((r) => r.lap && !r.lap.swings).map((r) => r.lap!.line))];
+  it.each([1, 2, 3, 4])('never pass through one another, and all find their timetable again (drive %i)', (seed) => {
+    const rng = mulberry32(seed);
+    const pausing = seed === 4;
+    for (const line of lines) {
+      const trains = routes.filter((r) => r.lap?.line === line);
+      let t = T + rng() * 60;
+      let late: RidePilot[] = [];
+      const shared: PilotGround = { ...ground, wayOf: (r) => late.find((p) => p.base === r)?.way };
+      const cars = (r: RideRoute) => { const p = r.cabin!.at(shared.wayOf!(r) ?? t); return [0, 1, 2].map((c) => ({ x: p.x - p.hx * c * r.size, z: p.z - p.hz * c * r.size, hx: p.hx, hz: p.hz })); };
+      const frame = (hands: PilotInput, playing: boolean): void => { // what the host does
+        if (playing) t += 1 / 30;
+        for (const r of playing ? trainsToHold(routes, late, t) : []) { const held = new RidePilot(r, t, shared); held.goHome(t, true); late.push(held); }
+        for (const p of late) p.step(hands, 1 / 30, t, playing);
+        late = late.filter((p) => !p.back);
+        const all = trains.map(cars);
+        for (const a of all[0]!) for (const b of all[1]!) {
+          const [dx, dz] = [b.x - a.x, b.z - a.z];
+          if (Math.abs(dz * a.hx - dx * a.hz) < 0.09) expect(Math.abs(dx * a.hx + dz * a.hz), `${line} at ${t.toFixed(1)} s`).toBeGreaterThan(trains[0]!.size);
+        }
+      };
+      const mine = new RidePilot(trains[seed % 2]!, t, shared);
+      late.push(mine);
+      for (let leg = 0; leg < 4; leg += 1) {
+        const gas = [1, 0, -1, 0.6][Math.floor(rng() * 4)]!;
+        for (let i = 0; i < 700; i += 1) frame({ ...HANDS_OFF, gas }, true);
+      }
+      mine.goHome(t, !pausing);
+      let n = 0;
+      for (; late.length > 0 && n < 30 * 150; n += 1) frame(HANDS_OFF, !pausing);
+      expect(late.map((p) => p.base.id), `${line}: still late`).toEqual([]);
+    }
+  });
+});
+
+describe('a vehicle shut in', () => {
+  it.each([['living-city', 'heli'], ['rustic-village', 'car'], ['rustic-village', 'boat'], ['lake-isle', 'car'], ['lake-isle', 'boat'], ['coral-bay', 'car']] as const)('in %s, a %s behind walls goes over them, never through', (id, kind) => {
+    const { routes, ground, solids } = place(id);
+    const route = routes.find((r) => r.kind === kind)!;
+    const { metre } = route.cabin!;
+    let all = solids;
+    const pilot = new RidePilot(route, T, { ...ground, solids: () => all });
+    let t = T;
+    for (let i = 0; i < 240; i += 1) { t += 1 / 30; pilot.step({ ...HANDS_OFF, gas: 1, steer: 0.35 }, 1 / 30, t); }
+    const { x, z } = pilot.route.cabin!.at(t);
+    const spec = PILOTS[route.cabin!.kind];
+    const far = (spec.wide + spec.long + 5) * metre;
+    const pen = Array.from({ length: 24 }, (_, i) => ({ x: x + Math.cos((i * Math.PI) / 12) * far, z: z + Math.sin((i * Math.PI) / 12) * far, r: 1.6 * metre, top: 20 * metre }));
+    all = [...solids, ...pen];
+    pilot.goHome(t, true);
+    let sec = 0;
+    let last = pilot.route.at(t);
+    for (; !pilot.back && sec < 150; sec += 1 / 30) {
+      t += 1 / 30;
+      pilot.step(HANDS_OFF, 1 / 30, t);
+      const now = pilot.route.at(t);
+      const body = pilot.route.cabin!.at(t);
+      expect(pen.some((c) => body.y < c.top && Math.hypot(body.x - c.x, body.z - c.z) < c.r), `through the wall after ${sec.toFixed(1)} s`).toBe(false);
+      expect(Math.hypot(now.x - last.x, now.y - last.y, now.z - last.z) / metre).toBeLessThan(3);
+      last = now;
+    }
+    expect(sec).toBeLessThan(150);
+    expect(Math.hypot(last.x - route.at(t).x, last.z - route.at(t).z)).toBeLessThan(1e-3);
   });
 });
 

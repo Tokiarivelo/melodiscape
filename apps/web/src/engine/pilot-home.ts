@@ -1,11 +1,13 @@
 /**
  * The autopilot: takes a vehicle from where its driver left it back to its own route, and joins it there without a cut. What flies draws one curve to the
  * place its route will have when it arrives, over what stands between. What rolls or floats finds a way round the houses (streets first), drives it, and
- * slips into its own place as the route comes by. A train catches up with its timetable along its rails.
+ * slips into its own place as the route comes by; when no way is found it goes back the way it came, and as a last resort it is lifted over what shuts it
+ * in, never through. A train finds its timetable again along its rails, at a distance from the others: it hurries when it is late and waits when it is early.
  * Pure but for its own state: the host gives the time of the song and the time gone by.
  */
 import { drive, HANDS_OFF, PILOTS, type PilotSpec, type PilotState } from './pilot';
 import type { PilotGroundWorld } from './pilot-world';
+import { safeRate, type RailLap } from './rail-queue';
 import type { CabinKind, CabinPlace } from './ride-seats';
 
 type Place = CabinPlace & { readonly pitch?: number; readonly roll?: number };
@@ -17,6 +19,10 @@ export interface HomeWay {
   readonly world: PilotGroundWorld;
   /** The lean of a plane that flies level. */
   readonly level: number;
+  /** The rails: their lap, and the free way before (1) or behind (-1) the train at an instant of its timetable. */
+  readonly rail?: { readonly lap: RailLap; readonly room: (way: number, sense: 1 | -1) => number };
+  /** Where its driver took it, from its route on: the way back that surely exists. */
+  readonly trail?: readonly (readonly [number, number])[];
   /** Asphalt: wheels prefer it. */
   readonly street?: (x: number, z: number) => boolean;
 }
@@ -66,33 +72,62 @@ type Leg = (s: PilotState, dt: number, t: number) => HomeStep;
 
 function plan(way: HomeWay, s: PilotState, t: number, playing: boolean): Leg {
   const { class: kind } = PILOTS[way.kind];
-  return kind === 'rail' ? catchUp(s, t) : kind === 'road' || kind === 'boat' ? driveHome(way, s, t, playing) : flyHome(way, s, t, playing);
+  return kind === 'rail' ? catchUp(way, s, playing) : kind === 'road' || kind === 'boat' ? driveHome(way, s, t, playing) : flyHome(way, s, t, playing);
 }
 
 // ---- rails -----------------------------------------------------------------------------------------------------------
 
-/** The driver's lead or delay on the timetable melts away. */
-function catchUp(s: PilotState, t0: number): Leg {
-  const lead = s.way - t0;
-  const long = clamp(Math.abs(lead) / 1.2, 2.5, 45);
-  let gone = 0;
+/** Rates are times the timetable: the fastest, backward (only while the song is paused), how fast they change, and how near the timetable is found again (s). */
+const RAIL = { top: 2.6, back: 2.2, gain: 0.9, brake: 5, near: 0.004, step: 0.05, blocked: 2 } as const;
+
+/** A late train hurries, an early one slows down or waits; both keep their distance from the others. The timetable goes round: a whole lap of delay is none. */
+function catchUp({ rail }: HomeWay, s: PilotState, playing: boolean): Leg {
+  const flow = playing ? 1 : 0;
+  const patience = RAIL.blocked + ((s.way * 7.3) % 4); // (two trains nose to nose do not turn back together)
+  let blocked = 0;
+  let laps: number | null = null; // the turn of its timetable it takes up again: the nearest
   return (now, dt, t) => {
-    gone += dt;
-    const way = Math.max(0, t + lead * (1 - smooth(gone / long)));
-    return { state: { ...now, way, speed: dt > 0 ? (way - now.way) / dt : now.speed }, arrived: gone >= long };
+    let { way, speed } = now;
+    const parts = Math.ceil(dt / RAIL.step);
+    for (let i = 1; i <= parts; i += 1) {
+      const d = dt / parts;
+      const clock = playing ? t - dt + d * i : t;
+      const cycle = rail?.lap.cycle ?? 0;
+      let early = way - (playing ? clock - d : clock); // (before this step)
+      if (cycle > 0 && (playing || laps === null)) laps = Math.round(early / cycle);
+      early -= (laps ?? 0) * cycle;
+      let want = clamp(flow - Math.sign(early) * Math.min(Math.abs(early), Math.sqrt(Math.abs(early))), playing ? 0 : -RAIL.back, RAIL.top);
+      const sense = want < 0 ? -1 : 1;
+      const room = rail && want !== 0 ? rail.room(way, sense) : Infinity;
+      const most = rail && want !== 0 ? safeRate(rail.lap, sense > 0 ? way : way - 0.2, room) : Infinity;
+      const held = most < Math.abs(want);
+      if (held) want = sense * most;
+      const change = (Math.abs(want) < Math.abs(speed) && held ? RAIL.brake : RAIL.gain) * d;
+      speed += clamp(want - speed, -change, change);
+      const next = Math.max(0, way + speed * d);
+      if (rail && next !== way && Math.abs(rail.lap.pos(next) - rail.lap.pos(way)) > Math.max(0, rail.room(way, next > way ? 1 : -1))) speed = 0;
+      else way = next;
+      blocked = held && Math.abs(speed) < 0.02 ? blocked + d : 0;
+      if (!playing && blocked > patience && cycle > 0) [laps, blocked] = [laps! + (early > 0 ? 1 : -1), 0]; // nobody moves while the song is paused: round by the other side
+      const still = !rail?.lap.swings || !laps || rail.lap.pos(way + 0.05) === rail.lap.pos(way);
+      if (!held && still && Math.abs(way - clock - (laps ?? 0) * cycle) < RAIL.near && Math.abs(speed - flow) < 0.06) return { state: { ...now, way: t, speed: flow }, arrived: true };
+    }
+    return { state: { ...now, way, speed }, arrived: false };
   };
 }
 
 // ---- in the air and under the water ---------------------------------------------------------------------------------
 
-const FLIGHT = { least: 3.5, most: 45, clear: 4, probes: 32 } as const;
+/** `probes`: at least so many places looked at on a curve, one every `every` metres, more in the first `close` seconds; `own`: from this share of the curve on, it is on its own route, whatever stands beside it;
+ * `steep`: the fastest climb (m/s). */
+const FLIGHT = { least: 3.5, most: 45, clear: 4, probes: [48, 260], every: 3.5, close: 4, own: 0.94, steep: 35 } as const;
 /** Curves tried one after the other until one touches nothing: how much longer, and how soon it is at its full height. */
 const TRIES = [[1, 0.25], [1.35, 0.25], [1, 0.12], [1.35, 0.12], [1.8, 0.2], [1.8, 0.08]] as const;
 /**
- * What hovers beside a wall rises on the spot first, and what hovers under a bridge comes out from under it: seconds between two looks at the way and at
- * most, the speed (m/s) under which it does so, how far (m) it looks for open sky and how much of it it wants.
+ * No curve is free: a plane climbs first, what hovers beside a wall rises on the spot, and what hovers under a bridge comes out from under it. Seconds
+ * between two looks at the way and at most, how far (m) it looks for open sky and how much of it it wants.
  */
-const RISE = { look: 0.4, most: 14, slow: 14, far: 60, sky: 40 } as const;
+const RISE = { look: 0.4, most: 14, far: 60, sky: 40 } as const;
 
 /** One curve from here to the route, with the speed it has now and the speed the route will have. Of several, the first that touches nothing. */
 function flyHome(way: HomeWay, s: PilotState, t0: number, playing: boolean, risen = 0): Leg {
@@ -120,15 +155,19 @@ function flyHome(way: HomeWay, s: PilotState, t0: number, playing: boolean, rise
     const other = curveHome(way, s, t0, playing, long * more, rush);
     if (other.hits < found.hits) found = other;
   }
-  if (found.hits === 0 || spec.class !== 'hover' || Math.abs(s.speed) > RISE.slow || risen >= RISE.most) return follow(way, found);
-  const out = wayOut(world, s);
+  if (found.hits === 0) return follow(way, found);
+  const hover = spec.class === 'hover';
+  if (risen >= RISE.most) return hover || s.down || s.speed < 8 ? lifted(way, s, t0, playing) : follow(way, found);
+  const out = hover ? wayOut(world, s) : null;
+  const climb = (speed: number) => ({ ...HANDS_OFF, lift: 1, gas: hover ? (speed > 2 ? -1 : 0) : s.down ? 1 : 0.3 });
   let up = 0;
   let next: Leg | null = null;
   return (now, dt, t) => {
     if (next) return next(now, dt, t);
     up += dt;
-    const state = drive(way.kind, now, out === null ? { ...HANDS_OFF, lift: 1 } : { ...HANDS_OFF, gas: Math.abs(around(out - now.yaw)) < 0.5 ? 0.25 : 0, steer: clamp(around(out - now.yaw) * 2, -1, 1) }, dt, world, way.level);
-    if (up >= RISE.look) next = flyHome(way, state, t, playing, risen + up);
+    const state = drive(way.kind, now, out === null ? climb(now.speed) : { ...HANDS_OFF, gas: Math.abs(around(out - now.yaw)) < 0.5 ? 0.25 : 0, steer: clamp(around(out - now.yaw) * 2, -1, 1) }, dt, world, way.level);
+    // (a plane on the ground that no longer rolls has a wall before it: it will not take off from there)
+    if (up >= RISE.look) next = flyHome(way, state, t, playing, state.down && !hover && risen > 2 && Math.abs(state.speed) < 1 ? RISE.most : risen + up);
     return { state, arrived: false };
   };
 }
@@ -156,7 +195,7 @@ interface Curve {
   readonly long: number;
   readonly end: Place;
   readonly placed: (f: number) => { x: number; y: number; z: number };
-  /** Of its probes, how many are inside something. */
+  /** Of its probes, how many are inside something, or climb like a rocket. */
   readonly hits: number;
 }
 
@@ -175,9 +214,10 @@ function curveHome(way: HomeWay, s: PilotState, t0: number, playing: boolean, lo
   const flat = (f: number) => ({ x: curve(s.x, start.x, end.x, speed.x, f), y: curve(s.y, start.y, end.y, speed.y, f), z: curve(s.z, start.z, end.z, speed.z, f) });
   // over the roofs, the viaducts and the hills between: as much higher as the worst of them asks
   const swell = (f: number): number => smooth(Math.min(f, 1 - f) / rush);
+  const probes = Math.round(clamp(Math.hypot(end.x - s.x, end.y - s.y, end.z - s.z) / metre / FLIGHT.every, ...FLIGHT.probes));
   let rise = 0;
-  for (let i = 1; i < FLIGHT.probes; i += 1) {
-    const f = i / FLIGHT.probes;
+  for (let i = 1; i < probes; i += 1) {
+    const f = i / probes;
     const p = flat(f);
     const need = world.over(p.x, p.z) + FLIGHT.clear * metre - p.y;
     if (need > 0) rise = Math.max(rise, need / Math.max(0.6, swell(f)));
@@ -187,10 +227,16 @@ function curveHome(way: HomeWay, s: PilotState, t0: number, playing: boolean, lo
     const y = Math.min(Math.max(world.ceiling, end.y, s.y), p.y + rise * swell(f));
     return { ...p, y: mix(Math.max(y, world.floor(p.x, p.z)), y, smooth((f - 0.8) / 0.2)) };
   };
+  // flown once in thought, for a hull that turns sweeps more than its line
   let hits = 0;
-  for (let i = 1; i < 2 * FLIGHT.probes; i += 1) {
-    const [p, q] = [placed(i / (2 * FLIGHT.probes)), placed(i / (2 * FLIGHT.probes) + 0.004)];
-    if (!world.free(p.x, p.y, p.z, Math.hypot(q.x - p.x, q.z - p.z) > 1e-4 ? Math.atan2(q.z - p.z, q.x - p.x) : s.yaw)) hits += 1;
+  const trial = follow(way, { long, end, placed, hits });
+  let now = s;
+  for (let sec = 0, dt = 0; sec < long * FLIGHT.own; sec += dt) {
+    dt = Math.min(long / probes, sec < FLIGHT.close ? 0.06 : 1); // (closer looks at the start, between the walls)
+    const { y } = now;
+    now = trial(now, dt, t0).state;
+    const steep = Math.abs(now.y - y) / dt / metre > Math.max(FLIGHT.steep, 3 * PILOTS[way.kind].climb);
+    if (steep || !world.clear(now.x, now.y, now.z, now.yaw)) hits += 1;
   }
   return { long, end, placed, hits };
 }
@@ -233,8 +279,9 @@ function follow(way: HomeWay, { long, end, placed }: Curve): Leg {
 
 // ---- on the road and on the water -----------------------------------------------------------------------------------
 
-/** Metres and seconds. `cells`, `sea`: the grids on which a way is sought on the ground and on the water, the fine one for a yard whose gate is narrow; `off`, `tight`: what a metre costs beside the street, and along a wall. */
-const ROAD = { cells: [4, 1.8], sea: [8, 2.5], off: 2.6, tight: 1.8, most: [30_000, 8_000], ahead: 90, trail: 45, near: 7, merge: 2.5, stuck: 6, late: 40 } as const;
+/** Metres and seconds. `cells`, `sea`: the grids on which a way is sought on the ground and on the water, the fine one for a yard whose gate is narrow; `off`, `tight`: what a metre costs beside the street, and along a wall; `retrace`: looks for a way after so
+ * many metres back along its own trail, then so many times farther. */
+const ROAD = { cells: [4, 1.8], sea: [8, 2.5], off: 2.6, tight: 1.8, most: [30_000, 8_000], seaMost: [12_000, 6_000], ahead: 90, trail: 45, near: 7, merge: 2.5, stuck: 5, vain: 13, late: 30, merging: 25, retrace: [15, 4] } as const;
 
 interface Course {
   readonly x: number[];
@@ -245,11 +292,11 @@ interface Course {
 }
 
 /** The way through the free cells to the place where the route can be met soonest, or null. Dijkstra from the vehicle. */
-function seek(way: HomeWay, s: PilotState, t0: number, playing: boolean, pace: number, size: number, most: number, nook: number): { points: [number, number][]; sec: number } | null {
+function seek(way: HomeWay, s: PilotState, t0: number, playing: boolean, pace: number, size: number, most: number, nook: number, from: readonly [number, number] = [s.x, s.z], head = 0): { points: [number, number][]; sec: number } | null {
   const { at, world, street } = way;
   const cell = size * world.metre;
   const key = (i: number, j: number): number => (i + 4096) * 8192 + j + 4096;
-  const spot = (x: number, z: number): readonly [number, number] => [Math.round((x - s.x) / cell), Math.round((z - s.z) / cell)];
+  const spot = (x: number, z: number): readonly [number, number] => [Math.round((x - from[0]) / cell), Math.round((z - from[1]) / cell)];
   const goals = new Map<number, number[]>();
   for (let sec = 0; sec <= (playing ? ROAD.ahead : 0); sec += 0.5) {
     const p = at(t0 + sec);
@@ -279,14 +326,14 @@ function seek(way: HomeWay, s: PilotState, t0: number, playing: boolean, pace: n
     }
     return top;
   };
-  const first: Node = { i: 0, j: 0, cost: 0, far: 0, from: null, done: false };
+  const first: Node = { i: 0, j: 0, cost: head / cell, far: head / cell, from: null, done: false };
   nodes.set(key(0, 0), first);
-  push(0, first);
+  push(head / cell, first);
   const shut = new Map<number, boolean>();
   const isShut = (i: number, j: number): boolean => {
     const k = key(i, j);
     let is = shut.get(k);
-    if (is === undefined) shut.set(k, (is = !world.free(s.x + i * cell, s.y, s.z + j * cell)));
+    if (is === undefined) shut.set(k, (is = !world.free(from[0] + i * cell, s.y, from[1] + j * cell)));
     return is;
   };
   const open = new Map<number, number>(); // the price of a cell, 0 when it is closed
@@ -294,7 +341,7 @@ function seek(way: HomeWay, s: PilotState, t0: number, playing: boolean, pace: n
     const k = key(i, j);
     let p = open.get(k);
     if (p === undefined) {
-      const [x, z] = [s.x + i * cell, s.z + j * cell];
+      const [x, z] = [from[0] + i * cell, from[1] + j * cell];
       if (!goals.has(k) && isShut(i, j)) p = Math.hypot(i, j) <= nook ? 6 : 0;
       else {
         const tight = isShut(i + 1, j) || isShut(i - 1, j) || isShut(i, j + 1) || isShut(i, j - 1);
@@ -337,7 +384,7 @@ function seek(way: HomeWay, s: PilotState, t0: number, playing: boolean, pace: n
   best ??= late;
   if (!best) return null;
   const points: [number, number][] = [];
-  for (let q: Node | null = best.node; q; q = q.from) points.push([s.x + q.i * cell, s.z + q.j * cell]);
+  for (let q: Node | null = best.node; q; q = q.from) points.push([from[0] + q.i * cell, from[1] + q.j * cell]);
   return { points: points.reverse(), sec: best.sec };
 }
 
@@ -357,9 +404,34 @@ function round(points: readonly [number, number][]): [number, number][] {
   return out;
 }
 
-function courseOf(way: HomeWay, s: PilotState, t0: number, playing: boolean, pace: number): Course | null {
-  let found: ReturnType<typeof seek> = null;
-  for (const [i, size] of (PILOTS[way.kind].class === 'boat' ? ROAD.sea : ROAD.cells).entries()) found ??= seek(way, s, t0, playing, pace, size, ROAD.most[i]!, i * 2.3);
+/** From here, or back along the way it came to the first place from which the route can be reached. `again`: the way it came first. */
+function courseOf(way: HomeWay, s: PilotState, t0: number, playing: boolean, pace: number, again: boolean): Course | null {
+  const { metre } = way.world;
+  const look = (from: readonly [number, number], head: number): ReturnType<typeof seek> => {
+    let found: ReturnType<typeof seek> = null;
+    const [cells, most] = PILOTS[way.kind].class === 'boat' ? [ROAD.sea, ROAD.seaMost] : [ROAD.cells, ROAD.most];
+    for (const [i, size] of cells.entries()) found ??= seek(way, s, t0, playing, pace, size, most[i]!, i * 2.3, from, head);
+    return found;
+  };
+  const here = [s.x, s.z] as const;
+  const retrace = (): ReturnType<typeof seek> => {
+    const behind: [number, number][] = [[s.x, s.z]];
+    let long = 0;
+    let due = ROAD.retrace[0] * metre;
+    const trail = way.trail ?? [];
+    for (let i = trail.length - 1; i >= 0; i -= 1) {
+      const [x, z] = trail[i]!;
+      const last = behind[behind.length - 1]!;
+      long += Math.hypot(x - last[0], z - last[1]);
+      behind.push([x, z]);
+      if (long < due && i > 0) continue;
+      due = long * ROAD.retrace[1];
+      const on = look([x, z], long);
+      if (on) return { points: [...behind, ...on.points.slice(1)], sec: on.sec };
+    }
+    return null;
+  };
+  const found = again ? (retrace() ?? look(here, 0)) : (look(here, 0) ?? retrace());
   if (!found) return null;
   const course: Course = { x: [], z: [], arc: [], time: [] };
   const add = (x: number, z: number, time: number): void => {
@@ -385,41 +457,133 @@ function along(from: readonly number[], to: readonly number[], v: number): numbe
   return mix(to[lo]!, to[hi]!, clamp((v - from[lo]!) / Math.max(1e-9, from[hi]! - from[lo]!), 0, 1));
 }
 
-function driveHome(way: HomeWay, s: PilotState, t0: number, playing: boolean): Leg {
+function driveHome(way: HomeWay, s: PilotState, t0: number, playing: boolean, tried = 0): Leg {
   const { kind, at, world } = way;
   const spec = PILOTS[kind];
   const { metre } = world;
   const pace = spec.top * (spec.class === 'boat' ? 0.85 : 0.55) * metre;
-  const course = courseOf(way, s, t0, playing, pace);
-  const meets = course && playing ? course.time[course.time.length - 1]! - ROAD.trail : t0;
+  const found = tried < 2 ? courseOf(way, s, t0, playing, pace, tried > 0) : null;
+  if (!found) return lifted(way, s, t0, playing);
+  const course = found;
+  const meets = course.time[course.time.length - 1]! - (playing ? ROAD.trail : 0);
   let driver = s; // the vehicle as it is steered, before it slips into its place
   let done = 0; // the way behind it
   let gone = 0;
   let idle = 0;
   let back = 0; // until when it reverses, out of a corner
   let tries = 0;
-  let slip: { from: number; long: number; turn: number } | null = null;
-  return (_, dt, t) => {
+  let best = { way: 0, at: 0 }; // how far it came, and when
+  let slip: { from: number; done: number; long: number; turn: number } | null = null;
+  let next: Leg | null = null;
+  return (now, dt, t) => {
+    if (next) return next(now, dt, t);
     gone += dt;
     const clock = playing ? t : t0 + gone;
     const home = at(t);
-    if (course) {
-      const parts = Math.max(1, Math.ceil(dt / STEP));
-      for (let i = 1; i <= parts; i += 1) driver = drive(kind, driver, steer(spec, course, driver, world, (done = passed(course, driver, done, metre)), clock - dt + (dt * i) / parts, metre, dt / parts, gone < back), dt / parts, world);
-      const behind = along(course.time, course.arc, clock) - done;
-      idle = Math.abs(driver.speed) < 0.5 && behind > 5 * metre ? idle + dt : 0;
-      if (idle > 0.4 && gone > back + 1 && tries < 4) [back, tries] = [gone + 1.6 + 0.5 * tries, tries + 1];
+    const parts = Math.max(1, Math.ceil(dt / STEP));
+    for (let i = 1; i <= parts; i += 1) driver = drive(kind, driver, steer(spec, course, driver, world, (done = passed(course, driver, done, metre)), clock - dt + (dt * i) / parts, metre, dt / parts, gone < back), dt / parts, world);
+    const behind = along(course.time, course.arc, clock) - done;
+    idle = Math.abs(driver.speed) < 0.5 && behind > 5 * metre ? idle + dt : 0;
+    if (done > best.way + 2 * metre) best = { way: done, at: gone };
+    if (idle > 0.4 && gone > back + 1 && tries < 4) [back, tries] = [gone + 1.6 + 0.5 * tries, tries + 1];
+    if (!slip && Math.hypot(driver.x - home.x, driver.z - home.z) < ROAD.near * metre && (!playing || clock >= meets - 1) && open(world, driver, home)) slip = { from: gone, done: 0, long: ROAD.merge, turn: around(yawOf(home) - driver.yaw) };
+    if (!slip) {
+      if (idle > ROAD.stuck || (behind > 5 * metre && gone - best.at > ROAD.vain) || clock > meets + ROAD.late) next = driveHome(way, driver, t, playing, tried + 1); // that way is shut: another one
+      return { state: driver, arrived: false };
     }
-    const gap = Math.hypot(driver.x - home.x, driver.z - home.z) / metre;
-    if (!slip && (!course || (gap < ROAD.near && clock >= meets - 1) || idle > ROAD.stuck || clock > meets + ROAD.late)) slip = { from: gone, long: clamp(gap / 12, ROAD.merge, 9), turn: around(yawOf(home) - driver.yaw) };
-    if (!slip) return { state: driver, arrived: false };
     slip.turn += around(yawOf(home) - driver.yaw - slip.turn); // (the same way round to the end)
-    const f = smooth((gone - slip.from) / slip.long);
-    const [x, y, z] = [mix(driver.x, home.x, f), mix(driver.y, home.y, f), mix(driver.z, home.z, f)];
-    return {
-      state: { ...driver, x, y, z, yaw: driver.yaw + slip.turn * f, pitch: mix(driver.pitch, home.pitch ?? 0, f), roll: mix(driver.roll, home.roll ?? 0, f) },
-      arrived: f >= 1,
-    };
+    const placed = (f: number): PilotState => ({
+      ...driver, x: mix(driver.x, home.x, f), y: mix(driver.y, home.y, f), z: mix(driver.z, home.z, f), yaw: driver.yaw + slip!.turn * f, pitch: mix(driver.pitch, home.pitch ?? 0, f), roll: mix(driver.roll, home.roll ?? 0, f),
+    });
+    // it draws nearer to its place, and holds back while a corner stands between the two
+    const nearer = placed(smooth((slip.done + dt) / slip.long));
+    const own = !world.clear(home.x, home.y, home.z, yawOf(home));
+    slip.done = own || world.clear(nearer.x, nearer.y, nearer.z, nearer.yaw) ? slip.done + dt : Math.max(0, slip.done - dt);
+    const f = smooth(slip.done / slip.long);
+    const state = placed(f);
+    if (gone - slip.from > ROAD.merging && f < 1) next = driveHome(way, state, t, playing, tried + 1);
+    return { state, arrived: f >= 1 };
+  };
+}
+
+/** Nothing stands on the straight line between two places. */
+function open(world: PilotGroundWorld, a: { readonly x: number; readonly y: number; readonly z: number }, b: { readonly x: number; readonly y: number; readonly z: number }): boolean {
+  const parts = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / world.metre);
+  for (let i = 1; i < parts; i += 1) if (!world.clear(mix(a.x, b.x, i / parts), mix(a.y, b.y, i / parts), mix(a.z, b.z, i / parts))) return false;
+  return true;
+}
+
+// ---- when every way is shut -----------------------------------------------------------------------------------------
+
+/** Metres and seconds: over the roofs, metres a second up and across, and how long it waits under a bridge before it looks again. */
+const LIFT = { clear: 3, up: 9, across: 14, wait: 3, probes: 48 } as const;
+
+/** The nearest place in a straight line with nothing hanging above it. */
+function bareSpot(world: PilotGroundWorld, s: PilotState): { x: number; z: number } | null {
+  for (let far = 1; far <= RISE.far; far += 1) {
+    for (let i = 0; i < 24; i += 1) {
+      const a = s.yaw + (i * Math.PI) / 12;
+      const to = { x: s.x + Math.cos(a) * far * world.metre, y: s.y, z: s.z + Math.sin(a) * far * world.metre };
+      if (world.sky(to.x, to.z) && world.free(to.x, s.y, to.z, a) && open(world, s, to)) return to;
+    }
+  }
+  return null;
+}
+
+/** The last resort: straight up from where it is shut in, over all there is, and down on its own place. Under a bridge it waits for another way. */
+function lifted(way: HomeWay, s: PilotState, t0: number, playing: boolean): Leg {
+  const { kind, at, world, level } = way;
+  const { metre } = world;
+  let next: Leg | null = null;
+  let gone = 0;
+  const roofed = !world.sky(s.x, s.z);
+  const out = roofed ? bareSpot(world, s) : null;
+  if (roofed || Math.abs(s.speed) > 1) return (now, dt, t) => { // it stops first
+    if (next) return next(now, dt, t);
+    gone += dt;
+    const off = out ? around(Math.atan2(out.z - now.z, out.x - now.x) - now.yaw) : 0;
+    // under a bridge: out to the nearest open place, backward when that is behind it
+    const hands = !out || world.sky(now.x, now.z) ? { ...HANDS_OFF, gas: now.speed > 0.5 ? -0.5 : 0, brake: true }
+      : Math.abs(off) < Math.PI / 2 ? { ...HANDS_OFF, gas: 0.12, steer: clamp(off * 2, -1, 1) } : { ...HANDS_OFF, gas: -0.3, steer: clamp(-around(off + Math.PI) * 2, -1, 1) };
+    const state = drive(kind, now, hands, dt, world, level);
+    if (roofed && world.sky(state.x, state.z) && Math.abs(state.speed) <= 1) next = lifted(way, { ...state, speed: 0 }, t, playing);
+    else if (gone > (out ? 3 : 1) * LIFT.wait || (!roofed && Math.abs(state.speed) <= 1)) next = roofed ? plan(way, state, t, playing) : lifted(way, { ...state, speed: 0 }, t, playing);
+    return { state, arrived: false };
+  };
+  const home = (sec: number): Place => at(playing ? t0 + sec : t0);
+  const target = home(0);
+  const least = clamp(Math.hypot(target.x - s.x, target.z - s.z) / metre / LIFT.across, 4, 60);
+  /** The line it takes over the ground, and the height that clears all there is under it. */
+  const over = (up: number, across: number) => {
+    let top = Math.max(world.over(s.x, s.z), s.y);
+    for (let i = 0; i <= LIFT.probes; i += 1) {
+      const f = i / LIFT.probes;
+      const p = home(up + f * across);
+      top = Math.max(top, world.over(mix(s.x, p.x, smooth(f)), mix(s.z, p.z, smooth(f))));
+    }
+    return top + LIFT.clear * metre;
+  };
+  const up = clamp((over(3, least) - s.y) / metre / LIFT.up, 1.5, 8);
+  let across = least;
+  if (playing) for (; across < least + 40; across += 1) { // down on a stretch of its route with nothing above it
+    let bare = true;
+    for (let sec = 0; sec <= up && bare; sec += 0.25) { const p = home(up + across + sec); bare = world.sky(p.x, p.z); }
+    if (bare) break;
+  }
+  const high = over(up, across);
+  const turn0 = s.yaw;
+  let turn = around(yawOf(home(up + across)) - turn0);
+  return (now, dt, t) => {
+    gone += dt;
+    const p = at(t);
+    if (gone >= 2 * up + across) return { state: { ...now, x: p.x, y: p.y, z: p.z, yaw: yawOf(p), pitch: p.pitch ?? 0, roll: p.roll ?? 0, speed: 0, climb: 0, turn: 0 }, arrived: true };
+    const f = smooth((gone - up) / across);
+    const down = smooth((gone - up - across) / up);
+    turn += around(yawOf(p) - turn0 - turn) * f;
+    const [x, z] = [mix(s.x, p.x, f), mix(s.z, p.z, f)];
+    const y = down > 0 ? mix(high, p.y, down) : mix(s.y, high, smooth(gone / up));
+    const flat = 1 - smooth(gone / up);
+    return { state: { ...now, x, y, z, yaw: turn0 + turn * f, pitch: s.pitch * flat + (p.pitch ?? 0) * down, roll: s.roll * flat + (p.roll ?? 0) * down, speed: dt > 0 ? Math.hypot(x - now.x, z - now.z) / dt / metre : now.speed, climb: 0, turn: 0, down: false }, arrived: false };
   };
 }
 

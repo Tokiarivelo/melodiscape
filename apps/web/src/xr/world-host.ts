@@ -38,7 +38,7 @@ import { RideMarker } from "./views/ride-marker";
 import { zoneToPlateRect, type ZoneHighlight } from "./zone-highlight";
 import { RideCockpit } from "./views/ride-cockpit";
 import { RideSound, rideSoundAt } from "./ride-sound";
-import { RidePilot, type PilotDials } from "./ride-pilot";
+import { RidePilot, trainsToHold, type PilotDials, type PilotGround } from "./ride-pilot";
 import type { Solid } from "@/engine/pilot-world";
 import { setDriven, setRidden, touchDriven, type Driven } from "./views/ridden";
 import { RIDE_CABINS } from "./views/ride-cabins";
@@ -981,6 +981,18 @@ async function buildWorld(
     }
     return best?.route ?? null;
   };
+  const pilotGround = (plan: SpawnPlan): PilotGround => ({
+    city: templateHasCity(plan.template) ? cityOf(plan.template, plan.seed) : null,
+    size: worldSize(plan.template),
+    metro: templateIsCity(plan.template),
+    solids: solidsNow,
+    built: () => {
+      groundY(centre.x, centre.z); // (fills the cache of this plan)
+      return groundCache ? bridgeBuilt(groundCache.noteTimes, baseClock?.now() ?? 0) : 1;
+    },
+    routes: routesOf(),
+    wayOf: (route) => pilotOf(route)?.way,
+  });
   nav.configurePilot({
     take: () => {
       currentRoute(); // (another vehicle than the last one: that one goes home)
@@ -988,18 +1000,7 @@ async function buildWorld(
       if (!base?.cabin || !baseClock || !basePlan) return null;
       if (pilot?.base === base) pilot.resume();
       else {
-        const plan = basePlan;
-        pilot = new RidePilot(base, frameT ?? baseClock.now(), {
-          city: templateHasCity(plan.template) ? cityOf(plan.template, plan.seed) : null,
-          size: worldSize(plan.template),
-          metro: templateIsCity(plan.template),
-          solids: solidsNow,
-          built: () => {
-            groundY(centre.x, centre.z); // (fills the cache of this plan)
-            return groundCache ? bridgeBuilt(groundCache.noteTimes, baseClock?.now() ?? 0) : 1;
-          },
-          routes: routesOf(),
-        });
+        pilot = new RidePilot(base, frameT ?? baseClock.now(), pilotGround(basePlan));
       }
       tellDriven();
       return pilot.class;
@@ -1031,6 +1032,12 @@ async function buildWorld(
     if (pilot || away.length > 0) {
       currentRoute(); // (another song: they are let go)
       if (pilot && nav.mode !== "ride" && !pilot.still) pilot.goHome(t, playsNow()); // left on its way
+      for (const route of playsNow() && basePlan ? trainsToHold(routesOf(), pilot ? [pilot, ...away] : away, t) : []) { // they wait behind it, then find their timetable again
+        const held = new RidePilot(route, t, pilotGround(basePlan!));
+        held.goHome(t, true);
+        away = [...away, held];
+        tellDriven();
+      }
       for (const p of [pilot, ...away]) p?.step(nav.hands(), dt, t, playsNow());
       if (pilot?.back || away.some((p) => p.back)) {
         if (pilot?.back) pilot = null;
