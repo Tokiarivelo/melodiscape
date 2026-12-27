@@ -11,7 +11,7 @@ import { BufferGeometry, Matrix4 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { BUILDING_TYPES } from '@/engine/building-types';
 import { TOWN_HOUSES, houseScale } from '@/engine/town';
-import { LOD_MATTER_TRIANGLES, LOD_MAX_TRIANGLES, simplifyGeometry, type ModelDetail } from './lod';
+import { LOD_MATTER_TRIANGLES, LOD_MAX_TRIANGLES, LOD_STAND_IN_TRIANGLES, lightenStandIn, simplifyGeometry, type ModelDetail } from './lod';
 import { LOD_ATTRIBUTE, hasMatter } from './matter-shading';
 import { loadModelParts } from './model-parts';
 
@@ -438,7 +438,10 @@ export function loadModelFile(file: string, base = '/models', detail: ModelDetai
               return indexed ?? mergeGeometries(model.parts.map((p) => p.geometry));
             })
             .catch(() => null)
-        : loadModelFile(file, base).then((full) => (full?.hasAttribute(LOD_ATTRIBUTE) ? full : full ? simplifyGeometry(full, hasMatter(full) ? LOD_MATTER_TRIANGLES : LOD_MAX_TRIANGLES[detail]) : null));
+        : // A model with levels keeps its detailed parts (its twins draw them up close only), but not a heavy stand-in.
+          loadModelFile(file, base).then((full) =>
+            full?.hasAttribute(LOD_ATTRIBUTE) ? lightenStandIn(full, LOD_ATTRIBUTE, LOD_STAND_IN_TRIANGLES) : full ? simplifyGeometry(full, hasMatter(full) ? LOD_MATTER_TRIANGLES : LOD_MAX_TRIANGLES[detail]) : null,
+          );
     promise = source.then((geometry) => {
       settled.set(key, geometry);
       return geometry;
