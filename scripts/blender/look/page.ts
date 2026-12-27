@@ -12,6 +12,8 @@ import { WeatherView } from '../../../apps/web/src/xr/views/weather-view';
 import { weatherStore } from '../../../apps/web/src/xr/weather-store';
 import { anchorPlacement, rootScale, scaleStore, setWorldSpan } from '../../../apps/web/src/xr/scale';
 import { buildCity, CITY_FOOTPRINT, cityOf } from '../../../apps/web/src/engine/city';
+import { funfairLayout } from '../../../apps/web/src/engine/funfair';
+import { zooLayout } from '../../../apps/web/src/engine/zoo';
 import { cableCar, cablePoint, metroLines } from '../../../apps/web/src/engine/transit';
 import { TransitView } from '../../../apps/web/src/xr/views/transit-view';
 import { RideCockpit } from '../../../apps/web/src/xr/views/ride-cockpit';
@@ -260,6 +262,15 @@ async function drawTown(time: keyof typeof LIGHTS, eye: number[], spec: string, 
     const c = Math.cos(at.yaw), d = Math.sin(at.yaw);
     camera.position.copy(root.localToWorld(new Vector3(at.x + (c * ahead - d * side) * metre, at.y + up * metre, at.z + (-d * ahead - c * side) * metre)));
     camera.lookAt(root.localToWorld(new Vector3(at.x, at.y + 0.9 * metre, at.z)));
+  } else if (shotName === 'estate') { // the zoo or the funfair, from its gate: eye and aim = aside, up, inward (metres)
+    const city = cityOf(plan.template, plan.seed);
+    const estate = routeId === 'zoo' ? city?.zoo : city?.funfair;
+    if (!estate) throw new Error(`no ${routeId} in ${id}`);
+    const gate = (routeId === 'zoo' ? zooLayout : funfairLayout)(estate).find((i) => i.kind.endsWith('_gate'))!;
+    const c = Math.cos(gate.yaw), d = Math.sin(gate.yaw);
+    const put = (aside: number, up: number, inward: number): Vector3 => root.localToWorld(new Vector3(gate.x + (c * aside - d * inward) * 0.04, up * 0.04, gate.z + (-d * aside - c * inward) * 0.04));
+    camera.position.copy(put(x, y, z));
+    camera.lookAt(put(ax, ay, az));
   } else if (routeId) {
     const kind = routeId.startsWith('metro') || routeId.startsWith('loop') ? 'train' : (routeId.replace(/-\d+$/, '') as CabinKind);
     cockpit.prepare(kind);

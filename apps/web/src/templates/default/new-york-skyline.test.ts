@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { BUILDING_TYPES } from '@/engine/building-types';
-import { funfairLayout } from '@/engine/funfair';
+import { FUNFAIR_GONDOLAS, funfairLayout } from '@/engine/funfair';
 import { BUILDING_VARIANTS, cityOf, templateHasCity } from '@/engine/city';
 import { cableCar, metroLines } from '@/engine/transit';
 import { exitsOf } from '@/xr/shapes/territory-geometry';
@@ -82,11 +82,11 @@ describe('new-york-skyline featured template', () => {
     const f = city.funfair!;
     const items = funfairLayout(f);
     const kinds = new Set(items.map((i) => i.kind));
-    for (const k of ['fair_gate', 'fair_ferris_frame', 'fair_ferris_wheel', 'fair_ferris_gondola', 'fair_carousel', 'fair_coaster', 'fair_drop_tower', 'fair_drop_seats', 'fair_big_top']) {
+    for (const k of ['fair_gate', 'fair_ferris_frame', 'fair_ferris_wheel', 'fair_ferris_gondola', 'fair_carousel', 'fair_coaster', 'fair_coaster_car', 'fair_drop_tower', 'fair_drop_seats', 'fair_big_top']) {
       expect(kinds.has(k), k).toBe(true);
       expect(existsSync(join(process.cwd(), 'public/models', `${k}.glb`))).toBe(true);
     }
-    expect(items.filter((i) => i.kind === 'fair_ferris_gondola')).toHaveLength(12);
+    expect(items.filter((i) => i.kind === 'fair_ferris_gondola')).toHaveLength(FUNFAIR_GONDOLAS);
     const seats = items.find((i) => i.kind === 'fair_drop_seats')!;
     expect(seats.ride).toBeDefined();
     expect(rideFraction(0, seats.ride!.period)).toBe(0);

@@ -14,6 +14,8 @@ const Y_PAVE = 0.0148; // a pavement stands above its road (one plate metre is t
 const Y_KERB = 0.0158;
 const Y_YARD = 0.0152;
 const Y_WATER = 0.0162;
+/** Height of the ground inside a block: what stands in a park, a zoo or a funfair has its foot there. */
+export const yardLevel = (city: Pick<City, 'paths' | 'coast'>): number => (city.paths.length > 0 && !city.coast ? 0.006 : Y_YARD);
 const KERB_WIDTH = 0.018;
 const DECK_THICK = 0.03;
 const PARAPET = 0.05;
@@ -175,7 +177,7 @@ export function buildCityGeometry(city: City, tone: CityTone = DAY_TONE, metro: 
   const AVENUE_HALF = city.avenueHalf; // the streets along z
   const level = city.paths.length > 0 && !city.coast; // free roads run across the blocks of a village: its ground is level, without kerbs
   const pave = level ? Y_BLOCK : Y_PAVE;
-  const yard = level ? 0.006 : Y_YARD;
+  const yard = yardLevel(city);
   for (const block of city.free ? [] : city.blocks) {
     const x0 = block.x0 + AVENUE_HALF;
     const x1 = block.x1 - AVENUE_HALF;

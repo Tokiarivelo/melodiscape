@@ -62,6 +62,7 @@ Each contains all of the one before: `Kit` → `Arch` → `Town` → `Sculpt` �
 | `town_kit.Town` | brick and stone streets | `around`, `cornice`, `sash`, `arch`, `shop`, `fire_escape`, `tank`, `piers`, `text` |
 | `sculpt_kit.Sculpt` | cars, aeroplanes, animals, statues | fields (`smin`, `smax`, `ell`, `cone`, `chain`, `outline`), `solid`, `cut`, `put`, `slab`, `gap`, `stand_in` |
 | `hamlet_kit.Hamlet` | country houses | `tiles`, `gable_roof`, `thatch`, `frame_wall`, `casement`, `planks`, `climber`, `border`, `stack` |
+| `beast_kit.Beast` (after `Legend`) | living bodies: beasts, fish, corals | `barrel`, `limb`, `within`, `cells`, `fbm`, `body` (near and far mesh, finer head), `eye_on`, `ear`, `locks`, `fin` |
 | `legend_kit.Legend` | castles, towers, manors, tales | `round_tower`, `drum`, `dress` (blocks), `laid_stones`, `spun_tiles`, `hip_roof`, `clapboards`, `mound`, `cresting`, `bend` |
 
 Frame: **metres, Z up, ground at z = 0**. Buildings and street furniture look at **-Y**; vehicles and animals have their nose at **+X**.

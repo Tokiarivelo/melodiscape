@@ -183,6 +183,14 @@ ${rooms ? `  if (mwIs(${MATTER.sprig}.0)) normal = normalize(vNormal); // both s
   if (dot(mwBump, mwBump) > 0.0) normal = normalize(normal + mwToView(mwBump));`,
         )
         .replace(
+          '#include <aomap_fragment>',
+          `#include <aomap_fragment>
+  if (mwIs(${MATTER.sprig}.0) || mwIs(${MATTER.leaf}.0)) { // a crown is a heap of small mirrors that look every way: no sheen over the whole of it against the sun
+    reflectedLight.directSpecular *= 0.18;
+    reflectedLight.indirectSpecular *= 0.30;
+  }`,
+        )
+        .replace(
           '#include <emissivemap_fragment>',
           `#include <emissivemap_fragment>
   if (mwIs(${MATTER.lamp}.0)) totalEmissiveRadiance += diffuseColor.rgb * mix(0.55, 1.6, uMwNight);
@@ -204,7 +212,7 @@ ${rooms ? `  totalEmissiveRadiance += mwInside;
   if (mwIs(${MATTER.sprig}.0)) totalEmissiveRadiance += diffuseColor.rgb * vec3(0.95, 1.0, 0.6) * 0.10 * (1.0 - uMwNight); // the sun through the leaves` : ''}`,
         );
   };
-  material.customProgramCacheKey = () => `mw-matter-v7-${motion?.key ?? ''}-${[mx, my, mz].map((v) => v.toFixed(3)).join('-')}-${liveryOnly ? 1 : 0}${rooms ? 'r' : ''}${time ? 't' : ''}`;
+  material.customProgramCacheKey = () => `mw-matter-v8-${motion?.key ?? ''}-${[mx, my, mz].map((v) => v.toFixed(3)).join('-')}-${liveryOnly ? 1 : 0}${rooms ? 'r' : ''}${time ? 't' : ''}`;
 }
 
 /** The shadow of a tree has the holes of its twigs, not the squares of its cards. */

@@ -11,7 +11,7 @@ description: Model, preview, budget, export and wire authored 3D models (animals
 Rules: `tech.md` (triangle budget, MIT, no GPL asset), `xr-iwsdk.md` (draw calls, fps), `product.md`. Related skills:
 `shape-kind` (procedural recipes), `world-template` (use the model in a template), `xr-verify` (perf on Quest).
 Existing scripts: `scripts/blender/build_models.py` (land: tree, conifer, bush, cloud, cars, airplane, bicycle), `scripts/blender/build_town_props.py` (bench, fountain, stall, fence, hedge, planter; reference photos fetched from Wikimedia Commons with a `User-Agent` header, compared with the preview after each build),
-`scripts/blender/build_ocean.py` (23 ocean models, the most complete reference), `scripts/blender/preview_models.py`.
+`scripts/blender/build_ocean.py` (helpers only: `lin`, `ell`, `loft`, `chain`; the sea life is now in `build_sea.py` and `build_reef.py`, made with the realism kits), `scripts/blender/preview_models.py`.
 
 ## 0a. Philosophy (the same for every object, every time)
 
@@ -51,7 +51,7 @@ uv venv -p 3.13 ~/.venvs/bpy && uv pip install -p ~/.venvs/bpy/bin/python bpy pi
 ~/.venvs/bpy/bin/python -c "import bpy; print(bpy.app.version_string)"                   # 5.x
 ```
 
-Run scripts with that interpreter: `~/.venvs/bpy/bin/python scripts/blender/build_ocean.py --out apps/web/public/models --only shark`.
+Run scripts with that interpreter: `~/.venvs/bpy/bin/python scripts/blender/build_zoo.py --out apps/web/public/models --only elephant`.
 `make models` / `make ocean-models` use `PYTHON=<venv>/bin/python`. Never run the downloaded wheel's scripts from inside
 an untrusted directory; keep scratch output in the session scratchpad, only final GLBs go in `apps/web/public/models`.
 
@@ -61,7 +61,7 @@ an untrusted directory; keep scratch output in the session scratchpad, only fina
    colours, from reference photos (§ 0a). Write them as the docstring of the function. Pick the kind name
    (`recipe:<name>` for ocean life, plain for land, `city_<name>` for a city building).
 2. **Model** a function `def <name>() -> bpy.types.Object` in a build script, using `Builder` and the helpers below.
-3. **Build one**: `python scripts/blender/build_ocean.py --out <scratch> --only <name>`; read the triangle line (`ok` /
+3. **Build one**: `python scripts/blender/build_zoo.py --out <scratch> --only <name>`; read the triangle line (`ok` /
    `OVER BUDGET`).
 4. **Look at it in Blender**: `python scripts/blender/preview_models.py <scratch> <scratch>/p --views 3q,side,top --only <name>`,
    then open the PNG / `sheet-*.png` with the Read tool. Judge it with § 4. **Fix and repeat until the checklist passes.**

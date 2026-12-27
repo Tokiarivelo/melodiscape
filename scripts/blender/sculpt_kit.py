@@ -265,6 +265,8 @@ class Sculpt(Town):
         mid = p.mean(1)
         own = np.abs(evaluate(s.field, s.v))[s.f].max(1) < tol
         own &= np.einsum("ij,ij->i", n, gradient(s.field, mid)) > 0.4
+        if tol >= 1:  # nothing was cut: a steep fold is skin like the rest
+            own[:] = True
         for pick, col, mat, skin in ((own, color, matter, True), (~own, *cut, False)):
             if not pick.any():
                 continue

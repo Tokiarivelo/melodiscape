@@ -160,6 +160,7 @@ export const SWIM_MODES: Readonly<Record<string, { mode: SwimMode; speed: number
   'recipe:seagrass': { mode: 'plant', speed: 1.5, amount: 0.3 },
   'recipe:sea_anemone': { mode: 'plant', speed: 1.8, amount: 0.07 },
   'recipe:coral_fan': { mode: 'plant', speed: 0.9, amount: 0.05 },
+  'recipe:bubble_column': { mode: 'plant', speed: 2.1, amount: 0.12 },
 };
 
 const SWIM_BODY: Readonly<Record<SwimMode, string>> = {
@@ -187,21 +188,31 @@ const SWIM_BODY: Readonly<Record<SwimMode, string>> = {
   transformed.z += cos(mwTime * mwSpeed * 0.8 + mwPhase) * mwAmount * 0.5 * hn * hn;`,
 };
 
+/** Kinds whose motion was written for the model at the `scale` of the catalogue. */
+const TUNED_AT_SCALE: ReadonlySet<string> = new Set(['recipe:village_windmill', 'recipe:dragon']);
+
 /** The same body motion for a model with matters (`matter-shading.ts`): its height and stretch are known when the material is made. */
-export function swimGlsl(kind: string, height: number, aspect: number): { key: string; glsl: string } | undefined {
+export function swimGlsl(kind: string, height: number, aspect: number, scale = 1): { key: string; glsl: string } | undefined {
   const swim = SWIM_MODES[kind];
   if (!swim) return undefined;
+  const k = TUNED_AT_SCALE.has(kind) ? 1 : scale; // the motion is written for a body one unit long
   const f = (x: number): string => x.toFixed(4);
   const glsl = `{
-  float mwTime = uMwTime, mwHeight = ${f(height)}, mwAspect = ${f(aspect)}, mwSpeed = ${f(swim.speed)}, mwAmount = ${f(swim.amount)};
+  float mwTime = uMwTime, mwHeight = ${f(height / k)}, mwAspect = ${f(aspect)}, mwSpeed = ${f(swim.speed)}, mwAmount = ${f(swim.amount)};
 #ifdef MW_INSTANCED
   float mwPhase = _who * 1.7;
 #else
   float mwPhase = 0.0;
 #endif
+  vec3 mwPlace = position / ${f(k)}, mwMoved = transformed / ${f(k)};
+  {
+  vec3 position = mwPlace, transformed = mwMoved;
   ${SWIM_BODY[swim.mode]}
+  mwMoved = transformed;
+  }
+  transformed = mwMoved * ${f(k)};
 }`;
-  return { key: `${kind}-${f(height)}-${f(aspect)}`, glsl };
+  return { key: `${kind}-${f(height)}-${f(aspect)}-${f(k)}`, glsl };
 }
 
 function addSwim(material: MeshStandardMaterial, mode: SwimMode, speed: number, amount: number): void {

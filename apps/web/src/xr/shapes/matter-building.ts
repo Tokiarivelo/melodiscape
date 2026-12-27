@@ -52,7 +52,7 @@ export interface MatterProp {
 }
 
 /** Any other object with a matter to each surface: a tree, a bench, a boat. `raw` in metres; the rest as for `fitModel`. */
-export function matterProp(raw: BufferGeometry, spec: Pick<ModelSpec, 'file' | 'forward' | 'flip' | 'scale'>, footprint: number, nominalHeight: number, time: { value: number }, kind = ''): MatterProp {
+export function matterProp(raw: BufferGeometry, spec: Pick<ModelSpec, 'file' | 'forward' | 'flip' | 'scale' | 'lodSide'>, footprint: number, nominalHeight: number, time: { value: number }, kind = ''): MatterProp {
   raw.computeBoundingBox();
   const box = raw.boundingBox!;
   const k = spec.scale ?? 1;
@@ -62,7 +62,7 @@ export function matterProp(raw: BufferGeometry, spec: Pick<ModelSpec, 'file' | '
   const matter = geometry.getAttribute(MATTER_ATTRIBUTE);
   let painted = false;
   for (let i = 0; i < matter.count && !painted; i += 1) painted = Math.round(matter.getX(i)) === MATTER.livery;
-  const layers = layersOf(geometry, { metres: [side, (long * nominalHeight) / (k * footprint), side], liveryOnly: painted, time, motion: swimGlsl(kind, geometry.boundingBox!.max.y, footprint / nominalHeight) });
+  const layers = layersOf(geometry, { metres: [side, (long * nominalHeight) / (k * footprint), side], liveryOnly: painted, time, motion: swimGlsl(kind, geometry.boundingBox!.max.y, footprint / nominalHeight, k) });
   const portrait = cardGeometry(spec.file, geometry.boundingBox!);
-  return { geometry, layers, card: portrait ? { geometry: portrait, material: cardMaterial() } : null, side, painted };
+  return { geometry, layers, card: portrait ? { geometry: portrait, material: cardMaterial() } : null, side: Math.max(side, spec.lodSide ?? 0), painted };
 }

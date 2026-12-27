@@ -3,7 +3,7 @@
 Goal: the airplane, bicycle, metro, cable car and funfair models had realistic-ish outlines but flat boxes, one colour per part and
 no second level of detail. Each was reworked from reference photos (Wikimedia Commons, kept in `docs/reference/vehicles|transit|funfair/`,
 git-ignored, with a `sources.json` each). Scripts: `scripts/blender/build_models.py` (airplane, bicycle), `build_transit.py`,
-`build_funfair.py`. Colours are raw values (`build_ocean.lin`). Pure green, blue and magenta markers are not used.
+`build_funfair.py` (the funfair was made again at real size in `build_rides.py`, task 2.92; the first script is in the history). Colours are raw values (`build_ocean.lin`). Pure green, blue and magenta markers are not used.
 Models keep their names, files, forward axes and pivots.
 
 ## References (licences)

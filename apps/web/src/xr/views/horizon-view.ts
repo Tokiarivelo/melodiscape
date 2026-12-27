@@ -5,7 +5,7 @@
  * `MAX_KINDS`), unlit (colors baked in the vertices), fogged with the environment. Fixed in the world like the environment and
  * scaled with the plate (`plateWidthM`), so on the table-top diorama it is a miniature backdrop.
  */
-import { FLYERS } from '@/engine/swim';
+import { FLYERS, isSwimmer } from '@/engine/swim';
 import { templateIsIsland, worldSpan } from '@/engine/city';
 import { templateKeepsPlate, townClassOf } from '@/engine/town';
 import {
@@ -30,7 +30,7 @@ import { roleColor } from '../palette';
 import { anchorPlacement, rootScale, scaleStore, type ScaleMode } from '../scale';
 import { buildShapeGeometry } from '../shapes/builtin-shapes';
 import { withLitAttributes } from '../shapes/lit-geometry';
-import { fitModel, hasModel, loadModelGeometry, MODEL_VARIANTS, MODELS } from '../shapes/model-catalog';
+import { fitModel, hasModel, loadModelGeometry, modelKindOf, MODEL_VARIANTS, MODELS } from '../shapes/model-catalog';
 import { CARD_REACH, LOD_REACH, LodTwins, lodGeometries } from '../shapes/lod-twins';
 import { matterProp } from '../shapes/matter-building';
 import { hasMatter } from '../shapes/matter-shading';
@@ -56,6 +56,8 @@ const CORAL_KINDS: ReadonlySet<string> = new Set([
 const REEF_PALETTE: readonly string[] = [
   '#ff3b7f', '#ff6b35', '#ffbe0b', '#00f5d4', '#00bbf9', '#9d4edd', '#e0287a', '#ff8800', '#52b828',
 ];
+/** One of each is enough: a hundred wrecks or bubble springs would be nonsense. */
+const STAY_NEAR: ReadonlySet<string> = new Set(['recipe:shipwreck', 'recipe:bubble_column', 'recipe:treasure_chest', 'recipe:anchor']);
 /** Kinds that need the plate's own place (they are the stage, not the backdrop). */
 const SKIPPED: ReadonlySet<string> = new Set(['building', 'cloud', ...MOVING_KINDS]);
 /** The inner edge (m from the plate centre, in the big world): leaves an open central meadow glade for the river. */
@@ -81,7 +83,8 @@ export function horizonKindShown(k: number, quality: 'high' | 'low'): boolean {
 
 export function horizonKinds(plan: SpawnPlan): ShapeKind[] {
   // Buildings stay on the lots of the town; trees, bushes and props go on to the horizon.
-  const kinds = [...new Set(plan.template.scenery.map((s) => s.kind))].filter((k) => !SKIPPED.has(k) && !FLYERS.has(k) && townClassOf(k) !== 'building');
+  // Nothing that swims either: a hundred frozen sharks in a ring looked like a wall (the living ones are in the world itself).
+  const kinds = [...new Set(plan.template.scenery.map((s) => s.kind))].filter((k) => !SKIPPED.has(k) && !STAY_NEAR.has(k) && !FLYERS.has(k) && !isSwimmer(k) && townClassOf(k) !== 'building');
   return (kinds.length ? kinds : [...FALLBACK_KINDS]).slice(0, HORIZON_BUDGET.kinds);
 }
 
@@ -184,7 +187,8 @@ export class HorizonView implements WorldView {
       // The same lit, authored trees as the world itself (polished worlds), not flat unlit blobs.
       const lit = polished && isPolishedKind(kind);
       // Headset tier: the procedural shape (a few dozen triangles), not a simplified authored model (dark spikes at 160).
-      const model = lit && hasModel(kind) && qualityStore.quality !== 'low';
+      const source = modelKindOf(kind, underwater);
+      const model = polished && (lit || source !== kind) && hasModel(source) && qualityStore.quality !== 'low';
       const geometry = lit ? withLitAttributes(built) : built;
       if (geometry !== built) built.dispose();
       this.geometries.push(geometry);
@@ -218,7 +222,7 @@ export class HorizonView implements WorldView {
       this.meshes.push(mesh);
       if (!horizonKindShown(k, qualityStore.quality)) return; // placed (same rng), not drawn
       this.object.add(mesh);
-      if (model) this.useModel(kind, mesh, material as MeshStandardMaterial, width, height);
+      if (model) this.useModel(source as ShapeKind, mesh, material as MeshStandardMaterial, width, height);
     });
     if (this.litMaterials.length > 0) {
       void loadSkyEnvironment().then((sky) => {

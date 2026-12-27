@@ -156,7 +156,8 @@ check-api: test-api ## Lint, format check, types and tests of the API
 	cd $(API) && uv run ruff check . && uv run ruff format --check . && uv run mypy
 
 ocean-models: ## Rebuild the ocean life models (same bpy setup as `make models`)
-	$(or $(PYTHON),python3) -I scripts/blender/build_ocean.py --out apps/web/public/models
+	$(or $(PYTHON),python3) scripts/blender/build_sea.py --out apps/web/public/models
+	$(or $(PYTHON),python3) scripts/blender/build_reef.py --out apps/web/public/models
 
 town-props: ## Rebuild the street and garden props of the towns (same bpy setup as `make models`)
 	$(or $(PYTHON),python3) -I scripts/blender/build_town_props.py --out apps/web/public/models

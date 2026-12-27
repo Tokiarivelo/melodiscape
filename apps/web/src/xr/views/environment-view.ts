@@ -201,9 +201,10 @@ void main() {
   // Dynamic sunlight caustics dancing across the ocean floor
   float caust = waveCaustic(vWorldPos.xz, uTime);
   float causticIntensity = caust * (1.0 - smoothstep(10.0, 95.0, dist));
-  vec3 causticLight = (uRayColor * 1.8 + vec3(0.5, 0.9, 1.0)) * causticIntensity * 0.85;
-
-  col += causticLight;
+  // light on sand, never whiter than the sand: thin bright lines, and between them the sand keeps its ripples
+  float ripple = sin(vWorldPos.x * 2.3 + 1.4 * sin(vWorldPos.z * 0.7) + 0.6 * sin(vWorldPos.z * 2.9)) * (1.0 - smoothstep(8.0, 45.0, dist));
+  col *= 0.86 + 0.07 * ripple + 0.05 * sin(vWorldPos.x * 0.31 + 2.0 * sin(vWorldPos.z * 0.23));
+  col += col * (uRayColor * 0.5 + vec3(0.55, 0.75, 0.75)) * pow(causticIntensity, 1.8) * 1.15;
   gl_FragColor = vec4(col, 1.0);
   #include <colorspace_fragment>
 }`;

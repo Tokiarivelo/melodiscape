@@ -30,6 +30,7 @@ import { BUILDING_VARIANT_FOOTPRINT, CITY_FOOTPRINT, BUILDING_VARIANT_HEIGHT, ci
 import { LotFences } from './lot-fences';
 import { ZooView } from './zoo-view';
 import { funfairLayout } from '@/engine/funfair';
+import { yardLevel } from '../shapes/city-geometry';
 import { TransitView } from './transit-view';
 import { FleetView } from './fleet-view';
 import { TourView } from './tour-view';
@@ -57,7 +58,7 @@ import { recipeRoughness } from '../shapes/recipe-builder';
 import { addPartTextures, TEXTURE_ATTRIBUTE } from '../shapes/part-textures';
 import { bakeModel, modelSpecOf, morphPresets, type ModelBlock } from '../shapes/model-bake';
 import { loadModelParts } from '../shapes/model-parts';
-import { AUTHORED_BUILDING_SIZE, buildingModelsOf, CURVED_BUILDING_MODELS, fitBuildingModel, fitModel, hasModel, isNaturalModel, loadModelFile, loadModelGeometry, MODEL_VARIANTS, MODELS, peekModelFile, variantOf } from '../shapes/model-catalog';
+import { AUTHORED_BUILDING_SIZE, buildingModelsOf, CURVED_BUILDING_MODELS, fitBuildingModel, fitModel, hasModel, isNaturalModel, modelKindOf, loadModelFile, loadModelGeometry, MODEL_VARIANTS, MODELS, peekModelFile, variantOf } from '../shapes/model-catalog';
 import { modelDetailOf } from '../shapes/lod';
 import { CARD_REACH, LOD_REACH, LodTwins, lodGeometries } from '../shapes/lod-twins';
 import { matterBuilding, matterProp } from '../shapes/matter-building';
@@ -74,6 +75,8 @@ import {
   TEXTURE_SET,
 } from '../shapes/polished-materials';
 import { authoredBuildingMaterial, blobShadowMaterial, blobShadowTexture, buildingMaterial, foliageMaterial, spikeMaterial } from '../shapes/city-materials';
+import { CLOUD_GROW, cloudCardGeometry, cloudCardMaterial } from '../shapes/cloud-card';
+import { underOpenSky } from '../lighting/air';
 import { qualityStore } from '../quality-tier';
 import { InstanceBatch, batchingWanted } from './instance-batch';
 import type { WorldView } from './world-view';
@@ -91,7 +94,7 @@ const RIDGE_MIN_LUMINANCE = 0.09;
 /** Equalizer needles are additive and thin: boost their instance color so they read as light (requirement 5.2). */
 const SPIKE_GLOW = 2.2;
 /** Objects (I8) that cast a blob shadow, and the foliage that sways in the wind. */
-const SHADOW_KINDS: ReadonlySet<string> = new Set(['tree', 'conifer', 'bush', 'car', 'bicycle', 'airplane', 'cloud']);
+const SHADOW_KINDS: ReadonlySet<string> = new Set(['tree', 'conifer', 'bush', 'car', 'bicycle', 'airplane']);
 const FOLIAGE_KINDS: ReadonlySet<string> = new Set(['tree', 'conifer', 'bush']);
 /** Lit materials are shaded darker than unlit colors: lift the tint, and the sky reflection, to the same brightness. */
 const POLISH_GAIN = 1.9;
@@ -182,6 +185,7 @@ export class StructureView implements WorldView {
   private readonly variantMeshes = new Map<ShapeKind, InstancedMesh[]>();
   /** Headset tier: one BatchedMesh per kind with several meshes (building models, tree species, car bodies). */
   private readonly batches = new Map<string, InstanceBatch>();
+  private cloudCards: Material | null = null;
   private readonly batched = batchingWanted(qualityStore.quality);
   /** Number of shape key looks of a model recipe (`morphPresets`): instance slot `s` wears look `s % n`. */
   private readonly looks = new Map<ShapeKind, number>();
@@ -323,8 +327,9 @@ export class StructureView implements WorldView {
       }
     }
     if (polished) {
+      if (this.underwater) for (const track of plan.tracks) if (modelKindOf(track.kind, true) !== track.kind && !this.litKinds.has(track.kind)) this.useModel(track.kind);
       for (const kind of this.litKinds) {
-        if ((hasModel(kind) && !kindRecipe(this.plan.template.recipes, kind)) || this.recipeModel(kind)) this.useModel(kind); // an edited builtin (kind_<kind>) beats its authored model
+        if ((hasModel(modelKindOf(kind, this.underwater)) && !kindRecipe(this.plan.template.recipes, kind)) || this.recipeModel(kind)) this.useModel(kind); // an edited builtin (kind_<kind>) beats its authored model
         const set = TEXTURE_SET[kind];
         const material = this.materials.get(kind) as MeshStandardMaterial;
         if (set) {
@@ -418,14 +423,16 @@ export class StructureView implements WorldView {
     }
     if (this.city?.zoo) {
       this.zooView = new ZooView(this.city.zoo, this.plan.records.filter((r) => r.stem !== null).map((r) => ({ landAt: r.landAt, stem: r.stem })));
+      this.zooView.object.position.y = yardLevel(this.city);
       this.object.add(this.zooView.object);
     }
     if (this.city?.funfair) {
       this.funfairView = new ZooView(funfairLayout(this.city.funfair), this.plan.records.filter((r) => r.stem !== null).map((r) => ({ landAt: r.landAt, stem: r.stem })), 'funfair');
+      this.funfairView.object.position.y = yardLevel(this.city);
       this.object.add(this.funfairView.object);
     }
     const base = this.meshes.get('building');
-    if (base) {
+    if (base && !(this.plan.template.fx?.material === 'polished' && this.underwater)) { // under water a tower is a pinnacle of the reef (`modelKindOf`)
       const [tower, ...others] = resolveBuildingGeometries(this.plan.template.recipes as Parameters<typeof resolveBuildingGeometries>[0], this.plan.template.palette);
       const material = base.material as MeshBasicMaterial;
       if (tower!.hasAttribute('color')) material.vertexColors = true; // part colours tint the building (the window shader derives walls, windows and roofs from it)
@@ -544,19 +551,28 @@ export class StructureView implements WorldView {
     return morphPresets(r?.model, r?.variants);
   }
 
+  private get underwater(): boolean {
+    return this.plan.template.fx?.environment === 'underwater';
+  }
+
   /** Swaps the procedural shape of `kind` for its authored model when the file has loaded. */
   private useModel(kind: ShapeKind): void {
     // The procedural shape is only a fallback: hidden while the model loads, so no old shape shows before (or inside) it.
     const first = this.meshes.get(kind);
+    if (kind === 'cloud' && first && underOpenSky(this.plan.template)) {
+      this.useCloudCards(first);
+      return;
+    }
     if (first) first.visible = false;
     // A recipe with a `model` block names its own GLB and edits (parts, colours); the baked result is one geometry.
     const block = this.recipeModel(kind);
     const looks = this.recipeLooks(kind);
-    const spec = modelSpecOf(MODELS[kind], block)!;
+    const source = modelKindOf(kind, this.underwater);
+    const spec = modelSpecOf(MODELS[source], block)!;
     const palette = (this.plan.template as { palette?: Record<string, string> }).palette;
     const load = block
       ? loadModelParts(spec.file).then((model) => (model ? bakeModel(model, looks[0] ?? block, palette) : null))
-      : loadModelGeometry(kind, undefined, modelDetailOf(qualityStore.quality));
+      : loadModelGeometry(source, undefined, modelDetailOf(qualityStore.quality));
     void load.then((raw) => {
       const mesh = this.meshes.get(kind);
       if (mesh) mesh.visible = true; // loaded, or the file could not load and the procedural shape stays
@@ -580,6 +596,16 @@ export class StructureView implements WorldView {
     });
     this.addVariants(kind);
     if (looks.length > 1) this.addLooks(kind, looks, spec, palette);
+  }
+
+  /** Under a real sky a cloud is a picture of a volume that faces the viewer, in the light of the hour. */
+  private useCloudCards(mesh: InstancedMesh): void {
+    const old = mesh.geometry;
+    mesh.geometry = cloudCardGeometry(this.footprintIn('cloud') * CLOUD_GROW);
+    old.dispose();
+    mesh.material = this.cloudCards ??= cloudCardMaterial();
+    mesh.castShadow = false;
+    mesh.renderOrder = 1;
   }
 
   /** A model with a matter to each surface is drawn by its twins; `false`: an older model, one mesh with the material of its kind. */
@@ -857,6 +883,8 @@ export class StructureView implements WorldView {
       this.lotFences?.update(this.housed);
       this.fleet?.update(state.t);
       this.cityView?.update(state);
+      this.zooView?.update(state.t);
+      this.funfairView?.update(state.t);
       return;
     } // paused: nothing changed, skip the GPU upload
     this.lastT = state.t;
@@ -936,7 +964,7 @@ export class StructureView implements WorldView {
         this.m.compose(this.pos.set(this.m.elements[12]!, SHADOW_LIFT, this.m.elements[14]!), FLAT, this.scale);
         this.shadows.setMatrixAt(shadowCount++, this.m);
       }
-      if (s.kind === RIDGE_KIND) mesh.setColorAt(at, this.color.copy(this.ridgeColor));
+      if (s.kind === RIDGE_KIND && !this.twins.has(mesh)) mesh.setColorAt(at, this.color.copy(this.ridgeColor));
       else if (this.cityMode && NATURAL_CITY_KINDS.has(s.kind) && !s.structureHex) {
         if (s.kind === 'building' && this.authoredVariants.has(s.variant)) {
           const v = 0.88 + 0.24 * unitHash(s.index * 53.7 + s.slot);
@@ -1053,6 +1081,7 @@ export class StructureView implements WorldView {
     this.disposed = true;
     this.unsubscribe();
     for (const batch of this.batches.values()) batch.dispose();
+    this.cloudCards?.dispose();
     for (const mesh of [...this.meshes.values(), ...[...this.variantMeshes.values()].flat()]) mesh.geometry.dispose();
     for (const material of this.materials.values()) material.dispose();
     if (this.shadows) {

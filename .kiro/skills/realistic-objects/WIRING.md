@@ -13,6 +13,11 @@ A building recipe of a town may stand for a whole list of houses. One line each:
 of the lots), `fenced` when the model has its own fence. **New lines at the end only**: the place in the list is the variant number. `MODELS` and `MODEL_VARIANTS` are derived from it, `dealHouses` deals it
 (no twin within 45 m while another type is left), and each house stands at its true height. Still by hand: the file in `MODEL_FILES` (`xr/object-catalog.ts`), its row in `LICENSE.md`. Test: `town-houses.test.ts`.
 
+## 1c. Life of the sea
+
+`sea(file, scale)` in the catalogue gives `lodSide: 14` (the side, in metres, that the levels of detail reckon with) to small things shown large and by the hundred. Under water `modelKindOf(kind, true)` replaces
+hills, crystals, spikes and towers by rocks of the reef: a new built-in kind used in a sea needs its row in `REEF_STAND_INS`. What must stay rare goes in `RARE_IN_REEF` (`engine/world-plan.ts`).
+
 ## 2. One metre is one metre
 
 `TOWN_METRE` = 0.04 plate units. An object is fitted to the footprint of its recipe, capped by its class (`TOWN_MAX_FOOTPRINT` in `engine/town.ts`: building .64, garden .8, monument .92,
@@ -29,7 +34,8 @@ roadside .56, free .68), times `TOWN_RECIPE_SCALE`, times `scale`. So `scale = l
 | Trees and mountains round the town | `views/horizon-view.ts` | done |
 | Fleet on the water and in the air, shore | `views/fleet-view.ts`, `views/shore-view.ts` | done |
 | A vehicle seen from its seat | `views/ride-cockpit.ts` (see § 6) | done |
-| Zoo and funfair, tour craft | `zoo-view.ts`, `tour-view.ts` | older models: give them `MatterSwarm` or `addMatter` when their models are remade |
+| Zoo and funfair | `zoo-view.ts` on `MatterSwarm` | done |
+| Tour craft | `tour-view.ts` | older models: give them `MatterSwarm` or `addMatter` when they are remade |
 
 A view that loads a file with matters must call `hasMatter` and use one of these: with a plain material it looks like flat paint, all levels of detail drawn on top of each other.
 

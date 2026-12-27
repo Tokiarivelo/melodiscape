@@ -945,3 +945,9 @@ repository:
 
 - Skills `realistic-objects`, `city-plan` and `pro-render` followed for a haunted town: the memory cards gave the kit to start from, the look rounds found what tests could not (houses with their back to the
   street, an advert read at every corner). Both are now rules and tests. Steering: `WIRING.md` § 1b, faults in both skills, card 2.88.
+
+## 2026-12-26 — spec 19 tasks 2.90 to 2.93 (Claude Code)
+
+- Skills `realistic-objects`, `world-landscape` and `pro-render` followed for clouds, zoo, funfair and sea life; one commit and one memory card each. Looking at each model **in its world** found what no test
+  could: 62 wrecks in one sea, sharks frozen on the horizon, towers with windows under water, feet of the funfair under the lawn. Each is now a rule in the engine with a test. A new test on the track of the
+  coaster found a loop one step too long. Steering: `WIRING.md` § 1c, cards 2.90 to 2.93.
