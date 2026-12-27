@@ -18,6 +18,7 @@ Write a number only when it was measured, and say with which ruler.
 | Variants or outfits | one body once, clothes as loose pieces | gen12 |
 | A character like a protected one | an original one from the archetypes; say so; none of their names, costumes, moves or pictures | gen10, gen13 |
 | A real person | their own wish only, nothing in git before they ask; a child: no fight, no powers, no wardrobe | gen5, gen8 |
+| A body of true proportions, not a chibi | the same gates at 7.4 heads; eyes, iris and brows measured first: the outline does not see them | gen16 |
 | It must move, or have powers | skill `chibi-animate`; one idea first, all moves from it | gen10, gen13, gen14 |
 | A dragon, a brush stroke, a look of Japanese animation | `chibi-animate` § 5h | gen15 |
 | A picture that belongs to somebody else (advertisement) | make it, "not MIT", the picture never in git | gen14, gen15 |

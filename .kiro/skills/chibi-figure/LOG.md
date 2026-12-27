@@ -819,3 +819,12 @@ One entry per generation, roughly oldest first: what was asked, the steps, the n
 - 32 free photographs (Open Images, CC BY 2.0) were looked at first and are kept with credits; nothing of them is pasted.
 - What decided the look: one large thing that says where we are, light from behind, haze in three planes, and all the light computed once in Blender instead of in the browser.
 - First pictures: things stood too near and were cut at 10 degrees up, cracks of lava hid the feet, rays of light were opaque. § 4 of the skill has them all.
+
+## Generation 16: a head of state in full dress, not a chibi (2026-12-27)
+
+- Asked: "create this character, not a chibi but the methods will be the same, as faithful as possible", with an official portrait and a small standing photo. A real public figure: photos, module and model stay out of git.
+- Made with the same gates at 7.4 heads: TripoSR on head, bust and standing photo, brief, head and body in the portrait's pixels, 129 parts. Standing, arms down, on a plinth with a name plate.
+- Measured through the portrait's camera, head above the jaw: outline 0.977 (TripoSR 0.969), colour distance 13.0 (19.7). Only the portrait was measured; the other angles were compared by eye with TripoSR.
+- The score did not move (0.977) while the likeness did: eye openings narrowed by a quarter, iris smaller, denser brows, rounder frame. An outline does not see eyes.
+- Files: GLB 45 MB, STL 180 mm, one volume, 0 edges not shared. For the print, letters of the plate need 0.6 mm of relief (they had 0.1), and a part named `hair_mass` is dropped by the exporter: rename it when there are no curls.
+- Left: back, true profile, hands, shoes and the engraving of the medals are guessed.
