@@ -32,10 +32,10 @@ roadside .56, free .68), times `TOWN_RECIPE_SCALE`, times `scale`. So `scale = l
 | Lamps, signals, fences, any crowd outside the notes | `views/matter-swarm.ts` `MatterSwarm` | done |
 | Trains, cable car | `views/transit-view.ts` | done |
 | Trees and mountains round the town | `views/horizon-view.ts` | done |
-| Fleet on the water and in the air, shore | `views/fleet-view.ts`, `views/shore-view.ts` | done |
+| Fleet on the water and in the air, shore | `views/fleet-view.ts`, `views/shore-view.ts` | done; which airships and planes a song sees is dealt in `aircraftOf` (`engine/fleet.ts`: `AIRSHIPS`, `LINERS`) |
 | A vehicle seen from its seat | `views/ride-cockpit.ts` (see § 6) | done |
 | Zoo and funfair | `zoo-view.ts` on `MatterSwarm` | done |
-| Tour craft (worlds without a town) | `tour-view.ts` | `MatterSwarm`, one for the pods, one for what turns (`TOUR_SPINNERS`); sizes and cabin of each in `TOUR_VEHICLES` (`engine/tour.ts`); the ridden pod is left out (`ridden.ts`), its cabin is the same file |
+| Tour craft (worlds without a town) | `tour-view.ts` | `MatterSwarm`, one for each craft (every pod is another one: `podCraft`), one for each thing that turns (`TOUR_SPINNERS`); sizes and cabin of each in `TOUR_VEHICLES` (`engine/tour.ts`); the ridden pod is left out (`ridden.ts`), its cabin is the same file |
 
 A view that loads a file with matters must call `hasMatter` and use one of these: with a plain material it looks like flat paint, all levels of detail drawn on top of each other.
 

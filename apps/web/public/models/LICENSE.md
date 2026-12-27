@@ -210,6 +210,10 @@ MIT, modelled from primitives; reference photographs were only read for proporti
 | `tour_bathy.glb` | bathysphere (`build_tour.py`) | real size, no budget |
 | `tour_zeppelin.glb`, `tour_propeller.glb` | airship with its saloon, its propeller (`build_tour.py`) | real size, no budget |
 | `tour_saucer.glb` | flying saucer (`build_tour.py`) | real size, no budget |
+| `tour_diver.glb` | research submersible with a glass ball (`build_tour.py`) | real size, no budget |
+| `tour_galleon.glb` | flying ship under its balloon (`build_tour.py`) | real size, no budget |
+| `plane_biplane.glb`, `plane_glider.glb`, `plane_jet.glb`, `plane_cargo.glb` | open biplane, sailplane, business jet, freighter with four turboprops (`build_flyers.py`) | real size, no budget |
+| `airship_giant.glb`, `airship_blimp.glb`, `airship_cargo.glb` | rigid airship of the 1930s, small striped airship, freighter of three lobes (`build_flyers.py`) | real size, no budget |
 | `palm_coconut.glb` | coconut palm (`build_beach.py`) | real size, no budget |
 | `palm_royal.glb` | royal palm (`build_beach.py`) | real size, no budget |
 | `palm_young.glb` | young palm (`build_beach.py`) | real size, no budget |

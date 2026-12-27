@@ -151,6 +151,16 @@ export const RIDE_CABINS: Readonly<Record<CabinKind, CabinSpec>> = {
     shade: 0.62,
     glow: 0.7,
   },
+  diver: {
+    file: 'tour_diver',
+    eye: RIDE_EYES.diver,
+    gaze: 10,
+    parts: [],
+    needles: [],
+    room: { min: [0.95, 1.27, -1.05], max: [2.6, 3.2, 1.05], band: [1.3, 3.2], step: 0, post: 0, top: true, ends: false },
+    shade: 0.85,
+    glow: 0.4,
+  },
   zeppelin: {
     file: 'tour_zeppelin',
     eye: RIDE_EYES.zeppelin,
@@ -170,5 +180,15 @@ export const RIDE_CABINS: Readonly<Record<CabinKind, CabinSpec>> = {
     room: { min: [-2, 1.7, -2], max: [2, 2.9, 2], band: [2.88, 9], step: 0, post: 0, top: true, ends: false },
     shade: 0.8,
     glow: 0.35,
+  },
+  galleon: {
+    file: 'tour_galleon',
+    eye: RIDE_EYES.galleon,
+    gaze: 8,
+    parts: [{ file: 'tour_propeller', at: [-7.25, 2.02, 0], lean: 0, turns: 'propeller' }],
+    needles: [],
+    room: { min: [-6.4, 2.9, -1.8], max: [5.2, 3.6, 1.8], band: [3.5, 9], step: 0, post: 0, top: true, ends: false },
+    shade: 0.88,
+    glow: 0.3,
   },
 };

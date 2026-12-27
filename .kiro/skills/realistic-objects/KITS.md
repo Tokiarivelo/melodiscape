@@ -336,7 +336,7 @@ Constants: `INK`, `IVORY`, `RED`, `UPRIGHT`
 - `.quadrant(x, y, levers, high=0.1)`: Levers in their slots: `levers` = [(colour of the knob, share of the way)...].
 - `.stitch(path, color='#e9d8b6', long=0.007, gap=0.004, r=0.0009)`: A seam: small threads one after the other along a path that lies on the leather.
 - `.pad(lo, hi, color, matter='leather', r=0.03, step=0.014, keep=0.5, tufts=None, wave=0.004)`: A stuffed block. `tufts` = (axis along which the flutes follow each other, pitch): seams pressed in between two flutes.
-- `.armchair(x, y, z, w=0.52, color='#8b4a26', piping='#e9d8b6', lean=17.0, head=True, belt=True, high=0.66, matter='leather', flutes=0.062, step=0.012, shell=None)`: A seat worth a photograph: fluted cushion and back, fat bolsters, piping, head rest on its rods, belt and buckle. (x, y, z): middle of the cushion's top; faces +X.
+- `.armchair(x, y, z, w=0.52, color='#8b4a26', piping='#e9d8b6', lean=17.0, head=True, belt=True, high=0.66, matter='leather', flutes=0.062, step=0.012, shell=None, keep=0.35)`: A seat worth a photograph: fluted cushion and back, fat bolsters, piping, head rest on its rods, belt and buckle. (x, y, z): middle of the cushion's top; faces +X.
 - `.webbing(path, w=0.046, color='#1a1b1e')`: A flat strap along a path.
 - `.gaiter(x, y, z, r=0.055, high=0.09, color='#1f2023')`: The leather boot of a lever, in folds.
 - `.steering(r=0.19, rim='#4a2413', matter='wood', spokes=3, drop=0.0, hub='M')`: A wheel in its own frame: centre at the origin, its face along +z (to the driver), y up. Rim, pierced spokes of polished steel, boss, rivets.

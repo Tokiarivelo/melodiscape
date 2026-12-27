@@ -360,20 +360,35 @@ function circling(city: City, file: string, id: number, { ring, up, speed, phase
   };
 }
 
+/** The airships and the great propeller planes a city may see; two of the first and one of the others in each song. */
+const AIRSHIPS = ['airship', 'airship_giant', 'airship_blimp', 'airship_cargo'] as const;
+const LINERS = ['airplane', 'plane_cargo'] as const;
+
 function aircraftOf(city: City, theme: Theme, seed: number): Craft[] {
   const rng = mulberry32(hashSeed(seed, 'aircraft'));
   const from = uniform(rng, 0, TAU);
   const out: Craft[] = [];
   const add = (file: string, o: Parameters<typeof circling>[3]): void => void out.push(circling(city, file, out.length, o));
+  const pick = mulberry32(hashSeed(seed, 'flyers')); // which of the many kinds this song sees: another draw, so that the first ones keep their place
+  const first = Math.floor(uniform(pick, 0, AIRSHIPS.length)) % AIRSHIPS.length;
+  const liner = LINERS[Math.floor(uniform(pick, 0, LINERS.length)) % LINERS.length]!;
   if (theme === 'city') {
     add('heli_city', { ring: 0.99, up: 118, speed: 24, phase: from, bank: 0.12 });
-    add('airship', { ring: 0.9, up: 240, speed: 8, phase: from + 2.4, way: -1, sway: 6 });
+    add(AIRSHIPS[first]!, { ring: 0.9, up: 240, speed: 8, phase: from + 2.4, way: -1, sway: 6 });
+    add(AIRSHIPS[(first + 1) % AIRSHIPS.length]!, { ring: 1.34, up: 330, speed: 7, phase: from + 5.2, sway: 6 });
+    add(liner, { ring: 1.48, up: 268, speed: 46, phase: from + 0.9, way: -1, bank: 0.16 });
+    add('plane_jet', { ring: 1.26, up: 400, speed: 62, phase: from + 3.1, bank: 0.24 });
     add('plane_light', { ring: 1.12, up: 180, speed: 34, phase: from + 4, bank: 0.2 });
     for (let i = 0; i < 3; i += 1) add('balloon_hot', { ring: 0.86 + 0.15 * i, up: 128 + 42 * ((i * 2) % 3), speed: 1.8, phase: from + 1.2 + i * 1.9, sway: 8 });
   }
   if (theme === 'country') {
     add('plane_sea', { ring: 1.08, up: 150, speed: 34, phase: from + 1, bank: 0.18 });
     add('plane_light', { ring: 0.96, up: 210, speed: 30, phase: from + 3.6, way: -1, bank: 0.2 });
+  }
+  if (theme === 'country') {
+    add('plane_biplane', { ring: 1.2, up: 105, speed: 26, phase: from + 5.1, bank: 0.2, sway: 5 });
+    add('plane_glider', { ring: 0.88, up: 290, speed: 17, phase: from + 2.2, way: -1, bank: 0.26, sway: 14 });
+    add(first % 2 === 0 ? 'airship_blimp' : 'airship', { ring: 1.32, up: 235, speed: 7, phase: from + 4.3, sway: 6 });
   }
   if (theme === 'country' || theme === 'old') {
     for (let i = 0; i < 4; i += 1) add('balloon_hot', { ring: 0.8 + 0.11 * i, up: 85 + 38 * ((i * 2) % 4), speed: 1.6, phase: from + 0.5 + i * 1.45, sway: 9 });

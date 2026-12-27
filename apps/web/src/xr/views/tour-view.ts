@@ -1,13 +1,13 @@
 /**
  * The tour line of a world without a town (V01, `engine/tour.ts`): a glowing rail round the world and a short line of real craft
- * (`scripts/blender/build_tour.py`: submarine, bathysphere, airship, flying saucer) that run just above it, with their screws and propellers
+ * (`scripts/blender/build_tour.py`: submarine, bathysphere, diver, airship, flying saucer, flying ship) that run just above it, with their screws and propellers
  * turning. The rail is a round tube, a flat light band or a string of beads, tinted by the template palette. Until a model has loaded (or when
  * it cannot) a simple capsule stands in. Everything moves from the pure `podBody`, so a seek shows the same picture; the pod the ride view sits
  * in is not drawn, its cabin (`ride-cockpit.ts`, the same file) is.
  */
 import { AdditiveBlending, CapsuleGeometry, Color, DoubleSide, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, Quaternion, RingGeometry, SphereGeometry, TorusGeometry, Vector3 } from 'three';
 import { cabinPoint } from '@/engine/ride-seats';
-import { podBody, podPlace, tourFrame, TOUR_SPINNERS, type Tour } from '@/engine/tour';
+import { podBody, podCraft, podPlace, tourFrame, TOUR_SPINNERS, type Tour } from '@/engine/tour';
 import { MatterSwarm } from './matter-swarm';
 import { isRidden } from './ridden';
 
@@ -16,8 +16,9 @@ const TURN = Math.PI * 2;
 
 export class TourView {
   readonly object = new Object3D();
-  private readonly pods: MatterSwarm;
-  private readonly spinners: MatterSwarm | null;
+  /** One for each model of the line: its craft and what turns on them. */
+  private readonly swarms = new Map<string, MatterSwarm>();
+  private readonly counts = new Map<string, number>();
   private readonly time = { value: 0 };
   private readonly railMaterials: Array<MeshStandardMaterial | MeshBasicMaterial> = [];
   private readonly parts: Array<Mesh | InstancedMesh> = [];
@@ -32,9 +33,15 @@ export class TourView {
     this.addRail(colour);
     const capsule = new CapsuleGeometry(0.2, 0.6, 4, 12).rotateZ(Math.PI / 2).translate(0, 0.2, 0);
     const standIn = { geometry: capsule, material: new MeshStandardMaterial({ color: new Color('#e8eefc'), roughness: 0.4, metalness: 0.2 }) };
-    this.pods = new MatterSwarm(this.object, tour.vehicle, tour.pods, { standIn, time: this.time });
-    const turning = TOUR_SPINNERS[tour.vehicle];
-    this.spinners = turning.length > 0 ? new MatterSwarm(this.object, turning[0]!.file, tour.pods * turning.length) : null;
+    const wanted = new Map<string, number>();
+    const turning = new Map<string, number>();
+    for (let pod = 0; pod < tour.pods; pod += 1) {
+      const { file } = podCraft(tour, pod);
+      wanted.set(file, (wanted.get(file) ?? 0) + 1);
+      for (const s of TOUR_SPINNERS[file]) turning.set(s.file, (turning.get(s.file) ?? 0) + 1);
+    }
+    for (const [file, n] of wanted) this.swarms.set(file, new MatterSwarm(this.object, file, n, { standIn, time: this.time }));
+    for (const [file, n] of turning) this.swarms.set(file, new MatterSwarm(this.object, file, n));
   }
 
   private addRail(colour: Color): void {
@@ -81,35 +88,36 @@ export class TourView {
   }
 
   drawCalls(): number {
-    return this.parts.length + this.pods.drawCalls() + (this.spinners?.drawCalls() ?? 0);
+    return [...this.swarms.values()].reduce((n, s) => n + s.drawCalls(), this.parts.length);
   }
 
   /** Every picture, also in a pause: the level of detail follows the eye, and one may board or leave a pod while the song waits. */
   update(t: number): void {
     const { tour } = this;
     this.time.value = t;
-    let n = 0;
-    let turning = 0;
+    this.counts.clear();
+    const next = (file: string): number => {
+      const i = this.counts.get(file) ?? 0;
+      this.counts.set(file, i + 1);
+      return i;
+    };
     for (let pod = 0; pod < tour.pods; pod += 1) {
       const body = podBody(tour, pod, t);
       if (isRidden(body.x, body.z, t)) continue; // the ride view sits in this one
       const yaw = Math.atan2(-body.hz, body.hx);
-      this.pods.place(n, body.x, body.y, body.z, yaw, { span: tour.carLength });
-      n += 1;
+      const { file, span, metre } = podCraft(tour, pod);
+      this.swarms.get(file)!.place(next(file), body.x, body.y, body.z, yaw, { span });
       const place = podPlace(tour, pod, t);
-      for (const s of TOUR_SPINNERS[tour.vehicle]) {
+      for (const s of TOUR_SPINNERS[file]) {
         // a copy stands on its lowest point, and turns about it: put that point where the hub leaves it
         const roll = (t * s.turns * TURN) % TURN;
-        const foot = cabinPoint(place, [s.at[0] + s.mid, s.at[1] - s.r * Math.cos(roll), s.at[2] - s.r * Math.sin(roll)], tour.metre);
-        this.spinners!.place(turning, foot.x, foot.y, foot.z, yaw, { span: 2 * s.r * tour.metre, roll });
-        turning += 1;
+        const foot = cabinPoint(place, [s.at[0] + s.mid, s.at[1] - s.r * Math.cos(roll), s.at[2] - s.r * Math.sin(roll)], metre);
+        this.swarms.get(s.file)!.place(next(s.file), foot.x, foot.y, foot.z, yaw, { span: 2 * s.r * metre, roll });
       }
     }
-    this.pods.count = n;
-    this.pods.sync();
-    if (this.spinners) {
-      this.spinners.count = turning;
-      this.spinners.sync();
+    for (const [file, swarm] of this.swarms) {
+      swarm.count = this.counts.get(file) ?? 0;
+      swarm.sync();
     }
   }
 
@@ -118,8 +126,7 @@ export class TourView {
       part.geometry.dispose();
       if ((part as InstancedMesh).isInstancedMesh) (part as InstancedMesh).dispose();
     }
-    this.pods.dispose();
-    this.spinners?.dispose();
+    for (const swarm of this.swarms.values()) swarm.dispose();
     for (const m of this.railMaterials) m.dispose();
   }
 }

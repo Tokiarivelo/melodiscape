@@ -3,7 +3,7 @@ import { NEON_NOCTURNE } from '@/templates/default';
 import type { Template } from '@/templates/generated';
 import { TEST_CITY } from '@/templates/default/test-city';
 import { RIDE_EYES } from './ride-seats';
-import { podArc, tourFrame, tourOf, tourRoutes, tourRun, tourDwelling, TOUR_DWELL_SEC, TOUR_STOPS, TOUR_VEHICLES } from './tour';
+import { podArc, podCraft, tourFrame, tourOf, tourRoutes, tourRun, tourDwelling, TOUR_DWELL_SEC, TOUR_STOPS, TOUR_VEHICLES } from './tour';
 
 const world = (environment: 'land' | 'underwater'): Template =>
   ({ ...(NEON_NOCTURNE as Template), id: `tour-${environment}`, mappings: [], fx: { ...(NEON_NOCTURNE as Template).fx, environment } }) as Template;
@@ -28,8 +28,8 @@ describe('tour line of a world without a town', () => {
       const p = route.at(t);
       expect(Math.hypot(p.hx, p.hz)).toBeCloseTo(1, 6);
       expect(p.hx * f.x + p.hz * f.z).toBeCloseTo(0, 6); // heading is the tangent at the middle of the pod
-      expect(Math.hypot(p.x - f.x, p.z - f.z)).toBeLessThan(tour.carLength / 2); // the eye is in the pod
-      expect(p.y).toBeCloseTo(tour.height + RIDE_EYES[route.cabin!.kind][1] * tour.metre, 9); // on its seat, above the rail
+      expect(Math.hypot(p.x - f.x, p.z - f.z)).toBeLessThan(podCraft(tour, 0).span / 2); // the eye is in the pod
+      expect(p.y).toBeCloseTo(tour.height + RIDE_EYES[route.cabin!.kind][1] * podCraft(tour, 0).metre, 9); // on its seat, above the rail
       expect(route.at(t)).toEqual(p);
     }
     expect(tour.length / tour.speed).toBeGreaterThanOrEqual(69); // a lap takes about a minute and more
@@ -43,21 +43,22 @@ describe('tour variety and pods', () => {
     for (let i = 0; i < 24; i += 1) {
       const sea = tourOf({ ...world('underwater'), id: `sea-${i}` })!;
       const sky = tourOf({ ...world('land'), id: `sky-${i}` })!;
-      expect(TOUR_VEHICLES[sea.vehicle].domain).toBe('sea');
-      expect(TOUR_VEHICLES[sky.vehicle].domain).toBe('sky');
-      styles.add(sea.vehicle);
-      styles.add(sky.vehicle);
+      for (const tour of [sea, sky]) {
+        for (const v of tour.vehicles) expect(TOUR_VEHICLES[v].domain).toBe(tour.domain);
+        expect(new Set(tour.vehicles).size).toBe(tour.pods); // each pod is another craft
+        styles.add(tour.vehicles[0]!);
+      }
       styles.add(sea.rail);
       radii.add(sea.radius);
     }
-    expect(styles.size).toBeGreaterThanOrEqual(7); // 4 vehicles and 3 rails all turn up
+    expect(styles.size).toBe(9); // each of the 6 craft leads somewhere, and the 3 rails all turn up
     expect(radii.size).toBeGreaterThan(5);
     const tour = tourOf(world('underwater'))!;
     const routes = tourRoutes(tour);
     expect(routes.map((r) => r.id)).toEqual(['tour-0', 'tour-1', 'tour-2']);
     const a = routes[0]!.at(40);
     const b = routes[1]!.at(40);
-    expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThan(tour.carLength); // a pod behind the first
+    expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThan((podCraft(tour, 0).span + podCraft(tour, 1).span) / 2); // a pod behind the first
   });
 });
 

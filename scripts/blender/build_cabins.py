@@ -681,18 +681,19 @@ def ride_balloon():
 
 
 # -- aircraft --------------------------------------------------------------------------------------------------------------------
-def nacelle(k, field, lo, hi, room, glass, out, inn, step=0.015, thick=0.035, cord=None):
+def nacelle(k, field, lo, hi, room, glass, out, inn, step=0.015, thick=0.035, cord=None, keep=0.5, rubber=0.021):
     """The fore part of a fuselage, hollow. `glass(P)` is negative where the wall is a pane: a volume, not a drawing thrown on the side, so
     that a windscreen wraps round the nose with a clean edge. `out` is its paint, `inn` what lines it: from the seat one sees both. `cord`: step of
-    the rubber, 1.2 cm at most or it comes out torn."""
+    the rubber, 1.2 cm at most or it comes out torn. `keep`: share of the triangles left, 0.18 for a body of 10 m, with a
+    `rubber` thicker by a few millimetres to hide the edge of the wall."""
     shell = lambda P: np.maximum(field(P), -smax(field(P) + thick, room(P), 0.03))
     wall = lambda P: smax(shell(P), -glass(P), 0.006)
-    s = k.solid(wall, lo, hi, step, 0.5)
+    s = k.solid(wall, lo, hi, step, keep)
     s.field = field
     k.put(s, out, "paint", (inn, "cloth"), 0.003)
-    ring = lambda P: np.hypot(glass(P) - 0.002, field(P) + thick / 2) - 0.021  # the rubber round every pane: a cord along its edge
-    k.put(k.solid(ring, lo, hi, cord or step * 0.6, 0.22), "#17181b", "rubber")
-    pane = k.solid(lambda P: np.maximum(field(P) + 0.014, glass(P) - 0.004), lo, hi, step, 0.5)
+    ring = lambda P: np.hypot(glass(P) - 0.002, field(P) + thick / 2) - rubber  # the rubber round every pane: a cord along its edge
+    k.put(k.solid(ring, lo, hi, cord or step * 0.6, 0.44 * keep), "#17181b", "rubber")
+    pane = k.solid(lambda P: np.maximum(field(P) + 0.014, glass(P) - 0.004), lo, hi, step, keep)
     on = np.abs(field(pane.v) + 0.014) < 0.003
     pane.f = pane.f[on[pane.f].all(1)]  # one sheet: two faces a few millimetres apart would cross each other
     k.put(pane, "#dfe8ec", "glass")

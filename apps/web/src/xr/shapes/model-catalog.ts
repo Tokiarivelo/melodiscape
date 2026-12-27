@@ -191,7 +191,8 @@ export const FLEET_FILES = [
   'cab_taxi', 'car_police', 'van_delivery', 'van_ambulance', 'bus_city', 'bus_double', 'lorry_box', 'fire_engine',
   'boat_sail', 'boat_fishing', 'boat_ferry', 'boat_tug', 'boat_cargo', 'boat_speed', 'sea_lighthouse', 'sea_buoy', 'sea_pontoon',
   'plane_airliner', 'plane_light', 'plane_sea', 'heli_city', 'heli_rotor', 'balloon_hot', 'airship',
-  'tour_sub', 'tour_bathy', 'tour_zeppelin', 'tour_saucer', 'tour_screw', 'tour_propeller', // the line of a world without a town (`engine/tour.ts`)
+  'plane_biplane', 'plane_glider', 'plane_jet', 'plane_cargo', 'airship_giant', 'airship_blimp', 'airship_cargo', 'airplane',
+  'tour_sub', 'tour_bathy', 'tour_zeppelin', 'tour_saucer', 'tour_diver', 'tour_galleon', 'tour_screw', 'tour_propeller', // the line of a world without a town (`engine/tour.ts`)
 ] as const;
 
 /** The model of a kind of the catalogue, or a file of the fleet or of the beach. */

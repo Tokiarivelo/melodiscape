@@ -227,7 +227,7 @@ class Cabin(Craft):
             return d
         self.put(self.solid(f, lo - 0.03, hi + 0.03, step, keep), color, matter)
 
-    def armchair(self, x, y, z, w=0.52, color="#8b4a26", piping="#e9d8b6", lean=17.0, head=True, belt=True, high=0.66, matter="leather", flutes=0.062, step=0.012, shell=None) -> None:
+    def armchair(self, x, y, z, w=0.52, color="#8b4a26", piping="#e9d8b6", lean=17.0, head=True, belt=True, high=0.66, matter="leather", flutes=0.062, step=0.012, shell=None, keep=0.35) -> None:
         """A seat worth a photograph: fluted cushion and back, fat bolsters, piping, head rest on its rods, belt and buckle. (x, y, z): middle of the cushion's top; faces +X."""
         o = np.array([x, y, z])
         a = math.radians(lean)
@@ -255,7 +255,7 @@ class Cabin(Craft):
                 d = np.minimum(d, slab_box(c, (-0.09, -0.135, -0.095), (0.0, 0.135, 0.085), 0.042) + 0.004 * (1 - np.abs(np.sin(math.pi * c[:, 1] / flutes)) ** 0.5) * (np.abs(c[:, 1]) < 0.1))
             return d
 
-        self.put(self.solid(body, o + (-0.62, -w / 2 - 0.08, -0.20), o + (0.36, w / 2 + 0.08, high + 0.30), step, 0.35), color, matter)
+        self.put(self.solid(body, o + (-0.62, -w / 2 - 0.08, -0.20), o + (0.36, w / 2 + 0.08, high + 0.30), step, keep), color, matter)
         back = lambda p: (np.atleast_2d(np.asarray(p, float)) @ R.T + hinge + o)
         for s in (-1, 1):
             yy = s * (w / 2 - 0.098)

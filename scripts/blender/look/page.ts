@@ -25,7 +25,7 @@ import { cabinPoint } from '../../../apps/web/src/engine/ride-seats';
 import { RIDE_SHOTS } from '../../../apps/web/src/engine/ride-shots';
 import { streetTrafficOf } from '../../../apps/web/src/engine/traffic';
 import { templateIsCity } from '../../../apps/web/src/engine/town';
-import { tourOf, tourRoutes, TOUR_VEHICLES } from '../../../apps/web/src/engine/tour';
+import { podCraft, tourOf, tourRoutes } from '../../../apps/web/src/engine/tour';
 import { GLASS_LIGHT, authoredBuildingMaterial } from '../../../apps/web/src/xr/shapes/city-materials';
 import { AIR, setAir, skyDomeUniforms, SKY_DOME_FRAGMENT, SKY_DOME_VERTEX } from '../../../apps/web/src/xr/lighting/air';
 import { rangeGeometry, mountainMaterial, syncAirLight } from '../../../apps/web/src/xr/shapes/great-range';
@@ -275,7 +275,7 @@ async function drawTown(time: keyof typeof LIGHTS, eye: number[], spec: string, 
     camera.lookAt(put(ax, ay, az));
   } else if (routeId) {
     const line = templateHasCity(plan.template) ? null : tourOf(plan.template);
-    const kind = line ? TOUR_VEHICLES[line.vehicle].cabin : routeId.startsWith('metro') || routeId.startsWith('loop') ? 'train' : (routeId.replace(/-\d+$/, '') as CabinKind);
+    const kind = line ? podCraft(line, Number(routeId.split('-')[1])).cabin : routeId.startsWith('metro') || routeId.startsWith('loop') ? 'train' : (routeId.replace(/-\d+$/, '') as CabinKind);
     cockpit.prepare(kind);
     for (let i = 0; i < 200 && !cockpit.ready(kind); i += 1) await new Promise((r) => setTimeout(r, 100));
     await new Promise((r) => setTimeout(r, 600));
