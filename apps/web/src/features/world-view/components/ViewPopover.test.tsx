@@ -8,7 +8,7 @@ afterEach(cleanup);
 function setup(prefs = DEFAULT_VIEW) {
   const onChange = vi.fn();
   render(<ViewPopover onChange={onChange} prefs={prefs} />);
-  fireEvent.click(screen.getByRole("button", { name: "View" }));
+  fireEvent.click(screen.getByRole("button", { name: "Sky and mood" }));
   return onChange;
 }
 

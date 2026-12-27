@@ -1,9 +1,12 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { NavigationControls, routeGroups } from "./NavigationControls";
+import { NavigationControls } from "./NavigationControls";
+import { routeFamilies, routeGroups } from "../lib/ride-groups";
 import { useNavigationShortcuts } from "../hooks/use-navigation-shortcuts";
 
 afterEach(cleanup);
+
+const openView = () => fireEvent.click(screen.getByRole("button", { name: "View and settings" }));
 
 function commands() {
   return { toggleExplore: vi.fn(), toggleWalk: vi.fn(), toggleRide: vi.fn(), selectPreset: vi.fn(), reset: vi.fn() };
@@ -25,7 +28,7 @@ describe("NavigationControls", () => {
     expect(c.toggleExplore).toHaveBeenCalledOnce();
   });
 
-  it("offers presets and reset in the explore mode, marking the selected preset", () => {
+  it("offers presets and reset in the panel of the view, marking the selected preset", () => {
     const c = commands();
     render(
       <NavigationControls
@@ -38,6 +41,8 @@ describe("NavigationControls", () => {
         .getByRole("button", { name: "Explore" })
         .getAttribute("aria-pressed"),
     ).toBe("true");
+    expect(screen.queryByRole("button", { name: "Staff" })).toBeNull();
+    openView();
     expect(
       screen
         .getByRole("button", { name: "Staff" })
@@ -52,19 +57,20 @@ describe("NavigationControls", () => {
     expect(c.reset).toHaveBeenCalledOnce();
   });
 
-  it("keeps only the mode buttons on a phone and opens the rest behind More", () => {
-    render(<NavigationControls commands={commands()} state={{ mode: "explore", preset: "staff" }} />);
-    const more = screen.getByRole("button", { name: "More" });
-    const panel = document.getElementById(more.getAttribute("aria-controls") ?? "");
-    expect(more.className).toContain("sm:hidden");
-    expect(more.getAttribute("aria-expanded")).toBe("false");
-    expect(panel?.className).toMatch(/(^| )hidden( |$)/);
-    expect(panel?.className).toContain("sm:contents");
-    expect(panel?.contains(screen.getByRole("button", { name: "City" }))).toBe(true);
-    expect(panel?.contains(screen.getByRole("button", { name: "Explore" }))).toBe(false);
-    fireEvent.click(more);
-    expect(screen.getByRole("button", { name: "Less" }).getAttribute("aria-expanded")).toBe("true");
-    expect(panel?.className).not.toMatch(/(^| )hidden( |$)/);
+  it("has a bar of three buttons, and one panel at a time that Escape or a press elsewhere closes", () => {
+    render(<NavigationControls commands={commands()} state={{ mode: "explore", preset: "staff" }}><button type="button">Sky</button></NavigationControls>);
+    expect(screen.getAllByRole("button")).toHaveLength(3); // explore, walk, view
+    const view = screen.getByRole("button", { name: "View and settings" });
+    expect(view.getAttribute("aria-expanded")).toBe("false");
+    openView();
+    expect(view.getAttribute("aria-expanded")).toBe("true");
+    expect(document.getElementById(view.getAttribute("aria-controls")!)?.contains(screen.getByRole("button", { name: "Sky" }))).toBe(true);
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("button", { name: "Sky" })).toBeNull();
+    expect(document.activeElement).toBe(view);
+    openView();
+    fireEvent.pointerDown(document.body);
+    expect(screen.queryByRole("button", { name: "Sky" })).toBeNull();
   });
 
   it("shows landing circle and triggers landAt on drop over the 3D canvas", () => {
@@ -152,6 +158,7 @@ describe("useNavigationShortcuts", () => {
     rerender(<NavigationControls commands={c} state={{ mode: "walk", preset: null }} />);
     expect(screen.getByRole("button", { name: "Walk" }).getAttribute("aria-pressed")).toBe("true");
     expect(screen.queryByRole("button", { name: "Top" })).toBeNull();
+    openView();
     fireEvent.click(screen.getByRole("button", { name: "Back to start" }));
     expect(c.reset).toHaveBeenCalledOnce();
   });
@@ -169,13 +176,28 @@ describe("routeGroups (R8.3)", () => {
   });
 });
 
+describe("routeFamilies", () => {
+  it("puts every kind in its family, in a fixed order, the craft of a tour last", () => {
+    expect(routeFamilies(["car", "metro-A", "heli", "car-1", "tour-0", "blimp", "boat", "cable"]).map((f) => [f.id, ...f.groups.map((g) => g.base)])).toEqual([
+      ["rail", "metro-A", "cable"], ["road", "car"], ["air", "heli"], ["float", "blimp"], ["water", "boat"], ["tour", "tour"],
+    ]);
+  });
+});
+
 describe("NavigationControls navModes", () => {
   const handle = () => ({
     rideRoutes: () => ["metro-A", "metro-B", "car-1", "car-2"],
+    rideRoute: () => "car-2",
     seeVehicle: vi.fn(),
     getOff: vi.fn(),
     setRideChase: vi.fn(),
     setRideCinema: vi.fn(),
+    setRideStanding: vi.fn(),
+    holdKey: vi.fn(),
+    moveStick: vi.fn(),
+    setPiloting: vi.fn(),
+    getInOrOut: vi.fn(),
+    pilotDials: vi.fn(() => ({ class: "road", kmh: 72, altitude: null, heading: 90 })),
     setRideRoute: vi.fn(),
     setRideSound: vi.fn(),
     setRideCalm: vi.fn(),
@@ -185,11 +207,81 @@ describe("NavigationControls navModes", () => {
   });
   const names = () => screen.queryAllByRole("button").map((b) => b.textContent ?? "");
 
-  it("keeps vehicles and routes in the default dock", () => {
-    render(<NavigationControls commands={commands()} handle={handle() as never} state={{ mode: "explore", preset: "staff" }} />);
+  it("names the vehicle one rides, and offers the others by family", () => {
+    const h = handle();
+    render(<NavigationControls commands={commands()} handle={h as never} state={{ mode: "ride", preset: null }} />);
+    expect(screen.queryByRole("button", { name: "Line A" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Car 2: choose another vehicle" }));
+    expect(screen.getByRole("group", { name: "Trains and cable cars" }).contains(screen.getByRole("button", { name: "Line B" }))).toBe(true);
+    expect(screen.getByRole("button", { name: "Car 2" }).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "Car 1" }));
+    expect(h.setRideRoute).toHaveBeenCalledWith("car-1");
+    expect(screen.queryByRole("button", { name: "Line B" })).toBeNull(); // chosen: the world again
+  });
+
+  it("keeps the camera and the comfort of a ride in the panel of the view", () => {
+    const h = handle();
+    render(<NavigationControls commands={commands()} handle={h as never} state={{ mode: "ride", preset: null, chase: true }} />);
+    openView();
+    expect(screen.getByRole("radio", { name: "Outside" }).getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(screen.getByRole("radio", { name: "On board" }));
+    expect(h.setRideChase).toHaveBeenCalledWith(false);
+    expect(h.setRideCinema).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("radio", { name: "Cinema" }));
+    expect(h.setRideCinema).toHaveBeenCalledWith(true);
+    fireEvent.click(screen.getByRole("switch", { name: "Reduce turns" }));
+    expect(h.setRideCalm).toHaveBeenCalledWith(true);
+  });
+
+  it("shows the way to one's vehicle to who is not in it", () => {
+    const h = handle();
+    render(<NavigationControls commands={commands()} handle={h as never} state={{ mode: "explore", preset: "staff" }} />);
     expect(screen.getByRole("button", { name: "Ride" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "See my vehicle" })).toBeTruthy();
-    expect(screen.getAllByRole("button", { name: /Car \d/ }).length).toBeGreaterThan(0);
+    openView();
+    fireEvent.click(screen.getByRole("button", { name: "See my vehicle" }));
+    expect(h.seeVehicle).toHaveBeenCalled();
+  });
+
+  it("offers the wheel and the cabin, with a stick and buttons to hold on a touch screen", () => {
+    const h = handle();
+    const show = (state: object) => <NavigationControls commands={commands()} handle={h as never} state={{ mode: "ride", preset: null, ...state }} />;
+    const { rerender } = render(show({ canStand: true, standing: false }));
+    fireEvent.click(screen.getAllByRole("button", { name: "Stand up" }).at(-1)!);
+    expect(h.setRideStanding).toHaveBeenCalledWith(true);
+    fireEvent.click(screen.getByRole("button", { name: "Take the controls" }));
+    expect(h.setPiloting).toHaveBeenCalledWith(true);
+    expect(screen.queryByRole("button", { name: "Accelerate" })).toBeNull(); // nothing is driven yet
+
+    rerender(show({ piloting: "road", canLeave: true }));
+    const gas = screen.getByRole("button", { name: "Accelerate" });
+    fireEvent.pointerDown(gas);
+    expect(h.holdKey).toHaveBeenLastCalledWith("KeyW", true);
+    fireEvent.pointerUp(gas);
+    expect(h.holdKey).toHaveBeenLastCalledWith("KeyW", false);
+    fireEvent.click(screen.getAllByRole("button", { name: "Step out" })[0]!);
+    expect(h.getInOrOut).toHaveBeenCalled();
+    expect(screen.getByTestId("pilot-hud").textContent).toContain("72");
+
+    rerender(show({ piloting: "hover" }));
+    fireEvent.pointerDown(screen.getByRole("button", { name: "Up" }));
+    expect(h.holdKey).toHaveBeenLastCalledWith("Space", true);
+    rerender(show({ cinema: true }));
+    expect(screen.queryByTestId("touch-pad")).toBeNull(); // a film needs no hands
+  });
+
+  it("the stick gives a direction, never more than its rim, and nothing once the thumb is gone", () => {
+    const h = { ...handle(), walkMap: () => null };
+    render(<NavigationControls commands={commands()} handle={h as never} state={{ mode: "walk", preset: null, near: true }} />);
+    const stick = screen.getByTestId("touch-stick");
+    fireEvent.pointerDown(stick, { pointerId: 5, clientX: 100, clientY: 300 });
+    fireEvent.pointerMove(stick, { pointerId: 5, clientX: 100, clientY: 100 });
+    const [right, forward] = h.moveStick.mock.lastCall!;
+    expect(right).toBeCloseTo(0, 6);
+    expect(forward).toBeCloseTo(1, 6);
+    fireEvent.pointerUp(stick, { pointerId: 5 });
+    expect(h.moveStick).toHaveBeenLastCalledWith(0, 0);
+    fireEvent.click(screen.getAllByRole("button", { name: "Get in" })[0]!);
+    expect(h.getInOrOut).toHaveBeenCalled();
   });
 
   it("shows only the listed modes: no ride, vehicle, follow camera, route or ride sound", () => {
@@ -203,6 +295,7 @@ describe("NavigationControls navModes", () => {
     );
     expect(screen.getByRole("button", { name: "Explore" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Walk" })).toBeTruthy();
+    openView();
     const all = names().join("|");
     for (const gone of ["Ride", "vehicle", "Follow", "Line", "Car", "sound", "Get off"]) expect(all).not.toContain(gone);
   });
@@ -216,6 +309,7 @@ describe("NavigationControls navModes", () => {
 
   it("shows no ride sound toggle even if the camera were riding", () => {
     render(<NavigationControls commands={commands()} handle={handle() as never} navModes={["explore", "walk"]} state={{ mode: "ride", preset: null }} />);
-    expect(screen.queryByRole("button", { name: /sound/i })).toBeNull();
+    openView();
+    expect(screen.queryByRole("switch", { name: /sound/i })).toBeNull();
   });
 });

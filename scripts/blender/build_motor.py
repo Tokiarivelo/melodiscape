@@ -118,7 +118,7 @@ def _m4(R):
     return Matrix(R.tolist()).to_4x4()
 
 
-def seat(k: Sculpt, x: float, y: float, z: float, w: float = 0.50, colour=SEAT, bench: bool = False) -> None:
+def seat(k: Sculpt, x: float, y: float, z: float, w: float = 0.50, colour=SEAT, bench: bool = False, keep: float = 0.35) -> None:
     """A car seat: cushion, back with its bolsters, head rest on two steel rods."""
     def body(P):
         q = P - np.array([x, y, z])
@@ -135,7 +135,7 @@ def seat(k: Sculpt, x: float, y: float, z: float, w: float = 0.50, colour=SEAT, 
             d = np.minimum(d, slab_box(lean - np.array([0, hy, 0]), (-0.31, -0.13, 0.65), (-0.21, 0.13, 0.82), 0.045))
         return d
 
-    k.put(k.solid(body, (x - 0.62, y - w / 2 - 0.1, z - 0.18), (x + 0.36, y + w / 2 + 0.1, z + 0.94), 0.022, 0.35), colour, "cloth")
+    k.put(k.solid(body, (x - 0.62, y - w / 2 - 0.1, z - 0.18), (x + 0.36, y + w / 2 + 0.1, z + 0.94), 0.022, keep), colour, "cloth")
     for hy in ((0,) if not bench else (-w * 0.32, w * 0.32)):
         for s in (-1, 1):
             k.bar((x - 0.42, y + hy + s * 0.05, z + 0.52), (x - 0.445, y + hy + s * 0.05, z + 0.66), 0.006, SILVER, "chrome", 6)

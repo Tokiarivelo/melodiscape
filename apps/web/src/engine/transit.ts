@@ -4,6 +4,7 @@
  * back and forth; and a cable car (téléphérique) on pylons across the roofs, two cabins passing in the middle.
  * Everything is a pure function of the city and the time, so a seek gives the same picture.
  */
+import type { RailLap } from './rail-queue';
 import { BUILDING_TYPES } from './building-types';
 import { boxGap, halfSizes, METRES } from './city-plan';
 import { offTown } from './coast';
@@ -135,9 +136,29 @@ export function shuttle(stops: readonly number[], speed: number, dwell: number, 
   return { u: legs[0]!.a, dir: 1, moving: false, side: 1 };
 }
 
+/** Seconds of a whole trip there and back. */
+const shuttleCycle = (stops: readonly number[], speed: number, dwell: number): number => 2 * ((stops[stops.length - 1]! - stops[0]!) / speed + (stops.length - 1) * dwell);
+
+const linePhase = (line: RailLine, index: number): number => index * 0.5 + (line.id === 'B' ? 0.17 : line.id === 'C' ? 0.31 : 0);
+
+/** The lap of a train of a line (`rail-queue.ts`): there on one track and back on the other, the points on the first half of the way out of a terminus. */
+export function trainLap(line: RailLine, index: number): RailLap | null {
+  const st = line.stations;
+  if (st.length < 2) return null;
+  const cycle = shuttleCycle(st, METRO_SPEED, METRO_DWELL);
+  const [first, last] = [st[0]!, st[st.length - 1]!];
+  const far = last - first;
+  const [near, end] = [(st[1]! - first) / 2, (last - st[st.length - 2]!) / 2];
+  const pos = (t: number): number => {
+    const { u, dir } = trainAt(line, index, t);
+    return Math.floor((t + linePhase(line, index) * cycle) / cycle) * 2 * far + (dir > 0 ? u - first : 2 * far - (u - first));
+  };
+  return { line: `metro-${line.id}`, cycle, length: 2 * far, pos, points: [[-near, near], [far - end, far + end]] };
+}
+
 /** The train of a line at `t`: its head position along the line and its direction. Two trains per line, half a cycle apart. */
 export function trainAt(line: RailLine, index: number, t: number): { u: number; dir: 1 | -1; moving: boolean; side: number } {
-  return shuttle(line.stations, METRO_SPEED, METRO_DWELL, t, index * 0.5 + (line.id === 'B' ? 0.17 : line.id === 'C' ? 0.31 : 0));
+  return shuttle(line.stations, METRO_SPEED, METRO_DWELL, t, linePhase(line, index));
 }
 
 // ---- loop line -------------------------------------------------------------------------------------------------
@@ -276,6 +297,14 @@ export function loopTrainAt(loop: LoopLine, index: number, t: number): { s: numb
   return { s: legs[0]!.a, moving: false };
 }
 
+/** The lap of a train of the loop: once round. */
+export function loopLap(loop: LoopLine, index: number): RailLap | null {
+  const st = loop.stations;
+  if (st.length < 2) return null;
+  const cycle = loop.length / METRO_SPEED + st.length * METRO_DWELL;
+  return { line: 'loop', cycle, length: loop.length, points: [], pos: (t) => Math.floor((t + (index / LOOP_TRAINS) * cycle) / cycle) * loop.length + loopTrainAt(loop, index, t).s - st[0]! };
+}
+
 // ---- cable car -------------------------------------------------------------------------------------------------
 
 export interface CableCar {
@@ -387,6 +416,18 @@ export function cabinAt(car: CableCar, index: 0 | 1, t: number): CablePoint & { 
   const s = index === 0 ? trip.u : car.length - trip.u;
   const p = cablePoint(car, s, index === 0 ? 1 : -1);
   return { ...p, sway: trip.moving ? 0.05 * Math.sin(t * 1.7 + index * 2) : 0, moving: trip.moving };
+}
+
+/** The lap of a cabin: up and down its own rope, on which it is alone. */
+export function cableLap(car: CableCar, index: 0 | 1): RailLap {
+  const ends = [0, car.length];
+  const speed = car.speed ?? CABLE_SPEED;
+  const cycle = shuttleCycle(ends, speed, CABLE_DWELL);
+  const pos = (t: number): number => {
+    const { u, dir } = shuttle(ends, speed, CABLE_DWELL, t);
+    return Math.floor(t / cycle) * 2 * car.length + (dir > 0 ? u : 2 * car.length - u);
+  };
+  return { line: `cable-${index}`, cycle, length: 2 * car.length, pos, points: [], swings: true };
 }
 
 /** A straight stretch of line seen from above: its ends (plate metres) and half width, where no building may stand. */

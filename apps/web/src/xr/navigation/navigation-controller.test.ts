@@ -1,3 +1,6 @@
+import { deckOf, LEAN_REACH, standAt } from "@/engine/cabin-walk";
+import type { PilotClass } from "@/engine/pilot";
+import { RIDE_EYES, type SeatVec } from "@/engine/ride-seats";
 import { describe, expect, it } from "vitest";
 import { NAV_DISTANCE_MIN_M, NAV_EASE_MAX_SEC } from "../constants";
 import { NavigationController } from "./navigation-controller";
@@ -294,6 +297,165 @@ describe("NavigationController ride mode (V01)", () => {
     c.step(0.016, false, VIEWPORT, FOV);
     const cam = c.consumeRideCamera()!;
     expect(Math.abs(cam.at.z - cam.eye.z)).toBeGreaterThan(0.5); // turned toward the side
+  });
+
+  /** The airship of the town, its nose to the east: one metre of it is one unit. */
+  const aboard = (kind: "airship" | "glider") => {
+    const eye = RIDE_EYES[kind];
+    const at = (p: SeatVec) => ({ x: 100 + p[0], y: 50 + p[1], z: p[2] });
+    const c = new NavigationController();
+    c.configureRide(() => ({ ...at(eye), hx: 1, hz: 0, metre: 1, cabin: { kind, eye, at } }));
+    c.setMode("ride");
+    const run = (seconds: number) => {
+      for (let i = 0; i < seconds * 60; i += 1) c.step(1 / 60, false, VIEWPORT, FOV);
+      return c.consumeRideCamera()!.eye;
+    };
+    run(0.1);
+    return { c, run, home: at(eye) };
+  };
+
+  it("gets up, crosses the cabin and goes back to the seat", () => {
+    const { c, run, home } = aboard("airship");
+    expect(c.state).toMatchObject({ canStand: true, standing: false });
+    c.setStanding(true);
+    c.input.key("KeyS", true); // backward, to the saloon
+    c.input.key("KeyD", true);
+    run(2);
+    c.input.key("KeyD", false);
+    const far = run(6);
+    expect(c.state.standing).toBe(true);
+    expect(home.x - far.x).toBeGreaterThan(3);
+    expect(standAt(deckOf("airship")!, c.cabinPlace![0], c.cabinPlace![2])).not.toBeNull();
+    c.input.key("KeyS", false);
+    c.setStanding(false);
+    const seat = run(1);
+    expect(seat.x).toBeCloseTo(home.x, 6);
+    expect(c.state.standing).toBe(false);
+    expect(c.cabinPlace).toBeNull();
+  });
+
+  const wheel = (kind: PilotClass = "road") => {
+    const calls: string[] = [];
+    const { c, run } = aboard("airship");
+    c.configurePilot({
+      take: () => (calls.push("take"), kind),
+      release: () => void calls.push("release"),
+      leave: () => (calls.push("leave"), true),
+      board: () => (calls.push("board"), true),
+    });
+    return { c, run, calls };
+  };
+
+  it("takes the controls with the first key of movement in the seat; X gives them back", () => {
+    const { c, run, calls } = wheel();
+    expect(c.hands()).toMatchObject({ gas: 0, steer: 0 });
+    c.input.key("KeyW", true);
+    c.input.key("KeyD", true);
+    run(0.1);
+    expect(calls).toEqual(["take"]);
+    expect(c.state).toMatchObject({ piloting: "road", standing: false });
+    expect(c.hands()).toMatchObject({ gas: 1, steer: 1, lift: 0, hold: false });
+    c.act("KeyX");
+    expect(calls).toEqual(["take", "release"]);
+    expect(c.state.piloting).toBeUndefined();
+  });
+
+  it("lets the pilot get up: the keys walk, nobody holds the wheel; F sits down again, and steps out once it may", () => {
+    const { c, run, calls } = wheel("hover");
+    c.setPiloting(true);
+    c.act("KeyF");
+    c.input.key("KeyS", true);
+    run(1.5);
+    expect(c.cabinPlace).not.toBeNull();
+    expect(c.hands()).toMatchObject({ gas: 0, hold: true });
+    c.act("KeyF");
+    run(1);
+    expect(c.hands()).toMatchObject({ gas: -1, hold: false });
+    c.setPilotPlaces(true, false);
+    expect(c.state.canLeave).toBe(true);
+    c.act("KeyF");
+    expect(calls).toEqual(["take", "leave"]);
+  });
+
+  it("at the controls the wheel moves the camera and never throws the driver out", () => {
+    const { c, run } = wheel();
+    c.setPiloting(true);
+    c.input.wheel(1.3);
+    run(0.1);
+    expect(c.state).toMatchObject({ mode: "ride", chase: true, piloting: "road" });
+    c.input.wheel(3);
+    run(0.1);
+    expect(c.mode).toBe("ride");
+    for (let i = 0; i < 4; i += 1) { c.input.wheel(0.5); run(0.1); }
+    expect(c.state.chase).toBeUndefined();
+  });
+
+  it("the view of a driver goes back to the road when nobody looks about", () => {
+    const { c, run } = wheel();
+    const eye = RIDE_EYES.airship;
+    const at = (p: SeatVec) => ({ x: p[0], y: p[1], z: p[2] });
+    c.configureRide(() => ({ ...at(eye), hx: 1, hz: 0, metre: 1, speed: 1, cabin: { kind: "airship", eye, at } }));
+    c.setPiloting(true);
+    c.setRideLook(1.2, 0.3);
+    run(1);
+    const aside = c.consumeRideCamera()!;
+    expect(Math.abs(aside.at.z - aside.eye.z)).toBeGreaterThan(0.6);
+    run(4);
+    const ahead = c.consumeRideCamera()!;
+    expect(Math.abs(ahead.at.z - ahead.eye.z)).toBeLessThan(0.05);
+  });
+
+  it("keeps the keys of the game from the shortcuts of the page only while they mean something", () => {
+    const { c } = wheel();
+    expect([c.claims("KeyW"), c.claims("KeyF"), c.claims("Space"), c.claims("KeyT")]).toEqual([true, true, false, false]);
+    c.setPiloting(true);
+    expect([c.claims("Space"), c.claims("ArrowUp")]).toEqual([true, true]);
+    c.setMode("explore");
+    expect([c.claims("KeyW"), c.claims("Space"), c.claims("KeyF")]).toEqual([false, false, false]);
+  });
+
+  it("on foot: jumps with Space, and F gets in the vehicle that is near", () => {
+    const { c, calls } = wheel();
+    c.configureWalk({ cx: 0, cz: 0, half: 50 }, () => []);
+    c.stepOut(3, 4, 1);
+    expect(c.mode).toBe("walk");
+    expect(c.walkPose).toMatchObject({ x: 3, z: 4, yaw: 1 });
+    const y = () => { c.step(1 / 60, false, VIEWPORT, FOV); return c.consumeWalkCamera()?.eye.y; };
+    const ground = y()!;
+    c.input.key("Space", true);
+    let top = 0;
+    for (let i = 0; i < 60; i += 1) top = Math.max(top, y() ?? 0);
+    expect(top - ground).toBeGreaterThan(0.6);
+    c.input.clear();
+    c.act("KeyF");
+    expect(calls).toEqual([]);
+    c.setPilotPlaces(false, true);
+    expect(c.state.near).toBe(true);
+    c.act("KeyF");
+    expect(calls).toEqual(["board"]);
+  });
+
+  it("walks where it looks, and R brings the seat back at once", () => {
+    const { c, run } = aboard("airship");
+    c.setStanding(true);
+    run(1);
+    const from = c.cabinPlace!;
+    c.setRideLook(Math.PI, 0); // turned round: forward is toward the tail
+    c.input.key("KeyW", true);
+    run(1.5);
+    expect(c.cabinPlace![0]).toBeLessThan(from[0] - 0.05);
+    c.reboard();
+    expect(c.state.standing).toBe(false);
+    expect(c.cabinPlace).toBeNull();
+  });
+
+  it("leans by a hand in a glider, where nobody can stand", () => {
+    const { c, run, home } = aboard("glider");
+    expect(c.state.canStand).toBeUndefined();
+    c.input.key("KeyD", true);
+    const eye = run(3);
+    expect(eye.z - home.z).toBeCloseTo(LEAN_REACH, 3);
+    expect(c.state.standing).toBeUndefined();
   });
 
   it("rests the eye below the horizon, looks into a bend and tilts with the craft; upright and still when motion is reduced", () => {

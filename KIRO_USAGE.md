@@ -951,3 +951,15 @@ repository:
 - Skills `realistic-objects`, `world-landscape` and `pro-render` followed for clouds, zoo, funfair and sea life; one commit and one memory card each. Looking at each model **in its world** found what no test
   could: 62 wrecks in one sea, sharks frozen on the horizon, towers with windows under water, feet of the funfair under the lawn. Each is now a rule in the engine with a test. A new test on the track of the
   coaster found a loop one step too long. Steering: `WIRING.md` § 1c, cards 2.90 to 2.93.
+
+## 2026-12-27 — spec 19 tasks 2.94 to 2.96 (Claude Code)
+
+- Skill `realistic-objects` followed for sixteen things that sail and fly; one memory card a task. The test of the weight of the catalogue stopped the new models at 219 MB: the limit was kept and our own hulls
+  lightened, each compared side by side; two that went too far were seen from the seat, not from outside. Steering: `WIRING.md` (tour craft, fleet), cards 2.94 to 2.96.
+
+## 2026-12-27 — spec 19 tasks 2.97 and 2.98 (Claude Code)
+
+- Skill `realistic-objects` followed for ten posts of pilots, each looked at from its seat, then in a true town. A test written for the propellers found blades inside a cowl and a strut through a duct; the picture
+  of a ride found the wrong aeroplane over the town. Steering: `deck_kit` in `SKILL.md`, `WIRING.md` § 1, 3 and 6, card 2.98.
+- Skill `realistic-objects` followed again for the inside of the aircraft (needles, walls, places to walk), then `design-system` for the controls of a game on desktop and phone: the real page, looked at in both, showed what the
+  tests could not (stick over the map, list over the road). Steering: `people_kit` in `SKILL.md`, `WIRING.md` § 6, cards 2.99 to 2.101.

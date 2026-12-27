@@ -159,9 +159,6 @@ Gargoyle (macinate, 2017973242) · bronze grotesque, Manchester (Tim Green, 3285
 
 Red cabin (J Aaron Farr, 3749374046) · two blue cabins (Gerben Jacobs, 6791904344) · lattice pylon at Gulmarg (Basharat Alam Shah, 2769525434) · dark cabin with a bent arm (Kyle Taylor, 264125986) · large cabin of the Schilthorn (edwin.11, 2521121591) · light metro of Madrid (Ricardo Ricote Rodríguez, 4779707876) · airport metro of Detroit (246-You, 5326417315) · metro of Houston (Roy Luck, 15736328234) · door window (Luca Biada, 6300030305) · Chicago L (Marlin Keesler, 16334528614) · face of a JR train (Curt Smith, 2636860213) · seats of a Belgian IC (R/DV/RS, 977201173) · Skytrain viaduct (Alan Bruce, 131966067) · fast train in China (DaiLuo, 7676260538). The numbers are those of the pages on Flickr.
 
-## Still made the old way (to do next, in this order)
-tour craft (`build_tour.py`) · aeroplane, ride car. Bodies: fields of `sculpt_kit` + `skin`, `fur` or `scale` + `stand_in`; keep the axis (+X nose) and the length, the shader bends them.
-
 ## 2.82 Vehicles from inside: `build_cabins.py`, `cabin_kit.py`
 - **Models** (9 files, 5 KB to 4.1 MB, 21 to 337 thousand triangles): `ride_car` and `ride_wheel` (open roadster of the sixties, whole, seen from outside too), `ride_train` (driving end and saloon of a metro), `ride_cable` (cabin), `ride_balloon` (basket, burner, envelope from inside), `ride_heli`, `ride_plane` and `ride_propeller` (high wing), `ride_boat` (mahogany runabout, whole).
 - **Order of work**: photographs of eight real interiors of the kind → list what the hand touches (wheel, levers, switches, straps) and what the eye rests on (dials, edge of the window) → model from the eye outward: what is within 1 m in full detail (figures on dials, stitches, screws), what is behind the head plainly → look from the seat at 3 angles, by day and at sunset, → then in a true town.
@@ -173,3 +170,84 @@ tour craft (`build_tour.py`) · aeroplane, ride car. Bodies: fields of `sculpt_k
 - **The mountain of the island** seen from the cable car: at 20 m a painted slope looks like plastic. `great-range.ts` now draws crowns of trees, bushes, stones and cracks near the eye, gone before they are finer than a pixel. The line itself: `engine/coast-cable.ts` (towers where the rope would touch, trees cut under it).
 - **Left**: no hands nor passengers; mirrors show a flat sky; needles do not follow the speed; not seen on a headset.
 - **Photographs looked at** (Open Images, CC BY 2.0, none in the repository, none copied): cars (Yahya S., 15129746643; Supermac1961; Spanish Coches, 4636289718; Jamiecat *, 12483471284; Katherine Tompkins, 7420112404; J Cornelius, 4161237159; Jay Clark, 4275628606; Michael Sheehan, 8381066234) · trains (hitachiota, 3839148360; Eliazar Parra Cardenas, 3147193009; Steven Vance, 10060674555; Aubrey Morandarte, 18168212338; IrishFireside, 5740174432; South Africa The Good News, 3250655546; Mikey, 9680836949; Ed Webster, 7933151968) · balloons (Anthony Quintano, 2388313379; mnchilemom, 6133764775; daveynin, 526528102; Amila Tennakoon, 7023077305) · cable cars (Derek Morrison, 4352412378; Mihai-Florin Apostu Oota, 411317201; Shearings Holidays, 14348013481) · cab (Kecko, 13488806493) · aircraft (flightlog, 6952911655, 8083581996, 6953116490; jay-jerry, 5707698463; Jelle Vandebeeck, 3413400039; Greg, 2096410630; Walter Schärer, 17216473016; shankar s., 7782393468).
+
+## 2.94 Craft of the tour line: `build_tour.py`
+- **Models** (6 files, 12 KB to 1.8 MB, 1 to 202 thousand triangles since 2.96), whole outside and furnished inside, one file for the shore and the seat: `tour_sub` ("Barcarolle", 14.5 x 3.6 m, eight ports a side, bow of clear acrylic), `tour_bathy` ("Cantilena", ball of 4 m, a pane of 2.3 m), `tour_zeppelin` ("Arietta", 36.8 x 9.8 m, saloon of 8.8 m), `tour_saucer` ("Overture ML-42", 9 m, glass dome of 4 m); `tour_screw` and `tour_propeller` turn at their hubs.
+- **A ball with ports**: `solid` with a hollow, `cut` by drums, then `port` (boss, bore, pane bent outward, bolts on both faces, sleeve in the thickness of the wall). The inside of a shell takes another colour by place: `put(..., tint=tinted(...))`.
+- **Seams**: a tube laid on a sheet blackens the points of the sheet that fall inside it. Either lay it between two rows of points, or, better, leave a true gap: plates of their own, 14 mm apart, over a dark sheet 16 mm below (`plates` in `tour_saucer`).
+- **Thin shells** (egg chair) are two grids and a rim, never a `solid` thinner than one and a half times its step: it comes out torn. The same for the rubber of `nacelle` (`cord=0.012`) and posts of a windscreen (tubes along the shell, not left by the cut).
+- **Instruments** are sunk 12 mm: on a board of wood they vanish; `Craft.dial` here lays them on it.
+- **Failed first**: envelope through the ceiling of the saloon; carpet and panels wider than the tapering nose (`edge(z, x)` reads the shell); lamps on arms that began in the air; seats too low in the saucer, the rim hid the land.
+- **In the worlds**: a pod stands above the rail, which is thin (`girth`); the gap leaves room for the camera of the film; a bit of the hash of the template deals the craft, so that the two seas of the store have one each. Look: `@town=nemo-reef/tour-0/front::20`, `@town=abyssal-currents/tour-0/seat:0,0:20`, `@town=aurora-night/tour-0/below::20`.
+- **Left**: nobody aboard; needles still; not seen on a headset.
+- **Photographs looked at** (Open Images, CC BY 2.0, none in the repository, none copied): submarines (Alex Lecea, 3260683111; David Wilson, 8446976496; icameronbps, 8909856438; Manuel Martín, 4934395660; Tim Green, 21144644869; Evan Bench, 4380523050; Eesti.pl, 15822100712; Nick Douglas, 15196991846; Eliane Kobayakawa, 19870372; Enrique Freire, 5896483997; Thomas Quine, 14912089594) · bathysphere (Bob Richmond, 5051808163) · airships (Waithamai, 10308116484; Dave Proffer, 4361072521; Danny Sullivan, 3561283374; Mike Steele, 18453310170; born1945, 2662394503; Martyn Wright, 6847512620; Tim Pearce, 3663990032; nubobo, 3923197590) · saucers and round houses (Jim Winstead, 65299018; robin, 299014128; Tommy Wong, 404722836; laschofield2001, 3729892428; Rex Pe, 514637169; Eric Chan, 5744370639)
+
+## 2.95 The propliner: `build_aircraft.py` (`plane_propliner`)
+- **Model**: `plane_propliner` (named `airplane` until 2.98), 19.8 x 29.0 x 5.2 m, 135 thousand triangles, 1.3 MB: a twin of the 1930s in polished metal standing on its tail wheel, two radial engines of seven cylinders under open cowls, 21 seats and a cockpit behind real panes. The last object of the old way.
+- **A smooth body**: a chain of cones gives a lumpy nose. `Profile` holds the half width, half height and height of the axis at a few places and draws one smooth curve through them; its `point(x, angle)` lays seams, doors and names on the same skin.
+- **Real windows in a long tube**: `cabin_shell` (wall at least one and a half steps thick, or it is torn). `keep=0.12` is enough for a body of 20 m: nobody sees the difference between 270 and 135 thousand triangles.
+- **Photographs looked at** (Open Images, CC BY 2.0, none in the repository, none copied): Jeremy, 16933022083; Charlie Jackson, 20443878493; Ian Dick, 6005081819; Bruce Fingerhood, 2087488745; Nicolas de Camaret, 3453580564; Anemone Nemorosa, 4707041988; D. Miller, 970135298 and 421688630; Benjamin Horn, 19613842553; State Library of North Carolina, 8634328629.
+
+## 2.96 More aeroplanes, airships and tour craft: `build_flyers.py`, `build_tour.py`
+- **Models** (9 files, 0.2 to 1.0 MB, 24 to 123 thousand triangles). Planes: `plane_biplane` ("Allegro", 8.5 x 9.9 m, cloth on ribs, bare radial), `plane_glider` (9 x 17.3 m), `plane_jet` (17.8 x 16.8 m), `plane_cargo` (30.3 x 40.7 m). Airships: `airship_giant` ("Symphonie", 119 m, girders under silver cloth), `airship_blimp` (40 m, stripes), `airship_cargo` ("Legato", 89 m, three lobes on air cushions). Tour: `tour_diver` ("Arpege ML-21", 7.7 m, two seats in a ball of acrylic, two arms, a basket), `tour_galleon` ("Rhapsodie", hull of 13 m in oak under a bag of 19 m in its net, wheel, compass, telescope).
+- **Weight**: the folder of the models stood at its limit. What gave most back, compared side by side and not seen: `keep` 0.10 to 0.20 on a `solid` with a step fine enough for its windows (normals come from the field), seams as tubes of 3 sides, seats at `keep=0.2`. The four tour craft of 2.94 went from 9.0 to 6.1 MB. Where it goes too far: the wall shows through the rubber of `nacelle` (thicker `rubber`), and dark streaks run under the panes of a flat white wall (`keep=1` in `car`).
+- **Stripes on an envelope** follow the rows of its points, or their edge goes in steps. Seams of thin tubes lie a few centimetres outside, or the shade smudges the cloth.
+- **Dark panes on an opaque body**: glass over a white skin lets the white through; `port` is dark paint with a frame.
+- **A ship**: `Craft.hull` + `deck_line`; past the foot of the stem the bulwark stands on the stem, or it comes out through the bow; a margin plank closes the gap between boards and wall; what grows out of the bow starts on the points of the stem.
+- **In the worlds**: each song sees two airships of four, one great propeller plane of two and the jet; the country has the biplane and the glider; each pod of a tour line is another craft and the template says which one leads. Look: `@town=living-city:20,9,20,0,7,0:30`, `@town=nemo-reef/tour-2/front:0,0:20`, `@town=aurora-night/tour-2/front:0,0:20`.
+- **Left**: not seen on a headset (boarding and propellers: card 2.98).
+- **Photographs looked at** (Open Images, CC BY 2.0, none in the repository, none copied): biplanes (anyjazz65, 3611328149; Lenore Edman, 14639561955; rick kloeppel, 866920911; James Walsh, 16240482919; Roderick Eime, 12363478274; Paul Lucas, 20000778325) · gliders (Les Chatfield, 7939487490; Jerry Gunner, 3113973060; allispossible.org.uk, 3786114552 and 3786126068) · jets (Tony Hisgett, 9341794101; flightlog, 5110018724; Little Flight Photography, 8295678922; Blue Stahli Luân, 9722646335) · freighters (Afrika Force, 5243963860; Toru Watanabe, 6317060725; ep_jhu, 3541632765; Special IG for Afghanistan Reconstruction, 14641375186) · airships (Wellcome Images, 15767320622; Matthew Straubmuller, 5611409351; Phil Parker, 6996190987; Garry Knight, 2744624209) · tall ships (Chris Phutully, 9696821699; Kārlis Dambrāns, 9371696667; Jose Luis Cernadas Iglesias, 7856869420). No good photograph of a submersible was found: the diver is drawn after those of 2.94.
+
+## 2.98 Aircraft one can board, propellers that turn: `deck_kit.py`, `build_flyers.py`, `build_aircraft.py`
+- **Ten seats**: biplane, glider, seaplane, propliner, freighter, jet, airship, blimp, giant, lifter. The file that flies over the town is the cabin too, so what is seen through the panes from outside is what one sits in. 0.4 to 1.4 MB each.
+- **`Deck`** (after `build_tour.Craft`): `flight_deck` (two seats, yokes, levers, dials or screens, a dark `shelf` to the foot of the windscreen), `bridge` (wheel of an airship), `chart_table`. In `build_flyers.py`: `nose` (hollow fore body), `car` (cabin under an envelope), `lining` (wood under the windows, rail, ceiling).
+- **Look ahead first**: from the first seats nothing was seen in front. The windscreen was cut 14 cm deep, and the wall before the pilot is far thicker than across, on a slanting nose or a rounded car. `cabin_shell(through=x)` clears it straight ahead from x. A field that is not in true metres makes a wall twice too thick at its ends: divide by its slope (`car`).
+- **Stripes on a wall** are two causes: a wall that lies on the limit of the `room` of `ride-cabins.ts` (make the room 5 cm larger), or an envelope at the height of the ceiling (give a ceiling of its own, `lining(ceil=)`).
+- **A long hold** drawn as fine as its bridge costs 60 thousand triangles: `car(hold=x)` closes it behind x with a coarse mesh.
+- **Raw edge of an open cockpit** shows teeth: a roll of padding over it. `rows` turns its face outward by itself: it cannot be a skirt seen from inside (`inward=True`).
+- **Propellers**: no file and no draw call more; the vertex shader turns what lies in each disc (`engine/propellers.ts` for the places, `xr/shapes/spin.ts`). `propeller(at=...)` stands 2 cm at least before the engine. The test that looks for a triangle half in, half out of a disc found blades inside the lip of a cowl, a strut through a duct and three cowls that touched the disc.
+- **Names**: a file must not carry the name of a shape kind. `airplane.glb` was never seen over a town: the name led to the kind `airplane`, drawn with `plane_airliner`. Only the picture of the ride showed it.
+- **Look**: `@seat=KIND:YAW,PITCH,FOV`, `@town=living-city/lifter/front:0,0:30`, `@town=rustic-village/biplane/seat:0,0:30`; the same picture at :30 and :30.02 shows that a propeller turns.
+- **Left**: nobody aboard; needles still; bare walls beside the pilot of the airships; propellers have no blur; not seen on a headset. No new photograph: those of 2.80, 2.82, 2.95 and 2.96.
+
+## 2.99 Needles that move, walls that are dressed, people kept for later: `deck_kit.py`, `cabin_kit.py`, `people_kit.py`, `build_people.py`
+- **Dials**: every dial of the kits says where it is, what it reads and its range (`NAME.life.json`, `tools/life.py`). One small mesh of needles for a cabin, turned in the vertex shader: no draw call for each needle.
+  The needle painted on the dial had to go from the models, or there are two. The artificial horizon is a disc that leans against the cabin, not with it.
+- **Walls of the airships**: wainscot, uprights, framed charts, a rail and curtains beside the pilot. Look from the seat at 60 and 100 degrees aside, not only ahead: that is where they were bare.
+- **People**: 15 figures seated on their cushions (10 of a crew, 5 travellers), no real face, 6 MB. The owner wants to be alone aboard for now: `PEOPLE_ABOARD = false` in `views/cabin-people.ts`, nothing is loaded.
+- **Left**: a white line between the carpet and the wall at the nose of the giant; jagged ends of the planks at the bow of the galleon.
+
+## 2.100 Walking in the cabins: `tools/decks.mjs`, `engine/cabin-walk.ts`
+- **Where one can stand is measured on the shipped file**, not drawn by hand: voxels, a floor, headroom, and what joins the seat by steps of 33 cm. Too small to stand up in: car, biplane, glider, helicopter, light plane.
+- **Faults met**: a deck that began on the cushion of a seat (the start must lie 93 cm under the eye); an eye above the ceiling (24 cm kept under it); a walker caught on the corner of a seat (he now steps aside by himself).
+
+## 2.101 Driving everything, controls of video games: `engine/pilot.ts`, `xr/ride-pilot.ts`, `navigation-input.ts`
+- **Five classes, not fifteen vehicles**: road, boat, rail, plane, hover. Arcade rules: nothing breaks, nothing falls, a plane let go flies level, a craft let go stands still, a train keeps its rails.
+- **One vehicle, one place**: seat, view from outside, copy in the town and marker must all read the driven pose (`drivenPose`), or the cabin and its hull part company.
+- **Judged in the real page** (demo song, template given to the page in place of the API, desktop 800 x 500, phone upright and lying down). Only there one saw: the stick over the map, the list of vehicles over the road,
+  the ring of the marker round the vehicle one drives, a camera of 60 m behind a car, the button of the tour over the help.
+- **Left**: no headset (driving is not offered in VR), no real phone, gamepad or graphics card tried.
+
+## 2.102, 2.103 Solid viaducts, a way home: `engine/transit-solids.ts`, `engine/pilot-home.ts`
+- **A bridge is not a circle on the ground**: a stretch with a lower and an upper height. One flies over it, under it, and is stopped between the two; long hulls are felt from nose to tail.
+- **Vertical moves need the same test as the others**: without it one sank through roofs and rose through decks.
+- **Look ahead at level flight, not at the climb of the moment**: else the plane stops climbing as soon as its climb would do, and touches.
+- **The way home is measured in numbers** for every kind in four worlds, eight random drives each: greatest leap between two frames, frames inside something, seconds, place and heading at the end. Each fault showed there: a helicopter against
+  a wall (rises on the spot first), one under a deck (comes out from under it), a car with its nose on a wall (reverses), a boat out of a nook (finer grid), a plan of 1.7 s for a boat (wider grid on water).
+
+## 2.104 Trains in a queue, never home through a wall: `engine/rail-queue.ts`, `engine/pilot-home.ts`
+- **One closed lap instead of distances on the map**: two trains side by side on two tracks are far apart on the lap, two at a terminus are near. The points of a terminus hold one train at a time.
+- **The others must stop too**: a late train that keeps its distance is not enough, the one on time behind it would drive through it.
+- **The timetable goes round**: a delay of a whole lap is none, so nobody is ever more than half a lap late.
+- **A way that surely exists is the way one came**: a trail without its loops. Only then over the walls, on the spot first, never across.
+- **Fly the curve once in thought**: a line that is free is not enough for a long hull that turns on it.
+- **Left** (cured in 2.105): a car walled in under a viaduct waited for a way to open.
+
+## 2.105 Out from under a viaduct, searches in small bits: `engine/pilot-home.ts`, `engine/near-grid.ts`, `xr/ride-eyelids.ts`
+- **It cannot rise, so it floats low**: a search in three dimensions below the deck, over the walls, then up and home. Only when the walls reach the deck is there no way for the eye: the picture goes dark for half a second and the
+  vehicle stands on its route again.
+- **Do not hang in the air**: a car set down on the nearest open street and driven home looks right; one that waits 40 s over its route does not.
+- **A search is a generator**: a hundred places at a time, four times a picture. The vehicle brakes while it thinks. A boat's plan took up to 433 ms in one go, now 141 ms spread, at most about 8 ms a picture.
+- **Squares only for lists asked often**: `nearGrid` is built after 24 questions about the same list; for one question a plain loop is quicker.
+- **Test the walls at two heights and in pause too**: low walls and walls up to the deck take different ways out.
+- **Left**: fliers still plan in one go (19 ms at worst); seen from outside in the dark case, the vehicle is simply on its route again.

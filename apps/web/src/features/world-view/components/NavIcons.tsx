@@ -56,23 +56,51 @@ export function ResetIcon({ className }: IconProps): ReactElement {
   );
 }
 
-export function ViewIcon({ className }: IconProps): ReactElement {
+/** A hot-air balloon (balloons and airships). */
+export function BalloonIcon({ className }: IconProps): ReactElement {
   return (
     <svg {...base} className={className}>
-      <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
-      <circle cx="12" cy="12" r="3" />
+      <path d="M12 2.5a7 7 0 0 0-7 7c0 3.6 3.2 5.6 4.8 8h4.4c1.6-2.4 4.8-4.4 4.8-8a7 7 0 0 0-7-7ZM10 21.5h4M10 17.5v4M14 17.5v4M12 2.5c-2 2-2.6 4.3-2.6 7s.6 5.3 1.3 8M12 2.5c2 2 2.6 4.3 2.6 7s-.6 5.3-1.3 8" />
     </svg>
   );
 }
 
-/** Three sliders (the phone "More" button that opens the other view controls). */
-export function MoreIcon({ className }: IconProps): ReactElement {
+export function WheelIcon({ className }: IconProps): ReactElement {
   return (
     <svg {...base} className={className}>
-      <path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12" />
-      <circle cx="16" cy="6" r="2" />
-      <circle cx="10" cy="12" r="2" />
-      <circle cx="18" cy="18" r="2" />
+      <path d="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M12 10a2 2 0 1 0 0 4a2 2 0 1 0 0-4M3.3 10.5l6.8.9M20.7 10.5l-6.8.9M12 14v7" />
+    </svg>
+  );
+}
+
+export function DoorIcon({ className }: IconProps): ReactElement {
+  return (
+    <svg {...base} className={className}>
+      <path d="M5 21V4l9-1.5v19zM14 5h5v16h-5M11 12v1M3 21h18" />
+    </svg>
+  );
+}
+
+export function CameraIcon({ className }: IconProps): ReactElement {
+  return (
+    <svg {...base} className={className}>
+      <path d="M3 8h11v9H3zM14 11.5l6-3v8l-6-3M6 8l1-2h3l1 2" />
+    </svg>
+  );
+}
+
+export function UpIcon({ className }: IconProps): ReactElement {
+  return (
+    <svg {...base} className={className}>
+      <path d="M12 20V5M5.5 11.5L12 5l6.5 6.5" />
+    </svg>
+  );
+}
+
+export function DownIcon({ className }: IconProps): ReactElement {
+  return (
+    <svg {...base} className={className}>
+      <path d="M12 4v15M5.5 12.5L12 19l6.5-6.5" />
     </svg>
   );
 }

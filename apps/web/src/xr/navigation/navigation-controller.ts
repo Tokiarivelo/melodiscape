@@ -3,6 +3,9 @@
  * Framework-free so it is tested without IWSDK; `NavigationSystem` calls {@link NavigationController.step} once per
  * frame and copies the pose to `world.camera`. Never reads the audio clock or the spawn plan (requirement 6.1).
  */
+import type { PilotClass } from "@/engine/pilot";
+import { deckOf, getUp, leanOn, walkOn } from "@/engine/cabin-walk";
+import type { CabinKind, SeatVec } from "@/engine/ride-seats";
 import {
   DESKTOP_REFERENCE_ASPECT,
   DIORAMA_POSITION,
@@ -35,6 +38,7 @@ import {
 import {
   NavigationInput,
   emptyDelta,
+  type Hands,
   type NavigationDelta,
 } from "./navigation-input";
 import {
@@ -74,8 +78,12 @@ export interface RideSeat {
   speed?: number;
   /** Lean of the craft to the right (radians): the horizon tilts with it, less than the craft. */
   roll?: number;
+  /** Driven, or on its way back to its route: it turns and climbs faster than a timetable does, and the view keeps up. */
+  byHand?: boolean;
   /** World units in one metre of the vehicle. */
   metre?: number;
+  /** The cabin, when one can move about in it (`engine/cabin-walk.ts`): the eye of its seat, and where a point of it is in the world now. */
+  cabin?: { readonly kind: CabinKind; readonly eye: SeatVec; readonly at: (point: SeatVec) => Vec3Like };
   /** The picture of the film of the ride (`engine/ride-shots.ts`), when it runs. */
   shot?: { readonly eye: Vec3Like; readonly at: Vec3Like } | null;
 }
@@ -114,8 +122,31 @@ const RIDE_LEAD_RATE = 1.6;
 const RIDE_SWAY_M = 0.009;
 /** Share of the lean of the craft that the horizon takes: a head keeps itself nearly upright. */
 const RIDE_ROLL_SHARE = 0.55;
+/** On foot in a cabin: metres a second, walking and in a hurry; seconds to get up or sit down; the nod of a step (metres, steps a second). */
+const DECK_WALK = 1.25;
+const DECK_RUN = 2.4;
+const DECK_RISE_SEC = 0.7;
+const DECK_NOD_M = 0.012;
+const DECK_NOD_RATE = 11;
+/** How fast the eye follows a step up or down of the floor (1/s). */
+const DECK_STEP_RATE = 9;
 /** A drag this long (pixels in one picture) takes the camera back from the film. */
 const CINEMA_TAKE_PX = 3;
+
+/** The keys that walk or drive. */
+const LETTERS: ReadonlySet<string> = new Set(["KeyW", "KeyA", "KeyS", "KeyD", "KeyQ", "KeyE", "KeyZ", "ShiftLeft", "ShiftRight"]);
+const NO_HANDS: Hands = { gas: 0, steer: 0, lift: 0, brake: false, boost: false, hold: false };
+/** A driver who no longer looks about sees the road again after this long, at this rate. */
+const LOOK_BACK_SEC = 1.6;
+const LOOK_BACK_RATE = 2.2;
+/** In the seat of a driver the head turns with the vehicle. */
+const PILOT_TURN_RATE = 14;
+/** How near and how far the wheel takes the camera behind a driven vehicle. */
+const CHASE_ZOOM = [0.45, 3.2] as const;
+const CHASE_ZOOM_START = 0.62;
+/** A jump on foot: 75 cm high (metres a second, and a second again). */
+const JUMP_MPS = 4.2;
+const JUMP_GRAVITY = 11.8;
 
 /** A camera of the ride: where it is, what it looks at, and its tilt to the right (radians). */
 export type RideCamera = ReturnType<typeof walkCamera> & { roll?: number };
@@ -130,6 +161,26 @@ export interface NavigationState {
   cinema?: boolean;
   /** Ride mode while the vehicle waits at a stop: "Get off here" is offered (R9). */
   atStop?: boolean;
+  /** Ride mode: one can stand up in this vehicle (`canStand`), and has done so. */
+  canStand?: boolean;
+  standing?: boolean;
+  /** Ride mode: the viewer drives the vehicle; `canLeave`: it stands still, one may step out here. */
+  piloting?: PilotClass;
+  canLeave?: boolean;
+  /** Walk mode: a vehicle stands or passes near enough to get in. */
+  near?: boolean;
+}
+
+/** What the host does for the hands: it knows the vehicles. */
+export interface PilotHooks {
+  /** Takes the controls of the vehicle one sits in; null when it cannot be driven. */
+  take(): PilotClass | null;
+  /** Gives them back: the vehicle is on its route again. */
+  release(): void;
+  /** Steps out where the vehicle stands; false when it cannot be left here. */
+  leave(): boolean;
+  /** Gets in the vehicle that is near. */
+  board(): boolean;
 }
 
 export interface WalkMapBase {
@@ -205,6 +256,15 @@ export class NavigationController {
     if (this.chaseValue && this.modeValue === "ride") state.chase = true;
     if (this.cinemaValue && this.modeValue === "ride") state.cinema = true;
     if (this.atStopValue && this.modeValue === "ride") state.atStop = true;
+    if (this.modeValue === "ride" && !this.chaseValue && !this.cinemaValue && this.canStand) {
+      state.canStand = true;
+      state.standing = this.onFoot;
+    }
+    if (this.pilotClass && this.modeValue === "ride") {
+      state.piloting = this.pilotClass;
+      if (this.canLeaveValue) state.canLeave = true;
+    }
+    if (this.nearValue && this.modeValue === "walk") state.near = true;
     return state;
   }
 
@@ -324,7 +384,7 @@ export class NavigationController {
     this.walkDirty = landing;
     return landing
       ? landingCamera(this.walkPoseValue, this.landingElapsed / LANDING_SEC)
-      : walkCamera(this.walkPoseValue, this.lift);
+      : walkCamera(this.walkPoseValue, this.lift + this.jumpY);
   }
 
   // Ride mode (V01): the camera sits in a vehicle and the head turns freely relative to it.
@@ -342,6 +402,13 @@ export class NavigationController {
   private rideLead = 0;
   private rideClock = 0;
   private atStopValue = false;
+  private canStand = false;
+  /** Out of the seat: standing, or leaning in a small cockpit. `foot` is the place of the eye in the cabin, `footShare` how far one has got up (0..1). */
+  private onFoot = false;
+  private foot: SeatVec | null = null;
+  private footY = 0;
+  private footShare = 0;
+  private footNod = 0;
 
   /** The seat of the ride mode (set by the host, which knows the clock and the plate scale); null when the world has no route. */
   /** Turns the head of the passenger (radians from the heading of the vehicle); the shot scripts use it to look round a cab. */
@@ -374,11 +441,158 @@ export class NavigationController {
     this.rideY = null;
     this.rideCam = null;
     this.rideLead = 0;
+    this.sit();
+  }
+
+  private sit(): void {
+    this.onFoot = false;
+    this.foot = null;
+    this.footShare = 0;
+  }
+
+  /** Gets up from the seat, or goes back to it. */
+  setStanding(on: boolean): void {
+    if (this.modeValue !== "ride" || !this.canStand || this.chaseValue || this.cinemaValue || on === this.onFoot) return;
+    this.onFoot = on;
+    this.emit();
+  }
+
+  /** Where the traveller is in the cabin (its metres); null in the seat. */
+  get cabinPlace(): SeatVec | null {
+    return this.modeValue === "ride" ? this.foot : null;
+  }
+
+  // Driving: the host holds the vehicle, the controller knows who has the wheel.
+  private pilotHooks: PilotHooks | null = null;
+  private pilotClass: PilotClass | null = null;
+  private canLeaveValue = false;
+  private nearValue = false;
+  /** Seconds since the viewer last looked about: after a while the view of a driver goes back to the road. */
+  private lookIdle = 0;
+  private chaseZoom = 1;
+  /** A key was still held when the autopilot took over: it must come up before it means driving again. */
+  private handsFull = false;
+  private jumpY = 0;
+  private jumpV = 0;
+
+  configurePilot(hooks: PilotHooks): void {
+    this.pilotHooks = hooks;
+  }
+
+  /** What the viewer drives, or null. */
+  get piloting(): PilotClass | null {
+    return this.modeValue === "ride" ? this.pilotClass : null;
+  }
+
+  /** Takes the controls of the vehicle, or gives them back to its route. */
+  setPiloting(on: boolean): void {
+    if (this.modeValue !== "ride" || on === (this.pilotClass !== null)) return;
+    if (on && this.cinemaValue) this.setCinema(false);
+    if (on) this.pilotClass = this.pilotHooks?.take() ?? null;
+    else {
+      this.pilotClass = null;
+      this.handsFull = true;
+      this.pilotHooks?.release();
+    }
+    this.canLeaveValue = false;
+    this.lookIdle = 0;
+    this.chaseZoom = on ? CHASE_ZOOM_START : 1;
+    this.emit();
+  }
+
+  /** What the hands ask now; hands off when nobody sits at the controls. */
+  hands(): Hands {
+    if (!this.piloting) return NO_HANDS;
+    if (this.onFoot) return { ...NO_HANDS, hold: true };
+    return this.input.hands(this.pilotClass === "plane" || this.pilotClass === "hover" ? this.pilotClass : "ground");
+  }
+
+  /** The host tells whether one may step out of the driven vehicle, and whether one is near enough to get in. */
+  setPilotPlaces(canLeave: boolean, near: boolean): void {
+    const seen = this.modeValue === "ride" ? this.canLeaveValue !== canLeave : this.modeValue === "walk" && this.nearValue !== near;
+    this.canLeaveValue = canLeave;
+    this.nearValue = near;
+    if (seen) this.emit();
+  }
+
+  /** The keys of the game: the shortcuts of the page do not see them. */
+  claims(code: string): boolean {
+    if (this.modeValue === "walk") return code === "Space" || (code === "KeyF" && this.nearValue) || LETTERS.has(code);
+    if (this.modeValue !== "ride") return false;
+    if (code === "KeyF" || code === "KeyV" || code === "KeyX" || LETTERS.has(code)) return true;
+    return this.pilotClass !== null && !this.onFoot && (code === "Space" || code.startsWith("Arrow"));
+  }
+
+  /** F: gets in, stands up, sits down or steps out, whichever makes sense here. V: the camera. X: the controls. */
+  act(code: string): void {
+    if (code === "KeyF" && this.modeValue === "walk") {
+      if (this.nearValue) this.pilotHooks?.board();
+    } else if (this.modeValue !== "ride") return;
+    else if (code === "KeyV") this.setChase(!this.chaseValue);
+    else if (code === "KeyX") this.setPiloting(this.pilotClass === null);
+    else if (code === "KeyF") {
+      if (this.onFoot) this.setStanding(false);
+      else if (this.canLeaveValue && this.pilotHooks?.leave()) return;
+      else this.setStanding(true);
+    }
+  }
+
+  /** Steps out of a vehicle: on foot at (x, z), looking the way it points, without the fall from the sky. */
+  stepOut(x: number, z: number, yaw: number): void {
+    const at = this.resolveLanding(x, z);
+    this.lastWalkPose = { x: at.x, z: at.z, yaw, pitch: 0 };
+    this.setMode("walk");
+  }
+
+  /** Moves the traveller about in the cabin: how far the eye is from its seat, in the world. */
+  private stepCabin(seat: RideSeat, d: NavigationDelta, dt: number): Vec3Like | null {
+    const cabin = seat.cabin;
+    const deck = cabin ? deckOf(cabin.kind) : null;
+    if (this.canStand !== (deck !== null)) {
+      this.canStand = deck !== null;
+      this.emit();
+    }
+    if (!cabin) return null;
+    const { forward, right, fast } = d.keys;
+    const moves = (forward !== 0 || right !== 0) && (deck === null || this.onFoot);
+    if (!this.foot) {
+      if (!moves && !this.onFoot) return null;
+      this.foot = deck ? getUp(deck, cabin.eye) : cabin.eye;
+      this.footY = this.foot[1];
+    }
+    const wanted = !deck || this.onFoot ? 1 : 0;
+    const ease = this.reducedMotion ? 1 : dt / DECK_RISE_SEC;
+    this.footShare = wanted > this.footShare ? Math.min(1, this.footShare + ease) : Math.max(wanted, this.footShare - ease);
+    if (wanted === 0 && this.footShare === 0) {
+      this.foot = null;
+      return null;
+    }
+    if (moves && wanted === 1) {
+      const step = ((fast ? DECK_RUN : DECK_WALK) * (deck ? 1 : 0.25) * dt) / Math.max(1, Math.hypot(forward, right)); // a stick pushed half way walks slowly
+      const [c, s] = [Math.cos(this.rideLookYaw), Math.sin(this.rideLookYaw)];
+      const [dx, dz] = [(forward * c + right * s) * step, (right * c - forward * s) * step];
+      this.foot = deck ? walkOn(deck, this.foot, dx, dz) : leanOn(cabin.eye, this.foot, dx, dz);
+      this.footNod += dt * DECK_NOD_RATE * (fast ? 1.4 : 1);
+    }
+    this.footY += (this.foot[1] - this.footY) * (this.reducedMotion ? 1 : 1 - Math.exp(-DECK_STEP_RATE * dt));
+    const nod = moves && deck && !this.reducedMotion && !this.calmTurns ? Math.sin(this.footNod) * DECK_NOD_M : 0;
+    const e = this.footShare * this.footShare * (3 - 2 * this.footShare);
+    const [ex, ey, ez] = cabin.eye;
+    const now = cabin.at([ex + (this.foot[0] - ex) * e, ey + (this.footY + nod - ey) * e, ez + (this.foot[2] - ez) * e]);
+    const home = cabin.at(cabin.eye);
+    return { x: now.x - home.x, y: now.y - home.y, z: now.z - home.z };
   }
 
   /** Boards the (new) vehicle again while riding: the view starts facing forward. */
   reboard(): void {
-    if (this.modeValue === "ride") this.boardRide();
+    if (this.modeValue !== "ride") return;
+    const told = this.onFoot || this.pilotClass !== null;
+    this.pilotClass = null;
+    this.handsFull = true;
+    this.chaseZoom = 1;
+    this.pilotHooks?.release();
+    this.boardRide();
+    if (told) this.emit();
   }
 
   /** The host tells whether the ridden vehicle waits at a stop (emits only on a change). */
@@ -394,6 +608,7 @@ export class NavigationController {
     if (this.modeValue !== "ride" || (this.chaseValue === on && !this.cinemaValue)) return;
     this.chaseValue = on;
     this.cinemaValue = false;
+    this.sit();
     this.chaseK = 1;
     this.rideLookYaw = 0;
     this.rideLookPitch = 0;
@@ -404,6 +619,7 @@ export class NavigationController {
   setCinema(on: boolean): void {
     if (on && this.modeValue !== "ride") this.setMode("ride");
     if (this.modeValue !== "ride" || this.cinemaValue === on) return;
+    if (on) this.setPiloting(false); // the film follows the route
     this.boardRide();
     this.cinemaValue = on;
     this.chaseValue = false;
@@ -448,6 +664,9 @@ export class NavigationController {
   }
 
   private stepRide(d: NavigationDelta, dtSec: number): void {
+    // In the seat the keys of movement take the controls at once, as in any game.
+    if (d.keys.forward === 0 && d.keys.right === 0) this.handsFull = false;
+    else if (!this.pilotClass && !this.onFoot && !this.cinemaValue && !this.handsFull && this.pilotHooks) this.setPiloting(true);
     const seat = this.rideSeatOf();
     if (!seat) {
       this.setMode("cinematic");
@@ -470,9 +689,20 @@ export class NavigationController {
         this.rideLookPitch - d.orbitY * WALK_LOOK_RAD_PER_PX + (d.keys.tilt ?? 0) * WALK_KEY_LOOK_RAD_PER_SEC * dt,
       ),
     );
+    if (this.pilotClass) {
+      const looks = d.orbitX !== 0 || d.orbitY !== 0 || d.keys.turn !== 0 || (this.input.dragging && this.lookIdle < LOOK_BACK_SEC);
+      this.lookIdle = looks ? 0 : this.lookIdle + dt;
+      if (this.lookIdle > LOOK_BACK_SEC && !this.onFoot && (seat.speed ?? 0) > 0.12) {
+        const back = Math.exp(-LOOK_BACK_RATE * dt);
+        this.rideLookYaw = Math.atan2(Math.sin(this.rideLookYaw), Math.cos(this.rideLookYaw)) * back;
+        this.rideLookPitch *= back;
+      }
+    }
     // A train that reverses at the end of its line swaps cab: the seat slides across and the view turns round.
     if (this.rideRaw && this.rideRaw.hx * seat.hx + this.rideRaw.hz * seat.hz < -0.5 && this.rideEye) {
       this.rideSlide = { from: { ...this.rideEye }, t: 0 };
+      if (this.onFoot) this.setStanding(false);
+      this.sit(); // the cabin itself is now at the other end
     }
     this.rideRaw = { hx: seat.hx, hz: seat.hz };
     let eye = { x: seat.x, y: seat.y, z: seat.z };
@@ -485,7 +715,7 @@ export class NavigationController {
       if (f >= 1) this.rideSlide = null;
     }
     // Low-pass the height: a slope or a bump of the road never shakes the view.
-    if (this.rideY === null || Math.abs(eye.y - this.rideY) > RIDE_EYE_SNAP_M || this.reducedMotion) this.rideY = eye.y;
+    if (this.rideY === null || Math.abs(eye.y - this.rideY) > RIDE_EYE_SNAP_M || this.reducedMotion || this.pilotClass || seat.byHand) this.rideY = eye.y;
     else this.rideY += (eye.y - this.rideY) * (1 - Math.exp(-RIDE_EYE_RATE * dt));
     eye = { x: eye.x, y: this.rideY, z: eye.z };
     this.rideEye = eye;
@@ -493,18 +723,18 @@ export class NavigationController {
     if (this.rideHeading === null) this.rideHeading = target;
     else {
       const diff = Math.atan2(Math.sin(target - this.rideHeading), Math.cos(target - this.rideHeading));
-      this.rideHeading += diff * (this.reducedMotion ? 1 : 1 - Math.exp(-(this.calmTurns ? RIDE_CALM_TURN_RATE : RIDE_TURN_RATE) * dt));
+      this.rideHeading += diff * (this.reducedMotion ? 1 : 1 - Math.exp(-((this.pilotClass || seat.byHand) && !this.chaseValue ? PILOT_TURN_RATE : this.calmTurns ? RIDE_CALM_TURN_RATE : RIDE_TURN_RATE) * dt));
     }
     const still = this.reducedMotion || this.calmTurns || this.chaseValue;
     const lead = still ? 0 : Math.max(-RIDE_LEAD_MAX, Math.min(RIDE_LEAD_MAX, (seat.bend ?? 0) * RIDE_LEAD));
     this.rideLead += (lead - this.rideLead) * (1 - Math.exp(-RIDE_LEAD_RATE * dt));
     this.rideClock += dt;
     const yaw = this.rideHeading + this.rideLookYaw - this.rideLead;
-    const gaze = Math.max(-WALK_PITCH_LIMIT_RAD, this.rideLookPitch - (this.chaseValue ? 0 : seat.gaze ?? 0));
+    const gaze = Math.max(-WALK_PITCH_LIMIT_RAD, this.rideLookPitch - (this.chaseValue ? 0 : (seat.gaze ?? 0) * (this.onFoot ? 1 - this.footShare : 1)));
     const cosP = Math.cos(gaze);
     if (this.chaseValue) {
       // Third person: behind and above the vehicle, looking at it; the drag orbits round it.
-      const size = seat.size ?? 1;
+      const size = (seat.size ?? 1) * this.chaseZoom;
       const back = size * CHASE_BACK;
       // Never below the vehicle: a drag down tilts the view toward the horizon but keeps the camera above the roof
       // (it used to swing under the train and the viaduct).
@@ -522,6 +752,8 @@ export class NavigationController {
       this.rideCam = { eye: { x: eye.x + (cam.x - eye.x) * k, y: eye.y + (cam.y - eye.y) * k, z: eye.z + (cam.z - eye.z) * k }, at: { ...eye } };
       return;
     }
+    const walked = this.stepCabin(seat, d, dt);
+    if (walked) eye = { x: eye.x + walked.x, y: eye.y + walked.y, z: eye.z + walked.z };
     if (!still) {
       const sway = RIDE_SWAY_M * (seat.metre ?? 0) * (seat.speed ?? 0);
       eye = { x: eye.x, y: eye.y + sway * (Math.sin(this.rideClock * 7.1) * 0.6 + Math.sin(this.rideClock * 4.3) * 0.4), z: eye.z };
@@ -560,6 +792,7 @@ export class NavigationController {
       if (!this.rideSeatOf()) return; // nothing to board in this world
       if (this.modeValue === "walk" && this.walkPoseValue) this.lastWalkPose = this.walkPoseValue;
       this.modeValue = "ride";
+      this.input.clear();
       this.chaseValue = false;
       this.cinemaValue = false;
       this.boardRide();
@@ -567,6 +800,10 @@ export class NavigationController {
       return;
     }
     if (this.modeValue === "ride") {
+      this.chaseZoom = 1;
+      this.pilotClass = null; // the host decides what becomes of the vehicle
+      this.canLeaveValue = false;
+      this.input.driving = false;
       this.rideCam = null;
       this.chaseValue = false;
       this.cinemaValue = false;
@@ -676,9 +913,17 @@ export class NavigationController {
       this.input.clear();
       return null;
     }
+    this.input.driving = this.pilotClass !== null && !this.onFoot;
     const d = this.input.drain(this.delta);
     if (this.modeValue === "ride") {
-      if (d.zoom > 1 || d.keys.zoom < 0) this.setMode("explore"); // zooming out gets off
+      if (this.pilotClass && (d.zoom !== 1 || d.keys.zoom !== 0)) {
+        // At the controls the wheel moves the camera: out of the cabin, farther, nearer, back in the seat.
+        const k = d.zoom * (d.keys.zoom === 0 ? 1 : Math.exp(-d.keys.zoom * dtSec));
+        if (!this.chaseValue) { if (k > 1) this.setChase(true); }
+        else if (this.chaseZoom * k < CHASE_ZOOM[0]) this.setChase(false);
+        else this.chaseZoom = Math.min(CHASE_ZOOM[1], this.chaseZoom * k);
+        this.stepRide(d, dtSec);
+      } else if (d.zoom > 1 || d.keys.zoom < 0) this.setMode("explore"); // zooming out gets off
       else this.stepRide(d, dtSec);
       return this.modeValue === "ride" ? null : this.poseValue;
     }
@@ -696,6 +941,13 @@ export class NavigationController {
         if (d.orbitX !== 0 || d.orbitY !== 0) w = look(w, d.orbitX, d.orbitY);
         w = walk(w, d.keys, dtSec, bounds, this.obstaclesOf());
         this.walkPoseValue = w;
+        this.walkDirty = true;
+      }
+      if (this.input.takeJump() && this.jumpY === 0 && this.landingElapsed >= LANDING_SEC) this.jumpV = JUMP_MPS;
+      if (this.jumpV !== 0 || this.jumpY > 0) {
+        this.jumpV -= JUMP_GRAVITY * Math.max(0, dtSec);
+        this.jumpY = Math.max(0, this.jumpY + this.jumpV * Math.max(0, dtSec));
+        if (this.jumpY === 0) this.jumpV = 0;
         this.walkDirty = true;
       }
       if (w && this.landingElapsed >= LANDING_SEC) {

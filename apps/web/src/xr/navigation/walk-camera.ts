@@ -5,6 +5,7 @@
  * continues, so the world is not a closed square.
  */
 import {
+  BUILDING_VARIANT_HEIGHT,
   lotHalfWidth,
   CITY_FOOTPRINT,
   COMPANION_SPREAD_SEC,
@@ -14,6 +15,7 @@ import {
   townPool,
   townFootprint,
 } from "@/engine/city";
+import { RECIPE_HEIGHT } from "@/engine/constants";
 import { dealHouses, houseScale, TOWN_HOUSES } from "@/engine/town";
 import { MODELS } from "../shapes/model-catalog";
 import { crowdItemsOf, crowdPosesAt, type CrowdItem } from "@/engine/crowd";
@@ -46,6 +48,8 @@ export interface Circle {
   x: number;
   z: number;
   r: number;
+  /** How high it stands (metres), for what flies over it. */
+  top?: number;
 }
 
 export interface WalkBounds {
@@ -246,11 +250,12 @@ export function obstaclesAt(
   const poses =
     moving.items.length > 0 ? crowdPosesAt(plan, moving.items, t) : null;
   const out: Circle[] = [];
-  const at = (x: number, z: number, radius: number): void => {
+  const at = (x: number, z: number, radius: number, top = LOW_TOP): void => {
     out.push({
       x: anchor.x + x * scale,
       z: anchor.z + z * scale,
       r: radius * scale * (city ? 1 : IMMERSIVE_OBJECT_SCALE),
+      top: (city ? top : Math.max(LOW_TOP, 4 * radius)) * scale,
     });
   };
   for (const record of plan.records) {
@@ -298,7 +303,10 @@ export function obstaclesAt(
               : (CITY_FOOTPRINT[record.kind] !== undefined
                   ? CITY_FOOTPRINT[record.kind]! * city.propScale
                   : (KIND_FOOTPRINT[record.kind] ?? RECIPE_FOOTPRINT)) / 2;
-        at(spot.x, spot.z, half);
+        const top = house
+          ? (house.high / house.side) * 2 * half
+          : cls === "building" ? RECIPE_TOP * (BUILDING_VARIANT_HEIGHT[(spot as (typeof city.lots)[number]).variant] ?? 1) : LOW_TOP;
+        at(spot.x, spot.z, half, top);
       }
       continue;
     }
@@ -315,6 +323,9 @@ export function obstaclesAt(
   return out;
 }
 
+/** Height of a tree or a lamp, and of the tallest house a recipe builds (plate units). */
+const LOW_TOP = 0.3;
+const RECIPE_TOP = RECIPE_HEIGHT.base + RECIPE_HEIGHT.extra;
 const AIR_KINDS: ReadonlySet<string> = new Set(["airplane", "cloud"]);
 const crowdCache = new WeakMap<
   object,

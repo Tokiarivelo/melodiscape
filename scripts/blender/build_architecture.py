@@ -12,6 +12,7 @@ Real metres, front to -Y. Panes carry their rooms (`arch_kit.py`), the app draws
 from __future__ import annotations
 
 import argparse
+import json
 import math
 import os
 import sys
@@ -1141,6 +1142,16 @@ def villa_pavilion():
 MODELS = {n: f for n, f in globals().items() if n.startswith(("arch_", "villa_")) and callable(f)}
 
 
+def write_life(obj, out: str) -> None:
+    """`NAME.life.json` beside the model: its dials, horizons and seats, and where the app's copies have their origin (`tools/life.py` gathers them)."""
+    if "life" not in obj:
+        return
+    lo, hi = ([f(v[i] for v in obj.bound_box) for i in range(3)] for f in (min, max))
+    life = {**json.loads(obj["life"]), "mid": [round((lo[0] + hi[0]) / 2, 4), round(lo[2], 4), round(-(lo[1] + hi[1]) / 2, 4)]}
+    with open(os.path.join(out, obj.name + ".life.json"), "w", encoding="utf-8") as f:
+        json.dump(life, f)
+
+
 def run(models) -> int:
     argv = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else sys.argv[1:]
     ap = argparse.ArgumentParser()
@@ -1154,6 +1165,7 @@ def run(models) -> int:
         obj.name = name
         tris, size = bm.export(obj, args.out)
         box = [max(v[i] for v in obj.bound_box) - min(v[i] for v in obj.bound_box) for i in range(3)]
+        write_life(obj, args.out)
         print(f"{name:18s} {tris:6d} triangles  {size / 1024:7.1f} KB  {box[0]:.2f} x {box[1]:.2f} x {box[2]:.2f} m", flush=True)
         bpy.data.objects.remove(obj)
     return 0

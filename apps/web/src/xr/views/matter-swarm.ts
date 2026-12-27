@@ -17,8 +17,12 @@ export const TOWN_METRE = 0.04;
 export interface SwarmOptions {
   /** Drawn until the file is there (and when it never comes), in units of the town. */
   readonly standIn?: { readonly geometry: BufferGeometry; readonly material: Material };
-  /** The clock of the song, for leaves, screens and holograms. */
+  /** The clock of the song, for leaves, screens, holograms and propellers. */
   readonly time?: { value: number };
+  /** Real metres up to which the first and the second level of detail are drawn; the rule of the render tier without it. */
+  readonly reach?: readonly [number, number];
+  /** Nothing is drawn beyond the second reach. */
+  readonly gone?: boolean;
 }
 
 export class MatterSwarm {
@@ -37,7 +41,7 @@ export class MatterSwarm {
   private disposed = false;
   private readonly owned: { dispose(): void }[] = [];
 
-  constructor(parent: Object3D, readonly kind: string, readonly capacity: number, { standIn, time = { value: 0 } }: SwarmOptions = {}) {
+  constructor(parent: Object3D, readonly kind: string, readonly capacity: number, { standIn, time = { value: 0 }, reach, gone = false }: SwarmOptions = {}) {
     this.mesh = new InstancedMesh(standIn?.geometry, standIn?.material ?? new MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0 }), capacity);
     this.mesh.name = kind;
     this.mesh.frustumCulled = false;
@@ -55,9 +59,9 @@ export class MatterSwarm {
       const box = raw.boundingBox!;
       this.side = Math.max(box.max.x - box.min.x, box.max.z - box.min.z);
       if (hasMatter(raw)) {
-        const { geometry, layers, side } = matterProp(raw, { ...spec, scale: 1 }, 1, 1, time, kind);
+        const { geometry, layers, side } = matterProp(raw, { ...spec, scale: 1 }, 1, 1, time, kind, true);
         this.mesh.geometry = lodGeometries(geometry)[2]; // for the pointer only
-        this.twins = new LodTwins(this.mesh, layers, side, LOD_REACH[qualityStore.quality], parent);
+        this.twins = new LodTwins(this.mesh, layers, side, reach ?? LOD_REACH[qualityStore.quality], parent, null, gone);
         this.owned.push(...layers.map((l) => l.material));
       } else {
         this.mesh.geometry = fitModel(raw, { ...spec, scale: 1 }, 1, 1);

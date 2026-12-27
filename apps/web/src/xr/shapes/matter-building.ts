@@ -6,6 +6,7 @@ import { DoubleSide, MeshStandardMaterial, type BufferGeometry } from 'three';
 import { fitBuildingModel, fitModel, type ModelSpec } from './model-catalog';
 import { MATTER, MATTER_ATTRIBUTE, ROOM_ATTRIBUTE, addMatter, glassMaterial, leafShadowMaterial, splitGlass, type MatterOptions } from './matter-shading';
 import { swimGlsl } from './polished-materials';
+import { spinGlsl } from './spin';
 import { cardGeometry, cardMaterial } from './tree-cards';
 import type { TwinCard, TwinLayer } from './lod-twins';
 
@@ -51,8 +52,9 @@ export interface MatterProp {
   readonly painted: boolean;
 }
 
-/** Any other object with a matter to each surface: a tree, a bench, a boat. `raw` in metres; the rest as for `fitModel`. */
-export function matterProp(raw: BufferGeometry, spec: Pick<ModelSpec, 'file' | 'forward' | 'flip' | 'scale' | 'lodSide'>, footprint: number, nominalHeight: number, time: { value: number }, kind = ''): MatterProp {
+/** Any other object with a matter to each surface: a tree, a bench, a boat. `raw` in metres; the rest as for `fitModel`. `flying`: its propellers turn
+ * (a craft of the fleet, at its own proportions; what stands on the ground keeps them still). */
+export function matterProp(raw: BufferGeometry, spec: Pick<ModelSpec, 'file' | 'forward' | 'flip' | 'scale' | 'lodSide'>, footprint: number, nominalHeight: number, time: { value: number }, kind = '', flying = false): MatterProp {
   raw.computeBoundingBox();
   const box = raw.boundingBox!;
   const k = spec.scale ?? 1;
@@ -62,7 +64,8 @@ export function matterProp(raw: BufferGeometry, spec: Pick<ModelSpec, 'file' | '
   const matter = geometry.getAttribute(MATTER_ATTRIBUTE);
   let painted = false;
   for (let i = 0; i < matter.count && !painted; i += 1) painted = Math.round(matter.getX(i)) === MATTER.livery;
-  const layers = layersOf(geometry, { metres: [side, (long * nominalHeight) / (k * footprint), side], liveryOnly: painted, time, motion: swimGlsl(kind, geometry.boundingBox!.max.y, footprint / nominalHeight, k) });
+  const spin = flying ? spinGlsl(spec.file, { unit: 1 / long, from: [(box.max.x + box.min.x) / 2, box.min.y, (box.max.z + box.min.z) / 2] }) : undefined;
+  const layers = layersOf(geometry, { spin, metres: [side, (long * nominalHeight) / (k * footprint), side], liveryOnly: painted, time, motion: swimGlsl(kind, geometry.boundingBox!.max.y, footprint / nominalHeight, k) });
   const portrait = cardGeometry(spec.file, geometry.boundingBox!);
   return { geometry, layers, card: portrait ? { geometry: portrait, material: cardMaterial() } : null, side: Math.max(side, spec.lodSide ?? 0), painted };
 }

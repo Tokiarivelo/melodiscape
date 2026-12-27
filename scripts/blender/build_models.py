@@ -9,7 +9,7 @@ occlusion into the vertex colors (darker toward the ground and in crevices), tri
 decimate to the triangle budget, check, export one-mesh GLB (positions, normals, COLOR_0, no materials, no textures).
 
 Axes in Blender (Z up): the GLB exporter turns +Z into +Y and +Y into -Z. Conventions of `xr/shapes/model-catalog.ts`:
-trees, bicycle, airplane, cloud have their length along +X with the nose / front at +X (`forward: 'x'`); the car has its
+trees, bicycle, cloud have their length along +X with the nose / front at +X (`forward: 'x'`); the car has its
 length along Blender Y with the nose toward -Y (`forward: 'z'`).
 """
 
@@ -24,7 +24,7 @@ import bpy  # first: it registers the bmesh and mathutils modules
 import bmesh  # noqa: E402
 from mathutils import Matrix, Vector, noise  # noqa: E402
 
-BUDGET = {"tree": 3800, "conifer": 1200, "bush": 800, "cloud": 700, "car": 4200, "airplane": 1800, "bicycle": 1800}
+BUDGET = {"tree": 3800, "conifer": 1200, "bush": 800, "cloud": 700, "car": 4200, "bicycle": 1800}
 
 
 def lin(hex_color: str, gain: float = 1.0) -> tuple[float, float, float, float]:
@@ -583,86 +583,6 @@ def hull(b: Builder, pts, color) -> None:
     b._paint([g for g in res["geom"] if isinstance(g, bmesh.types.BMFace)], color)
 
 
-def quad(b: Builder, pts, color) -> None:
-    """A single flat quad (2 triangles): a window, a door outline, a decal."""
-    b._paint([b.bm.faces.new([b.bm.verts.new(p) for p in pts])], color)
-
-
-def airplane() -> bpy.types.Object:
-    """A single-aisle airliner (Airbus A320 family, photo: Aegean A320 at Milan, Boeing 737 for the engines), 1 unit = 14.4 m.
-
-    Real numbers: length 37.6 m (2.6), span 35.8 m (2.5), fuselage diameter 4.0 m (0.29), fin tip 7.8 m above the axis (0.54).
-    Parts: round-nosed fuselage rising into an upswept tail cone, low wing swept 25 degrees with a dihedral, flap and
-    aileron panels, a sharklet at each tip, two under-wing turbofans on pylons (dark intake, core cone), belly fairing,
-    swept fin and tailplane, cockpit windscreen wedge, a row of cabin windows and four doors. Livery: white with grey
-    belly, a navy tail sweeping forward along the underside, navy engines. Nose toward +X, wings along Y, up is +Z, axis at z = 0."""
-    from build_ocean import ell, lin as raw, loft
-
-    b = Builder()
-    white, grey, navy, glass = raw("#f1f3f6"), raw("#c3c9d1"), raw("#1f3d73"), raw("#1b2431")
-    wing, flap, nose = raw("#d5dae1"), raw("#b4bcc7"), raw("#b9bfc8")
-
-    def livery(p, n):
-        navy_edge = -0.80 + 0.35 * max(-0.3, min(1.0, -p.z / 0.14))
-        if p.x < navy_edge:
-            return navy
-        if p.x > 1.2:
-            return nose
-        return grey if n.z < -0.6 else white
-
-    st = [(-1.31, 0, 0, 0, 0.10), (-1.28, .022, .018, 0, .095), (-1.15, .06, .05, 0, .075), (-0.95, .10, .095, 0, .04), (-0.65, .135, .135, 0, .01),
-          (-0.45, .145, .145, 0, 0), (0.55, .145, .145, 0, 0), (0.80, .14, .14, 0, -.003), (1.0, .125, .125, 0, -.012), (1.15, .098, .098, 0, -.02),
-          (1.25, .06, .06, 0, -.025), (1.295, .025, .025, 0, -.027), (1.31, 0, 0, 0, -.027)]
-    loft(b, st, livery, seg=14)
-    hull(b, [(1.065, -.10, .06), (1.065, .10, .06), (1.065, -.052, .105), (1.065, .052, .105), (1.145, -.075, .07), (1.145, .075, .07), (1.145, -.04, .095), (1.145, .04, .095)], glass)
-    for s in (-1, 1):
-        quad(b, [(1.0, s * 0.1235, 0.03), (1.06, s * 0.1195, 0.03), (1.06, s * 0.1195, 0.062), (1.0, s * 0.1235, 0.062)][::s], glass)  # side cockpit window
-    # wing: root chord 0.44 at y = 0.06, tip chord 0.10 at y = 1.24, swept and rising
-    def wp(t, c, top=True):
-        le, te = 0.30 + (-0.27 - 0.30) * t, -0.14 + (-0.37 + 0.14) * t
-        zt, zb = -0.045 + 0.09 * t, -0.105 + 0.14 * t
-        return (le + (te - le) * c, 0.06 + 1.18 * t, zt if top else zb)
-
-    for s in (-1, 1):
-        pts = []
-        for t in (0.0, 1.0):
-            for c in (0.0, 1.0):
-                for top in (True, False):
-                    x, y, z = wp(t, c, top)
-                    pts.append((x, s * y, z))
-        hull(b, pts, wing)
-        for t0, t1, c0, col in ((0.12, 0.62, 0.74, flap), (0.70, 0.96, 0.78, flap)):  # flaps, ailerons
-            a, d = wp(t0, c0), wp(t1, c0)
-            e, f = wp(t0, 0.97), wp(t1, 0.97)
-            hull(b, [(p[0], s * p[1], p[2] + dz) for p in (a, d, e, f) for dz in (0.0, 0.004)], col)
-        for t in (0.25, 0.5, 0.75):  # flap-track fairings under the trailing edge
-            x, y, z = wp(t, 0.9, False)
-            ell(b, (x, s * y, z - 0.008), (0.07, 0.011, 0.011), grey, seg=6, rings=4)
-        x, y, z = wp(1.0, 0.0)  # sharklet
-        hull(b, [(x, s * (y - 0.01), z - 0.005), (x - 0.10, s * (y - 0.01), z), (x, s * (y + 0.012), z - 0.005), (x - 0.10, s * (y + 0.012), z), (x - 0.17, s * (y + 0.035), z + 0.17), (x - 0.24, s * (y + 0.035), z + 0.17), (x - 0.17, s * (y + 0.02), z + 0.17), (x - 0.24, s * (y + 0.02), z + 0.17)], white)
-        # turbofan on a pylon
-        ey, ez = s * 0.42, -0.155
-        loft(b, [(0.50, .062, .062, ey, ez), (0.46, .071, .071, ey, ez), (0.40, .075, .075, ey, ez), (0.28, .072, .072, ey, ez), (0.20, .056, .056, ey, ez), (0.15, .036, .036, ey, ez), (0.14, 0, 0, ey, ez)], lambda p, n: navy if p.x < 0.46 else white, seg=12)
-        b.cylinder((0.495, ey, ez), (0.46, ey, ez), 0.054, 0.054, glass, seg=10)  # the dark intake
-        ell(b, (0.155, ey, ez), (0.05, 0.03, 0.03), glass, seg=8, rings=4)  # the exhaust cone
-        b.box((0.30, s * 0.42, -0.095), (0.34, 0.022, 0.07), wing)  # pylon
-    ell(b, (0.05, 0, -0.14), (0.42, 0.12, 0.05), grey, seg=10, rings=5)  # belly fairing
-    # fin and tailplane
-    for yy in (-0.016, 0.016):
-        hull(b, [(-0.80, yy, 0.09), (-1.27, yy, 0.09), (-1.10, yy * 0.5, 0.54), (-1.245, yy * 0.5, 0.54)], navy)
-    for s in (-1, 1):
-        hull(b, [(-1.00, s * 0.04, 0.055), (-1.26, s * 0.04, 0.055), (-1.00, s * 0.04, 0.09), (-1.26, s * 0.04, 0.09), (-1.19, s * 0.43, 0.092), (-1.285, s * 0.43, 0.092), (-1.19, s * 0.43, 0.10), (-1.285, s * 0.43, 0.10)], wing)
-        hull(b, [(-0.97, s * 0.018, 0.30), (-1.04, s * 0.018, 0.30), (-1.12, s * 0.012, 0.5), (-1.17, s * 0.012, 0.5)], raw("#7fa2d6"))  # the pale swoosh on the fin
-        yw = s * 0.1435
-        for i in range(26):  # cabin windows, two per pitch (flat quads on the fuselage flank)
-            x = 0.92 - i * 0.0685
-            quad(b, [(x - 0.025, yw, 0.029), (x + 0.025, yw, 0.029), (x + 0.025, yw, 0.055), (x - 0.025, yw, 0.055)][::s], glass)
-        for x in (0.88, 0.60, -0.62, -0.90):  # doors
-            quad(b, [(x - 0.028, yw, -0.06), (x + 0.028, yw, -0.06), (x + 0.028, yw, 0.055), (x - 0.028, yw, 0.055)][::s], raw("#dfe3e8"))
-    ell(b, (-0.4, 0, 0.148), (0.05, 0.006, 0.014), grey, seg=6, rings=4)  # antenna blade
-    return b.finish("airplane", BUDGET["airplane"], 0.3)
-
-
 def bicycle() -> bpy.types.Object:
     """A Dutch city bicycle (omafiets, photo: orange Dutch roadster and a Vélib), 1 unit = 1 m, wheels on z = 0.
 
@@ -731,7 +651,7 @@ def bicycle() -> bpy.types.Object:
 
 # The cars are built by `build_cars.py` (car, car_sedan, car_suv, car_city); the old hatchback, coupe and retro
 # functions above are kept only as helpers (`wheel`, `add_faces`).
-MODELS = {"tree": tree, "conifer": conifer, "bush": bush, "cloud": cloud, "airplane": airplane, "bicycle": bicycle}
+MODELS = {"tree": tree, "conifer": conifer, "bush": bush, "cloud": cloud, "bicycle": bicycle}
 
 
 def export(obj, out_dir: str) -> tuple[int, int]:
