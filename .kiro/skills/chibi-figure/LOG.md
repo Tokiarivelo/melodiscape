@@ -828,3 +828,5 @@ One entry per generation, roughly oldest first: what was asked, the steps, the n
 - The score did not move (0.977) while the likeness did: eye openings narrowed by a quarter, iris smaller, denser brows, rounder frame. An outline does not see eyes.
 - Files: GLB 45 MB, STL 180 mm, one volume, 0 edges not shared. For the print, letters of the plate need 0.6 mm of relief (they had 0.1), and a part named `hair_mass` is dropped by the exporter: rename it when there are no curls.
 - Left: back, true profile, hands, shoes and the engraving of the medals are guessed.
+- Correction the same day ("the throat and neck are very long, the side view is a bit flat"): head 13 units lower, new middle line and nose, rounder rows, cheekbones and jaw. Outline 0.977, colour 13.2: unchanged from the front, which is why nobody saw it before.
+- Shown in a private artifact (three.js, one GLB made lighter with gltfpack, 16-bit colours). A sash needs 0.7 of its faces or its stripes bleed.

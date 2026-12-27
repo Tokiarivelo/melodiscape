@@ -8,7 +8,7 @@ module: none
 moves: none, on purpose
 outline: 0.977
 triposr: 0.969/19.7
-colour: 13.0
+colour: 13.2
 start_from_it_when: a real adult with a body of true proportions, glasses, combed short hair, a uniform, a sash, a chain or medals
 ---
 
@@ -31,10 +31,12 @@ and one body module in the portrait's own pixels. Build the head, the eyes with 
 - Smears by the mouth and under the nose: the photo projected on skin that turns away. Fade it there and paint nostrils and corners from the model.
 - Locks flew at the crown: a flow field has no direction at the pole; blend it into an ellipsoid and drop dead strands.
 - Hair like a visor, puffy shoulders, a neck too thin for its collar: look at 3/4 clay from both sides first.
+- "The neck is very long, the face is flat from the side" (owner): an outline of 0.977 from the front says nothing of depth. Measure chin to collar on the photo (34 units, the model had 46), and draw the profile: forehead, bridge, tip 20 mm out, lips, chin.
+- Side walls: rows squarer than 2.2 make a box; cheekbone, hollow under it and jaw angle are three soft pushes placed in 3D.
 - Heels stood behind the trousers: the shoe was placed on the leg's axis. Keep a third of it behind the axis, and give the hem more depth.
 
 ## Numbers to reuse
-- Seven and a half heads; shoe 0.14 of the height; eye opening 46 units and iris radius 9.7 on a head 242 wide.
+- 7.3 heads; shoe 0.14 of the height; eye opening 46 units and iris radius 9.7 on a head 242 wide.
 - Head turned 7, pitch 10, tilt 0.7: fitted on the portrait, not guessed.
 
 ## Left
