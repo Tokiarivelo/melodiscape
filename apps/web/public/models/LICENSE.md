@@ -214,6 +214,8 @@ MIT, modelled from primitives; reference photographs were only read for proporti
 | `tour_galleon.glb` | flying ship under its balloon (`build_tour.py`) | real size, no budget |
 | `plane_biplane.glb`, `plane_glider.glb`, `plane_jet.glb`, `plane_cargo.glb` | open biplane, sailplane, business jet, freighter with four turboprops (`build_flyers.py`) | real size, no budget |
 | `airship_giant.glb`, `airship_blimp.glb`, `airship_cargo.glb` | rigid airship of the 1930s, small striped airship, freighter of three lobes (`build_flyers.py`) | real size, no budget |
+| `crew_chart.glb`, `crew_flyer.glb`, `crew_helm.glb`, `crew_helm_b.glb`, `crew_light.glb`, `crew_log.glb`, `crew_soarer.glb`, `crew_stick.glb`, `crew_yoke.glb`, `crew_yoke_b.glb` | crews sitting at their posts, nobody real, not shown for now (`build_people.py`) | real size, no budget |
+| `guest_child.glb`, `guest_dreamer.glb`, `guest_elder.glb`, `guest_reader.glb`, `guest_window.glb` | travellers sitting, nobody real, not shown for now (`build_people.py`) | real size, no budget |
 | `palm_coconut.glb` | coconut palm (`build_beach.py`) | real size, no budget |
 | `palm_royal.glb` | royal palm (`build_beach.py`) | real size, no budget |
 | `palm_young.glb` | young palm (`build_beach.py`) | real size, no budget |

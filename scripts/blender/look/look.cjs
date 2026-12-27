@@ -8,6 +8,7 @@ ESBUILD=path/to/esbuild NODE_PATH=... node scripts/blender/look/look.cjs OUT.jpg
   @town=ID:X,Y,Z,AX,AY,AZ[:SECONDS]   a whole world of the store (living-city, ...) as the Walk view draws it: eye and aim in plate units
   @seat=KIND:YAW,PITCH,FOV[,X,Y,Z][:T]   a vehicle from its seat (car train cable balloon heli plane boat sub bathy diver zeppelin saucer galleon, or one of FLYER_KINDS in ride-seats.ts): head turned to the right and up (degrees), eye
                 moved forward, up and right (metres); KIND from `ride-cabins.ts`
+  @deck=KIND:YAW,PITCH,FOV,X,Z   the same cabin, standing at the free place nearest to X, Z (metres; `cabin-decks.json`)
   @town=ID/ROUTE/SHOT:YAW,PITCH[:SECONDS]   the same world from a vehicle (car, metro-A, cable, balloon, heli, plane, boat, ...-1; tour-0 to tour-2 in a world without a town): SHOT `seat`, or a
                 shot of `ride-shots.ts` (front, chase, window, burner, ...). Several of one world in one call share its loading.
   @town=ID/KIND-SLOT/follow:AHEAD,UP,SIDE[:SECONDS]   something that drives in that world (car-3, bicycle-0) or stands or flies there (magic_tree-2, dragon-0), seen from beside it (metres)

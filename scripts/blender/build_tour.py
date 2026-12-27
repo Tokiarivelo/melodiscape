@@ -624,6 +624,8 @@ def _gondola(k, ivory, teal, copper):
             k.armchair(x, -0.62, 1.34, 0.50, "#d8c7a4", teal, 16, head=True, belt=True, high=0.56, step=0.0195, keep=0.2)
             k.box((x, -0.62, 1.06), (0.36, 0.34, 0.30), "#4a2a17", "wood", 0.025)
     both(k, walls)
+    for x, y, who, look in ((1.30, 0.62, "guest_window", 58), (1.30, -0.62, "guest_elder", -12), (0.15, 0.62, "guest_child", 48), (0.15, -0.62, "guest_reader", 0), (-1.00, -0.62, "guest_dreamer", -30), (-2.15, 0.62, "guest_reader", 0)):
+        k.sitter(who, x, y, 1.34, look=look)
     k.box((-3.55, 0, 1.95), (0.05, 2.06, 2.10), "#7a4a28", "wood", 0.0)  # the after wall with its door
     k.box((-3.515, 0, 1.86), (0.03, 0.72, 1.86), "#8f5a32", "wood", 0.01)
     k.lathe([(-3.500, 0.20), (-3.485, 0.20), (-3.480, 0.15)], (0, 0, 2.25), BRASS, "chrome", "X", 32)
@@ -633,6 +635,7 @@ def _gondola(k, ivory, teal, copper):
     # the two seats before the great pane
     for y in (-0.44, 0.44):
         k.armchair(2.72, y, 1.36, 0.50, "#6e3c1c", "#e9d8b6", 13, head=False, belt=True, high=0.54, step=0.014, keep=0.2)
+        k.sitter("crew_helm" if y > 0 else "crew_helm_b", 2.72, y, 1.36)
         k.box((2.72, y, 1.08), (0.36, 0.36, 0.34), "#24272c", "paint", 0.03)
     hood = lambda P: smin(slab_box(P, (3.52, -0.46, 1.30), (3.98, 0.46, 1.62), 0.06), slab_box(P, (2.86, -0.10, 0.88), (3.80, 0.10, 1.34), 0.04), 0.10)
     k.put(k.solid(lambda P: smax(hood(P), field(P) + 0.05, 0.02), (2.75, -0.55, 0.82), (4.1, 0.55, 1.72), 0.014, 0.2), "#1f2024", "leather")
@@ -641,7 +644,7 @@ def _gondola(k, ivory, teal, copper):
         with k.on((0, 0, 0.0080), (0, 0, 1), (0, 1, 0)):
             k.lcd(-0.30, 0.0, 0.18, 0.145, "horizon")
             k.lcd(0.30, 0.0, 0.18, 0.145, "map", seed=12)
-            for i, (figs, name, h) in enumerate(((range(0, 7), "ALTITUDE", 0.5), (range(0, 9, 2), "GAZ", 0.7), (range(0, 81, 20), "KM / H", 0.55), (("-2", "0", "2"), "M / S", 0.5))):
+            for i, (figs, name, h) in enumerate(((range(0, 10), "ALTITUDE", 0.5), (range(0, 9, 2), "GAZ", 0.7), (range(0, 81, 20), "KM / H", 0.55), (("-2", "0", "2"), "M / S", 0.5))):
                 k.dial(-0.125 + (i % 2) * 0.25 * 0.5 + (0.0 if i % 2 == 0 else 0.0), 0.050 - (i // 2) * 0.104, 0.046, figs, name, ticks=24, hand=h, ring=BRASS)
             for i in range(4):
                 k.toggle(0.085 + i * 0.030, -0.075, i % 2 == 0)

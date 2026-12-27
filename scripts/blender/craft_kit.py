@@ -7,6 +7,7 @@ Metres, Z up, bow or nose toward +X, port (left) at +Y. A boat floats at z = 0: 
 
 from __future__ import annotations
 
+import json
 import math
 
 import numpy as np
@@ -303,4 +304,8 @@ class Craft(Sculpt):
         if far:
             self.k = [2 if r in (None, 0, 1) else r for r in self.k]
             self.ranked(3, far)
-        return self.finish(name, hollow, reach, rays, ground=ground)
+        obj = self.finish(name, hollow, reach, rays, ground=ground)
+        life = getattr(self, "_life", None)
+        if life and any(life.values()):
+            obj["life"] = json.dumps(life)
+        return obj

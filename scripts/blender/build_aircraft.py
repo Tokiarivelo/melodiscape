@@ -207,6 +207,16 @@ def propeller(k, at, r, blades=3, color="#1d1f22", tip="#e7a72e", spinner="#c328
             k.rows(rows, col)
 
 
+GUESTS = {"W": "guest_window", "R": "guest_reader", "E": "guest_elder", "D": "guest_dreamer", "C": "guest_child"}
+
+
+def row(k, x, y, z, i, plan) -> None:
+    """Who sits in seat `i`: a letter of `GUESTS` in `plan`, "." an empty seat. Those by a window look out."""
+    who = plan[i % len(plan)]
+    if who != ".":
+        k.sitter(GUESTS[who], x, y, z, look={"W": 58, "D": 30, "C": 48, "E": 12}.get(who, 0) * (1 if y > 0 else -1))
+
+
 def cabin_shell(k, field, lo, hi, room, panes, screens, color, step=0.03, bands=(), roof=(), matter="paint", inside=("#1d1f22", "rubber"), thick=0.04, keep=0.45, through=None):
     """A hollow body with real windows: `panes` drawn from the side, `screens` [(surface name, loop)]. `thick`: of its wall, at least one and a half
     times `step` or it comes out in holes. `keep=1` for flat walls: long thin triangles smear the shade of the hollows in black streaks.
@@ -231,7 +241,7 @@ def cabin_shell(k, field, lo, hi, room, panes, screens, color, step=0.03, bands=
 
 
 def light_plane():
-    k = Craft()
+    k = Cabin()
     red = "#b3282a"
     def field(P):
         d = chain(P, [(-4.0, 0, 1.55, 0.13), (-2.4, 0, 1.42, 0.30), (-0.9, 0, 1.34, 0.50), (0.6, 0, 1.30, 0.56), (1.9, 0, 1.24, 0.46), (2.9, 0, 1.22, 0.36)], 5)
@@ -261,6 +271,7 @@ def light_plane():
     for x in (0.55, -0.40):
         for y in (-0.25, 0.25):
             seat(k, x, y, 1.12, 0.40, "#5a4636")
+            k.sitter({(1, 1): "crew_light", (1, -1): "crew_light", (0, 1): "guest_reader", (0, -1): "guest_window"}[int(x > 0), 1 if y > 0 else -1], x, y, 1.16, look=0 if x > 0 or y > 0 else -55)
     k.box((1.18, 0, 1.45), (0.18, 0.85, 0.28), "#212327", "rubber", 0.05)
     for s in (False, True):
         k.decal(side, "ML-SOL", -1.95, 1.40, 0.20, red, flip=s, off=0.008)
@@ -320,6 +331,7 @@ def _propliner(k, metal, dull, navy, gold, wheel, tail):
     for x in np.arange(-4.15, 2.6, 1.08) - 0.28:
         for y in (-0.80, 0.28, 0.78):
             seat(k, x, y, -0.18, 0.44, "#7d5a3c", keep=0.13)
+            row(k, x, y, -0.13, int(round((x + 4.43) / 1.08)) * 3 + (0 if y < 0 else 1 if y < 0.5 else 2), "WR.E.WCD.WRE.DWR.C.WDE.")
         for y in (-1, 1):
             for u in (0.02, 0.54):
                 k.box((x + u, y * 1.03, 0.36), (0.09, 0.03, 0.44), "#a5482f", "cloth", 0.012)
@@ -462,6 +474,7 @@ def seaplane():
     for x in (3.0, 2.0, 1.1, 0.2, -0.7, -1.6):
         for y in (-0.42, 0.42):
             seat(k, x, y, z - 0.30, 0.42, "#39424a")
+            row(k, x, y, z - 0.25, int(round((3.0 - x) / 0.92)) * 2 + int(y > 0), "WDR.CE.WD.R.")
     for s in (False, True):
         k.decal(side, "ISLAND ARIA", 0.6, z - 0.22 + 0.86, 0.24, WHITE, flip=s, off=0.01)
         k.decal(side, "ML-DO", -3.9, z + 0.40, 0.26, WHITE, flip=s, off=0.01)
@@ -469,7 +482,7 @@ def seaplane():
 
 
 def helicopter():
-    k = Craft()
+    k = Cabin()
     navy, gold = "#17335f", "#e0b03a"
     def field(P):
         d = ell(P, (1.35, 0, 1.55), (2.05, 0.80, 0.88))
@@ -502,6 +515,7 @@ def helicopter():
     for x in (1.55, 0.45):
         for y in (-0.33, 0.33):
             seat(k, x, y, 1.12, 0.46, "#6b5a48")
+            k.sitter({(1, 1): "crew_stick", (1, -1): "crew_stick", (0, 1): "guest_dreamer", (0, -1): "guest_window"}[int(x > 1), 1 if y > 0 else -1], x, y, 1.16, look=0 if x > 1 else 55 * (1 if y > 0 else -1))
     k.box((2.35, 0, 1.28), (0.30, 0.7, 0.42), "#1d2023", "rubber", 0.08)
     k.dome((2.9, 0, 0.98), (0.13, 0.13, 0.12), "#fff2d0", "lamp", 14, 5, (0.8, 0, -0.6))
     k.dome((-0.7, 0, 2.72), (0.08, 0.08, 0.10), "#ff3b2a", "lamp", 12, 5)
@@ -589,7 +603,7 @@ def balloon():
 
 
 def airship():
-    from build_flyers import car, lining
+    from build_flyers import bulwark, car, lining
     from deck_kit import Deck
     k = Deck()
     z, L, R = 9.6, 58.0, 7.2
@@ -615,9 +629,11 @@ def airship():
     _, body = car(k, -3.6, 5.6, 1.15, 0.95, 3.7, "#e4e6e3", [(a - 0.50, a + 0.50) for a in (-2.2, -1.0, 0.2, 1.4, 2.6)] + [(3.22, 4.42)], [(0.035, 0.86), (-0.86, -0.035)], (lo, 2.66), f, 2.92, 0.070, navy, 1.0)
     k.bridge(3.72, 1.66, f, 0.44, 0.50, body, "#22406e", "#e9d8b6")
     lining(k, body, [-2.8, -1.6, -0.4, 0.8, 2.0, 3.0, 4.6], f, lo, ceil=2.92)
+    bulwark(k, body, 3.0, (3.72, 0.44, 1.66), f, lo, 2.66, 2.92, post=3.16, cloth="#22406e", chart=(40, 0.17, 0.26), side=(3.22, 4.42), fronts=((0.035, 0.86),))
     for x in (2.2, 1.0, -0.2, -1.4, -2.5):
         for y in (-0.60, 0.60):
             k.armchair(x, y, 1.64, 0.46, "#d8c7a4", navy, 14, head=True, belt=True, high=0.52, step=0.022, keep=0.14)
+            row(k, x, y, 1.64, int(round((2.2 - x) / 1.18)) * 2 + int(y > 0), "RWCDE.WRD.")
             k.box((x, y, 1.36), (0.32, 0.30, 0.30), "#4a2a17", "wood", 0.02)
     for y in (-0.72, 0.72):
         k.box((0.0, y, 2.888), (4.6, 0.07, 0.03), "#ffeec8", "lamp", 0.008)

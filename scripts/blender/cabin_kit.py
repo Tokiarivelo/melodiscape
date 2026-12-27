@@ -20,7 +20,31 @@ INK, IVORY, RED = "#0c0d0f", "#ece5d2", "#d8321f"
 UPRIGHT = Matrix(((1, 0, 0, 0), (0, 0, 1, 0), (0, -1, 0, 0), (0, 0, 0, 1)))  # letters are drawn on the plane y, upright along z
 
 
+# What a dial shows, from its name (`engine/cabin-life.ts` moves the needle); any other name is a needle that trembles where it stands.
+SHOWS = (("speed", ("KM", "NOEUDS")), ("alt", ("ALT", "PIEDS", "FOND", "PROF")), ("climb", ("M/S", "M / S")), ("turn", ("VIRAGE",)), ("heading", ("CAP",)), ("engine", ("TOURS", "TR/MIN", "GAZ", "ROTOR")))
+FULL = ("alt", "heading")  # needles that go round and round
+
+
 class Cabin(Craft):
+    # -- what lives in a cabin: drawn by the app, not by the file (`cabin-life.json`) ----------------------------------------
+    @property
+    def life(self) -> dict:
+        return self.__dict__.setdefault("_life", {"dials": [], "horizons": [], "seats": []})
+
+    def _here(self, p, way=False) -> list:
+        """A point (or a direction) of the present frame, in the frame of the app: x forward, y up, z to the right."""
+        q = self.at.to_3x3() @ Vector(p) if way else self.at @ Vector(p)
+        return [round(float(v), 4) for v in (q.x, q.z, -q.y)]
+
+    def sitter(self, who, x, y, z, turn=0.0, look=0.0) -> None:
+        """Someone of `build_people.py` on the cushion whose top has its middle at (x, y, z), turned to the left by `turn` degrees; `look`: where the head rests, degrees to the left."""
+        a = math.radians(turn)
+        self.life["seats"].append([who, *self._here((x, y, z)), *self._here((math.cos(a), math.sin(a), 0), True), *self._here((0, 0, 1), True), look])
+
+    def horizon(self, x, y, w, h, round_=False, z=0.0028) -> None:
+        """The artificial horizon: sky and ground lean in the app."""
+        self.life["horizons"].append([*self._here((x, y, z)), *self._here((1, 0, 0), True), *self._here((0, 1, 0), True), round(w, 4), round(h, 4), int(round_)])
+
     @contextmanager
     def on(self, place, towards=(-1, 0, 0), up=(0, 0, 1), turn: float = 0.0):
         """The frame of a panel: origin at `place`, z along `towards` (to the eye), y as near `up` as it can be, turned by `turn` degrees."""
@@ -49,7 +73,13 @@ class Cabin(Craft):
 
     # -- instruments -----------------------------------------------------------------------------------------------------
     def dial(self, x, y, r, figures=(), title="", start=-128.0, end=128.0, ticks=40, face=INK, ink=IVORY, ring=SILVER, hand=0.3, red=None, deep=0.012, hub=True, lit=True) -> None:
-        """A round instrument: bezel, sunk face, ticks (a long one at each figure), figures, name, hand at the share `hand` of its way (None: the app draws it)."""
+        """A round instrument: bezel, sunk face, ticks (a long one at each figure), figures, name. The app draws the needle: by the name of the dial (`SHOWS`), or
+        trembling at the share `hand` of its way. An altimeter goes round once in a hundred (figures 0 to 9), a compass is a full circle (N E S O)."""
+        name = str(title).upper()
+        what = next((k for k, words in SHOWS if any(w in name for w in words)), "still") if name else "still"
+        if what in FULL:
+            start, end = 0.0, 360.0 * (len(figures) - 1) / max(len(figures), 1)
+            ticks = max(1, round(ticks / max(len(figures), 1))) * (len(figures) - 1)
         self.lathe([(-deep, r * 0.93), (0.004, r * 0.93), (0.007, r * 0.97), (0.005, r * 1.05), (-0.002, r * 1.09), (-deep - 0.012, r * 1.09)], (x, y, 0), ring, "chrome", "Z", 48)
         self.lathe([(-deep, r * 0.94), (0.004, r * 0.93)], (x, y, 0), ring, "steel", "Z", 48, inside=True)
         a = np.linspace(0, math.tau, 48, endpoint=False)
@@ -70,11 +100,7 @@ class Cabin(Craft):
             self.words(n, x + math.cos(t) * r * 0.59, y + math.sin(t) * r * 0.59, r * 0.17, ink, glow, z)
         if title:
             self.words(title, x, y - r * 0.38, r * 0.11, ink, glow, z)
-        if hand is not None:
-            t = way(hand)
-            c, q = np.array([math.cos(t), math.sin(t)]), np.array([-math.sin(t), math.cos(t)])
-            o = np.array([x, y])
-            self.flat([o - c * r * 0.18 + q * r * 0.030, o - c * r * 0.18 - q * r * 0.030, o + c * r * 0.80 - q * r * 0.008, o + c * r * 0.80 + q * r * 0.008], RED, glow, z + 0.003)
+        self.life["dials"].append([*self._here((x, y, z + 0.003)), *self._here((1, 0, 0), True), *self._here((0, 1, 0), True), round(r, 4), *((0, 360) if what in FULL else (start, end)), what, 0.5 if hand is None else round(hand, 3)])
         if hub:
             self.dome((x, y, z + 0.002), (r * 0.09, r * 0.09, 0.006), "#1c1d20", "steel", 18, 5)
 
@@ -102,11 +128,7 @@ class Cabin(Craft):
             put([(x - w * 0.055, y0 + h * 0.03), (x - w * 0.02, y0 + h * 0.055), (x + w * 0.015, y0 + h * 0.03), (x - w * 0.02, y0 + h * 0.15)], "#ffffff", 0.0040)
             self.words("2.4 KM", x0 + w * 0.17, y1 - h * 0.10, h * 0.075, "#ffffff", "screen", 0.0042)
         elif what == "horizon":
-            put(box(x0, x1, y, y1), "#2f86cf", 0.0024)
-            put(box(x0, x1, y0, y), "#7a4d24", 0.0024)
-            put(box(x0, x1, y - h * 0.006, y + h * 0.006), "#ffffff")
-            for i in (-2, -1, 1, 2):
-                put(box(x - w * (0.06 + 0.03 * (i % 2 == 0)), x + w * (0.06 + 0.03 * (i % 2 == 0)), y + i * h * 0.11 - h * 0.004, y + i * h * 0.11 + h * 0.004), "#ffffff")
+            self.horizon(x, y, w, h)
             for s in (-1, 1):
                 put(box(*sorted((x + s * w * 0.10, x + s * w * 0.26)), y - h * 0.014, y + h * 0.014), "#ffd23c", 0.0038)
                 put(box(*sorted((x + s * w * 0.36, x + s * w * 0.49)), y0 + h * 0.08, y1 - h * 0.08), "#14181c", 0.0034)

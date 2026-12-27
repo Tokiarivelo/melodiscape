@@ -317,15 +317,18 @@ piping, stitches, trimmed panels, straps, wicker. On top of `craft_kit.py`; used
 
 Everything on a panel is drawn in the frame of that panel: `k.on(place, towards)` then x to the right **as the traveller sees it**, y up, z towards the eye.
 
-Constants: `INK`, `IVORY`, `RED`, `UPRIGHT`
+Constants: `INK`, `IVORY`, `RED`, `UPRIGHT`, `SHOWS`, `FULL`
 
 
 ### `Cabin` (all of `Craft`, and)
 
+- `.life()`
+- `.sitter(who, x, y, z, turn=0.0, look=0.0)`: Someone of `build_people.py` on the cushion whose top has its middle at (x, y, z), turned to the left by `turn` degrees; `look`: where the head rests, degrees to the left.
+- `.horizon(x, y, w, h, round_=False, z=0.0028)`: The artificial horizon: sky and ground lean in the app.
 - `.on(place, towards=(-1, 0, 0), up=(0, 0, 1), turn: float=0.0)`: The frame of a panel: origin at `place`, z along `towards` (to the eye), y as near `up` as it can be, turned by `turn` degrees.
 - `.words(text, x, y, high, color=IVORY, matter='plain', z=0.001, turn=0.0)`: Flat letters centred at (x, y) of the panel.
 - `.flat(loop, color, matter='plain', z=0.0)`: A flat shape on the panel.
-- `.dial(x, y, r, figures=(), title='', start=-128.0, end=128.0, ticks=40, face=INK, ink=IVORY, ring=SILVER, hand=0.3, red=None, deep=0.012, hub=True, lit=True)`: A round instrument: bezel, sunk face, ticks (a long one at each figure), figures, name, hand at the share `hand` of its way (None: the app draws it).
+- `.dial(x, y, r, figures=(), title='', start=-128.0, end=128.0, ticks=40, face=INK, ink=IVORY, ring=SILVER, hand=0.3, red=None, deep=0.012, hub=True, lit=True)`: A round instrument: bezel, sunk face, ticks (a long one at each figure), figures, name. The app draws the needle: by the name of the dial (`SHOWS`), or trembling at the share `hand` of its way. An altimeter goes round once in a hundred (figures 0 to 9), a compass is a full circle (N E S O).
 - `.lcd(x, y, w, h, what='map', frame='#0b0c0e', seed=3)`: A lit display in its black frame: "map" streets and a blue way, "horizon" the artificial horizon, "list" lines of text, "bars" levels, "stops" a line and its stations.
 - `.button(x, y, w=0.018, h=0.012, color='#1d1f23', mark=None, z=0.0)`
 - `.lamp(x, y, r=0.006, color='#38d46a', z=0.0)`
@@ -358,6 +361,21 @@ Constants: `TAU`, `BRASS`, `WALNUT`, `SILVER`, `BLACK`
 - `.flight_deck(x, z, floor, y=0.42, wide=0.54, field=None, screens=False, engines=2, leather='#5a3a26', piping='#d9c7a4', board='#2b2e31', name='', roof=None, shelf=1.5)`: Two pilots side by side: chairs, board of instruments (`screens` or the dials of old), yokes, pedals, the pedestal with a lever for each of the `engines`. `field`: the body, which cuts the board to its shape; `wide`: half the board; `roof`: height of a panel of switches overhead; `shelf`: how far ahead of the cushion the dark cover over the board runs, to the foot of the windscreen.
 - `.bridge(x, z, floor, y=0.44, half=0.46, field=None, leather='#6e3c1c', piping='#e9d8b6', wood=WALNUT, levers=3, seed=12)`: The front of an airship's car: two armchairs, a wheel each as in the great airships, a desk of dark wood with its dials and two lit maps.
 - `.chart_table(x, y, floor, long=1.5, deep=0.75, wood=WALNUT, seed=7)`: A table with a chart held by its weights, a lamp on an arm, rolls of maps under it.
+
+## `people_kit.py`
+
+People aboard the aircraft (bpy 5): whole bodies at real size sitting in the seats of `cabin_kit.armchair`, own designs, nobody's face.
+`build_people.py` makes a file of each (seen from the seat beside), `Deck.sitter` puts a light copy in the model (seen from the town).
+
+Metres, Z up, facing +X. The origin is the middle of the top of the cushion, as (x, y, z) of `armchair`. A body is a line of bones: the back leans with the
+chair, a hand or a foot is put where it belongs (yoke, wheel, knee, pedal, floor) and elbow and knee follow (`bend`).
+
+Constants: `THIGH`, `SHIN`, `UPPER`, `FORE`, `HIP`, `NAVY`, `WHITE`, `GOLD`, `INK`
+
+- `bend(a, b, l1, l2, hint)`: The joint between a and b of two bones, on the side of `hint`. Too far: the bones stretch as far as they go.
+- `frame(way, up)`: Columns: `way`, across, `up` as near as it can be.
+- `folds(P, d, deep, way=(3.0, 1.0, 26.0))`
+- `person(k, c: dict, fine: float=1.0)`: `c`: what they wear and do (`build_people.py`, `PEOPLE`). `fine`: 1 to be looked at from half a metre, 3 for a window seen from the town.
 
 ## `beast_kit.py`
 

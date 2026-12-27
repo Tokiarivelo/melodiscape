@@ -10,6 +10,7 @@ export const OBJECT_CATEGORIES = [
   'buildings',
   'plants',
   'animals',
+  'people',
   'sea',
   'street',
   'props',
@@ -50,12 +51,14 @@ export const MODEL_FILES: readonly string[] = [
   'traffic_signal', 'van_ambulance', 'van_delivery', 'village_cottage_oak', 'village_cottage_stone',
   'village_cottage_thatch', 'works_factory', 'works_greenhouse', 'works_warehouse', 'beach_bar', 'beach_boards',
   'beach_huts', 'beach_net', 'beach_set', 'beach_set_blue', 'beach_set_sun', 'beach_towels', 'beach_tower',
+  'crew_chart', 'crew_flyer', 'crew_helm', 'crew_helm_b', 'crew_light', 'crew_log', 'crew_soarer', 'crew_stick', 'crew_yoke', 'crew_yoke_b', 'guest_child', 'guest_dreamer', 'guest_elder', 'guest_reader', 'guest_window',
   'palm_coconut', 'palm_royal', 'palm_young', 'sea_boulder', 'sea_rock', 'haunted_chapel', 'haunted_cottage', 'haunted_gothic',
   'haunted_greenhouse', 'haunted_inn', 'haunted_stockhouse', 'haunted_terrace', 'haunted_townhouse', 'haunted_watchtower',
 ];
 
 /** First matching rule wins. */
 const RULES: readonly (readonly [RegExp, ObjectCategory])[] = [
+  [/^(crew|guest)_/, 'people'],
   [/^(car(_.*)?|bicycle(_.*)?|airplane|metro_.*|cable_cabin|ride_.*|tour_.*|cab_.*|van_.*|bus_.*|lorry_.*|fire_engine|boat_.*|plane_.*|heli_.*|balloon_hot|airship(_.*)?)$/, 'vehicles'],
   [/^(sea_lighthouse|sea_buoy|sea_pontoon|sea_rock|sea_boulder|beach_.*)$/, 'sea'],
   [/^fair_/, 'funfair'],

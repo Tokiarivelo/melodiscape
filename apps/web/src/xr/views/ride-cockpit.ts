@@ -4,13 +4,16 @@
  * follows the route, so it is a pure function of the song time like the vehicle itself. A file is asked for when its vehicle is first
  * boarded; until it has come (or when it cannot) nothing is drawn and the vehicle of the town stays.
  */
-import { AdditiveBlending, BufferGeometry, Color, DoubleSide, Float32BufferAttribute, Group, LatheGeometry, Mesh, MeshBasicMaterial, MeshStandardMaterial, ShaderMaterial, type Material, Vector2, Vector3 } from 'three';
+import { AdditiveBlending, BufferGeometry, DoubleSide, Group, LatheGeometry, Mesh, MeshStandardMaterial, ShaderMaterial, type Material, Vector2, Vector3 } from 'three';
+import { cabinLife, PEOPLE_ABOARD, seatOfEye, type CabinLife } from '@/engine/cabin-life';
 import { AIR } from '../lighting/air';
 import { addCabinLight, cabinLight, type CabinLight } from '../shapes/cabin-light';
 import { GLASS_LIGHT } from '../shapes/city-materials';
 import { addMatter, glassMaterial, splitGlass } from '../shapes/matter-shading';
 import { spinGlsl } from '../shapes/spin';
 import { loadModelFile } from '../shapes/model-catalog';
+import { CabinDials } from './cabin-dials';
+import { HEAD_SPIN, MOST_ABOARD, peopleGeometry, peopleHeads, turnHeads } from './cabin-people';
 import { RIDE_CABINS, type CabinKind, type CabinPart, type CabinSpec } from './ride-cabins';
 
 const DEG = Math.PI / 180;
@@ -29,6 +32,9 @@ export interface CabinState {
   readonly bend?: number;
   /** Share of its best speed, 0..1. */
   readonly speed?: number;
+  /** Metres above the plate, and metres a second upward. */
+  readonly alt?: number;
+  readonly climb?: number;
 }
 
 interface Cabin {
@@ -36,7 +42,12 @@ interface Cabin {
   readonly group: Group;
   readonly light: CabinLight;
   readonly turning: { part: CabinPart; node: Group }[];
-  readonly needles: { index: number; node: Group }[];
+  readonly life: CabinLife;
+  readonly dials: CabinDials;
+  /** Angles of the heads of the people aboard. */
+  readonly heads: { value: Float32Array };
+  /** The person who sits where the traveller does: drawn only from outside. */
+  self: Mesh | null;
   readonly flame: Mesh | null;
   readonly dispose: () => void;
   ready: boolean;
@@ -98,7 +109,11 @@ export class RideCockpit {
     const trash: { dispose(): void }[] = [];
     const flame = spec.fire ? flameMesh(this.time) : null;
     if (flame) seatDepth(flame.material as ShaderMaterial, this.seat);
-    const cabin: Cabin = { spec, group, light, turning: [], needles: [], flame, ready: false, dispose: () => trash.forEach((x) => x.dispose()) };
+    const life = cabinLife(spec.file);
+    const dials = new CabinDials(life, (m) => seatDepth(m, this.seat));
+    group.add(dials.object);
+    trash.push(dials);
+    const cabin: Cabin = { spec, group, light, turning: [], life, dials, heads: { value: new Float32Array(MOST_ABOARD) }, self: null, flame, ready: false, dispose: () => trash.forEach((x) => x.dispose()) };
     this.cabins.set(kind, cabin);
     if (flame) {
       flame.position.set(...spec.fire!);
@@ -133,30 +148,44 @@ export class RideCockpit {
       cabin.turning.push({ part, node });
       void loadModelFile(part.file).then((g) => g && !this.disposed && show(g, node));
     }
-    if (spec.needles.length > 0) {
-      const red = new MeshBasicMaterial({ color: new Color('#ff3a20'), side: DoubleSide });
-      seatDepth(red, this.seat);
-      const shape = new BufferGeometry();
-      shape.setAttribute('position', new Float32BufferAttribute([0, -0.2, -0.032, 0, -0.2, 0.032, 0, 0.84, 0.007, 0, 0.84, -0.007], 3));
-      shape.setIndex([0, 1, 2, 0, 2, 3]);
-      trash.push(red, shape);
-      spec.needles.forEach((n, index) => {
-        const node = new Group();
-        node.position.set(...n.at);
-        node.rotation.order = 'ZXY';
-        node.rotation.z = -n.lean * DEG;
-        node.scale.setScalar(n.r);
-        node.add(new Mesh(shape, red));
-        group.add(node);
-        cabin.needles.push({ index, node });
-      });
-    }
+    this.board(cabin, trash);
     void loadModelFile(spec.file).then((g) => {
       if (!g || this.disposed) return; // no file: the vehicle of the town stays
       show(g, group);
       cabin.ready = true;
     });
     return cabin;
+  }
+
+  /** Seats the people of a cabin, once their files have come. */
+  private board(cabin: Cabin, trash: { dispose(): void }[]): void {
+    const { spec, life, group } = cabin;
+    if (!PEOPLE_ABOARD || life.seats.length === 0) return;
+    const material = new MeshStandardMaterial({ vertexColors: true });
+    addMatter(material, { metres: 1, time: this.time, spin: HEAD_SPIN });
+    peopleHeads(material, cabin.heads);
+    addCabinLight(material, spec, cabin.light);
+    seatDepth(material, this.seat);
+    trash.push(material);
+    const own = seatOfEye(life.seats, spec.eye);
+    const names = [...new Set(life.seats.map((s) => s.who))];
+    void Promise.all(names.map((who) => loadModelFile(who))).then((files) => {
+      if (this.disposed) return;
+      const people = new Map(names.map((who, i) => [who, files[i]!]));
+      const all = life.seats.slice(0, MOST_ABOARD).map((seat, index) => ({ seat, index }));
+      const show = (some: typeof all): Mesh | null => {
+        const geometry = peopleGeometry(some, people, spec.eye);
+        if (!geometry) return null;
+        const mesh = new Mesh(geometry, material);
+        mesh.frustumCulled = false;
+        mesh.receiveShadow = true;
+        group.add(mesh);
+        trash.push(geometry);
+        return mesh;
+      };
+      show(all.filter(({ index }) => index !== own));
+      cabin.self = show(all.filter(({ index }) => index === own));
+    });
   }
 
   /**
@@ -182,12 +211,10 @@ export class RideCockpit {
       if (part.turns === 'rotor') node.rotation.y = t * 33.3;
       else node.rotation.x = part.turns === 'propeller' ? t * 41 : bend * 1.5;
     }
-    const speed = seat.speed ?? 0;
-    for (const { index, node } of cabin.needles) {
-      const n = spec.needles[index]!;
-      const share = n.shows === 'speed' ? 0.02 + 0.52 * speed : 0.1 + 0.42 * speed + 0.03 * Math.sin(t * 5.3) * speed;
-      node.rotation.x = (n.from + (n.to - n.from) * share) * DEG;
-    }
+    const flight = { speed: seat.speed ?? 0, bend, alt: seat.alt ?? seat.y / metre, climb: seat.climb ?? 0, hx: seat.hx, hz: seat.hz };
+    cabin.dials.update(flight, seat.pitch ?? 0, seat.roll ?? 0, t);
+    turnHeads(cabin.life.seats, t, cabin.heads.value);
+    if (cabin.self) cabin.self.visible = inside === 0;
     // the sun and the lamps
     this.dir.copy(AIR.open ? AIR.sunDir.value : GLASS_LIGHT.sunDir);
     light.sun.value.copy(this.dir).applyQuaternion(this.object.quaternion.clone().invert()).normalize();

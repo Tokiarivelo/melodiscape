@@ -192,6 +192,8 @@ export const FLEET_FILES = [
   'boat_sail', 'boat_fishing', 'boat_ferry', 'boat_tug', 'boat_cargo', 'boat_speed', 'sea_lighthouse', 'sea_buoy', 'sea_pontoon',
   'plane_airliner', 'plane_light', 'plane_sea', 'heli_city', 'heli_rotor', 'balloon_hot', 'airship',
   'plane_biplane', 'plane_glider', 'plane_jet', 'plane_cargo', 'airship_giant', 'airship_blimp', 'airship_cargo', 'plane_propliner',
+  'crew_yoke', 'crew_yoke_b', 'crew_helm', 'crew_helm_b', 'crew_flyer', 'crew_soarer', 'crew_stick', 'crew_light', 'crew_chart', 'crew_log', // the people aboard (`engine/cabin-life.ts`)
+  'guest_reader', 'guest_window', 'guest_elder', 'guest_dreamer', 'guest_child',
   'tour_sub', 'tour_bathy', 'tour_zeppelin', 'tour_saucer', 'tour_diver', 'tour_galleon', 'tour_screw', 'tour_propeller', // the line of a world without a town (`engine/tour.ts`)
 ] as const;
 

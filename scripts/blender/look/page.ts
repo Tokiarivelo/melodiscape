@@ -20,8 +20,9 @@ import { RideCockpit } from '../../../apps/web/src/xr/views/ride-cockpit';
 import { RIDE_CABINS, type CabinKind } from '../../../apps/web/src/xr/views/ride-cabins';
 import { setRidden } from '../../../apps/web/src/xr/views/ridden';
 import { fleetOf } from '../../../apps/web/src/engine/fleet';
-import { filmClear, rideRoutes } from '../../../apps/web/src/engine/ride';
-import { cabinPoint } from '../../../apps/web/src/engine/ride-seats';
+import { deckOf, getUp } from '../../../apps/web/src/engine/cabin-walk';
+import { filmClear, motionOf, rideRoutes } from '../../../apps/web/src/engine/ride';
+import { cabinPoint, RIDE_EYES } from '../../../apps/web/src/engine/ride-seats';
 import { RIDE_SHOTS } from '../../../apps/web/src/engine/ride-shots';
 import { streetTrafficOf } from '../../../apps/web/src/engine/traffic';
 import { templateIsCity } from '../../../apps/web/src/engine/town';
@@ -160,14 +161,16 @@ async function seat(time: keyof typeof LIGHTS, [yaw = 0, pitch = -5, fov = 62, x
   scene.add(new Mesh(new SphereGeometry(900, 48, 24), new ShaderMaterial({ vertexShader: SKY_DOME_VERTEX, fragmentShader: SKY_DOME_FRAGMENT, uniforms: skyDomeUniforms(), side: BackSide, toneMapped: false, depthWrite: false })));
   const lamp = scene.getObjectByName('sun') as DirectionalLight;
   lamp.position.copy(sun).multiplyScalar(18);
-  const at = { x: 0, y: 1.9, z: 0, hx: 1, hz: 0, bend: 0, speed: 0.6 };
+  const at = { x: 0, y: 1.9, z: 0, hx: 1, hz: 0, bend: 0.06, speed: 0.6, alt: 137, climb: 1.4, roll: 0.10, pitch: 0.04 };
   cockpit.prepare(kind);
   for (let i = 0; i < 100 && !cockpit.ready(kind); i += 1) await new Promise((r) => setTimeout(r, 100));
   await new Promise((r) => setTimeout(r, 400));
   cockpit.update(kind, at, 1, t);
   scene.add(cockpit.object);
   const camera = new PerspectiveCamera(fov, innerWidth / innerHeight, 0.02, 2000);
-  camera.position.set(at.x + x, at.y + y, at.z + z);
+  const e = RIDE_EYES[kind]; // the cabin leans about the eye: the place one stands at leans with it
+  const o = cabinPoint({ x: at.x, y: at.y, z: at.z, hx: 1, hz: 0 }, [e[0] + x, e[1] + y, e[2] + z], 1, { pitch: at.pitch, roll: at.roll, about: e });
+  camera.position.set(o.x - e[0], o.y - e[1], o.z - e[2]);
   const a = (yaw * Math.PI) / 180, p = (pitch * Math.PI) / 180;
   camera.lookAt(camera.position.x + Math.cos(a) * Math.cos(p), camera.position.y + Math.sin(p), camera.position.z + Math.sin(a) * Math.cos(p));
   shoot(scene, camera);
@@ -188,7 +191,7 @@ function ride(root: Group, plan: ReturnType<typeof buildSpawnPlan>, routeId: str
   const shot = RIDE_SHOTS[kind].find((s) => s.name === shotName && shotName !== 'seat');
   const inside = shot?.inside ?? true;
   root.add(cockpit.object);
-  cockpit.update(inside || RIDE_CABINS[kind].always ? kind : null, { ...seat, bend: 0.2, speed: 0.6 }, metre, t, inside ? metre * root.scale.x : 0);
+  cockpit.update(inside || RIDE_CABINS[kind].always ? kind : null, { ...seat, ...motionOf(route, t) }, metre, t, inside ? metre * root.scale.x : 0);
   setRidden(inside || RIDE_CABINS[kind].always ? body : null);
   if (shot && !shot.inside && city && !filmClear(city, route.cabin, shot, t, t + 8)) console.log(`${routeId}/${shotName}: hidden at ${t} s, the film shows the seat instead`);
   const put = (p: { x: number; y: number; z: number }): Vector3 => root.localToWorld(new Vector3(p.x, p.y, p.z));
@@ -278,13 +281,13 @@ async function drawTown(time: keyof typeof LIGHTS, eye: number[], spec: string, 
     const kind = line ? podCraft(line, Number(routeId.split('-')[1])).cabin : routeId.startsWith('metro') || routeId.startsWith('loop') ? 'train' : (routeId.replace(/-\d+$/, '') as CabinKind);
     if (kind in RIDE_CABINS) cockpit.prepare(kind); // (an unknown route is named below, with those there are)
     for (let i = 0; i < 200 && !cockpit.ready(kind); i += 1) await new Promise((r) => setTimeout(r, 100));
-    await new Promise((r) => setTimeout(r, 600));
+    await new Promise((r) => setTimeout(r, 2500)); // the people aboard
     ride(root, plan, routeId, shotName, eye, t, camera);
   }
   scene.environment = time === 'night' ? await loadSkyEnvironment() : skyPanorama(time);
   scene.environmentIntensity = 0.6;
   scene.add(camera);
-  for (let i = 0; i < 2; i += 1) { // the second picture has the levels of detail of its own camera
+  for (let i = 0; i < 3; i += 1) { // the second picture has the levels of detail of its own camera
     const state = worldStateAt(plan, t);
     for (const v of views) v.update(state);
     if (AIR.open) { // as `lightOfTheHour` in the app
@@ -323,6 +326,12 @@ async function drawTown(time: keyof typeof LIGHTS, eye: number[], spec: string, 
 
 async function draw(file: string, time: keyof typeof LIGHTS, dir: [number, number, number], zoom: number, aim: [number, number, number], livery: string): Promise<string> {
   if (file.startsWith('@sky')) return drawSky(time, dir as unknown as number[], Number(file.slice(5)) || 0.3);
+  if (file.startsWith('@deck=')) { // on foot in the cabin: yaw, pitch, fov, then the place, metres forward and to the right in the frame of the file
+    const kind = file.slice(6) as CabinKind;
+    const [yaw = 0, pitch = 0, fov = 72, x = 0, z = 0] = dir as unknown as number[];
+    const eye = RIDE_EYES[kind], at = getUp(deckOf(kind)!, [x, 0, z]); // the nearest place where one can stand
+    return seat(time, [yaw, pitch, fov, at[0] - eye[0], at[1] - eye[1], at[2] - eye[2]], kind, zoom);
+  }
   if (file.startsWith('@seat=')) return seat(time, dir as unknown as number[], file.slice(6) as CabinKind, zoom);
   if (file.startsWith('@town=')) return drawTown(time, dir as unknown as number[], file.slice(6), zoom);
   if (file === '@transit') return transit(time, dir as unknown as number[]);

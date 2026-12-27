@@ -5,7 +5,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 OUT = ROOT / ".kiro/skills/realistic-objects/KITS.md"
-KITS = ("real_kit", "arch_kit", "town_kit", "sculpt_kit", "hamlet_kit", "legend_kit", "quarter_kit", "craft_kit", "cabin_kit", "deck_kit", "beast_kit")
+KITS = ("real_kit", "arch_kit", "town_kit", "sculpt_kit", "hamlet_kit", "legend_kit", "quarter_kit", "craft_kit", "cabin_kit", "deck_kit", "people_kit", "beast_kit")
 
 
 def line(n, mark):
