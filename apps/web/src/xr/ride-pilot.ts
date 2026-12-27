@@ -59,6 +59,7 @@ export class RidePilot {
   /** The way back to its route, when nobody drives it any more. */
   private trip: HomeTrip | null = null;
   private isBack = false;
+  private shade = 0;
   /** Where it was driven on the ground, without its loops. */
   private readonly trail: [number, number][] = [];
   private readonly room: ((way: number, sense: 1 | -1) => number) | null;
@@ -126,6 +127,7 @@ export class RidePilot {
       const next = this.trip.step(dt, t, playing);
       this.state = next.state;
       this.isBack = next.arrived;
+      this.shade = next.veil ?? 0;
     } else this.state = drive(this.kind, this.state, input, dt, this.world, this.level);
     this.mark();
   }
@@ -155,12 +157,18 @@ export class RidePilot {
   resume(): void {
     this.trip = null;
     this.isBack = false;
+    this.shade = 0;
     if (this.class === 'rail') this.state = { ...this.state, speed: Math.max(-PILOTS[this.kind].back, Math.min(PILOTS[this.kind].top, this.state.speed)) };
   }
 
   /** On its way back to its route. */
   get returning(): boolean {
     return this.trip !== null;
+  }
+
+  /** How dark the picture is for who sits in it (0..1). */
+  get veil(): number {
+    return this.shade;
   }
 
   /** On its route again: the town can have it back. */

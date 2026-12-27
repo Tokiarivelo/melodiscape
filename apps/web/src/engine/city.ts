@@ -434,8 +434,8 @@ export function wallRadius(wall: CityWall, a: number): number {
 
 /** Is `(x, z)` on the asphalt of a street (plus `margin`)? A wall leaves a gate there. */
 export function onStreet(city: Pick<City, 'streets' | 'streetHalf' | 'avenueHalf'> & { readonly paths?: readonly RoadPath[] }, x: number, z: number, margin = 0): boolean {
-  if (city.paths && city.paths.length > 0 && nearestPath(city.paths, x, z).edge < margin) return true;
-  return city.streets.some((s) => (s.axis === 'x' ? Math.abs(z - s.at) < city.streetHalf + margin : Math.abs(x - s.at) < city.avenueHalf + margin));
+  if (city.streets.some((s) => (s.axis === 'x' ? Math.abs(z - s.at) < city.streetHalf + margin : Math.abs(x - s.at) < city.avenueHalf + margin))) return true;
+  return !!city.paths && city.paths.length > 0 && nearestPath(city.paths, x, z).edge < margin; // (the slower question last)
 }
 
 /** Steps of the keep plinth: share of the keep radius and height (plate units). The ground mesh and the walker's eye read the same table. */

@@ -36,6 +36,7 @@ import { motionOf, chaseClearance, filmClear, rideRoutes, type RideRoute } from 
 import { AgXToneMapping, type Object3D } from "three";
 import { RideMarker } from "./views/ride-marker";
 import { zoneToPlateRect, type ZoneHighlight } from "./zone-highlight";
+import { RideEyelids } from "./ride-eyelids";
 import { RideCockpit } from "./views/ride-cockpit";
 import { RideSound, rideSoundAt } from "./ride-sound";
 import { RidePilot, trainsToHold, type PilotDials, type PilotGround } from "./ride-pilot";
@@ -221,6 +222,8 @@ export interface WorldHandle {
   setCameraMode(mode: CameraMode): void;
   /** Routes of the vehicles the viewer can board in this world (`metro-A`, `metro-B`, `loop`); empty when there is none. */
   rideRoutes(): string[];
+  /** The one the viewer rides, or would board; null in a world without vehicles. */
+  rideRoute(): string | null;
   /** Chooses the route of the ride mode (boards it at once when already riding). */
   setRideRoute(id: string): void;
   /** Ride mode: follow bends and head turns more slowly (reduce turns). */
@@ -1119,6 +1122,7 @@ async function buildWorld(
   };
   // Inside of the car the cab view drives (R7.3).
   const rideCockpit = new RideCockpit();
+  const eyelids = new RideEyelids(() => (world as IWSDK.World).scene);
   scene.addToRoot?.(rideCockpit.object);
   const updateRideCockpit = (t: number): void => {
     // The cabin is drawn while the camera is in it. "My car" is the roadster in every view, whether or not its street car has landed yet (a street car
@@ -1156,6 +1160,7 @@ async function buildWorld(
       updatePilot(t); // before anything is drawn or looked at from it
       updateRideMarker(t);
       updateRideCockpit(t);
+      eyelids.update(nav.mode === "ride" ? (pilot?.veil ?? 0) : 0);
       updateRideSound(t);
     },
     isPlaying: c.isPlaying ? () => c.isPlaying!() : undefined,
@@ -1326,6 +1331,9 @@ async function buildWorld(
     },
     rideRoutes() {
       return disposed ? [] : routesOf().map((r) => r.id);
+    },
+    rideRoute() {
+      return (disposed ? null : chosenRoute()?.id) ?? null;
     },
     setRideRoute(id) {
       if (disposed) return;
@@ -1521,6 +1529,7 @@ async function buildWorld(
       for (const resolve of waiters.splice(0)) resolve();
       rideMarker.dispose();
       rideCockpit.dispose();
+      eyelids.dispose();
       letGo();
       setRidden(null);
       unbind();

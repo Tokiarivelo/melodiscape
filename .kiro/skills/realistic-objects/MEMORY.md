@@ -241,4 +241,13 @@ Red cabin (J Aaron Farr, 3749374046) · two blue cabins (Gerben Jacobs, 67919043
 - **The timetable goes round**: a delay of a whole lap is none, so nobody is ever more than half a lap late.
 - **A way that surely exists is the way one came**: a trail without its loops. Only then over the walls, on the spot first, never across.
 - **Fly the curve once in thought**: a line that is free is not enough for a long hull that turns on it.
-- **Left**: a car walled in under a viaduct waits for a way to open.
+- **Left** (cured in 2.105): a car walled in under a viaduct waited for a way to open.
+
+## 2.105 Out from under a viaduct, searches in small bits: `engine/pilot-home.ts`, `engine/near-grid.ts`, `xr/ride-eyelids.ts`
+- **It cannot rise, so it floats low**: a search in three dimensions below the deck, over the walls, then up and home. Only when the walls reach the deck is there no way for the eye: the picture goes dark for half a second and the
+  vehicle stands on its route again.
+- **Do not hang in the air**: a car set down on the nearest open street and driven home looks right; one that waits 40 s over its route does not.
+- **A search is a generator**: a hundred places at a time, four times a picture. The vehicle brakes while it thinks. A boat's plan took up to 433 ms in one go, now 141 ms spread, at most about 8 ms a picture.
+- **Squares only for lists asked often**: `nearGrid` is built after 24 questions about the same list; for one question a plain loop is quicker.
+- **Test the walls at two heights and in pause too**: low walls and walls up to the deck take different ways out.
+- **Left**: fliers still plan in one go (19 ms at worst); seen from outside in the dark case, the vehicle is simply on its route again.

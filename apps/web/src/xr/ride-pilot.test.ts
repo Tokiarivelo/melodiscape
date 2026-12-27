@@ -4,14 +4,16 @@ import { describe, expect, it } from 'vitest';
 import { DEMO_ANALYSIS } from '@/engine/__fixtures__/demo-analysis';
 import { cityOf, riverLevel, templateHasCity, worldSize } from '@/engine/city';
 import { fleetOf } from '@/engine/fleet';
-import { HANDS_OFF, PILOTS, type PilotInput } from '@/engine/pilot';
-import type { Solid } from '@/engine/pilot-world';
+import { HANDS_OFF, PILOTS, takeOver, type PilotInput } from '@/engine/pilot';
+import { HomeTrip } from '@/engine/pilot-home';
+import { pilotWorld, type Solid } from '@/engine/pilot-world';
 import { mulberry32 } from '@/engine/prng';
 import { rideRoutes, type RideRoute } from '@/engine/ride';
 import { buildSpawnPlan, type SpawnPlan } from '@/engine/spawn-plan';
 import { templateIsCity } from '@/engine/town';
 import { tourOf, tourRoutes } from '@/engine/tour';
 import { streetTrafficOf } from '@/engine/traffic';
+import { transitSolids } from '@/engine/transit-solids';
 import type { WorldTemplate } from '@/engine/types';
 import { obstaclesAt } from './navigation/walk-camera';
 import { RidePilot, trainsToHold, type PilotGround } from './ride-pilot';
@@ -174,6 +176,51 @@ describe('a vehicle shut in', () => {
     }
     expect(sec).toBeLessThan(150);
     expect(Math.hypot(last.x - route.at(t).x, last.z - route.at(t).z)).toBeLessThan(1e-3);
+  });
+});
+
+describe.each(['living-city', 'new-york-skyline', 'coral-bay'])('a car walled in under a viaduct of %s', (id) => {
+  const { routes, ground, solids: houses } = place(id);
+  const route = routes.find((r) => r.kind === 'car')!;
+  const { metre, at } = route.cabin!;
+  const p = at(T);
+  const solids = houses.filter((c) => Math.hypot(c.x - p.x, c.z - p.z) > c.r); // (without the car itself)
+  let all: readonly Solid[] = solids;
+  const bare = pilotWorld({ kind: 'car', metre, city: ground.city, size: ground.size, metro: true, start: p, foot: 0, built: () => 1, solids: () => all });
+  const { decks } = transitSolids(ground.city!, true);
+  const rng = mulberry32(11);
+  /** Places on the ground under a deck, away from its columns. */
+  const spots = Array.from({ length: 4000 }, () => {
+    const d = decks[Math.floor(rng() * decks.length)]!;
+    const f = rng();
+    return { x: d.ax + (d.bx - d.ax) * f, z: d.az + (d.bz - d.az) * f, low: d.low, yaw: rng() * 6 };
+  }).filter(({ x, z, low }) => low > 4 * metre && low < 30 * metre && !bare.sky(x, z) && bare.free(x, p.y, z) && [0, 1, 2, 3, 4, 5].every((i) => bare.free(x + Math.cos(i) * 5 * metre, p.y, z + Math.sin(i) * 5 * metre))).slice(0, 12);
+
+  it.each([[0.4, true], [0.4, false], [3, true], [3, false]] as const)('walls of %f times the height of the deck (the song plays: %s)', (height, playing) => {
+    expect(spots.length).toBeGreaterThan(5);
+    let shut = 0;
+    for (const { x, z, low, yaw } of spots) {
+      const pen = Array.from({ length: 24 }, (_, i) => ({ x: x + Math.cos((i * Math.PI) / 12) * 7 * metre, z: z + Math.sin((i * Math.PI) / 12) * 7 * metre, r: metre, top: low * height }));
+      all = [...solids, ...pen];
+      const start = { ...takeOver('car', p, metre, p, 0.25, T), x, y: bare.floor(x, z), z, yaw, speed: 0 };
+      const trip = new HomeTrip({ kind: 'car', at, world: bare, level: 0 }, start, T, playing);
+      let [t, sec, dark, last] = [T, 0, 0, start];
+      for (let there = false; !there && sec < 120; sec += 1 / 30) {
+        if (playing) t += 1 / 30;
+        const { state, arrived, veil = 0 } = trip.step(1 / 30, t, playing);
+        dark = Math.max(dark, veil);
+        expect(pen.some((c) => state.y < c.top && Math.hypot(state.x - c.x, state.z - c.z) < c.r), 'in the wall').toBe(false);
+        if (veil < 1) expect(Math.hypot(state.x - last.x, state.y - last.y, state.z - last.z) / metre, 'a leap one sees').toBeLessThan(3);
+        [last, there] = [state, arrived];
+      }
+      expect(sec, 'never home').toBeLessThan(110);
+      expect(Math.hypot(last.x - at(t).x, last.z - at(t).z)).toBeLessThan(1e-3);
+      shut += dark;
+    }
+    all = solids;
+    // out below the deck, in full view, unless something else hangs there too; with no way at all, the eyes are shut
+    if (height > 1) expect(shut).toBeGreaterThan(3);
+    else expect(shut).toBeLessThan(playing ? 7 : 3);
   });
 });
 

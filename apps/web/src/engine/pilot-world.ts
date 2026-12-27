@@ -8,7 +8,8 @@ import { coastHeight, shoreAt } from './coast';
 import { islandGround } from './relief';
 import { fliesBy, PILOTS, type PilotWorld } from './pilot';
 import type { CabinKind } from './ride-seats';
-import { deckGap, transitSolids, type Solid } from './transit-solids';
+import { nearGrid, type NearGrid } from './near-grid';
+import { deckGap, transitSolids, type Deck, type Solid } from './transit-solids';
 
 export type { Solid } from './transit-solids';
 
@@ -37,6 +38,8 @@ const HIGH = 640;
 const WET = 0.7;
 /** A hull keeps this far from the bank (shares of half the river). */
 const BANK = 0.9;
+/** Side of the squares by which the houses are sorted (metres). */
+const SQUARE = 25;
 
 export interface PilotGroundWorld extends PilotWorld {
   /** Dry ground, a street or the deck of a bridge that stands. */
@@ -45,6 +48,8 @@ export interface PilotGroundWorld extends PilotWorld {
   readonly clear: (x: number, y: number, z: number, yaw?: number) => boolean;
   /** Nothing hangs above this place: no viaduct, no rope. */
   readonly sky: (x: number, z: number) => boolean;
+  /** As `clear`, for what is lifted: the viaducts and the ropes stop it too, whatever it is. */
+  readonly afloat: (x: number, y: number, z: number, yaw?: number) => boolean;
   /** The height a craft must have (its origin) to pass over all there is at (x, z). */
   readonly over: (x: number, z: number) => number;
 }
@@ -90,12 +95,21 @@ export function pilotWorld(place: PilotPlace): PilotGroundWorld {
   const reach = flies ? Math.max(0, spec.long * metre - wide) : 0;
   const parts = Math.ceil(reach / Math.max(1e-6, wide * 1.5));
   const hull = Array.from({ length: 2 * parts + 1 }, (_, i) => (parts === 0 ? 0 : ((i - parts) / parts) * reach));
-  const meets = (x: number, foot0: number, z: number): boolean => {
-    const hit = (c: Solid): boolean => foot0 < c.top && Math.abs(x - c.x) < c.r + wide && Math.hypot(x - c.x, z - c.z) < c.r + wide;
-    if (solids().some(hit) || posts.some(hit)) return true;
-    return flies && decks.some((d) => foot0 < d.top && foot0 + high > d.low && deckGap(d, x, z) < d.half + wide);
+  const round = (list: readonly Solid[]): NearGrid<Solid> => nearGrid(list, (c) => [c.x - c.r, c.z - c.r, c.x + c.r, c.z + c.r], SQUARE * metre);
+  const post = round(posts);
+  const hung = nearGrid<Deck>(decks, (d) => [Math.min(d.ax, d.bx) - d.half, Math.min(d.az, d.bz) - d.half, Math.max(d.ax, d.bx) + d.half, Math.max(d.az, d.bz) + d.half], SQUARE * metre);
+  let known: { readonly list: readonly Solid[]; readonly grid: NearGrid<Solid> } | null = null;
+  const standing = (): NearGrid<Solid> => {
+    const list = solids();
+    if (known?.list !== list) known = { list, grid: round(list) };
+    return known.grid;
   };
-  const touchesNone = (x: number, foot0: number, z: number, yaw: number): boolean => !hull.some((a) => meets(x + Math.cos(yaw) * a, foot0, z + Math.sin(yaw) * a));
+  const meets = (x: number, foot0: number, z: number, under: boolean): boolean => {
+    const hit = (c: Solid): boolean => foot0 < c.top && Math.abs(x - c.x) < c.r + wide && Math.hypot(x - c.x, z - c.z) < c.r + wide;
+    if (standing().some(x, z, wide, hit) || post.some(x, z, wide, hit)) return true;
+    return under && hung.some(x, z, wide, (d) => foot0 < d.top && foot0 + high > d.low && deckGap(d, x, z) < d.half + wide);
+  };
+  const touchesNone = (x: number, foot0: number, z: number, yaw: number, under = flies): boolean => !hull.some((a) => meets(x + Math.cos(yaw) * a, foot0, z + Math.sin(yaw) * a, under));
   const free = (x: number, y: number, z: number, yaw = 0): boolean => {
     if (Math.hypot(x, z) > limit) return false;
     if (spec.class === 'road' && !land(x, z)) return false;
@@ -104,13 +118,16 @@ export function pilotWorld(place: PilotPlace): PilotGroundWorld {
     return touchesNone(x, flies ? y - foot : 0, z, yaw);
   };
   const clear = (x: number, y: number, z: number, yaw = 0): boolean => touchesNone(x, y - foot, z, yaw);
-  const sky = (x: number, z: number): boolean => !decks.some((d) => deckGap(d, x, z) < d.half + wide + reach);
+  const afloat = (x: number, y: number, z: number, yaw = 0): boolean => touchesNone(x, y - foot, z, yaw, true);
+  const sky = (x: number, z: number): boolean => !hung.some(x, z, wide + reach, (d) => deckGap(d, x, z) < d.half + wide + reach);
   const over = (x: number, z: number): number => {
     let top = floor(x, z);
     const near = wide + reach;
-    for (const list of [solids(), posts]) for (const c of list) if (c.top + foot > top && Math.hypot(x - c.x, z - c.z) < c.r + near) top = c.top + foot;
-    for (const d of decks) if (d.top + foot > top && deckGap(d, x, z) < d.half + near) top = d.top + foot;
+    const higher = (c: Solid): boolean => { if (c.top + foot > top && Math.hypot(x - c.x, z - c.z) < c.r + near) top = c.top + foot; return false; };
+    standing().some(x, z, near, higher);
+    post.some(x, z, near, higher);
+    hung.some(x, z, near, (d) => { if (d.top + foot > top && deckGap(d, x, z) < d.half + near) top = d.top + foot; return false; });
     return top;
   };
-  return { metre, floor, ceiling, free, rail, land, clear, sky, over };
+  return { metre, floor, ceiling, free, rail, land, clear, afloat, sky, over };
 }
