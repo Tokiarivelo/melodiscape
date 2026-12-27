@@ -1,5 +1,5 @@
 /**
- * The vehicles as seen from their seats (`scripts/blender/build_cabins.py`): which file, where the eye is, what moves, and how the
+ * The vehicles as seen from their seats (`scripts/blender/build_cabins.py`, `build_tour.py`): which file, where the eye is, what moves, and how the
  * light of day comes in. Keep every number in step with the build script. Metres in the frame of the model as exported:
  * x forward, y up, z to the right of the traveller.
  */
@@ -130,5 +130,45 @@ export const RIDE_CABINS: Readonly<Record<CabinKind, CabinSpec>> = {
     shade: 0.85,
     glow: 0.15,
     always: true,
+  },
+  sub: {
+    file: 'tour_sub',
+    eye: RIDE_EYES.sub,
+    gaze: 8,
+    parts: [],
+    needles: [],
+    room: { min: [-4.42, 1, -1.16], max: [5.4, 3.16, 1.16], band: [1.74, 2.46], step: 1.15, post: 0.22, top: false, ends: true },
+    shade: 0.66,
+    glow: 0.7,
+  },
+  bathy: {
+    file: 'tour_bathy',
+    eye: RIDE_EYES.bathy,
+    gaze: 8,
+    parts: [],
+    needles: [],
+    room: { min: [-1.88, 1.7, -1.88], max: [1.88, 4.8, 1.88], band: [2.6, 3.3], step: 4, post: 1.4, top: false, ends: true },
+    shade: 0.62,
+    glow: 0.7,
+  },
+  zeppelin: {
+    file: 'tour_zeppelin',
+    eye: RIDE_EYES.zeppelin,
+    gaze: 8,
+    parts: ([-5.95, 5.95] as const).map((z) => ({ file: 'tour_propeller', at: [-0.2, 6.6, z], lean: 0, turns: 'propeller' })),
+    needles: [],
+    room: { min: [-3.9, 0.86, -1.15], max: [4.7, 3.02, 1.15], band: [1.55, 2.62], step: 1.15, post: 0.085, top: false, ends: true },
+    shade: 0.7,
+    glow: 0.5,
+  },
+  saucer: {
+    file: 'tour_saucer',
+    eye: RIDE_EYES.saucer,
+    gaze: 8,
+    parts: [],
+    needles: [],
+    room: { min: [-2, 1.7, -2], max: [2, 2.9, 2], band: [2.88, 9], step: 0, post: 0, top: true, ends: false },
+    shade: 0.8,
+    glow: 0.35,
   },
 };

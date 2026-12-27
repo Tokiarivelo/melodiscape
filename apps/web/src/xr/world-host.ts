@@ -920,7 +920,7 @@ async function buildWorld(
     return rideShotAt(cabin.kind, plan.beats, t, (index, shot, from, to) => {
       let free = known.get(index);
       if (free === undefined) {
-        free = filmClear(cityOf(plan.template, plan.seed), cabin, shot, from, to);
+        free = !templateHasCity(plan.template) || filmClear(cityOf(plan.template, plan.seed), cabin, shot, from, to);
         known.set(index, free);
       }
       return free;

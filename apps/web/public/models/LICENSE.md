@@ -86,10 +86,6 @@ MIT, modelled from primitives; reference photographs were only read for proporti
 | `metro_head.glb` | `recipe:metro_head` (stainless R160-type cab car) | 2000 |
 | `metro_car.glb` | `recipe:metro_car` (stainless middle car) | 1500 |
 | `cable_cabin.glb` | `recipe:cable_cabin` (white and tinted glass gondola with hanger) | 1500 |
-| `tour_sub.glb` | `recipe:tour_sub` (yellow submarine, with its cabin) | 3960 |
-| `tour_bathy.glb` | `recipe:tour_bathy` (Rheem-style bathysphere: white dome, yellow ball, brass ports, legs) | 1800 |
-| `tour_zeppelin.glb` | `recipe:tour_zeppelin` (Zeppelin NT style airship with gondola) | 1800 |
-| `tour_saucer.glb` | `recipe:tour_saucer` (silver flying saucer with ribbed cockpit) | 1800 |
 | `boxwood_hedge.glb` | `recipe:boxwood_hedge` | 1200 |
 | `flower_planter.glb` | `recipe:flower_planter` | 1300 |
 | `city_skyscraper.glb` | city building variant `skyscraper` (`build_city.py`, John Hancock Center style) | 3600 |
@@ -210,6 +206,10 @@ MIT, modelled from primitives; reference photographs were only read for proporti
 | `heli_city.glb` | helicopter (`build_aircraft.py`) | real size, no budget |
 | `balloon_hot.glb` | hot-air balloon (`build_aircraft.py`) | real size, no budget |
 | `airship.glb` | airship (`build_aircraft.py`) | real size, no budget |
+| `tour_sub.glb`, `tour_screw.glb` | sightseeing submarine and its screw (`build_tour.py`) | real size, no budget |
+| `tour_bathy.glb` | bathysphere (`build_tour.py`) | real size, no budget |
+| `tour_zeppelin.glb`, `tour_propeller.glb` | airship with its saloon, its propeller (`build_tour.py`) | real size, no budget |
+| `tour_saucer.glb` | flying saucer (`build_tour.py`) | real size, no budget |
 | `palm_coconut.glb` | coconut palm (`build_beach.py`) | real size, no budget |
 | `palm_royal.glb` | royal palm (`build_beach.py`) | real size, no budget |
 | `palm_young.glb` | young palm (`build_beach.py`) | real size, no budget |

@@ -1,8 +1,8 @@
 /**
- * The seats of the vehicles one can travel in: where the eye of the traveller is in each cabin (`scripts/blender/build_cabins.py`), and
+ * The seats of the vehicles one can travel in: where the eye of the traveller is in each cabin (`scripts/blender/build_cabins.py`, `build_tour.py`), and
  * how a cabin sits in the craft of the fleet it belongs to. Metres, in the frame of the cabin: x forward, y up, z to the right.
  */
-export type CabinKind = 'car' | 'train' | 'cable' | 'balloon' | 'heli' | 'plane' | 'boat';
+export type CabinKind = 'car' | 'train' | 'cable' | 'balloon' | 'heli' | 'plane' | 'boat' | 'sub' | 'bathy' | 'zeppelin' | 'saucer';
 export type SeatVec = readonly [number, number, number];
 
 export const RIDE_EYES: Readonly<Record<CabinKind, SeatVec>> = {
@@ -13,6 +13,10 @@ export const RIDE_EYES: Readonly<Record<CabinKind, SeatVec>> = {
   heli: [1.36, 1.86, 0.33],
   plane: [0.3, 1.87, -0.25],
   boat: [-0.62, 1.52, 0.44],
+  sub: [3.98, 2.24, 0.37],
+  bathy: [0.14, 2.92, 0.42],
+  zeppelin: [2.74, 2.12, 0.44],
+  saucer: [0.16, 3.16, 0.55],
 };
 
 /** The craft of the fleet one can board: its cabin, and the origin of the cabin from the middle of the craft's box (forward) and its lowest point (up). */

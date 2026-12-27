@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { NEON_NOCTURNE } from '@/templates/default';
 import type { Template } from '@/templates/generated';
 import { TEST_CITY } from '@/templates/default/test-city';
+import { RIDE_EYES } from './ride-seats';
 import { podArc, tourFrame, tourOf, tourRoutes, tourRun, tourDwelling, TOUR_DWELL_SEC, TOUR_STOPS, TOUR_VEHICLES } from './tour';
 
 const world = (environment: 'land' | 'underwater'): Template =>
@@ -19,13 +20,16 @@ describe('tour line of a world without a town', () => {
     const tour = tourOf(world('underwater'))!;
     const route = tourRoutes(tour)[0]!;
     for (let t = 0; t < 200; t += 3.3) {
-      const f = tourFrame(tour, podArc(tour, 0, t) + tour.eyeForward);
+      const f = tourFrame(tour, podArc(tour, 0, t));
+      const body = route.cabin!.body(t);
+      expect(Math.hypot(body.x - f.x, body.z - f.z)).toBeCloseTo(0, 9); // the pod drawn in the world is the one that is ridden
       expect(Math.hypot(f.x, f.z)).toBeCloseTo(tour.radius, 6);
       expect(route.id).toBe('tour-0');
       const p = route.at(t);
       expect(Math.hypot(p.hx, p.hz)).toBeCloseTo(1, 6);
-      expect(p.hx * p.x + p.hz * p.z).toBeCloseTo(0, 6); // heading is the tangent
-      expect(p.y).toBeGreaterThan(tour.height - tour.carLength); // the eye is in the pod, near the ring
+      expect(p.hx * f.x + p.hz * f.z).toBeCloseTo(0, 6); // heading is the tangent at the middle of the pod
+      expect(Math.hypot(p.x - f.x, p.z - f.z)).toBeLessThan(tour.carLength / 2); // the eye is in the pod
+      expect(p.y).toBeCloseTo(tour.height + RIDE_EYES[route.cabin!.kind][1] * tour.metre, 9); // on its seat, above the rail
       expect(route.at(t)).toEqual(p);
     }
     expect(tour.length / tour.speed).toBeGreaterThanOrEqual(69); // a lap takes about a minute and more

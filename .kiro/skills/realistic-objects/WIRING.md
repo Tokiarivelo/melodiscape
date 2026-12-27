@@ -35,7 +35,7 @@ roadside .56, free .68), times `TOWN_RECIPE_SCALE`, times `scale`. So `scale = l
 | Fleet on the water and in the air, shore | `views/fleet-view.ts`, `views/shore-view.ts` | done |
 | A vehicle seen from its seat | `views/ride-cockpit.ts` (see § 6) | done |
 | Zoo and funfair | `zoo-view.ts` on `MatterSwarm` | done |
-| Tour craft | `tour-view.ts` | older models: give them `MatterSwarm` or `addMatter` when they are remade |
+| Tour craft (worlds without a town) | `tour-view.ts` | `MatterSwarm`, one for the pods, one for what turns (`TOUR_SPINNERS`); sizes and cabin of each in `TOUR_VEHICLES` (`engine/tour.ts`); the ridden pod is left out (`ridden.ts`), its cabin is the same file |
 
 A view that loads a file with matters must call `hasMatter` and use one of these: with a plain material it looks like flat paint, all levels of detail drawn on top of each other.
 

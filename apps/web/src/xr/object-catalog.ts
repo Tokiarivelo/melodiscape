@@ -34,7 +34,7 @@ export const MODEL_FILES: readonly string[] = [
   'metro_head', 'mushroom_house', 'octopus', 'park_bench', 'picket_fence', 'pufferfish', 'rail_fence', 'ride_balloon', 'ride_boat', 'ride_cable', 'ride_car', 'ride_heli', 'ride_plane', 'ride_propeller', 'ride_train', 'ride_wheel',
   'road_sign', 'road_sign_no_entry', 'road_sign_parking', 'sea_anemone', 'seagrass', 'seahorse', 'seashell', 'sea_turtle',
   'sea_urchin', 'shark', 'shipwreck', 'spooky_tree', 'staghorn_coral', 'starfish', 'statue_of_liberty', 'stone_fountain',
-  'stone_wall', 'street_sign', 'street_sign_bus', 'street_sign_crossing', 'tour_bathy', 'tour_saucer', 'tour_sub',
+  'stone_wall', 'street_sign', 'street_sign_bus', 'street_sign_crossing', 'tour_bathy', 'tour_propeller', 'tour_saucer', 'tour_screw', 'tour_sub',
   'tour_zeppelin', 'tree', 'tree_birch', 'tree_linden', 'tree_oak', 'tree_poplar', 'tree_willow', 'tube_sponge',
   'village_chapel', 'village_cottage', 'village_gate', 'village_tavern', 'village_well', 'village_windmill', 'whale',
   'witch_cauldron', 'wizard_tower', 'zebra', 'zoo_gate', 'anchor', 'bubble_column', 'reef_pinnacle', 'reef_rock', 'treasure_chest', 'arch_atrium', 'arch_blades', 'arch_brick_lofts',

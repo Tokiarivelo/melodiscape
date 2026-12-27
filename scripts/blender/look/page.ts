@@ -11,7 +11,7 @@ import { worldSpan } from '../../../apps/web/src/engine/city';
 import { WeatherView } from '../../../apps/web/src/xr/views/weather-view';
 import { weatherStore } from '../../../apps/web/src/xr/weather-store';
 import { anchorPlacement, rootScale, scaleStore, setWorldSpan } from '../../../apps/web/src/xr/scale';
-import { buildCity, CITY_FOOTPRINT, cityOf } from '../../../apps/web/src/engine/city';
+import { buildCity, CITY_FOOTPRINT, cityOf, templateHasCity } from '../../../apps/web/src/engine/city';
 import { funfairLayout } from '../../../apps/web/src/engine/funfair';
 import { zooLayout } from '../../../apps/web/src/engine/zoo';
 import { cableCar, cablePoint, metroLines } from '../../../apps/web/src/engine/transit';
@@ -25,6 +25,7 @@ import { cabinPoint } from '../../../apps/web/src/engine/ride-seats';
 import { RIDE_SHOTS } from '../../../apps/web/src/engine/ride-shots';
 import { streetTrafficOf } from '../../../apps/web/src/engine/traffic';
 import { templateIsCity } from '../../../apps/web/src/engine/town';
+import { tourOf, tourRoutes, TOUR_VEHICLES } from '../../../apps/web/src/engine/tour';
 import { GLASS_LIGHT, authoredBuildingMaterial } from '../../../apps/web/src/xr/shapes/city-materials';
 import { AIR, setAir, skyDomeUniforms, SKY_DOME_FRAGMENT, SKY_DOME_VERTEX } from '../../../apps/web/src/xr/lighting/air';
 import { rangeGeometry, mountainMaterial, syncAirLight } from '../../../apps/web/src/xr/shapes/great-range';
@@ -176,9 +177,10 @@ async function seat(time: keyof typeof LIGHTS, [yaw = 0, pitch = -5, fov = 62, x
 
 /** `@town=ID/ROUTE/SHOT:YAW,PITCH:T`: the same world from a vehicle: `seat` (the head turned by yaw and pitch, degrees) or a shot of `engine/ride-shots.ts`. */
 function ride(root: Group, plan: ReturnType<typeof buildSpawnPlan>, routeId: string, shotName: string, [yaw = 0, pitch = 0]: number[], t: number, camera: PerspectiveCamera): void {
-  const city = cityOf(plan.template, plan.seed);
-  const fleet = fleetOf(city, plan.template, plan.seed);
-  const routes = rideRoutes(city, templateIsCity(plan.template), streetTrafficOf(plan), [...fleet.aircraft, ...fleet.boats]);
+  const line = templateHasCity(plan.template) ? null : tourOf(plan.template);
+  const city = line ? null : cityOf(plan.template, plan.seed);
+  const fleet = city && fleetOf(city, plan.template, plan.seed);
+  const routes = city && fleet ? rideRoutes(city, templateIsCity(plan.template), streetTrafficOf(plan), [...fleet.aircraft, ...fleet.boats]) : tourRoutes(line!);
   const route = routes.find((r) => r.id === routeId);
   if (!route?.cabin) throw new Error(`no ride ${routeId}: ${routes.map((r) => r.id).join(' ')}`);
   const { kind, metre, at, body } = route.cabin;
@@ -188,7 +190,7 @@ function ride(root: Group, plan: ReturnType<typeof buildSpawnPlan>, routeId: str
   root.add(cockpit.object);
   cockpit.update(inside || RIDE_CABINS[kind].always ? kind : null, { ...seat, bend: 0.2, speed: 0.6 }, metre, t, inside ? metre * root.scale.x : 0);
   setRidden(inside || RIDE_CABINS[kind].always ? body : null);
-  if (shot && !shot.inside && !filmClear(city, route.cabin, shot, t, t + 8)) console.log(`${routeId}/${shotName}: hidden at ${t} s, the film shows the seat instead`);
+  if (shot && !shot.inside && city && !filmClear(city, route.cabin, shot, t, t + 8)) console.log(`${routeId}/${shotName}: hidden at ${t} s, the film shows the seat instead`);
   const put = (p: { x: number; y: number; z: number }): Vector3 => root.localToWorld(new Vector3(p.x, p.y, p.z));
   if (shot) {
     const place = at(t);
@@ -272,7 +274,8 @@ async function drawTown(time: keyof typeof LIGHTS, eye: number[], spec: string, 
     camera.position.copy(put(x, y, z));
     camera.lookAt(put(ax, ay, az));
   } else if (routeId) {
-    const kind = routeId.startsWith('metro') || routeId.startsWith('loop') ? 'train' : (routeId.replace(/-\d+$/, '') as CabinKind);
+    const line = templateHasCity(plan.template) ? null : tourOf(plan.template);
+    const kind = line ? TOUR_VEHICLES[line.vehicle].cabin : routeId.startsWith('metro') || routeId.startsWith('loop') ? 'train' : (routeId.replace(/-\d+$/, '') as CabinKind);
     cockpit.prepare(kind);
     for (let i = 0; i < 200 && !cockpit.ready(kind); i += 1) await new Promise((r) => setTimeout(r, 100));
     await new Promise((r) => setTimeout(r, 600));
