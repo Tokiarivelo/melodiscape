@@ -1,12 +1,13 @@
-/* Packs GLB models for the web: indexed, quantised (position 14 bits, normal 10, colour 12) and compressed with meshopt (`EXT_meshopt_compression`,
-   read by the decoder three.js ships). About a fifth of the exported file, no visible change.
+/* Packs GLB models for the web: indexed, quantised (position 14 bits, normal 10 on two numbers (`normals.mjs`), colour 12)
+   and compressed with meshopt (`EXT_meshopt_compression`, read by the decoder three.js ships). About a fifth of the exported file, no visible change.
 
    npm i --prefix DIR @gltf-transform/core @gltf-transform/extensions @gltf-transform/functions meshoptimizer      (once, outside the repository; all MIT)
    NODE_PATH is not read by ES modules: run it as  node scripts/blender/pack/pack.mjs DIR/node_modules FILE.glb [FILE.glb ...]  (in place) */
 import { createRequire } from 'node:module';
-import { statSync } from 'node:fs';
+import { readFileSync, statSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { filterNormals } from './normals.mjs';
 
 const [, , modules, ...files] = process.argv;
 const need = createRequire(resolve(modules, 'x.js'));
@@ -36,5 +37,6 @@ for (const file of files) {
   await doc.transform(weld(), prune({ keepAttributes: true, keepLeaves: true }), reorder({ encoder: MeshoptEncoder, target: 'size' }), quantize({ quantizePosition: 14, quantizeNormal: 10, quantizeColor: 12, pattern: /^(POSITION|NORMAL|COLOR_0)$/ }));
   doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE });
   await io.write(file, doc);
+  writeFileSync(file, filterNormals(readFileSync(file), MeshoptEncoder, MeshoptDecoder).glb);
   console.log(`${file}: ${(before / 1024).toFixed(0)} KB -> ${(statSync(file).size / 1024).toFixed(0)} KB`);
 }

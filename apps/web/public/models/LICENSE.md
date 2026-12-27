@@ -21,7 +21,7 @@ python -I scripts/blender/build_models.py --out apps/web/public/models
 | `car_sedan.glb` | `car`, every fourth instance (saloon, Toyota Corolla E210 proportions) | 34500 |
 | `car_suv.glb` | `car`, every fourth instance (compact SUV, Toyota RAV4 XA50 proportions) | 34500 |
 | `car_city.glb` | `car`, every fourth instance (city car, Fiat 500 2007 proportions) | 34500 |
-| `airplane.glb` | propliner of the 1930s, invented airline (`build_aircraft.py`) | real size, no budget |
+| `plane_propliner.glb` | propliner of the 1930s, invented airline (`build_aircraft.py`) | real size, no budget |
 | `bicycle.glb`, `bicycle_basket.glb` | `bicycle` (somebody on a town bicycle, somebody on a Dutch roadster with a basket; `build_cycles.py`) | real size |
 
 | `castle.glb` | `recipe:castle` (fantasy, polished templates) | real size, levels of detail (`build_legends.py`) |
