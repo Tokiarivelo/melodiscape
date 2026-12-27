@@ -10,31 +10,31 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 1. Repository state
 
-- Branch `claude/sweet-shannon-ygzoos`: tasks 2.94 to 2.96, one commit each, pushed, no pull request yet (the owner asks for it).
+- Branch `claude/sweet-shannon-ygzoos`: tasks 2.94 to 2.98, one commit each, pushed, no pull request yet (the owner asks for it).
 - PR #105 (`phase-G3-chibi-collar-points`, tasks 2.36–2.40 on the older `ai/parts/`) is merged, worktree in
   `.claude/worktrees/`; it holds `scripts/chibi/gallery_version.py`.
 - Not ours, left uncommitted: `apps/web/src/app/oauth/complete/route.ts`, `infra/.env.example`,
   `infra/docker-compose.yml`, `ai/parts/garment.py`, the v20–v22 entries in `scripts/chibi/build_gallery.py`, the gen8-sheet gallery manifest
   and versions v28–v30, the `morpho-v1` / `morpho-v2` gallery versions and their manifests, the local reference viewer under
   `apps/web/src/{app/(bare)/forge/reference,app/dev-reference,features/forge-reference,xr/forge/reference-viewer.ts}`.
-- Tests 2026-12-27: web `src/engine` + `src/features/template-editor` + budget 1015 OK, `src/xr` 941 OK, tsc clean, eslint clean on the touched files, realistic-objects 5 OK; the other web suites and the API were not touched nor run (2026-12-26:
-  API 595 OK, 2 failed because `torch` cannot be downloaded in the cloud). Three suites at once pass the two minutes of a cloud command. Web and API not running.
+- Tests 2026-12-27: all web suites 2211 OK (`src/engine` 476, `src/xr` 951, the rest 784), tsc clean, eslint 0 errors, realistic-objects 5 OK. API without `torch` (its host is refused in the cloud):
+  593 OK, 2 skipped, 1 failed only because of the AWS settings of the cloud container (`test_s3_client`, passes with `AWS_CONFIG_FILE=/dev/null`); mypy not run. Web and API not running.
+  Suites go two by two (`--maxWorkers 2`), under two minutes each; API: `uv sync --frozen --no-install-package torch --no-install-package torchaudio`, then `uv run --no-sync pytest`.
 - Owner's files: `~/Téléchargements/chibi-morpho/<character>/` and `~/Téléchargements/chibi-boy-gen8/parties-v30/`.
 
-## 2. Last session (2026-12-27, Claude Code, spec 19 tasks 2.94 to 2.96: what sails and flies)
+## 2. Last session (2026-12-27, Claude Code, spec 19 tasks 2.97 and 2.98: the limits left by 2.94 to 2.96)
 
-- Cards 2.94 to 2.96 in `realistic-objects/MEMORY.md` hold sizes, faults, cures and photo credits of each family. **No object is left of the old way.**
-- 2.94 tour craft at real size with their cabins (`build_tour.py`), ridden from their seats and filmed (`TourView` on `MatterSwarm`).
-- 2.95 `airplane.glb` is a 1930s twin propliner (`build_aircraft.py`); the old one is gone from `build_models.py`.
-- 2.96 ten more kinds asked for by the owner: biplane, glider, jet, freighter, three airships (`build_flyers.py`), a submersible with a glass ball, a flying ship.
-- Each song of a city sees two airships of four and one great propeller plane of two (`engine/fleet.ts`); each pod of a tour line is another craft (`podCraft` in `engine/tour.ts`), the template says which leads.
-- Models: 214.8 MB of the 215 MB allowed, limit not raised: the four craft of 2.94 were lightened by a third. **The next new model needs room first** (heaviest: `castle`, `ride_balloon`, `lion`, `fair_carousel`).
-- Not seen: a real graphics card, a headset. Only `plane_light`, `heli_city` and `balloon_hot` of a town can be boarded.
+- 2.97 The folder of the models went from 214.8 to 198.3 MB (now 200.9 of 215, limit not raised): normals on two numbers in `pack/normals.mjs`. About 200 files are still packed the old way: 11 MB more when needed.
+  `making_clock.glb` must not be packed (its pieces turn about their own origins).
+- 2.98 Ten more aircraft of the towns can be boarded, each with its post of the pilot, its film and its name in three languages; propellers turn without a draw call more (`engine/propellers.ts`).
+- Fault found by looking: the town drew the modern airliner in place of the propliner (a file named like a shape kind). The file is now `plane_propliner.glb`.
+- Card 2.98 in `realistic-objects/MEMORY.md` holds the causes and cures (windscreens, stripes, propellers).
+- Not seen: a real graphics card, a headset.
 - The previous section 2 was added at the **end** of `docs/handoff-archive/2026-12.md` (the file may not be read from here).
 
 ## 3. Next actions
 
-0. **Agent** — "every object, one by one" is finished. Next: a list for the other villages in `TOWN_HOUSES`; then life: zoo animals and crabs that walk, people on the rides, propellers that turn on the aircraft of a town, planes one can board.
+0. **Agent** — "every object, one by one" is finished. Next: a list for the other villages in `TOWN_HOUSES`; then life: zoo animals and crabs that walk, people on the rides and in the cabins, needles that follow the speed.
    Too heavy for a Quest as they are (look tool): `nemo-reef` 45–60 M triangles, `abyssal-currents` 25 M, `coral-bay` 22–40 M, `enchanted-realm` 80–94 M.
 0a. **Human** — play `?make=chibi` and `?make=object` on a computer with a graphics card and on a phone; listen to the atelier's tune.
 
@@ -56,7 +56,7 @@ Read docs/handoff.md and continue with the next actions.
 | Task | Owner | Status | Note |
 |---|---|---|---|
 | 19-chibi-pipeline-v2 2.41 | Claude Code | done | `ai/morpho/` |
-| 19-chibi-pipeline-v2 2.42–2.96 | Claude Code | done | `ai/morpho/cast/`, `panels.py`, `boards.py`, `angles.py`, `oval.py`, `prior.py`, `facescore.py`, `chibi-animate/motion/` |
+| 19-chibi-pipeline-v2 2.42–2.98 | Claude Code | done | `ai/morpho/cast/`, `panels.py`, `boards.py`, `angles.py`, `oval.py`, `prior.py`, `facescore.py`, `chibi-animate/motion/` |
 | Chibi v30 verdict | Human | todo | § 3 |
 | 19-chibi-pipeline-v2 2.4 | — | todo | head alone; superseded by 2.12? |
 | Chibi bench 2 verdict + new sheet | Human | todo | gallery link in § 3 |
@@ -92,7 +92,7 @@ Read docs/handoff.md and continue with the next actions.
 
 | Spec | Status | Next task | Section to read |
 |---|---|---|---|
-| 19-chibi-pipeline-v2 | 0–1, 2.1–2.3, 2.5–2.96 done | 2.4 | tasks.md; chibi-figure SKILL.md § 2 |
+| 19-chibi-pipeline-v2 | 0–1, 2.1–2.3, 2.5–2.98 done | 2.4 | tasks.md; chibi-figure SKILL.md § 2 |
 | 18-music-forge | phases 0–14.5 done | human visual/Quest checks | design.md § phases 11–14e |
 | 16-pico-port | 1.1–1.2, 2.1–2.7 done | 1.3, then 3.1 | tasks.md § P3; design.md § Headset tier cuts |
 | 01-foundation | 1–5, 6.1 done | 6.2 / 7, credentials | design.md § Infra |

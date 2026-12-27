@@ -25,6 +25,7 @@ from build_aircraft import INK, WHITE, Profile, cabin_shell, fuselage, propeller
 from build_motor import both, seat  # noqa: E402
 from cabin_kit import Cabin  # noqa: E402
 from craft_kit import Craft, rect  # noqa: E402
+from deck_kit import Deck  # noqa: E402
 from real_kit import grown, smooth_path  # noqa: E402
 from sculpt_kit import ell, prism, resample, slab_box, smax, smin  # noqa: E402
 
@@ -108,6 +109,8 @@ def _biplane(k, main, tail):
     for a, b in pits:
         rim = resample(k.round_loop([(a, -0.31), (b, -0.31), (b, 0.31), (a, 0.31)], 0.12, 5), 0.06)
         k.tube(np.array([(x, y, top(x, y) + 0.006) for x, y in rim]), 0.026, "#5b3320", "leather", 9, False)
+        for d, down in ((0.026, 0.030), (0.034, 0.070)):  # padding under the rim, over the raw edge of the skin
+            k.tube(np.array([((a + b) / 2 + (x - (a + b) / 2) * (1 - 2 * d / (b - a)), y * (1 - d / 0.31), top(x, y) - down) for x, y in rim]), 0.030, "#4a2c1c", "leather", 8, False)
         m = (a + b) / 2
         k.pad((m - 0.24, -0.22, -0.34), (m + 0.18, 0.22, -0.20), "#6b3d24", r=0.04, step=0.03)
         k.pad((m - 0.34, -0.22, -0.26), (m - 0.24, 0.22, 0.46), "#6b3d24", r=0.04, step=0.03)
@@ -266,8 +269,28 @@ def _glider(k):
 
 
 # -- the business jet --------------------------------------------------------------------------------------------------------------------
+def nose(k, Q, x0, floor, end, clear, panes, screens, color, strips, step, thick, keep=0.3, inside=("#8f8a80", "cloth")):
+    """The fore part of a body, hollow, with its true windows: from x0 to the nose, the hole from `floor` up and on to `end`, the windscreen cleared from `clear`. `strips`: the colours
+    under the angle that ends each of them, as `paint` gives them to the rest of the body."""
+    field = lambda P: np.maximum(Q.field(P), x0 - P[:, 0])
+    w, h, c = Q.at(x0)
+    xs = np.linspace(x0 - 0.05, Q.hi + 0.05, 60)
+    def height(t):  # where the angle t meets the body, seen from the side
+        a = math.radians(t)
+        r = (abs(math.cos(a)) ** Q.power + abs(math.sin(a)) ** Q.power) ** (-1 / Q.power)
+        return [(x, float(Q.at(x)[2] + Q.at(x)[1] * math.sin(a) * r)) for x in xs]
+    bands, under = [], [(xs[-1], float(c) - 9), (xs[0], float(c) - 9)]
+    for col, t in strips:
+        line = height(t)
+        bands.append((line + under, col))
+        under = line[::-1]
+    room = lambda P: slab_box(P, (x0 + 0.06, -float(w), floor), (end, float(w), 99), 0.05)
+    side, front = cabin_shell(k, field, (x0 - 0.1, -float(w) - 0.1, float(c - h) - 0.4), (Q.hi + 0.1, float(w) + 0.1, float(c + h) + 0.1), room, panes, screens, color, step, bands, inside=inside, thick=thick, keep=keep, through=clear)
+    return field
+
+
 def jet():
-    k = Craft()
+    k = Deck()
     navy, gold, pearl, z = "#1c2f4f", "#b9904a", "#efeeea", 1.75
     P = Profile([(-8.1, 0.05, 0.08, 0.60), (-7.4, 0.24, 0.28, 0.50), (-5.8, 0.60, 0.64, 0.27), (-3.8, 0.89, 0.91, 0.08), (-2.0, 0.96, 0.98, 0), (4.2, 0.96, 0.98, 0), (5.3, 0.91, 0.94, -0.04), (6.2, 0.77, 0.78, -0.16), (7.0, 0.60, 0.59, -0.29), (7.7, 0.41, 0.39, -0.41), (8.15, 0.24, 0.23, -0.48), (8.36, 0.11, 0.11, -0.51), (8.42, 0.01, 0.01, -0.52)])
     Q = Profile([(x, w, h, c + z) for x, w, h, c in zip(P.f[0].x, *[f(P.f[0].x) for f in P.f])])
@@ -275,15 +298,19 @@ def jet():
         w, h, c = Q.at(m[0])
         t = math.degrees(math.atan2((m[2] - c) / h, abs(m[1]) / w))
         return navy if t < -26 else gold if t < -20 else pearl
-    side = fuselage(k, Q.stations(110, 0.3), paint, 60)
-    front = k.thrown(Q.field, "front", 8.6, 3.0, 140)
+    st = Q.stations(110, 0.3)
+    side = fuselage(k, [*st[st[:, 0] < 4.55], [4.6, *Q.at(4.6)]], paint, 60)
     def flanks():
         for x in np.arange(-1.7, 3.0, 0.80):
             port(k, side, oval(x, z + 0.40, 0.165, 0.225), "#d6dadc", 0.035)
-        for loop in ([(5.12, 0.40), (5.72, 0.36), (5.52, 0.74), (5.16, 0.80)], [(5.80, 0.35), (6.18, 0.31), (5.86, 0.60), (5.62, 0.70)]):
-            port(k, side, resample(k.round_loop([(x, z + q) for x, q in loop], 0.05, 4), 0.10), "#8f979c", 0.022)
-        port(k, front, resample(k.round_loop([(-0.50, z + 0.42), (-0.03, z + 0.45), (-0.03, z + 0.77), (-0.36, z + 0.71)], 0.05, 4), 0.09), "#8f979c", 0.018)
     both(k, flanks)
+    # the cockpit, from the wall of the saloon to the foot of the windscreen: true panes, two seats, lit displays
+    up = lambda loop: [(a, z + b) for a, b in loop]
+    body = nose(k, Q, 4.6, z - 0.62, 6.75, 6.0, [up([(5.12, 0.36), (5.72, 0.32), (5.56, 0.74), (5.16, 0.79)]), up([(5.79, 0.31), (6.22, 0.27), (5.92, 0.57), (5.65, 0.69)])],
+                [up([(-0.50, 0.40), (-0.035, 0.42), (-0.035, 0.77), (-0.36, 0.72)]), up([(0.035, 0.42), (0.50, 0.40), (0.36, 0.72), (0.035, 0.77)])], pearl, [(navy, -26), (gold, -20)], 0.030, 0.05)
+    k.box((5.6, 0, z - 0.61), (2.0, 1.10, 0.03), "#4a4642", "cloth", 0.004)
+    k.flight_deck(5.02, z - 0.20, z - 0.61, 0.36, 0.60, body, True, 2, "#8a6a48", "#efe4cc", "#33373c", "ML-717", z + 0.80, 1.76)
+    side = k.thrown(Q.field, "side", -1.1, 0)
     door = resample(k.round_loop(rect(3.72, 4.42, z - 0.62, z + 0.80), 0.14, 5), 0.12)
     k.rim(side, door, grown(door, -0.018), 0.005, "#7f878c", "paint")
     k.box((3.86, -0.975, z + 0.02), (0.16, 0.03, 0.03), "#e2e5e7", "steel", 0.008)
@@ -322,7 +349,7 @@ def jet():
 
 # -- the freighter ------------------------------------------------------------------------------------------------------------------------
 def cargo():
-    k = Craft()
+    k = Deck()
     white, belly, orange, black, z = "#e9e9e4", "#aab0b3", "#d9681d", "#1a1c1f", 2.75
     st = [(-15.2, 0.12, 0.18, 2.55), (-14.2, 0.42, 0.45, 2.36), (-12.5, 0.88, 0.90, 1.92), (-10, 1.42, 1.44, 1.12), (-7.5, 1.84, 1.84, 0.46), (-5, 2.04, 2.05, 0.08), (-3, 2.08, 2.10, 0), (9.0, 2.08, 2.10, 0), (10.6, 2.0, 2.03, -0.05), (11.9, 1.70, 1.70, -0.33), (12.9, 1.36, 1.32, -0.66), (13.7, 0.98, 0.94, -0.90), (14.3, 0.58, 0.55, -1.03), (14.6, 0.25, 0.24, -1.08), (14.68, 0.02, 0.02, -1.09)]
     Q = Profile([(x, w, h, c + z) for x, w, h, c in st], 2.25)
@@ -332,17 +359,26 @@ def cargo():
         w, h, c = Q.at(m[0])
         t = math.degrees(math.atan2((m[2] - c) / h, abs(m[1]) / w))
         return belly if t < -18 else orange if t < -10 else white
-    side = fuselage(k, Q.stations(130, 0.2), paint, 72, 2.25)
-    front = k.thrown(Q.field, "front", 15.0, 7.0, 200)
+    st_ = Q.stations(130, 0.2)
+    side = fuselage(k, [*st_[st_[:, 0] < 8.95], [9.0, *Q.at(9.0)]], paint, 72, 2.25)
     frame = "#7f878c"
+    # the flight deck high in the nose: a greenhouse of eight panes in front, three on each side
+    up = lambda loop: [(a, z + b) for a, b in loop]
+    half = [up([(-0.62, 0.62), (-0.05, 0.66), (-0.05, 1.18), (-0.56, 1.13)]), up([(-1.24, 0.56), (-0.70, 0.62), (-0.63, 1.11), (-1.02, 1.00)]), up([(-0.56, 1.21), (-0.05, 1.26), (-0.05, 1.56), (-0.48, 1.50)])]
+    body = nose(k, Q, 9.0, z - 0.42, 12.55, 11.6, [up([(10.05, 0.62), (10.72, 0.58), (10.66, 1.18), (10.05, 1.26)]), up([(10.80, 0.58), (11.40, 0.52), (11.14, 0.98), (10.76, 1.16)]), up([(10.35, 0.02), (10.95, -0.02), (10.92, 0.40), (10.35, 0.46)])],
+                half + [[(-a, b) for a, b in loop[::-1]] for loop in half], white, [(belly, -18), (orange, -10)], 0.055, 0.09)
+    k.lid(Q.point(np.full(60, 9.005), np.linspace(0, 360, 60, endpoint=False), -0.02), "#6f7678", "paint", (1, 0, 0))
+    k.box((10.6, 0, z - 0.41), (3.2, 3.0, 0.04), "#3a3f43", "rubber", 0.004)
+    k.flight_deck(10.55, z + 0.17, z - 0.40, 0.56, 0.86, body, True, 4, "#4a5a52", "#8f9a86", "#4d5a55", "ML-C40", z + 1.50, 2.03)
+    k.armchair(9.62, 0.95, z + 0.12, 0.46, "#4a5a52", "#8f9a86", 10, head=True, belt=True, high=0.5, step=0.02, keep=0.14)  # the engineer, the bunk of the crew
+    k.box((9.62, 0.95, z - 0.20), (0.3, 0.3, 0.36), "#24272c", "paint", 0.01)
+    k.pad((9.12, -1.55, z + 0.02), (9.62, -0.35, z + 0.16), "#6b705e", "cloth", 0.04, 0.03, 0.3)
+    k.box((9.37, -0.95, z - 0.20), (0.46, 1.16, 0.42), "#5d6469", "paint", 0.01)
+    side = k.thrown(Q.field, "side", -2.3, 0)
     def flanks():
-        for loop in ([(10.05, 0.62), (10.72, 0.58), (10.66, 1.18), (10.05, 1.26)], [(10.80, 0.58), (11.46, 0.50), (11.18, 0.98), (10.76, 1.16)], [(10.35, 0.02), (10.95, -0.02), (10.92, 0.40), (10.35, 0.46)]):
-            port(k, side, resample(k.round_loop([(x, z + q) for x, q in loop], 0.06, 4), 0.14), frame, 0.03)
-        for loop in ([(-0.62, 0.62), (-0.05, 0.66), (-0.05, 1.18), (-0.56, 1.13)], [(-1.24, 0.56), (-0.70, 0.62), (-0.63, 1.11), (-1.02, 1.00)], [(-0.56, 1.21), (-0.05, 1.26), (-0.05, 1.56), (-0.48, 1.50)]):
-            port(k, front, resample(k.round_loop([(y, z + q) for y, q in loop], 0.05, 4), 0.12), frame, 0.026)
         for x in (-2.4, 2.4, 5.2, 8.0):
             port(k, side, oval(x, z + 0.06, 0.17, 0.17), frame, 0.045)
-        for x0, x1, lo, hi in ((8.55, 9.35, -1.25, 0.55), (-5.0, -4.1, -1.05, 0.85)):
+        for x0, x1, lo, hi in ((7.95, 8.75, -1.25, 0.55), (-5.0, -4.1, -1.05, 0.85)):
             loop = resample(k.round_loop(rect(x0, x1, z + lo, z + hi), 0.14, 4), 0.2)
             k.rim(side, loop, grown(loop, -0.03), 0.006, frame, "paint")
     both(k, flanks)
@@ -396,23 +432,51 @@ def cargo():
     return k.done("plane_cargo", reach=1.8)
 
 
-def car(k, x0, x1, w, z0, z1, color, panes, screens, glass, step=0.05, belly=None, keep=0.62):
-    """The cabin under an airship: rounded walls, windows cut through them, two seats at a desk. `panes` [(from, to)...] along x, `screens` along y,
-    `glass` = (low, high). `keep=1` if the shade runs down in streaks under the panes."""
+def car(k, x0, x1, w, z0, z1, color, panes, screens, glass, floor, ceil, step=0.05, belly=None, keep=0.62, inside=("#d8d2c2", "paint"), hold=None):
+    """The cabin under an airship: rounded walls, windows cut through them, a hollow from `floor` to `ceil` (under the envelope, which would hang in it).
+    `panes` [(from, to)...] along x, `screens` along y, `glass` = (low, high). `keep=1` if the shade runs down in streaks under the panes.
+    `hold`: behind this x the car is a closed volume, drawn with a coarser mesh."""
     mx, hx, mz, hz = (x0 + x1) / 2, (x1 - x0) / 2, (z0 + z1) / 2, (z1 - z0) / 2
     round_ = min(0.35 * hz, 0.8)
     def field(P):
-        q = (np.abs((P[:, 0] - mx) / hx) ** 6 + np.abs(P[:, 1] / w) ** 3.2) ** (1 / 4.0)
-        return smax((q - 1) * w * 0.8, np.abs(P[:, 2] - mz) - hz, round_)
-    room = lambda P: slab_box(P, (x0, -w, z0 + 0.45), (x1, w, z1 - 0.1), 0.05)
+        u, v = np.abs((P[:, 0] - mx) / hx), np.abs(P[:, 1] / w)
+        q = np.maximum((u**6 + v**3.2) ** 0.25, 0.05)
+        slope = np.hypot(1.5 * u**5 / hx, 0.8 * v**2.2 / w) / q**3  # true metres at the nose too, or its wall would be a tunnel
+        return smax((q - 1) / np.maximum(slope, 0.4 * min(1.5 / hx, 0.8 / w)), np.abs(P[:, 2] - mz) - hz, round_)
+    room = lambda P: slab_box(P, (x0, -w, floor), (x1, w, ceil), 0.05)
     bands = [([(x0 - 1, z0 - 1), (x1 + 1, z0 - 1), (x1 + 1, z0 + (z1 - z0) * 0.16), (x0 - 1, z0 + (z1 - z0) * 0.16)], belly)] if belly else []
     lo, hi = glass
     r = lambda a, b: [(a, lo), (b, lo), (b, hi), (a, hi)]
-    side, _ = cabin_shell(k, field, (x0 - 0.3, -w - 0.3, z0 - 0.3), (x1 + 0.3, w + 0.3, z1 + 0.3), room, [r(a, b) for a, b in panes], [r(a, b) for a, b in screens], color, step, bands, inside=("#d8d2c2", "paint"), thick=max(0.07, step * 1.7), keep=keep)
-    k.box((x1 - 0.95, 0, (z0 + 0.45 + lo) / 2), (0.45, w * 1.1, lo - z0 - 0.42), "#5b3a22", "wood", 0.04)
-    for y in (-0.42 * min(w, 1.2), 0.42 * min(w, 1.2)):
-        seat(k, x1 - 1.75, y, lo - 0.42, 0.46, "#6b3d24")
-    return side
+    whole, back = field, x0
+    if hold is not None:
+        s = k.solid(lambda P: np.maximum(whole(P), P[:, 0] - hold), (x0 - 0.3, -w - 0.3, z0 - 0.3), (hold + 0.3, w + 0.3, z1 + 0.3), 0.24, 0.45)
+        k.put(s, color, "paint", (color, "paint"), 0.003)
+        field, back = (lambda P: np.maximum(whole(P), hold - P[:, 0])), hold
+        room = lambda P: slab_box(P, (hold + 0.1, -w, floor), (x1, w, ceil), 0.05)
+    side, _ = cabin_shell(k, field, (back - 0.3, -w - 0.3, z0 - 0.3), (x1 + 0.3, w + 0.3, z1 + 0.3), room, [r(a, b) for a, b in panes], [r(a, b) for a, b in screens], color, step, bands, inside=inside, thick=max(0.07, step * 1.7), keep=keep, through=x1 - 0.75)
+    whole.thick = max(0.07, step * 1.7)
+    return side, whole
+
+
+def lining(k, field, xs, floor, lo, wood="#7a4a28", rail="#5b2f17", carpet="#3b2f2a", ceil=0.0, sky="#e6e0d0"):
+    """What makes a car a room: carpet, panels of wood under the windows between the `xs`, a rail over them, a ceiling of panels under `ceil`."""
+    ys = np.linspace(0.02, 5.0, 240)
+    wide = lambda x, z, d: ys[max(int((field(np.column_stack([np.full(240, x), ys, np.full(240, z)])) < d).sum()) - 1, 0)]
+    t = field.thick
+    half = [(x, wide(x, floor + 0.05, 0.02 - t)) for x in np.linspace(xs[0], xs[-1], 24)]
+    k.flat(np.array([(x, -y) for x, y in half] + [(x, y) for x, y in half[::-1]]), carpet, "cloth", floor + 0.008)
+    def flank():
+        for a, b in zip(xs, xs[1:-1] if ceil else xs[1:]):  # the last pair is the nose: only the ceiling goes there
+            y = -min(wide(a + 0.02, floor + 0.3, 0.01 - t), wide(b - 0.02, floor + 0.3, 0.01 - t))
+            h = lo - floor - 0.10
+            k.box(((a + b) / 2, y, floor + 0.04 + h / 2), (b - a - 0.04, 0.03, h), wood, "wood", 0.006, vary=0.08)
+            k.box(((a + b) / 2, y + 0.019, floor + 0.04 + h / 2), (b - a - 0.20, 0.012, h - 0.14), "#8f5a32", "wood", 0.005, vary=0.08)
+            k.box(((a + b) / 2, y + 0.02, lo - 0.045), (b - a, 0.09, 0.03), rail, "wood", 0.008)
+    both(k, flank)
+    for a, b in zip(xs, xs[1:]) if ceil else ():
+        y = min(wide(a + 0.02, ceil - 0.03, 0.02 - t), wide(b - 0.02, ceil - 0.03, 0.02 - t))
+        for s in (-1, 1):
+            k.box(((a + b) / 2, s * y / 2, ceil - 0.012), (b - a - 0.012, y - 0.012, 0.022), sky, "paint", 0.003, vary=0.03)
 
 
 # -- the airships ----------------------------------------------------------------------------------------------------------------------------
@@ -437,7 +501,7 @@ def engine_car(k, at, r, long, color, trim, prop, blades=4):
 
 
 def giant():
-    k = Craft()
+    k = Deck()
     z, navy, gold, line = 14.2, "#1d3250", "#c89b3c", "#8d9396"
     Q = Profile([(-59, 0.05, 0.05, z), (-57.5, 0.9, 0.9, z), (-52, 3.1, 3.1, z), (-42, 6.5, 6.5, z), (-28, 9.5, 9.5, z), (-12, 11.0, 11.0, z), (4, 11.2, 11.2, z), (22, 11.1, 11.1, z), (35, 10.2, 10.2, z), (46, 7.8, 7.8, z), (53, 5.1, 5.1, z), (57, 2.6, 2.6, z), (58.7, 0.9, 0.9, z), (59, 0.05, 0.05, z)])
     tones = ("#b7bbbc", "#bcc0c1", "#b1b5b7", "#b9bcbb", "#adb2b4")
@@ -483,9 +547,22 @@ def giant():
             k.tube([(x - 1.2, y - 0.7, zz + 0.7), (x - 2.6, y - 1.0, zz + 1.1)], 0.10, "#6b6259", "steel", 10)
     both(k, deck)
     # the control car
-    car(k, 28.4, 38.0, 1.45, 1.65, 5.3, "#c3c7c8", [(a - 0.44, a + 0.44) for a in np.arange(29.9, 36.6, 1.08)], [(0.05, 0.80), (-0.80, -0.05)], (3.15, 4.15), 0.09, navy, 1.0)
-    k.tube([(31.5, 0, 1.66), (31.5, 0, 0.75)], 0.13, "#8f979c", "steel", 12)
-    wheel(k, (31.5, 0, 0.55), 0.55, 0.30)
+    f, lo = 1.22, 2.05
+    _, body = car(k, 28.4, 38.0, 1.45, 0.86, 4.7, "#c3c7c8", [(a - 0.44, a + 0.44) for a in np.arange(29.9, 36.6, 1.08)], [(0.04, 1.06), (-1.06, -0.04)], (lo, 3.05), f, 3.36, 0.09, navy, 1.0)
+    k.bridge(36.05, 1.92, f, 0.50, 0.62, body, levers=5)
+    lining(k, body, [29.36, 30.44, 31.52, 32.60, 33.68, 34.76, 35.84, 37.3], f, lo, ceil=3.36)
+    k.chart_table(33.2, -0.78, f, 1.7, 0.62)
+    k.chart_table(30.9, 0.80, f, 1.3, 0.58, seed=3)
+    for x, y in ((32.7, -0.12), (33.8, -0.12), (31.0, 0.20)):  # stools screwed to the floor
+        k.lathe([(f, 0.13), (f + 0.03, 0.05), (f + 0.50, 0.04), (f + 0.51, 0.17), (f + 0.56, 0.18), (f + 0.585, 0.12), (f + 0.59, 0.0)], (x, y, 0), "#4a2413", "leather", "Z", 24)
+    for y in (0.72, 1.10):  # the ladder that climbs into the hull
+        k.bar((34.6, y, f), (34.1, y, 3.36), 0.022, "#c9ced2", "steel", 10)
+    for i in range(8):
+        k.bar((34.6 - 0.055 * (i + 0.7), 0.72, f + 0.235 * (i + 0.7)), (34.6 - 0.055 * (i + 0.7), 1.10, f + 0.235 * (i + 0.7)), 0.014, "#c9ced2", "steel", 8)
+    for x in (30.6, 33.0, 35.4):
+        k.dome((x, 0, 3.337), (0.13, 0.13, 0.05), "#ffeec8", "lamp", 20, 5, (0, 0, -1))
+    k.tube([(31.5, 0, 0.9), (31.5, 0, 0.45)], 0.11, "#8f979c", "steel", 12)
+    wheel(k, (31.5, 0, 0.42), 0.42, 0.26)
     wheel(k, (-45.0, 0, 5.2), 0.55, 0.30)
     k.tube([(-45, 0, 6.2), (-45, 0, 9.0)], 0.13, "#8f979c", "steel", 12)
     k.dome((0, 0, z + 11.18), (0.28, 0.28, 0.28), "#ff3b2a", "lamp", 12, 5)
@@ -498,8 +575,8 @@ def giant():
 
 
 def blimp():
-    k = Craft()
-    z, red, cream, navy = 7.9, "#c23327", "#efe7d2", "#24324a"
+    k = Deck()
+    z, red, cream, navy = 8.5, "#c23327", "#efe7d2", "#24324a"
     Q = Profile([(-19.5, 0.05, 0.05, z), (-18.9, 0.75, 0.75, z), (-15.5, 2.35, 2.35, z), (-9, 4.45, 4.45, z), (-2, 5.45, 5.45, z), (3, 5.55, 5.55, z), (9, 5.0, 5.0, z), (14.5, 3.55, 3.55, z), (17.8, 1.95, 1.95, z), (19.2, 0.85, 0.85, z), (19.5, 0.05, 0.05, z)])
     def paint(m):
         t = math.degrees(math.atan2(m[2] - z, m[1])) % 360
@@ -523,9 +600,18 @@ def blimp():
         k.decal(side, "MELODISCAPE", 0.2, z + 0.12, 1.12, "#ffb43c", "lamp", off=0.075, flip=fl)
         k.decal(side, "LA MUSIQUE DEVIENT UN MONDE", 0.2, z - 0.92, 0.42, "#7fd8ff", "lamp", off=0.075, flip=fl)
     # the car, its two engines, one wheel, the ropes of the ground crew
-    car(k, -1.3, 4.7, 0.95, 0.85, 3.1, navy, [(a - 0.36, a + 0.36) for a in (0.1, 0.98, 1.86, 2.74)] + [(3.22, 3.86)], [(0.04, 0.62), (-0.62, -0.04)], (1.62, 2.28), 0.055, red)
+    f, lo = 1.10, 1.78
+    _, body = car(k, -1.3, 4.7, 0.98, 0.84, 3.7, navy, [(a - 0.36, a + 0.36) for a in (0.1, 0.98, 1.86, 2.74)] + [(3.22, 3.90)], [(0.035, 0.74), (-0.74, -0.035)], (lo, 2.62), f, 2.90, 0.065, red, 1.0)
+    k.bridge(2.86, 1.60, f, 0.40, 0.46, body, "#7a2f28")
+    lining(k, body, [-0.70, 0.54, 1.42, 2.30, 3.05, 4.1], f, lo, carpet="#24324a", ceil=2.90)
+    for x in (1.55, 0.62, -0.32):
+        for y in (-0.44, 0.44):
+            k.armchair(x, y, 1.55, 0.44, "#e4d8bc", red, 14, head=True, belt=True, high=0.50, step=0.021, keep=0.14)
+            k.box((x, y, 1.26), (0.30, 0.28, 0.30), "#24272c", "paint", 0.02)
+    for y in (-0.62, 0.62):
+        k.box((0.9, y, 2.868), (3.0, 0.07, 0.03), "#ffeec8", "lamp", 0.008)
     def engine():
-        k.tube([(-0.3, -0.85, 1.7), (-0.3, -1.9, 1.9)], 0.075, STEEL, "steel", 10)
+        k.tube([(-0.3, -0.90, 1.7), (-0.3, -1.9, 1.9)], 0.075, STEEL, "steel", 10)
         k.line((0.3, -0.85, 2.4), (-0.2, -1.8, 2.0), 0, 0.02, STEEL, "steel", 2)
         k.lathe([(-1.0, 0.0), (-0.95, 0.12), (-0.55, 0.30), (0.10, 0.34), (0.40, 0.24), (0.42, 0.1)], (-0.3, -2.1, 1.95), red, "paint", "X", 24)
         propeller(k, (0.12, -2.1, 1.95), 0.88, 3, spinner=cream)
@@ -538,7 +624,7 @@ def blimp():
 
 
 def hybrid():
-    k = Craft()
+    k = Deck()
     white, teal, amber, z = "#e6e8e6", "#1f6f78", "#e39b2d", 14.6
     lobes = lambda P: smin(ell(P, (0, 0, z), (44, 12.6, 11.2)), smin(ell(P, (-2.5, 10.6, z - 0.9), (40, 10.8, 9.6)), ell(P, (-2.5, -10.6, z - 0.9), (40, 10.8, 9.6)), 0.01), 0.9)
     s = k.solid(lobes, (-46, -23, 1), (46, 23, 28), 0.62, 0.45)
@@ -557,7 +643,26 @@ def hybrid():
     side = k.thrown(lobes, "side", -23, 0, 120)
     k.lathe([(43.3, 1.9), (43.9, 1.1), (44.2, 0.3), (44.9, 0.2), (44.92, 0)], (0, 0, z), "#8f979c", "steel", "X", 24)
     # hold with its glazed bridge, the ramp behind, four air cushions
-    car(k, -19.5, 21.5, 4.3, 0.9, 5.6, white, [(a - 0.62, a + 0.62) for a in np.arange(11.4, 18.7, 1.75)], [(0.12, 1.5), (-1.5, -0.12), (1.75, 2.9), (-2.9, -1.75)], (2.7, 3.9), 0.24)
+    f, lo = 1.80, 2.62
+    _, body = car(k, -19.5, 21.5, 4.3, 0.9, 5.6, white, [(a - 0.62, a + 0.62) for a in np.arange(13.15, 18.7, 1.75)], [(0.12, 1.5), (-1.5, -0.12), (1.75, 2.9), (-2.9, -1.75)], (lo, 3.70), f, 3.82, 0.13, keep=0.5, hold=12.2)
+    k.bridge(19.1, 2.46, f, 0.62, 0.86, body, "#2c4a50", "#d8cba8", "#39424a", 4)
+    lining(k, body, [12.3, 14.02, 15.78, 17.52, 19.3, 20.7], f, lo, "#b8bdbd", "#39424a", "#3a4448", 3.82)
+    for y in (-2.0, 2.0):  # heaters along the foot of the nose
+        k.box((20.72, y, f + 0.17), (0.42, 2.1, 0.34), "#39424a", "paint", 0.03)
+        for i in range(12):
+            k.box((20.503, y - 0.88 + i * 0.16, f + 0.17), (0.012, 0.11, 0.20), "#24272c", "paint", 0.0)
+    # the wall of the hold, its door and its round window
+    k.box((12.44, 1.6, f + 1.0), (0.06, 0.92, 2.0), teal, "paint", 0.02)
+    k.lathe([(12.42, 0.24), (12.49, 0.24), (12.50, 0.18)], (0, 1.6, f + 1.5), "#c9ced2", "steel", "X", 28)
+    k.lathe([(12.48, 0.185), (12.482, 0)], (0, 1.6, f + 1.5), "#26404a", "chrome", "X", 28)
+    k.chart_table(15.4, -1.5, f, 2.2, 1.1, "#5d6469")
+    k.chart_table(15.4, 2.0, f, 1.8, 0.9, "#5d6469", 3)
+    for i in range(5):
+        k.box((12.72, -3.2 + i * 0.62, f + 0.95), (0.5, 0.58, 1.9), ("#8f979c", "#868e93")[i % 2], "paint", 0.012)
+        k.box((12.985, -3.02 + i * 0.62, f + 1.0), (0.02, 0.03, 0.14), "#24272c", "paint", 0.004)
+    for x in (14.0, 16.4, 18.8):
+        for y in (-1.6, 1.6):
+            k.box((x, y, 3.785), (1.3, 0.16, 0.04), "#f2f4ee", "lamp", 0.01)
     def flank():
         for x in (-12.5, -5.5, 1.5):  # cargo doors with their ribs
             loop = k.round_loop(rect(x - 2.6, x + 2.6, 1.8, 4.3), 0.25, 4)
@@ -573,7 +678,7 @@ def hybrid():
         for x, zz in ((23, z - 1.6), (-25, z - 1.6)):  # ducted propellers that swing
             edge = -float(np.abs(section(x)[:, 1]).max())
             y = edge - 3.6
-            k.tube([(x, edge + 0.8, zz), (x, y + 0.6, zz)], [0.55, 0.38], white, "paint", 16)
+            k.tube([(x, edge + 0.8, zz), (x, y + 2.5, zz)], [0.55, 0.42], white, "paint", 16)
             k.lathe([(-0.9, 2.42), (-0.6, 2.60), (0.2, 2.68), (0.75, 2.56), (0.85, 2.44), (0.7, 2.34)], (x, y, zz), amber, "paint", "X", 48)
             k.lathe([(-0.9, 2.42), (-0.2, 2.30), (0.7, 2.34)], (x, y, zz), "#3a3f43", "paint", "X", 48, inside=True)
             k.lathe([(-1.5, 0.0), (-1.2, 0.25), (-0.4, 0.46), (0.2, 0.42), (0.22, 0.2)], (x, y, zz), "#8f979c", "paint", "X", 24)

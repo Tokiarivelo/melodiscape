@@ -20,7 +20,7 @@ export type ObjectCategory = (typeof OBJECT_CATEGORIES)[number];
 
 /** All model files, without the `.glb` extension. */
 export const MODEL_FILES: readonly string[] = [
-  'ad_billboard', 'ad_billboard_car', 'ad_billboard_travel', 'ad_column', 'ad_hologram', 'ad_led_screen', 'airplane',
+  'ad_billboard', 'ad_billboard_car', 'ad_billboard_travel', 'ad_column', 'ad_hologram', 'ad_led_screen',
   'bicycle', 'bicycle_basket', 'boxwood_hedge', 'brain_coral', 'bush', 'cable_cabin', 'candle_cluster', 'car', 'car_city', 'car_sedan',
   'car_suv', 'castle', 'city_artdeco', 'city_balcony_block', 'city_bank', 'city_brick_apartment', 'city_brownstone',
   'city_chrysler', 'city_church', 'city_crown_tower', 'city_curved_tower', 'city_garage', 'city_glass_slab',
@@ -45,7 +45,7 @@ export const MODEL_FILES: readonly string[] = [
   'civic_school', 'civic_stadium', 'civic_station', 'civic_townhall', 'fire_engine', 'heli_city', 'heli_rotor',
   'home_anime', 'home_bungalow', 'home_canal', 'home_courtyard', 'home_danchi', 'home_family', 'home_loggias',
   'home_machiya', 'home_mansion', 'home_paris', 'home_timber', 'home_villa_white', 'lorry_box', 'plane_airliner',
-  'plane_biplane', 'plane_cargo', 'plane_glider', 'plane_jet', 'plane_light', 'plane_sea', 'sea_buoy', 'sea_lighthouse', 'sea_pontoon', 'shop_books', 'shop_burger', 'shop_cars',
+  'plane_biplane', 'plane_cargo', 'plane_glider', 'plane_jet', 'plane_light', 'plane_propliner', 'plane_sea', 'sea_buoy', 'sea_lighthouse', 'sea_pontoon', 'shop_books', 'shop_burger', 'shop_cars',
   'shop_cinema', 'shop_halls', 'shop_konbini', 'shop_market', 'shop_petrol', 'street_lamp', 'street_mast',
   'traffic_signal', 'van_ambulance', 'van_delivery', 'village_cottage_oak', 'village_cottage_stone',
   'village_cottage_thatch', 'works_factory', 'works_greenhouse', 'works_warehouse', 'beach_bar', 'beach_boards',

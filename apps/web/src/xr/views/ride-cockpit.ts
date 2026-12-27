@@ -9,6 +9,7 @@ import { AIR } from '../lighting/air';
 import { addCabinLight, cabinLight, type CabinLight } from '../shapes/cabin-light';
 import { GLASS_LIGHT } from '../shapes/city-materials';
 import { addMatter, glassMaterial, splitGlass } from '../shapes/matter-shading';
+import { spinGlsl } from '../shapes/spin';
 import { loadModelFile } from '../shapes/model-catalog';
 import { RIDE_CABINS, type CabinKind, type CabinPart, type CabinSpec } from './ride-cabins';
 
@@ -105,7 +106,7 @@ export class RideCockpit {
       trash.push(flame.geometry, flame.material as ShaderMaterial);
     }
     const material = new MeshStandardMaterial({ vertexColors: true });
-    addMatter(material, { metres: 1, time: this.time });
+    addMatter(material, { metres: 1, time: this.time, spin: spinGlsl(spec.file) });
     addCabinLight(material, spec, light);
     const glass = glassMaterial(null, 0.9);
     glass.opacity = 0.1; // looked through from half a metre: clean and clear

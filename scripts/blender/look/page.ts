@@ -276,7 +276,7 @@ async function drawTown(time: keyof typeof LIGHTS, eye: number[], spec: string, 
   } else if (routeId) {
     const line = templateHasCity(plan.template) ? null : tourOf(plan.template);
     const kind = line ? podCraft(line, Number(routeId.split('-')[1])).cabin : routeId.startsWith('metro') || routeId.startsWith('loop') ? 'train' : (routeId.replace(/-\d+$/, '') as CabinKind);
-    cockpit.prepare(kind);
+    if (kind in RIDE_CABINS) cockpit.prepare(kind); // (an unknown route is named below, with those there are)
     for (let i = 0; i < 200 && !cockpit.ready(kind); i += 1) await new Promise((r) => setTimeout(r, 100));
     await new Promise((r) => setTimeout(r, 600));
     ride(root, plan, routeId, shotName, eye, t, camera);

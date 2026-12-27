@@ -1,7 +1,7 @@
 # Every function of the kits
 
 Written by `python3 scripts/blender/tools/kit_index.py` from `scripts/blender/*_kit.py`: change the docstring there, then run it again.
-Each class holds all of the one before: Kit, Arch, Town, Sculpt, Hamlet, Legend; Quarter follows Hamlet, `craft_kit` follows Sculpt, `cabin_kit` follows `craft_kit`, `beast_kit` follows Legend. Names in `_` are for the kit only.
+Each class holds all of the one before: Kit, Arch, Town, Sculpt, Hamlet, Legend; Quarter follows Hamlet, `craft_kit` follows Sculpt, `cabin_kit` follows `craft_kit`, `deck_kit` follows it, `beast_kit` follows Legend. Names in `_` are for the kit only.
 
 ## `real_kit.py`
 
@@ -342,6 +342,22 @@ Constants: `INK`, `IVORY`, `RED`, `UPRIGHT`
 - `.steering(r=0.19, rim='#4a2413', matter='wood', spokes=3, drop=0.0, hub='M')`: A wheel in its own frame: centre at the origin, its face along +z (to the driver), y up. Rim, pierced spokes of polished steel, boss, rivets.
 - `.strap(p, color='#e9e6de', drop=0.24)`: A strap for a standing traveller: the loop of webbing and its ring, under the bar at `p`.
 - `.wicker(loop, z0, z1, r=0.011, stakes=0.055, colors=('#b07d45', '#a06f3a', '#bd8c52', '#94632f'), inward=False)`: A wall of woven willow round `loop` (closed, x y): strands over and under the stakes, no two rows in step.
+
+## `deck_kit.py`
+
+Where one flies from, inside the aircraft of the towns (bpy 5): the flight deck of an aeroplane, the bridge of an airship, what stands behind them.
+On top of `cabin_kit.py`; used by `build_aircraft.py` and `build_flyers.py`. One file serves the town and the seat (`xr/views/ride-cabins.ts`).
+
+Metres, Z up, nose toward +X. (x, z) is always the middle of the top of a pilot's cushion: the eye is 0.72 above it.
+
+Constants: `TAU`, `BRASS`, `WALNUT`, `SILVER`, `BLACK`
+
+
+### `Deck` (all of `Craft`, and)
+
+- `.flight_deck(x, z, floor, y=0.42, wide=0.54, field=None, screens=False, engines=2, leather='#5a3a26', piping='#d9c7a4', board='#2b2e31', name='', roof=None, shelf=1.5)`: Two pilots side by side: chairs, board of instruments (`screens` or the dials of old), yokes, pedals, the pedestal with a lever for each of the `engines`. `field`: the body, which cuts the board to its shape; `wide`: half the board; `roof`: height of a panel of switches overhead; `shelf`: how far ahead of the cushion the dark cover over the board runs, to the foot of the windscreen.
+- `.bridge(x, z, floor, y=0.44, half=0.46, field=None, leather='#6e3c1c', piping='#e9d8b6', wood=WALNUT, levers=3, seed=12)`: The front of an airship's car: two armchairs, a wheel each as in the great airships, a desk of dark wood with its dials and two lit maps.
+- `.chart_table(x, y, floor, long=1.5, deep=0.75, wood=WALNUT, seed=7)`: A table with a chart held by its weights, a lamp on an arm, rolls of maps under it.
 
 ## `beast_kit.py`
 

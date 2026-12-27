@@ -24,6 +24,7 @@ export class FleetView {
   private readonly crafts: readonly Craft[];
   private readonly services: number;
   private readonly counts = new Map<string, number>();
+  private readonly time = { value: 0 };
 
   constructor(private readonly plan: SpawnPlan, private readonly city: City) {
     this.object.name = 'fleet';
@@ -35,7 +36,7 @@ export class FleetView {
     for (const c of this.crafts) want(c.file);
     for (let i = 0; i < this.services; i += 1) want(serviceAt(i).file);
     if (wanted.has('heli_city')) want('heli_rotor');
-    for (const [file, n] of wanted) this.swarms.set(file, new MatterSwarm(this.object, file, n));
+    for (const [file, n] of wanted) this.swarms.set(file, new MatterSwarm(this.object, file, n, { time: this.time }));
   }
 
   drawCalls(): number {
@@ -43,6 +44,7 @@ export class FleetView {
   }
 
   update(t: number): void {
+    this.time.value = t; // the propellers turn in the drawing of their plane (`shapes/spin.ts`)
     this.counts.clear();
     const front = cityFront(this.city, t, this.plan.durationSec);
     const traffic = streetTrafficOf(this.plan);

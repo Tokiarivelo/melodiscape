@@ -63,6 +63,7 @@ Each contains all of the one before: `Kit` → `Arch` → `Town` → `Sculpt` �
 | `sculpt_kit.Sculpt` | cars, aeroplanes, animals, statues | fields (`smin`, `smax`, `ell`, `cone`, `chain`, `outline`), `solid`, `cut`, `put`, `slab`, `gap`, `stand_in` |
 | `hamlet_kit.Hamlet` | country houses | `tiles`, `gable_roof`, `thatch`, `frame_wall`, `casement`, `planks`, `climber`, `border`, `stack` |
 | `beast_kit.Beast` (after `Legend`) | living bodies: beasts, fish, corals | `barrel`, `limb`, `within`, `cells`, `fbm`, `body` (near and far mesh, finer head), `eye_on`, `ear`, `locks`, `fin` |
+| `deck_kit.Deck` (after `Cabin`) | posts of pilots, bridges of airships | `flight_deck`, `bridge`, `chart_table` |
 | `legend_kit.Legend` | castles, towers, manors, tales | `round_tower`, `drum`, `dress` (blocks), `laid_stones`, `spun_tiles`, `hip_roof`, `clapboards`, `mound`, `cresting`, `bend` |
 
 Frame: **metres, Z up, ground at z = 0**. Buildings and street furniture look at **-Y**; vehicles and animals have their nose at **+X**.
@@ -122,6 +123,7 @@ Colours that shimmer magenta or cyan on some houses are the touch effect of the 
 `asset-budget.test.ts` allows a model with matters 420 000 triangles and **4 MiB packed**. `dims.cjs` counts triangles by matter, `weigh.py build_x name` by line of the
 script. What gives the most back without a visible loss: boxes with `bevel=0` where the edge is under 3 cm on screen (12 triangles for 44); roof tiles of 45 to 55 cm on a building
 of 60 m (15 to 25 cm on a cottage); fewer sides on twigs; terrain grids; fewer small trees. Never by dropping an opening, the back, or the variety of colours.
+`pack.mjs` writes each normal on two numbers (`normals.mjs`): an eighth less for the same picture (0.24° at most). About 200 files were packed before it: pack them again with `node scripts/blender/pack/normals.mjs` when room is short (11 MB).
 **Never raise the limit**: the castle went from 7.0 to 4.2 MB and nobody sees it.
 
 ## 7. Faults already met, and their cure

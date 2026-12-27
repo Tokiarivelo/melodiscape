@@ -6,7 +6,7 @@
 import { BUILDING_VARIANT_HEIGHT, lotHalfWidth, townPool, type City, type Lot } from './city';
 import { RECIPE_HEIGHT } from './constants';
 import { FLEET_METRE, type Craft } from './fleet';
-import { cabinPoint, CRAFT_CABINS, RIDE_EYES, type CabinKind, type CabinPlace } from './ride-seats';
+import { cabinPoint, CRAFT_CABINS, FLYER_KINDS, RIDE_EYES, type CabinKind, type CabinPlace, type FlyerKind } from './ride-seats';
 import { islandGround } from './relief';
 import type { RideShot } from './ride-shots';
 import type { StreetTraffic } from './traffic';
@@ -45,7 +45,7 @@ export interface RidePose {
   readonly roll?: number;
 }
 
-export type RideKind = 'line' | 'loop' | 'cable' | 'car' | 'tour' | 'balloon' | 'heli' | 'plane' | 'boat';
+export type RideKind = 'line' | 'loop' | 'cable' | 'car' | 'tour' | 'balloon' | 'heli' | 'plane' | 'boat' | FlyerKind;
 
 /** The cabin one sits in: its kind, plate units in one of its metres, and where its origin is. */
 export interface RideCabin {
@@ -57,7 +57,7 @@ export interface RideCabin {
 }
 
 export interface RideRoute {
-  /** `metro-A`, `metro-B`, `loop`, `cable`, `car`, `balloon`, `heli`, `plane`, `boat` or `tour` (`engine/tour.ts`). */
+  /** `metro-A`, `metro-B`, `loop`, `cable`, `car`, `balloon`, `heli`, `plane`, `boat`, one of `FLYER_KINDS` or `tour` (`engine/tour.ts`). */
   readonly id: string;
   readonly kind: RideKind;
   /** Its inside, when it has a modelled one. */
@@ -86,7 +86,9 @@ export const stopWhenStill = (at: (t: number) => RidePose) => (t: number): RideS
   return p.moving ? null : { x: p.x, z: p.z };
 };
 
-const SOUNDS: Readonly<Partial<Record<RideKind, RideSoundKind>>> = { car: 'road', cable: 'air', balloon: 'air', heli: 'air', plane: 'air', boat: 'water' };
+const SOUNDS: Readonly<Partial<Record<RideKind, RideSoundKind>>> = {
+  car: 'road', cable: 'air', balloon: 'air', heli: 'air', plane: 'air', boat: 'water', ...Object.fromEntries(FLYER_KINDS.map((k) => [k, 'air'])),
+};
 /** What halts at stations and can be left there; a street car, a boat or an aircraft never stops. */
 const HALTS: ReadonlySet<RideKind> = new Set(['line', 'loop', 'cable', 'tour']);
 

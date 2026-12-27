@@ -17,7 +17,7 @@ export const TOWN_METRE = 0.04;
 export interface SwarmOptions {
   /** Drawn until the file is there (and when it never comes), in units of the town. */
   readonly standIn?: { readonly geometry: BufferGeometry; readonly material: Material };
-  /** The clock of the song, for leaves, screens and holograms. */
+  /** The clock of the song, for leaves, screens, holograms and propellers. */
   readonly time?: { value: number };
 }
 
@@ -55,7 +55,7 @@ export class MatterSwarm {
       const box = raw.boundingBox!;
       this.side = Math.max(box.max.x - box.min.x, box.max.z - box.min.z);
       if (hasMatter(raw)) {
-        const { geometry, layers, side } = matterProp(raw, { ...spec, scale: 1 }, 1, 1, time, kind);
+        const { geometry, layers, side } = matterProp(raw, { ...spec, scale: 1 }, 1, 1, time, kind, true);
         this.mesh.geometry = lodGeometries(geometry)[2]; // for the pointer only
         this.twins = new LodTwins(this.mesh, layers, side, LOD_REACH[qualityStore.quality], parent);
         this.owned.push(...layers.map((l) => l.material));

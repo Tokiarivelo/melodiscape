@@ -3,7 +3,7 @@
  * light of day comes in. Keep every number in step with the build script. Metres in the frame of the model as exported:
  * x forward, y up, z to the right of the traveller.
  */
-import { RIDE_EYES, type CabinKind } from '@/engine/ride-seats';
+import { RIDE_EYES, type CabinKind, type FlyerKind } from '@/engine/ride-seats';
 
 export type { CabinKind };
 
@@ -52,6 +52,111 @@ export interface CabinSpec {
   /** Drawn in every view (the open roadster stands for the street car), else only from its seat. */
   readonly always?: boolean;
 }
+
+/** The aircraft whose own file is also what one sees from the seat; their propellers turn in their drawing (`shapes/spin.ts`).
+ * The room is 5 cm larger than the true one: a wall that lies on its limit would be half in the sun, in stripes. */
+const FLYERS: Readonly<Record<FlyerKind, CabinSpec>> = {
+  biplane: {
+    file: 'plane_biplane',
+    eye: RIDE_EYES.biplane,
+    gaze: 11,
+    parts: [],
+    needles: [],
+    room: { min: [-1.96, 0.7, -0.47], max: [0.86, 1.75, 0.47], band: [1.6, 9], step: 0, post: 0, top: true, ends: false },
+    shade: 0.85,
+    glow: 0.1,
+  },
+  glider: {
+    file: 'plane_glider',
+    eye: RIDE_EYES.glider,
+    gaze: 6,
+    parts: [],
+    needles: [],
+    room: { min: [0.04, 0.25, -0.41], max: [2.96, 0.89, 0.41], band: [0.8, 9], step: 0, post: 0, top: true, ends: false },
+    shade: 0.88,
+    glow: 0.08,
+  },
+  seaplane: {
+    file: 'plane_sea',
+    eye: RIDE_EYES.seaplane,
+    gaze: 6,
+    parts: [],
+    needles: [],
+    room: { min: [-3.06, 2.08, -0.87], max: [5.81, 3.65, 0.87], band: [2.78, 3.33], step: 0.92, post: 0.26, top: false, ends: true },
+    shade: 0.66,
+    glow: 0.4,
+  },
+  propliner: {
+    file: 'plane_propliner',
+    eye: RIDE_EYES.propliner,
+    gaze: 6,
+    parts: [],
+    needles: [],
+    room: { min: [-6.66, 1.05, -1.21], max: [5.46, 4.55, 1.21], band: [2.3, 3.75], step: 1.06, post: 0.3, top: false, ends: true },
+    shade: 0.64,
+    glow: 0.45,
+  },
+  freighter: {
+    file: 'plane_cargo',
+    eye: RIDE_EYES.freighter,
+    gaze: 7,
+    parts: [],
+    needles: [],
+    room: { min: [9, 2.3, -1.95], max: [12.61, 4.8, 1.95], band: [3.32, 4], step: 0.8, post: 0.06, top: false, ends: true },
+    shade: 0.68,
+    glow: 0.45,
+  },
+  jet: {
+    file: 'plane_jet',
+    eye: RIDE_EYES.jet,
+    gaze: 7,
+    parts: [],
+    needles: [],
+    room: { min: [4.6, 1.1, -0.95], max: [6.81, 2.7, 0.95], band: [2.06, 2.55], step: 0, post: 0, top: false, ends: true },
+    shade: 0.68,
+    glow: 0.4,
+  },
+  airship: {
+    file: 'airship',
+    eye: RIDE_EYES.airship,
+    gaze: 7,
+    parts: [],
+    needles: [],
+    room: { min: [-3.56, 1.15, -1.13], max: [5.56, 2.97, 1.13], band: [1.86, 2.66], step: 1.2, post: 0.1, top: false, ends: true },
+    shade: 0.7,
+    glow: 0.5,
+  },
+  blimp: {
+    file: 'airship_blimp',
+    eye: RIDE_EYES.blimp,
+    gaze: 7,
+    parts: [],
+    needles: [],
+    room: { min: [-1.26, 1.05, -0.95], max: [4.66, 2.95, 0.95], band: [1.78, 2.62], step: 0.88, post: 0.08, top: false, ends: true },
+    shade: 0.7,
+    glow: 0.5,
+  },
+  giant: {
+    file: 'airship_giant',
+    eye: RIDE_EYES.giant,
+    gaze: 7,
+    parts: [],
+    needles: [],
+    room: { min: [28.44, 1.17, -1.41], max: [37.96, 3.41, 1.41], band: [2.05, 3.05], step: 1.08, post: 0.1, top: false, ends: true },
+    shade: 0.68,
+    glow: 0.5,
+  },
+  lifter: {
+    file: 'airship_cargo',
+    eye: RIDE_EYES.lifter,
+    gaze: 7,
+    parts: [],
+    needles: [],
+    room: { min: [12.24, 1.75, -4.05], max: [21.36, 3.87, 4.05], band: [2.62, 3.7], step: 1.75, post: 0.25, top: false, ends: true },
+    shade: 0.72,
+    glow: 0.5,
+  },
+};
 
 export const RIDE_CABINS: Readonly<Record<CabinKind, CabinSpec>> = {
   car: {
@@ -191,4 +296,5 @@ export const RIDE_CABINS: Readonly<Record<CabinKind, CabinSpec>> = {
     shade: 0.88,
     glow: 0.3,
   },
+  ...FLYERS,
 };

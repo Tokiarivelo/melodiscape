@@ -3,7 +3,7 @@
  * of the cabin (x forward, y up, z to the right), so the camera travels with the vehicle; the cuts fall on the beats of the song, every
  * four bars. Inside and outside follow each other, as in a film: where one sits, then what one sits in. Pure in the kind, the beats and `t`.
  */
-import type { CabinKind, SeatVec } from './ride-seats';
+import { FLYER_KINDS, RIDE_EYES, type CabinKind, type FlyerKind, type SeatVec } from './ride-seats';
 
 export interface RideShot {
   readonly name: string;
@@ -24,6 +24,37 @@ export interface RideFrame {
 
 const shot = (name: string, inside: boolean, eye: readonly [SeatVec, SeatVec], at: SeatVec | readonly [SeatVec, SeatVec]): RideShot =>
   ({ name, inside, eye, at: typeof at[0] === 'number' ? [at as SeatVec, at as SeatVec] : (at as readonly [SeatVec, SeatVec]) });
+
+/** Half the length and the height of the middle of each aircraft that is flown from its own file (metres of the file), and where its middle is. */
+const FLYER_SIZES: Readonly<Record<FlyerKind, { readonly half: number; readonly up: number; readonly mid: number }>> = {
+  biplane: { half: 4.3, up: 1.6, mid: -0.9 },
+  glider: { half: 4.5, up: 1, mid: -0.9 },
+  seaplane: { half: 7.9, up: 2.8, mid: -0.1 },
+  propliner: { half: 9.9, up: 2.6, mid: -2.6 },
+  freighter: { half: 15.2, up: 4.2, mid: -0.5 },
+  jet: { half: 8.9, up: 2.2, mid: -0.5 },
+  airship: { half: 29, up: 8, mid: 0 },
+  blimp: { half: 20, up: 7, mid: 0 },
+  giant: { half: 59.5, up: 13, mid: 0.6 },
+  lifter: { half: 44.5, up: 12, mid: 0.5 },
+};
+
+/** The film of an aircraft from its size: the pilot's view, the whole of it from ahead, the instruments, its engines through the side window, from behind, from above. */
+function flyerShots(kind: FlyerKind): readonly RideShot[] {
+  const [ex, ey, ez] = RIDE_EYES[kind];
+  const { half, up, mid } = FLYER_SIZES[kind];
+  const side = ez > 0 ? 1 : -1;
+  const far = half * 1.15 + 5;
+  const middle: SeatVec = [mid, up, 0];
+  return [
+    shot('seat', true, [[ex - 0.06, ey + 0.02, ez], [ex + 0.05, ey, ez * 0.92]], [[ex + 14, ey - 0.6, ez], [ex + 14, ey - 1, ez + 2.2]]),
+    shot('front', false, [[mid + far * 1.5, up + half * 0.12, far * 0.95], [mid + far * 1.2, up - half * 0.1, far * 1.15]], middle),
+    shot('desk', true, [[ex - 0.16, ey + 0.05, ez * 0.4], [ex - 0.02, ey, ez * 0.15]], [[ex + 0.8, ey - 0.52, ez * 0.3], [ex + 1.2, ey - 0.5, 0]]),
+    shot('chase', false, [[mid - far * 1.7, up + half * 0.5, far * 0.45], [mid - far * 1.45, up + half * 0.32, -far * 0.45]], [mid + half, up - half * 0.1, 0]),
+    shot('window', true, [[ex - 0.02, ey, ez * 0.9], [ex + 0.04, ey - 0.02, ez]], [[ex + 3, ey - 2.2, ez + side * 8], [ex + 1.2, ey - 2, ez + side * 8]]),
+    shot('crane', false, [[mid - far * 0.6, up + far * 1.25, -far * 0.9], [mid - far, up + far * 1.6, -far * 0.4]], [mid + half * 0.3, up, 0]),
+  ];
+}
 
 export const RIDE_SHOTS: Readonly<Record<CabinKind, readonly RideShot[]>> = {
   car: [
@@ -124,6 +155,7 @@ export const RIDE_SHOTS: Readonly<Record<CabinKind, readonly RideShot[]>> = {
     shot('below', false, [[12, -6, -13], [16, -3, -9]], [0, 5, 0]),
     shot('chase', false, [[-28, 12, 10], [-23, 8, -12]], [6, 5, 0]),
   ],
+  ...(Object.fromEntries(FLYER_KINDS.map((kind) => [kind, flyerShots(kind)])) as unknown as Record<FlyerKind, readonly RideShot[]>),
 };
 
 /** Beats in a shot (four bars), and the seconds a shot lasts at least; without beats a shot lasts `SHOT_SEC`. */

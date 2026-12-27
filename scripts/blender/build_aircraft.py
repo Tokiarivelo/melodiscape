@@ -4,7 +4,7 @@
 
 - `plane_airliner` twin jet, 38 x 35 m, fan blades, winglets, wheels up; `plane_light` high-wing single, 8.3 x 11 m, two seats behind real panes
 - `plane_sea` twin turboprop on floats, 15.8 x 19.8 m; `heli_city` 11.6 m, rotor 10.7 m
-- `airplane` propliner of the 1930s, 19.7 x 29 m, bare polished metal, two radial engines, standing on its tail wheel, 21 seats and a cockpit behind real panes
+- `plane_propliner` propliner of the 1930s, 19.7 x 29 m, bare polished metal, two radial engines, standing on its tail wheel, 21 seats and a cockpit behind real panes
 - `balloon_hot` 25 m, its gores drawn like stained glass; `airship` 58 m
 Nose toward +X. They rest on z = 0 (the app lifts them).
 """
@@ -191,6 +191,7 @@ def airliner():
 
 
 def propeller(k, at, r, blades=3, color="#1d1f22", tip="#e7a72e", spinner="#c3282d", turn=20.0):
+    """`at`: the foot of the spinner, 2 cm at least before the engine: the app turns all that lies in this disc (`engine/propellers.ts`)."""
     x, y, z = at
     k.lathe([(0.0, r * 0.13), (r * 0.12, r * 0.12), (r * 0.24, r * 0.06), (r * 0.28, 0.0)], at, spinner, "paint", "X", 20)
     for i in range(blades):
@@ -206,16 +207,17 @@ def propeller(k, at, r, blades=3, color="#1d1f22", tip="#e7a72e", spinner="#c328
             k.rows(rows, col)
 
 
-def cabin_shell(k, field, lo, hi, room, panes, screens, color, step=0.03, bands=(), roof=(), matter="paint", inside=("#1d1f22", "rubber"), thick=0.04, keep=0.45):
+def cabin_shell(k, field, lo, hi, room, panes, screens, color, step=0.03, bands=(), roof=(), matter="paint", inside=("#1d1f22", "rubber"), thick=0.04, keep=0.45, through=None):
     """A hollow body with real windows: `panes` drawn from the side, `screens` [(surface name, loop)]. `thick`: of its wall, at least one and a half
-    times `step` or it comes out in holes. `keep=1` for flat walls: long thin triangles smear the shade of the hollows in black streaks."""
+    times `step` or it comes out in holes. `keep=1` for flat walls: long thin triangles smear the shade of the hollows in black streaks.
+    `through`: the x from which the windscreen is cleared straight ahead, just before the board: on a slanting nose the wall is far thicker for the pilot than it is across."""
     shell = lambda P: np.maximum(field(P), -smax(field(P) + thick, room(P), 0.04))
     s = k.solid(shell, lo, hi, step, keep, lambda P: np.where(np.abs(field(P)) > 0.005, 1.0, 0.05))
     s.field = field
     side, front = k.thrown(field, "side", lo[1], -0.05), k.thrown(field, "front", hi[0], (lo[0] + hi[0]) / 2)
     panes = [resample(k.round_loop(p, 0.07, 4), 0.12) for p in panes]
     screens = [resample(k.round_loop(p, 0.07, 4), 0.12) for p in screens]
-    cut = [prism(p, "y", lo[1] - 0.2, -0.12) for p in panes] + [prism(p, "y", hi[1] + 0.2, 0.12) for p in panes] + [k.slab(front, p, 0.10, 0.14, 0.10) for p in screens]
+    cut = [prism(p, "y", lo[1] - 0.2, -0.12) for p in panes] + [prism(p, "y", hi[1] + 0.2, 0.12) for p in panes] + [k.slab(front, p, 0.10, 0.14, 0.10) if through is None else prism(p, "x", through, hi[0] + 0.2) for p in screens]
     s = s.cut(*cut)
     for shape, col in bands:
         piece, s = s.split(prism(shape, "y", lo[1] - 0.3, hi[1] + 0.3))
@@ -254,7 +256,7 @@ def light_plane():
     k.tube([(2.45, 0, 0.95), (2.55, 0, 0.50), (2.50, 0, 0.18)], 0.04, "#c9ced2", "steel", 8)
     k.put(k.solid(lambda P: ell(P, (2.48, 0, 0.25), (0.36, 0.11, 0.17)), (2.0, -0.2, 0.0), (3.0, 0.2, 0.5), 0.03, 0.5), WHITE)
     k.lathe([(-0.06, 0.10), (-0.065, 0.16), (0, 0.18), (0.065, 0.16), (0.06, 0.10)], (2.48, 0, 0.18), INK, "rubber", "Y", 20)
-    propeller(k, (3.02, 0, 1.24), 0.98, 2, spinner=red, turn=64)
+    propeller(k, (3.045, 0, 1.24), 0.98, 2, spinner=red, turn=64)
     both(k, lambda: (k.box((2.98, -0.21, 1.30), (0.08, 0.16, 0.11), INK, "plain", 0.02), k.tube([(2.2, -0.22, 0.86), (2.1, -0.25, 0.70)], 0.03, "#6b6259", "steel", 8)))
     for x in (0.55, -0.40):
         for y in (-0.25, 0.25):
@@ -268,14 +270,15 @@ def light_plane():
 def propliner():
     """A twin of the thirties: low wing with a straight centre part, engines of fourteen cylinders in round cowls, three-bladed propellers, big single
     wheels on open legs, a tail wheel. It is drawn level, then laid back on its three wheels."""
-    k = Cabin()
+    from deck_kit import Deck
+    k = Deck()
     metal, dull, navy, gold = "#c2c7cb", "#a9afb4", "#1d3557", "#d9a441"
     wheel, tail = (2.05, -2.55, 0.57), (-10.9, -0.50, 0.27)  # x, z of the axles, radius
     pitch = math.atan2((tail[1] - tail[2]) - (wheel[1] - wheel[2]), wheel[0] - tail[0])
     c, s = math.cos(pitch), math.sin(pitch)
     with k.on((0, 0, wheel[2] - wheel[0] * s - wheel[1] * c), (-s, 0, c), (0, 1, 0)):
         _propliner(k, metal, dull, navy, gold, wheel, tail)
-    return k.done("airplane", hollow=0.6, reach=1.0)
+    return k.done("plane_propliner", hollow=0.6, reach=1.0)
 
 
 def _propliner(k, metal, dull, navy, gold, wheel, tail):
@@ -287,7 +290,7 @@ def _propliner(k, metal, dull, navy, gold, wheel, tail):
     windows = [rect(x - 0.23, x + 0.23, 0.16, 0.58) for x in np.arange(-4.15, 2.6, 1.08)]
     side, front = cabin_shell(k, field, (-12.6, -1.5, -1.5), (7.5, 1.5, 1.6), room, [*windows, [(4.02, 0.52), (4.86, 0.50), (4.66, 0.88), (4.02, 0.98)]],
                               [[(-0.60, 0.54), (-0.045, 0.54), (-0.045, 0.98), (-0.44, 0.92)], [(0.045, 0.54), (0.60, 0.54), (0.44, 0.92), (0.045, 0.98)]], metal, 0.045,
-                              [([(-13, 0.62), (-9.0, 0.26), (-5.5, 0.05), (6.1, 0.05), (8, -0.22), (8, -0.10), (6.1, 0.69), (-5.5, 0.69), (-9.0, 0.60), (-13, 0.70)], navy)], matter="steel", inside=("#d8cfb8", "cloth"), thick=0.085, keep=0.12)
+                              [([(-13, 0.62), (-9.0, 0.26), (-5.5, 0.05), (6.1, 0.05), (8, -0.22), (8, -0.10), (6.1, 0.69), (-5.5, 0.69), (-9.0, 0.60), (-13, 0.70)], navy)], matter="steel", inside=("#d8cfb8", "cloth"), thick=0.085, keep=0.12, through=5.0)
     def section(x, d=0.0, n=73):  # the outline of the body at x
         t = np.linspace(0, math.tau, n)
         lo, hi, z = np.zeros(n), np.full(n, 2.2), np.interp(x, [q[0] for q in spine], [q[2] for q in spine])
@@ -323,13 +326,8 @@ def _propliner(k, metal, dull, navy, gold, wheel, tail):
     for x, gap in ((3.0, 0.34), (-4.85, 0.40)):
         wall = lambda P: np.maximum(np.maximum(slab_box(P, (x - 0.025, -1.3, -0.60), (x + 0.025, 1.3, 1.3), 0.0), field(P) + 0.05), gap - np.abs(P[:, 1]))
         k.put(k.solid(wall, (x - 0.1, -1.3, -0.7), (x + 0.1, 1.3, 1.3), 0.03, 0.4), "#6d4a2f", "wood")
-    for y in (-0.42, 0.42):
-        seat(k, 3.95, y, -0.05, 0.46, "#3b2a20")
-        k.tube([(4.62, y, -0.10), (4.50, y, 0.28)], 0.022, "#1b1d20", "paint", 8)
-        k.tube([(4.48, y + math.cos(t) * 0.15, 0.34 + math.sin(t) * 0.13) for t in np.linspace(-2.4, 5.5 - math.pi, 16)], 0.014, "#1b1d20", "paint", 8)
-    k.box((4.92, 0, 0.26), (0.16, 1.30, 0.44), "#1d1f22", "rubber", 0.05)
-    for i in range(6):
-        k.lathe([(-0.006, 0.055), (-0.006, 0.0)], (4.835, -0.45 + i * 0.18, 0.30), "#e9e3cf", "screen", "X", 18)
+    k.box((4.35, 0, -0.60), (1.9, 1.5, 0.04), "#3a332c", "cloth", 0.004)
+    k.flight_deck(3.95, 0.02, -0.58, 0.42, 0.72, field, False, 2, "#3b2a20", "#a58a62", "#23262a", "ML-1935", shelf=1.43)
     # wings: straight centre, tapered outer panels, boots of rubber on the leading edge, ailerons
     def wing():
         secs = [(2.45, -0.85, -0.98, 4.35, 0.155), (2.45, -3.65, -0.98, 4.30, 0.15), (-0.30, -13.6, 0.02, 1.62, 0.11), (-0.55, -14.2, 0.07, 1.15, 0.10), (-0.85, -14.48, 0.09, 0.62, 0.08)]
@@ -393,7 +391,8 @@ def _radial(k, metal, dull, gold, navy):
         if abs(math.sin(t)) < 0.985:
             k.box((2.93, cy + math.cos(t) * 0.725, cz + math.sin(t) * 0.725), (0.17, 0.225, 0.012), dull, "steel", 0.003, ("X", math.degrees(t) - 90))
     radial(k, (3.62, cy, cz))
-    propeller(k, (4.10, cy, cz), 1.76, 3, color="#2b2e31", tip=gold, spinner="#cfd4d7", turn=90)
+    k.lathe([(3.85, 0.17), (4.05, 0.13), (4.34, 0.11)], (0, cy, cz), "#8f979c", "steel", "X", 20)  # the shaft, out of the lip of the cowl
+    propeller(k, (4.33, cy, cz), 1.76, 3, color="#2b2e31", tip=gold, spinner="#cfd4d7", turn=90)
     k.tube([(2.75, cy - 0.52, cz - 0.42), (2.35, cy - 0.66, cz - 0.52), (1.75, cy - 0.68, cz - 0.56)], 0.095, "#6b6259", "steel", 14)
     k.lathe([(1.76, 0.085), (2.1, 0.08)], (0, cy - 0.68, cz - 0.56), "#1a1714", "plain", "X", 14, inside=True)
     k.lathe([(2.05, 0.0), (2.3, 0.16), (2.95, 0.20), (3.05, 0.185)], (0, cy, cz - 0.72), metal, "steel", "X", 24)
@@ -420,24 +419,24 @@ def _legs(k, wheel):
 
 
 def seaplane():
-    k = Craft()
+    from deck_kit import Deck
+    k = Deck()
     red, dark = "#c8321f", "#1f2b3a"
     z = 2.75
-    def field(P):
-        d = chain(P, [(-7.4, 0, z + 0.75, 0.12), (-5.0, 0, z + 0.40, 0.42), (-2.6, 0, z + 0.05, 0.80), (0, 0, z, 0.86), (3.4, 0, z, 0.86), (5.2, 0, z - 0.02, 0.80), (6.4, 0, z - 0.14, 0.58), (7.6, 0, z - 0.32, 0.26)], 5)
-        return smin(d, slab_box(P, (-2.4, -0.80, z - 0.80), (5.2, 0.80, z + 0.82), 0.22), 0.25)
+    hull = Profile([(-7.55, 0.05, 0.08, z + 0.76), (-6.6, 0.20, 0.24, z + 0.63), (-5.0, 0.44, 0.48, z + 0.38), (-3.4, 0.72, 0.74, z + 0.12), (-2.2, 0.85, 0.87, z), (-0.5, 0.88, 0.90, z), (4.6, 0.88, 0.90, z), (5.4, 0.82, 0.83, z - 0.05), (6.1, 0.68, 0.64, z - 0.17), (6.8, 0.49, 0.44, z - 0.29), (7.4, 0.28, 0.25, z - 0.37), (7.72, 0.12, 0.11, z - 0.40), (7.80, 0.01, 0.01, z - 0.40)], 2.9)
+    field = hull.field
     room = lambda P: slab_box(P, (-3.0, -0.9, z - 0.62), (5.75, 0.9, z + 0.9), 0.05)
-    side, front = cabin_shell(k, field, (-7.7, -1.1, z - 1.1), (8.0, 1.1, z + 1.2), room, [*[rect(x - 0.20, x + 0.20, z + 0.02, z + 0.42) for x in np.arange(-2.2, 3.8, 0.92)], [(4.25, z + 0.06), (5.30, z + 0.02), (5.05, z + 0.50), (4.25, z + 0.56)]], [[(-0.52, z + 0.14), (-0.04, z + 0.14), (-0.04, z + 0.52), (-0.42, z + 0.50)], [(0.04, z + 0.14), (0.52, z + 0.14), (0.42, z + 0.50), (0.04, z + 0.52)]], red, 0.04,
-                              [([(-9, z - 2), (9, z - 2), (9, z - 0.42), (3.0, z - 0.36), (-3.5, z + 0.0), (-9, z + 0.62)], WHITE)])
+    side, front = cabin_shell(k, field, (-7.7, -1.1, z - 1.1), (8.0, 1.1, z + 1.2), room, [*[rect(x - 0.20, x + 0.20, z + 0.02, z + 0.42) for x in np.arange(-2.2, 3.8, 0.92)], [(4.25, z + 0.10), (5.42, z + 0.10), (5.16, z + 0.56), (4.25, z + 0.60)]], [[(-0.60, z + 0.16), (-0.03, z + 0.16), (-0.03, z + 0.62), (-0.48, z + 0.58)], [(0.03, z + 0.16), (0.60, z + 0.16), (0.48, z + 0.58), (0.03, z + 0.62)]], red, 0.04,
+                              [([(-9, z - 2), (9, z - 2), (9, z - 0.42), (3.0, z - 0.36), (-3.5, z + 0.0), (-9, z + 0.62)], WHITE)], thick=0.062, inside=("#b9b4a6", "cloth"), through=5.6)
     def wing():
         k.wing([(1.75, 0.0, z + 1.05, 1.98, 0.15), (1.75, -9.6, z + 1.30, 1.98, 0.15), (1.60, -9.9, z + 1.32, 1.70, 0.11)], dark, tip=red)
         k.tube([(0.9, -0.80, z - 0.55), (0.9, -4.6, z + 1.05)], [0.09, 0.07], red, "paint", 10)
         cy, cz = -2.75, z + 1.02  # the turboprop under the leading edge
         k.rows([np.column_stack([np.full(18, x), cy + np.cos(np.linspace(0, math.tau, 18, endpoint=False)) * w, cz + np.sin(np.linspace(0, math.tau, 18, endpoint=False)) * h]) for x, w, h in ((-0.4, 0.06, 0.06), (0.4, 0.32, 0.36), (1.4, 0.42, 0.48), (2.6, 0.40, 0.44), (3.2, 0.27, 0.30))], red)
         k.lid(np.column_stack([np.full(18, 3.2), cy + np.cos(np.linspace(0, math.tau, 18, endpoint=False)) * 0.27, cz + np.sin(np.linspace(0, math.tau, 18, endpoint=False)) * 0.30]), "#22262a", "paint", (1, 0, 0))
-        k.box((3.05, cy, cz - 0.30), (0.35, 0.32, 0.14), INK, "plain", 0.05)
+        k.box((3.02, cy, cz - 0.30), (0.35, 0.32, 0.14), INK, "plain", 0.05)
         k.tube([(2.5, cy - 0.38, cz - 0.05), (2.35, cy - 0.56, cz - 0.05), (2.1, cy - 0.62, cz - 0.08)], 0.10, "#6b6259", "steel", 10)
-        propeller(k, (3.2, cy, cz), 1.28, 3, spinner=red, turn=12)
+        propeller(k, (3.225, cy, cz), 1.28, 3, spinner=red, turn=12)
         k.wing([(-5.7, -0.1, z + 1.55, 1.75, 0.10), (-5.85, -3.1, z + 1.55, 1.35, 0.09)], dark)
         # the float: a hull with a step, a flat deck, a rudder
         y0 = -1.75
@@ -458,10 +457,11 @@ def seaplane():
     k.wing([(-4.6, 0, z + 0.6, 2.9, 0.10), (-5.6, 0, z + 1.6, 2.25, 0.10), (-6.6, 0, z + 3.5, 1.45, 0.09)], red, upright=True)
     for s in (1, -1):
         k.box((-7.15, s * 0.11, z + 2.6), (1.1, 0.04, 0.9), dark, "paint", 0.02, ("Y", -18))
-    for x in (4.8, 3.0, 2.0, 1.1, 0.2, -0.7, -1.6):
+    k.box((1.4, 0, z - 0.60), (8.2, 1.30, 0.03), "#3a332c", "cloth", 0.004)
+    k.flight_deck(4.72, z - 0.32, z - 0.59, 0.40, 0.70, field, False, 2, "#39424a", "#8f979c", "#2b2e31", "ML-DO", shelf=1.10)
+    for x in (3.0, 2.0, 1.1, 0.2, -0.7, -1.6):
         for y in (-0.42, 0.42):
             seat(k, x, y, z - 0.30, 0.42, "#39424a")
-    k.box((5.55, 0, z - 0.05), (0.25, 1.1, 0.35), "#212327", "rubber", 0.06)
     for s in (False, True):
         k.decal(side, "ISLAND ARIA", 0.6, z - 0.22 + 0.86, 0.24, WHITE, flip=s, off=0.01)
         k.decal(side, "ML-DO", -3.9, z + 0.40, 0.26, WHITE, flip=s, off=0.01)
@@ -589,7 +589,9 @@ def balloon():
 
 
 def airship():
-    k = Craft()
+    from build_flyers import car, lining
+    from deck_kit import Deck
+    k = Deck()
     z, L, R = 9.6, 58.0, 7.2
     x = np.linspace(-1, 1, 70)
     r = R * np.sqrt(np.maximum(1 - np.abs(x) ** 2.3, 0)) * (1 - 0.14 * (1 - x)) * 1.05
@@ -609,21 +611,29 @@ def airship():
         k.rows(rows, navy)
         k.lid(rows[-1], navy, "paint", u)
     # gondola with its long panes, two engines on outriggers, the wheel
-    k.house(k.plan(-3.6, 5.6, 2.3, 1.4, 0.35), 1.15, 3.35, "#e4e6e3", [*[("s", a - 0.5, a + 0.5, 0.95, 1.75) for a in (-3.0, -1.8, -0.6, 0.6, 1.8)], *[("f", y - 0.42, y + 0.42, 0.85, 1.75) for y in (-0.48, 0.48)]], -0.08, None, thick=0.06)
-    k.lid(np.column_stack([k.plan(-3.6, 5.6, 2.3, 1.4, 0.35), np.full(len(k.plan(-3.6, 5.6, 2.3, 1.4, 0.35)), 1.15)]), navy, "paint", (0, 0, -1))
+    f, lo = 1.20, 1.86
+    _, body = car(k, -3.6, 5.6, 1.15, 0.95, 3.7, "#e4e6e3", [(a - 0.50, a + 0.50) for a in (-2.2, -1.0, 0.2, 1.4, 2.6)] + [(3.22, 4.42)], [(0.035, 0.86), (-0.86, -0.035)], (lo, 2.66), f, 2.92, 0.070, navy, 1.0)
+    k.bridge(3.72, 1.66, f, 0.44, 0.50, body, "#22406e", "#e9d8b6")
+    lining(k, body, [-2.8, -1.6, -0.4, 0.8, 2.0, 3.0, 4.6], f, lo, ceil=2.92)
+    for x in (2.2, 1.0, -0.2, -1.4, -2.5):
+        for y in (-0.60, 0.60):
+            k.armchair(x, y, 1.64, 0.46, "#d8c7a4", navy, 14, head=True, belt=True, high=0.52, step=0.022, keep=0.14)
+            k.box((x, y, 1.36), (0.32, 0.30, 0.30), "#4a2a17", "wood", 0.02)
+    for y in (-0.72, 0.72):
+        k.box((0.0, y, 2.888), (4.6, 0.07, 0.03), "#ffeec8", "lamp", 0.008)
     def engine():
         k.tube([(-1.4, -1.1, 2.3), (-1.4, -2.9, 2.7)], 0.12, "#c9ced2", "paint", 10)
         k.lathe([(-1.3, 0.12), (-0.9, 0.40), (0.2, 0.48), (0.75, 0.40), (0.95, 0.22)], (-1.4, -3.2, 2.75), navy, "paint", "X", 22)
-        propeller(k, (-0.45, -3.2, 2.75), 1.05, 3, spinner=gold)
+        propeller(k, (-0.425, -3.2, 2.75), 1.05, 3, spinner=gold)
     both(k, engine)
-    k.tube([(1.2, 0, 1.15), (1.2, 0, 0.40)], 0.07, "#c9ced2", "steel", 8)
+    k.tube([(1.2, 0, 1.0), (1.2, 0, 0.40)], 0.07, "#c9ced2", "steel", 8)
     k.lathe([(-0.12, 0.16), (-0.13, 0.33), (0, 0.38), (0.13, 0.33), (0.12, 0.16)], (1.2, 0, 0.38), INK, "rubber", "Y", 20)
     for s in (False, True):
         k.decal(side, "MELODISCAPE", 2.0, z + 0.8, 4.2, navy, flip=s, off=0.05)
     return k.done("airship", reach=2.0)
 
 
-MODELS = {"plane_airliner": airliner, "plane_light": light_plane, "plane_sea": seaplane, "airplane": propliner, "heli_city": helicopter, "heli_rotor": rotor, "balloon_hot": balloon, "airship": airship}
+MODELS = {"plane_airliner": airliner, "plane_light": light_plane, "plane_sea": seaplane, "plane_propliner": propliner, "heli_city": helicopter, "heli_rotor": rotor, "balloon_hot": balloon, "airship": airship}
 
 if __name__ == "__main__":
     raise SystemExit(ba.run(MODELS))

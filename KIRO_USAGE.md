@@ -956,3 +956,8 @@ repository:
 
 - Skill `realistic-objects` followed for sixteen things that sail and fly; one memory card a task. The test of the weight of the catalogue stopped the new models at 219 MB: the limit was kept and our own hulls
   lightened, each compared side by side; two that went too far were seen from the seat, not from outside. Steering: `WIRING.md` (tour craft, fleet), cards 2.94 to 2.96.
+
+## 2026-12-27 — spec 19 tasks 2.97 and 2.98 (Claude Code)
+
+- Skill `realistic-objects` followed for ten posts of pilots, each looked at from its seat, then in a true town. A test written for the propellers found blades inside a cowl and a strut through a duct; the picture
+  of a ride found the wrong aeroplane over the town. Steering: `deck_kit` in `SKILL.md`, `WIRING.md` § 1, 3 and 6, card 2.98.

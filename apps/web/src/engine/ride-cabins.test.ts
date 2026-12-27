@@ -1,12 +1,15 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { buildCity, cityOf } from './city';
 import { coastCable, underCable } from './coast-cable';
 import { fleetOf } from './fleet';
+import { STANCE } from './propellers';
 import { islandGround } from './relief';
 import { rideRoutes } from './ride';
-import { cabinPoint, RIDE_EYES, type CabinKind } from './ride-seats';
+import { cabinPoint, CRAFT_CABINS, FLYER_KINDS, RIDE_EYES, type CabinKind } from './ride-seats';
 import { RIDE_SHOTS, rideCuts, rideShotAt } from './ride-shots';
 import { cabinAt, cablePoint } from './transit';
+import type { WorldTemplate } from './types';
 import { TEST_CITY } from '@/templates/default/test-city';
 
 const island = buildCity(1, 84, false, 4, false, 'city', undefined, undefined, undefined, 'coast');
@@ -20,6 +23,33 @@ describe('rides of the fleet', () => {
     const ids = routes.map((r) => r.id);
     expect(ids).toEqual(expect.arrayContaining(['balloon', 'heli', 'plane']));
     expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it('every aircraft of every town can be boarded, whatever the seed deals', () => {
+    const seen = new Set<string>();
+    for (const id of ['living-city', 'rustic-village']) {
+      const template = JSON.parse(readFileSync(`../api/music_world/templates/infrastructure/featured/${id}.json`, 'utf8')) as WorldTemplate;
+      const town = cityOf(template, 1);
+      for (let seed = 1; seed <= 12; seed += 1) {
+        const { aircraft } = fleetOf(town, template, seed);
+        const offered = rideRoutes(town, false, null, aircraft);
+        for (const craft of aircraft) {
+          const seat = CRAFT_CABINS[craft.file];
+          expect(seat, craft.file).toBeDefined();
+          const route = offered.find((r) => r.id === seat!.cabin);
+          expect(route, craft.file).toBeDefined();
+          expect(route!.sound).toBe('air');
+          seen.add(seat!.cabin);
+        }
+      }
+    }
+    expect([...seen]).toEqual(expect.arrayContaining([...FLYER_KINDS]));
+  });
+
+  it('a tail-wheel plane, nose up in its file, flies level', () => {
+    const template = JSON.parse(readFileSync('../api/music_world/templates/infrastructure/featured/rustic-village.json', 'utf8')) as WorldTemplate;
+    const plane = fleetOf(cityOf(template, 1), template, 1).aircraft.find((c) => c.file === 'plane_biplane')!;
+    expect(plane.at(3).pitch).toBeCloseTo(-STANCE.plane_biplane!, 9);
   });
 
   it('the seat is where the cabin puts the eye of the traveller, at every time', () => {

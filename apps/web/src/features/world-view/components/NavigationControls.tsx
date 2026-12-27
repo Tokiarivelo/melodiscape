@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import type { FlyerKind } from "@/engine/ride-seats";
 import { useT } from "@/i18n";
 import type { WorldHandle } from "@/xr/world-host";
 import { WALK_MAP_ID, WalkMap, mapPoint } from "./WalkMap";
@@ -38,7 +39,7 @@ const ACTIVE = "bg-[var(--mw-accent)] text-black";
  * the player bar, centred, like the transport. Siblings of the canvas: they never move the camera.
  */
 /** The name of each kind of vehicle one can ride. */
-const ROUTE_LABELS: Readonly<Record<string, "nav.route.tour" | "nav.route.car" | "nav.route.cable" | "nav.route.loop" | "nav.route.metro-A" | "nav.route.metro-B" | "nav.route.balloon" | "nav.route.heli" | "nav.route.plane" | "nav.route.boat">> = {
+const ROUTE_LABELS: Readonly<Record<string, "nav.route.tour" | "nav.route.car" | "nav.route.cable" | "nav.route.loop" | "nav.route.metro-A" | "nav.route.metro-B" | "nav.route.balloon" | "nav.route.heli" | "nav.route.plane" | "nav.route.boat" | `nav.route.${FlyerKind}`>> = {
   tour: "nav.route.tour",
   car: "nav.route.car",
   cable: "nav.route.cable",
@@ -49,6 +50,16 @@ const ROUTE_LABELS: Readonly<Record<string, "nav.route.tour" | "nav.route.car" |
   heli: "nav.route.heli",
   plane: "nav.route.plane",
   boat: "nav.route.boat",
+  biplane: "nav.route.biplane",
+  glider: "nav.route.glider",
+  seaplane: "nav.route.seaplane",
+  propliner: "nav.route.propliner",
+  freighter: "nav.route.freighter",
+  jet: "nav.route.jet",
+  airship: "nav.route.airship",
+  blimp: "nav.route.blimp",
+  giant: "nav.route.giant",
+  lifter: "nav.route.lifter",
 };
 
 /** The route buttons grouped by kind of vehicle, in the order of the routes: `metro-A`, `metro-A-1`, `cable`… share a group. */

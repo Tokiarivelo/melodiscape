@@ -11,6 +11,7 @@ import { BEACH_WIDTH, riverRadius, type City } from './city';
 import { hashSeed, mulberry32, uniform } from './prng';
 import { templateIsCity } from './town';
 import type { Pose } from './motion';
+import { STANCE } from './propellers';
 import type { WorldTemplate } from './types';
 
 /** Plate units in one real metre of a town (its 4.26 m car is 0.17 long), times the scale of the city's own urban norm (`City.propScale`). */
@@ -342,6 +343,7 @@ function mooringsOf(city: City, theme: Theme): Craft[] {
 function circling(city: City, file: string, id: number, { ring, up, speed, phase, way = 1, bank = 0, sway = 0 }: { ring: number; up: number; speed: number; phase: number; way?: 1 | -1; bank?: number; sway?: number }): Craft {
   const metre = FLEET_METRE * city.propScale;
   const radius = (city.river ? city.river.radius : city.half) * ring;
+  const level = -(STANCE[file] ?? 0);
   return {
     file,
     id,
@@ -353,7 +355,7 @@ function circling(city: City, file: string, id: number, { ring, up, speed, phase
         y: (up + sway * Math.sin(t * 0.11 + phase * 3)) * metre,
         z: Math.sin(a) * radius,
         yaw: a + (way * Math.PI) / 2,
-        pitch: 0,
+        pitch: level,
         roll: way * bank,
       };
     },
@@ -362,7 +364,7 @@ function circling(city: City, file: string, id: number, { ring, up, speed, phase
 
 /** The airships and the great propeller planes a city may see; two of the first and one of the others in each song. */
 const AIRSHIPS = ['airship', 'airship_giant', 'airship_blimp', 'airship_cargo'] as const;
-const LINERS = ['airplane', 'plane_cargo'] as const;
+const LINERS = ['plane_propliner', 'plane_cargo'] as const;
 
 function aircraftOf(city: City, theme: Theme, seed: number): Craft[] {
   const rng = mulberry32(hashSeed(seed, 'aircraft'));

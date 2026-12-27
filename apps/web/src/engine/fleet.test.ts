@@ -61,11 +61,11 @@ describe('fleet of a town', () => {
       const files = fleetOf(cityOf(city, seed), city, seed).aircraft.map((c) => c.file);
       const airships = files.filter((f) => f.startsWith('airship'));
       expect(new Set(airships).size).toBe(2);
-      expect(files.filter((f) => f === 'airplane' || f === 'plane_cargo')).toHaveLength(1);
+      expect(files.filter((f) => f === 'plane_propliner' || f === 'plane_cargo')).toHaveLength(1);
       for (const f of ['plane_jet', 'plane_light', 'heli_city', 'balloon_hot']) expect(files).toContain(f); // one still boards the last three
       files.forEach((f) => seen.add(f));
     }
-    for (const f of ['airship', 'airship_giant', 'airship_blimp', 'airship_cargo', 'airplane', 'plane_cargo']) expect(seen).toContain(f);
+    for (const f of ['airship', 'airship_giant', 'airship_blimp', 'airship_cargo', 'plane_propliner', 'plane_cargo']) expect(seen).toContain(f);
     const country = world('rustic-village');
     const files = fleetOf(cityOf(country, 1), country, 1).aircraft.map((c) => c.file);
     for (const f of ['plane_biplane', 'plane_glider', 'plane_sea', 'plane_light']) expect(files).toContain(f);
