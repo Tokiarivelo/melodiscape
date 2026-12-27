@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { SHORE_FILES, shoreThingsOf } from './beach';
 import { cityOf } from './city';
@@ -5,9 +6,10 @@ import { beachAt, breakwater, COAST_STEPS, coastHeight, edgeAt, offTown, shoreAt
 import { fleetOf } from './fleet';
 import { groundHeightAt } from './ground-height';
 import type { WorldTemplate } from './types';
-import coralBay from '../../../api/music_world/templates/infrastructure/featured/coral-bay.json';
 
-const template = coralBay as unknown as WorldTemplate;
+// Read, not imported: the web image's build context (infra/docker/web.Dockerfile) holds no apps/api, and `next build`
+// type-checks the tests too, so an import of the template broke the PICO bundle build of v1.6.0.
+const template = JSON.parse(readFileSync('../api/music_world/templates/infrastructure/featured/coral-bay.json', 'utf8')) as WorldTemplate;
 const SEEDS = [1, 7, 42];
 const TAU = Math.PI * 2;
 
