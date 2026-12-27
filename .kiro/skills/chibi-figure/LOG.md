@@ -834,3 +834,5 @@ One entry per generation, roughly oldest first: what was asked, the steps, the n
   had hidden: nostrils, lips, muzzle, brows, lids, frame, skin. Outline 0.978, colour against the portrait 15.8 (13.0 before): the skin follows the candid photos, the portrait is over-lit.
 - An artifact on a public link does not serve a `.glb` to visitors, only to its owner. Send the model as `.json` (glTF json + base64 rows, meshopt: 8 MB in place of 24).
 - Wikimedia limits downloads: originals one at a time, and when it answers 429 wait the ten minutes it asks for.
+- Third correction, with a near profile found among the previews (search every picture of a category as a contact sheet first: the useful one was a wide view of a ceremony). Profile line within 2.2 units of the photo, front outline still 0.978.
+  Previews in the sizes Wikimedia offers (500, 1280, 1920) pass where originals are refused.

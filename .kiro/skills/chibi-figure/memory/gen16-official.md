@@ -3,12 +3,12 @@ id: gen16-official
 name: A head of state in full dress, true proportions
 date: 2026-12-27
 kind: real public figure, nothing of the likeness in git
-input: an official portrait (bust, 3/4 light), a 261 x 193 standing photo, then three free photos of the face at other angles
+input: an official portrait (bust, 3/4 light), a 261 x 193 standing photo, then six free photos of the face at other angles, one a near profile
 module: none
 moves: none, on purpose
 outline: 0.978
 triposr: 0.969/19.7
-colour: 15.8 (skin darker than the over-lit portrait, on purpose)
+colour: 16.0 (skin darker than the over-lit portrait, on purpose)
 start_from_it_when: a real adult with a body of true proportions, glasses, combed short hair, a uniform, a sash, a chain or medals
 ---
 
@@ -38,6 +38,9 @@ and one body module in the portrait's own pixels. Build the head, the eyes with 
 - One portrait had taught wrong things: nostrils open to the front, thick wide lips, arched brows, staring eyes, pale skin, all with an outline of 0.977. **Three more photos at other angles showed them at once**: place 14 landmarks on each,
   fit one camera a photo, render the model in it, look side by side. Ask for, or find, such photos before the first model, not after the third correction.
 - At 13 degrees of turn, depth cannot be solved (nose tip 20 units off between two fits): use such a photo to look, a true profile to measure.
+- **A profile invented from the front was wrong everywhere**: chin 15 units too far forward, nose tip 9 too long, no step between brow and nose root, nape 40 units too thin, nape hair 20 too high. One profile photo 85 pixels high from pupil to chin was enough:
+  read 23 points of its outline, fit the camera on the midline only (`mean gap` 2.2 units), copy the line. Give the fit bounds (scale, pitch, roll): landmarks alone put the camera 23 degrees above, and a free scale ran away.
+- Which way is level: the arm of the glasses on a three-quarter photo. Ears and eyes alone left 7 degrees of doubt.
 - A retouched portrait lies about colour: take the skin from candid photos.
 
 ## Numbers to reuse
@@ -46,4 +49,4 @@ and one body module in the portrait's own pixels. Build the head, the eyes with 
 - Head turned 7, pitch 10, tilt 0.7: fitted on the portrait, not guessed.
 
 ## Left
-- Guessed, no photo shows them: back, true profile (the photos stop at 13 degrees), hands, shoes, trousers below the knee, the engraving of the medals.
+- Guessed, no photo shows them: back of the head and body, hands, shoes, trousers below the knee, the engraving of the medals.
