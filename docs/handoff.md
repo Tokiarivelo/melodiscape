@@ -38,6 +38,7 @@ Read docs/handoff.md and continue with the next actions.
 0. **Agent** — left of "every object, one by one": `tour_*` (submarine, bathysphere, airship, saucer: `build_tour.py`, drawn by `tour-view.ts` without matters), then `airplane.glb` (object editor);
    the other villages may get a list in `TOWN_HOUSES` too. Then life: zoo animals and crabs that walk, people on the rides.
    Too heavy for a Quest as they are (look tool): `nemo-reef` 45–60 M triangles, `abyssal-currents` 25 M, `coral-bay` 22–40 M, `enchanted-realm` 80–94 M.
+   2026-12-27 (`claude/quest-sea-budget`): `nemo-reef` keeps 60 copies per kind (was 300); at `low`, a model with levels gets a stand-in of 1,000 triangles or the fewest that keep 90 % of its surface (`lightenStandIn`, 24 of 28 sea models, 156 k to 87 k triangles of stand-ins). Still heavy and left as authored: `staghorn_coral` 17 k, `fish_school` 15 k, `coral_fan` 14 k, `shipwreck` 8 k (their branches break apart: a lighter stand-in has to be made in `build_reef.py` / `build_sea.py`). Not yet measured at `low`; the near level (30–150 k per model) is untouched.
 0a. **Human** — play `?make=chibi` and `?make=object` on a computer with a graphics card and on a phone; listen to the atelier's tune.
 
 1. **Human** — look at generation 5 (files sent on 2026-12-24) and at v30 (`parties-v30/`); say what to fix next, whether the renders and models may be

@@ -99,6 +99,100 @@ export function simplifyGeometry(geometry: BufferGeometry, maxTriangles: number)
   return out;
 }
 
+/**
+ * Most triangles of a stand-in at the low tier: the plain volume (`_lod` 3) that a creature or a car shows beyond its first
+ * reach. The sea life of `build_sea.py` and `build_reef.py` shipped stand-ins of 1,400 to 17,000 triangles, drawn for every
+ * copy away from the camera: a reef of a few hundred copies came to tens of millions of triangles on a headset.
+ */
+export const LOD_STAND_IN_TRIANGLES = 1000;
+
+/**
+ * `geometry` with its stand-in (the triangles whose first corner has `rank` 3 in the `rankName` attribute, as `lod-twins.ts`
+ * reads them) brought down to `maxTriangles`; the detailed parts are kept as they are. The vertices are shared, not copied:
+ * only the index changes, so the twins still split it by rank. `maxTriangles` is the first try, doubled while the lighter
+ * stand-in keeps less than `STAND_IN_KEPT_SURFACE` of the surface. Returns the input itself when the stand-in already fits,
+ * when no lighter one keeps the look, or when the geometry has material groups (their ranges would no longer hold).
+ */
+export function lightenStandIn(geometry: BufferGeometry, rankName: string, maxTriangles: number): BufferGeometry {
+  const rank = geometry.getAttribute(rankName);
+  if (!rank || geometry.groups.length > 0) return geometry;
+  const src = geometry.index;
+  const n = src ? src.count : rank.count;
+  const at = (i: number): number => (src ? src.getX(i) : i);
+  const kept: number[] = [];
+  const stand: number[] = [];
+  for (let i = 0; i + 2 < n; i += 3) (Math.round(rank.getX(at(i))) === STAND_IN_RANK ? stand : kept).push(at(i), at(i + 1), at(i + 2));
+  if (stand.length / 3 <= maxTriangles) return geometry;
+  // The stand-in alone, on its own copy of its vertices: clustering and the collapse would otherwise snap its corners onto
+  // detailed vertices at the same place, whose rank would move those triangles to the near level.
+  const local = new Map<number, number>();
+  const back: number[] = [];
+  const localIndex = new Uint32Array(stand.length);
+  for (let i = 0; i < stand.length; i += 1) {
+    let to = local.get(stand[i]!);
+    if (to === undefined) {
+      to = back.length;
+      local.set(stand[i]!, to);
+      back.push(stand[i]!);
+    }
+    localIndex[i] = to;
+  }
+  const part = new BufferGeometry();
+  for (const [name, attr] of Object.entries(geometry.attributes)) {
+    const size = attr.itemSize;
+    const data = new Float32Array(back.length * size);
+    back.forEach((from, to) => {
+      for (let k = 0; k < size; k += 1) data[to * size + k] = attr.getComponent(from, k);
+    });
+    part.setAttribute(name, new BufferAttribute(data, size));
+  }
+  part.setIndex(new BufferAttribute(localIndex, 1));
+  let start: ArrayLike<number> = localIndex;
+  if (stand.length / 3 > QEM_INPUT_MAX) start = finestCluster(part, QEM_INPUT_MAX);
+  if (start.length === 0) return geometry;
+  // Fewest triangles that still keep the look, judged by the surface kept: thin branches (staghorn, sea fans) break into
+  // floating shards long before a body loses its shape. Up to half the authored count; past that, the authored stand-in.
+  const whole = surfaceOf(part, localIndex);
+  let reduced: Uint32Array | null = null;
+  for (let cap = maxTriangles; cap <= stand.length / 6; cap *= 2) {
+    let tried = qemIndex(part, start, cap);
+    if (tried.length / 3 > cap) tried = finestCluster(part, cap); // collapse blocked (flips): last resort
+    if (tried.length > 0 && surfaceOf(part, tried) >= STAND_IN_KEPT_SURFACE * whole) {
+      reduced = tried;
+      break;
+    }
+  }
+  if (!reduced) return geometry;
+  for (let i = 0; i < reduced.length; i += 1) reduced[i] = back[reduced[i]!]!;
+  const out = new BufferGeometry();
+  for (const [name, attr] of Object.entries(geometry.attributes)) out.setAttribute(name, attr);
+  const index = new Uint32Array(kept.length + reduced.length);
+  index.set(kept, 0);
+  index.set(reduced, kept.length);
+  out.setIndex(new BufferAttribute(index, 1));
+  out.boundingBox = geometry.boundingBox;
+  out.boundingSphere = geometry.boundingSphere;
+  return out;
+}
+
+/** The rank of a stand-in in a model's `_lod` attribute (`lod-twins.ts`). */
+const STAND_IN_RANK = 3;
+/** Share of the authored stand-in's surface that a lighter one must keep to be used. */
+export const STAND_IN_KEPT_SURFACE = 0.9;
+
+/** Total area of the triangles of `index` over the vertices of `geometry`. */
+function surfaceOf(geometry: BufferGeometry, index: ArrayLike<number>): number {
+  const pos = geometry.attributes.position!;
+  let sum = 0;
+  for (let t = 0; t + 2 < index.length; t += 3) {
+    const a = index[t]!, b = index[t + 1]!, c = index[t + 2]!;
+    const ux = pos.getX(b) - pos.getX(a), uy = pos.getY(b) - pos.getY(a), uz = pos.getZ(b) - pos.getZ(a);
+    const vx = pos.getX(c) - pos.getX(a), vy = pos.getY(c) - pos.getY(a), vz = pos.getZ(c) - pos.getZ(a);
+    sum += Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) / 2;
+  }
+  return sum;
+}
+
 /** Index buffer of `geometry` with its vertices clustered on a `cells`-wide grid (degenerate and repeated triangles dropped). */
 export function clusterIndex(geometry: BufferGeometry, cells: number): Uint32Array {
   const pos = geometry.attributes.position!;
