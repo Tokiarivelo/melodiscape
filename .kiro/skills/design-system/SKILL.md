@@ -146,6 +146,17 @@ and the mini preview in the dock (a single WebGL context); overlays use `env(saf
 Glass (`lib/glass.ts`) stays for transient surfaces over the 3D world; dense docks use `SURFACE_PANEL` (opaque `--mw-surface`).
 Focus ring on every interactive element: `focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--mw-focus)]`.
 
+## Bar over the world (`features/world-view`, task 2.106)
+
+One row, in this order: **where I am** (Explore / Walk / Ride, one grouped pill, the active one filled), **what I ride** (family icon + name + chevron), **the view** (`sliders`), then **what I can do now**
+(at most one filled button: Take the controls, Get in; Get off and Stand are glass). Everything else is in one of the two panels:
+
+- **Vehicles** (`VehiclePanel`): by family (`lib/ride-groups.ts`: rail, road, air, float, water, tour); several of a kind = one row with numbers. Choosing closes the panel.
+- **View and settings** (`ViewPanel`): camera, comfort, world (notes, sky and mood, objects as `PanelFold`), keys. A new setting goes here as `PanelSwitch`, `PANEL_ROW` or `PanelFold`, **never as a new button in the bar**.
+
+`NavPanel` is glass under the bar, a bottom sheet of at most 46dvh on phones; one open at a time, `Esc` or a press outside closes it and `Esc` gives the focus back. Labels fold to icons below `lg` while riding (names stay for
+screen readers). `data-nav-busy` on the bar (riding, or a panel open) hides what is less important: the City / Chibi / Object switch (from `sm`) and the replay of the tour. The keys show 9 s, then only in the panel.
+
 ## Timeline and transport
 
 Thin progress line on the **top edge** of the dock (YouTube Music), expanding to a 24 px timeline on hover/focus: section

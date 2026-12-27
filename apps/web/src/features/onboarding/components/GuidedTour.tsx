@@ -14,7 +14,7 @@ export function GuidedTour() {
     // Out of the way of the controls of a vehicle, and of the thumbs on a touch screen.
     return (
       <button
-        className={`${BUTTON} absolute bottom-[calc(var(--mw-dock-h,5rem)+0.5rem)] left-1/2 z-10 -translate-x-1/2 max-sm:left-auto max-sm:right-3 max-sm:translate-x-0 [body:has([data-hands=vehicle])_&]:hidden [@media(pointer:coarse)]:[body:has([data-hands])_&]:hidden ${GLASS_PILL}`}
+        className={`${BUTTON} absolute bottom-[calc(var(--mw-dock-h,5rem)+0.5rem)] left-1/2 z-10 -translate-x-1/2 max-sm:left-auto max-sm:right-3 max-sm:translate-x-0 [body:has([data-hands=vehicle])_&]:hidden [body:has([data-nav-busy])_&]:hidden [@media(pointer:coarse)]:[body:has([data-hands])_&]:hidden ${GLASS_PILL}`}
         onClick={tour.restart}
         type="button"
       >

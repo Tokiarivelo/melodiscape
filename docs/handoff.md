@@ -10,26 +10,25 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 1. Repository state
 
-- Branch `claude/sweet-shannon-ygzoos`: tasks 2.94 to 2.104, pushed, no pull request yet (the owner asks for it).
+- Branch `claude/sweet-shannon-ygzoos`: tasks 2.94 to 2.106, pushed, no pull request yet (the owner asks for it).
 - PR #105 (`phase-G3-chibi-collar-points`, tasks 2.36–2.40 on the older `ai/parts/`) is merged, worktree in
   `.claude/worktrees/`; it holds `scripts/chibi/gallery_version.py`.
 - Not ours, left uncommitted: `apps/web/src/app/oauth/complete/route.ts`, `infra/.env.example`,
   `infra/docker-compose.yml`, `ai/parts/garment.py`, the v20–v22 entries in `scripts/chibi/build_gallery.py`, the gen8-sheet gallery manifest
   and versions v28–v30, the `morpho-v1` / `morpho-v2` gallery versions and their manifests, the local reference viewer under
   `apps/web/src/{app/(bare)/forge/reference,app/dev-reference,features/forge-reference,xr/forge/reference-viewer.ts}`.
-- Tests 2026-12-27: all web suites 2318 OK (`src/engine` 511, `src/xr` 1021, the rest 786), tsc clean, eslint 0 errors, realistic-objects 5 OK. API without `torch` (its host is refused in the cloud):
+- Tests 2026-12-27: all web suites 2336 OK (`src/engine` 513, `src/xr` 1034, the rest 789), tsc clean, eslint 0 errors, realistic-objects 5 OK. API without `torch` (its host is refused in the cloud):
   593 OK, 2 skipped, 1 failed only because of the AWS settings of the cloud container (`test_s3_client`, passes with `AWS_CONFIG_FILE=/dev/null`); mypy: one error, `torch` missing here. Web and API not running.
   Suites go two by two (`--maxWorkers 2`), under two minutes each; API: `uv sync --frozen --no-install-package torch --no-install-package torchaudio`, then `uv run --no-sync pytest`.
 - Owner's files: `~/Téléchargements/chibi-morpho/<character>/` and `~/Téléchargements/chibi-boy-gen8/parties-v30/`.
 
-## 2. Last session (2026-12-27, Claude Code, spec 19 task 2.104: trains keep their distance, nothing goes home through a wall)
+## 2. Last session (2026-12-27, Claude Code, spec 19 tasks 2.105 and 2.106: out from under a viaduct, the buttons in order)
 
-- `engine/rail-queue.ts`: a line is one closed lap; each train knows the free way before and behind it, and waits before the points of a terminus while another is on them. A train on time that comes up behind a late one is held (`trainsToHold`,
-  called by `updatePilot` in `world-host.ts`) and finds its timetable again after it. A late train hurries (2.6 times), an early one waits; while the song is paused it may go back, or round by the other side.
-- `engine/pilot-home.ts`: a car or a boat that finds no way goes back along its own trail; then, as a last resort, it is lifted over what shuts it in and set down on its route (`lifted`). A flier tries each curve in thought before it flies it.
-- Measured: 72 drives of trains in 3 towns, no overlap, all home; 352 drives of the other vehicles in 4 worlds, 80 of them walled in on purpose, none through anything. The metro was driven and sent home in the real page (living-city).
-- Limits: a car walled in **under a viaduct** waits until a way opens (it cannot be lifted there); planning the way of a boat can take 0.1 to 0.4 s, once.
-- Before it, the same day: 2.102 solid viaducts (`engine/transit-solids.ts`, same numbers as the drawing: change both), 2.103 the autopilot without a cut.
+- 2.105 `engine/pilot-home.ts`: a car walled in under a viaduct floats out below the deck, or, when the walls reach the deck, the picture goes dark for half a second (`xr/ride-eyelids.ts`) and it is on its route. Searches are generators, a few
+  hundred places a picture (`Search`, `BIT`, `BITS`); houses and decks are found by squares (`engine/near-grid.ts`).
+- Measured: 12 cars under a viaduct in 3 worlds all home (85 s at most, 1 s in the dark case); 344 random returns in 5 worlds, all home, none through a wall; a boat's plan at most about 8 ms a picture (433 ms in one go before).
+- 2.106 `features/world-view`: one bar, two panels (vehicles by family, view and settings). Recipe in the design-system skill, "Bar over the world": a new setting goes in the panel, never in the bar.
+- Limits: fliers still plan in one go (19 ms at worst). The bar was looked at in the real page (living-city, computer and phone sizes) while riding, the other states on a test page; not on a real phone, headset or with a gamepad.
 - Models: 208.6 of 215 MB. The previous section 2 was added at the **end** of `docs/handoff-archive/2026-12.md` (the file may not be read from here).
 
 ## 3. Next actions
@@ -57,7 +56,7 @@ Read docs/handoff.md and continue with the next actions.
 | Task | Owner | Status | Note |
 |---|---|---|---|
 | 19-chibi-pipeline-v2 2.41 | Claude Code | done | `ai/morpho/` |
-| 19-chibi-pipeline-v2 2.42–2.104 | Claude Code | done | `ai/morpho/cast/`, `panels.py`, `boards.py`, `angles.py`, `oval.py`, `prior.py`, `facescore.py`, `chibi-animate/motion/` |
+| 19-chibi-pipeline-v2 2.42–2.106 | Claude Code | done | `ai/morpho/cast/`, `panels.py`, `boards.py`, `angles.py`, `oval.py`, `prior.py`, `facescore.py`, `chibi-animate/motion/` |
 | Chibi v30 verdict | Human | todo | § 3 |
 | 19-chibi-pipeline-v2 2.4 | — | todo | head alone; superseded by 2.12? |
 | Chibi bench 2 verdict + new sheet | Human | todo | gallery link in § 3 |
@@ -93,7 +92,7 @@ Read docs/handoff.md and continue with the next actions.
 
 | Spec | Status | Next task | Section to read |
 |---|---|---|---|
-| 19-chibi-pipeline-v2 | 0–1, 2.1–2.3, 2.5–2.101 done | 2.4 | tasks.md; chibi-figure SKILL.md § 2 |
+| 19-chibi-pipeline-v2 | 0–1, 2.1–2.3, 2.5–2.106 done | 2.4 | tasks.md; chibi-figure SKILL.md § 2 |
 | 18-music-forge | phases 0–14.5 done | human visual/Quest checks | design.md § phases 11–14e |
 | 16-pico-port | 1.1–1.2, 2.1–2.7 done | 1.3, then 3.1 | tasks.md § P3; design.md § Headset tier cuts |
 | 01-foundation | 1–5, 6.1 done | 6.2 / 7, credentials | design.md § Infra |
