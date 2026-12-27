@@ -94,7 +94,7 @@ export function DemoPlayback({
       {making.make ? (
         <MakingStage make={making.make} song={analysis} clock={clock} onChoose={making.choose} onLoaded={replayer.onWorldLoaded} />
       ) : choice.ready === false ? <div className="flex h-dvh w-full items-center justify-center bg-[var(--mw-bg)]" aria-busy="true"><StaffLoader label={t("loading")} /></div> : <WorldView controls={controls} onLoaded={replayer.onWorldLoaded} editsKey={analysis.audioHash} onScoreMode={player.setMuted} onObjectDrop={directed.editable && directed.layout ? (drop) => directed.place(drop.kind, drop.x, drop.z) : undefined} scene={scene} />}
-      <div data-cinema-fade className="absolute left-16 top-4 z-20 sm:left-3 sm:top-[5.5rem]">
+      <div data-cinema-fade className="absolute left-16 top-4 z-20 sm:left-3 sm:top-[5.5rem] sm:[body:has([data-nav-busy])_&]:hidden">
         <MakeSwitch compact={making.make === null} make={making.make} onChoose={making.choose} />
       </div>
       <ShortcutSheet open={keys} onClose={() => setKeys(false)} />

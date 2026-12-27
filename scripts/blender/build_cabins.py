@@ -681,17 +681,19 @@ def ride_balloon():
 
 
 # -- aircraft --------------------------------------------------------------------------------------------------------------------
-def nacelle(k, field, lo, hi, room, glass, out, inn, step=0.015, thick=0.035):
+def nacelle(k, field, lo, hi, room, glass, out, inn, step=0.015, thick=0.035, cord=None, keep=0.5, rubber=0.021):
     """The fore part of a fuselage, hollow. `glass(P)` is negative where the wall is a pane: a volume, not a drawing thrown on the side, so
-    that a windscreen wraps round the nose with a clean edge. `out` is its paint, `inn` what lines it: from the seat one sees both."""
+    that a windscreen wraps round the nose with a clean edge. `out` is its paint, `inn` what lines it: from the seat one sees both. `cord`: step of
+    the rubber, 1.2 cm at most or it comes out torn. `keep`: share of the triangles left, 0.18 for a body of 10 m, with a
+    `rubber` thicker by a few millimetres to hide the edge of the wall."""
     shell = lambda P: np.maximum(field(P), -smax(field(P) + thick, room(P), 0.03))
     wall = lambda P: smax(shell(P), -glass(P), 0.006)
-    s = k.solid(wall, lo, hi, step, 0.5)
+    s = k.solid(wall, lo, hi, step, keep)
     s.field = field
     k.put(s, out, "paint", (inn, "cloth"), 0.003)
-    ring = lambda P: np.hypot(glass(P) - 0.002, field(P) + thick / 2) - 0.021  # the rubber round every pane: a cord along its edge
-    k.put(k.solid(ring, lo, hi, step * 0.6, 0.22), "#17181b", "rubber")
-    pane = k.solid(lambda P: np.maximum(field(P) + 0.014, glass(P) - 0.004), lo, hi, step, 0.5)
+    ring = lambda P: np.hypot(glass(P) - 0.002, field(P) + thick / 2) - rubber  # the rubber round every pane: a cord along its edge
+    k.put(k.solid(ring, lo, hi, cord or step * 0.6, 0.44 * keep), "#17181b", "rubber")
+    pane = k.solid(lambda P: np.maximum(field(P) + 0.014, glass(P) - 0.004), lo, hi, step, keep)
     on = np.abs(field(pane.v) + 0.014) < 0.003
     pane.f = pane.f[on[pane.f].all(1)]  # one sheet: two faces a few millimetres apart would cross each other
     k.put(pane, "#dfe8ec", "glass")
@@ -730,6 +732,7 @@ def ride_heli():
     for x in (1.42, 0.22):
         for y in (-0.33, 0.33):
             k.armchair(x, y, 1.24, 0.47, "#7a4a2a", "#e9d8b6", 12, head=True, belt=True, high=0.52)
+            k.sitter({(1, 1): "crew_stick", (1, -1): "crew_stick", (0, 1): "guest_dreamer", (0, -1): "guest_window"}[int(x > 1), 1 if y > 0 else -1], x, y, 1.24, look=0 if x > 1 else 55 * (1 if y > 0 else -1))
             k.box((x + 0.02, y, 1.04), (0.36, 0.36, 0.22), "#24272c", "paint", 0.03)
     for y in (-0.10, 0.10):
         headset(k, (1.12, y, 2.20))
@@ -742,7 +745,7 @@ def ride_heli():
         k.lcd(-0.20, 0.0, 0.20, 0.155, "horizon")
         k.lcd(0.20, 0.0, 0.20, 0.155, "map", seed=8)
     with k.on((2.088, 0, 1.475), (-1, 0, 0.10)):
-        k.dial(0, 0.050, 0.043, range(0, 7), "ALT", hand=0.4)
+        k.dial(0, 0.050, 0.043, range(0, 10), "ALT", hand=0.4)
         k.dial(0, -0.047, 0.043, range(0, 5), "ROTOR", hand=0.78, red=0.9)
     slope = (-0.42, 0, 0.90)
     with k.on((1.80, 0, 1.262), (0, 0, 1), (1, 0, 0)):
@@ -776,7 +779,7 @@ def ride_heli():
                 k.toggle(-0.10 + i * 0.05, -0.11 + j * 0.06, (i + j) % 3 != 0, 0.005)
         for i in range(5):
             k.lamp(-0.10 + i * 0.05, 0.14, 0.006, ("#46e08a", "#ffb02e")[i % 2], 0.005)
-    k.tube(smooth_path([(1.62, 0.62, 2.02), (1.70, 0.66, 1.96), (1.70, 0.70, 1.80), (1.62, 0.71, 1.70)], 5), 0.010, "#c9ad7a", "leather", 10)
+    k.tube(smooth_path([(1.34, 0.66, 2.00), (1.34, 0.62, 1.95), (1.34, 0.65, 1.80), (1.34, 0.74, 1.74)], 5), 0.010, "#c9ad7a", "leather", 10)
     k.lathe([(-0.02, 0.040), (0.004, 0.042), (0.010, 0.036), (0.012, 0)], (2.30, 0, 1.63), "#17181b", "rubber", "Z", 24)  # the compass on the hood
     k.dome((2.30, 0, 1.64), (0.034, 0.034, 0.034), "#24272c", "paint", 20, 8)
     k.words("", 0, 0, 0.01)
@@ -812,6 +815,7 @@ def ride_plane():
     for x in (0.42, -0.52):
         for y in (-0.25, 0.25):
             k.armchair(x, y, 1.20, 0.42, "#6e3c1c", "#e9d8b6", 14, head=x < 0, belt=True, high=0.44)
+            k.sitter({(1, 1): "crew_light", (1, -1): "crew_light", (0, 1): "guest_reader", (0, -1): "guest_window"}[int(x > 0), 1 if y > 0 else -1], x, y, 1.20, look=0 if x > 0 or y > 0 else -55)
             k.box((x, y, 1.03), (0.34, 0.30, 0.16), "#24272c", "paint", 0.02)
     k.box((0.3, 0, 0.985), (2.4, 1.0, 0.03), "#2b2624", "cloth", 0.004)
     # the board of instruments: the six of old on the left, the radios in the middle, the engine on the right
@@ -820,15 +824,13 @@ def ride_plane():
     k.stitch([(1.035, y, 1.580) for y in np.linspace(-0.48, 0.48, 50)])
     with k.on((1.020, 0, 1.365)):
         k.plate(k.round_loop([(-0.50, -0.175), (0.50, -0.175), (0.50, 0.165), (-0.50, 0.165)], 0.04, 5), 0.016, "#4a4d52", "paint", Matrix.Translation((0, 0, -0.010)), bevel=0.004)
-        names = (("NOEUDS", range(0, 17, 2)), None, ("PIEDS x100", range(0, 10)), ("VIRAGE", ("G", "", "D")), ("CAP", ("S", "O", "N", "E", "S")), ("M / S", ("-6", "-3", "0", "3", "6")))
+        names = (("NOEUDS", range(0, 17, 2)), None, ("PIEDS x100", range(0, 10)), ("VIRAGE", ("G", "", "D")), ("CAP", ("N", "E", "S", "O")), ("M / S", ("-6", "-3", "0", "3", "6")))
         for i, it in enumerate(names):
             x, y = -0.40 + (i % 3) * 0.108, 0.085 - (i // 3) * 0.112
             with_ = 0.047
             if it is None:
                 k.lathe([(-0.012, with_ * 0.93), (0.012, with_ * 0.93), (0.013, with_ * 1.0), (0.008, with_ * 1.09), (-0.004, with_ * 1.09)], (x, y, 0), SILVER, "chrome", "Z", 40)
-                a = np.linspace(0, math.pi, 25)
-                for sg, c in ((1, "#2f86cf"), (-1, "#7a4d24")):
-                    k.flat(np.column_stack([x + with_ * 0.93 * np.cos(a), y + sg * with_ * 0.93 * np.sin(a)]), c, "screen", 0.003)
+                k.horizon(x, y, with_ * 1.86, with_ * 1.86, True, 0.003)
                 k.flat(rrect(x, y, with_ * 1.1, 0.0030, 0.001), "#ffd23c", "screen", 0.005)
             else:
                 k.place(lambda: None)

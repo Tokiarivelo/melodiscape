@@ -41,6 +41,17 @@ export function groundHeightAt(city: Pick<City, 'bridges' | 'streetHalf' | 'aven
   return city.coast && y === 0 ? wadeHeight(city.coast, x, z) : y;
 }
 
+/** The deck of a bridge that stands (`built`, as above) under (x, z), or null when there is none. */
+export function bridgeBuiltGround(city: Pick<City, 'bridges' | 'streetHalf' | 'avenueHalf'>, x: number, z: number, built = 1): number | null {
+  const open = city.bridges.filter((b) => !b.closed);
+  for (const [i, b] of open.entries()) {
+    if (built < (i + 1) / open.length - 1e-9) continue;
+    const h = bridgeGroundAt(b, b.axis === 'x' ? city.streetHalf : city.avenueHalf, x, z);
+    if (h !== null) return h;
+  }
+  return null;
+}
+
 /** On an island the walker goes down the beach and into the water up to the waist, then swims at that height. */
 function wadeHeight(coast: Coast, x: number, z: number): number {
   return Math.max(coastHeight(coast, x, z), coast.sea - WADE * coast.scale);

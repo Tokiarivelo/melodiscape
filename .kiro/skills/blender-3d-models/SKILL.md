@@ -10,7 +10,7 @@ description: Model, preview, budget, export and wire authored 3D models (animals
 
 Rules: `tech.md` (triangle budget, MIT, no GPL asset), `xr-iwsdk.md` (draw calls, fps), `product.md`. Related skills:
 `shape-kind` (procedural recipes), `world-template` (use the model in a template), `xr-verify` (perf on Quest).
-Existing scripts: `scripts/blender/build_models.py` (land: tree, conifer, bush, cloud, cars, airplane, bicycle), `scripts/blender/build_town_props.py` (bench, fountain, stall, fence, hedge, planter; reference photos fetched from Wikimedia Commons with a `User-Agent` header, compared with the preview after each build),
+Existing scripts: `scripts/blender/build_models.py` (land: tree, conifer, bush, cloud, cars, bicycle), `scripts/blender/build_town_props.py` (bench, fountain, stall, fence, hedge, planter; reference photos fetched from Wikimedia Commons with a `User-Agent` header, compared with the preview after each build),
 `scripts/blender/build_ocean.py` (helpers only: `lin`, `ell`, `loft`, `chain`; the sea life is now in `build_sea.py` and `build_reef.py`, made with the realism kits), `scripts/blender/preview_models.py`.
 
 ## 0a. Philosophy (the same for every object, every time)

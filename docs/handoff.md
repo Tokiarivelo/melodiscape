@@ -1,6 +1,6 @@
 # Handoff
 
-> **Date:** 2026-12-26 · **Last updated by:** Claude Code
+> **Date:** 2026-12-27 · **Last updated by:** Claude Code
 > **Format:** 6 fixed sections, **150 lines max**, rewritten at each handoff (see `.kiro/steering/handoff.md`).
 
 Resume line:
@@ -10,34 +10,32 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 1. Repository state
 
-- Branch `claude/confident-feynman-r25pff` from `main`: tasks 2.90 to 2.93, one commit each, pull request to `main` (the owner merges). #112 (2.88, 2.89) is merged.
+- Branch `claude/sweet-shannon-ygzoos`: tasks 2.94 to 2.106, pushed, no pull request yet (the owner asks for it).
 - PR #105 (`phase-G3-chibi-collar-points`, tasks 2.36–2.40 on the older `ai/parts/`) is merged, worktree in
   `.claude/worktrees/`; it holds `scripts/chibi/gallery_version.py`.
 - Not ours, left uncommitted: `apps/web/src/app/oauth/complete/route.ts`, `infra/.env.example`,
   `infra/docker-compose.yml`, `ai/parts/garment.py`, the v20–v22 entries in `scripts/chibi/build_gallery.py`, the gen8-sheet gallery manifest
   and versions v28–v30, the `morpho-v1` / `morpho-v2` gallery versions and their manifests, the local reference viewer under
   `apps/web/src/{app/(bare)/forge/reference,app/dev-reference,features/forge-reference,xr/forge/reference-viewer.ts}`.
-- Tests 2026-12-26: web 2184 OK (four parts, one after the other: three suites at once pass the two minutes of a cloud command), tsc clean, eslint 0 errors; API 595 OK, 2 failed because `torch` cannot be downloaded in the
-  cloud session (`test_real_models.py`), ruff OK, mypy: only the missing `torch`; `make arch` OK, generated schemas up to date; skills: chibi-figure 176, chibi-animate 51, realistic-objects 5, city-plan 3, world-landscape 3 OK. Web and API not running.
+- Tests 2026-12-27: all web suites 2336 OK (`src/engine` 513, `src/xr` 1034, the rest 789), tsc clean, eslint 0 errors, realistic-objects 5 OK. API without `torch` (its host is refused in the cloud):
+  593 OK, 2 skipped, 1 failed only because of the AWS settings of the cloud container (`test_s3_client`, passes with `AWS_CONFIG_FILE=/dev/null`); mypy: one error, `torch` missing here. Web and API not running.
+  Suites go two by two (`--maxWorkers 2`), under two minutes each; API: `uv sync --frozen --no-install-package torch --no-install-package torchaudio`, then `uv run --no-sync pytest`.
 - Owner's files: `~/Téléchargements/chibi-morpho/<character>/` and `~/Téléchargements/chibi-boy-gen8/parties-v30/`.
 
-## 2. Last session (2026-12-26, Claude Code, spec 19 tasks 2.90 to 2.93: the last old objects)
+## 2. Last session (2026-12-27, Claude Code, spec 19 tasks 2.105 and 2.106: out from under a viaduct, the buttons in order)
 
-- Cards 2.90 to 2.93 in `realistic-objects/MEMORY.md` hold sizes, faults, cures and photo credits of each family.
-- 2.90 clouds: marched volumes on cards (`scripts/sky/cumulus.glsl`, `cloud-card.ts`); a cloud is never a solid.
-- 2.91 zoo: `beast_kit.py`, `build_savanna.py`; `ZooView` draws with `MatterSwarm`.
-- 2.92 funfair: `build_rides.py`; the train rolls on the points of `engine/coaster-track.ts`, read by the Blender script too.
-- 2.93 sea: `build_sea.py`, `build_reef.py` (28 files); under water hills, crystals and towers are rocks of the reef (`modelKindOf`), wrecks and bubbles are rare (`RARE_IN_REEF`), `lodSide` for small things shown large.
-- `build_ocean.py` holds only helpers of the older builders; `ocean_helpers.py` is gone; `make ocean-models` runs the two new scripts.
-- `sculpt_kit.put` no longer leaves grey shards on steep folds: the zoo animals, built before, were built again and compared: no visible difference, the shipped files stay.
-- Models: limit raised knowingly from 160 to 215 MB in all (201 MB now); 4 MiB per model untouched.
-- The previous section 2 was added at the **end** of `docs/handoff-archive/2026-12.md` (the file may not be read from here).
+- 2.105 `engine/pilot-home.ts`: a car walled in under a viaduct floats out below the deck, or, when the walls reach the deck, the picture goes dark for half a second (`xr/ride-eyelids.ts`) and it is on its route. Searches are generators, a few
+  hundred places a picture (`Search`, `BIT`, `BITS`); houses and decks are found by squares (`engine/near-grid.ts`).
+- Measured: 12 cars under a viaduct in 3 worlds all home (85 s at most, 1 s in the dark case); 344 random returns in 5 worlds, all home, none through a wall; a boat's plan at most about 8 ms a picture (433 ms in one go before).
+- 2.106 `features/world-view`: one bar, two panels (vehicles by family, view and settings). Recipe in the design-system skill, "Bar over the world": a new setting goes in the panel, never in the bar.
+- Limits: fliers still plan in one go (19 ms at worst). The bar was looked at in the real page (living-city, computer and phone sizes) while riding, the other states on a test page; not on a real phone, headset or with a gamepad.
+- Models: 208.6 of 215 MB. The previous section 2 was added at the **end** of `docs/handoff-archive/2026-12.md` (the file may not be read from here).
 
 ## 3. Next actions
 
-0. **Agent** — left of "every object, one by one": `tour_*` (submarine, bathysphere, airship, saucer: `build_tour.py`, drawn by `tour-view.ts` without matters), then `airplane.glb` (object editor);
-   the other villages may get a list in `TOWN_HOUSES` too. Then life: zoo animals and crabs that walk, people on the rides.
+0. **Agent** — "every object, one by one" is finished. Next: a list for the other villages in `TOWN_HOUSES`; then life: zoo animals and crabs that walk, people on the rides (in the cabins they wait for the owner); driving with the controllers of a headset.
    Too heavy for a Quest as they are (look tool): `nemo-reef` 45–60 M triangles, `abyssal-currents` 25 M, `coral-bay` 22–40 M, `enchanted-realm` 80–94 M.
+0b. **Human** — drive a car, a plane and an airship on a computer, a phone and with a gamepad: say what is too fast, too slow or too low on the screen.
 0a. **Human** — play `?make=chibi` and `?make=object` on a computer with a graphics card and on a phone; listen to the atelier's tune.
 
 1. **Human** — look at generation 5 (files sent on 2026-12-24) and at v30 (`parties-v30/`); say what to fix next, whether the renders and models may be
@@ -58,8 +56,7 @@ Read docs/handoff.md and continue with the next actions.
 | Task | Owner | Status | Note |
 |---|---|---|---|
 | 19-chibi-pipeline-v2 2.41 | Claude Code | done | `ai/morpho/` |
-| 19-chibi-pipeline-v2 2.42–2.93 | Claude Code | done | `ai/morpho/cast/`, `panels.py`, `boards.py`, `angles.py`, `oval.py`, `prior.py`, `facescore.py`, `chibi-animate/motion/` |
-| 19-chibi-pipeline-v2 2.94+ (tour craft, old aeroplane) | — | todo | § 3, 0 |
+| 19-chibi-pipeline-v2 2.42–2.106 | Claude Code | done | `ai/morpho/cast/`, `panels.py`, `boards.py`, `angles.py`, `oval.py`, `prior.py`, `facescore.py`, `chibi-animate/motion/` |
 | Chibi v30 verdict | Human | todo | § 3 |
 | 19-chibi-pipeline-v2 2.4 | — | todo | head alone; superseded by 2.12? |
 | Chibi bench 2 verdict + new sheet | Human | todo | gallery link in § 3 |
@@ -95,7 +92,7 @@ Read docs/handoff.md and continue with the next actions.
 
 | Spec | Status | Next task | Section to read |
 |---|---|---|---|
-| 19-chibi-pipeline-v2 | 0–1, 2.1–2.3, 2.5–2.93 done | 2.4 | tasks.md; chibi-figure SKILL.md § 2 |
+| 19-chibi-pipeline-v2 | 0–1, 2.1–2.3, 2.5–2.106 done | 2.4 | tasks.md; chibi-figure SKILL.md § 2 |
 | 18-music-forge | phases 0–14.5 done | human visual/Quest checks | design.md § phases 11–14e |
 | 16-pico-port | 1.1–1.2, 2.1–2.7 done | 1.3, then 3.1 | tasks.md § P3; design.md § Headset tier cuts |
 | 01-foundation | 1–5, 6.1 done | 6.2 / 7, credentials | design.md § Infra |

@@ -1,21 +1,27 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactElement, type ReactNode } from "react";
+import { FOCUS_RING, Icon } from "@/components/ui";
 import { useT } from "@/i18n";
+import { GLASS_PILL } from "@/lib/glass";
 import type { WorldHandle } from "@/xr/world-host";
+import { PilotHud } from "./PilotHud";
+import { TouchPad } from "./TouchPad";
 import { WALK_MAP_ID, WalkMap, mapPoint } from "./WalkMap";
-import { ExploreIcon, MoreIcon, PegmanIcon, ResetIcon, TrainIcon } from "./NavIcons";
+import { DoorIcon, WheelIcon, ExploreIcon, PegmanIcon, TrainIcon } from "./NavIcons";
+import { NavPanel } from "./NavPanel";
+import { FamilyIcon, useRouteName, VehiclePanel } from "./VehiclePanel";
+import { ViewPanel } from "./ViewPanel";
 import type { NavigationState } from "@/xr/navigation/navigation-controller";
-import { VIEW_PRESET_IDS } from "@/xr/navigation/orbit-camera";
 import type { NavigationCommands } from "../hooks/use-navigation-shortcuts";
 
 interface NavigationControlsProps {
   state: NavigationState;
   commands: NavigationCommands;
   handle?: WorldHandle | null;
-  /** More buttons for the same dock (the View popover), after the navigation ones. */
+  /** What belongs to the world in the panel of the view: its sky, its objects, its notes. */
   children?: ReactNode;
-  /** Rows shown above the buttons (the note editor bar). */
+  /** Rows shown under the bar (what to do with the notes). */
   rows?: ReactNode;
   /**
    * The navigation modes offered; set, the dock has only those buttons: no ride, vehicle, follow camera, route or ride
@@ -27,44 +33,33 @@ interface NavigationControlsProps {
 /** A navigation mode a host may restrict the dock to. */
 export type NavMode = "explore" | "walk";
 
-const BUTTON =
-  "rounded-full border border-white/20 px-4 py-2 text-sm backdrop-blur " +
-  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--mw-accent)]";
-const IDLE = "bg-black/50 text-white";
-const ACTIVE = "bg-[var(--mw-accent)] text-black";
+/** One height and one look for all that stands in the bar. */
+const PILL = `inline-flex h-10 shrink-0 items-center gap-2 px-3.5 text-sm text-[var(--mw-text)] hover:bg-[var(--mw-surface-2)] ${GLASS_PILL} ${FOCUS_RING}`;
+const MODE = `inline-flex h-8 min-w-9 items-center justify-center gap-2 rounded-full px-2.5 text-sm transition-colors duration-[var(--mw-dur-fast)] max-sm:h-9 max-sm:min-w-10 ${FOCUS_RING}`;
+const HERE = "bg-[var(--mw-primary)] font-medium text-[var(--mw-on-primary)]";
+/** What to do now: at most one or two, beside the bar. */
+const DEED = `inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-[var(--mw-primary)] px-4 text-sm font-medium text-[var(--mw-on-primary)] shadow-lg hover:bg-[var(--mw-primary-hover)] ${FOCUS_RING}`;
+/** The keys are shown this long when a mode begins (ms); they stay in the panel of the view. */
+const HINT_MS = 9000;
 
-/**
- * The world dock: every button of the 3D view (explore, walk, presets, reset, View, note editor) in one place above
- * the player bar, centred, like the transport. Siblings of the canvas: they never move the camera.
- */
-/** The name of each kind of vehicle one can ride. */
-const ROUTE_LABELS: Readonly<Record<string, "nav.route.tour" | "nav.route.car" | "nav.route.cable" | "nav.route.loop" | "nav.route.metro-A" | "nav.route.metro-B" | "nav.route.balloon" | "nav.route.heli" | "nav.route.plane" | "nav.route.boat">> = {
-  tour: "nav.route.tour",
-  car: "nav.route.car",
-  cable: "nav.route.cable",
-  loop: "nav.route.loop",
-  "metro-A": "nav.route.metro-A",
-  "metro-B": "nav.route.metro-B",
-  balloon: "nav.route.balloon",
-  heli: "nav.route.heli",
-  plane: "nav.route.plane",
-  boat: "nav.route.boat",
-};
-
-/** The route buttons grouped by kind of vehicle, in the order of the routes: `metro-A`, `metro-A-1`, `cable`… share a group. */
-export function routeGroups(
-  ids: readonly string[],
-): Array<{ base: string; ids: string[] }> {
-  const groups: Array<{ base: string; ids: string[] }> = [];
-  for (const id of ids) {
-    const base = id.replace(/-\d+$/, "").replace(/^tour-.*/, "tour");
-    const group = groups.find((g) => g.base === base);
-    if (group) group.ids.push(id);
-    else groups.push({ base, ids: [id] });
-  }
-  return groups;
+/** The keys of a mode, for as long as one needs to read them. */
+function NavHint({ text, wide }: { text: string; /** Nothing stands on its left. */ wide: boolean }): ReactElement {
+  const [read, setRead] = useState<string | null>(null);
+  useEffect(() => {
+    const timer = setTimeout(() => setRead(text), HINT_MS);
+    return () => clearTimeout(timer);
+  }, [text]);
+  return (
+    <p className={`max-w-2xl rounded-lg bg-black/45 px-3 py-1 text-left text-xs text-[var(--mw-text)] backdrop-blur transition-opacity duration-700 motion-reduce:transition-none max-md:hidden [@media(pointer:coarse)]:hidden ${wide ? "" : "ml-32"} ${read === text ? "opacity-0" : ""}`}>
+      {text}
+    </p>
+  );
 }
 
+/**
+ * The bar over the world, in one row: where one is (explore, walk, ride), what one rides, the view, and what one can do at this moment. Everything else is in one of
+ * its two panels, the vehicles by family and the view with its settings. Siblings of the canvas: they never move the camera.
+ */
 export function NavigationControls({
   state,
   commands,
@@ -77,10 +72,11 @@ export function NavigationControls({
   const exploring = state.mode === "explore";
   const walking = state.mode === "walk";
   const riding = state.mode === "ride";
-  const routeLabel = (base: string): string => t(ROUTE_LABELS[base] ?? "nav.route.metro-A");
   const offers = (mode: NavMode): boolean =>
     !navModes || navModes.includes(mode);
   const full = !navModes; // vehicles and rides only exist in the unrestricted dock
+  // What F and the door button do here.
+  const door = state.near ? t("pilot.board") : state.standing ? t("nav.sit") : state.canLeave ? t("pilot.leave") : state.canStand ? t("nav.stand") : null;
   const routes = full ? (handle?.rideRoutes?.() ?? []) : []; // the trains of this world (none in a world without a metro)
   const pressed = useRef<{ x: number; y: number } | null>(null);
   const suppressClick = useRef(false);
@@ -88,9 +84,36 @@ export function NavigationControls({
   const [drag, setDrag] = useState<{ x: number; y: number } | null>(null);
   const [swingAngle, setSwingAngle] = useState(0);
   const [calm, setCalm] = useState(false);
-  // Phones (< sm): only the mode buttons stay over the world; the rest opens behind "More" (15-render-quality req. 3).
-  const [more, setMore] = useState(false);
-  const moreId = useId();
+  // One panel at a time, and only in the mode it was opened in.
+  const [panel, setPanel] = useState<{ readonly of: "vehicles" | "view"; readonly mode: string } | null>(null);
+  const open = panel && panel.mode === `${state.mode}${state.piloting ?? ""}` ? panel.of : null;
+  const toggle = (of: "vehicles" | "view"): void => setPanel(open === of ? null : { of, mode: `${state.mode}${state.piloting ?? ""}` });
+  const panelId = useId();
+  const bar = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const button = bar.current?.querySelector<HTMLButtonElement>(`[data-opens=${open}]`);
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key !== "Escape") return;
+      setPanel(null);
+      button?.focus();
+    };
+    const onDown = (e: PointerEvent): void => {
+      if (bar.current && !bar.current.contains(e.target as Node)) setPanel(null);
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onDown);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onDown);
+    };
+  }, [open]);
+  const nameOf = useRouteName();
+  /** The mode one is in has its name; the others too where there is room, and nothing else to read. */
+  const labelOf = (here: boolean): string => (here ? (riding ? "max-lg:sr-only" : "") : riding ? "sr-only" : "max-md:sr-only");
+  const routeId = riding ? (handle?.rideRoute?.() ?? null) : null;
+  const mine = routeId ? nameOf(routeId, routes) : null;
+  const keys = exploring ? t("nav.hint") : walking ? t("nav.walkHint") : full && riding ? t(state.standing ? "nav.standHint" : "nav.rideHint") : null;
   // Ride sound is on unless the system asks for reduced motion (the host applies the same default).
   const [rideSound, setRideSound] = useState(
     () =>
@@ -218,6 +241,17 @@ export function NavigationControls({
       {(walking || drag) && handle && (
         <WalkMap dragging={drag !== null} handle={handle} />
       )}
+      {full && handle && !drag && (walking || (riding && !state.cinema)) && (
+        <TouchPad
+          chase={state.chase === true}
+          door={door}
+          handle={handle}
+          mode={walking ? "walk" : "ride"}
+          piloting={state.piloting}
+          standing={state.standing === true}
+        />
+      )}
+      {full && handle && riding && state.piloting && <PilotHud handle={handle} piloting={state.piloting} />}
       {drag && (
         <div
           className="pointer-events-none fixed z-30 text-[var(--mw-accent)] drop-shadow-lg"
@@ -233,215 +267,139 @@ export function NavigationControls({
       )}
       <div
         aria-label={t("nav.group")}
-        className="pointer-events-none absolute left-40 right-36 top-4 z-10 flex flex-col-reverse items-start gap-2 max-sm:left-3 max-sm:right-3 max-sm:top-16"
+        className={`pointer-events-none absolute left-40 right-36 top-4 flex flex-col items-start gap-2 max-sm:left-3 max-sm:right-3 max-sm:top-16 ${open ? "z-30" : "z-10"}`}
+        data-nav-busy={open || riding ? "" : undefined}
         role="group"
       >
-        {(exploring || walking || (full && riding)) && (
-          <p className="rounded-lg bg-black/40 px-3 py-1 text-left text-xs text-white/70 backdrop-blur max-md:hidden">
-            {riding
-              ? t("nav.rideHint")
-              : walking
-                ? t("nav.walkHint")
-                : t("nav.hint")}
-          </p>
-        )}
-        {rows}
-        <div className="pointer-events-auto flex flex-wrap items-center gap-2">
-          {offers("explore") && (
-            <button
-              aria-pressed={exploring}
-              className={`${BUTTON} ${exploring ? ACTIVE : IDLE}`}
-              onClick={commands.toggleExplore}
-              type="button"
-            >
-              <ExploreIcon className="mr-1.5 inline h-4 w-4 align-[-2px]" />
-              {t("nav.explore")}
-            </button>
-          )}
-          {offers("walk") && (
-            <button
-              aria-pressed={walking}
-              className={`${BUTTON} ${walking ? ACTIVE : IDLE}`}
-              onClick={() => {
-                if (suppressClick.current) suppressClick.current = false;
-                else commands.toggleWalk();
-              }}
-              onPointerDown={(e) => {
-                if (e.button !== 0) return;
-                suppressClick.current = false;
-                pressed.current = { x: e.clientX, y: e.clientY };
-              }}
-              title={t("nav.pegmanHint")}
-              type="button"
-            >
-              <PegmanIcon className="mr-1.5 inline h-4 w-4 align-[-2px]" />
-              {t("nav.walk")}
-            </button>
-          )}
-          {full && (routes.length > 0 || riding) && (
-            <button
-              aria-pressed={riding}
-              className={`${BUTTON} ${riding ? ACTIVE : IDLE}`}
-              onClick={commands.toggleRide}
-              title="T"
-              type="button"
-            >
-              <TrainIcon className="mr-1.5 inline h-4 w-4 align-[-2px]" />
-              {t("nav.ride")}
-            </button>
-          )}
-          {routes.length > 0 && state.atStop && (
-            <button
-              className={`${BUTTON} ${ACTIVE}`}
-              onClick={() => handle?.getOff()}
-              type="button"
-            >
-              {t("nav.getOff")}
-            </button>
-          )}
-          <button
-            aria-controls={moreId}
-            aria-expanded={more}
-            className={`${BUTTON} ${more ? ACTIVE : IDLE} sm:hidden`}
-            onClick={() => setMore(!more)}
-            type="button"
-          >
-            <MoreIcon className="mr-1.5 inline h-4 w-4 align-[-2px]" />
-            {t(more ? "nav.less" : "nav.more")}
-          </button>
-          <div
-            className={`flex-wrap items-center gap-2 sm:contents ${more ? "flex w-full" : "hidden"}`}
-            data-testid="nav-more"
-            id={moreId}
-          >
-          {routes.length > 0 && (
-            <>
-              {!riding && (
-                <button
-                  className={`${BUTTON} ${IDLE}`}
-                  onClick={() => handle?.seeVehicle()}
-                  type="button"
-                >
-                  {t("nav.seeVehicle")}
+        <div className="relative w-full" ref={bar}>
+          <div className="pointer-events-auto flex w-fit max-w-full flex-wrap items-center gap-2 max-sm:gap-1.5">
+            <div className={`inline-flex h-10 items-center gap-0.5 p-[3px] max-sm:h-11 ${GLASS_PILL}`}>
+              {offers("explore") && !state.piloting && (
+                <button aria-pressed={exploring} className={`${MODE} ${exploring ? HERE : "hover:bg-[var(--mw-surface-2)]"}`} onClick={commands.toggleExplore} title={t("nav.explore")} type="button">
+                  <ExploreIcon className="h-[18px] w-[18px]" />
+                  <span className={labelOf(exploring)}>{t("nav.explore")}</span>
                 </button>
               )}
-              <button
-                aria-pressed={state.chase === true}
-                className={`${BUTTON} ${state.chase ? ACTIVE : IDLE}`}
-                onClick={() => handle?.setRideChase(!state.chase)}
-                type="button"
-              >
-                {t("nav.chase")}
-              </button>
-              <button
-                aria-pressed={state.cinema === true}
-                className={`${BUTTON} ${state.cinema ? ACTIVE : IDLE}`}
-                onClick={() => handle?.setRideCinema(!state.cinema)}
-                title={t("nav.cinemaHint")}
-                type="button"
-              >
-                {t("nav.cinema")}
-              </button>
-            </>
-          )}
-          {routes.length > 1 && (
-            <div
-              aria-label={t("nav.rideGroup")}
-              className="flex flex-wrap gap-x-4 gap-y-2"
-              role="group"
-            >
-              {routeGroups(routes).map((group) => (
-                <div
-                  aria-label={routeLabel(group.base)}
-                  className="flex flex-wrap gap-2"
-                  key={group.base}
-                  role="group"
+              {offers("walk") && !state.piloting && (
+                <button
+                  aria-pressed={walking}
+                  className={`${MODE} ${walking ? HERE : "hover:bg-[var(--mw-surface-2)]"}`}
+                  onClick={() => {
+                    if (suppressClick.current) suppressClick.current = false;
+                    else commands.toggleWalk();
+                  }}
+                  onPointerDown={(e) => {
+                    if (e.button !== 0) return;
+                    suppressClick.current = false;
+                    pressed.current = { x: e.clientX, y: e.clientY };
+                  }}
+                  title={t("nav.pegmanHint")}
+                  type="button"
                 >
-                  {group.ids.map((id, i) => (
-                    <button
-                      className={`${BUTTON} ${IDLE}`}
-                      key={id}
-                      onClick={() => handle?.setRideRoute(id)}
-                      type="button"
-                    >
-                      {group.ids.length > 1
-                        ? `${routeLabel(group.base)} ${i + 1}`
-                        : routeLabel(group.base)}
-                    </button>
-                  ))}
-                </div>
-              ))}
+                  <PegmanIcon className="h-[18px] w-[18px]" />
+                  <span className={labelOf(walking)}>{t("nav.walk")}</span>
+                </button>
+              )}
+              {full && (routes.length > 0 || riding) && (
+                <button aria-pressed={riding} className={`${MODE} ${riding ? HERE : "hover:bg-[var(--mw-surface-2)]"}`} onClick={commands.toggleRide} title={`${t("nav.ride")} (T)`} type="button">
+                  <TrainIcon className="h-[18px] w-[18px]" />
+                  <span className={labelOf(riding)}>{t("nav.ride")}</span>
+                </button>
+              )}
             </div>
-          )}
-          {full && riding && (
-            <button
-              aria-pressed={rideSound}
-              className={`${BUTTON} ${rideSound ? ACTIVE : IDLE}`}
-              onClick={() => {
-                setRideSound(!rideSound);
-                handle?.setRideSound(!rideSound);
-              }}
-              type="button"
-            >
-              {t("nav.rideSound")}
-            </button>
-          )}
-          {full && riding && (
-            <button
-              aria-pressed={calm}
-              className={`${BUTTON} ${calm ? ACTIVE : IDLE}`}
-              onClick={() => {
-                setCalm(!calm);
-                handle?.setRideCalm(!calm);
-              }}
-              type="button"
-            >
-              {t("nav.rideCalm")}
-            </button>
-          )}
-          {(walking || riding) && (
-            <button
-              className={`${BUTTON} ${IDLE}`}
-              onClick={commands.reset}
-              type="button"
-            >
-              <ResetIcon className="mr-1.5 inline h-4 w-4 align-[-2px]" />
-              {t("nav.walkReset")}
-            </button>
-          )}
-          {exploring && (
-            <>
-              <div
-                aria-label={t("nav.presetsLabel")}
-                className="flex flex-wrap gap-2"
-                role="group"
-              >
-                {VIEW_PRESET_IDS.map((id, i) => (
-                  <button
-                    aria-pressed={state.preset === id}
-                    className={`${BUTTON} ${state.preset === id ? ACTIVE : IDLE}`}
-                    key={id}
-                    title={`${i + 1}`}
-                    onClick={() => commands.selectPreset(id)}
-                    type="button"
-                  >
-                    {t(`preset.${id}`)}
-                  </button>
-                ))}
-              </div>
+            {full && riding && routes.length > 1 && (
               <button
-                className={`${BUTTON} ${IDLE}`}
-                onClick={commands.reset}
+                aria-controls={panelId}
+                aria-expanded={open === "vehicles"}
+                aria-label={mine ? t("nav.vehicleNow", { name: mine.name }) : t("nav.vehicles")}
+                className={`${PILL} min-w-0 max-w-56 max-sm:h-11 max-sm:max-w-36`}
+                data-opens="vehicles"
+                onClick={() => toggle("vehicles")}
                 type="button"
               >
-                <ResetIcon className="mr-1.5 inline h-4 w-4 align-[-2px]" />
-                {t("nav.reset")}
+                <FamilyIcon family={mine?.family ?? "rail"} size={18} />
+                <span className="truncate">{mine?.name ?? t("nav.vehicles")}</span>
+                <Icon name="chevron" size={14} />
               </button>
-            </>
-          )}
-          {children}
+            )}
+            <button
+              aria-controls={panelId}
+              aria-expanded={open === "view"}
+              aria-label={t("nav.viewPanel")}
+              className={`${PILL} max-sm:h-11`}
+              data-opens="view"
+              onClick={() => toggle("view")}
+              title={t("nav.viewPanel")}
+              type="button"
+            >
+              <Icon name="sliders" size={18} />
+              <span className="max-lg:hidden">{t("nav.view")}</span>
+            </button>
+            {full && riding && !state.cinema && !state.standing && (
+              <button aria-label={t(state.piloting ? "pilot.release" : "pilot.take")} className={state.piloting ? `${PILL} max-sm:h-11` : `${DEED} max-sm:h-11`} onClick={() => handle?.setPiloting(!state.piloting)} title={t(state.piloting ? "pilot.releaseHint" : "pilot.takeHint")} type="button">
+                <WheelIcon className="h-[18px] w-[18px]" />
+                {state.piloting ? t("pilot.release") : <><span className="max-lg:hidden">{t("pilot.take")}</span><span className="lg:hidden">{t("pilot.takeShort")}</span></>}
+              </button>
+            )}
+            {full && (state.near || state.canLeave) && (
+              <button className={`${DEED} max-sm:h-11`} onClick={() => handle?.getInOrOut()} title="F" type="button">
+                <DoorIcon className="h-[18px] w-[18px]" />
+                {t(state.near ? "pilot.board" : "pilot.leave")}
+              </button>
+            )}
+            {full && state.canStand && (
+              // (on a touch screen the round button of the door does it)
+              <button aria-label={t(state.standing ? "nav.sit" : "nav.stand")} className={`${state.standing ? DEED : PILL} ${state.cinema ? "" : "[@media(pointer:coarse)]:hidden"}`} onClick={() => handle?.setRideStanding(!state.standing)} title={`${t(state.standing ? "nav.sit" : "nav.stand")} (F)`} type="button">
+                <PegmanIcon className="h-[18px] w-[18px]" />
+                <span className={state.standing ? "" : "max-lg:hidden"}>{t(state.standing ? "nav.sit" : "nav.stand")}</span>
+              </button>
+            )}
+            {routes.length > 0 && state.atStop && (
+              <button className={`${PILL} max-sm:h-11`} onClick={() => handle?.getOff()} type="button">
+                <DoorIcon className="h-[18px] w-[18px]" />
+                {t("nav.getOff")}
+              </button>
+            )}
           </div>
+          {open === "vehicles" && (
+            <NavPanel id={panelId} onClose={() => setPanel(null)} title={t("nav.vehicles")}>
+              <VehiclePanel
+                current={routeId}
+                onPick={(id) => {
+                  handle?.setRideRoute(id);
+                  setPanel(null); // chosen: the world is wanted again
+                }}
+                routes={routes}
+              />
+            </NavPanel>
+          )}
+          {open === "view" && (
+            <NavPanel id={panelId} onClose={() => setPanel(null)} title={t("nav.viewPanel")}>
+              <ViewPanel
+                calm={calm}
+                commands={commands}
+                handle={handle}
+                keys={keys}
+                onCalm={(on) => {
+                  setCalm(on);
+                  handle?.setRideCalm(on);
+                }}
+                onSound={(on) => {
+                  setRideSound(on);
+                  handle?.setRideSound(on);
+                }}
+                rides={full}
+                sound={rideSound}
+                state={state}
+                vehicles={routes.length > 0}
+              >
+                {children}
+              </ViewPanel>
+            </NavPanel>
+          )}
         </div>
+        {rows}
+        {!open && keys && !state.cinema && !(state.piloting && !state.standing) && <NavHint text={keys} wide={riding} />}
       </div>
     </>
   );

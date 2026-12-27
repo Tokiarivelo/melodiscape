@@ -17,7 +17,7 @@ import { cabinFromRecipe, tieFromRecipe, trainFromRecipe } from '../shapes/trans
 import { buildCabinGeometry, buildTrainGeometry, CABIN_COLORS, LINE_COLOR, loopTieMatrices, tieMatrices } from '../shapes/transit-geometry';
 import { buildSleeperGeometry, buildTransitGeometry, sleeperPlaces } from '../shapes/transit-structure';
 import { addMatter, glassMaterial, hasMatter, splitGlass } from '../shapes/matter-shading';
-import { isRidden, riddenVersion } from './ridden';
+import { isRidden, railTime, riddenVersion } from './ridden';
 
 export interface TransitOptions {
   /** Metro lines (a literal city); the cable car is in every town and city. */
@@ -203,7 +203,7 @@ export class TransitView {
     this.trains.forEach(({ line, loop, index }, i) => {
       if (loop) {
         // On the ring the cars follow the curve: each car sits at its own arc position and turns with the track.
-        const head = loopTrainAt(loop, index, t).s;
+        const head = loopTrainAt(loop, index, railTime('loop', index, t)).s;
         const k = this.k;
         if (this.heads && this.cars) {
           [CAR_LENGTH * k, 0, -CAR_LENGTH * k].forEach((offset, part) => {
@@ -222,7 +222,7 @@ export class TransitView {
         return;
       }
       if (!line) return;
-      const tr = trainAt(line, index, t);
+      const tr = trainAt(line, index, railTime(`metro-${line.id}`, index, t));
       const along = line.axis === 'x';
       const across = line.at + tr.side * TRACK_OFFSET * this.k; // each direction on its own track
       const yaw = along ? (tr.dir > 0 ? 0 : Math.PI) : tr.dir > 0 ? -Math.PI / 2 : Math.PI / 2;
@@ -250,7 +250,7 @@ export class TransitView {
       const target = this.cabins ?? this.placeholderCabins;
       if (target) {
         for (const index of [0, 1] as const) {
-          const c = cabinAt(this.car, index, t);
+          const c = cabinAt(this.car, index, railTime('cable', index, t));
           // turned along the rope, swinging across it a little more than along it, from the pivot under the grip
           this.q.setFromAxisAngle(UP, -Math.atan2(c.tz, c.tx)).multiply(this.swing.setFromEuler(this.tilt.set(c.sway, 0, c.sway * 0.4)));
           this.m.compose(this.pos.set(c.x, c.y, c.z), this.q, this.scale.setScalar(size(c.x, c.z, this.cabins ? CABIN_SIZE * this.k : this.k)));

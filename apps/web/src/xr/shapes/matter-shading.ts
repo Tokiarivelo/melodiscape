@@ -76,10 +76,12 @@ export interface MatterOptions {
   readonly liveryOnly?: boolean;
   /** Body motion of a living thing, GLSL on `transformed` (`swimGlsl` in `polished-materials.ts`), moved by `time`. */
   readonly motion?: { readonly key: string; readonly glsl: string };
+  /** The propellers of an aircraft (`spin.ts`), GLSL on `objectNormal` and on `transformed`, turned by `time`. */
+  readonly spin?: { readonly key: string; readonly normal: string; readonly glsl: string };
 }
 
 /** Adds the matter classes to a lit material. Uses the shared `night` light of the city: lamps burn brighter after dusk. */
-export function addMatter(material: MeshStandardMaterial, { metres, liveryOnly = false, rooms = false, time, motion }: MatterOptions): void {
+export function addMatter(material: MeshStandardMaterial, { metres, liveryOnly = false, rooms = false, time, motion, spin }: MatterOptions): void {
   const [mx, my, mz] = typeof metres === 'number' ? [metres, metres, metres] : metres;
   const names = Object.keys(MATTER) as Matter[];
   if (motion) material.userData.mwWho = true;
@@ -110,7 +112,8 @@ ${rooms ? `  vMwRoom = ${ROOM_ATTRIBUTE};
   ${liveryOnly ? `vColor.rgb = abs(${MATTER_ATTRIBUTE} - ${MATTER.livery.toFixed(1)}) < 0.5 ? color.rgb * MW_INSTANCE_COLOR : color.rgb;` : ''}
 #endif`,
         )
-        .replace('#include <begin_vertex>', time ? `#include <begin_vertex>\n${SWAY}\n${HOLO_TURN}\n${motion?.glsl ?? ''}` : '#include <begin_vertex>');
+        .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\n${(time && spin?.normal) || ''}`)
+        .replace('#include <begin_vertex>', time ? `#include <begin_vertex>\n${SWAY}\n${HOLO_TURN}\n${motion?.glsl ?? ''}${spin?.glsl ?? ''}` : '#include <begin_vertex>');
     // after `common`, where the shader has declared the place of the pixel in the view
     const drawings =
       (rooms ? ROOM_GLSL : '') +
@@ -212,7 +215,7 @@ ${rooms ? `  totalEmissiveRadiance += mwInside;
   if (mwIs(${MATTER.sprig}.0)) totalEmissiveRadiance += diffuseColor.rgb * vec3(0.95, 1.0, 0.6) * 0.10 * (1.0 - uMwNight); // the sun through the leaves` : ''}`,
         );
   };
-  material.customProgramCacheKey = () => `mw-matter-v8-${motion?.key ?? ''}-${[mx, my, mz].map((v) => v.toFixed(3)).join('-')}-${liveryOnly ? 1 : 0}${rooms ? 'r' : ''}${time ? 't' : ''}`;
+  material.customProgramCacheKey = () => `mw-matter-v8-${motion?.key ?? ''}${spin?.key ?? ''}-${[mx, my, mz].map((v) => v.toFixed(3)).join('-')}-${liveryOnly ? 1 : 0}${rooms ? 'r' : ''}${time ? 't' : ''}`;
 }
 
 /** The shadow of a tree has the holes of its twigs, not the squares of its cards. */

@@ -280,4 +280,33 @@ describe("pointer lock look in the walk mode (I29)", () => {
     expect([d.orbitX, d.orbitY]).toEqual([30, -10]);
     unbind();
   });
+
+  it("gives the hands of a driver from the keys, the stick and the arrows, for each kind of vehicle", () => {
+    const input = new NavigationInput();
+    input.key("KeyW", true);
+    input.key("Space", true);
+    expect(input.hands("ground")).toMatchObject({ gas: 1, lift: 0, brake: true });
+    expect(input.hands("hover")).toMatchObject({ gas: 1, lift: 1, brake: false });
+    input.clear();
+    input.stick(0.05, 0.05); // a thumb at rest
+    expect(input.hands("hover")).toMatchObject({ gas: 0, steer: 0 });
+    input.stick(1, 0);
+    expect(input.hands("ground").steer).toBeCloseTo(1, 6);
+    input.stick(0, 1);
+    expect(input.hands("ground").gas).toBeCloseTo(1, 6);
+    expect(input.hands("plane")).toMatchObject({ gas: 0 }); // on a plane the stick is the nose, the power has its own button
+    expect(input.hands("plane").lift).toBeCloseTo(1, 6);
+  });
+
+  it("reads a gamepad: sticks, triggers, and each action once", () => {
+    const input = new NavigationInput();
+    const acts: string[] = [];
+    const pad = (pressed: number[], axes = [0, 0, 0, 0], gas = 0) => ({ connected: true, mapping: "standard" as const, axes, buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: pressed.includes(i), touched: false, value: i === 7 ? gas : 0 })) });
+    input.readPad(pad([3], [0, 0, 0, 0], 0.5), (code) => acts.push(code));
+    input.readPad(pad([3], [1, 0, 0, 0], 0.5), (code) => acts.push(code));
+    expect(acts).toEqual(["KeyF"]);
+    expect(input.hands("ground")).toMatchObject({ gas: 0.5, steer: 1 });
+    input.readPad(null, () => undefined);
+    expect(input.hands("ground")).toMatchObject({ gas: 0, steer: 0 });
+  });
 });

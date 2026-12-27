@@ -61,9 +61,42 @@ const MOVE_KEYS: ReadonlySet<string> = new Set([
   "ArrowDown",
 ]);
 
+/** Keys of the hands and of the actions, as in most games: up or jump, get in and out, camera, autopilot. */
+const GAME_KEYS: ReadonlySet<string> = new Set(["Space", "KeyF", "KeyV", "KeyX"]);
+
+/** What a vehicle does with the hands: wheels (and hulls, trains), a plane, or something that may stand still in the air. */
+export type HandsKind = "ground" | "plane" | "hover";
+
+export interface Hands {
+  gas: number;
+  steer: number;
+  lift: number;
+  brake: boolean;
+  boost: boolean;
+  hold: boolean;
+}
+
+/** Share of the way of a stick that means nothing (a thumb is never quite still); the rest is spread again from 0 to 1. */
+const STICK_DEAD = 0.14;
+/** A stick pushed so far makes one run. */
+const STICK_RUN = 0.94;
+/** Speed of the view under the right stick of a gamepad (pixels of a drag a picture). */
+const PAD_LOOK_PX = 13;
+
+/** A stick (each axis -1 to 1) without its dead middle, round. */
+export function stickOf(x: number, y: number): [number, number] {
+  const far = Math.hypot(x, y);
+  if (!(far > STICK_DEAD)) return [0, 0];
+  const k = Math.min(1, (far - STICK_DEAD) / (1 - STICK_DEAD)) / far;
+  return [x * k, y * k];
+}
+
 export function isNavigationKey(code: string): boolean {
   return MOVE_KEYS.has(code);
 }
+
+/** Buttons of a gamepad (standard layout) and the keys they stand for. */
+const PAD_BUTTONS: ReadonlyArray<readonly [number, string]> = [[0, "Space"], [1, "ShiftLeft"], [2, "KeyX"], [3, "KeyF"], [10, "ShiftLeft"], [11, "KeyV"], [12, "ArrowUp"], [13, "ArrowDown"], [14, "ArrowLeft"], [15, "ArrowRight"]];
 
 export class NavigationInput {
   private readonly pointers = new Map<number, Pointer>();
@@ -74,6 +107,13 @@ export class NavigationInput {
   private panY = 0;
   private zoomFactor = 1;
   private moved = false;
+  /** The stick under the left thumb (to the right, forward), and the one of a gamepad. */
+  private thumb: [number, number] = [0, 0];
+  private pad: { stick: [number, number]; gas: number; codes: Set<string> } | null = null;
+  /** The keys drive a vehicle: they no longer move the traveller, and the arrows no longer turn the head. */
+  driving = false;
+  /** Space was pressed since the last picture (a jump). */
+  private sprung = false;
   /** Spread and midpoint of the last two-pointer frame. */
   private spread = 0;
   private midX = 0;
@@ -142,8 +182,58 @@ export class NavigationInput {
     this.moved = true;
   }
 
+  /** The stick on the screen: to the right and forward, -1 to 1; (0, 0) when the thumb leaves it. */
+  stick(right: number, forward: number): void {
+    this.thumb = stickOf(right, forward);
+  }
+
+  /** What the hands ask of a vehicle now, from the keys, the stick on the screen and a gamepad. */
+  hands(kind: HandsKind): Hands {
+    const on = (code: string): number => (this.held.has(code) || this.pad?.codes.has(code) ? 1 : 0);
+    const one = (v: number): number => Math.max(-1, Math.min(1, v));
+    const [sx, sy] = [one(this.thumb[0] + (this.pad?.stick[0] ?? 0)), one(this.thumb[1] + (this.pad?.stick[1] ?? 0))];
+    const flies = kind !== "ground";
+    const arrows = on("ArrowUp") - on("ArrowDown");
+    const shift = Math.max(on("ShiftLeft"), on("ShiftRight"));
+    const pedals = Math.max(on("KeyW"), on("KeyZ")) - on("KeyS") + (this.pad?.gas ?? 0);
+    return {
+      gas: one(pedals + (flies ? 0 : arrows) + (kind === "plane" ? 0 : sy)),
+      steer: one(on("KeyD") - on("KeyA") + on("ArrowRight") - on("ArrowLeft") + sx),
+      lift: flies ? one(on("Space") - shift + arrows + (kind === "plane" ? sy : 0)) : 0,
+      brake: !flies && on("Space") === 1,
+      boost: !flies && shift === 1,
+      hold: false,
+    };
+  }
+
+  /** Space since the last call. */
+  takeJump(): boolean {
+    const jump = this.sprung;
+    this.sprung = false;
+    return jump;
+  }
+
+  /**
+   * A gamepad with the usual layout: left stick to move, right stick to look, triggers for power and brake, A / B up and down (jump),
+   * Y in and out, right-hand stick pressed for the camera, X for the autopilot. `act` is told each action once.
+   */
+  readPad(pad: Pick<Gamepad, "axes" | "buttons" | "mapping" | "connected"> | null | undefined, act: (code: string) => void): void {
+    if (!pad?.connected || pad.mapping !== "standard") {
+      this.pad = null;
+      return;
+    }
+    const before = this.pad?.codes ?? new Set<string>();
+    const codes = new Set<string>();
+    for (const [button, code] of PAD_BUTTONS) if (pad.buttons[button]?.pressed) codes.add(code);
+    for (const code of codes) if (!before.has(code) && GAME_KEYS.has(code)) { if (code === "Space") this.sprung = true; else act(code); }
+    const [lx, ly] = stickOf(pad.axes[2] ?? 0, pad.axes[3] ?? 0);
+    if (lx !== 0 || ly !== 0) this.look(lx * PAD_LOOK_PX, ly * PAD_LOOK_PX);
+    this.pad = { stick: stickOf(pad.axes[0] ?? 0, -(pad.axes[1] ?? 0)), gas: (pad.buttons[7]?.value ?? 0) - (pad.buttons[6]?.value ?? 0), codes };
+  }
+
   key(code: string, down: boolean): void {
-    if (!MOVE_KEYS.has(code)) return;
+    if (code === "Space" && down && !this.held.has(code)) this.sprung = true;
+    if (!MOVE_KEYS.has(code) && code !== "Space") return;
     if (down) this.held.add(code);
     else this.held.delete(code);
   }
@@ -152,6 +242,9 @@ export class NavigationInput {
   clear(): void {
     this.pointers.clear();
     this.held.clear();
+    this.thumb = [0, 0];
+    this.pad = null;
+    this.sprung = false;
     this.reset();
   }
 
@@ -163,14 +256,16 @@ export class NavigationInput {
   drain(out: NavigationDelta): NavigationDelta {
     const k = out.keys;
     const has = (code: string): number => (this.held.has(code) ? 1 : 0);
-    k.forward = Math.sign(has("KeyW") + has("KeyZ")) - has("KeyS");
-    k.right = has("KeyD") - has("KeyA");
-    k.turn = has("KeyE") - has("KeyQ") + has("ArrowRight") - has("ArrowLeft");
-    k.tilt = has("ArrowUp") - has("ArrowDown");
+    const [sx, sy] = [this.thumb[0] + (this.pad?.stick[0] ?? 0), this.thumb[1] + (this.pad?.stick[1] ?? 0)];
+    const one = (v: number): number => Math.max(-1, Math.min(1, v));
+    k.forward = this.driving ? 0 : one(Math.sign(has("KeyW") + has("KeyZ")) - has("KeyS") + sy);
+    k.right = this.driving ? 0 : one(has("KeyD") - has("KeyA") + sx);
+    k.turn = has("KeyE") - has("KeyQ") + (this.driving ? 0 : has("ArrowRight") - has("ArrowLeft"));
+    k.tilt = this.driving ? 0 : has("ArrowUp") - has("ArrowDown");
     k.zoom =
       Math.sign(has("Equal") + has("NumpadAdd")) -
       Math.sign(has("Minus") + has("NumpadSubtract"));
-    k.fast = this.held.has("ShiftLeft") || this.held.has("ShiftRight");
+    k.fast = this.held.has("ShiftLeft") || this.held.has("ShiftRight") || Math.hypot(sx, sy) > STICK_RUN;
     out.orbitX = this.orbitX;
     out.orbitY = this.orbitY;
     out.panX = this.panX;
@@ -261,6 +356,10 @@ export function bindNavigationInput(
     wheelPerPixel: number;
     win?: Window;
     lockLook?: (button: number) => boolean;
+    /** The keys that belong to the game now (on foot, in a vehicle): the shortcuts of the page do not see them. */
+    claims?: (code: string) => boolean;
+    /** Get in or out (F), camera (V), autopilot (X). */
+    act?: (code: string) => void;
   },
 ): () => void {
   const win = options.win ?? window;
@@ -308,6 +407,15 @@ export function bindNavigationInput(
     input.key(e.code, true);
   };
   const keyUp = (e: KeyboardEvent): void => input.key(e.code, false);
+  const claim = (e: KeyboardEvent): void => {
+    if (!isEnabled() || hasCommandModifier(e) || isEditableTarget(e.target) || options.claims?.(e.code) !== true) return;
+    e.preventDefault(); // Space must not press a focused button nor scroll the page
+    e.stopImmediatePropagation();
+    if (e.type === "keyup") input.key(e.code, false);
+    else if (GAME_KEYS.has(e.code) && e.code !== "Space") {
+      if (!e.repeat) options.act?.(e.code);
+    } else input.key(e.code, true);
+  };
   const blur = (): void => input.clear();
 
   canvas.addEventListener("pointerdown", down);
@@ -316,6 +424,8 @@ export function bindNavigationInput(
   canvas.addEventListener("pointercancel", up);
   canvas.addEventListener("wheel", wheel, { passive: false });
   canvas.addEventListener("contextmenu", menu);
+  win.addEventListener("keydown", claim, true);
+  win.addEventListener("keyup", claim, true);
   win.addEventListener("keydown", keyDown);
   win.addEventListener("keyup", keyUp);
   win.addEventListener("blur", blur);
@@ -326,6 +436,8 @@ export function bindNavigationInput(
     canvas.removeEventListener("pointercancel", up);
     canvas.removeEventListener("wheel", wheel);
     canvas.removeEventListener("contextmenu", menu);
+    win.removeEventListener("keydown", claim, true);
+    win.removeEventListener("keyup", claim, true);
     win.removeEventListener("keydown", keyDown);
     win.removeEventListener("keyup", keyUp);
     win.removeEventListener("blur", blur);

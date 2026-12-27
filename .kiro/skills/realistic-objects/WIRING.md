@@ -7,6 +7,8 @@
 - `parts`: the older file whose named parts and morphs the object editor opens, when the new one has none (cottage, elephant). Keep that file.
 - City buildings have no recipe: `AUTHORED_BUILDING_SIZE[file] = { fill, minAspect, maxAspect }` = share of the lot, height / longest side (both the real one: a building is never stretched).
 
+A file never carries the name of a shape kind (`airplane`, `car`...) unless it is what that kind draws: the kind wins.
+
 ## 1b. One recipe, many houses in a town (`TOWN_HOUSES` in `engine/town.ts`)
 
 A building recipe of a town may stand for a whole list of houses. One line each: file, longest side and height in metres (`dims.cjs`), `share` (how often) or `at` (a landmark: its places in the ranking
@@ -32,10 +34,10 @@ roadside .56, free .68), times `TOWN_RECIPE_SCALE`, times `scale`. So `scale = l
 | Lamps, signals, fences, any crowd outside the notes | `views/matter-swarm.ts` `MatterSwarm` | done |
 | Trains, cable car | `views/transit-view.ts` | done |
 | Trees and mountains round the town | `views/horizon-view.ts` | done |
-| Fleet on the water and in the air, shore | `views/fleet-view.ts`, `views/shore-view.ts` | done |
+| Fleet on the water and in the air, shore | `views/fleet-view.ts`, `views/shore-view.ts` | done; which airships and planes a song sees is dealt in `aircraftOf` (`engine/fleet.ts`: `AIRSHIPS`, `LINERS`); propellers turn in the shader: place, radius and speed in `engine/propellers.ts` (`xr/shapes/spin.ts`) |
 | A vehicle seen from its seat | `views/ride-cockpit.ts` (see § 6) | done |
 | Zoo and funfair | `zoo-view.ts` on `MatterSwarm` | done |
-| Tour craft | `tour-view.ts` | older models: give them `MatterSwarm` or `addMatter` when they are remade |
+| Tour craft (worlds without a town) | `tour-view.ts` | `MatterSwarm`, one for each craft (every pod is another one: `podCraft`), one for each thing that turns (`TOUR_SPINNERS`); sizes and cabin of each in `TOUR_VEHICLES` (`engine/tour.ts`); the ridden pod is left out (`ridden.ts`), its cabin is the same file |
 
 A view that loads a file with matters must call `hasMatter` and use one of these: with a plain material it looks like flat paint, all levels of detail drawn on top of each other.
 
@@ -72,4 +74,10 @@ npx tsc --noEmit -p .   &   npx eslint src/xr/shapes src/xr/views   &   npx vite
 - **The town's own copy is not drawn** while its cabin is (`views/ridden.ts`): a view that draws a ridden vehicle must ask `isRidden(x, z, t)`.
 - **The head** (`navigation-controller.ts` `stepRide`): rests a few degrees below the horizon, looks into the bend, takes 55 % of the lean, moves 9 mm with the road; nothing of it when motion is reduced.
 - **The film** (`setRideCinema`): a cut every 16 beats, never under 5 s; `filmClear` (`engine/ride.ts`) sends an outside shot back to the seat when a house, a column or the mountain is in the way. A drag gives the camera back.
+- **An aircraft of a town** is its own cabin (`FLYERS` in `ride-cabins.ts`): add its kind to `FLYER_KINDS`, its row to `CRAFT_CABINS`, `FLYER_SIZES` and `FLYERS`, its name in three languages. A test boards every craft of every deal.
+- **Needles and horizons** (2.99): the build writes `NAME.life.json` beside the file (each dial, horizon and place of a person, from the kit). After a build: `$PY scripts/blender/tools/life.py`, which
+  gathers them in `engine/cabin-life.json`; `views/cabin-dials.ts` turns the needles in the vertex shader from speed, height and heading.
+- **Walking inside** (2.100): after any change of a cabin or of its eye, `node scripts/blender/tools/decks.mjs $PACK_MODULES [KIND]` measures again where a body can stand (`engine/cabin-decks.json`). `--show` prints the
+  plan. Look: `"@deck=airship:180,0,70,X,Z"`, standing at the free place nearest to X, Z.
+- **Driving** (2.101): the class and the figures of a new kind in `PILOTS` (`engine/pilot.ts`); a view that draws the vehicle must ask `drivenPose` (`views/ridden.ts`) before its own route.
 - **Look**: `look.cjs OUT.jpg "@seat=plane:0,0,62"` (empty sky, quick) then `"@town=coral-bay/plane/wing:0,0:58"` (true world, every shot by its name, at second 58). It says when the film would refuse the shot.

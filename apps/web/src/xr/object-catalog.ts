@@ -10,6 +10,7 @@ export const OBJECT_CATEGORIES = [
   'buildings',
   'plants',
   'animals',
+  'people',
   'sea',
   'street',
   'props',
@@ -20,7 +21,7 @@ export type ObjectCategory = (typeof OBJECT_CATEGORIES)[number];
 
 /** All model files, without the `.glb` extension. */
 export const MODEL_FILES: readonly string[] = [
-  'ad_billboard', 'ad_billboard_car', 'ad_billboard_travel', 'ad_column', 'ad_hologram', 'ad_led_screen', 'airplane',
+  'ad_billboard', 'ad_billboard_car', 'ad_billboard_travel', 'ad_column', 'ad_hologram', 'ad_led_screen',
   'bicycle', 'bicycle_basket', 'boxwood_hedge', 'brain_coral', 'bush', 'cable_cabin', 'candle_cluster', 'car', 'car_city', 'car_sedan',
   'car_suv', 'castle', 'city_artdeco', 'city_balcony_block', 'city_bank', 'city_brick_apartment', 'city_brownstone',
   'city_chrysler', 'city_church', 'city_crown_tower', 'city_curved_tower', 'city_garage', 'city_glass_slab',
@@ -34,29 +35,31 @@ export const MODEL_FILES: readonly string[] = [
   'metro_head', 'mushroom_house', 'octopus', 'park_bench', 'picket_fence', 'pufferfish', 'rail_fence', 'ride_balloon', 'ride_boat', 'ride_cable', 'ride_car', 'ride_heli', 'ride_plane', 'ride_propeller', 'ride_train', 'ride_wheel',
   'road_sign', 'road_sign_no_entry', 'road_sign_parking', 'sea_anemone', 'seagrass', 'seahorse', 'seashell', 'sea_turtle',
   'sea_urchin', 'shark', 'shipwreck', 'spooky_tree', 'staghorn_coral', 'starfish', 'statue_of_liberty', 'stone_fountain',
-  'stone_wall', 'street_sign', 'street_sign_bus', 'street_sign_crossing', 'tour_bathy', 'tour_saucer', 'tour_sub',
+  'stone_wall', 'street_sign', 'street_sign_bus', 'street_sign_crossing', 'tour_bathy', 'tour_diver', 'tour_galleon', 'tour_propeller', 'tour_saucer', 'tour_screw', 'tour_sub',
   'tour_zeppelin', 'tree', 'tree_birch', 'tree_linden', 'tree_oak', 'tree_poplar', 'tree_willow', 'tube_sponge',
   'village_chapel', 'village_cottage', 'village_gate', 'village_tavern', 'village_well', 'village_windmill', 'whale',
   'witch_cauldron', 'wizard_tower', 'zebra', 'zoo_gate', 'anchor', 'bubble_column', 'reef_pinnacle', 'reef_rock', 'treasure_chest', 'arch_atrium', 'arch_blades', 'arch_brick_lofts',
   'arch_copper_block', 'arch_garden_tower', 'arch_glass_corner', 'arch_helix', 'arch_petal', 'arch_rowhouse', 'arch_sail',
   'arch_timber_block', 'arch_twist', 'villa_concrete', 'villa_pavilion', 'villa_stone', 'villa_sunset', 'villa_terraces',
-  'airship', 'balloon_hot', 'boat_cargo', 'boat_ferry', 'boat_fishing', 'boat_sail', 'boat_speed', 'boat_tug',
+  'airship', 'airship_blimp', 'airship_cargo', 'airship_giant', 'balloon_hot', 'boat_cargo', 'boat_ferry', 'boat_fishing', 'boat_sail', 'boat_speed', 'boat_tug',
   'bus_city', 'bus_double', 'cab_taxi', 'car_police', 'civic_fire', 'civic_hospital', 'civic_museum', 'civic_police',
   'civic_school', 'civic_stadium', 'civic_station', 'civic_townhall', 'fire_engine', 'heli_city', 'heli_rotor',
   'home_anime', 'home_bungalow', 'home_canal', 'home_courtyard', 'home_danchi', 'home_family', 'home_loggias',
   'home_machiya', 'home_mansion', 'home_paris', 'home_timber', 'home_villa_white', 'lorry_box', 'plane_airliner',
-  'plane_light', 'plane_sea', 'sea_buoy', 'sea_lighthouse', 'sea_pontoon', 'shop_books', 'shop_burger', 'shop_cars',
+  'plane_biplane', 'plane_cargo', 'plane_glider', 'plane_jet', 'plane_light', 'plane_propliner', 'plane_sea', 'sea_buoy', 'sea_lighthouse', 'sea_pontoon', 'shop_books', 'shop_burger', 'shop_cars',
   'shop_cinema', 'shop_halls', 'shop_konbini', 'shop_market', 'shop_petrol', 'street_lamp', 'street_mast',
   'traffic_signal', 'van_ambulance', 'van_delivery', 'village_cottage_oak', 'village_cottage_stone',
   'village_cottage_thatch', 'works_factory', 'works_greenhouse', 'works_warehouse', 'beach_bar', 'beach_boards',
   'beach_huts', 'beach_net', 'beach_set', 'beach_set_blue', 'beach_set_sun', 'beach_towels', 'beach_tower',
+  'crew_chart', 'crew_flyer', 'crew_helm', 'crew_helm_b', 'crew_light', 'crew_log', 'crew_soarer', 'crew_stick', 'crew_yoke', 'crew_yoke_b', 'guest_child', 'guest_dreamer', 'guest_elder', 'guest_reader', 'guest_window',
   'palm_coconut', 'palm_royal', 'palm_young', 'sea_boulder', 'sea_rock', 'haunted_chapel', 'haunted_cottage', 'haunted_gothic',
   'haunted_greenhouse', 'haunted_inn', 'haunted_stockhouse', 'haunted_terrace', 'haunted_townhouse', 'haunted_watchtower',
 ];
 
 /** First matching rule wins. */
 const RULES: readonly (readonly [RegExp, ObjectCategory])[] = [
-  [/^(car(_.*)?|bicycle(_.*)?|airplane|metro_.*|cable_cabin|ride_.*|tour_.*|cab_.*|van_.*|bus_.*|lorry_.*|fire_engine|boat_.*|plane_.*|heli_.*|balloon_hot|airship)$/, 'vehicles'],
+  [/^(crew|guest)_/, 'people'],
+  [/^(car(_.*)?|bicycle(_.*)?|airplane|metro_.*|cable_cabin|ride_.*|tour_.*|cab_.*|van_.*|bus_.*|lorry_.*|fire_engine|boat_.*|plane_.*|heli_.*|balloon_hot|airship(_.*)?)$/, 'vehicles'],
   [/^(sea_lighthouse|sea_buoy|sea_pontoon|sea_rock|sea_boulder|beach_.*)$/, 'sea'],
   [/^fair_/, 'funfair'],
   [/^(ad_.*|road_sign.*|street_sign.*)$/, 'street'],

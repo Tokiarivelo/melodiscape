@@ -5,7 +5,7 @@
  * triangles changes, sorted by the `_lod` number that `scripts/blender/real_kit.py` gives each part. A tree has a fourth twin: beyond
  * `CARD_REACH` it is its own portrait on crossed cards (`tree-cards.ts`).
  */
-import { BufferAttribute, BufferGeometry, InstancedBufferAttribute, InstancedMesh, MeshBasicMaterial, Vector3, type Camera, type Material, type Object3D } from 'three';
+import { BufferAttribute, BufferGeometry, InstancedBufferAttribute, InstancedMesh, Mesh, MeshBasicMaterial, Vector3, type Camera, type Material, type Object3D } from 'three';
 import { LOD_ATTRIBUTE, WHO_ATTRIBUTE } from './matter-shading';
 
 /** Up to how many real metres of the model each level is drawn (the last one goes on for ever), by render tier. */
@@ -55,11 +55,17 @@ export interface TwinCard extends TwinLayer {
 /** Drawn by nobody: the source keeps the matrices (and answers the pointer), its twins are what is seen. */
 const UNSEEN = new MeshBasicMaterial({ visible: false });
 const eye = new Vector3();
+/** A mesh of no triangle: it costs no draw call but is told of every picture, when all the levels are empty. */
+const NO_TRIANGLE = new BufferGeometry();
+NO_TRIANGLE.setAttribute('position', new BufferAttribute(new Float32Array(9), 3));
+NO_TRIANGLE.setDrawRange(0, 0);
+const BLANK = new MeshBasicMaterial({ colorWrite: false, depthWrite: false });
 
 export class LodTwins {
   private readonly levels: InstancedMesh[][];
   /** Where the camera was at the last picture, in the world; `null` before the first one. */
   private camera: Vector3 | null = null;
+  private readonly watch: Mesh | null = null;
 
   /** `side`: real length (metres) of one unit of the source along x. */
   constructor(
@@ -69,9 +75,21 @@ export class LodTwins {
     private readonly reach: readonly [number, number],
     parent: Object3D,
     private readonly card: TwinCard | null = null,
+    /** Beyond the second reach nothing is drawn: people behind the windows of an aircraft. */
+    private readonly gone = false,
   ) {
     const capacity = source.instanceMatrix.count;
     const split = layers.map((layer) => lodGeometries(layer.geometry));
+    const seen = (_renderer: unknown, _scene: unknown, camera: Camera): void => {
+      (this.camera ??= new Vector3()).setFromMatrixPosition(camera.matrixWorld);
+    };
+    if (gone) { // out of reach nothing is drawn: without it the twins would never hear that the camera has come back
+      this.watch = new Mesh(NO_TRIANGLE, BLANK);
+      this.watch.name = `${source.name}:watch`;
+      this.watch.frustumCulled = false;
+      this.watch.onBeforeRender = seen;
+      parent.add(this.watch);
+    }
     this.levels = Array.from({ length: LOD_LEVELS + (card ? 1 : 0) }, (_, level) =>
       (level < LOD_LEVELS ? layers : [card!]).map((layer, n) => {
         const mesh = new InstancedMesh(level < LOD_LEVELS ? split[n]![level]! : layer.geometry, layer.material, capacity);
@@ -81,9 +99,7 @@ export class LodTwins {
         mesh.frustumCulled = false;
         mesh.count = 0;
         if (layer.glass) mesh.renderOrder = 2;
-        mesh.onBeforeRender = (_renderer, _scene, camera: Camera) => {
-          (this.camera ??= new Vector3()).setFromMatrixPosition(camera.matrixWorld);
-        };
+        mesh.onBeforeRender = seen;
         parent.add(mesh);
         return mesh;
       }),
@@ -108,6 +124,7 @@ export class LodTwins {
       const unit = Math.hypot(from[o]!, from[o + 1]!, from[o + 2]!) / this.side; // one real metre of this building, in the units of the town
       const metres = local && unit > 0 ? Math.hypot(from[o + 12]! - local.x, from[o + 13]! - local.y, from[o + 14]! - local.z) / unit : Infinity;
       const level = this.card && metres >= this.card.from ? LOD_LEVELS : metres < this.reach[0] ? 0 : metres < this.reach[1] ? 1 : 2;
+      if (this.gone && level === 2) continue;
       const to = counts[level]!;
       counts[level] = to + 1;
       for (const mesh of this.levels[level]!) {
@@ -137,6 +154,7 @@ export class LodTwins {
 
   /** Frees the geometries and the instance buffers; the materials belong to the caller. */
   dispose(): void {
+    this.watch?.removeFromParent();
     for (const mesh of this.meshes) {
       mesh.removeFromParent();
       mesh.geometry.dispose();
