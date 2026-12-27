@@ -961,3 +961,5 @@ repository:
 
 - Skill `realistic-objects` followed for ten posts of pilots, each looked at from its seat, then in a true town. A test written for the propellers found blades inside a cowl and a strut through a duct; the picture
   of a ride found the wrong aeroplane over the town. Steering: `deck_kit` in `SKILL.md`, `WIRING.md` § 1, 3 and 6, card 2.98.
+- Skill `realistic-objects` followed again for the inside of the aircraft (needles, walls, places to walk), then `design-system` for the controls of a game on desktop and phone: the real page, looked at in both, showed what the
+  tests could not (stick over the map, list over the road). Steering: `people_kit` in `SKILL.md`, `WIRING.md` § 6, cards 2.99 to 2.101.

@@ -1,0 +1,170 @@
+/**
+ * A vehicle of the world in the hands of the viewer: it leaves its route, goes where `engine/pilot.ts` takes it, and is handed to the views of the
+ * ride as one more `RideRoute`, whose places no longer depend on the time. The one of the town is not drawn (`ridden.ts`); seen from outside, its
+ * views draw it at the driven place.
+ */
+import type { City } from '@/engine/city';
+import { drive, kmh, PILOTS, takeOver, type PilotClass, type PilotInput, type PilotState } from '@/engine/pilot';
+import { pilotWorld, type Solid } from '@/engine/pilot-world';
+import { motionOf, type RidePose, type RideRoute } from '@/engine/ride';
+import { cabinPoint, CRAFT_CABINS, RIDE_EYES, type CabinKind, type CabinPlace } from '@/engine/ride-seats';
+import type { Pose } from '@/engine/motion';
+
+export interface PilotGround {
+  readonly city: City | null;
+  /** Width of the world (plate units). */
+  readonly size: number;
+  readonly solids: () => readonly Solid[];
+  readonly built: () => number;
+  /** The other vehicles of the world. */
+  readonly routes: readonly RideRoute[];
+}
+
+/** The dials of the driver: what the page shows. */
+export interface PilotDials {
+  readonly class: PilotClass;
+  readonly kmh: number;
+  /** Metres above the ground, for what flies or dives. */
+  readonly altitude: number | null;
+  /** The compass, degrees from the north of the map. */
+  readonly heading: number;
+}
+
+/** Slower than this one may step out (m/s). */
+const STILL = 1.5;
+/** Two trains keep this many of their cars between them. */
+const HEADWAY = 3.6;
+const TAU = Math.PI * 2;
+
+const seatOf = (kind: CabinKind) => Object.values(CRAFT_CABINS).find((c) => c.cabin === kind);
+
+export class RidePilot {
+  readonly route: RideRoute;
+  readonly kind: CabinKind;
+  readonly class: PilotClass;
+  private state: PilotState;
+  private now: number;
+  private readonly world: ReturnType<typeof pilotWorld>;
+  /** The lean of a plane that flies level (its stance on a tail wheel). */
+  private readonly level: number;
+  private readonly foot: number;
+  private readonly solids: () => readonly Solid[];
+
+  constructor(readonly base: RideRoute, t: number, ground: PilotGround) {
+    const cabin = base.cabin!;
+    const { kind, metre } = cabin;
+    const place = cabin.at(t) as CabinPlace & { pitch?: number; roll?: number };
+    this.kind = kind;
+    this.class = PILOTS[kind].class;
+    this.now = t;
+    this.level = this.class === 'plane' ? (place.pitch ?? 0) : 0;
+    this.state = takeOver(kind, place, metre, cabin.at(t - 0.25), 0.25, t);
+    const craft = seatOf(kind);
+    this.foot = (craft?.up ?? 0) * metre;
+    const own = cabin.body;
+    const { solids, routes } = ground;
+    const line = base.id.replace(/-\d+$/, '');
+    const others = base.kind === 'line' || base.kind === 'loop' ? routes.filter((r) => r !== base && r.cabin && r.id.replace(/-\d+$/, '') === line) : [];
+    const gap = (way: number): number => {
+      const me = own(way);
+      return others.reduce((least, r) => { const o = r.cabin!.body(this.now); return Math.min(least, Math.hypot(o.x - me.x, o.z - me.z)); }, Infinity);
+    };
+    let known: readonly Solid[] | null = null;
+    let mine: readonly Solid[] = [];
+    this.solids = () => {
+      const all = solids();
+      if (all !== known) {
+        known = all;
+        const p = own(this.now); // the same vehicle on its route is not in its own way
+        mine = all.filter((c) => Math.hypot(c.x - p.x, c.z - p.z) > c.r * 0.5);
+      }
+      return mine;
+    };
+    this.world = pilotWorld({
+      kind, metre, city: ground.city, size: ground.size, start: { x: this.state.x, y: this.state.y, z: this.state.z }, foot: this.foot, built: ground.built,
+      solids: this.solids,
+      rail: { moving: (way) => base.at(way).moving, free: (way, from) => { const g = gap(way); return g > HEADWAY * base.size || g >= gap(from); } },
+    });
+    const rides = this.class === 'rail';
+    const at = (): RidePose => {
+      if (rides) return base.at(this.state.way);
+      const p = this.place();
+      return { ...p, ...cabinPoint(p, RIDE_EYES[kind], metre), moving: this.state.speed !== 0 };
+    };
+    this.route = {
+      ...base, at, stopAt: () => null,
+      cabin: { kind, metre, at: rides ? () => cabin.at(this.state.way) : () => this.place(), body: rides ? () => own(this.state.way) : own },
+      motion: () => {
+        const s = this.state;
+        if (rides) { const m = motionOf(base, s.way); return { ...m, bend: m.bend * s.speed, speed: Math.min(1, m.speed * Math.abs(s.speed)) }; }
+        return { bend: s.turn, speed: Math.min(1, Math.abs(s.speed) / 14), alt: s.y / metre, climb: s.climb };
+      },
+    };
+  }
+
+  private place(): CabinPlace & { readonly pitch: number; readonly roll: number } {
+    const { x, y, z, yaw, pitch, roll } = this.state;
+    return { x, y, z, hx: Math.cos(yaw), hz: Math.sin(yaw), pitch, roll };
+  }
+
+  /** One picture: `dt` seconds with these hands; `t` is the time of the song, for what the town does meanwhile. */
+  step(input: PilotInput, dt: number, t: number): void {
+    this.now = t;
+    this.state = drive(this.kind, this.state, input, dt, this.world, this.level);
+  }
+
+  /** The instant of its timetable a train has reached. */
+  get way(): number {
+    return this.state.way;
+  }
+
+  /** Speed in plate units a second. */
+  get pace(): number {
+    const { metre } = this.base.cabin!;
+    return this.class === 'rail' ? motionOf(this.base, this.state.way).speed * 14 * metre * Math.abs(this.state.speed) : Math.abs(this.state.speed) * metre;
+  }
+
+  /** It stands on the ground or floats, and hardly moves. */
+  get still(): boolean {
+    return this.class !== 'rail' && this.state.down && Math.abs(this.state.speed) < STILL;
+  }
+
+  /** Middle of the craft as the views of the town draw it: from its cabin back to its own origin. */
+  body(): Pose {
+    const { metre } = this.base.cabin!;
+    const { x, y, z, yaw, pitch, roll } = this.state;
+    const craft = seatOf(this.kind);
+    const forward = (craft?.forward ?? 0) * metre;
+    return { x: x - Math.cos(yaw) * forward, y: y - this.foot, z: z - Math.sin(yaw) * forward, yaw, pitch, roll };
+  }
+
+  /** Where one steps out: the nearest dry and free place beside it, first on the left; null while it moves, or when there is none. */
+  exit(): { x: number; z: number; yaw: number } | null {
+    if (!this.still) return null;
+    const { metre } = this.base.cabin!;
+    const { x, z, yaw } = this.state;
+    const solids = this.solids();
+    const near = Math.min(PILOTS[this.kind].wide, 2.5) + 1;
+    for (let far = near; far <= near + 14; far += 1.5) {
+      for (const side of [-0.25, 0.25, -0.35, 0.35, -0.15, 0.15, 0.5, 0]) {
+        const a = yaw + side * TAU;
+        const [ex, ez] = [x + Math.cos(a) * far * metre, z + Math.sin(a) * far * metre];
+        if (this.world.land(ex, ez) && !solids.some((c) => Math.hypot(ex - c.x, ez - c.z) < c.r + 0.4 * metre)) return { x: ex, z: ez, yaw };
+      }
+    }
+    return null;
+  }
+
+  dials(): PilotDials {
+    const { metre } = this.base.cabin!;
+    const s = this.state;
+    const flies = this.class === 'plane' || this.class === 'hover';
+    const here = this.class === 'rail' ? this.base.at(s.way) : { hx: Math.cos(s.yaw), hz: Math.sin(s.yaw) };
+    return {
+      class: this.class,
+      kmh: this.class === 'rail' ? kmh(this.pace / metre) : kmh(s.speed),
+      altitude: flies ? Math.max(0, Math.round((s.y - this.world.floor(s.x, s.z)) / metre)) : null,
+      heading: Math.round(((Math.atan2(here.hx, -here.hz) / TAU) * 360 + 360) % 360),
+    };
+  }
+}

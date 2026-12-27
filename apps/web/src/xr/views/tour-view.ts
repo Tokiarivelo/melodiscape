@@ -9,7 +9,7 @@ import { AdditiveBlending, CapsuleGeometry, Color, DoubleSide, InstancedMesh, Ma
 import { cabinPoint } from '@/engine/ride-seats';
 import { podBody, podCraft, podPlace, tourFrame, TOUR_SPINNERS, type Tour } from '@/engine/tour';
 import { MatterSwarm } from './matter-swarm';
-import { isRidden } from './ridden';
+import { drivenPose, isRidden } from './ridden';
 
 const BASE_RAIL: Readonly<Record<Tour['domain'], string>> = { sea: '#35e0c8', sky: '#b88cff' };
 const TURN = Math.PI * 2;
@@ -102,12 +102,14 @@ export class TourView {
       return i;
     };
     for (let pod = 0; pod < tour.pods; pod += 1) {
-      const body = podBody(tour, pod, t);
-      if (isRidden(body.x, body.z, t)) continue; // the ride view sits in this one
+      const own = podBody(tour, pod, t);
+      if (isRidden(own.x, own.z, t)) continue; // the ride view sits in this one
+      const { file, span, metre, cx } = podCraft(tour, pod);
+      const away = drivenPose(own.x, own.z, t); // somebody drives it: its cabin is there
+      const place = away ? { ...away, hx: Math.cos(away.yaw), hz: Math.sin(away.yaw) } : podPlace(tour, pod, t);
+      const body = away ? { ...place, ...cabinPoint(place, [cx, 0, 0], metre) } : own;
       const yaw = Math.atan2(-body.hz, body.hx);
-      const { file, span, metre } = podCraft(tour, pod);
-      this.swarms.get(file)!.place(next(file), body.x, body.y, body.z, yaw, { span });
-      const place = podPlace(tour, pod, t);
+      this.swarms.get(file)!.place(next(file), body.x, body.y, body.z, yaw, { span, pitch: away?.pitch ?? 0, roll: away?.roll ?? 0 });
       for (const s of TOUR_SPINNERS[file]) {
         // a copy stands on its lowest point, and turns about it: put that point where the hub leaves it
         const roll = (t * s.turns * TURN) % TURN;

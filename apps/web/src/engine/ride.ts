@@ -70,6 +70,16 @@ export interface RideRoute {
   readonly sound: RideSoundKind;
   /** The stop the vehicle waits at at time `t` (the place on the ground below it, plate units), or null while it runs. Pure in `t`. */
   readonly stopAt: (t: number) => RideStop | null;
+  /** How it goes now, when somebody drives it (`xr/ride-pilot.ts`): its places then no longer depend on the time. */
+  readonly motion?: () => RideMotion;
+}
+
+/** Bend (radians a second, to the right), speed (0..1 of a brisk ride), height and climb in its own metres. */
+export interface RideMotion {
+  readonly bend: number;
+  readonly speed: number;
+  readonly alt: number;
+  readonly climb: number;
 }
 
 export type RideSoundKind = 'rail' | 'road' | 'water' | 'air';
@@ -109,6 +119,22 @@ function routeOf({ id, kind, size, cabin, metre, place, body }: Trip): RideRoute
     return { ...p, ...cabinPoint(p, RIDE_EYES[cabin], metre) };
   };
   return { id, kind, size, at, cabin: { kind: cabin, metre, at: place, body }, sound: SOUNDS[kind] ?? 'rail', stopAt: HALTS.has(kind) ? stopWhenStill(at) : () => null };
+}
+
+/** How a route goes at time `t`, read from its own path: bend (radians a second, to the right), speed (0..1 of a brisk ride), height and climb in its own metres. */
+export function motionOf(route: RideRoute, t: number): RideMotion {
+  if (route.motion) return route.motion();
+  const cabin = route.cabin;
+  if (!cabin) return { bend: 0, speed: 0, alt: 0, climb: 0 };
+  const a = cabin.at(t - 0.25);
+  const b = cabin.at(t + 0.25);
+  const turn = Math.atan2(a.hx * b.hz - a.hz * b.hx, a.hx * b.hx + a.hz * b.hz);
+  return {
+    bend: Math.abs(turn) > 1.2 ? 0 : turn / 0.5,
+    speed: Math.min(1, Math.hypot(b.x - a.x, b.z - a.z) / 0.5 / cabin.metre / 14),
+    alt: (a.y + b.y) / 2 / cabin.metre,
+    climb: (b.y - a.y) / 0.5 / cabin.metre,
+  };
 }
 
 /** The unit heading from the way something last moved: read from its place a moment before (a longer moment while it waits); east when it never moved. */

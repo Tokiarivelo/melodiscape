@@ -4,8 +4,10 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import type { FlyerKind } from "@/engine/ride-seats";
 import { useT } from "@/i18n";
 import type { WorldHandle } from "@/xr/world-host";
+import { PilotHud } from "./PilotHud";
+import { TouchPad } from "./TouchPad";
 import { WALK_MAP_ID, WalkMap, mapPoint } from "./WalkMap";
-import { ExploreIcon, MoreIcon, PegmanIcon, ResetIcon, TrainIcon } from "./NavIcons";
+import { DoorIcon, WheelIcon, ExploreIcon, MoreIcon, PegmanIcon, ResetIcon, TrainIcon } from "./NavIcons";
 import type { NavigationState } from "@/xr/navigation/navigation-controller";
 import { VIEW_PRESET_IDS } from "@/xr/navigation/orbit-camera";
 import type { NavigationCommands } from "../hooks/use-navigation-shortcuts";
@@ -88,10 +90,18 @@ export function NavigationControls({
   const exploring = state.mode === "explore";
   const walking = state.mode === "walk";
   const riding = state.mode === "ride";
+  // One drives or walks in the cabin: folded on every screen. A passenger with a mouse keeps the list of vehicles open.
+  const folded = state.piloting || state.standing
+    ? { button: "", list: "" }
+    : riding
+      ? { button: "sm:[@media(pointer:fine)]:hidden", list: "sm:[@media(pointer:fine)]:contents" }
+      : { button: "sm:hidden", list: "sm:contents" };
   const routeLabel = (base: string): string => t(ROUTE_LABELS[base] ?? "nav.route.metro-A");
   const offers = (mode: NavMode): boolean =>
     !navModes || navModes.includes(mode);
   const full = !navModes; // vehicles and rides only exist in the unrestricted dock
+  // What F and the door button do here.
+  const door = state.near ? t("pilot.board") : state.standing ? t("nav.sit") : state.canLeave ? t("pilot.leave") : state.canStand ? t("nav.stand") : null;
   const routes = full ? (handle?.rideRoutes?.() ?? []) : []; // the trains of this world (none in a world without a metro)
   const pressed = useRef<{ x: number; y: number } | null>(null);
   const suppressClick = useRef(false);
@@ -99,7 +109,7 @@ export function NavigationControls({
   const [drag, setDrag] = useState<{ x: number; y: number } | null>(null);
   const [swingAngle, setSwingAngle] = useState(0);
   const [calm, setCalm] = useState(false);
-  // Phones (< sm): only the mode buttons stay over the world; the rest opens behind "More" (15-render-quality req. 3).
+  // Phones (< sm), and any screen while one drives (`folded`): only the mode buttons stay over the world; the rest opens behind "More" (15-render-quality req. 3).
   const [more, setMore] = useState(false);
   const moreId = useId();
   // Ride sound is on unless the system asks for reduced motion (the host applies the same default).
@@ -229,6 +239,17 @@ export function NavigationControls({
       {(walking || drag) && handle && (
         <WalkMap dragging={drag !== null} handle={handle} />
       )}
+      {full && handle && !drag && (walking || (riding && !state.cinema)) && (
+        <TouchPad
+          chase={state.chase === true}
+          door={door}
+          handle={handle}
+          mode={walking ? "walk" : "ride"}
+          piloting={state.piloting}
+          standing={state.standing === true}
+        />
+      )}
+      {full && handle && riding && state.piloting && <PilotHud handle={handle} piloting={state.piloting} />}
       {drag && (
         <div
           className="pointer-events-none fixed z-30 text-[var(--mw-accent)] drop-shadow-lg"
@@ -247,10 +268,10 @@ export function NavigationControls({
         className="pointer-events-none absolute left-40 right-36 top-4 z-10 flex flex-col-reverse items-start gap-2 max-sm:left-3 max-sm:right-3 max-sm:top-16"
         role="group"
       >
-        {(exploring || walking || (full && riding)) && (
+        {(exploring || walking || (full && riding && !(state.piloting && !state.standing))) && (
           <p className="rounded-lg bg-black/40 px-3 py-1 text-left text-xs text-white/70 backdrop-blur max-md:hidden">
             {riding
-              ? t("nav.rideHint")
+              ? t(state.standing ? "nav.standHint" : "nav.rideHint")
               : walking
                 ? t("nav.walkHint")
                 : t("nav.hint")}
@@ -258,7 +279,7 @@ export function NavigationControls({
         )}
         {rows}
         <div className="pointer-events-auto flex flex-wrap items-center gap-2">
-          {offers("explore") && (
+          {offers("explore") && !state.piloting && (
             <button
               aria-pressed={exploring}
               className={`${BUTTON} ${exploring ? ACTIVE : IDLE}`}
@@ -269,7 +290,7 @@ export function NavigationControls({
               {t("nav.explore")}
             </button>
           )}
-          {offers("walk") && (
+          {offers("walk") && !state.piloting && (
             <button
               aria-pressed={walking}
               className={`${BUTTON} ${walking ? ACTIVE : IDLE}`}
@@ -301,6 +322,40 @@ export function NavigationControls({
               {t("nav.ride")}
             </button>
           )}
+          {full && riding && !state.cinema && (
+            <button
+              aria-pressed={state.piloting !== undefined}
+              className={`${BUTTON} ${state.piloting ? ACTIVE : IDLE}`}
+              onClick={() => handle?.setPiloting(!state.piloting)}
+              title={t(state.piloting ? "pilot.releaseHint" : "pilot.takeHint")}
+              type="button"
+            >
+              <WheelIcon className="mr-1.5 inline h-4 w-4 align-[-2px]" />
+              {t(state.piloting ? "pilot.release" : "pilot.take")}
+            </button>
+          )}
+          {full && (state.near || state.canLeave) && (
+            <button
+              className={`${BUTTON} ${ACTIVE}`}
+              onClick={() => handle?.getInOrOut()}
+              title="F"
+              type="button"
+            >
+              <DoorIcon className="mr-1.5 inline h-4 w-4 align-[-2px]" />
+              {t(state.near ? "pilot.board" : "pilot.leave")}
+            </button>
+          )}
+          {full && state.canStand && (
+            <button
+              aria-pressed={state.standing === true}
+              className={`${BUTTON} ${state.standing ? ACTIVE : IDLE}`}
+              onClick={() => handle?.setRideStanding(!state.standing)}
+              type="button"
+            >
+              <PegmanIcon className="mr-1.5 inline h-4 w-4 align-[-2px]" />
+              {t(state.standing ? "nav.sit" : "nav.stand")}
+            </button>
+          )}
           {routes.length > 0 && state.atStop && (
             <button
               className={`${BUTTON} ${ACTIVE}`}
@@ -313,7 +368,7 @@ export function NavigationControls({
           <button
             aria-controls={moreId}
             aria-expanded={more}
-            className={`${BUTTON} ${more ? ACTIVE : IDLE} sm:hidden`}
+            className={`${BUTTON} ${more ? ACTIVE : IDLE} ${folded.button}`}
             onClick={() => setMore(!more)}
             type="button"
           >
@@ -321,7 +376,7 @@ export function NavigationControls({
             {t(more ? "nav.less" : "nav.more")}
           </button>
           <div
-            className={`flex-wrap items-center gap-2 sm:contents ${more ? "flex w-full" : "hidden"}`}
+            className={`flex-wrap items-center gap-2 ${folded.list} ${more ? "flex w-full" : "hidden"}`}
             data-testid="nav-more"
             id={moreId}
           >
@@ -372,7 +427,10 @@ export function NavigationControls({
                     <button
                       className={`${BUTTON} ${IDLE}`}
                       key={id}
-                      onClick={() => handle?.setRideRoute(id)}
+                      onClick={() => {
+                        handle?.setRideRoute(id);
+                        setMore(false); // chosen: the world is wanted again
+                      }}
                       type="button"
                     >
                       {group.ids.length > 1

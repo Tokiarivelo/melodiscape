@@ -64,6 +64,7 @@ Each contains all of the one before: `Kit` → `Arch` → `Town` → `Sculpt` �
 | `hamlet_kit.Hamlet` | country houses | `tiles`, `gable_roof`, `thatch`, `frame_wall`, `casement`, `planks`, `climber`, `border`, `stack` |
 | `beast_kit.Beast` (after `Legend`) | living bodies: beasts, fish, corals | `barrel`, `limb`, `within`, `cells`, `fbm`, `body` (near and far mesh, finer head), `eye_on`, `ear`, `locks`, `fin` |
 | `deck_kit.Deck` (after `Cabin`) | posts of pilots, bridges of airships | `flight_deck`, `bridge`, `chart_table` |
+| people (`scripts/blender/people_kit.py`, after `Deck`) | dressed people sitting in a cabin (kept, switched off: the traveller is alone aboard) | `person` |
 | `legend_kit.Legend` | castles, towers, manors, tales | `round_tower`, `drum`, `dress` (blocks), `laid_stones`, `spun_tiles`, `hip_roof`, `clapboards`, `mound`, `cresting`, `bend` |
 
 Frame: **metres, Z up, ground at z = 0**. Buildings and street furniture look at **-Y**; vehicles and animals have their nose at **+X**.

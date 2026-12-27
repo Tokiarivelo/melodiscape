@@ -176,6 +176,12 @@ describe("NavigationControls navModes", () => {
     getOff: vi.fn(),
     setRideChase: vi.fn(),
     setRideCinema: vi.fn(),
+    setRideStanding: vi.fn(),
+    holdKey: vi.fn(),
+    moveStick: vi.fn(),
+    setPiloting: vi.fn(),
+    getInOrOut: vi.fn(),
+    pilotDials: vi.fn(() => ({ class: "road", kmh: 72, altitude: null, heading: 90 })),
     setRideRoute: vi.fn(),
     setRideSound: vi.fn(),
     setRideCalm: vi.fn(),
@@ -190,6 +196,48 @@ describe("NavigationControls navModes", () => {
     expect(screen.getByRole("button", { name: "Ride" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "See my vehicle" })).toBeTruthy();
     expect(screen.getAllByRole("button", { name: /Car \d/ }).length).toBeGreaterThan(0);
+  });
+
+  it("offers the wheel and the cabin, with a stick and buttons to hold on a touch screen", () => {
+    const h = handle();
+    const show = (state: object) => <NavigationControls commands={commands()} handle={h as never} state={{ mode: "ride", preset: null, ...state }} />;
+    const { rerender } = render(show({ canStand: true, standing: false }));
+    fireEvent.click(screen.getAllByRole("button", { name: "Stand up" }).at(-1)!);
+    expect(h.setRideStanding).toHaveBeenCalledWith(true);
+    fireEvent.click(screen.getByRole("button", { name: "Take the controls" }));
+    expect(h.setPiloting).toHaveBeenCalledWith(true);
+    expect(screen.queryByRole("button", { name: "Accelerate" })).toBeNull(); // nothing is driven yet
+
+    rerender(show({ piloting: "road", canLeave: true }));
+    const gas = screen.getByRole("button", { name: "Accelerate" });
+    fireEvent.pointerDown(gas);
+    expect(h.holdKey).toHaveBeenLastCalledWith("KeyW", true);
+    fireEvent.pointerUp(gas);
+    expect(h.holdKey).toHaveBeenLastCalledWith("KeyW", false);
+    fireEvent.click(screen.getAllByRole("button", { name: "Step out" })[0]!);
+    expect(h.getInOrOut).toHaveBeenCalled();
+    expect(screen.getByTestId("pilot-hud").textContent).toContain("72");
+
+    rerender(show({ piloting: "hover" }));
+    fireEvent.pointerDown(screen.getByRole("button", { name: "Up" }));
+    expect(h.holdKey).toHaveBeenLastCalledWith("Space", true);
+    rerender(show({ cinema: true }));
+    expect(screen.queryByTestId("touch-pad")).toBeNull(); // a film needs no hands
+  });
+
+  it("the stick gives a direction, never more than its rim, and nothing once the thumb is gone", () => {
+    const h = { ...handle(), walkMap: () => null };
+    render(<NavigationControls commands={commands()} handle={h as never} state={{ mode: "walk", preset: null, near: true }} />);
+    const stick = screen.getByTestId("touch-stick");
+    fireEvent.pointerDown(stick, { pointerId: 5, clientX: 100, clientY: 300 });
+    fireEvent.pointerMove(stick, { pointerId: 5, clientX: 100, clientY: 100 });
+    const [right, forward] = h.moveStick.mock.lastCall!;
+    expect(right).toBeCloseTo(0, 6);
+    expect(forward).toBeCloseTo(1, 6);
+    fireEvent.pointerUp(stick, { pointerId: 5 });
+    expect(h.moveStick).toHaveBeenLastCalledWith(0, 0);
+    fireEvent.click(screen.getAllByRole("button", { name: "Get in" })[0]!);
+    expect(h.getInOrOut).toHaveBeenCalled();
   });
 
   it("shows only the listed modes: no ride, vehicle, follow camera, route or ride sound", () => {

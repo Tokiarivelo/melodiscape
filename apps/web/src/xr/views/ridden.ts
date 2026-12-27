@@ -3,6 +3,8 @@
  * the trains and the fleet: the one at the ridden place is not drawn, its cabin (`ride-cockpit.ts`) stands there. The host gives the
  * function of the place, so every view asks it for its own frame time and they always agree (a fixed point would be one frame late).
  */
+import type { Pose } from '@/engine/motion';
+
 type PlaceAt = (t: number) => { readonly x: number; readonly z: number } | null;
 let ridden: PlaceAt | null = null;
 let version = 0;
@@ -22,4 +24,35 @@ export function setRidden(at: PlaceAt | null): void {
 export function isRidden(x: number, z: number, t: number): boolean {
   const p = ridden?.(t);
   return !!p && Math.abs(x - p.x) < SAME && Math.abs(z - p.z) < SAME;
+}
+
+/** A vehicle somebody drives (`xr/ride-pilot.ts`): where the town would draw it, and where it is instead. */
+interface Driven {
+  readonly own: PlaceAt;
+  readonly pose: () => Pose;
+  /** A train: its route and the instant of its timetable it has reached. */
+  readonly rail: { readonly id: string; readonly way: () => number } | null;
+}
+let driven: Driven | null = null;
+
+export function setDriven(next: Driven | null): void {
+  if (next !== driven) version += 1;
+  driven = next;
+}
+
+/** It moved by hand: a paused view draws it again. */
+export function touchDriven(): void {
+  version += 1;
+}
+
+/** Where the vehicle whose own place is (x, z) really is; null: nobody drives it. */
+export function drivenPose(x: number, z: number, t: number): Pose | null {
+  if (!driven || driven.rail) return null;
+  const p = driven.own(t);
+  return p && Math.abs(x - p.x) < SAME && Math.abs(z - p.z) < SAME ? driven.pose() : null;
+}
+
+/** The instant of the timetable a train or a cabin is at: the time of the song, or its own when somebody drives it. */
+export function railTime(route: string, index: number, t: number): number {
+  return driven?.rail && driven.rail.id === (index === 0 ? route : `${route}-${index}`) ? driven.rail.way() : t;
 }

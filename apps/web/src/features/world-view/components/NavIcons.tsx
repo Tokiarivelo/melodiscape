@@ -76,3 +76,43 @@ export function MoreIcon({ className }: IconProps): ReactElement {
     </svg>
   );
 }
+
+export function WheelIcon({ className }: IconProps): ReactElement {
+  return (
+    <svg {...base} className={className}>
+      <path d="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M12 10a2 2 0 1 0 0 4a2 2 0 1 0 0-4M3.3 10.5l6.8.9M20.7 10.5l-6.8.9M12 14v7" />
+    </svg>
+  );
+}
+
+export function DoorIcon({ className }: IconProps): ReactElement {
+  return (
+    <svg {...base} className={className}>
+      <path d="M5 21V4l9-1.5v19zM14 5h5v16h-5M11 12v1M3 21h18" />
+    </svg>
+  );
+}
+
+export function CameraIcon({ className }: IconProps): ReactElement {
+  return (
+    <svg {...base} className={className}>
+      <path d="M3 8h11v9H3zM14 11.5l6-3v8l-6-3M6 8l1-2h3l1 2" />
+    </svg>
+  );
+}
+
+export function UpIcon({ className }: IconProps): ReactElement {
+  return (
+    <svg {...base} className={className}>
+      <path d="M12 20V5M5.5 11.5L12 5l6.5 6.5" />
+    </svg>
+  );
+}
+
+export function DownIcon({ className }: IconProps): ReactElement {
+  return (
+    <svg {...base} className={className}>
+      <path d="M12 4v15M5.5 12.5L12 19l6.5-6.5" />
+    </svg>
+  );
+}

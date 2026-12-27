@@ -209,3 +209,21 @@ Red cabin (J Aaron Farr, 3749374046) · two blue cabins (Gerben Jacobs, 67919043
 - **Names**: a file must not carry the name of a shape kind. `airplane.glb` was never seen over a town: the name led to the kind `airplane`, drawn with `plane_airliner`. Only the picture of the ride showed it.
 - **Look**: `@seat=KIND:YAW,PITCH,FOV`, `@town=living-city/lifter/front:0,0:30`, `@town=rustic-village/biplane/seat:0,0:30`; the same picture at :30 and :30.02 shows that a propeller turns.
 - **Left**: nobody aboard; needles still; bare walls beside the pilot of the airships; propellers have no blur; not seen on a headset. No new photograph: those of 2.80, 2.82, 2.95 and 2.96.
+
+## 2.99 Needles that move, walls that are dressed, people kept for later: `deck_kit.py`, `cabin_kit.py`, `people_kit.py`, `build_people.py`
+- **Dials**: every dial of the kits says where it is, what it reads and its range (`NAME.life.json`, `tools/life.py`). One small mesh of needles for a cabin, turned in the vertex shader: no draw call for each needle.
+  The needle painted on the dial had to go from the models, or there are two. The artificial horizon is a disc that leans against the cabin, not with it.
+- **Walls of the airships**: wainscot, uprights, framed charts, a rail and curtains beside the pilot. Look from the seat at 60 and 100 degrees aside, not only ahead: that is where they were bare.
+- **People**: 15 figures seated on their cushions (10 of a crew, 5 travellers), no real face, 6 MB. The owner wants to be alone aboard for now: `PEOPLE_ABOARD = false` in `views/cabin-people.ts`, nothing is loaded.
+- **Left**: a white line between the carpet and the wall at the nose of the giant; jagged ends of the planks at the bow of the galleon.
+
+## 2.100 Walking in the cabins: `tools/decks.mjs`, `engine/cabin-walk.ts`
+- **Where one can stand is measured on the shipped file**, not drawn by hand: voxels, a floor, headroom, and what joins the seat by steps of 33 cm. Too small to stand up in: car, biplane, glider, helicopter, light plane.
+- **Faults met**: a deck that began on the cushion of a seat (the start must lie 93 cm under the eye); an eye above the ceiling (24 cm kept under it); a walker caught on the corner of a seat (he now steps aside by himself).
+
+## 2.101 Driving everything, controls of video games: `engine/pilot.ts`, `xr/ride-pilot.ts`, `navigation-input.ts`
+- **Five classes, not fifteen vehicles**: road, boat, rail, plane, hover. Arcade rules: nothing breaks, nothing falls, a plane let go flies level, a craft let go stands still, a train keeps its rails.
+- **One vehicle, one place**: seat, view from outside, copy in the town and marker must all read the driven pose (`drivenPose`), or the cabin and its hull part company.
+- **Judged in the real page** (demo song, template given to the page in place of the API, desktop 800 x 500, phone upright and lying down). Only there one saw: the stick over the map, the list of vehicles over the road,
+  the ring of the marker round the vehicle one drives, a camera of 60 m behind a car, the button of the tour over the help.
+- **Left**: no headset (driving is not offered in VR), no real phone, gamepad or graphics card tried; an aircraft crosses viaducts; the autopilot takes the vehicle back to its route in one cut.
