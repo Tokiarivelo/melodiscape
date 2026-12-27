@@ -830,3 +830,7 @@ One entry per generation, roughly oldest first: what was asked, the steps, the n
 - Left: back, true profile, hands, shoes and the engraving of the medals are guessed.
 - Correction the same day ("the throat and neck are very long, the side view is a bit flat"): head 13 units lower, new middle line and nose, rounder rows, cheekbones and jaw. Outline 0.977, colour 13.2: unchanged from the front, which is why nobody saw it before.
 - Shown in a private artifact (three.js, one GLB made lighter with gltfpack, 16-bit colours). A sash needs 0.7 of its faces or its stripes bleed.
+- Second correction ("we broke the front view", "download several pictures to refine it"): free photos from Wikimedia Commons, kept out of git. The model rendered through each photo's own camera showed seven faults the portrait
+  had hidden: nostrils, lips, muzzle, brows, lids, frame, skin. Outline 0.978, colour against the portrait 15.8 (13.0 before): the skin follows the candid photos, the portrait is over-lit.
+- An artifact on a public link does not serve a `.glb` to visitors, only to its owner. Send the model as `.json` (glTF json + base64 rows, meshopt: 8 MB in place of 24).
+- Wikimedia limits downloads: originals one at a time, and when it answers 429 wait the ten minutes it asks for.

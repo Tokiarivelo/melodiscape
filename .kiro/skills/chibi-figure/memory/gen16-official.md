@@ -3,12 +3,12 @@ id: gen16-official
 name: A head of state in full dress, true proportions
 date: 2026-12-27
 kind: real public figure, nothing of the likeness in git
-input: an official portrait (bust, 3/4 light) and a 261 x 193 standing photo
+input: an official portrait (bust, 3/4 light), a 261 x 193 standing photo, then three free photos of the face at other angles
 module: none
 moves: none, on purpose
-outline: 0.977
+outline: 0.978
 triposr: 0.969/19.7
-colour: 13.2
+colour: 15.8 (skin darker than the over-lit portrait, on purpose)
 start_from_it_when: a real adult with a body of true proportions, glasses, combed short hair, a uniform, a sash, a chain or medals
 ---
 
@@ -34,10 +34,16 @@ and one body module in the portrait's own pixels. Build the head, the eyes with 
 - "The neck is very long, the face is flat from the side" (owner): an outline of 0.977 from the front says nothing of depth. Measure chin to collar on the photo (34 units, the model had 46), and draw the profile: forehead, bridge, tip 20 mm out, lips, chin.
 - Side walls: rows squarer than 2.2 make a box; cheekbone, hollow under it and jaw angle are three soft pushes placed in 3D.
 - Heels stood behind the trousers: the shoe was placed on the leg's axis. Keep a third of it behind the axis, and give the hem more depth.
+- "Changing the side view broke the front view" (owner): a push for the profile must sit ahead of the front outline. Look at front, side and both 3/4 after every change of either.
+- One portrait had taught wrong things: nostrils open to the front, thick wide lips, arched brows, staring eyes, pale skin, all with an outline of 0.977. **Three more photos at other angles showed them at once**: place 14 landmarks on each,
+  fit one camera a photo, render the model in it, look side by side. Ask for, or find, such photos before the first model, not after the third correction.
+- At 13 degrees of turn, depth cannot be solved (nose tip 20 units off between two fits): use such a photo to look, a true profile to measure.
+- A retouched portrait lies about colour: take the skin from candid photos.
 
 ## Numbers to reuse
+- Mouth half width 47 for a pupil distance of 115; lids open 10.5 units, not 13; brows' top 25 over the pupils, nearly straight.
 - 7.3 heads; shoe 0.14 of the height; eye opening 46 units and iris radius 9.7 on a head 242 wide.
 - Head turned 7, pitch 10, tilt 0.7: fitted on the portrait, not guessed.
 
 ## Left
-- Guessed, no photo shows them: back, true profile, hands, shoes, trousers below the knee, the engraving of the medals.
+- Guessed, no photo shows them: back, true profile (the photos stop at 13 degrees), hands, shoes, trousers below the knee, the engraving of the medals.
