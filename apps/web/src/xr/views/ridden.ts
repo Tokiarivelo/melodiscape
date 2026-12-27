@@ -27,32 +27,36 @@ export function isRidden(x: number, z: number, t: number): boolean {
 }
 
 /** A vehicle somebody drives (`xr/ride-pilot.ts`): where the town would draw it, and where it is instead. */
-interface Driven {
+export interface Driven {
   readonly own: PlaceAt;
   readonly pose: () => Pose;
   /** A train: its route and the instant of its timetable it has reached. */
   readonly rail: { readonly id: string; readonly way: () => number } | null;
 }
-let driven: Driven | null = null;
+let driven: readonly Driven[] = [];
 
-export function setDriven(next: Driven | null): void {
-  if (next !== driven) version += 1;
+/** All the vehicles that are not on their routes: the one somebody drives, and those the autopilot takes back. */
+export function setDriven(next: readonly Driven[]): void {
+  if (next.length > 0 || driven.length > 0) version += 1;
   driven = next;
 }
 
-/** It moved by hand: a paused view draws it again. */
+/** One of them moved: a paused view draws it again. */
 export function touchDriven(): void {
   version += 1;
 }
 
-/** Where the vehicle whose own place is (x, z) really is; null: nobody drives it. */
+/** Where the vehicle whose own place is (x, z) really is; null: it is on its route. */
 export function drivenPose(x: number, z: number, t: number): Pose | null {
-  if (!driven || driven.rail) return null;
-  const p = driven.own(t);
-  return p && Math.abs(x - p.x) < SAME && Math.abs(z - p.z) < SAME ? driven.pose() : null;
+  for (const d of driven) {
+    const p = d.rail ? null : d.own(t);
+    if (p && Math.abs(x - p.x) < SAME && Math.abs(z - p.z) < SAME) return d.pose();
+  }
+  return null;
 }
 
-/** The instant of the timetable a train or a cabin is at: the time of the song, or its own when somebody drives it. */
+/** The instant of the timetable a train or a cabin is at: the time of the song, or its own when it is off it. */
 export function railTime(route: string, index: number, t: number): number {
-  return driven?.rail && driven.rail.id === (index === 0 ? route : `${route}-${index}`) ? driven.rail.way() : t;
+  const id = index === 0 ? route : `${route}-${index}`;
+  return driven.find((d) => d.rail?.id === id)?.rail?.way() ?? t;
 }

@@ -10,25 +10,26 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 1. Repository state
 
-- Branch `claude/sweet-shannon-ygzoos`: tasks 2.94 to 2.101, one commit each, pushed, no pull request yet (the owner asks for it).
+- Branch `claude/sweet-shannon-ygzoos`: tasks 2.94 to 2.103, pushed, no pull request yet (the owner asks for it).
 - PR #105 (`phase-G3-chibi-collar-points`, tasks 2.36–2.40 on the older `ai/parts/`) is merged, worktree in
   `.claude/worktrees/`; it holds `scripts/chibi/gallery_version.py`.
 - Not ours, left uncommitted: `apps/web/src/app/oauth/complete/route.ts`, `infra/.env.example`,
   `infra/docker-compose.yml`, `ai/parts/garment.py`, the v20–v22 entries in `scripts/chibi/build_gallery.py`, the gen8-sheet gallery manifest
   and versions v28–v30, the `morpho-v1` / `morpho-v2` gallery versions and their manifests, the local reference viewer under
   `apps/web/src/{app/(bare)/forge/reference,app/dev-reference,features/forge-reference,xr/forge/reference-viewer.ts}`.
-- Tests 2026-12-27: all web suites 2294 OK (`src/engine` 512, `src/xr` 996, the rest 786), tsc clean, eslint 0 errors, realistic-objects 5 OK. API without `torch` (its host is refused in the cloud):
+- Tests 2026-12-27: all web suites 2299 OK (`src/engine` 506, `src/xr` 1007, the rest 786), tsc clean, eslint 0 errors, realistic-objects 5 OK. API without `torch` (its host is refused in the cloud):
   593 OK, 2 skipped, 1 failed only because of the AWS settings of the cloud container (`test_s3_client`, passes with `AWS_CONFIG_FILE=/dev/null`); mypy: one error, `torch` missing here. Web and API not running.
   Suites go two by two (`--maxWorkers 2`), under two minutes each; API: `uv sync --frozen --no-install-package torch --no-install-package torchaudio`, then `uv run --no-sync pytest`.
 - Owner's files: `~/Téléchargements/chibi-morpho/<character>/` and `~/Téléchargements/chibi-boy-gen8/parties-v30/`.
 
-## 2. Last session (2026-12-27, Claude Code, spec 19 tasks 2.99 to 2.101: inside the vehicles, and at their controls)
+## 2. Last session (2026-12-27, Claude Code, spec 19 tasks 2.102 and 2.103: viaducts are solid, the autopilot flies home)
 
-- 2.99 Needles and horizons move, the walls of the airships are dressed. 15 people were made, then switched off at the owner's word: one is alone aboard (`PEOPLE_ABOARD` in `views/cabin-people.ts`).
-- 2.100 One gets up (`F`) and walks in every cabin where a body can stand.
-- 2.101 Every vehicle can be driven, on keyboard and mouse, touch or gamepad; one steps out, walks, runs, jumps, gets in again. A driven vehicle, like the walker, is **outside** `worldStateAt`: it moves on frame time, by hand.
-  Keys that the game uses (Space, F, arrows) are hidden from the shortcuts of the page only while they mean something (`claims` in `navigation-controller.ts`).
-- Looked at in the real page at desktop and phone sizes with software rendering. Not seen: a graphics card, a real phone, a gamepad, a headset. No driving in VR.
+- 2.102 `engine/transit-solids.ts`: decks, stations and columns of the metro, ropes, towers and terminals of the cable car, with the same numbers as the drawing. What flies has a length and a height (`PILOTS.long`, `high`): it is
+  stopped by a deck, a roof under it or a bridge over it, and passes over or under when there is room. A plane left alone climbs over what is ahead. If the drawing of the viaducts changes, change the solids with it.
+- 2.103 `engine/pilot-home.ts`: autopilot, `R`, another vehicle chosen, or a vehicle left on its way: it goes home without a cut. Fliers draw one curve to where the route will be (45 s at most); cars and boats seek a way on a grid,
+  drive it and slip into place; trains catch up on their rails. Several vehicles may be on their way at once (`away` in `world-host.ts`). Pause and seek: it plans again.
+- Looked at in the real page: a plane going home (lake-isle), a helicopter in living-city (90 s to load with software rendering). A crash into a viaduct was proved by tests, not looked at. Limits: a train that catches up may pass
+  through the train before it; a vehicle with no way home (or stuck) slides straight to its place, through what is between.
 - Models: 208.6 of 215 MB. The previous section 2 was added at the **end** of `docs/handoff-archive/2026-12.md` (the file may not be read from here).
 
 ## 3. Next actions
@@ -56,7 +57,7 @@ Read docs/handoff.md and continue with the next actions.
 | Task | Owner | Status | Note |
 |---|---|---|---|
 | 19-chibi-pipeline-v2 2.41 | Claude Code | done | `ai/morpho/` |
-| 19-chibi-pipeline-v2 2.42–2.101 | Claude Code | done | `ai/morpho/cast/`, `panels.py`, `boards.py`, `angles.py`, `oval.py`, `prior.py`, `facescore.py`, `chibi-animate/motion/` |
+| 19-chibi-pipeline-v2 2.42–2.103 | Claude Code | done | `ai/morpho/cast/`, `panels.py`, `boards.py`, `angles.py`, `oval.py`, `prior.py`, `facescore.py`, `chibi-animate/motion/` |
 | Chibi v30 verdict | Human | todo | § 3 |
 | 19-chibi-pipeline-v2 2.4 | — | todo | head alone; superseded by 2.12? |
 | Chibi bench 2 verdict + new sheet | Human | todo | gallery link in § 3 |

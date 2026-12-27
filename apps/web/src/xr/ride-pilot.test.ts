@@ -28,7 +28,7 @@ function place(id: string): { plan: SpawnPlan; routes: RideRoute[]; ground: Pilo
   const fleet = city && fleetOf(city, plan.template, plan.seed);
   const routes = city && fleet ? rideRoutes(city, templateIsCity(plan.template), streetTrafficOf(plan), [...fleet.aircraft, ...fleet.boats]) : tourRoutes(tourOf(plan.template)!);
   const solids = obstaclesAt(plan, T, 1, { x: 0, z: 0 }).map((c) => ({ x: c.x, z: c.z, r: c.r, top: c.top! }));
-  return { plan, routes, solids, ground: { city, size: worldSize(plan.template), solids: () => solids, built: () => 1, routes } };
+  return { plan, routes, solids, ground: { city, size: worldSize(plan.template), metro: templateIsCity(plan.template), solids: () => solids, built: () => 1, routes } };
 }
 const go = (pilot: RidePilot, hands: Partial<PilotInput>, seconds: number): void => {
   for (let i = 0; i < seconds * 30; i += 1) pilot.step({ ...HANDS_OFF, ...hands }, 1 / 30, T);
@@ -65,6 +65,50 @@ describe.each(['living-city', 'rustic-village', 'lake-isle', ...TOURS])('driving
   }, 30_000);
 });
 
+describe.each(['living-city', 'rustic-village', 'lake-isle', ...TOURS.slice(0, 2)])('the autopilot in %s', (id) => {
+  const { routes, ground, solids } = place(id);
+  const kinds = routes.filter((r, i) => r.cabin && routes.findIndex((o) => o.cabin && o.kind + o.cabin.kind === r.kind + r.cabin!.kind) === i);
+  it.each([true, false])('takes every vehicle back to its route without a cut (the song plays: %s)', (playing) => {
+    for (const route of kinds) {
+      const { metre, kind } = route.cabin!;
+      const pilot = new RidePilot(route, T, ground);
+      const rng = mulberry32(playing ? 5 : 9);
+      let t = T;
+      const run = (hands: PilotInput): void => {
+        if (playing) t += 1 / 30;
+        pilot.step(hands, 1 / 30, t, playing);
+      };
+      for (let leg = 0; leg < 4; leg += 1) {
+        const hands = { ...HANDS_OFF, gas: rng() * 2 - 0.4, steer: (rng() - 0.5) * 1.6, lift: rng() * 2 - 1 };
+        for (let i = 0; i < 120; i += 1) run(hands);
+      }
+      let last = pilot.route.at(t);
+      pilot.goHome(t, playing);
+      expect(pilot.returning).toBe(true);
+      let sec = 0;
+      let inside = 0;
+      // no leap: never faster than the fastest the vehicle goes by hand, or its timetable (trains catch up faster)
+      const most = (pilot.class === 'rail' ? 110 : Math.max(75, PILOTS[kind].top * 1.8)) * metre;
+      for (; !pilot.back && sec < 200; sec += 1 / 30) {
+        run(HANDS_OFF);
+        const now = pilot.route.at(t);
+        const gone = Math.hypot(now.x - last.x, now.y - last.y, now.z - last.z);
+        if (pilot.class !== 'rail') { // (a train that comes back is another one: its timetable leaps by itself)
+          expect(gone, `${route.id} leaps after ${sec.toFixed(2)} s`).toBeLessThan(most / 30);
+          const own = route.at(t); // (houses that touch a route are not its fault)
+          if (solids.some((c) => now.y < c.top && Math.hypot(now.x - c.x, now.z - c.z) < c.r * 0.9 && Math.hypot(own.x - c.x, own.z - c.z) > c.r)) inside += 1;
+        }
+        last = now;
+      }
+      expect(sec, `${route.id} never comes back`).toBeLessThan(200);
+      const [a, b] = [route.cabin!.at(t), pilot.route.cabin!.at(t)];
+      expect(Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) / metre, `${route.id} is beside its route`).toBeLessThan(0.05);
+      expect(a.hx * b.hx + a.hz * b.hz, `${route.id} looks elsewhere`).toBeGreaterThan(0.999);
+      expect(inside, `${route.id} goes through a house`).toBeLessThan(10);
+    }
+  });
+});
+
 it('there are worlds of the sea and of the sky to try', () => {
   const domains = new Set(TOURS.map((id) => tourOf(world(id))!.domain));
   expect([...domains].sort()).toEqual(['sea', 'sky']);
@@ -95,6 +139,34 @@ describe('the driver', () => {
     go(heli, { lift: -1 }, 40);
     expect(heli.route.cabin!.at(T).y).toBeLessThan(ground.city!.half);
     expect(heli.route.motion!().speed).toBe(0);
+  });
+
+  it('takes the controls again on the way back, and finds its route after a leap of the song or a pause', () => {
+    const { routes, ground } = place('living-city');
+    const route = routes.find((r) => r.kind === 'heli')!;
+    const heli = new RidePilot(route, T, ground);
+    for (let i = 0; i < 200; i += 1) heli.step({ ...HANDS_OFF, gas: 1, steer: 0.3, lift: 1 }, 1 / 30, T);
+    heli.goHome(T, false);
+    for (let i = 0; i < 30; i += 1) heli.step(HANDS_OFF, 1 / 30, T, false);
+    const here = heli.route.at(T);
+    heli.resume();
+    expect(heli.returning).toBe(false);
+    heli.step(HANDS_OFF, 1 / 30, T);
+    const there = heli.route.at(T);
+    expect(Math.hypot(here.x - there.x, here.z - there.z) / route.cabin!.metre).toBeLessThan(3);
+    heli.goHome(T, true);
+    let t = T;
+    for (let i = 0; i < 6000 && !heli.back; i += 1) {
+      const before = heli.route.at(t);
+      const playing = i < 60 || i > 120; // paused for two seconds
+      if (playing) t += 1 / 30;
+      if (i === 150) t += 40; // the listener seeks
+      heli.step(HANDS_OFF, 1 / 30, t, playing);
+      const now = heli.route.at(t);
+      expect(Math.hypot(now.x - before.x, now.y - before.y, now.z - before.z) / route.cabin!.metre, `leap at ${i}`).toBeLessThan(4);
+    }
+    expect(heli.back).toBe(true);
+    expect(Math.hypot(heli.route.at(t).x - route.at(t).x, heli.route.at(t).z - route.at(t).z)).toBeLessThan(1e-3);
   });
 
   it('leaves the other vehicles on their routes, and a train on its rails', () => {

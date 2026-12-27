@@ -37,7 +37,7 @@ describe('driving', () => {
     const down = go('plane', level, { lift: -1, gas: -1 }, 25);
     expect(down).toMatchObject({ down: true, climb: 0 });
     const parked = go('plane', down, { gas: -1 }, 12);
-    expect(parked.speed).toBeCloseTo(0, 6);
+    expect(parked.speed).toBeCloseTo(-PILOTS.plane.back, 6); // on its wheels it rolls back, out of a corner
     expect(go('plane', parked, { lift: 1 }, 3).y).toBe(0); // no wind under the wings yet
     expect(go('plane', parked, { gas: 1, lift: 1 }, 9).y).toBeGreaterThan(10); // and off again
   });

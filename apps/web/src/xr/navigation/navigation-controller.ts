@@ -78,6 +78,8 @@ export interface RideSeat {
   speed?: number;
   /** Lean of the craft to the right (radians): the horizon tilts with it, less than the craft. */
   roll?: number;
+  /** Driven, or on its way back to its route: it turns and climbs faster than a timetable does, and the view keeps up. */
+  byHand?: boolean;
   /** World units in one metre of the vehicle. */
   metre?: number;
   /** The cabin, when one can move about in it (`engine/cabin-walk.ts`): the eye of its seat, and where a point of it is in the world now. */
@@ -468,6 +470,8 @@ export class NavigationController {
   /** Seconds since the viewer last looked about: after a while the view of a driver goes back to the road. */
   private lookIdle = 0;
   private chaseZoom = 1;
+  /** A key was still held when the autopilot took over: it must come up before it means driving again. */
+  private handsFull = false;
   private jumpY = 0;
   private jumpV = 0;
 
@@ -487,6 +491,7 @@ export class NavigationController {
     if (on) this.pilotClass = this.pilotHooks?.take() ?? null;
     else {
       this.pilotClass = null;
+      this.handsFull = true;
       this.pilotHooks?.release();
     }
     this.canLeaveValue = false;
@@ -583,6 +588,7 @@ export class NavigationController {
     if (this.modeValue !== "ride") return;
     const told = this.onFoot || this.pilotClass !== null;
     this.pilotClass = null;
+    this.handsFull = true;
     this.chaseZoom = 1;
     this.pilotHooks?.release();
     this.boardRide();
@@ -659,7 +665,8 @@ export class NavigationController {
 
   private stepRide(d: NavigationDelta, dtSec: number): void {
     // In the seat the keys of movement take the controls at once, as in any game.
-    if (!this.pilotClass && !this.onFoot && !this.cinemaValue && this.pilotHooks && (d.keys.forward !== 0 || d.keys.right !== 0)) this.setPiloting(true);
+    if (d.keys.forward === 0 && d.keys.right === 0) this.handsFull = false;
+    else if (!this.pilotClass && !this.onFoot && !this.cinemaValue && !this.handsFull && this.pilotHooks) this.setPiloting(true);
     const seat = this.rideSeatOf();
     if (!seat) {
       this.setMode("cinematic");
@@ -708,7 +715,7 @@ export class NavigationController {
       if (f >= 1) this.rideSlide = null;
     }
     // Low-pass the height: a slope or a bump of the road never shakes the view.
-    if (this.rideY === null || Math.abs(eye.y - this.rideY) > RIDE_EYE_SNAP_M || this.reducedMotion || this.pilotClass) this.rideY = eye.y;
+    if (this.rideY === null || Math.abs(eye.y - this.rideY) > RIDE_EYE_SNAP_M || this.reducedMotion || this.pilotClass || seat.byHand) this.rideY = eye.y;
     else this.rideY += (eye.y - this.rideY) * (1 - Math.exp(-RIDE_EYE_RATE * dt));
     eye = { x: eye.x, y: this.rideY, z: eye.z };
     this.rideEye = eye;
@@ -716,7 +723,7 @@ export class NavigationController {
     if (this.rideHeading === null) this.rideHeading = target;
     else {
       const diff = Math.atan2(Math.sin(target - this.rideHeading), Math.cos(target - this.rideHeading));
-      this.rideHeading += diff * (this.reducedMotion ? 1 : 1 - Math.exp(-(this.pilotClass && !this.chaseValue ? PILOT_TURN_RATE : this.calmTurns ? RIDE_CALM_TURN_RATE : RIDE_TURN_RATE) * dt));
+      this.rideHeading += diff * (this.reducedMotion ? 1 : 1 - Math.exp(-((this.pilotClass || seat.byHand) && !this.chaseValue ? PILOT_TURN_RATE : this.calmTurns ? RIDE_CALM_TURN_RATE : RIDE_TURN_RATE) * dt));
     }
     const still = this.reducedMotion || this.calmTurns || this.chaseValue;
     const lead = still ? 0 : Math.max(-RIDE_LEAD_MAX, Math.min(RIDE_LEAD_MAX, (seat.bend ?? 0) * RIDE_LEAD));

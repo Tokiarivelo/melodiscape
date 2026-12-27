@@ -3,8 +3,9 @@
  * ride as one more `RideRoute`, whose places no longer depend on the time. The one of the town is not drawn (`ridden.ts`); seen from outside, its
  * views draw it at the driven place.
  */
-import type { City } from '@/engine/city';
+import { onStreet, type City } from '@/engine/city';
 import { drive, kmh, PILOTS, takeOver, type PilotClass, type PilotInput, type PilotState } from '@/engine/pilot';
+import { HomeTrip } from '@/engine/pilot-home';
 import { pilotWorld, type Solid } from '@/engine/pilot-world';
 import { motionOf, type RidePose, type RideRoute } from '@/engine/ride';
 import { cabinPoint, CRAFT_CABINS, RIDE_EYES, type CabinKind, type CabinPlace } from '@/engine/ride-seats';
@@ -14,6 +15,8 @@ export interface PilotGround {
   readonly city: City | null;
   /** Width of the world (plate units). */
   readonly size: number;
+  /** Does the town have its metro (its viaducts)? */
+  readonly metro: boolean;
   readonly solids: () => readonly Solid[];
   readonly built: () => number;
   /** The other vehicles of the world. */
@@ -49,12 +52,17 @@ export class RidePilot {
   private readonly level: number;
   private readonly foot: number;
   private readonly solids: () => readonly Solid[];
+  private readonly city: City | null;
+  /** The way back to its route, when nobody drives it any more. */
+  private trip: HomeTrip | null = null;
+  private isBack = false;
 
   constructor(readonly base: RideRoute, t: number, ground: PilotGround) {
     const cabin = base.cabin!;
     const { kind, metre } = cabin;
     const place = cabin.at(t) as CabinPlace & { pitch?: number; roll?: number };
     this.kind = kind;
+    this.city = ground.city;
     this.class = PILOTS[kind].class;
     this.now = t;
     this.level = this.class === 'plane' ? (place.pitch ?? 0) : 0;
@@ -81,7 +89,7 @@ export class RidePilot {
       return mine;
     };
     this.world = pilotWorld({
-      kind, metre, city: ground.city, size: ground.size, start: { x: this.state.x, y: this.state.y, z: this.state.z }, foot: this.foot, built: ground.built,
+      kind, metre, city: ground.city, size: ground.size, metro: ground.metro, start: { x: this.state.x, y: this.state.y, z: this.state.z }, foot: this.foot, built: ground.built,
       solids: this.solids,
       rail: { moving: (way) => base.at(way).moving, free: (way, from) => { const g = gap(way); return g > HEADWAY * base.size || g >= gap(from); } },
     });
@@ -108,9 +116,39 @@ export class RidePilot {
   }
 
   /** One picture: `dt` seconds with these hands; `t` is the time of the song, for what the town does meanwhile. */
-  step(input: PilotInput, dt: number, t: number): void {
+  step(input: PilotInput, dt: number, t: number, playing = true): void {
     this.now = t;
+    if (this.trip) {
+      const next = this.trip.step(dt, t, playing);
+      this.state = next.state;
+      this.isBack = next.arrived;
+      return;
+    }
     this.state = drive(this.kind, this.state, input, dt, this.world, this.level);
+  }
+
+  /** Nobody drives it any more: the autopilot takes it back to its route, from where it is. */
+  goHome(t: number, playing: boolean): void {
+    if (this.trip) return;
+    const { city } = this;
+    this.trip = new HomeTrip({ kind: this.kind, at: this.base.cabin!.at, world: this.world, level: this.level, street: city && this.class === 'road' ? (x, z) => onStreet(city, x, z) : undefined }, this.state, t, playing);
+  }
+
+  /** The driver takes the controls again on the way. */
+  resume(): void {
+    this.trip = null;
+    this.isBack = false;
+    if (this.class === 'rail') this.state = { ...this.state, speed: Math.max(-PILOTS[this.kind].back, Math.min(PILOTS[this.kind].top, this.state.speed)) };
+  }
+
+  /** On its way back to its route. */
+  get returning(): boolean {
+    return this.trip !== null;
+  }
+
+  /** On its route again: the town can have it back. */
+  get back(): boolean {
+    return this.isBack;
   }
 
   /** The instant of its timetable a train has reached. */

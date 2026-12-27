@@ -22,7 +22,7 @@ import {
   type MeshStandardMaterial,
 } from 'three';
 import { isRecordShown } from '@/engine/layers';
-import { isRidden, riddenVersion } from './ridden';
+import { drivenPose, isRidden, riddenVersion } from './ridden';
 import { crowdItemsOf, crowdPosesAt, type CrowdItem } from '@/engine/crowd';
 import { buildRoads, templateHasRoads } from '@/engine/roads';
 import { dealHouses, gardenGrowOf, templateIsCity, townClassOf, TOWN_HOUSES, TOWN_RECIPE_SCALE } from '@/engine/town';
@@ -942,9 +942,10 @@ export class StructureView implements WorldView {
       const wk = vary && !(size && this.city?.zoned) && TOWN_HOUSES[s.kind] === undefined ? 0.84 + 0.16 * unitHash(s.index * 17.3 + s.slot) : 1;
       const hk = size && this.city?.zoned ? 1 : this.twins.has(mesh) ? wk * (0.97 + 0.06 * unitHash(s.index * 29.1 + 5)) : vary ? 0.88 + 0.3 * unitHash(s.index * 29.1 + 5) : 1; // a real building keeps its proportions
       this.scale.set(footprint * wk, Math.max(MIN_SCALE, built) * unit * hk, footprint * wk);
-      const pose = poses?.get(s.index) ?? null;
-      if (pose?.hidden) continue; // this animal, plane or car has left: its kind shows only its most recent ones
-      if (pose && s.kind === 'car' && isRidden(pose.x, pose.z, state.t)) continue; // the ride view drives this one: the roadster stands in its place
+      const planned = poses?.get(s.index) ?? null;
+      const pose = (planned && s.kind === 'car' && drivenPose(planned.x, planned.z, state.t)) || planned; // (one that was driven goes back to its route)
+      if (planned?.hidden) continue; // this animal, plane or car has left: its kind shows only its most recent ones
+      if (planned && s.kind === 'car' && isRidden(planned.x, planned.z, state.t)) continue; // the ride view drives this one: the roadster stands in its place
       if (pose) this.q.setFromEuler(this.euler.set(pose.roll ?? 0, -pose.yaw, pose.pitch ?? 0, 'YZX')); // yaw, then nose pitch, then bank
       else this.q.setFromAxisAngle(Y_UP, s.yaw);
       this.m.compose(

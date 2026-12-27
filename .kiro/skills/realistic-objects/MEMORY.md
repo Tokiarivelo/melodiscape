@@ -226,4 +226,12 @@ Red cabin (J Aaron Farr, 3749374046) · two blue cabins (Gerben Jacobs, 67919043
 - **One vehicle, one place**: seat, view from outside, copy in the town and marker must all read the driven pose (`drivenPose`), or the cabin and its hull part company.
 - **Judged in the real page** (demo song, template given to the page in place of the API, desktop 800 x 500, phone upright and lying down). Only there one saw: the stick over the map, the list of vehicles over the road,
   the ring of the marker round the vehicle one drives, a camera of 60 m behind a car, the button of the tour over the help.
-- **Left**: no headset (driving is not offered in VR), no real phone, gamepad or graphics card tried; an aircraft crosses viaducts; the autopilot takes the vehicle back to its route in one cut.
+- **Left**: no headset (driving is not offered in VR), no real phone, gamepad or graphics card tried.
+
+## 2.102, 2.103 Solid viaducts, a way home: `engine/transit-solids.ts`, `engine/pilot-home.ts`
+- **A bridge is not a circle on the ground**: a stretch with a lower and an upper height. One flies over it, under it, and is stopped between the two; long hulls are felt from nose to tail.
+- **Vertical moves need the same test as the others**: without it one sank through roofs and rose through decks.
+- **Look ahead at level flight, not at the climb of the moment**: else the plane stops climbing as soon as its climb would do, and touches.
+- **The way home is measured in numbers** for every kind in four worlds, eight random drives each: greatest leap between two frames, frames inside something, seconds, place and heading at the end. Each fault showed there: a helicopter against
+  a wall (rises on the spot first), one under a deck (comes out from under it), a car with its nose on a wall (reverses), a boat out of a nook (finer grid), a plan of 1.7 s for a boat (wider grid on water).
+- **Left**: a train that catches up may pass through the one before; a vehicle with no way home slides straight to its place.

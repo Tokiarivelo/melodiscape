@@ -40,7 +40,7 @@ import { RideCockpit } from "./views/ride-cockpit";
 import { RideSound, rideSoundAt } from "./ride-sound";
 import { RidePilot, type PilotDials } from "./ride-pilot";
 import type { Solid } from "@/engine/pilot-world";
-import { setDriven, setRidden, touchDriven } from "./views/ridden";
+import { setDriven, setRidden, touchDriven, type Driven } from "./views/ridden";
 import { RIDE_CABINS } from "./views/ride-cabins";
 import { fleetOf } from "@/engine/fleet";
 import { cabinPoint, RIDE_EYES } from "@/engine/ride-seats";
@@ -924,13 +924,35 @@ async function buildWorld(
   };
   // The vehicle in the hands of the viewer, or left standing where they stepped out of it; the others keep to their routes.
   let pilot: RidePilot | null = null;
+  /** Vehicles left on the way for another one: the autopilot takes them back to their routes. */
+  let away: RidePilot[] = [];
+  const tellDriven = (): void =>
+    setDriven([...(pilot ? [pilot] : []), ...away].map((p): Driven => ({ own: p.base.cabin!.body, pose: () => p.body(), rail: p.class === "rail" ? { id: p.base.id, way: () => p.way } : null })));
   const letGo = (): void => {
     pilot = null;
-    setDriven(null);
+    away = [];
+    tellDriven();
   };
+  const songT = (): number => frameT ?? baseClock?.now() ?? 0;
+  const playsNow = (): boolean => baseClock?.isPlaying?.() ?? false;
+  /** The one left or driven on this route, if any. */
+  const pilotOf = (route: RideRoute | null): RidePilot | null => [pilot, ...away].find((p) => p && p.base === route) ?? null;
   const currentRoute = (): RideRoute | null => {
     const route = chosenRoute();
-    if (pilot && pilot.base !== route) letGo(); // another vehicle, or another song
+    if (pilot && pilot.base !== route) {
+      const routes = routesOf();
+      if (!routes.includes(pilot.base)) letGo(); // another song
+      else {
+        pilot.goHome(songT(), playsNow());
+        away = [...away, pilot];
+        pilot = null;
+        tellDriven();
+      }
+    }
+    if (!pilot && away.length > 0) {
+      pilot = pilotOf(route); // boarded again on its way
+      if (pilot) away = away.filter((p) => p !== pilot);
+    }
     return pilot?.route ?? route;
   };
   let solidsCache: { from: readonly Circle[]; solids: readonly Solid[] } | null = null;
@@ -952,7 +974,7 @@ async function buildWorld(
     let best: { route: RideRoute; far: number } | null = null;
     for (const route of routesOf()) {
       if (!route.cabin || route.cabin.kind === "train" || route.cabin.kind === "cable") continue; // one gets on those at a stop
-      const p = (pilot?.base === route ? pilot.route : route).at(t);
+      const p = (pilotOf(route)?.route ?? route).at(t);
       const far = Math.hypot(p.x - x, p.z - z) - route.size / 2;
       const up = p.y - groundY(w.x, w.z) / k;
       if (far * k < REACH_M && up < 8 * route.cabin.metre && (!best || far < best.far)) best = { route, far };
@@ -961,13 +983,16 @@ async function buildWorld(
   };
   nav.configurePilot({
     take: () => {
+      currentRoute(); // (another vehicle than the last one: that one goes home)
       const base = chosenRoute();
       if (!base?.cabin || !baseClock || !basePlan) return null;
-      if (pilot?.base !== base) {
+      if (pilot?.base === base) pilot.resume();
+      else {
         const plan = basePlan;
         pilot = new RidePilot(base, frameT ?? baseClock.now(), {
           city: templateHasCity(plan.template) ? cityOf(plan.template, plan.seed) : null,
           size: worldSize(plan.template),
+          metro: templateIsCity(plan.template),
           solids: solidsNow,
           built: () => {
             groundY(centre.x, centre.z); // (fills the cache of this plan)
@@ -976,11 +1001,10 @@ async function buildWorld(
           routes: routesOf(),
         });
       }
-      const mine = pilot;
-      setDriven({ own: base.cabin.body, pose: () => mine.body(), rail: mine.class === "rail" ? { id: base.id, way: () => mine.way } : null });
+      tellDriven();
       return pilot.class;
     },
-    release: letGo,
+    release: () => pilot?.goHome(songT(), playsNow()),
     leave: () => {
       const out = pilot?.exit();
       if (!out || !routeCache) return false;
@@ -1004,10 +1028,15 @@ async function buildWorld(
     const dt = Math.min(NAV_MAX_STEP_SEC, Math.max(0, (now - pilotClock) / 1000));
     pilotClock = now;
     if (!inSession && nav.acceptsInput) nav.input.readPad(globalThis.navigator?.getGamepads?.().find((p) => p?.connected && p.mapping === "standard"), (code) => nav.act(code));
-    if (pilot) {
-      currentRoute(); // (another song: it is let go)
-      if (nav.mode !== "ride" && !pilot?.still) letGo(); // left on its way: it goes back to its route
-      pilot?.step(nav.hands(), dt, t);
+    if (pilot || away.length > 0) {
+      currentRoute(); // (another song: they are let go)
+      if (pilot && nav.mode !== "ride" && !pilot.still) pilot.goHome(t, playsNow()); // left on its way
+      for (const p of [pilot, ...away]) p?.step(nav.hands(), dt, t, playsNow());
+      if (pilot?.back || away.some((p) => p.back)) {
+        if (pilot?.back) pilot = null;
+        away = away.filter((p) => !p.back);
+        tellDriven();
+      }
       touchDriven();
     }
     const slot = Math.floor(now / 200); // 5 Hz is enough for what is offered
@@ -1019,7 +1048,7 @@ async function buildWorld(
   let filmCache: { route: RideRoute; clear: Map<number, boolean> } | null = null;
   const filmAt = (route: RideRoute, t: number): RideFrame | null => {
     const cabin = route.cabin;
-    if (!cabin || !basePlan) return null;
+    if (!cabin || !basePlan || pilot?.returning) return null; // (its shots know the route, not the way back to it: from the seat until then)
     const plan = basePlan;
     if (filmCache?.route !== route) filmCache = { route, clear: new Map() };
     const known = filmCache.clear;
@@ -1050,7 +1079,7 @@ async function buildWorld(
       shot = { eye: world(cabinPoint(place, frame.eye, cabin.metre, lean)), at: world(cabinPoint(place, frame.at, cabin.metre, lean)) };
     }
     return {
-      ...world(p), hx: p.hx, hz: p.hz, size: route.size * k, metre: cabin.metre * k, roll: p.roll ?? 0,
+      ...world(p), hx: p.hx, hz: p.hz, size: route.size * k, byHand: pilot !== null, metre: cabin.metre * k, roll: p.roll ?? 0,
       gaze: (RIDE_CABINS[cabin.kind].gaze * Math.PI) / 180, ...motionOf(route, t), shot,
       cabin: { kind: cabin.kind, eye: RIDE_EYES[cabin.kind], at: (point) => world(cabinPoint(cabin.at(t), point, cabin.metre, { pitch: p.pitch ?? 0, roll: p.roll ?? 0, about: RIDE_EYES[cabin.kind] })) },
     };
@@ -1089,7 +1118,7 @@ async function buildWorld(
     // is drawn only once a car note has landed on its slot, so the halo and the follow camera would point at an empty road).
     const route = currentRoute();
     const cabin = route?.cabin ?? null;
-    const inside = !!cabin && !!route && nav.mode === "ride" && (nav.filming ? filmAt(route, t)?.shot.inside === true : !nav.chasing);
+    const inside = !!cabin && !!route && nav.mode === "ride" && (nav.filming ? filmAt(route, t)?.shot.inside !== false : !nav.chasing);
     if (!route || !cabin || !(inside || RIDE_CABINS[cabin.kind].always)) {
       rideCockpit.update(null, null, 0, t);
       setRidden(null);

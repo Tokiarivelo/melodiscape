@@ -8,20 +8,17 @@ import { coastHeight, shoreAt } from './coast';
 import { islandGround } from './relief';
 import { fliesBy, PILOTS, type PilotWorld } from './pilot';
 import type { CabinKind } from './ride-seats';
+import { deckGap, transitSolids, type Solid } from './transit-solids';
 
-/** Something solid: a round foot and how high it is. */
-export interface Solid {
-  readonly x: number;
-  readonly z: number;
-  readonly r: number;
-  readonly top: number;
-}
+export type { Solid } from './transit-solids';
 
 export interface PilotPlace {
   readonly kind: CabinKind;
   /** The town, or null in a world without one, which is `size` wide. */
   readonly city: City | null;
   readonly size: number;
+  /** Does the town have its metro? */
+  readonly metro?: boolean;
   readonly metre: number;
   /** The place of its cabin when it was taken over, and how high that is over its lowest point. */
   readonly start: { readonly x: number; readonly y: number; readonly z: number };
@@ -41,7 +38,14 @@ const WET = 0.7;
 /** A hull keeps this far from the bank (shares of half the river). */
 const BANK = 0.9;
 
-export function pilotWorld(place: PilotPlace): PilotWorld & { readonly land: (x: number, z: number) => boolean } {
+export interface PilotGroundWorld extends PilotWorld {
+  /** Dry ground, a street or the deck of a bridge that stands. */
+  readonly land: (x: number, z: number) => boolean;
+  /** The height a craft must have (its origin) to pass over all there is at (x, z). */
+  readonly over: (x: number, z: number) => number;
+}
+
+export function pilotWorld(place: PilotPlace): PilotGroundWorld {
   const { kind, city, size, metre, start, foot, solids, built, rail } = place;
   const spec = PILOTS[kind];
   const flies = fliesBy(kind);
@@ -76,13 +80,31 @@ export function pilotWorld(place: PilotPlace): PilotWorld & { readonly land: (x:
     return Math.max(deck(x, z), hill) + foot;
   };
   const wide = spec.wide * metre;
-  const free = (x: number, y: number, z: number): boolean => {
+  const high = spec.high * metre;
+  const { decks, posts } = city ? transitSolids(city, place.metro === true) : { decks: [], posts: [] };
+  // A long hull is felt from its nose to its tail, by circles as wide as it is.
+  const reach = flies ? Math.max(0, spec.long * metre - wide) : 0;
+  const parts = Math.ceil(reach / Math.max(1e-6, wide * 1.5));
+  const hull = Array.from({ length: 2 * parts + 1 }, (_, i) => (parts === 0 ? 0 : ((i - parts) / parts) * reach));
+  const meets = (x: number, foot0: number, z: number): boolean => {
+    const hit = (c: Solid): boolean => foot0 < c.top && Math.abs(x - c.x) < c.r + wide && Math.hypot(x - c.x, z - c.z) < c.r + wide;
+    if (solids().some(hit) || posts.some(hit)) return true;
+    return flies && decks.some((d) => foot0 < d.top && foot0 + high > d.low && deckGap(d, x, z) < d.half + wide);
+  };
+  const free = (x: number, y: number, z: number, yaw = 0): boolean => {
     if (Math.hypot(x, z) > limit) return false;
     if (spec.class === 'road' && !land(x, z)) return false;
     if (spec.class === 'boat' && !water(x, z)) return false;
     if (hills && spec.class === 'road' && hills(x, z) > 0.05 * coast!.scale) return false; // no road up the mountain
     const foot0 = flies ? y - foot : 0;
-    return !solids().some((c) => foot0 < c.top && Math.hypot(x - c.x, z - c.z) < c.r + wide);
+    return !hull.some((a) => meets(x + Math.cos(yaw) * a, foot0, z + Math.sin(yaw) * a));
   };
-  return { metre, floor, ceiling, free, rail, land };
+  const over = (x: number, z: number): number => {
+    let top = floor(x, z);
+    const near = wide + reach;
+    for (const list of [solids(), posts]) for (const c of list) if (c.top + foot > top && Math.hypot(x - c.x, z - c.z) < c.r + near) top = c.top + foot;
+    for (const d of decks) if (d.top + foot > top && deckGap(d, x, z) < d.half + near) top = d.top + foot;
+    return top;
+  };
+  return { metre, floor, ceiling, free, rail, land, over };
 }
