@@ -1,14 +1,17 @@
 /**
- * Render quality tier (15-render-quality requirement 2). `high`: sharp canvas (pixel ratio up to 2) and, in later
- * phases, shadows and post-process; `low`: light path for weak GPUs. The tier is chosen in this order: `?quality=`
- * (not stored), the stored user choice, a software renderer (`low`), then `high`; a one-time fps probe may downgrade
- * `high` to `low` once, never when the user chose the tier. View state of the page, never part of the world state.
+ * Render quality tier (15-render-quality requirement 2, ADR 012). `high`: every model whole, soft shadows and finishing passes; `low`: the light path. The tier is chosen in
+ * this order: `?quality=` (not stored), the choice of the person, what was measured on this device the last time, then what the device is (`device-grade.ts`). A probe takes
+ * `high` down once when the pictures are too slow; a perfect pace on `low` brings `high` at the next world, never in the middle of a song. View state, never part of the world.
  */
+import { isSoftwareRendererName, type Device } from './device-grade';
 
+export { isSoftwareRendererName };
 export type RenderQuality = 'high' | 'low';
 
 /** `localStorage` key of the user's choice. */
 export const RENDER_QUALITY_STORAGE_KEY = 'music-world.renderQuality';
+/** `localStorage` key of what was measured on this device (`Measured`). */
+export const RENDER_MEASURED_STORAGE_KEY = 'music-world.renderMeasured';
 /** Median fps under this during the probe downgrades `high` to `low`. */
 export const AUTO_DOWNGRADE_FPS = 28;
 /** Fewest frames the probe needs before judging. */
@@ -31,13 +34,7 @@ export function parseQuality(value: string | null | undefined): RenderQuality | 
   return value === 'high' || value === 'low' ? value : null;
 }
 
-/** Does a WebGL renderer string name a CPU rasterizer? */
-export function isSoftwareRendererName(renderer: string): boolean {
-  return /swiftshader|llvmpipe|softpipe|software|basic render driver|mesa offscreen/i.test(renderer);
-}
-
-/** Starting tier from the URL override and the stored choice (pure). */
-/** `touch`: a phone or a tablet starts on `low`, whose picture is as sharp as it can hold (`sharpness.ts`). */
+/** Tier before the device is known: the URL, the stored choice, else `low` for a finger and `high` for a mouse (pure). */
 export function initialQuality(urlOverride: RenderQuality | null, stored: RenderQuality | null, touch = false): QualityState {
   const chosen = urlOverride ?? stored;
   return { quality: chosen ?? (touch ? 'low' : 'high'), userChosen: chosen !== null };
@@ -58,11 +55,36 @@ export function probeVerdict(fpsSamples: readonly number[], elapsedMs: number, m
   return shouldAutoDowngrade(fpsSamples) ? 'downgrade' : 'keep';
 }
 
+/** What the last visits learnt of a graphics chip. */
+export interface Measured {
+  readonly gpu: string;
+  readonly quality: RenderQuality;
+  /** How many times `high` was too slow here: after `HIGH_TRIES` it is not tried again. */
+  readonly failed?: number;
+  /** Pixels for each point of the page it settled on, with `quality`. */
+  readonly ratio?: number;
+}
+
+/** A bad moment (models arriving, a busy machine) may be taken for a slow device once, not twice. */
+export const HIGH_TRIES = 2;
+
+/** A stored measure, or `null` for anything else. */
+export function parseMeasured(text: string | null | undefined): Measured | null {
+  try {
+    const v = JSON.parse(text ?? 'null') as Partial<Measured> | null;
+    const quality = parseQuality(v?.quality);
+    if (!v || typeof v.gpu !== 'string' || !quality) return null;
+    return { gpu: v.gpu, quality, failed: typeof v.failed === 'number' ? v.failed : 0, ...(typeof v.ratio === 'number' && v.ratio > 0 && v.ratio <= 4 ? { ratio: v.ratio } : {}) };
+  } catch {
+    return null;
+  }
+}
+
 type Listener = (state: QualityState) => void;
 
 interface QualityEnv {
   readonly search: string;
-  readonly storage: Pick<Storage, 'getItem' | 'setItem'> | null;
+  readonly storage: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> | null;
   /** The main pointer is a finger. */
   readonly touch?: boolean;
 }
@@ -80,6 +102,8 @@ function browserEnv(): QualityEnv {
 
 export class QualityStore {
   private current: QualityState | null = null;
+  private device: Device | null = null;
+  private measured: Measured | null = null;
   private readonly listeners = new Set<Listener>();
 
   constructor(private readonly env: () => QualityEnv = browserEnv) {}
@@ -112,16 +136,75 @@ export class QualityStore {
     this.update({ quality, userChosen: true });
   }
 
-  /** The renderer is a CPU rasterizer: start on `low` unless the user chose. */
-  noteRenderer(name: string): void {
-    if (isSoftwareRendererName(name)) this.autoDowngrade();
+  /** Back to the tier the page picks for this device. */
+  chooseAuto(): void {
+    try {
+      this.env().storage?.removeItem(RENDER_QUALITY_STORAGE_KEY);
+    } catch {
+      // Blocked storage: automatic for this page.
+    }
+    this.update({ quality: this.automatic() ?? initialQuality(null, null, this.env().touch).quality, userChosen: false });
   }
 
-  /** The probe found the device too slow: `low`, once, unless the user chose. */
+  /** A world is about to be built on this device: the tier it gets, unless the person chose. */
+  noteDevice(device: Device): void {
+    this.device = device;
+    try {
+      this.measured = parseMeasured(this.env().storage?.getItem(RENDER_MEASURED_STORAGE_KEY)) ?? this.measured;
+    } catch {
+      // Blocked storage: what this page has measured.
+    }
+    if (this.measured?.gpu !== device.gpu) this.measured = null;
+    if (!this.state.userChosen) this.update({ quality: this.automatic()!, userChosen: false });
+  }
+
+  /** Whether a world was opened, so that the device has been read. */
+  get known(): boolean {
+    return this.device !== null;
+  }
+
+  private automatic(): RenderQuality | null {
+    return this.measured?.quality ?? this.device?.start ?? null;
+  }
+
+  /** The probe found the device too slow for `high`: `low`, unless the person chose. */
   autoDowngrade(): void {
     const s = this.state;
     if (s.userChosen || s.quality === 'low') return;
+    this.remember({ quality: 'low', failed: (this.measured?.failed ?? 0) + 1 });
     this.update({ quality: 'low', userChosen: false });
+  }
+
+  /** Whether a perfect pace may bring `high` at the next world. */
+  get mayRise(): boolean {
+    const s = this.state;
+    return !s.userChosen && s.quality === 'low' && this.device?.mayRise === true && (this.measured?.failed ?? 0) < HIGH_TRIES && this.measured?.quality !== 'high';
+  }
+
+  /** The pace on `low` was perfect for long: `high` from the next world on. This one is left as it is, a change would hold up the pictures in the middle of the song. */
+  riseNextTime(): void {
+    if (this.mayRise) this.remember({ quality: 'high', failed: this.measured?.failed });
+  }
+
+  /** The sharpness the device settled on with the tier of now. */
+  settled(ratio: number): void {
+    if (this.measured && this.measured.quality !== this.quality) return; // the next world has another tier
+    this.remember({ quality: this.quality, failed: this.measured?.failed, ratio });
+  }
+
+  /** The sharpness of the last visit with the tier of now, if any. */
+  get lastRatio(): number | null {
+    return this.measured?.quality === this.quality ? (this.measured.ratio ?? null) : null;
+  }
+
+  private remember(what: Omit<Measured, 'gpu'>): void {
+    if (!this.device) return;
+    this.measured = { gpu: this.device.gpu, ...what };
+    try {
+      this.env().storage?.setItem(RENDER_MEASURED_STORAGE_KEY, JSON.stringify(this.measured));
+    } catch {
+      // Blocked storage: known for this page only.
+    }
   }
 
   subscribe(listener: Listener): () => void {
@@ -166,5 +249,35 @@ export class FpsProbe {
     this.elapsed += dt;
     this.samples.push(1000 / dt);
     return probeVerdict(this.samples, this.elapsed);
+  }
+}
+
+/** Milliseconds of pictures at full sharpness, and the share of them that must be on time, before `high` is worth a try. */
+export const RISE = { ms: 20_000, late: 0.05, onTimeMs: 20 } as const;
+
+/** Watches the pace on `low`: true once, when the device had time to spare for `RISE.ms`. */
+export class RiseProbe {
+  private last: number | null = null;
+  private elapsed = 0;
+  private pictures = 0;
+  private late = 0;
+  private done = false;
+
+  /** `sharpest`: drawn as finely as the screen allows; anything less means there is nothing to spare. */
+  frame(nowMs: number, sharpest: boolean): boolean {
+    const dt = this.last === null ? 0 : nowMs - this.last;
+    this.last = nowMs;
+    if (this.done || dt <= 0) return false;
+    if (!sharpest || dt > PROBE_GAP_MS) {
+      this.elapsed = this.pictures = this.late = 0;
+      return false;
+    }
+    this.elapsed += dt;
+    this.pictures += 1;
+    if (dt > RISE.onTimeMs) this.late += 1;
+    if (this.elapsed < RISE.ms) return false;
+    this.done = this.late <= this.pictures * RISE.late;
+    this.elapsed = this.pictures = this.late = 0;
+    return this.done;
   }
 }

@@ -4,6 +4,11 @@
   "kiro": "Kiro",
   "studio": "Studio",
   "reduceEffects": "Réduire les effets",
-  "highQuality": "3D haute qualité",
-  "highQualityHint": "Image plus nette, ombres douces et reflets. Désactivez si le monde saccade."
+  "quality": "Qualité 3D",
+  "qualityAuto": "Auto",
+  "qualityLow": "Légère",
+  "qualityHigh": "Haute",
+  "qualityAutoHint": "Elle s'adapte à cet appareil : puce graphique, écran et rythme.",
+  "qualityFixedHint": "Fixée par toi. « Auto » laisse la page s'adapter à cet appareil.",
+  "qualityAutoNow": "Elle s'adapte à cet appareil : puce graphique, écran et rythme. En ce moment : {tier}."
 }

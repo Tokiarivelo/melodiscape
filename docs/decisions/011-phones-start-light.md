@@ -1,5 +1,5 @@
 # 011. Phones start on the light tier, the sharpness follows the device
-**Date:** 2026-12-28 · **Status:** Accepted · Changes part of [006](006-render-quality-tiers.md)
+**Date:** 2026-12-28 · **Status:** Accepted · Changes part of [006](006-render-quality-tiers.md) · first tier and sharpness now from [012](012-the-device-is-read-then-measured.md)
 ## Context
 On an Android phone the towns were very slow. ADR 006 started every device on `high` and measured for up to 8 s before it went down: by then the phone had loaded the full models, drawn the shadows and
 grown hot. A fixed pixel ratio (2 or 1.25) was either too heavy or blurred for good.

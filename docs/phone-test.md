@@ -47,15 +47,16 @@ A second run after five minutes of play shows whether the phone slows down when 
 ## 4. What the report says
 
 ```text
-Melodiscape fluidity | world living-city | page 390x844 @2.75 | low | song playing
-GPU Adreno (TM) 619
+Melodiscape fluidity | world living-city | page 390x844 @2.75 | low (auto) | song playing
+GPU Adreno (TM) 619 | taken for: handheld weak
 walk: 41 fps, slowest 62 ms, 880k triangles, 134 calls, sharpness 1.5
 ```
 
 (An example of the form, not a measure.)
 
-- `low` / `high`: the quality in use. Phones start on `low`; the high quality switch of the account menu changes it and is remembered,
-  `?quality=high` or `?quality=low` at the end of the address forces one for this page. If `low` is smooth, try `high` and send that report too.
+- `low` / `high`: the quality in use, `(auto)` when the page picked it, `(chosen)` when you did in the account menu (3D quality: Auto, Light, High). `?quality=high` or `?quality=low` at the end of the
+  address forces one for this page. If `low` is smooth, try High and send that report too.
+- `taken for`: what the page thinks of the device (`handheld strong`...). If it is wrong, say so: it is one line to correct in `xr/device-grade.ts`.
 - `sharpness`: pixels drawn for one pixel of the page. It goes down when the phone cannot follow and up again when it can. Slow **and** a low sharpness: the pixels are not the cause, look at triangles and calls.
 - `slowest`: the slowest picture in a hundred. High with a good average: jerks, not slowness.
 

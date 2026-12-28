@@ -4,6 +4,11 @@
   "kiro": "Kiro",
   "studio": "Studio",
   "reduceEffects": "Ahenao ny hetsika",
-  "highQuality": "3D avo kalitao",
-  "highQualityHint": "Sary mazava kokoa, aloka malefaka sy taratra. Vonoy raha mikitoantoana ny tontolo."
+  "quality": "Kalitao 3D",
+  "qualityAuto": "Ho azy",
+  "qualityLow": "Maivana",
+  "qualityHigh": "Avo",
+  "qualityAutoHint": "Mifanaraka amin'ity fitaovana ity: puce sary, efijery ary hafainganam-pandeha.",
+  "qualityFixedHint": "Ianao no nametra azy. Ny “Ho azy” dia mamela ny pejy hifanaraka amin'ity fitaovana ity.",
+  "qualityAutoNow": "Mifanaraka amin'ity fitaovana ity: puce sary, efijery ary hafainganam-pandeha. Amin'izao: {tier}."
 }

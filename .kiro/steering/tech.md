@@ -123,8 +123,8 @@ from `@iwsdk/vite-plugin-dev` and are **not available** in Next.js. Therefore:
 - ≥ 72 fps; request 90 Hz with `updateTargetFrameRate(90)` only if the budget holds.
 - < 100 draw calls: one `InstancedMesh` per shape kind, shared materials, no per-note meshes.
 - Compressed textures (KTX2), total texture memory < 256 MB.
-- Resolution follows the measured pace (`xr/sharpness.ts`, ADR 011): it starts at 1.5 (`low`) or 2 (`high`), between 1 and 2. Tier (`xr/quality-tier.ts`,
-  ADR 006): touch devices start on `low`, a one-time fps probe outside XR takes the others down once.
+- The device is read, then measured, then remembered (ADR 012): `xr/device-grade.ts` gives the first tier and sharpness (chip, cores, memory, finger, headset, size of the page), `xr/quality-tier.ts` corrects the
+  tier (never up in the middle of a song), `xr/sharpness.ts` the resolution. The person's choice (Auto / Light / High) comes first. Never let a hardware hint be the last word.
 - A shipped model has its lighter lists beside it (`NAME.lod`, `scripts/blender/lods/build.mjs`, run by `ship.sh`); its size is a uniform, never a constant of the shader (one program for all).
 - Real devices are measured with the smoothness test of the View panel: `docs/phone-test.md`.
 - Every device, whatever its power, is a target (owner, 2026-12-28): nothing is fetched ahead on a phone, a tablet, a headset, a small

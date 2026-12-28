@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { SHARPNESS, Sharpness, sharpestOf } from './sharpness';
 
+const PHONE = 412 * 915;
+
 /** A device that needs `fixed` ms a picture and `pixels` ms more at a ratio of 1, on a 60 Hz screen. */
-function play(device: { fixed: number; pixels: number }, screen: number, seconds: number, quality: 'low' | 'high' = 'low') {
-  const s = new Sharpness(screen, quality);
+function play(device: { fixed: number; pixels: number }, screen: number, seconds: number) {
+  const s = new Sharpness({ screen, points: PHONE, grade: 'fair' });
   let [t, changes] = [0, 0];
   const late: number[] = [];
   while (t < seconds * 1000) {
@@ -31,19 +33,36 @@ describe('how sharp the world is drawn', () => {
   });
 
   it('keeps its sharp picture when fewer pixels would not make it faster', () => {
-    expect(play({ fixed: 45, pixels: 0.5 }, 2.75, 60).ratio).toBe(1.5);
+    expect(play({ fixed: 45, pixels: 0.5 }, 2.75, 60).ratio).toBe(new Sharpness({ screen: 2.75, points: PHONE, grade: 'fair' }).ratio);
   });
 
   it('never draws finer than a plain screen, nor softer than the page', () => {
     expect(play({ fixed: 2, pixels: 1 }, 1, 30)).toMatchObject({ ratio: 1, changes: 0 });
     expect(play({ fixed: 10, pixels: 60 }, 3, 60).ratio).toBeLessThan(1.15);
     expect(sharpestOf(Number.NaN)).toBe(1);
-    expect(new Sharpness(3, 'high').ratio).toBe(2);
-    expect(new Sharpness(2.75, 'low').ratio).toBe(1.5);
+    expect(new Sharpness({ screen: 3, points: PHONE, grade: 'strong' })).toMatchObject({ ratio: 2, sharpest: true });
+    expect(new Sharpness({ screen: 3, points: PHONE, grade: 'weak' }).ratio).toBe(1.25);
+  });
+
+  it('starts where the device settled the last time, within what this screen allows', () => {
+    expect(new Sharpness({ screen: 3, points: PHONE, grade: 'weak', last: 1.7 }).ratio).toBe(1.7);
+    expect(new Sharpness({ screen: 1, points: PHONE, grade: 'strong', last: 1.7 }).ratio).toBe(1);
+  });
+
+  it('goes under the page only on a screen so large that the picture stays fine', () => {
+    const slow = (points: number) => {
+      const s = new Sharpness({ screen: 1, points, grade: 'weak' });
+      for (let t = 0; t < 60_000; t += 5 + (points / 1e6) * 30 * s.ratio ** 2) s.frame(t);
+      return s.ratio;
+    };
+    expect(slow(1280 * 720)).toBe(1);
+    const wide = slow(2560 * 1440);
+    expect(wide).toBeLessThan(0.75);
+    expect(wide ** 2 * 2560 * 1440).toBeGreaterThan(1.2e6);
   });
 
   it('does not judge a device by a page that was hidden or a model that arrives', () => {
-    const s = new Sharpness(3, 'low');
+    const s = new Sharpness({ screen: 3, points: PHONE, grade: 'fair' });
     for (let t = 0; t < 60_000; t += 2000) expect(s.frame(t)).toBeNull();
   });
 });

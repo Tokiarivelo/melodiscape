@@ -91,7 +91,8 @@ import type {
   WalkMapBase,
 } from "./navigation/navigation-controller";
 import type { ViewPresetId } from "./navigation/orbit-camera";
-import { FpsProbe, qualityStore, type RenderQuality } from "./quality-tier";
+import { deviceOf } from "./device-grade";
+import { FpsProbe, qualityStore, RiseProbe, type RenderQuality } from "./quality-tier";
 import { Sharpness } from "./sharpness";
 import { singlePassTransparent } from "./low-tier";
 import { templateKeepsPlate } from "@/engine/town";
@@ -175,6 +176,10 @@ export interface WorldReadings {
   readonly sharpness: number;
   readonly screen: number;
   readonly quality: RenderQuality;
+  /** The person picked the tier; otherwise the page did. */
+  readonly chosen: boolean;
+  /** What the page takes the device for (`device-grade.ts`). */
+  readonly device: string;
   readonly gpu: string;
   readonly playing: boolean;
 }
@@ -684,12 +689,19 @@ async function buildWorld(
     devHooks().__mwWeather = weatherStore; // time of day and weather for scripts/walk-shots.mjs (`MW_SKY`)
   }
   dropResizeWhilePresenting(world.renderer);
+  // Render quality (15-render-quality requirement 2): what the device is, and what it managed the last time, give the tier before anything is loaded.
+  const gl = world.renderer.getContext();
+  const glInfo = gl.getExtension("WEBGL_debug_renderer_info");
+  const gpuName = String(gl.getParameter(glInfo ? glInfo.UNMASKED_RENDERER_WEBGL : gl.RENDERER) ?? "");
+  const device = deviceOf(gpuName);
+  qualityStore.noteDevice(device);
   // As many pixels as the device manages, for this screen and this tier.
   let sharpness: { readonly of: string; readonly state: Sharpness } | null = null;
   const sharpnessNow = (): Sharpness => {
     const ratio = globalThis.devicePixelRatio ?? 1;
-    const of = `${ratio} ${qualityStore.quality}`;
-    if (sharpness?.of !== of) sharpness = { of, state: new Sharpness(ratio, qualityStore.quality) };
+    const points = host.clientWidth * host.clientHeight;
+    const of = `${ratio} ${qualityStore.quality} ${Math.round(Math.log2(points + 1))}`; // (a page twice as large is another matter, a phone turned round is not)
+    if (sharpness?.of !== of) sharpness = { of, state: new Sharpness({ screen: ratio, points, grade: device.grade, last: qualityStore.lastRatio }) };
     return sharpness.state;
   };
   // The canvas follows its container (I2 requirement 1); in XR the headset owns the drawing buffer size.
@@ -706,11 +718,6 @@ async function buildWorld(
   fit();
   const resizeObserver =
     typeof ResizeObserver === "function" ? new ResizeObserver(fit) : null;
-  // Render quality (15-render-quality requirement 2): a CPU rasterizer starts on `low`; a change refits the canvas.
-  const gl = world.renderer.getContext();
-  const glInfo = gl.getExtension("WEBGL_debug_renderer_info");
-  const gpuName = String(gl.getParameter(glInfo ? glInfo.UNMASKED_RENDERER_WEBGL : gl.RENDERER) ?? "");
-  qualityStore.noteRenderer(gpuName);
   // Asking for the errors of a program waits for it: only while developing.
   if (world.renderer.debug) world.renderer.debug.checkShaderErrors = process.env.NODE_ENV !== "production";
   // Counted right after the world itself: with the finishing passes of `high`, `info` ends on a single rectangle.
@@ -724,8 +731,17 @@ async function buildWorld(
   const offQuality = qualityStore.subscribe(() => fit());
   // One fps probe per page, outside XR, only while `high` is a guess (performance.now times frames, not visuals).
   let probe: FpsProbe | null = qualityStore.state.userChosen || qualityStore.quality === "low" ? null : new FpsProbe();
+  const rise = new RiseProbe();
   const probeFrame = (): void => {
-    if (!world.session && sharpnessNow().frame(performance.now()) !== null) fit();
+    if (!world.session) {
+      const now = performance.now();
+      const ratio = sharpnessNow().frame(now);
+      if (ratio !== null) {
+        fit();
+        qualityStore.settled(ratio);
+      }
+      if (qualityStore.mayRise && rise.frame(now, sharpnessNow().sharpest)) qualityStore.riseNextTime();
+    }
     if (!probe || world.session) return;
     const verdict = probe.frame(performance.now());
     if (verdict === "measuring") return;
@@ -1227,7 +1243,7 @@ async function buildWorld(
   const prepared = (): Promise<unknown> => {
     const { compileAsync } = world.renderer;
     if (!compileAsync || !world.scene) return Promise.resolve();
-    const late = new Promise((resolve) => setTimeout(resolve, PREPARE_MS)); // (a wait for the loading cover, nothing seen moves by it)
+    const late = new Promise((resolve) => setTimeout(resolve, PREPARE_MS)); // arch-allow: timer — longest wait of the loading cover, nothing seen moves by it
     return Promise.race([compileAsync.call(world.renderer, world.scene as IWSDK.World["scene"], world.camera as IWSDK.World["camera"]), late]).catch(() => {});
   };
   // The zone drawn on the plate (view-only): redrawn after each scene change, the plate size comes from the template.
@@ -1398,7 +1414,7 @@ async function buildWorld(
       nav.act("KeyF");
     },
     readings() {
-      return { world: basePlan?.template.id ?? "", ...drawn, sharpness: world.renderer.getPixelRatio(), screen: globalThis.devicePixelRatio ?? 1, quality: qualityStore.quality, gpu: gpuName, playing: playsNow() };
+      return { world: basePlan?.template.id ?? "", ...drawn, sharpness: world.renderer.getPixelRatio(), screen: globalThis.devicePixelRatio ?? 1, quality: qualityStore.quality, chosen: qualityStore.state.userChosen, device: `${device.kind} ${device.grade}`, gpu: gpuName, playing: playsNow() };
     },
     pilotDials() {
       return nav.piloting ? (pilot?.dials() ?? null) : null;

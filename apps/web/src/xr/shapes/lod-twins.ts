@@ -6,6 +6,7 @@
  * `CARD_REACH` it is its own portrait on crossed cards (`tree-cards.ts`).
  */
 import {
+  Box3,
   BufferAttribute,
   BufferGeometry,
   Frustum,
@@ -14,7 +15,6 @@ import {
   Matrix4,
   Mesh,
   MeshBasicMaterial,
-  Sphere,
   Vector3,
   type ArrayCamera,
   type Camera,
@@ -120,8 +120,8 @@ export function levelsOf(layers: readonly TwinLayer[], reach: readonly [number, 
   return out;
 }
 
-/** The wind, a swimming body or a propeller moves the points of a model in its shader, a little out of the sphere of the file. */
-const MOVED = 1.5;
+/** The wind, a swimming body or a propeller moves the points of a model in its shader, a little out of the box of the file. */
+const MOVED = 1.25;
 /** Every twin of the page: a scene that culls (`cullTwins`) finds its own among them. */
 const live = new Set<LodTwins>();
 /** Off only to compare the two pictures (development). */
@@ -141,7 +141,6 @@ export function cullTwins(scene: Scene): void {
 }
 
 const clip = new Matrix4();
-const ball = new Sphere();
 const frusta: Frustum[] = [];
 /** What is smaller than so many radians is less than two pixels of a phone: not drawn. */
 const SPECK = 0.0015;
@@ -157,9 +156,10 @@ export class LodTwins {
   /** Of each level: instances in all, and those the camera sees (first in the buffers). */
   private readonly total: number[];
   private readonly drawn: number[];
-  /** The upright axis of the model holds the centre: a hologram turns round it. */
+  /** The box round the model, `MOVED` larger: its middle on the upright axis, half its height, half its width whichever way a hologram turns round that axis. */
   private readonly middle: number;
-  private readonly radius: number;
+  private readonly tall: number;
+  private readonly wide: number;
   /** What the last `sync` and the last `frame` were made for: the same again gives the same buffers. */
   private readonly synced = new Float64Array(24).fill(Number.NaN);
   private readonly framed = new Float64Array(33).fill(Number.NaN);
@@ -222,12 +222,14 @@ export class LodTwins {
         mesh.onAfterShadow = () => void (mesh.count = this.drawn[level]!);
       }
     });
-    const spheres = (card ? [...layers, card] : layers).map(({ geometry }) => {
-      if (!geometry.boundingSphere) geometry.computeBoundingSphere();
-      return geometry.boundingSphere!;
-    });
-    this.middle = Math.max(...spheres.map((s) => s.center.y));
-    this.radius = MOVED * Math.max(...spheres.map((s) => Math.hypot(s.center.x, s.center.z) + Math.abs(this.middle - s.center.y) + s.radius));
+    const all = new Box3();
+    for (const { geometry } of card ? [...layers, card] : layers) {
+      if (!geometry.boundingBox) geometry.computeBoundingBox();
+      all.union(geometry.boundingBox!);
+    }
+    this.middle = (all.min.y + all.max.y) / 2;
+    this.tall = (MOVED * (all.max.y - all.min.y)) / 2;
+    this.wide = MOVED * Math.hypot(Math.max(-all.min.x, all.max.x), Math.max(-all.min.z, all.max.z));
     live.add(this);
   }
 
@@ -269,7 +271,7 @@ export class LodTwins {
       const wide = Math.hypot(from[o]!, from[o + 1]!, from[o + 2]!);
       const unit = wide / this.side; // one real metre of this building, in the units of the town
       const far = local ? Math.hypot(from[o + 12]! - local.x, from[o + 13]! - local.y, from[o + 14]! - local.z) : Infinity;
-      if (this.culled && local && 2 * wide * this.radius < far * SPECK) continue;
+      if (this.culled && local && 2 * wide * Math.max(this.wide, this.tall) < far * SPECK) continue;
       const metres = unit > 0 ? far / unit : Infinity;
       let level = this.levels.length - 1;
       while (level > 0 && metres < this.from[level]!) level -= 1;
@@ -310,12 +312,15 @@ export class LodTwins {
     const m = this.source.instanceMatrix.array as Float32Array;
     const o = i * 16;
     const y = this.middle;
-    ball.center.set(m[o + 4]! * y + m[o + 12]!, m[o + 5]! * y + m[o + 13]!, m[o + 6]! * y + m[o + 14]!);
-    ball.radius = this.radius * Math.max(Math.hypot(m[o]!, m[o + 1]!, m[o + 2]!), Math.hypot(m[o + 4]!, m[o + 5]!, m[o + 6]!), Math.hypot(m[o + 8]!, m[o + 9]!, m[o + 10]!));
+    const cx = m[o + 4]! * y + m[o + 12]!, cy = m[o + 5]! * y + m[o + 13]!, cz = m[o + 6]! * y + m[o + 14]!;
     for (let n = 0; n < eyes; n += 1) {
       const { planes } = frusta[n]!;
       let inside = true;
-      for (let k = 0; k < SIDES && inside; k += 1) inside = planes[k]!.distanceToPoint(ball.center) >= -ball.radius;
+      for (let k = 0; k < SIDES && inside; k += 1) {
+        const { normal: { x, y: up, z }, constant } = planes[k]!;
+        const along = (c: number): number => Math.abs(x * m[o + c]! + up * m[o + c + 1]! + z * m[o + c + 2]!); // how far one unit of that side goes towards the plane
+        inside = x * cx + up * cy + z * cz + constant >= -(this.wide * (along(0) + along(8)) + this.tall * along(4));
+      }
       if (inside) return true;
     }
     return false;

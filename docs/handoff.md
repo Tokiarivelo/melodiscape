@@ -10,14 +10,14 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 1. Repository state
 
-- Branch `claude/sweet-shannon-ygzoos`: tasks 2.94 to 2.112, with `main` (phase O1, v1.8.0) merged in; its pull request to `main` waits for the owner's review.
+- Branch `claude/sweet-shannon-ygzoos`: tasks 2.94 to 2.113, with `main` (phase O1, v1.8.0) merged in; its pull request to `main` waits for the owner's review.
 - PR #105 (`phase-G3-chibi-collar-points`, tasks 2.36–2.40 on the older `ai/parts/`) is merged, worktree in
   `.claude/worktrees/`; it holds `scripts/chibi/gallery_version.py`.
 - Not ours, left uncommitted: `apps/web/src/app/oauth/complete/route.ts`, `infra/.env.example`,
   `infra/docker-compose.yml`, `ai/parts/garment.py`, the v20–v22 entries in `scripts/chibi/build_gallery.py`, the gen8-sheet gallery manifest
   and versions v28–v30, the `morpho-v1` / `morpho-v2` gallery versions and their manifests, the local reference viewer under
   `apps/web/src/{app/(bare)/forge/reference,app/dev-reference,features/forge-reference,xr/forge/reference-viewer.ts}`.
-- Tests 2026-12-28: all web suites 2383 OK after the merge (`src/engine` 524, `src/xr` 1066, the rest 793), tsc clean, eslint 0 errors, realistic-objects 5 OK. API without `torch` (its host is refused in the cloud):
+- Tests 2026-12-28: all web suites 2422 OK after the merge and 2.113, tsc clean, eslint 0 errors, realistic-objects 5 OK. API without `torch` (its host is refused in the cloud):
   593 OK, 2 skipped, 1 failed only because of the AWS settings of the cloud container (`test_s3_client`, passes with `AWS_CONFIG_FILE=/dev/null`); mypy: one error, `torch` missing here. Web and API not running.
   Suites go two by two (`--maxWorkers 2`), under two minutes each; API: `uv sync --frozen --no-install-package torch --no-install-package torchaudio`, then `uv run --no-sync pytest`.
 - Owner's files: `~/Téléchargements/chibi-morpho/<character>/` and `~/Téléchargements/chibi-boy-gen8/parties-v30/`.
@@ -27,7 +27,7 @@ Read docs/handoff.md and continue with the next actions.
   `curl -H 'Accept-Encoding: zstd' -D - -o /dev/null https://melodiscape.cloud/api/chibi/cast/gen9-ondin/00-ondin.glb` answers `content-encoding: zstd`.
 - Never commit `.claude/worktrees/`: an old worktree, branch `phase-G3-chibi-curls`, whose pending work of 2026-12-24 is now in two local commits, not pushed, not merged (main has gone further).
 
-## 2. Last session (2026-12-28, Claude Code, spec 19 tasks 2.109 to 2.112: back with the song, lighter to draw, phones, a truer picture)
+## 2. Last session (2026-12-28, Claude Code, spec 19 tasks 2.109 to 2.113: back with the song, lighter to draw, phones, a truer picture)
 
 - 2.109 Pressing Play built the town again with another seed: who was driving lost the vehicle, a phone stopped for seconds. The world shown before Play is now the one of the first run (`use-play-seed.ts`), a new run gives the vehicle back
   to the viewer (`world-host.ts` `currentRoute`). The way home of a flier follows the song on a slow device. Seen in the real page, song playing: light plane home in 14.3 s, helicopter in 16.9 s, no leap.
@@ -37,6 +37,8 @@ Read docs/handoff.md and continue with the next actions.
 - 2.112 Seen in pictures of both tiers and cured: staff burnt into a white slab, trees like green balls, bare blue hills, plastic green parks, dark corners. Light tier, rustic village from above: 107 calls, 0.91 M triangles.
 - Limits: every figure comes from software drawing. **No real phone, headset or gamepad was tried**; the owner's Android was very slow before this work and must be measured again.
 - Models: .glb and .lod together 214.6 of 215 MB: **nothing more fits** without making others lighter. The previous section 2 was added at the **end** of `docs/handoff-archive/2026-12.md` (the file may not be read from here).
+- 2.113 The device is read (`xr/device-grade.ts`), measured, remembered (ADR 012); account menu: 3D quality Auto / Light / High. Tried in the real page with five simulated devices; the grades come from public ranks,
+  the reports of real devices correct them. What the camera sees is tested with a box in place of a wide sphere: 0 pixel differs, city walk 1.7 → about 1.45 M triangles at 640x400.
 - Merge of phase O1: `LodTwins` keeps main's dealing (each picture's own camera, shadows whole, two eyes) over our levels (`levelsOf`, `.lod` lists, five of them) and leaves out what is smaller than two pixels;
   `lightenStandIn` serves only the models without a `.lod`.
 

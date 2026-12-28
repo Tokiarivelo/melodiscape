@@ -2,10 +2,20 @@
  * How many pixels the world is drawn with, from what the device manages. As sharp as the screen while the pictures come fast enough, a little less when they do not, and only if
  * that helps: a device held up by something else than its pixels keeps its sharp picture. Outside XR; `performance.now()` only times pictures, it moves nothing.
  */
-import type { RenderQuality } from './quality-tier';
+import { firstRatio, type DeviceGrade } from './device-grade';
 
-/** Never softer than the page itself, never finer than the eye can tell on a small screen. */
-export const SHARPNESS = { least: 1, most: 2, start: { low: 1.5, high: 2 } } as const;
+/** Never softer than the page itself, but on a large screen (a picture of `enough` million pixels is then the least), never finer than the eye can tell on a small one. */
+export const SHARPNESS = { least: 1, most: 2, enough: 1.3 } as const;
+/** The page the world is drawn in: millions of its points matter as much as the ratio of the screen. */
+export interface Stage {
+  readonly screen: number;
+  /** Width by height, in points of the page. */
+  readonly points: number;
+  readonly grade: DeviceGrade;
+  /** What this device settled on the last time. */
+  readonly last?: number | null;
+}
+const leastOf = (points: number): number => (points > 0 ? Math.min(SHARPNESS.least, Math.max(0.5, Math.sqrt((SHARPNESS.enough * 1e6) / points))) : SHARPNESS.least);
 /** Milliseconds a picture: slower than `slow` asks for fewer pixels, faster than `fast` allows more. */
 const PACE = { slow: 23, fast: 18.6, goal: 16.7 } as const;
 /** Pictures and milliseconds looked at before each decision; a longer gap (page hidden, a model that arrives) starts again. */
@@ -29,8 +39,18 @@ export class Sharpness {
   private tried: { readonly from: number; readonly ms: number; readonly up: boolean } | null = null;
   ratio: number;
 
-  constructor(private readonly screen: number, quality: RenderQuality) {
-    this.ratio = Math.min(sharpestOf(screen), SHARPNESS.start[quality]);
+  private readonly most: number;
+  private readonly least: number;
+
+  constructor({ screen, points, grade, last }: Stage) {
+    this.most = sharpestOf(screen);
+    this.least = leastOf(points);
+    this.ratio = round(Math.min(this.most, Math.max(this.least, last ?? firstRatio(grade, points))));
+  }
+
+  /** As fine as this screen allows. */
+  get sharpest(): boolean {
+    return this.ratio >= this.most;
   }
 
   /** After each picture; the new ratio when it changes, else `null`. */
@@ -68,15 +88,15 @@ export class Sharpness {
     }
     if (ms > PACE.slow) {
       this.calm = 0;
-      if (this.noFall > 0 || ratio <= SHARPNESS.least) return ratio;
-      const next = Math.max(SHARPNESS.least, ratio * Math.min(0.9, Math.max(0.72, Math.sqrt(PACE.goal / ms))));
+      if (this.noFall > 0 || ratio <= this.least) return ratio;
+      const next = Math.max(this.least, ratio * Math.min(0.9, Math.max(0.72, Math.sqrt(PACE.goal / ms))));
       this.tried = { from: ratio, ms, up: false };
       return next;
     }
     this.calm = ms < PACE.fast ? this.calm + 1 : 0;
-    if (this.calm < CALM.rise || this.noRise > 0 || ratio >= sharpestOf(this.screen)) return ratio;
+    if (this.calm < CALM.rise || this.noRise > 0 || ratio >= this.most) return ratio;
     this.calm = 0;
     this.tried = { from: ratio, ms, up: true };
-    return Math.min(sharpestOf(this.screen), ratio * 1.15);
+    return Math.min(this.most, ratio * 1.15);
   }
 }

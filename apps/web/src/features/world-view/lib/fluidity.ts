@@ -24,8 +24,8 @@ export const verdictOf = (fps: number): "good" | "fair" | "poor" => (fps >= 50 ?
 export function reportOf(steps: readonly FluidityStep[], page: { width: number; height: number }): string {
   const last = steps[steps.length - 1]?.readings;
   return [
-    `Melodiscape fluidity | world ${last?.world || "?"} | page ${page.width}x${page.height} @${last?.screen ?? 1} | ${last?.quality ?? "?"} | song ${last?.playing ? "playing" : "paused"}`,
-    `GPU ${last?.gpu || "?"}`,
+    `Melodiscape fluidity | world ${last?.world || "?"} | page ${page.width}x${page.height} @${last?.screen ?? 1} | ${last?.quality ?? "?"} ${last?.chosen ? "(chosen)" : "(auto)"} | song ${last?.playing ? "playing" : "paused"}`,
+    `GPU ${last?.gpu || "?"} | taken for: ${last?.device || "?"}`,
     ...steps.map((s) => `${s.mode}: ${s.fps} fps, slowest ${s.worst} ms, ${Math.round(s.readings.triangles / 1000)}k triangles, ${s.readings.calls} calls, sharpness ${s.readings.sharpness}`),
   ].join("\n");
 }
