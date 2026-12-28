@@ -944,8 +944,14 @@ async function buildWorld(
     const route = chosenRoute();
     if (pilot && pilot.base !== route) {
       const routes = routesOf();
-      if (!routes.includes(pilot.base)) letGo(); // another song
-      else {
+      if (!routes.includes(pilot.base)) { // another town, or the same song from its beginning
+        letGo();
+        if (nav.piloting && route?.cabin && baseClock && basePlan) { // its vehicle is still in the hands of the viewer
+          pilot = new RidePilot(route, songT(), pilotGround(basePlan));
+          tellDriven();
+          if (pilot.class !== nav.piloting) nav.setPiloting(false); // (that one is not in this town: another kind of vehicle has other controls)
+        }
+      } else {
         pilot.goHome(songT(), playsNow());
         away = [...away, pilot];
         pilot = null;
@@ -1029,7 +1035,8 @@ async function buildWorld(
   let placesSlot = -1;
   const updatePilot = (t: number): void => {
     const now = performance.now();
-    const dt = Math.min(NAV_MAX_STEP_SEC, Math.max(0, (now - pilotClock) / 1000));
+    const passed = Math.max(0, (now - pilotClock) / 1000);
+    const dt = Math.min(NAV_MAX_STEP_SEC, passed);
     pilotClock = now;
     if (!inSession && nav.acceptsInput) nav.input.readPad(globalThis.navigator?.getGamepads?.().find((p) => p?.connected && p.mapping === "standard"), (code) => nav.act(code));
     if (pilot || away.length > 0) {
@@ -1041,7 +1048,7 @@ async function buildWorld(
         away = [...away, held];
         tellDriven();
       }
-      for (const p of [pilot, ...away]) p?.step(nav.hands(), dt, t, playsNow());
+      for (const p of [pilot, ...away]) p?.step(nav.hands(), dt, t, playsNow(), passed);
       if (pilot?.back || away.some((p) => p.back)) {
         if (pilot?.back) pilot = null;
         away = away.filter((p) => !p.back);

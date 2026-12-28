@@ -23,12 +23,12 @@ export function pageLoadSalt(): number {
 }
 
 /**
- * World seed of one run of the song: `baseSeed` until the first Play, then a new seed for every run (each Play from
- * the beginning), so the objects of the world are arranged differently each time. Pausing and resuming keeps it, and so
- * does leaving the play page and coming back during the run (`pageLoadSalt`).
+ * World seed of one run of the song: a new one for every run (each Play from the beginning), so the objects of the world are arranged differently each time. The world
+ * shown before the first Play is already the one of the first run: pressing Play builds nothing again (a phone would stop for seconds, and who drives would lose their
+ * vehicle). Pausing and resuming keeps it, and so does leaving the play page and coming back during the run (`pageLoadSalt`).
  * The world stays a pure function of (analysis, template, seed): only the seed changes.
  */
 export function usePlaySeed(run: number, baseSeed: number, salt: () => number = pageLoadSalt): number {
   const [pageSalt] = useState(salt);
-  return run === 0 ? baseSeed : hashSeed((baseSeed ^ pageSalt) >>> 0, `run:${run}`);
+  return hashSeed((baseSeed ^ pageSalt) >>> 0, `run:${Math.max(1, run)}`);
 }

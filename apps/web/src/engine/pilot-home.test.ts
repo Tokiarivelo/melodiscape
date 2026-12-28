@@ -86,4 +86,28 @@ describe('the way home of a flier', () => {
     expect(most).toBeLessThan(600);
     expect(Math.hypot(s.x - at(t).x, s.y - at(t).y, s.z - at(t).z)).toBeLessThan(1e-6);
   });
+
+  it.each([['heli', 0.9], ['jet', 0.9], ['heli', 2.5], ['car', 0.9], ['boat', 1.5]] as const)('comes home with the song on a machine that draws a picture now and then (%s, %s s each)', (kind, each) => {
+    const land = kind === 'car' || kind === 'boat';
+    const at = (t: number) => ({ x: 40 + 4 * t, y: land ? 0 : 140, z: 12, hx: 1, hz: 0 });
+    const world: PilotGroundWorld = land ? { ...towers, free: () => true, clear: () => true, over: () => 0 } : towers;
+    const trip = new HomeTrip({ kind, at, world, level: 0 }, { ...start, x: 12, y: land ? 0 : 120, z: 60, down: land, speed: 6 }, 0, true);
+    let [t, arrived, s] = [0, false, start];
+    // (the frame loop never moves a vehicle by more than 0.1 s of its own at once)
+    for (; t < 150 && !arrived; ) ({ arrived, state: s } = trip.step(0.1, (t += each), true, each));
+    expect(arrived).toBe(true);
+    expect(Math.hypot(s.x - at(t).x, s.z - at(t).z)).toBeLessThan(land ? 1 : 1e-6);
+  });
+
+  it('seeks another way when the song really jumps', () => {
+    const at = (t: number) => ({ x: 30 * t, y: 140, z: 12, hx: 1, hz: 0 });
+    const trip = new HomeTrip({ kind: 'jet', at, world: towers, level: 0 }, { ...start, x: 0, y: 120, z: 40, down: false, speed: 50 }, 0, true);
+    let [t, s, arrived] = [0, { ...start }, false];
+    for (let i = 0; i < 60; i += 1) ({ state: s } = trip.step(1 / 60, (t += 1 / 60), true));
+    t += 20;
+    const before = s;
+    ({ state: s, arrived } = trip.step(1 / 60, t, true));
+    expect(arrived).toBe(false);
+    expect(Math.hypot(s.x - before.x, s.z - before.z)).toBeLessThan(3); // it flies on from where it is
+  });
 });

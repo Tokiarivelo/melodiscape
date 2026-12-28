@@ -38,6 +38,8 @@ export interface HomeStep {
 
 /** The song has jumped when its time and the clock part by more than this (seconds). */
 const JUMP = 0.6;
+/** After so long without a picture (a page left for another one) the way home is sought again from where the vehicle is (seconds). */
+const AWAY = 5;
 /** Longest step of a steered vehicle (seconds). */
 const STEP = 0.05;
 
@@ -56,9 +58,10 @@ export class HomeTrip {
     this.leg = plan(way, state, t, playing);
   }
 
-  step(dt: number, t: number, playing: boolean): HomeStep {
+  /** `dt`: how far a vehicle may move in one picture (bounded); `passed`: how long that picture really took. A picture of a second is slow, the song did not jump. */
+  step(dt: number, t: number, playing: boolean, passed: number = dt): HomeStep {
     const went = t - this.last;
-    const jumped = went < -1e-3 || Math.abs(went - (playing ? dt : 0)) > JUMP;
+    const jumped = went < -1e-3 || went > AWAY || Math.abs(went - (playing ? passed : 0)) > JUMP;
     this.last = t;
     if (jumped || playing !== this.playing) { // the route is elsewhere now: another way from here
       this.playing = playing;
