@@ -306,6 +306,6 @@ detail, wet streets. Added, each a switch of `lighting/look.ts` (`LOOK`, `__mwLo
 
 - The sun has meshes of its own (`castShadows` in `lod-twins.ts`), which hold only what stands in the box of its map, in a shape made for it (`shadow-shape.ts`: corners gathered in cells of 7.5 or 15 cm, a point of the map; a car goes from 211,000 triangles to a few thousand). In the town centre the map goes from 12.0 to 5.2 M triangles, at its edge from 7.1 to 3.1 M. The shapes are made by short turns after the town shows; `requestIdleCallback` never fires on a machine that is late, and that is the one that needs them.
 - Graphics card alone (GTX 960M, 86 °C, 1280 × 720, Walk, timer queries): everything but the edges 69 → 75 ms and 40 → 46 ms, about +6 ms, of which the air 2, the grass 0 to 2, the lens under 1; the edges alone +31 and +17 ms, hence their rule. Tier `low`: 26 → 28 ms, within the noise.
-- The default world (plate, no open sky) and the sea floor keep clamp and vignette, their fog and the 35 % shadow.
+- The default world (plate, no open sky) and the sea floor keep clamp and vignette, their fog and the 35 % shadow. The sea only gains the finer shadow map (its plants shade each other more sharply).
 - A trap: white paint in a shadow looks lit when black asphalt is next to it. Read the pixels (200 in the sun, 100 in the shade) before "curing" it.
 - Not done: reflections in wet streets, triplanar mountains, depth of field, blades in the open land outside the town.

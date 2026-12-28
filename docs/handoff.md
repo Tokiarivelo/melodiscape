@@ -10,32 +10,30 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 1. Repository state
 
-- Branch `phase-O1-lighter-project` (from `main` d0449146), five commits "O1: 1" to "O1: 5", merged to `main` by its pull request. Merging does not deploy: only a `v*` tag does.
-- `v1.8.0` (9690bf75) is live since 2026-12-28 14:37 UTC: all services healthy, `/api/ready`, `/play/demo` and the 9 public characters checked. Rollback: `v1.7.0`.
-  The 3D models are **not** compressed there yet: `deploy.sh` left the old Caddyfile running. Fixed on `main` (`deploy-reload-caddy`), active at the next `v*` tag; then check
-  `curl -H 'Accept-Encoding: zstd' -D - -o /dev/null https://melodiscape.cloud/api/chibi/cast/gen9-ondin/00-ondin.glb` answers `content-encoding: zstd`.
-- Never commit `.claude/worktrees/`: an old worktree, branch `phase-G3-chibi-curls`, whose pending work of 2026-12-24 is now in two local commits, not pushed, not merged (main has gone further).
-- Tests 2026-12-28: all web suites OK in parts: `src/xr` 1,044, `src/engine` 513, `src/features` 630, the rest 161; tsc and eslint clean; chibi-figure 176 and
-  chibi-decor 8 OK, gallery scripts 11 OK, `memory.py check` complete, `validate-architecture.sh` OK. API 598 OK, ruff and mypy clean (two Blender tests failed on this laptop since `snapd` renamed its launcher: fixed in `blender_converter.py`). `infra/Caddyfile` validated with `caddy:2-alpine`.
+- Branch `phase-O2-game-look` (from `main` d2cdbbcf), commits "15-render-quality: 5.1" to "5.5" and this handoff, merged to `main` by its pull request. Merging does not deploy: only a `v*` tag does.
+- `v1.8.0` (9690bf75) is live since 2026-12-28 14:37 UTC. Rollback: `v1.7.0`. Neither the look of phase O2 nor the compression of the 3D models is live: both wait for the next `v*` tag, which **the owner decides**
+  (asked, no answer yet). After it, check `curl -H 'Accept-Encoding: zstd' -D - -o /dev/null https://melodiscape.cloud/api/chibi/cast/gen9-ondin/00-ondin.glb` answers `content-encoding: zstd`.
+- Never commit `.claude/worktrees/`: an old worktree, branch `phase-G3-chibi-curls`, whose pending work of 2026-12-24 is in two local commits, not pushed, not merged (main has gone further).
+- Tests 2026-12-28, web only (nothing else changed): `src/xr` 1,068, `src/engine` 513, `src/features` 630, the rest 161, all OK; tsc and eslint clean; `validate-architecture.sh` OK. The API and chibi suites were last run for v1.8.0, all OK.
 - Web and API not running (stopped at the end of the session).
 - Owner's files: `~/Téléchargements/chibi-morpho/<character>/` and `~/Téléchargements/chibi-boy-gen8/parties-v30/`.
 
-## 2. Last session (2026-12-28, phase O1: a lighter project, the same pictures)
+## 2. Last session (2026-12-28, phase O2: the look of a game)
 
-- Owner's goal, now in `tech.md`: a web player for every device, whatever its power, with perfect pictures.
-- O1.1 `scripts/chibi/dedupe_references.py`: 170 repeated chibi sources (996 MB) are links to the gallery's copy; `build_gallery.py` builds aside, then swaps. Every path still gives the same bytes. The git history is not smaller.
-- O1.2 `LodTwins` draws only the instances the camera sees, trains included; a world, a miniature or a figure out of sight stops drawing. Living City, Walk, `high`: 0 pixel differs in four directions,
-  16.1 M triangles become 6.3 to 6.7 M, 11 to 35 % less time a picture. Proof and limits: spec 15 `design.md` § Only what the camera sees.
-- O1.3 Caddy compresses `model/gltf-binary` (animated figure 32 to 17 MB on the wire). O1.4 the 200 MB catalog is fetched ahead on computers only (`canPreloadModels`).
-- O1.5 the player's clock renders 20 times a second while playing, exact when it stops or jumps.
-- Report for the owner (private page): https://claude.ai/artifact/DeSLDSA9JEZL71RakhDZPE
-- Limits: Living City at `high` stays near 12 pictures a second on the owner's GTX 960M (87 °C). `?make=chibi` was opened and looked right, but was only profiled, not made faster. Nothing was tried on a real phone or headset, nor the culling in IWER.
+- Owner's request: use `docs/game-dev-terms.md` (branch `claude/game-dev-terms`, now in `main`) to get pictures as beautiful and real as a video game. Terms and files: spec 15 `design.md` § The look of a game.
+- Every term is a switch of `apps/web/src/xr/lighting/look.ts` (`__mwLook` in development). `scripts/look-shots.mjs --compare` photographs the same instant with and without them, `--time` times the graphics card alone.
+- 5.2 shadows: the box of the map follows the walker, the sky colours them, the sun has its own light shapes (`shadow-shape.ts`): 12.0 to 5.2 M triangles in the map in the town centre. 5.3 air in the colour of the sky behind each
+  thing, sun through leaves. 5.4 blades of grass on the lawns. 5.5 contact hollows, sun shafts, colours of the hour, smooth edges only where the machine holds 60 pictures a second.
+- Cost on the owner's GTX 960M: about +6 ms a picture at `high` (69 to 75, 40 to 46), nothing measurable at `low`. The default neon world does not change; the sea only gets finer shadows.
+- Bug cured: the pools of light under street lamps were lit at noon while the song was paused.
+- Limits: seen in Chrome on one computer only: no phone, no headset, not in IWER. Not done: reflections in wet streets, triplanar mountains, depth of field, blades outside the town.
 
 ## 3. Next actions
 
 00. **Agent** — O1, next gains with the same picture: (a) `?make=chibi` in cinema mode draws the scene five times a picture, three of them for shadow lamps (about 730 draws): refresh a lamp's shadow only when something
    moved, then compare pixels (`xr/post`, `chibi-quality.ts`); (b) pack the chibi figures with meshopt at image build (Landy 31.6 to 14.7 MB, 9.3 MB once compressed); (c) `compileAsync` and a bounded model cache for phones.
-00a. **Human** — open Living City and `?make=chibi` on a phone and a tablet; say which sources of the chibi references may stay in the public repository.
+0-. **Human** — say yes or no to the tag `v1.8.1` (puts the new look and the compressed models online; a few seconds of downtime).
+00a. **Human** — look at Living City at sunset on the lawns, then open Living City and `?make=chibi` on a phone and a tablet; say which sources of the chibi references may stay in the public repository.
 0. **Agent** — "every object, one by one" is finished. Next: a list for the other villages in `TOWN_HOUSES`; then life: zoo animals and crabs that walk, people on the rides (in the cabins they wait for the owner); driving with the controllers of a headset.
    Too heavy for a Quest as they are (look tool): `nemo-reef` 45–60 M triangles, `abyssal-currents` 25 M, `coral-bay` 22–40 M, `enchanted-realm` 80–94 M.
    2026-12-27 (`claude/quest-sea-budget`): `nemo-reef` keeps 60 copies per kind (was 300); at `low`, a model with levels gets a stand-in of 1,000 triangles or the fewest that keep 90 % of its surface (`lightenStandIn`: 18 of 28 sea models lighter, 156 k to 87 k triangles of stand-ins; 10 left as authored, 6 of them under 4 k). Still heavy and left as authored: `staghorn_coral` 17 k, `fish_school` 15 k, `coral_fan` 14 k, `shipwreck` 8 k (their branches break apart: a lighter stand-in has to be made in `build_reef.py` / `build_sea.py`). Not yet measured at `low`; the near level (30–150 k per model) is untouched.
@@ -59,8 +57,9 @@ Read docs/handoff.md and continue with the next actions.
 
 | Task | Owner | Status | Note |
 |---|---|---|---|
-| O1 lighter project, 1–5 | Claude Code | done | § 2 |
+| O1 lighter project, 1–5 | Claude Code | done | archive 2026-12 |
 | O1 next gains (a)–(c) | — | todo | § 3, item 00 |
+| O2 the look of a game, 5.1–5.5 | Claude Code | done | § 2 |
 | 19-chibi-pipeline-v2 2.41 | Claude Code | done | `ai/morpho/` |
 | 19-chibi-pipeline-v2 2.42–2.106 | Claude Code | done | `ai/morpho/cast/`, `panels.py`, `boards.py`, `angles.py`, `oval.py`, `prior.py`, `facescore.py`, `chibi-animate/motion/` |
 | Chibi v30 verdict | Human | todo | § 3 |
@@ -111,4 +110,4 @@ Read docs/handoff.md and continue with the next actions.
 | 11-editable-notes | 1–8, 10 done | 9 Quest | design.md § As built |
 | 13-authored-models | phases 1–8 done | 4.3 / 8.7 Quest | design.md § As built |
 | 14-base-plans | 8.1–8.8 done | 8.9 Quest | `docs/plans-next-steps.md` |
-| 15-render-quality | agent tasks done, O1 done | 4.2 phone + Quest | design.md § Only what the camera sees |
+| 15-render-quality | agent tasks done, O1 and O2 done | 4.2 phone + Quest | design.md § The look of a game |
