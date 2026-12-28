@@ -1,6 +1,15 @@
 # DOMAIN=localhost → Caddy's internal CA (local); a real domain → Let's Encrypt.
 {$DOMAIN:localhost} {
 	encode zstd gzip
+	# 3D models are not in Caddy's default list of types. An animated figure goes from 32 to 17 MB on the wire,
+	# the town models lose about a third; the same bytes once received.
+	encode {
+		zstd
+		gzip
+		match {
+			header Content-Type model/gltf-binary*
+		}
+	}
 
 	# FastAPI already hides docs outside development; Caddy blocks them too unless API_DOCS=true.
 	@docs {
@@ -41,7 +50,7 @@
 	@demo path /demo/*
 	header @demo >Cache-Control "public, max-age=86400"
 
-	# Authored 3D models (about 11 MB of GLB): keep them a day, so a replay does not download them again (Next sends
+	# Authored 3D models (about 209 MB of GLB in all, a world loads a part of them): keep them a day, so a replay does not download them again (Next sends
 	# max-age=0 for public files). The web app also fetches them in idle time before the first play.
 	@models path /models/*
 	header @models >Cache-Control "public, max-age=86400"
