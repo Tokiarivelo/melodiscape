@@ -1,6 +1,6 @@
 # Melodiscape — root commands. See .kiro/steering/infrastructure.md and testing.md. `make help` lists the targets.
 .PHONY: real-setup real-model forge-figurines forge-check cars ads town-props ocean-models help install garage-init garage-up pico-apk pico-test pico-budget pico-webprobe pico-web-bundle pico-web-bundle-docker \
-	dev dev-all dev-db-password dev-web-stack kill-web kill-all dev-local dev-redis dev-infra dev-api dev-worker dev-web up down restart ps logs shell \
+	dev dev-all dev-db-password dev-web-stack kill-web kill-all dev-local dev-redis dev-infra dev-api dev-worker dev-web phone phone-web up down restart ps logs shell \
 	build build-api build-web rebuild \
 	test test-api test-web check check-api check-web bundle-check arch lint format schemas schemas-check \
 	deploy github-env check-env db-password \
@@ -72,6 +72,15 @@ dev-local: ## Everything on the host, no Docker: API (SQLite) + web, plus Redis 
 	@mkdir -p $(API)/.data
 	@test -n "$(HAS_REDIS)" || echo "make dev-local: redis-server not found: uploads are not analysed (demo, editor, store, sign-in work). Install redis-server or use make dev-infra"
 	DATABASE_URL=$(LOCAL_DB) $(MAKE) -j4 dev-api dev-web $(if $(HAS_REDIS),dev-redis dev-worker)
+
+phone: ## Fast build of the web app and the API (SQLite), open to the phones and headsets of the same network (docs/phone-test.md)
+	@mkdir -p $(API)/.data
+	WEB_PROXY_API=1 pnpm -C $(WEB) build
+	@echo "On the phone, same Wi-Fi:"; for ip in $$(hostname -I 2>/dev/null || ipconfig getifaddr en0); do echo "  http://$$ip:$(WEB_PORT)/play/demo?template=living-city"; done
+	DATABASE_URL=$(LOCAL_DB) $(MAKE) -j2 dev-api phone-web
+
+phone-web:
+	pnpm -C $(WEB) exec next start -H 0.0.0.0 -p $(WEB_PORT)
 
 dev-redis: ## Redis on the host (needs redis-server): 127.0.0.1:6379, no persistence
 	redis-server --bind 127.0.0.1 --port 6379 --save "" --appendonly no

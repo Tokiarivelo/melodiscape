@@ -37,9 +37,10 @@ export function isSoftwareRendererName(renderer: string): boolean {
 }
 
 /** Starting tier from the URL override and the stored choice (pure). */
-export function initialQuality(urlOverride: RenderQuality | null, stored: RenderQuality | null): QualityState {
+/** `touch`: a phone or a tablet starts on `low`, whose picture is as sharp as it can hold (`sharpness.ts`). */
+export function initialQuality(urlOverride: RenderQuality | null, stored: RenderQuality | null, touch = false): QualityState {
   const chosen = urlOverride ?? stored;
-  return { quality: chosen ?? 'high', userChosen: chosen !== null };
+  return { quality: chosen ?? (touch ? 'low' : 'high'), userChosen: chosen !== null };
 }
 
 /** Median fps of the samples is under the threshold, with enough samples to judge. */
@@ -62,6 +63,8 @@ type Listener = (state: QualityState) => void;
 interface QualityEnv {
   readonly search: string;
   readonly storage: Pick<Storage, 'getItem' | 'setItem'> | null;
+  /** The main pointer is a finger. */
+  readonly touch?: boolean;
 }
 
 function browserEnv(): QualityEnv {
@@ -72,7 +75,7 @@ function browserEnv(): QualityEnv {
   } catch {
     // Blocked storage (private mode, sandboxed frame): the choice lasts for the page only.
   }
-  return { search: window.location.search, storage };
+  return { search: window.location.search, storage, touch: typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches };
 }
 
 export class QualityStore {
@@ -83,14 +86,14 @@ export class QualityStore {
 
   get state(): QualityState {
     if (!this.current) {
-      const { search, storage } = this.env();
+      const { search, storage, touch } = this.env();
       let stored: RenderQuality | null = null;
       try {
         stored = parseQuality(storage?.getItem(RENDER_QUALITY_STORAGE_KEY));
       } catch {
         stored = null;
       }
-      this.current = initialQuality(parseQuality(new URLSearchParams(search).get('quality')), stored);
+      this.current = initialQuality(parseQuality(new URLSearchParams(search).get('quality')), stored, touch);
     }
     return this.current;
   }

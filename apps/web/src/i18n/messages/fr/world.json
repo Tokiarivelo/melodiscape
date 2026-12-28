@@ -313,5 +313,20 @@
   "objects.paint.blue": "Bleu",
   "objects.paint.yellow": "Jaune",
   "objects.backToWorld": "Retour au monde",
-  "objects.backToLibrary": "Retour à la bibliothèque"
+  "objects.backToLibrary": "Retour à la bibliothèque",
+  "fluid.start": "Tester la fluidité (30 s)",
+  "fluid.title": "Test de fluidité",
+  "fluid.running": "Mesure : {step}. Ne touche à rien un instant.",
+  "fluid.paused": "La chanson est en pause : lance-la pour un résultat plus juste.",
+  "fluid.good": "Fluide",
+  "fluid.fair": "Presque fluide",
+  "fluid.poor": "Lent",
+  "fluid.rate": "{fps} images par seconde",
+  "fluid.detail": "la plus lente {worst} ms · {triangles} k triangles · netteté {sharpness} sur {screen}",
+  "fluid.copy": "Copier le résultat",
+  "fluid.copied": "Résultat copié",
+  "fluid.copyFailed": "Copie refusée : sélectionne le texte ci-dessous.",
+  "fluid.again": "Refaire le test",
+  "fluid.close": "Fermer",
+  "fluid.stop": "Arrêter"
 }

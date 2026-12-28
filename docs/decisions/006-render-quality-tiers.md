@@ -1,5 +1,5 @@
 # 006. Render quality tiers instead of a hardware guess
-**Date:** 2026-12-07 · **Status:** Accepted
+**Date:** 2026-12-07 · **Status:** Accepted, pixel ratios and the start of phones changed by [011](011-phones-start-light.md)
 ## Context
 The canvas rendered at a pixel ratio of 1 on every phone that reports 4 GB or less (`isLowEndDevice`). Chrome rounds
 `navigator.deviceMemory` down to a power of two, so most 4–6 GB Android phones report 4 and got a blurry, upscaled

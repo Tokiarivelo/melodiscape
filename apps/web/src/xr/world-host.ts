@@ -92,6 +92,7 @@ import type {
 } from "./navigation/navigation-controller";
 import type { ViewPresetId } from "./navigation/orbit-camera";
 import { FpsProbe, qualityStore, type RenderQuality } from "./quality-tier";
+import { Sharpness } from "./sharpness";
 import { singlePassTransparent } from "./low-tier";
 import { templateKeepsPlate } from "@/engine/town";
 import type { MusicScene, WorldClock } from "./systems/world-systems";
@@ -164,6 +165,17 @@ export type { InventoryEntry } from "./object-inventory";
 export type GameKey = "KeyW" | "KeyA" | "KeyS" | "KeyD" | "Space" | "ShiftLeft";
 /** A walker gets in a vehicle whose side is this near (metres). */
 const REACH_M = 3;
+
+export interface WorldReadings {
+  readonly triangles: number;
+  readonly calls: number;
+  /** Pixels drawn for one of the page, and those the screen has. */
+  readonly sharpness: number;
+  readonly screen: number;
+  readonly quality: RenderQuality;
+  readonly gpu: string;
+  readonly playing: boolean;
+}
 
 export interface WorldHandle {
   /** Replaces the song, template, seed or clock (typed command API, frontend.md). */
@@ -244,6 +256,8 @@ export interface WorldHandle {
   getInOrOut(): void;
   /** The dials of the driven vehicle; null when nobody drives. */
   pilotDials(): PilotDials | null;
+  /** What the last picture cost, and with what it was drawn (the fluidity test of the view panel). */
+  readings(): WorldReadings;
   /** Flies the Explore camera to the vehicle of the current route. */
   seeVehicle(): void;
   /** Objects present in the world now, one entry per kind and body variant (view-only). */
@@ -300,7 +314,7 @@ type WorldLike = Pick<IWSDK.World, "launchXR" | "exitXR" | "destroy"> & {
   >;
   renderer: Pick<
     IWSDK.World["renderer"],
-    "dispose" | "forceContextLoss" | "domElement" | "setPixelRatio" | "setSize" | "getContext" | "toneMapping" | "toneMappingExposure" | "extensions"
+    "dispose" | "forceContextLoss" | "domElement" | "setPixelRatio" | "getPixelRatio" | "info" | "setSize" | "getContext" | "toneMapping" | "toneMappingExposure" | "extensions"
   > & { readonly xr?: { readonly isPresenting: boolean }; readonly compileAsync?: IWSDK.World["renderer"]["compileAsync"]; debug?: { checkShaderErrors: boolean } };
   scene?: { onAfterRender: IWSDK.World["scene"]["onAfterRender"] };
   session: XRSession | undefined;
@@ -583,25 +597,10 @@ const ZONE_LIFT = 0.06;
 /** Radius of the drop marker, in plan units (metres from the centre of the plate). */
 const DROP_MARKER_RADIUS = 2;
 
-/** Device pixel ratio cap (I2 requirement 1): beyond 2 the fill cost grows with no visible gain. */
-export const MAX_PIXEL_RATIO = 2;
-/** Pixel ratio cap of the `low` render quality (15-render-quality requirement 2): still sharper than 1 on a phone. */
-export const LOW_PIXEL_RATIO = 1.25;
 /** Frames drawn after a scene change before the world counts as ready. */
 const SETTLE_FRAMES = 3;
 /** The longest the loading cover stays for the programs of the world. */
 const PREPARE_MS = 6000;
-
-/**
- * Pixel ratio actually used for a device ratio and a render quality: in `[1, cap]`, `cap` 2 (`high`) or 1.25 (`low`).
- * The tier, not a hardware guess, decides: phones report rounded memory and the dev XR emulator a headset user agent.
- */
-export function cappedPixelRatio(devicePixelRatio: number, quality: RenderQuality = qualityStore.quality): number {
-  return Math.min(
-    quality === "low" ? LOW_PIXEL_RATIO : MAX_PIXEL_RATIO,
-    Math.max(1, Number.isFinite(devicePixelRatio) ? devicePixelRatio : 1),
-  );
-}
 
 type Point = { x: number; y: number; z: number };
 
@@ -682,14 +681,20 @@ async function buildWorld(
     devHooks().__mwWeather = weatherStore; // time of day and weather for scripts/walk-shots.mjs (`MW_SKY`)
   }
   dropResizeWhilePresenting(world.renderer);
+  // As many pixels as the device manages, for this screen and this tier.
+  let sharpness: { readonly of: string; readonly state: Sharpness } | null = null;
+  const sharpnessNow = (): Sharpness => {
+    const ratio = globalThis.devicePixelRatio ?? 1;
+    const of = `${ratio} ${qualityStore.quality}`;
+    if (sharpness?.of !== of) sharpness = { of, state: new Sharpness(ratio, qualityStore.quality) };
+    return sharpness.state;
+  };
   // The canvas follows its container (I2 requirement 1); in XR the headset owns the drawing buffer size.
   const fit = (): void => {
     const width = host.clientWidth;
     const height = host.clientHeight;
     if (disposed || world.session || width < 1 || height < 1) return;
-    world.renderer.setPixelRatio(
-      cappedPixelRatio(globalThis.devicePixelRatio ?? 1),
-    );
+    world.renderer.setPixelRatio(sharpnessNow().ratio);
     world.renderer.setSize(width, height);
     world.camera.aspect = width / height;
     world.camera.updateProjectionMatrix();
@@ -701,13 +706,23 @@ async function buildWorld(
   // Render quality (15-render-quality requirement 2): a CPU rasterizer starts on `low`; a change refits the canvas.
   const gl = world.renderer.getContext();
   const glInfo = gl.getExtension("WEBGL_debug_renderer_info");
-  qualityStore.noteRenderer(String(gl.getParameter(glInfo ? glInfo.UNMASKED_RENDERER_WEBGL : gl.RENDERER) ?? ""));
+  const gpuName = String(gl.getParameter(glInfo ? glInfo.UNMASKED_RENDERER_WEBGL : gl.RENDERER) ?? "");
+  qualityStore.noteRenderer(gpuName);
   // Asking for the errors of a program waits for it: only while developing.
   if (world.renderer.debug) world.renderer.debug.checkShaderErrors = process.env.NODE_ENV !== "production";
+  // Counted right after the world itself: with the finishing passes of `high`, `info` ends on a single rectangle.
+  let drawn = { triangles: world.renderer.info?.render.triangles ?? 0, calls: world.renderer.info?.render.calls ?? 0 };
+  if (world.scene) {
+    world.scene.onAfterRender = (renderer) => {
+      const { triangles, calls } = renderer.info.render;
+      drawn = { triangles, calls };
+    };
+  }
   const offQuality = qualityStore.subscribe(() => fit());
   // One fps probe per page, outside XR, only while `high` is a guess (performance.now times frames, not visuals).
   let probe: FpsProbe | null = qualityStore.state.userChosen || qualityStore.quality === "low" ? null : new FpsProbe();
   const probeFrame = (): void => {
+    if (!world.session && sharpnessNow().frame(performance.now()) !== null) fit();
     if (!probe || world.session) return;
     const verdict = probe.frame(performance.now());
     if (verdict === "measuring") return;
@@ -1378,6 +1393,9 @@ async function buildWorld(
     },
     getInOrOut() {
       nav.act("KeyF");
+    },
+    readings() {
+      return { ...drawn, sharpness: world.renderer.getPixelRatio(), screen: globalThis.devicePixelRatio ?? 1, quality: qualityStore.quality, gpu: gpuName, playing: playsNow() };
     },
     pilotDials() {
       return nav.piloting ? (pilot?.dials() ?? null) : null;

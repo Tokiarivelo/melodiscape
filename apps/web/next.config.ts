@@ -15,7 +15,7 @@ const nextConfig: NextConfig = {
     proxyClientMaxBodySize: '30mb',
   },
   async rewrites() {
-    return process.env.NODE_ENV === 'development'
+    return process.env.NODE_ENV === 'development' || process.env.WEB_PROXY_API === '1' // `make phone`: a fast build without Caddy
       ? [{ source: '/api/:path*', destination: `${DEV_API_URL}/api/:path*` }]
       : [];
   },

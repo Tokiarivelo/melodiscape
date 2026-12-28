@@ -53,7 +53,7 @@ GPU: Intel Iris Pro P5200 through ANGLE Vulkan.
 - `xr/quality-tier.ts`: `qualityStore` (`?quality=`, stored choice `music-world.renderQuality`, software renderer → `low`)
   and `FpsProbe` (frame gaps over 1 s restart it, so a hidden tab is never judged slow). The world host feeds the probe
   from `onFrame` outside XR and refits the canvas when the tier changes.
-- `cappedPixelRatio(dpr, tier)`: `high` ≤ 2, `low` ≤ 1.25. Measured on the Intel iGPU: Living City on the phone profile is
+- Since ADR 011 the ratio follows the pace (`xr/sharpness.ts`). Before: `cappedPixelRatio(dpr, tier)`: `high` ≤ 2, `low` ≤ 1.25. Measured on the Intel iGPU: Living City on the phone profile is
   downgraded to `low` by the probe (1.25, 487×1055); `?quality=high` gives 2 (780×1688).
 - Phone Explore toolbar: under `sm` only Explore, Walk, Ride (and Get off) stay; presets, routes, reset, View and the note
   editor open behind **More** (`aria-expanded`). After-shots: `docs/screenshots/render/after-1-*.webp`.

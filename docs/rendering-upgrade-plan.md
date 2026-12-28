@@ -52,7 +52,7 @@ Files: `xr/world-host.ts`, `xr/perf-tier.ts`, new `xr/quality-tier.ts` (+ test),
    software-renderer check (same logic as mitsinjo `use-scene-quality.ts` and `utils/webgl.ts`).
 2. Add an fps probe: median fps below `AUTO_DOWNGRADE_FPS = 28` over `MAX_PROBE_MS = 8000` ms downgrades once, never
    if the user chose a tier. Read time with `performance.now()` for the probe only; it is not scheduling visuals.
-3. Replace the hardware test in `cappedPixelRatio`: `high` caps at 2, `low` caps at 1.25, minimum 1. Keep
+3. (Done, then replaced by `xr/sharpness.ts`, ADR 011.) Replace the hardware test in `cappedPixelRatio`: `high` caps at 2, `low` caps at 1.25, minimum 1. Keep
    `isLowEndDevice` only for `townInstanceCap` (object counts), not for resolution.
 4. Pass the tier to the world host so lights, shadows and post-process follow it.
 

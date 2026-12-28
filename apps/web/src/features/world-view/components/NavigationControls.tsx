@@ -9,9 +9,10 @@ import { PilotHud } from "./PilotHud";
 import { TouchPad } from "./TouchPad";
 import { WALK_MAP_ID, WalkMap, mapPoint } from "./WalkMap";
 import { DoorIcon, WheelIcon, ExploreIcon, PegmanIcon, TrainIcon } from "./NavIcons";
-import { NavPanel } from "./NavPanel";
+import { NavPanel, PANEL_ROW } from "./NavPanel";
 import { FamilyIcon, useRouteName, VehiclePanel } from "./VehiclePanel";
 import { ViewPanel } from "./ViewPanel";
+import { FluidityTest } from "./FluidityTest";
 import { withoutKey } from "../lib/keys-help";
 import type { NavigationState } from "@/xr/navigation/navigation-controller";
 import type { NavigationCommands } from "../hooks/use-navigation-shortcuts";
@@ -79,6 +80,7 @@ export function NavigationControls({
   // What F and the door button do here.
   const stand = state.canStand ? t(state.standing ? "nav.sit" : "nav.stand") : null;
   const routes = full ? (handle?.rideRoutes?.() ?? []) : []; // the trains of this world (none in a world without a metro)
+  const [testing, setTesting] = useState(false);
   const pressed = useRef<{ x: number; y: number } | null>(null);
   const suppressClick = useRef(false);
   const lastLandingPoint = useRef<{ x: number; y: number } | null>(null);
@@ -239,6 +241,7 @@ export function NavigationControls({
 
   return (
     <>
+      {testing && handle && <FluidityTest handle={handle} mode={state.mode} modes={(["explore", "walk", "ride"] as const).filter((m) => (m === "ride" ? full && routes.length > 0 : offers(m)))} onClose={() => setTesting(false)} />}
       {(walking || drag) && handle && (
         <WalkMap dragging={drag !== null} handle={handle} />
       )}
@@ -269,7 +272,7 @@ export function NavigationControls({
       <div
         aria-label={t("nav.group")}
         className={`pointer-events-none absolute left-40 right-44 top-4 flex flex-col items-start gap-2 max-sm:left-3 max-sm:right-3 max-sm:top-16 ${open ? "z-30" : "z-10"}`}
-        data-nav-busy={open || riding || state.near ? "" : undefined}
+        data-nav-busy={open || testing || riding || state.near ? "" : undefined}
         role="group"
       >
         <div className="relative w-full" ref={bar}>
@@ -396,6 +399,7 @@ export function NavigationControls({
               >
                 {children}
               </ViewPanel>
+              {handle && <button className={PANEL_ROW} onClick={() => { setPanel(null); setTesting(true); }} type="button"><Icon name="analysis" size={16} />{t("fluid.start")}</button>}
             </NavPanel>
           )}
         </div>

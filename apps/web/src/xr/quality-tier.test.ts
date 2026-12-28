@@ -50,6 +50,8 @@ describe('initialQuality and QualityStore', () => {
     expect(initialQuality('low', 'high')).toEqual({ quality: 'low', userChosen: true });
     expect(initialQuality(null, 'low')).toEqual({ quality: 'low', userChosen: true });
     expect(initialQuality(null, null)).toEqual({ quality: 'high', userChosen: false });
+    expect(initialQuality(null, null, true)).toEqual({ quality: 'low', userChosen: false }); // a phone
+    expect(initialQuality(null, 'high', true)).toEqual({ quality: 'high', userChosen: true });
   });
 
   it('reads ?quality= and the stored choice, ignores junk', () => {
