@@ -8,7 +8,7 @@ from music_world.models.application.use_cases import ImportCommand, ImportModel
 from music_world.models.domain.errors import ModelError, ModelUnsupportedError
 from music_world.models.domain.formats import CONVERTED, ModelFormat, detect_format
 from music_world.models.domain.glb_writer import write_glb
-from music_world.models.infrastructure.blender_converter import BlenderConverter
+from music_world.models.infrastructure.blender_converter import BlenderConverter, blender_binary
 from tests.fakes import InMemoryModelRepository, InMemoryObjectStore
 from tests.unit.test_glb_import import cube
 
@@ -88,6 +88,14 @@ async def test_without_a_converter_only_glb_is_taken() -> None:
         await _use_case(None).execute(_command(OBJ, "a.obj"))
     with pytest.raises(ModelUnsupportedError):
         await _use_case(None).execute(_command(b"hello", "a.txt"))
+
+
+@pytest.mark.parametrize("launcher", ["/usr/bin/snap", "/usr/lib/snapd/snapd"])
+def test_a_snap_launcher_is_replaced_by_the_blender_of_the_snap(monkeypatch: pytest.MonkeyPatch, launcher: str) -> None:
+    links = {"/snap/bin/blender": launcher, "/snap/blender/current/blender": "/snap/blender/8106/blender"}
+    monkeypatch.setattr(shutil, "which", lambda _: "/snap/bin/blender")
+    monkeypatch.setattr(Path, "resolve", lambda self, strict=False: Path(links.get(str(self), str(self))))
+    assert blender_binary("blender") == Path("/snap/blender/8106/blender")
 
 
 _REAL = shutil.which("blender") is not None and shutil.which("bwrap") is not None
