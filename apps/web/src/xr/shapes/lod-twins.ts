@@ -5,6 +5,7 @@
  * triangles changes, sorted by the `_lod` number that `scripts/blender/real_kit.py` gives each part. A tree has a fourth twin: beyond
  * `CARD_REACH` it is its own portrait on crossed cards (`tree-cards.ts`).
  */
+import { isShadowMaterial, markShadowCaster, NO_SHADOW_FLAG, SHADOW_CASTER_FLAG, shadowField } from '../lighting/sun-shadow';
 import {
   Box3,
   BufferAttribute,
@@ -24,6 +25,7 @@ import {
 } from 'three';
 import { bakedOf } from './baked-lods';
 import { LOD_ATTRIBUTE, WHO_ATTRIBUTE } from './matter-shading';
+import { SHADOW_CELL_M, shadowIndex, whenFree } from './shadow-shape';
 
 /** Up to how many real metres of the model each level is drawn (the last one goes on for ever), by render tier. */
 export const LOD_REACH = { high: [60, 260], low: [28, 130] } as const;
@@ -129,8 +131,8 @@ export const twinCulling = { on: true };
 
 /**
  * Draws only the instances that the camera of each picture sees. The test is made when the renderer has that camera in hand,
- * after the scene and the camera have moved: nothing is late, so nothing pops at the edge. The sun still draws them all
- * in its shadow map: a building behind the visitor throws its shadow in front.
+ * after the scene and the camera have moved: nothing is late, so nothing pops at the edge. The sun has meshes of its own,
+ * which hold what stands in the box of its map (`castShadows`): a building behind the visitor throws its shadow in front.
  */
 export function cullTwins(scene: Scene): void {
   const before = scene.onBeforeRender;
@@ -144,6 +146,8 @@ const clip = new Matrix4();
 const frusta: Frustum[] = [];
 /** What is smaller than so many radians is less than two pixels of a phone: not drawn. */
 const SPECK = 0.0015;
+/** Place of the box of the shadow map among them, after the eyes. */
+const SUN = 8;
 /** The four sides only: near and far depend on how the depth is stored, and hide next to nothing. */
 const SIDES = 4;
 
@@ -156,6 +160,12 @@ export class LodTwins {
   /** Of each level: instances in all, and those the camera sees (first in the buffers). */
   private readonly total: number[];
   private readonly drawn: number[];
+  /** What the sun sees, once a world has shadows: the near and the plain shape of each layer, holding only what stands in the box of the map. Never in the picture. */
+  private casters: InstancedMesh[][] | null = null;
+  private cast = Number.NaN;
+  private disposed = false;
+  /** What the shadows are cut from: for each layer, what stands near the viewer, and the rest. */
+  private readonly shades: readonly (readonly (BufferGeometry | null)[])[];
   /** The box round the model, `MOVED` larger: its middle on the upright axis, half its height, half its width whichever way a hologram turns round that axis. */
   private readonly middle: number;
   private readonly tall: number;
@@ -173,12 +183,12 @@ export class LodTwins {
   /** `side`: real length (metres) of one unit of the source along x. */
   constructor(
     readonly source: InstancedMesh,
-    layers: readonly TwinLayer[],
+    private readonly layers: readonly TwinLayer[],
     private readonly side: number,
-    reach: readonly [number, number],
+    private readonly reach: readonly [number, number],
     /** The twins stand in it. The source itself may be taken out of the scene: it no longer knows where it is. */
     private readonly parent: Object3D,
-    card: TwinCard | null = null,
+    private readonly card: TwinCard | null = null,
     /** Beyond the second reach nothing is drawn: people behind the windows of an aircraft. */
     gone = false,
   ) {
@@ -205,7 +215,12 @@ export class LodTwins {
       parent.add(mesh);
       return mesh;
     };
-    const plan = levelsOf(layers, reach, gone).filter((l) => !card || l.from < card.from);
+    const every = levelsOf(layers, reach, gone);
+    // lists made beforehand for the distance are light enough for the sun: 3 cm from the true shape near the viewer, 15 cm further off, under a cell of the map
+    const baked = !gone && layers.some((layer) => bakedOf(layer.geometry));
+    const cut = (from: number) => every.filter((l) => l.from <= from).at(-1)!.geometries;
+    this.shades = baked ? [cut(reach[0]), cut(reach[1])] : [cut(0), cut(reach[0])];
+    const plan = every.filter((l) => !card || l.from < card.from);
     this.from = plan.map((l) => l.from);
     this.levels = plan.map(({ name, geometries }) => geometries.flatMap((g, n) => (g ? [make(name, g, layers[n]!)] : [])));
     if (card) {
@@ -216,12 +231,6 @@ export class LodTwins {
     this.rank = new Int8Array(capacity);
     this.total = this.levels.map(() => 0);
     this.drawn = this.levels.map(() => 0);
-    this.levels.forEach((meshes, level) => {
-      for (const mesh of meshes) {
-        mesh.onBeforeShadow = () => void (mesh.count = this.total[level]!);
-        mesh.onAfterShadow = () => void (mesh.count = this.drawn[level]!);
-      }
-    });
     const all = new Box3();
     for (const { geometry } of card ? [...layers, card] : layers) {
       if (!geometry.boundingBox) geometry.computeBoundingBox();
@@ -290,6 +299,10 @@ export class LodTwins {
   frame(camera: Camera): void {
     this.culled = true;
     if (this.total.every((n) => n === 0)) (this.camera ??= new Vector3()).setFromMatrixPosition(camera.matrixWorld); // nothing of this kind is drawn, so none of its meshes tells where the camera is
+    if (shadowField.on && this.cast !== shadowField.version) {
+      this.cast = shadowField.version;
+      this.castShadows();
+    }
     if (!twinCulling.on) {
       this.framed.fill(Number.NaN);
       return this.deal(0);
@@ -307,13 +320,83 @@ export class LodTwins {
     this.deal(eyes.length);
   }
 
-  /** Is instance `i` in one of the first `eyes` frusta? */
-  private seen(i: number, eyes: number): boolean {
+  /** The meshes of the shadow map: the same vertices, a lighter list of triangles a little later (`shadow-shape.ts`). */
+  private makeCasters(): InstancedMesh[][] {
+    const { source, side } = this;
+    const capacity = source.instanceMatrix.count;
+    const unlit = this.meshes.some((mesh) => mesh.userData[SHADOW_CASTER_FLAG] === true); // a city building is not lit, and throws a shadow all the same
+    for (const mesh of this.meshes) {
+      mesh.userData[NO_SHADOW_FLAG] = true;
+      mesh.castShadow = false;
+    }
+    return [0, 1, 2].map((shape) =>
+      (shape < 2 ? this.layers : this.card ? [this.card] : []).flatMap((layer, n) => {
+        const from = shape < 2 ? this.shades[shape]![n] : layer.geometry;
+        if (layer.glass || !from) return [];
+        const geometry = new BufferGeometry();
+        for (const [name, a] of Object.entries(from.attributes)) if (name !== WHO_ATTRIBUTE) geometry.setAttribute(name, a);
+        geometry.setIndex(from.index);
+        geometry.boundingSphere = from.boundingSphere;
+        if (layer.material.userData.mwWho) geometry.setAttribute(WHO_ATTRIBUTE, new InstancedBufferAttribute(new Float32Array(capacity), 1));
+        const mesh = new InstancedMesh(geometry, layer.material, capacity);
+        mesh.name = `${source.name}:shadow`;
+        if (layer.shadow) mesh.customDepthMaterial = layer.shadow;
+        mesh.frustumCulled = false;
+        mesh.castShadow = unlit || isShadowMaterial(layer.material);
+        if (unlit) markShadowCaster(mesh);
+        mesh.count = 0;
+        this.parent.add(mesh);
+        if (shape < 2 && !layer.shadow) whenFree(() => {
+          const lighter = this.disposed ? null : shadowIndex(from, side, SHADOW_CELL_M[shape]!);
+          if (lighter) geometry.setIndex(new BufferAttribute(lighter, 1));
+        });
+        return [mesh];
+      }),
+    );
+  }
+
+  /** The shadow map is about to be drawn again: the instances that stand in its box, wherever the camera looks (all of them without a box). */
+  private castShadows(): void {
+    const { source, rank, parent, from: begins } = this;
+    this.casters ??= this.makeCasters();
+    const field = shadowField.matrix;
+    if (field) (frusta[SUN] ??= new Frustum()).setFromProjectionMatrix(clip.multiplyMatrices(field, parent.matrixWorld));
+    const from = source.instanceMatrix.array as Float32Array;
+    const count = [0, 0, 0];
+    const n = Math.min(source.count, rank.length);
+    for (let i = 0; i < n; i += 1) {
+      if (rank[i]! < 0 || (field && !this.seen(i, SUN + 1, SUN))) continue;
+      const shape = this.card && rank[i] === begins.length - 1 ? 2 : begins[rank[i]!]! < this.reach[0] ? 0 : 1;
+      const to = count[shape]!++;
+      for (const mesh of this.casters[shape]!) {
+        (mesh.instanceMatrix.array as Float32Array).set(from.subarray(i * 16, i * 16 + 16), to * 16);
+        const who = mesh.geometry.getAttribute(WHO_ATTRIBUTE) as InstancedBufferAttribute | undefined;
+        if (who) who.array[to] = i;
+      }
+    }
+    this.casters.forEach((meshes, shape) => {
+      for (const mesh of meshes) {
+        const many = count[shape]!;
+        mesh.visible = many > 0;
+        mesh.onBeforeShadow = () => void (mesh.count = many);
+        mesh.onAfterShadow = () => void (mesh.count = 0);
+        for (const [attribute, size] of [[mesh.instanceMatrix, 16], [mesh.geometry.getAttribute(WHO_ATTRIBUTE) as InstancedBufferAttribute | undefined, 1]] as const) {
+          if (!attribute || many === 0) continue;
+          attribute.clearUpdateRanges();
+          attribute.addUpdateRange(0, many * size);
+          attribute.needsUpdate = true;
+        }
+      }
+    });
+  }
+
+  /** Is instance `i` in one of the frusta `first` to `last` - 1? */
+  private seen(i: number, last: number, first = 0): boolean {
     const m = this.source.instanceMatrix.array as Float32Array;
     const o = i * 16;
     const y = this.middle;
     const cx = m[o + 4]! * y + m[o + 12]!, cy = m[o + 5]! * y + m[o + 13]!, cz = m[o + 6]! * y + m[o + 14]!;
-    for (let n = 0; n < eyes; n += 1) {
+    for (let n = first; n < last; n += 1) {
       const { planes } = frusta[n]!;
       let inside = true;
       for (let k = 0; k < SIDES && inside; k += 1) {
@@ -372,8 +455,9 @@ export class LodTwins {
   /** Frees the geometries and the instance buffers; the materials belong to the caller. */
   dispose(): void {
     live.delete(this);
+    this.disposed = true;
     this.watch?.removeFromParent();
-    for (const mesh of this.meshes) {
+    for (const mesh of [...this.meshes, ...(this.casters?.flat() ?? [])]) {
       mesh.removeFromParent();
       mesh.geometry.dispose();
       mesh.dispose();

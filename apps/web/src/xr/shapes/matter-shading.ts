@@ -66,6 +66,9 @@ export function hasMatter(geometry: BufferGeometry): boolean {
   return geometry.hasAttribute(MATTER_ATTRIBUTE);
 }
 
+/** How much sun goes through the leaves: 1 under an open sky (term 6 of docs/game-dev-terms.md), 0 elsewhere. */
+export const SUN_THROUGH = { value: 0 };
+
 export interface MatterOptions {
   /** Real length (metres) of one unit of the geometry, or one for each axis of a building stretched on its lot: the grain keeps its true size. */
   readonly metres: number | readonly [number, number, number];
@@ -92,6 +95,7 @@ export function addMatter(material: MeshStandardMaterial, { metres, liveryOnly =
     shader.uniforms.uMwMetres = size;
     shader.uniforms.uMwNight = GLASS_LIGHT.night;
     shader.uniforms.uMwWet = GLASS_LIGHT.wet;
+    shader.uniforms.uMwThrough = SUN_THROUGH;
     if (rooms) shader.uniforms.uMwSprig = { value: sprigTexture() };
     if (time) shader.uniforms.uMwTime = time;
     shader.vertexShader =
@@ -121,7 +125,7 @@ ${rooms ? `  vMwRoom = ${ROOM_ATTRIBUTE};
     // after `common`, where the shader has declared the place of the pixel in the view
     const drawings =
       (rooms ? ROOM_GLSL : '') +
-      `flat varying float vMwMatter;\nvarying vec3 vMwAt;\nvarying vec3 vMwFlat;\nuniform float uMwNight;\nuniform float uMwWet;
+      `flat varying float vMwMatter;\nvarying vec3 vMwAt;\nvarying vec3 vMwFlat;\nuniform float uMwNight;\nuniform float uMwWet;\nuniform float uMwThrough;
 float mwH3(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
 float mwNoise3(vec3 p) {
   vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -195,6 +199,13 @@ ${rooms ? `  if (mwIs(${MATTER.sprig}.0)) normal = normalize(vNormal); // both s
   if (mwIs(${MATTER.sprig}.0) || mwIs(${MATTER.leaf}.0)) { // a crown is a heap of small mirrors that look every way: no sheen over the whole of it against the sun
     reflectedLight.directSpecular *= 0.18;
     reflectedLight.indirectSpecular *= 0.30;
+#if NUM_DIR_LIGHTS > 0
+    if (uMwThrough > 0.0) { // a leaf against the sun glows from within, yellower than its face; the heart of the crown stays in its own shade
+      float behind = saturate(dot(-normalize(vViewPosition), directionalLights[0].direction)), turned = saturate(-dot(normal, directionalLights[0].direction));
+      float lets = 0.95 * pow(behind, 5.0) + 0.30 * behind * behind + 0.22 * turned;
+      reflectedLight.directDiffuse += RECIPROCAL_PI * diffuseColor.rgb * vec3(1.15, 1.25, 0.42) * lets * uMwThrough * mix(directionalLights[0].color, directLight.color, 0.72);
+    }
+#endif
   }`,
         )
         .replace(
@@ -216,10 +227,10 @@ ${time ? `  if (mwIs(${MATTER.holo}.0)) { // scan lines up close, a plain glow f
     diffuseColor.rgb = vec3(0.0);
   }` : ''}
 ${rooms ? `  totalEmissiveRadiance += mwInside;
-  if (mwIs(${MATTER.sprig}.0)) totalEmissiveRadiance += diffuseColor.rgb * vec3(0.95, 1.0, 0.6) * 0.10 * (1.0 - uMwNight); // the sun through the leaves` : ''}`,
+  if (mwIs(${MATTER.sprig}.0)) totalEmissiveRadiance += diffuseColor.rgb * vec3(0.95, 1.0, 0.6) * mix(0.10, 0.03, uMwThrough) * (1.0 - uMwNight); // the light that wanders in a crown` : ''}`,
         );
   };
-  material.customProgramCacheKey = () => `mw-matter-v9-${motion?.key ?? ''}${spin?.key ?? ''}-${liveryOnly ? 1 : 0}${rooms ? 'r' : ''}${time ? 't' : ''}`;
+  material.customProgramCacheKey = () => `mw-matter-v10-${motion?.key ?? ''}${spin?.key ?? ''}-${liveryOnly ? 1 : 0}${rooms ? 'r' : ''}${time ? 't' : ''}`;
 }
 
 /** The shadow of a tree has the holes of its twigs, not the squares of its cards. */

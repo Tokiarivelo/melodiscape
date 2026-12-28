@@ -29,4 +29,7 @@ Rules: `xr-iwsdk.md`, `tech.md` (performance budget).
 7. **A change meant only to draw less** (culling, levels, sorting): prove the picture is the same before giving a time. The script draws one
    instant with and without culling, compares every pixel, then times both in turns (about a minute, real graphics card):
    `MW_CHROMIUM=/usr/bin/google-chrome-stable node apps/web/scripts/cull-check.mjs http://localhost:3001 --yaws=0,1.6,3.1,4.7`.
-8. Record results (date, device, fps, draw calls) in the spec `design.md` performance section and in the handoff.
+8. **A change of light, air or matter**: the same instant and place, before and after, at three hours, then the graphics card timed alone (its own clock, a busy computer does not change it):
+   `MW_CHROMIUM=/usr/bin/google-chrome-stable node apps/web/scripts/look-shots.mjs <scratch>/a --compare --time --hours=day,sunset,night --poses='[{"x":-45,"z":-60,"yaw":3.9}]'`.
+   The default world must give 0 different pixels.
+9. Record results (date, device, fps, draw calls) in the spec `design.md` performance section and in the handoff.

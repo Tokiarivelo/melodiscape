@@ -8,10 +8,17 @@ import { GROUND_GLSL } from './ground-glsl';
 import { soilTexture } from './soil-texture';
 
 /** Light of the hour on flat ground: the unlit grounds multiply their colour by it. */
+/** The shadow of the worlds without a sky of their own: 35 % darker on the screen. */
+const PLAIN_SHADE = 0.65 ** 2.2;
 export const GROUND_LIGHT = { value: new Color(1, 1, 1) };
+/** What is left of that light where the sun does not come, by colour: blue at noon, violet in the evening. Linear. */
+export const GROUND_SHADE = { value: new Color(PLAIN_SHADE, PLAIN_SHADE, PLAIN_SHADE) };
+/** Light that comes back from the walls and the ground around, as a share of the sun. */
+const BOUNCE = 0.07;
 export function syncGroundLight(open: boolean): void {
   if (!open) {
     GROUND_LIGHT.value.setRGB(1, 1, 1);
+    GROUND_SHADE.value.setRGB(PLAIN_SHADE, PLAIN_SHADE, PLAIN_SHADE);
     return;
   }
   const up = Math.max(0.3, AIR.sunDir.value.y);
@@ -21,6 +28,11 @@ export function syncGroundLight(open: boolean): void {
     k * (AIR.sun.g * AIR.sunPower * up + AIR.fill.g * AIR.fillPower),
     k * (AIR.sun.b * AIR.sunPower * up + AIR.fill.b * AIR.fillPower),
   );
+  const left = (sun: number, sky: number): number => (sky * AIR.fillPower + BOUNCE * sun * AIR.sunPower * up) / (sun * AIR.sunPower * up + sky * AIR.fillPower);
+  const [r, g, b] = [left(AIR.sun.r, AIR.fill.r), left(AIR.sun.g, AIR.fill.g), left(AIR.sun.b, AIR.fill.b)];
+  const grey = 0.3 * r + 0.55 * g + 0.15 * b;
+  // The eye gets used to the blue of a shadow: half of it is left, or asphalt in the evening is navy.
+  GROUND_SHADE.value.setRGB((r + grey) / 2, (g + grey) / 2, (b + grey) / 2);
 }
 
 export function openGroundMaterial(farmed: boolean): MeshBasicMaterial {
