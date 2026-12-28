@@ -250,4 +250,10 @@ Red cabin (J Aaron Farr, 3749374046) · two blue cabins (Gerben Jacobs, 67919043
 - **A search is a generator**: a hundred places at a time, four times a picture. The vehicle brakes while it thinks. A boat's plan took up to 433 ms in one go, now 141 ms spread, at most about 8 ms a picture.
 - **Squares only for lists asked often**: `nearGrid` is built after 24 questions about the same list; for one question a plain loop is quicker.
 - **Test the walls at two heights and in pause too**: low walls and walls up to the deck take different ways out.
-- **Left**: fliers still plan in one go (19 ms at worst); seen from outside in the dark case, the vehicle is simply on its route again.
+- **Left**: seen from outside in the dark case, the vehicle is simply on its route again.
+
+## 2.107 Fliers seek their curve bit by bit: `flyHome` in `engine/pilot-home.ts`
+- **A curve starts where the craft will be, not where it is**: half a second of flight is worked out first (`LEAD`), the curve is sought from its end while it is flown, and joined there without a leap.
+- **Measure three times and keep the least of each picture**: most of the 19 ms seen before were the first run of cold code. Warm, a picture costs 3 ms at most, in 7 worlds; the first flight of a page, cold, 3 to 7 ms (up to 11.5 before).
+- **Try the flight in short steps** (`FLIGHT.look`, 0.2 s): a slow hull turns otherwise in steps of half a second, and a submarine went through a reef that the trial had passed by.
+- **Look at the last metres too**: the last 6 % of a curve were never looked at; they are now, unless the place on the route is itself beside something.

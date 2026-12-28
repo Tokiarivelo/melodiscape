@@ -6,7 +6,7 @@
  * searches are spread over many pictures. A train finds its timetable again along its rails, at a distance from the others: it hurries when it is late and waits when it is early.
  * Pure but for its own state: the host gives the time of the song and the time gone by.
  */
-import { drive, HANDS_OFF, PILOTS, type PilotSpec, type PilotState } from './pilot';
+import { drive, HANDS_OFF, PILOTS, type PilotInput, type PilotSpec, type PilotState } from './pilot';
 import type { PilotGroundWorld } from './pilot-world';
 import { safeRate, type RailLap } from './rail-queue';
 import type { CabinKind, CabinPlace } from './ride-seats';
@@ -79,8 +79,8 @@ const BIT = 100;
 const BITS = 4;
 
 /** Goes on with a search; its result once it is there. */
-function goOn<T>(search: Search<T>): { readonly found: T } | null {
-  for (let n = 0; n < BITS; n += 1) {
+function goOn<T>(search: Search<T>, bits: number = BITS): { readonly found: T } | null {
+  for (let n = 0; n < bits; n += 1) {
     const { done, value } = search.next();
     if (done) return { found: value };
   }
@@ -137,22 +137,76 @@ function catchUp({ rail }: HomeWay, s: PilotState, playing: boolean): Leg {
 
 // ---- in the air and under the water ---------------------------------------------------------------------------------
 
-/** `probes`: at least so many places looked at on a curve, one every `every` metres, more in the first `close` seconds; `own`: from this share of the curve on, it is on its own route, whatever stands beside it;
+/** `probes`: at least so many places looked at on a curve, one every `every` metres, and in the trial flight every `look` seconds, more in the first `close` ones (a hull turns otherwise in long steps); `own`: from this share of the curve on, it is on its own route, whatever stands beside it, when something does;
  * `steep`: the fastest climb (m/s). */
-const FLIGHT = { least: 3.5, most: 45, clear: 4, probes: [48, 260], every: 3.5, close: 4, own: 0.94, steep: 35 } as const;
+const FLIGHT = { least: 3.5, most: 45, clear: 4, probes: [48, 400], every: 2, close: 4, look: [0.03, 0.2], own: 0.94, steep: 35 } as const;
 /** Curves tried one after the other until one touches nothing: how much longer, and how soon it is at its full height. */
 const TRIES = [[1, 0.25], [1.35, 0.25], [1, 0.12], [1.35, 0.12], [1.8, 0.2], [1.8, 0.08]] as const;
 /**
  * No curve is free: a plane climbs first, what hovers beside a wall rises on the spot, and what hovers under a bridge comes out from under it. Seconds
- * between two looks at the way and at most, how far (m) it looks for open sky and how much of it it wants.
+ * at most, how far (m) it looks for open sky and how much of it it wants.
  */
-const RISE = { look: 0.4, most: 14, far: 60, sky: 40 } as const;
+const RISE = { most: 14, far: 60, sky: 40 } as const;
+/** It flies on so long (seconds, in steps) while the curve from the place where it will be then is sought. */
+const LEAD = { long: 0.5, step: 0.05 } as const;
+/** Places looked at on a curve, and columns of sky, between two breaths of the search. */
+const SIP = { curve: 80, sky: 8 } as const;
 
-/** One curve from here to the route, with the speed it has now and the speed the route will have. Of several, the first that touches nothing. */
-function flyHome(way: HomeWay, s: PilotState, t0: number, playing: boolean, risen = 0): Leg {
-  const { at, world } = way;
+/**
+ * One curve to the route, with the speed it has and the speed the route will have. It is sought bit by bit from the place where the craft will be in a moment,
+ * known beforehand, and joined there. `hands`: how it flies until then; `risen`: seconds it has climbed already because no curve was free.
+ */
+function flyHome(way: HomeWay, s: PilotState, t0: number, playing: boolean, risen = 0, hands: (now: PilotState) => PilotInput = () => HANDS_OFF): Leg {
+  const { kind, world, level } = way;
+  const spec = PILOTS[kind];
+  const hover = spec.class === 'hover';
+  const path = [s];
+  while (path.length <= LEAD.long / LEAD.step) path.push(drive(kind, path[path.length - 1]!, hands(path[path.length - 1]!), LEAD.step, world, level));
+  const from = path[path.length - 1]!;
+  const t1 = playing ? t0 + LEAD.long : t0;
+  // (a plane on the ground that no longer rolls has a wall before it: it will not take off from there)
+  const vain = risen >= RISE.most || (risen > 2 && from.down && !hover && Math.abs(from.speed) < 1);
+  function* search(): Search<{ readonly curve: Curve; readonly out: number | null }> {
+    const curve = yield* bestCurve(way, from, t1, playing);
+    return { curve, out: curve.hits > 0 && !vain && hover ? yield* wayOut(world, from) : null };
+  }
+  const seeking = search();
+  let then: { readonly found: { readonly curve: Curve; readonly out: number | null } } | null = null;
+  let next: Leg | null = null;
+  let gone = 0;
+  const joined = (): Leg => {
+    then ??= goOn(seeking, Infinity)!;
+    const { curve, out } = then.found;
+    if (curve.hits === 0) return follow(way, curve);
+    if (vain) return hover || from.down || from.speed < 8 ? lifted(way, from, t1, playing) : follow(way, curve);
+    const climb = (now: PilotState): PilotInput => ({ ...HANDS_OFF, lift: 1, gas: hover ? (now.speed > 2 ? -1 : 0) : now.down ? 1 : 0.3 });
+    const leave = (now: PilotState): PilotInput => ({ ...HANDS_OFF, gas: Math.abs(around(out! - now.yaw)) < 0.5 ? 0.25 : 0, steer: clamp(around(out! - now.yaw) * 2, -1, 1) });
+    return flyHome(way, from, t1, playing, risen + LEAD.long, out === null ? climb : leave);
+  };
+  return (now, dt, t) => {
+    if (next) return next(now, dt, t);
+    gone += dt;
+    then ??= goOn(seeking, Math.ceil(BITS * Math.max(1, dt * 60))); // (as much of each second, however slow the pictures are)
+    if (gone < LEAD.long) return { state: between(path, gone / LEAD.step), arrived: false };
+    next = joined();
+    return next(from, gone - LEAD.long, t);
+  };
+}
+
+/** A place on a flight known step by step. */
+function between(path: readonly PilotState[], at: number): PilotState {
+  const i = Math.min(path.length - 2, Math.floor(at));
+  const [a, b, f] = [path[i]!, path[i + 1]!, at - i];
+  return {
+    ...b, x: mix(a.x, b.x, f), y: mix(a.y, b.y, f), z: mix(a.z, b.z, f), yaw: a.yaw + around(b.yaw - a.yaw) * f, pitch: mix(a.pitch, b.pitch, f), roll: mix(a.roll, b.roll, f),
+    speed: mix(a.speed, b.speed, f), climb: mix(a.climb, b.climb, f), turn: mix(a.turn, b.turn, f),
+  };
+}
+
+/** Of several curves, the first that touches nothing; else the one that touches least. */
+function* bestCurve(way: HomeWay, s: PilotState, t0: number, playing: boolean): Search<Curve> {
+  const { at, world: { metre } } = way;
   const spec = PILOTS[way.kind];
-  const { metre } = world;
   const pace = (spec.cruise ? spec.cruise * 1.3 : spec.top * 0.85) * metre;
   const meet = (sec: number): Place => at(playing ? t0 + sec : t0);
   // the first instant at which it can be where its route is, time to turn round included
@@ -168,31 +222,17 @@ function flyHome(way: HomeWay, s: PilotState, t0: number, playing: boolean, rise
     if (need <= sec) { long = sec; break; }
     if (need / sec < least) [least, long] = [need / sec, sec];
   }
-  let found = curveHome(way, s, t0, playing, long, TRIES[0][1]);
+  let found = yield* curveHome(way, s, t0, playing, long, TRIES[0][1]);
   for (const [more, rush] of TRIES.slice(1)) {
     if (found.hits === 0) break;
-    const other = curveHome(way, s, t0, playing, long * more, rush);
+    const other = yield* curveHome(way, s, t0, playing, long * more, rush);
     if (other.hits < found.hits) found = other;
   }
-  if (found.hits === 0) return follow(way, found);
-  const hover = spec.class === 'hover';
-  if (risen >= RISE.most) return hover || s.down || s.speed < 8 ? lifted(way, s, t0, playing) : follow(way, found);
-  const out = hover ? wayOut(world, s) : null;
-  const climb = (speed: number) => ({ ...HANDS_OFF, lift: 1, gas: hover ? (speed > 2 ? -1 : 0) : s.down ? 1 : 0.3 });
-  let up = 0;
-  let next: Leg | null = null;
-  return (now, dt, t) => {
-    if (next) return next(now, dt, t);
-    up += dt;
-    const state = drive(way.kind, now, out === null ? climb(now.speed) : { ...HANDS_OFF, gas: Math.abs(around(out - now.yaw)) < 0.5 ? 0.25 : 0, steer: clamp(around(out - now.yaw) * 2, -1, 1) }, dt, world, way.level);
-    // (a plane on the ground that no longer rolls has a wall before it: it will not take off from there)
-    if (up >= RISE.look) next = flyHome(way, state, t, playing, state.down && !hover && risen > 2 && Math.abs(state.speed) < 1 ? RISE.most : risen + up);
-    return { state, arrived: false };
-  };
+  return found;
 }
 
 /** The heading to the nearest open sky; null: it is overhead already, or nowhere near. */
-function wayOut(world: PilotGroundWorld, s: PilotState): number | null {
+function* wayOut(world: PilotGroundWorld, s: PilotState): Search<number | null> {
   const { metre } = world;
   const open = (x: number, z: number): boolean => {
     for (let up = 0; up <= RISE.sky; up += 3) if (!world.free(x, s.y + up * metre, z, s.yaw)) return false;
@@ -202,6 +242,7 @@ function wayOut(world: PilotGroundWorld, s: PilotState): number | null {
   const ways = Array.from({ length: 16 }, (_, i) => s.yaw + (i * Math.PI) / 8);
   for (let far = 4; far <= RISE.far && ways.length > 0; far += 4) {
     for (let i = ways.length - 1; i >= 0; i -= 1) {
+      if (i % SIP.sky === 0) yield;
       const [x, z] = [s.x + Math.cos(ways[i]!) * far * metre, s.z + Math.sin(ways[i]!) * far * metre];
       if (!world.free(x, s.y, z, ways[i]!)) ways.splice(i, 1);
       else if (open(x, z)) return ways[i]!;
@@ -218,7 +259,7 @@ interface Curve {
   readonly hits: number;
 }
 
-function curveHome(way: HomeWay, s: PilotState, t0: number, playing: boolean, long: number, rush: number): Curve {
+function* curveHome(way: HomeWay, s: PilotState, t0: number, playing: boolean, long: number, rush: number): Search<Curve> {
   const { at, world } = way;
   const { metre } = world;
   const start = { x: Math.cos(s.yaw) * s.speed * metre, y: s.climb * metre, z: Math.sin(s.yaw) * s.speed * metre };
@@ -236,6 +277,7 @@ function curveHome(way: HomeWay, s: PilotState, t0: number, playing: boolean, lo
   const probes = Math.round(clamp(Math.hypot(end.x - s.x, end.y - s.y, end.z - s.z) / metre / FLIGHT.every, ...FLIGHT.probes));
   let rise = 0;
   for (let i = 1; i < probes; i += 1) {
+    if (i % SIP.curve === 0) yield;
     const f = i / probes;
     const p = flat(f);
     const need = world.over(p.x, p.z) + FLIGHT.clear * metre - p.y;
@@ -248,10 +290,12 @@ function curveHome(way: HomeWay, s: PilotState, t0: number, playing: boolean, lo
   };
   // flown once in thought, for a hull that turns sweeps more than its line
   let hits = 0;
+  const own = world.clear(end.x, end.y, end.z, yawOf(end)) ? 1 : FLIGHT.own;
   const trial = follow(way, { long, end, placed, hits });
   let now = s;
-  for (let sec = 0, dt = 0; sec < long * FLIGHT.own; sec += dt) {
-    dt = Math.min(long / probes, sec < FLIGHT.close ? 0.06 : 1); // (closer looks at the start, between the walls)
+  for (let sec = 0, dt = 0, n = 1; sec < long * own; sec += dt, n += 1) {
+    if (n % SIP.curve === 0) yield;
+    dt = Math.min(long / probes, FLIGHT.look[sec < FLIGHT.close ? 0 : 1]); // (closer looks at the start, between the walls)
     const { y } = now;
     now = trial(now, dt, t0).state;
     const steep = Math.abs(now.y - y) / dt / metre > Math.max(FLIGHT.steep, 3 * PILOTS[way.kind].climb);

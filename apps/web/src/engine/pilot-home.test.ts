@@ -53,3 +53,37 @@ describe('the way home of a car', () => {
     expect(most).toBeLessThan(6000);
   });
 });
+
+describe('the way home of a flier', () => {
+  /** Towers of 90 m all over, 24 m apart, and its route in the air among them. */
+  const near = (v: number): number => Math.abs(v - Math.round(v / 24) * 24);
+  let asked = 0;
+  const ask = (yes: boolean): boolean => { asked += 1; return yes; };
+  const inTower = (x: number, y: number, z: number): boolean => y < 90 && Math.hypot(near(x), near(z)) < 5;
+  const free = (x: number, y: number, z: number): boolean => ask(!inTower(x, y, z));
+  const towers: PilotGroundWorld = { metre: 1, ceiling: 500, floor: () => 0, free, clear: free, afloat: free, sky: () => true, land: () => true, over: (x, z) => { asked += 1; return Math.hypot(near(x), near(z)) < 8 ? 90 : 0; } };
+
+  it.each([['heli', true], ['heli', false], ['sub', true], ['sub', false], ['jet', true]] as const)('is sought bit by bit, and touches nothing to the very end (%s, the song plays: %s)', (kind, playing) => {
+    const at = (t: number) => ({ x: 300 + (kind === 'jet' ? 30 * t : 0), y: kind === 'jet' ? 140 : 40, z: 12, hx: 1, hz: 0 });
+    let s: PilotState = { ...start, x: 12, y: kind === 'jet' ? 120 : 8, z: 12, down: false, speed: kind === 'jet' ? 50 : 6 };
+    asked = 0;
+    const trip = new HomeTrip({ kind, at, world: towers, level: 0 }, s, 0, playing);
+    let [most, all, arrived, t, inside] = [asked, asked, false, 0, 0];
+    for (let i = 0; i < 60 * 120 && !arrived; i += 1) {
+      if (playing) t += 1 / 60;
+      asked = 0;
+      const step = trip.step(1 / 60, t, playing);
+      most = Math.max(most, asked);
+      all += asked;
+      expect(Math.hypot(step.state.x - s.x, step.state.y - s.y, step.state.z - s.z), 'a leap').toBeLessThan(kind === 'jet' ? 3 : 1.5);
+      ({ arrived } = step);
+      s = step.state;
+      if (inTower(s.x, s.y, s.z)) inside += 1;
+    }
+    expect(arrived).toBe(true);
+    expect(inside).toBe(0);
+    expect(all).toBeGreaterThan(150);
+    expect(most).toBeLessThan(600);
+    expect(Math.hypot(s.x - at(t).x, s.y - at(t).y, s.z - at(t).z)).toBeLessThan(1e-6);
+  });
+});
