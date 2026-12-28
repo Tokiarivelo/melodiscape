@@ -113,7 +113,7 @@ export type WalkMapView = WalkMapBase & WalkMapFeatures;
 
 export interface InstalledScene extends Pick<
   MusicScene,
-  "setScene" | "setLightLevel" | "setScaleMode"
+  "setScene" | "setLightLevel" | "setScaleMode" | "setResting"
 > {
   setControls(controls: WorldControls | null): void;
   /** Right controller ray and trigger drive the note editor (I9 task 8); null turns it off. */
@@ -480,6 +480,7 @@ const defaultDeps: WorldHostDeps = {
       setScene: (plan, clock) => scene.setScene(plan, clock),
       setLightLevel: (level) => scene.setLightLevel(level),
       setScaleMode: (mode) => scene.setScaleMode(mode),
+      setResting: (on) => scene.setResting(on),
       setEditRay: (target) => {
         if (!target) {
           rig.editRay = null;
@@ -1508,6 +1509,7 @@ async function buildWorld(
     },
     park() {
       if (disposed || world.session) return;
+      scene.setResting(true);
       resizeObserver?.disconnect();
       if (world.renderer.domElement.ownerDocument?.pointerLockElement === world.renderer.domElement) {
         world.renderer.domElement.ownerDocument.exitPointerLock();
@@ -1518,6 +1520,7 @@ async function buildWorld(
     },
     attach(next) {
       if (disposed) return;
+      scene.setResting(false);
       host = next;
       host.appendChild(world.renderer.domElement);
       resizeObserver?.observe(host);

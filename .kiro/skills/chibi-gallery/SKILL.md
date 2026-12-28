@@ -46,6 +46,10 @@ in `chibi-figure`; everything about publishing, serving and syncing lives here.
 
 ## Keep the repository small
 
+- **One copy of each heavy file**: a source in `chibi-figure/references/` whose bytes are those of a gallery file is a
+  relative link to it (every path still opens; the real file is the gallery's, because the API image ships it). After
+  adding or rebuilding a generation run `python3 scripts/chibi/dedupe_references.py`, then commit; `--check` only
+  reports. A tool that writes a model through such a link writes the gallery file: that is the wanted result.
 - Git holds finals plus the latest versions (`gallery_version.py --keep`); work in progress stays in
   `~/chibi-private` or `.data/` (ignored). Heavy `.glb` files belong in object storage later, served beside the
   manifests — never rewrite history to fix the size.

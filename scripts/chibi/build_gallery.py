@@ -661,7 +661,7 @@ def build(out: Path, private: Path | None, forge: Path | None, only: tuple[str, 
     for gen in GENERATIONS:
         if only and gen["id"] not in only:
             continue
-        gen_dir = out / gen["id"]
+        gen_dir = final_dir = out / gen["id"]
         bases = {ver["id"]: roots.get(ver["root"]) if ver["root"] != "private" else (private / gen["id"] if private
                  else None) for ver in gen["versions"]}
         partial = gen_dir.exists() and any(b is None for b in bases.values())
@@ -676,8 +676,10 @@ def build(out: Path, private: Path | None, forge: Path | None, only: tuple[str, 
             if not wanted:
                 print(f"{gen['id']}: kept as it is (sources not on this machine)")
                 continue
-        elif gen_dir.exists():
-            shutil.rmtree(gen_dir)
+        else:
+            # Built beside, then swapped: a source may be a link to the very file it makes here (`dedupe_references.py`).
+            gen_dir = out / f".{gen['id']}.building"
+            shutil.rmtree(gen_dir, ignore_errors=True)
         gen_dir.mkdir(exist_ok=True)
         for ver in wanted:
             base = bases[ver["id"]]
@@ -721,6 +723,9 @@ def build(out: Path, private: Path | None, forge: Path | None, only: tuple[str, 
                 shutil.copyfile(face, gen_dir / "anim" / PORTRAIT)
             manifest["cast"] = {"version": "anim", "portrait": PORTRAIT}
         (gen_dir / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
+        if gen_dir != final_dir:
+            shutil.rmtree(final_dir, ignore_errors=True)
+            gen_dir.rename(final_dir)
         print(f"{gen['id']}: {len(versions)} versions, {copied} files")
         rebuilt.append(gen["id"])
     return rebuilt

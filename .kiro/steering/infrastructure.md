@@ -42,6 +42,8 @@ fileMatchPattern: ["infra/**", "**/Dockerfile*", "Makefile"]
 - Sign-in e-mails: `PUBLIC_BASE_URL` defaults to `https://$DOMAIN` in Compose; `AUTH_EMAIL_SENDER=smtp` with the
   `SMTP_*` settings sends real e-mails (outbound port 587 must be open); `console` only logs the link.
 - Caddy blocks `/api/docs` in production unless `API_DOCS=true`.
+- Caddy compresses text by default and `model/gltf-binary` by its own `encode` block (an animated figure: 32 → 17 MB on the wire). A new
+  heavy binary type needs its own line there.
 - Caddy limits request bodies (26 MiB for `POST /api/projects`, 1 MiB elsewhere; the API checks the same) and sets
   HSTS, `nosniff`, `X-Frame-Options DENY`, `Permissions-Policy` and a Content-Security-Policy. When the web app
   needs a new external origin (CDN, S3 presigned URLs), add it to the CSP `connect-src`/`media-src`/`img-src` and

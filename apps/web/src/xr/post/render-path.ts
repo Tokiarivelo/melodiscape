@@ -10,16 +10,19 @@
 import type { Camera, Object3D, WebGLRenderer } from 'three';
 import type { RenderQuality } from '../quality-tier';
 
-export type RenderPath = 'direct' | 'post';
+/** `rest`: the world is kept but nobody looks at it (`world-keepalive.ts`), nothing is drawn. */
+export type RenderPath = 'direct' | 'post' | 'rest';
 
 export interface RenderPathInput {
   readonly quality: RenderQuality;
   readonly inXr: boolean;
   readonly reducedEffects: boolean;
+  readonly resting?: boolean;
 }
 
 /** `post` only in `high`, outside XR, effects not reduced. Pure. */
-export function renderPath({ quality, inXr, reducedEffects }: RenderPathInput): RenderPath {
+export function renderPath({ quality, inXr, reducedEffects, resting = false }: RenderPathInput): RenderPath {
+  if (resting && !inXr) return 'rest';
   return quality === 'high' && !inXr && !reducedEffects ? 'post' : 'direct';
 }
 
@@ -73,7 +76,9 @@ export function wrapRender(
 
   renderer.render = function render(this: unknown, s: Object3D, c: Camera): void {
     const world = s === scene && c === camera;
-    if (inside || !world || renderer.getRenderTarget() !== null || path() !== 'post') {
+    const way = world && !inside && renderer.getRenderTarget() === null ? path() : 'direct';
+    if (way === 'rest') return;
+    if (way !== 'post') {
       if (world && !inside) active = false; // inside: the composer's own scene pass
       original.call(renderer, s, c);
       return;

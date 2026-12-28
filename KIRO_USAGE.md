@@ -965,3 +965,9 @@ repository:
   of a ride found the wrong aeroplane over the town. Steering: `deck_kit` in `SKILL.md`, `WIRING.md` § 1, 3 and 6, card 2.98.
 - Skill `realistic-objects` followed again for the inside of the aircraft (needles, walls, places to walk), then `design-system` for the controls of a game on desktop and phone: the real page, looked at in both, showed what the
   tests could not (stick over the map, list over the road). Steering: `people_kit` in `SKILL.md`, `WIRING.md` § 6, cards 2.99 to 2.101.
+
+## 2026-12-28 — phase O1, a lighter project with the same pictures (Claude Code)
+
+- Five commits: one copy of each heavy chibi file, only what the camera sees, models compressed on the wire, no catalog fetched ahead on small devices, a player clock at 20 renders a second.
+- Property test: `lod-twins.test.ts` (any camera, any town: no instance seen by the camera is ever left out). It found no bug; the pixel comparison (`scripts/cull-check.mjs`) confirms it on the real graphics card.
+- Steering changed: `tech.md` (every device is a target, "draws less" is proved by pixels), `infrastructure.md` (compression of GLB). Skills changed: `chibi-gallery` (one copy of each heavy file), `xr-verify` (step 7).

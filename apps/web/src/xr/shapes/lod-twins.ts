@@ -5,7 +5,23 @@
  * triangles changes, sorted by the `_lod` number that `scripts/blender/real_kit.py` gives each part. A tree has a fourth twin: beyond
  * `CARD_REACH` it is its own portrait on crossed cards (`tree-cards.ts`).
  */
-import { BufferAttribute, BufferGeometry, InstancedBufferAttribute, InstancedMesh, Mesh, MeshBasicMaterial, Vector3, type Camera, type Material, type Object3D } from 'three';
+import {
+  BufferAttribute,
+  BufferGeometry,
+  Frustum,
+  InstancedBufferAttribute,
+  InstancedMesh,
+  Matrix4,
+  Mesh,
+  MeshBasicMaterial,
+  Sphere,
+  Vector3,
+  type ArrayCamera,
+  type Camera,
+  type Material,
+  type Object3D,
+  type Scene,
+} from 'three';
 import { LOD_ATTRIBUTE, WHO_ATTRIBUTE } from './matter-shading';
 
 /** Up to how many real metres of the model each level is drawn (the last one goes on for ever), by render tier. */
@@ -61,8 +77,48 @@ NO_TRIANGLE.setAttribute('position', new BufferAttribute(new Float32Array(9), 3)
 NO_TRIANGLE.setDrawRange(0, 0);
 const BLANK = new MeshBasicMaterial({ colorWrite: false, depthWrite: false });
 
+/** The wind, a swimming body or a propeller moves the points of a model in its shader, a little out of the sphere of the file. */
+const MOVED = 1.5;
+/** Every twin of the page: a scene that culls (`cullTwins`) finds its own among them. */
+const live = new Set<LodTwins>();
+/** Off only to compare the two pictures (development). */
+export const twinCulling = { on: true };
+
+/**
+ * Draws only the instances that the camera of each picture sees. The test is made when the renderer has that camera in hand,
+ * after the scene and the camera have moved: nothing is late, so nothing pops at the edge. The sun still draws them all
+ * in its shadow map: a building behind the visitor throws its shadow in front.
+ */
+export function cullTwins(scene: Scene): void {
+  const before = scene.onBeforeRender;
+  scene.onBeforeRender = function (this: Scene, ...args: Parameters<Scene['onBeforeRender']>) {
+    before.apply(this, args);
+    for (const twins of live) if (twins.standsIn(scene)) twins.frame(args[2]);
+  } as Scene['onBeforeRender'];
+}
+
+const clip = new Matrix4();
+const ball = new Sphere();
+const frusta: Frustum[] = [];
+/** The four sides only: near and far depend on how the depth is stored, and hide next to nothing. */
+const SIDES = 4;
+
 export class LodTwins {
   private readonly levels: InstancedMesh[][];
+  /** Of each instance of the source, the level it is drawn at; -1: not at all. */
+  private readonly rank: Int8Array;
+  /** Of each level: instances in all, and those the camera sees (first in the buffers). */
+  private readonly total: number[];
+  private readonly drawn: number[];
+  /** The upright axis of the model holds the centre: a hologram turns round it. */
+  private readonly middle: number;
+  private readonly radius: number;
+  /** What the last `sync` and the last `frame` were made for: the same again gives the same buffers. */
+  private readonly synced = new Float64Array(24).fill(Number.NaN);
+  private readonly framed = new Float64Array(33).fill(Number.NaN);
+  private stale = true;
+  /** A scene with `cullTwins` deals the instances out at each picture; elsewhere `sync` does it. */
+  private culled = false;
   /** Where the camera was at the last picture, in the world; `null` before the first one. */
   private camera: Vector3 | null = null;
   private readonly watch: Mesh | null = null;
@@ -105,6 +161,28 @@ export class LodTwins {
       }),
     );
     source.material = UNSEEN;
+    this.rank = new Int8Array(capacity);
+    this.total = this.levels.map(() => 0);
+    this.drawn = this.levels.map(() => 0);
+    this.levels.forEach((meshes, level) => {
+      for (const mesh of meshes) {
+        mesh.onBeforeShadow = () => void (mesh.count = this.total[level]!);
+        mesh.onAfterShadow = () => void (mesh.count = this.drawn[level]!);
+      }
+    });
+    const spheres = (card ? [...layers, card] : layers).map(({ geometry }) => {
+      if (!geometry.boundingSphere) geometry.computeBoundingSphere();
+      return geometry.boundingSphere!;
+    });
+    this.middle = Math.max(...spheres.map((s) => s.center.y));
+    this.radius = MOVED * Math.max(...spheres.map((s) => Math.hypot(s.center.x, s.center.z) + Math.abs(this.middle - s.center.y) + s.radius));
+    live.add(this);
+  }
+
+  standsIn(scene: Object3D): boolean {
+    let top: Object3D = this.source;
+    while (top.parent) top = top.parent;
+    return top === scene;
   }
 
   /** The meshes that are drawn, near to far. */
@@ -112,21 +190,90 @@ export class LodTwins {
     return this.levels.flat();
   }
 
-  /** Deals the instances of the source out to the levels, by their distance to the camera of the last picture. */
+  /** True when `values` are those of the last time; keeps them. */
+  private static same(kept: Float64Array, values: ArrayLike<number>, at: number): boolean {
+    let same = true;
+    for (let i = 0; i < values.length; i += 1) {
+      if (kept[at + i] !== values[i]) same = false;
+      kept[at + i] = values[i]!;
+    }
+    return same;
+  }
+
+  /** Gives each instance of the source its level, by its distance to the camera of the last picture. */
   sync(): void {
-    const { source } = this;
+    const { source, rank, total } = this;
+    source.updateWorldMatrix(true, false);
+    const c = this.camera;
+    const still = LodTwins.same(this.synced, source.matrixWorld.elements, 0);
+    const now = [c?.x ?? Infinity, c?.y ?? Infinity, c?.z ?? Infinity, source.count, source.visible ? 1 : 0, source.instanceMatrix.version, source.instanceColor?.version ?? -1];
+    if (LodTwins.same(this.synced, now, 16) && still) return; // the same instances seen from the same place
     const from = source.instanceMatrix.array as Float32Array;
-    const colors = source.instanceColor?.array as Float32Array | undefined;
-    const local = this.camera ? source.worldToLocal(eye.copy(this.camera)) : null;
-    const counts = this.levels.map(() => 0);
+    const local = c ? source.worldToLocal(eye.copy(c)) : null;
+    total.fill(0);
+    rank.fill(-1);
     for (let i = 0; i < source.count && source.visible; i += 1) {
       const o = i * 16;
       const unit = Math.hypot(from[o]!, from[o + 1]!, from[o + 2]!) / this.side; // one real metre of this building, in the units of the town
       const metres = local && unit > 0 ? Math.hypot(from[o + 12]! - local.x, from[o + 13]! - local.y, from[o + 14]! - local.z) / unit : Infinity;
       const level = this.card && metres >= this.card.from ? LOD_LEVELS : metres < this.reach[0] ? 0 : metres < this.reach[1] ? 1 : 2;
       if (this.gone && level === 2) continue;
-      const to = counts[level]!;
-      counts[level] = to + 1;
+      rank[i] = level;
+      total[level]! += 1;
+    }
+    this.levels.forEach((meshes, level) => {
+      for (const mesh of meshes) mesh.visible = total[level]! > 0;
+    });
+    this.stale = true;
+    if (!this.culled) this.deal(0);
+  }
+
+  /** The picture that `camera` is about to take: the instances it sees come first in the buffers, and only they are drawn. */
+  frame(camera: Camera): void {
+    this.culled = true;
+    if (!twinCulling.on) {
+      this.framed.fill(Number.NaN);
+      return this.deal(0);
+    }
+    const eyes = (camera as ArrayCamera).isArrayCamera ? (camera as ArrayCamera).cameras : [camera]; // a headset has two
+    const { matrixWorld } = this.source;
+    let still = this.framed[32] === eyes.length;
+    this.framed[32] = eyes.length;
+    eyes.forEach((e, n) => {
+      clip.multiplyMatrices(e.projectionMatrix, e.matrixWorldInverse).multiply(matrixWorld);
+      (frusta[n] ??= new Frustum()).setFromProjectionMatrix(clip); // its planes are in the space of the source
+      if (n < 2 ? !LodTwins.same(this.framed, clip.elements, n * 16) : true) still = false;
+    });
+    if (still && !this.stale) return;
+    this.deal(eyes.length);
+  }
+
+  /** Is instance `i` in one of the first `eyes` frusta? */
+  private seen(i: number, eyes: number): boolean {
+    const m = this.source.instanceMatrix.array as Float32Array;
+    const o = i * 16;
+    const y = this.middle;
+    ball.center.set(m[o + 4]! * y + m[o + 12]!, m[o + 5]! * y + m[o + 13]!, m[o + 6]! * y + m[o + 14]!);
+    ball.radius = this.radius * Math.max(Math.hypot(m[o]!, m[o + 1]!, m[o + 2]!), Math.hypot(m[o + 4]!, m[o + 5]!, m[o + 6]!), Math.hypot(m[o + 8]!, m[o + 9]!, m[o + 10]!));
+    for (let n = 0; n < eyes; n += 1) {
+      const { planes } = frusta[n]!;
+      let inside = true;
+      for (let k = 0; k < SIDES && inside; k += 1) inside = planes[k]!.distanceToPoint(ball.center) >= -ball.radius;
+      if (inside) return true;
+    }
+    return false;
+  }
+
+  /** Fills the buffers of the levels, in the order of the source: what the first `eyes` frusta see, then the rest (0: everything is seen). */
+  private deal(eyes: number): void {
+    const { source, rank, total, drawn } = this;
+    const from = source.instanceMatrix.array as Float32Array;
+    const colors = source.instanceColor?.array as Float32Array | undefined;
+    const n = Math.min(source.count, rank.length);
+    this.stale = false;
+    drawn.fill(0);
+    const write = (i: number, level: number, to: number): void => {
+      const o = i * 16;
       for (const mesh of this.levels[level]!) {
         (mesh.instanceMatrix.array as Float32Array).set(from.subarray(o, o + 16), to * 16);
         const who = mesh.geometry.getAttribute(WHO_ATTRIBUTE) as InstancedBufferAttribute | undefined;
@@ -136,16 +283,24 @@ export class LodTwins {
           (tint.array as Float32Array).set(colors.subarray(i * 3, i * 3 + 3), to * 3);
         }
       }
+    };
+    const hidden: number[] = [];
+    for (let i = 0; i < n; i += 1) {
+      const level = rank[i]!;
+      if (level < 0) continue;
+      if (eyes > 0 && !this.seen(i, eyes)) hidden.push(i);
+      else write(i, level, drawn[level]!++);
     }
+    const next = [...drawn];
+    for (const i of hidden) write(i, rank[i]!, next[rank[i]!]!++);
     this.levels.forEach((meshes, level) => {
       for (const mesh of meshes) {
-        mesh.count = counts[level]!;
-        mesh.visible = mesh.count > 0;
+        mesh.count = drawn[level]!;
         if (!mesh.visible) continue;
         for (const [attribute, size] of [[mesh.instanceMatrix, 16], [mesh.instanceColor, 3], [mesh.geometry.getAttribute(WHO_ATTRIBUTE) as InstancedBufferAttribute | undefined, 1]] as const) {
           if (!attribute) continue;
           attribute.clearUpdateRanges();
-          attribute.addUpdateRange(0, mesh.count * size);
+          attribute.addUpdateRange(0, total[level]! * size);
           attribute.needsUpdate = true;
         }
       }
@@ -154,6 +309,7 @@ export class LodTwins {
 
   /** Frees the geometries and the instance buffers; the materials belong to the caller. */
   dispose(): void {
+    live.delete(this);
     this.watch?.removeFromParent();
     for (const mesh of this.meshes) {
       mesh.removeFromParent();

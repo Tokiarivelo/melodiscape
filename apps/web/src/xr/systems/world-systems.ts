@@ -34,6 +34,7 @@ import { FxView } from '../views/fx-view';
 import { SkyNotesView } from '../views/sky-notes-view';
 import { StaffView } from '../views/staff-view';
 import { StructureView } from '../views/structure-view';
+import { cullTwins, twinCulling } from '../shapes/lod-twins';
 import { WeatherView } from '../views/weather-view';
 import { AmbienceView } from '../views/ambience-view';
 import { RealmGlowView } from '../views/realm-glow-view';
@@ -118,6 +119,9 @@ export class ClockSystem extends createSystem({ clocks: { required: [ClockCompon
   }
 }
 
+/** Worlds kept while another page is shown (`MusicScene.setResting`): their views are neither built nor moved. */
+const resting = new WeakSet<object>();
+
 /**
  * A system that (re)builds one view when the plan changes and feeds it the shared state every frame. The view is a
  * child of the diorama root unless `worldFixed`: then it is a child of the scene (the environment around the user).
@@ -140,6 +144,7 @@ function viewSystem(build: (plan: SpawnPlan) => WorldView, worldFixed = false) {
     }
 
     update(): void {
+      if (resting.has(this.world)) return;
       for (const entity of this.queries.clocks.entities) {
         const plan = read<SpawnPlan>(entity, 'plan');
         const state = read<WorldState>(entity, 'state');
@@ -217,6 +222,8 @@ export interface MusicScene {
   setLightLevel(level: number): void;
   /** Table-top diorama or a world the viewer stands in (I7). View-only: the plan and the clock are untouched. */
   setScaleMode(mode: ScaleMode): void;
+  /** Kept off the page (`world-keepalive.ts`): nothing is moved, shadowed or drawn until it is shown again. */
+  setResting(on: boolean): void;
 }
 
 /** Registers the component and systems and creates the clock entity with the diorama root. */
@@ -270,6 +277,9 @@ export function installMusicSystems(world: World, options: { perfLog?: boolean }
     hemisphere.intensity = AIR.open ? AIR.fillPower * share : i.hemisphere;
     world.scene.environmentIntensity = i.environment;
   };
+  cullTwins(world.scene);
+  // Development: `__mwTwins.on = false` draws every instance (scripts/cull-check.mjs compares the two pictures).
+  if (process.env.NODE_ENV === 'development') (globalThis as { __mwTwins?: unknown }).__mwTwins = twinCulling;
   // Post-process (AO, bloom, SMAA, vignette) in `high` outside XR, effects not reduced (15-render-quality task 3.2).
   const post = wrapRender(
     world.renderer,
@@ -280,6 +290,7 @@ export function installMusicSystems(world: World, options: { perfLog?: boolean }
         quality: qualityStore.quality,
         inXr: world.renderer.xr.isPresenting,
         reducedEffects: typeof document !== 'undefined' && document.documentElement.dataset.reduceEffects === 'true',
+        resting: resting.has(world),
       }),
     () => createComposer(world.renderer, world.scene, world.camera),
   );
@@ -291,6 +302,7 @@ export function installMusicSystems(world: World, options: { perfLog?: boolean }
         this.cleanupFuncs.push(() => sunShadow.dispose(), () => post.dispose());
       }
       update(delta: number): void {
+        if (resting.has(this.world)) return;
         sunShadow.frame(delta, qualityStore.quality, this.world.renderer.xr.isPresenting);
       }
     },
@@ -336,6 +348,10 @@ export function installMusicSystems(world: World, options: { perfLog?: boolean }
     root,
     anchor,
     anchorEntity: entity,
+    setResting(on) {
+      if (on) resting.add(world);
+      else resting.delete(world);
+    },
     setScaleMode(mode) {
       scaleStore.set(mode); // the subscription below does the work, so a mode set from VR input does the same
     },

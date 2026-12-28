@@ -74,6 +74,21 @@ class Mirrors(unittest.TestCase):
             self.assertEqual((out / "g" / "new" / "00-new.glb").read_bytes(), b"glb")
             self.assertFalse((out / "other").exists())
 
+    def test_a_source_that_is_a_link_to_the_gallery_survives_a_rebuild(self):
+        with tempfile.TemporaryDirectory() as d:
+            refs, out = Path(d) / "refs", Path(d) / "out"
+            refs.mkdir()
+            (out / "g" / "v1").mkdir(parents=True)
+            (out / "g" / "v1" / "00-m.glb").write_bytes(b"only copy")
+            (out / "g" / "v1" / "stale.glb").write_bytes(b"old")
+            (refs / "m.glb").symlink_to("../out/g/v1/00-m.glb")
+            gens = [{"id": "g", "number": 1, "versions": [B.v("v1", "V1", model="m.glb")]}]
+            with mock.patch.object(B, "GENERATIONS", gens), mock.patch.object(B, "REFS", refs), mock.patch("sys.stdout"):
+                B.build(out, None, None)
+            self.assertEqual((refs / "m.glb").read_bytes(), b"only copy")
+            self.assertFalse((out / "g" / "v1" / "00-m.glb").is_symlink())
+            self.assertFalse((out / "g" / "v1" / "stale.glb").exists())
+            self.assertEqual([p.name for p in out.iterdir()], ["g"])
 
     def test_the_wardrobe_file_next_to_an_animated_figure_is_taken_with_its_pieces(self):
         told = {"bald": True, "slots": {"hat": {"title": "Helmet", "titleFr": "Casque"}, "hair": {"title": "Hair", "titleFr": "Cheveux"}}}

@@ -29,6 +29,10 @@ export class MiniatureStage {
   private readonly pointers = new Map<number, { x: number; y: number }>();
   private pinch = 0;
   private readonly observer: ResizeObserver | null;
+  private readonly sight: IntersectionObserver | null;
+  private inSight = true;
+  /** Something changed since the last picture. */
+  private stale = true;
   private disposed = false;
 
   constructor(private readonly canvas: HTMLCanvasElement, private readonly options: MiniatureOptions = {}) {
@@ -47,6 +51,19 @@ export class MiniatureStage {
     this.observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => this.resize());
     this.observer?.observe(canvas);
     this.resize();
+    // Several miniatures share a page: only those on the screen are drawn, and only when something moves.
+    this.sight = typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver((entries) => this.setInSight(entries.at(-1)?.isIntersecting ?? true));
+    this.sight?.observe(canvas);
+    this.frame = requestAnimationFrame(this.tick);
+  }
+
+  private setInSight(on: boolean): void {
+    if (on === this.inSight || this.disposed) return;
+    this.inSight = on;
+    cancelAnimationFrame(this.frame);
+    if (!on) return;
+    this.last = 0; // the time out of sight is not turned
+    this.stale = true;
     this.frame = requestAnimationFrame(this.tick);
   }
 
@@ -74,6 +91,7 @@ export class MiniatureStage {
     this.camera.far = world.radius * 40;
     this.camera.updateProjectionMatrix();
     this.touched = false;
+    this.stale = true;
   }
 
   /** Current camera state, for tests and the labels. */
@@ -95,15 +113,18 @@ export class MiniatureStage {
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
+    this.stale = true;
   }
 
   private readonly tick = (now: number): void => {
     if (this.disposed) return;
-    const dt = Math.min(0.1, (now - this.last) / 1000 || 0);
+    const dt = this.last === 0 ? 0 : Math.min(0.1, (now - this.last) / 1000 || 0);
     this.last = now;
     if (this.orbit && !this.touched && !this.options.still) this.orbit.turn(TURN_SPEED * dt);
-    if (this.orbit) {
-      const [x, y, z] = this.orbit.position();
+    const [x, y, z] = this.orbit?.position() ?? [0, 0, 0];
+    const at = this.camera.position;
+    if (this.orbit && (this.stale || at.x !== x || at.y !== y || at.z !== z)) {
+      this.stale = false;
       this.camera.position.set(x, y, z);
       this.camera.lookAt(0, 0, 0);
       this.renderer.render(this.scene, this.camera);
@@ -172,6 +193,7 @@ export class MiniatureStage {
     this.disposed = true;
     cancelAnimationFrame(this.frame);
     this.observer?.disconnect();
+    this.sight?.disconnect();
     this.canvas.removeEventListener('pointerdown', this.onDown);
     this.canvas.removeEventListener('pointermove', this.onMove);
     this.canvas.removeEventListener('pointerup', this.onUp);
