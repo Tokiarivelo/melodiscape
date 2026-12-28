@@ -32,6 +32,7 @@ import { buildBridgeGeometry } from '../shapes/bridge-geometry';
 import { BridgeRecipePieces, bridgeSkipOf } from './bridge-recipe-pieces';
 import { bridgeMaterial } from '../shapes/bridge-material';
 import { underOpenSky } from '../lighting/air';
+import { grass, type Grass } from '../shapes/grass';
 import { WILD_PARK, buildCityGeometry, buildWaterGeometry, type CityTone } from '../shapes/city-geometry';
 import { waterMaterial, syncWater } from '../shapes/water-material';
 import { revealMaterial, setReveal } from '../shapes/reveal-material';
@@ -149,6 +150,8 @@ export class CityView implements WorldView {
   readonly city: City;
   private readonly ground: Mesh;
   private readonly water: Mesh;
+  /** Blades round a walker, on the lawns of the town (open sky, `high`). */
+  private readonly grass: Grass | null = null;
   /** The walls of the plan: each rises out of the ground when the music reaches it. */
   private readonly ramparts: { mesh: Mesh; radius: number }[] = [];
   /** Every bridge in the order it is built; the music reveals a growing part of it. */
@@ -216,6 +219,10 @@ export class CityView implements WorldView {
     this.water = new Mesh(buildWaterGeometry(this.city, toneOf(plan)), waterMat);
     this.water.name = 'city:water';
     this.water.onBeforeRender = () => syncWater(waterMat);
+    if (groundCatchesShadows(plan.template) && underOpenSky(plan.template)) {
+      this.grass = grass([this.ground.geometry, this.water.geometry], { reveal: groundMaterial.userData.reveal, half: this.city.maxRadius * 1.25, wild: wildParks(plan.template) });
+      this.ground.add(this.grass.mesh);
+    }
     const n = oldStreets(plan.template) ? 0 : this.city.lights.length;
     const low = qualityStore.quality === 'low';
     const plainPole = poleGeometry(low);
@@ -296,7 +303,7 @@ export class CityView implements WorldView {
   }
 
   drawCalls(): number {
-    return 8 + this.ramparts.length + this.territory.children.length + (this.shore?.drawCalls() ?? 0); // ground, water, bridges, poles, lenses, three street-lamp meshes
+    return 8 + (this.grass ? 1 : 0) + this.ramparts.length + this.territory.children.length + (this.shore?.drawCalls() ?? 0); // ground, water, bridges, poles, lenses, three street-lamp meshes
   }
 
   update(state: WorldState): void {
@@ -307,6 +314,7 @@ export class CityView implements WorldView {
       return;
     }
     this.lastT = state.t;
+    this.grass?.setTime(state.t);
     const front = cityFront(this.city, state.t, this.plan.durationSec);
     // The river and its bridges reach beyond the plate: once the front is near the edge it goes on to the far bank, so nothing is cut.
     const max = this.city.maxRadius;
@@ -342,6 +350,7 @@ export class CityView implements WorldView {
     for (const material of this.materials) material.dispose();
     for (const d of this.territoryDisposables) d.dispose();
     this.lanterns.dispose();
+    this.grass?.dispose();
     this.signals?.dispose();
     this.shore?.dispose();
     this.bridgePieces.dispose();
