@@ -123,6 +123,8 @@ from `@iwsdk/vite-plugin-dev` and are **not available** in Next.js. Therefore:
 - ≥ 72 fps; request 90 Hz with `updateTargetFrameRate(90)` only if the budget holds.
 - < 100 draw calls: one `InstancedMesh` per shape kind, shared materials, no per-note meshes.
 - Compressed textures (KTX2), total texture memory < 256 MB.
+- Every device, whatever its power, is a target (owner, 2026-12-28): nothing is fetched ahead on a phone, a tablet, a headset, a small
+  machine or a mobile network (`canPreloadModels`), and a change that draws less is proved by comparing pixels (`scripts/cull-check.mjs`).
 - Resolution follows the render quality tier (`xr/quality-tier.ts`, ADR 006): pixel ratio ≤ 2 (`high`) or ≤ 1.25
   (`low`), a one-time fps probe outside XR downgrades once; never guess resolution from hardware hints.
 - Note glyphs: Bravura (SMuFL, OFL) outlines extracted at build time and rendered as instanced geometry
