@@ -836,3 +836,6 @@ One entry per generation, roughly oldest first: what was asked, the steps, the n
 - Wikimedia limits downloads: originals one at a time, and when it answers 429 wait the ten minutes it asks for.
 - Third correction, with a near profile found among the previews (search every picture of a category as a contact sheet first: the useful one was a wide view of a ceremony). Profile line within 2.2 units of the photo, front outline still 0.978.
   Previews in the sizes Wikimedia offers (500, 1280, 1920) pass where originals are refused.
+- Print version rebuilt from the published model alone (the build scripts had stayed in the old container): `ai/print_solid.py` unions every part as an SDF grid in Blender (5.3, `pip install bpy`), 0.05 mm voxels.
+  Closed thin parts are pushed out (frame +0.22 mm, sash +0.20), open ones become a point cloud of a set radius (tassel 0.32: the 300 strands print as one block). Result at 180 mm: one shell, watertight, no floating part, 87 ml, frame 0.8 mm.
+- Two lace bits of each shoe stuck out of the trouser hem: they sat in the trousers' material, small bodies above y 0.0805. Removed in the display model too.

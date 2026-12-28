@@ -42,6 +42,7 @@ and one body module in the portrait's own pixels. Build the head, the eyes with 
   read 23 points of its outline, fit the camera on the midline only (`mean gap` 2.2 units), copy the line. Give the fit bounds (scale, pitch, roll): landmarks alone put the camera 23 degrees above, and a free scale ran away.
 - Which way is level: the arm of the glasses on a three-quarter photo. Ears and eyes alone left 7 degrees of doubt.
 - A retouched portrait lies about colour: take the skin from candid photos.
+- Print at 180 mm: the coat, head and trousers are solids, but frame, sash, cuffs, collar band and chain are 0.2 to 0.4 mm plates, hair locks and brows open ribbons. Union them as SDF grids (`ai/print_solid.py`): offset the closed thin ones, dilate the open ones from surface points; a random point cloud with spacing under a third of the radius is smooth, at half it is lumpy.
 
 ## Numbers to reuse
 - Mouth half width 47 for a pupil distance of 115; lids open 10.5 units, not 13; brows' top 25 over the pupils, nearly straight.
