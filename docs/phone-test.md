@@ -6,8 +6,8 @@ The cloud agents have no graphics card, phone, headset or gamepad: only this tes
 
 | Way | What to do |
 |---|---|
-| **The computer that holds the code** (tests a branch before it is merged) | Get the branch, then `make install` once and `make phone`. It makes a fast build, starts the API and prints the addresses to open, such as `http://192.168.1.20:3000/play/demo?template=living-city`. Phone and computer on the same Wi-Fi |
-| **The public site** (only what is merged and deployed) | `https://melodiscape.cloud/play/demo?template=living-city` |
+| **The computer that holds the code** (tests a branch before it is merged) | Get the branch, then `make install` once and `make phone`. It makes a fast build, starts the API and prints the addresses to open, such as `http://192.168.1.20:3000/play/demo?template=00000000-0000-7000-8000-000000000004`. Phone and computer on the same Wi-Fi |
+| **The public site** (only what is merged and deployed) | `https://melodiscape.cloud/play/demo?template=00000000-0000-7000-8000-000000000004` |
 
 - Do not judge speed on `make dev-web` or `pnpm dev`: the development server is slower than the real page.
 - The page does not open: allow port 3000 in the computer's firewall; some guest Wi-Fi networks forbid machines to talk to each other (share the phone's connection instead).
@@ -32,7 +32,16 @@ The cloud agents have no graphics card, phone, headset or gamepad: only this tes
 
 4. Press **Copy the result** and send the text with the name of the phone. On an `http://` address the browser refuses the copy: the text appears in the card, select it or take a screenshot.
 
-Do it in `living-city` (the heaviest town), `rustic-village` and the default world (`/play/demo`): change the end of the address.
+Do it in three worlds, by the end of the address or by the picker of worlds in the player:
+
+| World | End of the address |
+|---|---|
+| Living City, a heavy town | `/play/demo?template=00000000-0000-7000-8000-000000000004` |
+| Sunlit Village | `/play/demo?template=00000000-0000-7000-8000-000000000008` |
+| Default world, the lightest | `/play/demo` |
+
+The first line of the report names the world that was really shown. `neon-nocturne` after asking for a town: the server of the worlds did not answer.
+
 A second run after five minutes of play shows whether the phone slows down when it is hot.
 
 ## 4. What the report says

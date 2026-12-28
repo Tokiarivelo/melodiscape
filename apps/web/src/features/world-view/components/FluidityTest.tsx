@@ -55,7 +55,7 @@ export function FluidityTest({ handle, mode, modes, onClose }: FluidityTestProps
     return () => cancelAnimationFrame(raf);
   }, [handle, step, round, home, visit]);
 
-  const text = (): string => reportOf(done, { width: window.innerWidth, height: window.innerHeight, world: new URLSearchParams(window.location.search).get("template") ?? "default" });
+  const text = (): string => reportOf(done, { width: window.innerWidth, height: window.innerHeight });
   const copy = (): void => {
     void Promise.resolve(navigator.clipboard?.writeText(text())).then(() => setCopied(navigator.clipboard ? "yes" : "no"), () => setCopied("no"));
   };

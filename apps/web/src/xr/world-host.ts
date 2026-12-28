@@ -167,6 +167,8 @@ export type GameKey = "KeyW" | "KeyA" | "KeyS" | "KeyD" | "Space" | "ShiftLeft";
 const REACH_M = 3;
 
 export interface WorldReadings {
+  /** The template on the screen, whatever the address asked for. */
+  readonly world: string;
   readonly triangles: number;
   readonly calls: number;
   /** Pixels drawn for one of the page, and those the screen has. */
@@ -1395,7 +1397,7 @@ async function buildWorld(
       nav.act("KeyF");
     },
     readings() {
-      return { ...drawn, sharpness: world.renderer.getPixelRatio(), screen: globalThis.devicePixelRatio ?? 1, quality: qualityStore.quality, gpu: gpuName, playing: playsNow() };
+      return { world: basePlan?.template.id ?? "", ...drawn, sharpness: world.renderer.getPixelRatio(), screen: globalThis.devicePixelRatio ?? 1, quality: qualityStore.quality, gpu: gpuName, playing: playsNow() };
     },
     pilotDials() {
       return nav.piloting ? (pilot?.dials() ?? null) : null;

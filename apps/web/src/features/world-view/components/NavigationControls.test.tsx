@@ -199,7 +199,7 @@ describe("the smoothness test", () => {
     });
     const writeText = vi.fn(async () => {});
     vi.stubGlobal("navigator", Object.assign(Object.create(navigator), { clipboard: { writeText } }));
-    const h = { rideRoutes: () => [], setCameraMode: vi.fn(), readings: () => ({ triangles: 640_000, calls: 80, sharpness: 1.5, screen: 2.75, quality: "low", gpu: "Adreno 610", playing: true }) };
+    const h = { rideRoutes: () => [], setCameraMode: vi.fn(), readings: () => ({ world: "living-city", triangles: 640_000, calls: 80, sharpness: 1.5, screen: 2.75, quality: "low", gpu: "Adreno 610", playing: true }) };
     render(<NavigationControls commands={commands()} handle={h as never} state={{ mode: "cinematic", preset: null }} />);
     openView();
     fireEvent.click(screen.getByRole("button", { name: "Test the smoothness (30 s)" }));

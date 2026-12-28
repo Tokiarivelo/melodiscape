@@ -76,7 +76,7 @@ dev-local: ## Everything on the host, no Docker: API (SQLite) + web, plus Redis 
 phone: ## Fast build of the web app and the API (SQLite), open to the phones and headsets of the same network (docs/phone-test.md)
 	@mkdir -p $(API)/.data
 	WEB_PROXY_API=1 pnpm -C $(WEB) build
-	@echo "On the phone, same Wi-Fi:"; for ip in $$(hostname -I 2>/dev/null || ipconfig getifaddr en0); do echo "  http://$$ip:$(WEB_PORT)/play/demo?template=living-city"; done
+	@echo "On the phone, same Wi-Fi:"; for ip in $$(hostname -I 2>/dev/null || ipconfig getifaddr en0); do echo "  http://$$ip:$(WEB_PORT)/play/demo?template=00000000-0000-7000-8000-000000000004"; done
 	DATABASE_URL=$(LOCAL_DB) $(MAKE) -j2 dev-api phone-web
 
 phone-web:

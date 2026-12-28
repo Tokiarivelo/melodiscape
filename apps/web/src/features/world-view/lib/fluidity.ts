@@ -21,10 +21,10 @@ export function paceOf(times: readonly number[]): { fps: number; worst: number }
 export const verdictOf = (fps: number): "good" | "fair" | "poor" => (fps >= 50 ? "good" : fps >= 30 ? "fair" : "poor");
 
 /** The lines to send: always in the same words, whatever the language of the page. Nothing about the person, nothing about the song. */
-export function reportOf(steps: readonly FluidityStep[], page: { width: number; height: number; world: string }): string {
+export function reportOf(steps: readonly FluidityStep[], page: { width: number; height: number }): string {
   const last = steps[steps.length - 1]?.readings;
   return [
-    `Melodiscape fluidity | world ${page.world} | page ${page.width}x${page.height} @${last?.screen ?? 1} | ${last?.quality ?? "?"} | song ${last?.playing ? "playing" : "paused"}`,
+    `Melodiscape fluidity | world ${last?.world || "?"} | page ${page.width}x${page.height} @${last?.screen ?? 1} | ${last?.quality ?? "?"} | song ${last?.playing ? "playing" : "paused"}`,
     `GPU ${last?.gpu || "?"}`,
     ...steps.map((s) => `${s.mode}: ${s.fps} fps, slowest ${s.worst} ms, ${Math.round(s.readings.triangles / 1000)}k triangles, ${s.readings.calls} calls, sharpness ${s.readings.sharpness}`),
   ].join("\n");
