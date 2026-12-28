@@ -46,6 +46,11 @@ infra/scripts/check-env.sh infra/.env
 infra/scripts/check-disk.sh 90 || echo "server: disk is getting full, prune images after the deploy"
 "${compose[@]}" build --pull
 "${compose[@]}" up -d --remove-orphans
+# `up -d` keeps a running Caddy when only the Caddyfile changed, and git replaces the file, so the container still holds the old one.
+if ! "${compose[@]}" exec -T caddy cat /etc/caddy/Caddyfile </dev/null | cmp -s - infra/Caddyfile; then
+  echo "server: the Caddyfile changed, restarting caddy with it"
+  "${compose[@]}" up -d --no-deps --force-recreate caddy
+fi
 deadline=$((SECONDS + timeout))
 while true; do
   states="$("${compose[@]}" ps -a --format '{{.Service}} {{.Status}}')"
