@@ -10,7 +10,7 @@ fileMatchPattern: "apps/api/music_world/director/**"
 | Task | Model | Input | Output |
 |---|---|---|---|
 | Lyrics | `muse-voice-transcribe-1.0` | Demucs vocal stem | timed text segments |
-| World direction | `muse-spark-1.3-contributor` | text summary of `AnalysisResult` + lyrics | `WorldTemplate` JSON |
+| World direction | `muse-spark-1.3` | text summary of `AnalysisResult` + lyrics | `WorldTemplate` JSON |
 | Forge director (spec 18) | `muse-ember-1.1` (`META_FORGE_MODEL`) | duration, tempo, mode, mean energy (no lyrics) | `ForgePlan` (object from a closed list, rim, material, title); mood mock fallback |
 | Custom shapes (optional) | `muse-wonder-1.0` | shape intent from the template | `ShapeRecipe` JSON |
 
@@ -50,5 +50,5 @@ Bedrock equivalents (Claude in Amazon Bedrock, `bedrock-mantle`): director `anth
 - Never execute or interpolate model output into code, SQL, shell or HTML.
 - `META_API_KEY` empty, HTTP error, timeout (30 s) or spend cap reached → `MockDirector`, which derives a template
   deterministically from the analysis (minor key → cooler palette, high energy → denser city, etc.).
-- Director default is `muse-spark-1.3-contributor` (project decision, see `tech.md`); keep the upload notice.
+- Director default is `muse-spark-1.3` (project decision, see `tech.md`); keep the upload notice.
 - Lyrics are user content: do not log them in full.

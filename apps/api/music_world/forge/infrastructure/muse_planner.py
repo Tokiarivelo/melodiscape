@@ -23,7 +23,6 @@ MAX_COMPLETION_TOKENS = 400
 PRICES: dict[str, tuple[float, float]] = {
     "muse-ember-1.1": (0.07, 0.35),
     "muse-ember-1.0": (0.10, 0.50),
-    "muse-spark-1.3-contributor": (0.10, 0.20),
     "muse-spark-1.3": (1.25, 4.25),
 }
 FALLBACK_PRICE = (4.00, 20.00)

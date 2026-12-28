@@ -78,16 +78,16 @@ Lyrics transcription is separate: `LYRICS_PROVIDER = muse | lrc | none` (`lrc` =
 |---|---|---|
 | `META_API_KEY` | — | Server only. Empty → provider skipped. |
 | `META_BASE_URL` | `https://api.meta.ai/v1` | |
-| `META_DIRECTOR_MODEL` | `muse-spark-1.3-contributor` | Music summary + lyrics → `WorldTemplate` JSON |
+| `META_DIRECTOR_MODEL` | `muse-spark-1.3` | Music summary + lyrics → `WorldTemplate` JSON |
 | `META_SHAPE_MODEL` | `muse-wonder-1.0` | Optional: `ShapeRecipe` generation |
 | `META_VOICE_MODEL` | `muse-voice-transcribe-1.0` | Lyrics from the Demucs vocal stem |
 | `META_SPEND_CAP_USD` | `1` | Estimated USD per analysis (audio hash), both real providers; over it → mock |
-| `META_FORGE_MODEL` | `muse-ember-1.1` | Forge director (spec 18): object, rim colour, title from song numbers; `muse-spark-1.3-contributor` also allowed |
+| `META_FORGE_MODEL` | `muse-ember-1.1` | Forge director (spec 18): object, rim colour, title from song numbers; `muse-spark-1.3` also allowed |
 | `FORGE_SPEND_CAP_USD_PER_DAY` | `1` | Estimated USD per UTC day for the forge director; over it → mood mock |
 | `FORGE_RATE_LIMIT_PER_HOUR` | `60` | `POST /api/forge/plan` per user or IP |
 
 - The API is in public preview: verify model ids, request formats and the voice endpoint in Meta's docs before coding.
-- Decision 2026-11-24: the director uses the cheaper `muse-spark-1.3-contributor` by default; Meta may train on the
+- Decision 2026-11-24: the director uses the cheaper `muse-spark-1.3` by default; Meta may train on the
   inputs (text summary + lyrics, never the audio file). The upload page must keep telling users (`UPLOAD_TEXT.dataNote`).
   Voice / shape contributor ids are not verified: keep the standard ids for them. `META_DIRECTOR_MODEL=muse-spark-1.3` opts out.
 - Spark 1.3 audio input is not fully supported: only an optional mood hint, never required.

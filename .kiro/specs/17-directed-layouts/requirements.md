@@ -35,6 +35,6 @@ the world is realistic when the model is unreachable or over its spend cap.
 
 ## 4. Spend
 
-4.1 The director's model is `META_DIRECTOR_MODEL` (default `muse-spark-1.3-contributor`).
+4.1 The director's model is `META_DIRECTOR_MODEL` (default `muse-spark-1.3`).
 4.2 The per-song spend cap (`META_SPEND_CAP_USD`) defaults to 10 USD, so that one song can get the layouts of all its
 combinations; a stored layout costs nothing.

@@ -171,5 +171,5 @@ path, apply their checks to the matching `ai/morpho/` module.
 - [ ] GLB and STL rendered from the files; STL closed, no `WARNING`.
 - [ ] Tests: from this folder, `$PY -m unittest discover tests`.
 - [ ] `LOG.md` entry with numbers; remaining differences listed honestly to the user.
-- [ ] Gallery when the owner wants it on `/chibi`: `scripts/chibi/gallery_version.py` (`LEGACY.md` § 2c step 8).
+- [ ] Gallery when the owner wants it on `/chibi`: skill `chibi-gallery` (rights, cast key, source vs served folders, verify), built with `scripts/chibi/gallery_version.py` (`LEGACY.md` § 2c step 8).
 - [ ] It must move, fight or have powers? Skill `chibi-animate`, after the figure is accepted.

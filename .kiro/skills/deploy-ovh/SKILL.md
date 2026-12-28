@@ -22,11 +22,28 @@ First deploy on a new instance (server, DNS, Docker, clone, `infra/.env`, cron):
    checkout the pushed commit → check-env, disk → `docker compose build --pull` → `up -d`; the api runs
    `alembic upgrade head` before uvicorn → waits until every service is `healthy` → public `/api/ready`). It prints
    the previous commit for rollback.
-5. On failure it prints the unhealthy services, the last api/worker logs and the rollback command.
+   The GitHub workflow `.github/workflows/deploy.yml` does the same on every `v*` tag push (render
+   `infra/.env` from the `production` environment, CI-side check, then `make deploy`); `workflow_dispatch` with
+   input `ref` re-runs or rolls back without a new tag.
+5. On failure it prints the unhealthy services, the last api/worker logs and the rollback command. Read the failed
+   job's steps through the API (`gh api repos/.../actions/runs/<id>/jobs`): the run summary once reported success
+   while the deploy job had failed.
+
+## Secrets and environment
+
+- Secrets cannot be read back. `make github-env` pushes the local file (`DRY_RUN=1` first): a development file
+  poisons `production` (seen: `DOMAIN=localhost`, default `POSTGRES_PASSWORD`, local `CHIBI_GALLERY_DIR`), so fix
+  a bad value by hand (`gh variable set` / `gh secret set --env production`), never by re-pushing the file.
+- Rotating `POSTGRES_PASSWORD`: change the live database first (it keeps the password its volume was created
+  with), then the secret, then deploy. Generate server-side into a 600 file, `ALTER USER …` over the container
+  socket (no old password needed), verify TCP auth, pipe the file into `gh secret set` (values are never shown),
+  wait ~2 min for secret propagation, dispatch the workflow, and only delete the file after `/api/ready` is ok.
 
 ## Verify
 
 6. `curl -fsS https://<domain>/api/health` → status ok, postgres/redis/storage ok.
+   Then the content checks: `GET /api/chibi/cast` lists the public characters (skill `chibi-gallery` if any are
+   missing).
 7. Open `https://<domain>/play/demo`: the pre-analysed demo song plays with the default look.
 8. Upload a short royalty-free clip: analysis completes; director answers with the selected provider or falls back.
 9. Quest Browser: Enter VR works on the public URL (valid Let's Encrypt certificate).

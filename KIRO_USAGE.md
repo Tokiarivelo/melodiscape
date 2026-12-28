@@ -87,7 +87,9 @@ Ownership of every task is recorded in `docs/handoff.md` § 4, so two agents nev
 (Muse, Bedrock, mock), `world-template` (default look and the Halloween template), `xr-verify` (IWER checks, Quest
 steps), `review-change` and `deploy-ovh` (Phase 8). `shape-kind` was not needed (no new shape kind was added; the
 Halloween template reuses built-in kinds). Skills were corrected in the same commit as the code when a command in them
-turned out wrong (e.g. the `deploy-ovh` steps in Phase 8).
+turned out wrong (e.g. the `deploy-ovh` steps in Phase 8). `chibi-gallery` was added later (2026-12-28) to centralise
+the gallery runbook learned the hard way: source vs served folders, sync after pull, cast key and rights, secret
+rotation and post-deploy checks.
 
 ## Token budget and shared agent rules
 
