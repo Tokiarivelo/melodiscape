@@ -1,6 +1,6 @@
 # Handoff
 
-> **Date:** 2026-12-27 · **Last updated by:** Claude Code
+> **Date:** 2026-12-28 · **Last updated by:** Claude Code
 > **Format:** 6 fixed sections, **150 lines max**, rewritten at each handoff (see `.kiro/steering/handoff.md`).
 
 Resume line:
@@ -10,29 +10,29 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 1. Repository state
 
-- Branch `claude/sweet-shannon-ygzoos`: tasks 2.94 to 2.106, pushed, no pull request yet (the owner asks for it).
-- PR #105 (`phase-G3-chibi-collar-points`, tasks 2.36–2.40 on the older `ai/parts/`) is merged, worktree in
-  `.claude/worktrees/`; it holds `scripts/chibi/gallery_version.py`.
-- Not ours, left uncommitted: `apps/web/src/app/oauth/complete/route.ts`, `infra/.env.example`,
-  `infra/docker-compose.yml`, `ai/parts/garment.py`, the v20–v22 entries in `scripts/chibi/build_gallery.py`, the gen8-sheet gallery manifest
-  and versions v28–v30, the `morpho-v1` / `morpho-v2` gallery versions and their manifests, the local reference viewer under
-  `apps/web/src/{app/(bare)/forge/reference,app/dev-reference,features/forge-reference,xr/forge/reference-viewer.ts}`.
-- Tests 2026-12-27: all web suites 2336 OK (`src/engine` 513, `src/xr` 1034, the rest 789), tsc clean, eslint 0 errors, realistic-objects 5 OK. API without `torch` (its host is refused in the cloud):
-  593 OK, 2 skipped, 1 failed only because of the AWS settings of the cloud container (`test_s3_client`, passes with `AWS_CONFIG_FILE=/dev/null`); mypy: one error, `torch` missing here. Web and API not running.
-  Suites go two by two (`--maxWorkers 2`), under two minutes each; API: `uv sync --frozen --no-install-package torch --no-install-package torchaudio`, then `uv run --no-sync pytest`.
+- Branch `phase-O1-lighter-project` (from `main` d0449146), five commits "O1: 1" to "O1: 5", merged to `main` by its pull request. Merging does not deploy: only a `v*` tag does.
+- Not ours, never commit: `.claude/worktrees/` (an old worktree of the merged PR #105).
+- Tests 2026-12-28: all web suites OK in parts: `src/xr` 1,044, `src/engine` 513, `src/features` 630, the rest 161; tsc and eslint clean; chibi-figure 176 and
+  chibi-decor 8 OK, gallery scripts 11 OK, `memory.py check` complete, `validate-architecture.sh` OK. API code not touched, its suite not run. `infra/Caddyfile` validated with `caddy:2-alpine`.
+- Web and API not running (stopped at the end of the session).
 - Owner's files: `~/Téléchargements/chibi-morpho/<character>/` and `~/Téléchargements/chibi-boy-gen8/parties-v30/`.
 
-## 2. Last session (2026-12-27, Claude Code, spec 19 tasks 2.105 and 2.106: out from under a viaduct, the buttons in order)
+## 2. Last session (2026-12-28, phase O1: a lighter project, the same pictures)
 
-- 2.105 `engine/pilot-home.ts`: a car walled in under a viaduct floats out below the deck, or, when the walls reach the deck, the picture goes dark for half a second (`xr/ride-eyelids.ts`) and it is on its route. Searches are generators, a few
-  hundred places a picture (`Search`, `BIT`, `BITS`); houses and decks are found by squares (`engine/near-grid.ts`).
-- Measured: 12 cars under a viaduct in 3 worlds all home (85 s at most, 1 s in the dark case); 344 random returns in 5 worlds, all home, none through a wall; a boat's plan at most about 8 ms a picture (433 ms in one go before).
-- 2.106 `features/world-view`: one bar, two panels (vehicles by family, view and settings). Recipe in the design-system skill, "Bar over the world": a new setting goes in the panel, never in the bar.
-- Limits: fliers still plan in one go (19 ms at worst). The bar was looked at in the real page (living-city, computer and phone sizes) while riding, the other states on a test page; not on a real phone, headset or with a gamepad.
-- Models: 208.6 of 215 MB. The previous section 2 was added at the **end** of `docs/handoff-archive/2026-12.md` (the file may not be read from here).
+- Owner's goal, now in `tech.md`: a web player for every device, whatever its power, with perfect pictures.
+- O1.1 `scripts/chibi/dedupe_references.py`: 170 repeated chibi sources (996 MB) are links to the gallery's copy; `build_gallery.py` builds aside, then swaps. Every path still gives the same bytes. The git history is not smaller.
+- O1.2 `LodTwins` draws only the instances the camera sees, trains included; a world, a miniature or a figure out of sight stops drawing. Living City, Walk, `high`: 0 pixel differs in four directions,
+  16.1 M triangles become 6.3 to 6.7 M, 11 to 35 % less time a picture. Proof and limits: spec 15 `design.md` § Only what the camera sees.
+- O1.3 Caddy compresses `model/gltf-binary` (animated figure 32 to 17 MB on the wire). O1.4 the 200 MB catalog is fetched ahead on computers only (`canPreloadModels`).
+- O1.5 the player's clock renders 20 times a second while playing, exact when it stops or jumps.
+- Report for the owner (private page): https://claude.ai/artifact/DeSLDSA9JEZL71RakhDZPE
+- Limits: Living City at `high` stays near 12 pictures a second on the owner's GTX 960M (87 °C). `?make=chibi` was opened and looked right, but was only profiled, not made faster. Nothing was tried on a real phone or headset, nor the culling in IWER.
 
 ## 3. Next actions
 
+00. **Agent** — O1, next gains with the same picture: (a) `?make=chibi` in cinema mode draws the scene five times a picture, three of them for shadow lamps (about 730 draws): refresh a lamp's shadow only when something
+   moved, then compare pixels (`xr/post`, `chibi-quality.ts`); (b) pack the chibi figures with meshopt at image build (Landy 31.6 to 14.7 MB, 9.3 MB once compressed); (c) `compileAsync` and a bounded model cache for phones.
+00a. **Human** — open Living City and `?make=chibi` on a phone and a tablet; say which sources of the chibi references may stay in the public repository.
 0. **Agent** — "every object, one by one" is finished. Next: a list for the other villages in `TOWN_HOUSES`; then life: zoo animals and crabs that walk, people on the rides (in the cabins they wait for the owner); driving with the controllers of a headset.
    Too heavy for a Quest as they are (look tool): `nemo-reef` 45–60 M triangles, `abyssal-currents` 25 M, `coral-bay` 22–40 M, `enchanted-realm` 80–94 M.
    2026-12-27 (`claude/quest-sea-budget`): `nemo-reef` keeps 60 copies per kind (was 300); at `low`, a model with levels gets a stand-in of 1,000 triangles or the fewest that keep 90 % of its surface (`lightenStandIn`: 18 of 28 sea models lighter, 156 k to 87 k triangles of stand-ins; 10 left as authored, 6 of them under 4 k). Still heavy and left as authored: `staghorn_coral` 17 k, `fish_school` 15 k, `coral_fan` 14 k, `shipwreck` 8 k (their branches break apart: a lighter stand-in has to be made in `build_reef.py` / `build_sea.py`). Not yet measured at `low`; the near level (30–150 k per model) is untouched.
@@ -56,6 +56,8 @@ Read docs/handoff.md and continue with the next actions.
 
 | Task | Owner | Status | Note |
 |---|---|---|---|
+| O1 lighter project, 1–5 | Claude Code | done | § 2 |
+| O1 next gains (a)–(c) | — | todo | § 3, item 00 |
 | 19-chibi-pipeline-v2 2.41 | Claude Code | done | `ai/morpho/` |
 | 19-chibi-pipeline-v2 2.42–2.106 | Claude Code | done | `ai/morpho/cast/`, `panels.py`, `boards.py`, `angles.py`, `oval.py`, `prior.py`, `facescore.py`, `chibi-animate/motion/` |
 | Chibi v30 verdict | Human | todo | § 3 |
@@ -77,7 +79,7 @@ Read docs/handoff.md and continue with the next actions.
 ## 5. Active pitfalls
 
 - `import bpy` hangs silently on this laptop (dead GVFS mount): run bpy scripts with `XDG_RUNTIME_DIR=/tmp/claude-1000/xdg`.
-- One heavy program at a time (TripoSR, Cycles, image generator): two run out of memory at 15 GB.
+- One heavy program at a time (TripoSR, Cycles, image generator): two run out of memory at 15 GB. The laptop throttles near 90 °C: stop the dev servers before the test suites, compare times in turns (A-B-A).
 - `test_s3_client` fails in a container whose `~/.aws/config` signs payloads: run it with `AWS_CONFIG_FILE=/dev/null`.
 - Cloud chibi engines send images to a third party: the owner approves per character (`--approved`).
 - Private studies, generators, exact notes and GLBs stay in git-ignored `docs/reference/`; never public or product assets.
@@ -106,4 +108,4 @@ Read docs/handoff.md and continue with the next actions.
 | 11-editable-notes | 1–8, 10 done | 9 Quest | design.md § As built |
 | 13-authored-models | phases 1–8 done | 4.3 / 8.7 Quest | design.md § As built |
 | 14-base-plans | 8.1–8.8 done | 8.9 Quest | `docs/plans-next-steps.md` |
-| 15-render-quality | agent tasks done | 4.2 phone + Quest | design.md § KTX2 surfaces |
+| 15-render-quality | agent tasks done, O1 done | 4.2 phone + Quest | design.md § Only what the camera sees |
