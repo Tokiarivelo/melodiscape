@@ -47,6 +47,8 @@ export class TransitView {
   private readonly matters: MeshStandardMaterial[] = [];
   private readonly glass = glassMaterial();
   private readonly meshes: Array<Mesh | InstancedMesh> = [];
+  /** The rolling stock, drawn only where the camera looks: a car is 80,000 triangles and a city runs 36 of them. */
+  private readonly twins: LodTwins[] = [];
   private readonly trains: Array<{ id: RailLine['id']; line?: RailLine; loop?: LoopLine; index: number }> = [];
   private placeholderTrains: InstancedMesh | null = null;
   private placeholderCabins: InstancedMesh | null = null;
@@ -63,7 +65,6 @@ export class TransitView {
   private lastT = Number.NaN;
   private riddenSeen = -1;
   private disposed = false;
-  private readonly twins: LodTwins[] = [];
   /** Scale of the metro and the cable car of this city (`City.transitScale`). */
   private readonly k: number;
 
@@ -168,30 +169,14 @@ export class TransitView {
   }
 
   private stock(name: string, raw: BufferGeometry, count: number, metres: number): InstancedMesh {
-    if (hasMatter(raw)) { // drawn at the detail its distance deserves, and only in the picture
-      const source = new InstancedMesh(raw, this.material, count);
-      source.name = name;
-      source.frustumCulled = false;
-      for (let i = 0; i < count; i += 1) source.setColorAt(i, new Color(1, 1, 1));
-      this.add(source);
-      const [solid, glass] = splitGlass(raw);
-      this.twins.push(new LodTwins(source, [{ geometry: solid, material: this.matter(metres) }, ...(glass ? [{ geometry: glass, material: this.glass, glass: true }] : [])], metres, LOD_REACH[qualityStore.quality], this.object));
-      return source;
-    }
     const [geometry, panes] = splitGlass(raw);
-    const make = (g: BufferGeometry, material: MeshStandardMaterial, label: string): InstancedMesh => {
-      const mesh = new InstancedMesh(g, material, count);
-      mesh.name = label;
-      mesh.frustumCulled = false;
-      this.add(mesh);
-      return mesh;
-    };
-    const mesh = make(geometry, this.material, name);
+    const mesh = new InstancedMesh(geometry, hasMatter(geometry) ? this.matter(metres) : this.material, count);
+    mesh.name = name;
+    mesh.frustumCulled = false;
     for (let i = 0; i < count; i += 1) mesh.setColorAt(i, new Color(1, 1, 1));
-    if (panes) {
-      const glass = make(panes, this.glass, `${name}-glass`);
-      glass.instanceMatrix = mesh.instanceMatrix; // the panes ride with their car
-    }
+    this.add(mesh);
+    const layers = [{ geometry, material: mesh.material as MeshStandardMaterial }, ...(panes ? [{ geometry: panes, material: this.glass, glass: true }] : [])]; // the panes ride with their car
+    this.twins.push(new LodTwins(mesh, layers, metres, LOD_REACH[qualityStore.quality], this.object));
     return mesh;
   }
 
@@ -205,7 +190,8 @@ export class TransitView {
   }
 
   drawCalls(): number {
-    return [...this.meshes, ...this.twins.flatMap((w) => w.meshes)].filter((m) => m.visible && (m.material as Material).visible).length;
+    const stock = new Set(this.twins.map((t) => t.source as Mesh)); // drawn by its twins
+    return this.meshes.filter((m) => m.visible && !stock.has(m)).length + this.twins.reduce((n, t) => n + t.meshes.filter((m) => m.visible).length, 0);
   }
 
   update(t: number): void {

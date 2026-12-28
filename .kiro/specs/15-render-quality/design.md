@@ -267,3 +267,24 @@ notes", so earlier Walk shots were taken at 0:00; it now opens in English, match
   times between runs, so the texture comparison is done on the unpacked files instead.
 - **Adding a texture**: put the JPG in `public/textures` or `public/ground`, run `node apps/web/scripts/encode-ktx2.mjs`
   (`BASIS_SRC=<checkout>` only to refresh the transcoder); the asset test fails until the KTX2 exists.
+
+## Only what the camera sees (O1, 2026-12-28)
+
+- `cullTwins(scene)` (`xr/shapes/lod-twins.ts`), installed by `installMusicSystems`: at each picture `scene.onBeforeRender` hands the
+  real camera to every `LodTwins` of the scene, which puts the instances it sees first in the buffers and draws only those. The test
+  is made after the scene and the camera have moved, before the buffers are sent: no picture is late, nothing pops at the edge.
+  `onBeforeShadow` / `onAfterShadow` give the shadow map all of them. A headset keeps what either eye sees. The sphere of a
+  model is 1.5 times its real one (wind, swimming, propellers move points in the shader). Buffers are written again only when an instance, the
+  camera or the town has moved.
+- A new repeated model goes through `LodTwins` / `MatterSwarm` and gets this for nothing; a plain `InstancedMesh` with
+  `frustumCulled = false` draws all its copies. The trains (`transit-view.ts`, 80,000 triangles a car, 36 cars) moved to it.
+- Proof: `apps/web/scripts/cull-check.mjs` draws the same instant with and without culling and compares every pixel. Living City, Walk,
+  `high`, 1280x720, GTX 960M, four directions: **0 pixel differs**, 16.1 M triangles become 6.3 to 6.7 M (settled views), 11 to 35 % less time a
+  picture (the card was at 87 °C, its clock moves: take the times as a range).
+- Tried and dropped: drawing near levels first to save covered pixels: 78.3 ms against 78.1 ms.
+- A world kept off the page (`world-keepalive.ts`) rests: `renderPath` answers `rest`, its views and shadows stop
+  (`MusicScene.setResting`). Miniatures draw only on the screen and when something moved; a figure scrolled away waits.
+- Still slow, not solved here: the song that makes a chibi (`?make=chibi`) in cinema mode draws the scene five times a picture (three shadow
+  lamps, hollows, picture: about 730 draws). On this laptop it runs near 11 pictures a second, so `FrameBudget` gives the cinema look
+  up after a few seconds; at a pixel ratio of 1 its first step (`pixels`) changes nothing.
+- The player's clock (`use-playback-time.ts`) rendered the bar at every picture; it now renders 20 times a second while the song plays (less than a pixel of slider), and at once when it stops or jumps.

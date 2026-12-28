@@ -833,8 +833,10 @@ export function createChibiViewer(container: HTMLElement, { calm = false, onMove
     } else if (cut === 'shadows') key.castShadow = false;
   };
 
+  /** The stage is on the screen: scrolled away, a figure that moves by itself waits. */
+  let inSight = true;
   const render = (): void => {
-    if (disposed || frame || recording) return;
+    if (disposed || frame || recording || !inSight) return;
     frame = requestAnimationFrame((now) => {
       frame = 0;
       if (disposed) return;
@@ -868,6 +870,17 @@ export function createChibiViewer(container: HTMLElement, { calm = false, onMove
   };
   const observer = new ResizeObserver(resize);
   observer.observe(container);
+  const sight =
+    typeof IntersectionObserver === 'undefined'
+      ? null
+      : new IntersectionObserver((entries) => {
+          const on = entries.at(-1)?.isIntersecting ?? true;
+          if (on === inSight || disposed) return;
+          inSight = on;
+          before = performance.now(); // the time out of sight is not played
+          render();
+        });
+  sight?.observe(container);
   resize();
 
   let side: ChibiSide = 'front';
@@ -1204,6 +1217,7 @@ export function createChibiViewer(container: HTMLElement, { calm = false, onMove
       disposed = true;
       if (frame) cancelAnimationFrame(frame);
       observer.disconnect();
+      sight?.disconnect();
       controls.removeEventListener('change', render);
       controls.removeEventListener('start', takeOver);
       controls.dispose();

@@ -26,4 +26,7 @@ Rules: `xr-iwsdk.md`, `tech.md` (performance budget).
 6. **Dispose**: navigate away and back 5 times; no WebGL context warnings in the console. Automated with the shared
    player (song playing across routes, world identical after a return, VR on the returned world):
    `MW_ANGLE=vulkan node apps/web/scripts/xr-shared-player-check.mjs http://localhost:3001`.
-7. Record results (date, device, fps, draw calls) in the spec `design.md` performance section and in the handoff.
+7. **A change meant only to draw less** (culling, levels, sorting): prove the picture is the same before giving a time. The script draws one
+   instant with and without culling, compares every pixel, then times both in turns (about a minute, real graphics card):
+   `MW_CHROMIUM=/usr/bin/google-chrome-stable node apps/web/scripts/cull-check.mjs http://localhost:3001 --yaws=0,1.6,3.1,4.7`.
+8. Record results (date, device, fps, draw calls) in the spec `design.md` performance section and in the handoff.

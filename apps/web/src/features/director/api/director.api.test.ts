@@ -16,7 +16,7 @@ afterEach(() => vi.unstubAllGlobals());
 const LAYOUT_RESULT = {
   layout: { inventory: [], patches: [], sequence: [{ kind: 'building', patch: null, weight: 1, district: 'core' }], placed: [], seed: 5 },
   provider: 'muse',
-  model: 'muse-spark-1.3-contributor',
+  model: 'muse-spark-1.3',
   requestedProvider: 'muse',
   fallbacks: [],
   stored: true,

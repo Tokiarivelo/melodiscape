@@ -11,7 +11,7 @@ import { BufferGeometry, Matrix4 } from 'three';
 import { bakedOf, withBakedLists } from './baked-lods';
 import { BUILDING_TYPES } from '@/engine/building-types';
 import { TOWN_HOUSES, houseScale } from '@/engine/town';
-import { LOD_MATTER_TRIANGLES, LOD_MAX_TRIANGLES, simplifyGeometry, type ModelDetail } from './lod';
+import { LOD_MATTER_TRIANGLES, LOD_MAX_TRIANGLES, LOD_STAND_IN_TRIANGLES, lightenStandIn, simplifyGeometry, type ModelDetail } from './lod';
 import { LOD_ATTRIBUTE, hasMatter } from './matter-shading';
 import { loadModelParts, mergedGeometry } from './model-parts';
 
@@ -437,7 +437,12 @@ export function loadModelFile(file: string, base = '/models', detail: ModelDetai
               return merged && hasMatter(merged) && base === '/models' ? withBakedLists(merged, `${base}/${file}.lod`) : merged;
             })
             .catch(() => null)
-        : loadModelFile(file, base).then((full) => (full && (full.hasAttribute(LOD_ATTRIBUTE) || bakedOf(full)) ? full : full ? simplifyGeometry(full, hasMatter(full) ? LOD_MATTER_TRIANGLES : LOD_MAX_TRIANGLES[detail]) : null));
+        : // A model with levels keeps its detailed parts (its twins draw them up close only), but not a heavy stand-in; one with lists made beforehand has its light levels already.
+          loadModelFile(file, base).then((full) => {
+            if (!full || bakedOf(full)) return full;
+            if (full.hasAttribute(LOD_ATTRIBUTE)) return lightenStandIn(full, LOD_ATTRIBUTE, LOD_STAND_IN_TRIANGLES);
+            return simplifyGeometry(full, hasMatter(full) ? LOD_MATTER_TRIANGLES : LOD_MAX_TRIANGLES[detail]);
+          });
     promise = source.then((geometry) => {
       settled.set(key, geometry);
       return geometry;

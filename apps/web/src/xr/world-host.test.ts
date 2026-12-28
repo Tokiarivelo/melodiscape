@@ -29,7 +29,7 @@ function fakeDeps(withSession = false) {
   const worlds: Array<ReturnType<typeof makeWorld>> = [];
   const navigation = new NavigationController();
   const scene = { setScene: vi.fn(), setLightLevel: vi.fn(),
-      setScaleMode: vi.fn(), setControls: vi.fn(), navigation, disposeNavigation: vi.fn() };
+      setScaleMode: vi.fn(), setResting: vi.fn(), setControls: vi.fn(), navigation, disposeNavigation: vi.fn() };
   function makeWorld(container: HTMLElement) {
     const canvas = document.createElement('canvas');
     container.appendChild(canvas);

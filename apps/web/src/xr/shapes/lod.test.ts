@@ -1,6 +1,6 @@
 import { BoxGeometry, BufferAttribute, BufferGeometry, PlaneGeometry, SphereGeometry } from 'three';
 import { describe, expect, it } from 'vitest';
-import { clusterIndex, LOD_MAX_TRIANGLES, modelDetailOf, QEM_INPUT_MAX, simplifyGeometry, targetTriangles, triangleCount } from './lod';
+import { clusterIndex, lightenStandIn, LOD_MAX_TRIANGLES, LOD_STAND_IN_TRIANGLES, modelDetailOf, QEM_INPUT_MAX, simplifyGeometry, targetTriangles, triangleCount } from './lod';
 
 describe('model level of detail', () => {
   const sphere = () => new SphereGeometry(1, 64, 48); // ~6 k triangles
@@ -113,3 +113,69 @@ describe('bounding box', () => {
     expect(low.boundingBox!.min.x).toBeCloseTo(g.boundingBox!.min.x, 6);
   });
 });
+
+describe('lighter stand-ins at the low tier', () => {
+  /** One model: `detail` drawn up close (`_lod` 2), `stand` its plain volume for the distance (`_lod` 3). */
+  const model = (detail: BufferGeometry, stand: BufferGeometry): BufferGeometry => {
+    const parts = [detail, stand];
+    const position: number[] = [];
+    const rank: number[] = [];
+    const index: number[] = [];
+    parts.forEach((g, n) => {
+      const base = position.length / 3;
+      const pos = g.attributes.position!;
+      for (let v = 0; v < pos.count; v += 1) {
+        position.push(pos.getX(v), pos.getY(v), pos.getZ(v));
+        rank.push(n === 0 ? 2 : 3);
+      }
+      const count = g.index ? g.index.count : pos.count;
+      for (let i = 0; i < count; i += 1) index.push(base + (g.index ? g.index.getX(i) : i));
+    });
+    const out = new BufferGeometry();
+    out.setAttribute('position', new BufferAttribute(new Float32Array(position), 3));
+    out.setAttribute('_lod', new BufferAttribute(new Float32Array(rank), 1));
+    out.setIndex(new BufferAttribute(new Uint32Array(index), 1));
+    return out;
+  };
+  /** Triangles of each rank, read from the first corner as the twins read them. */
+  const ranks = (g: BufferGeometry): number[] => {
+    const r = g.getAttribute('_lod');
+    const c = [0, 0, 0, 0];
+    for (let i = 0; i < g.index!.count; i += 3) c[Math.round(r.getX(g.index!.getX(i)))]! += 1;
+    return c;
+  };
+
+  it('brings a heavy stand-in down and keeps the detailed parts and the vertices', () => {
+    const g = model(new BoxGeometry(1, 1, 1, 4, 4, 4), new SphereGeometry(1, 64, 48));
+    const before = ranks(g);
+    const out = lightenStandIn(g, '_lod', LOD_STAND_IN_TRIANGLES);
+    const after = ranks(out);
+    expect(before[3]).toBeGreaterThan(5000);
+    expect(after[2]).toBe(before[2]);
+    expect(after[3]).toBeLessThanOrEqual(LOD_STAND_IN_TRIANGLES);
+    expect(after[3]).toBeGreaterThan(LOD_STAND_IN_TRIANGLES / 4);
+    expect(out.attributes.position).toBe(g.attributes.position);
+    expect(ranks(g)).toEqual(before); // the input is not changed
+  });
+
+  it('keeps a model whose stand-in already fits, or that has none', () => {
+    const small = model(new SphereGeometry(1, 32, 24), new SphereGeometry(1, 8, 6));
+    expect(lightenStandIn(small, '_lod', LOD_STAND_IN_TRIANGLES)).toBe(small);
+    const plain = new SphereGeometry(1, 64, 48);
+    expect(lightenStandIn(plain, '_lod', LOD_STAND_IN_TRIANGLES)).toBe(plain);
+  });
+
+  it('keeps the authored stand-in when a lighter one would lose its surface', () => {
+    // Thousands of tiny loose triangles (a sea fan's twigs, in the extreme): no collapse keeps their surface.
+    const twigs = new BufferGeometry();
+    const p: number[] = [];
+    for (let i = 0; i < 6000; i += 1) {
+      const x = ((i * 37) % 101) / 10, y = ((i * 53) % 97) / 10, z = ((i * 71) % 89) / 10;
+      p.push(x, y, z, x + 0.01, y, z, x, y + 0.01, z);
+    }
+    twigs.setAttribute('position', new BufferAttribute(new Float32Array(p), 3));
+    const g = model(new BoxGeometry(1, 1, 1), twigs);
+    expect(lightenStandIn(g, '_lod', LOD_STAND_IN_TRIANGLES)).toBe(g);
+  });
+});
+
