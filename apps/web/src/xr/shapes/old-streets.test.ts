@@ -43,7 +43,7 @@ describe('old streets', () => {
       for (let i = 0; i < c.count; i += 1) if (Math.abs(c.getX(i) - seen.r) + Math.abs(c.getY(i) - seen.g) + Math.abs(c.getZ(i) - seen.b) < 1e-4) n += 1;
       return n;
     };
-    const lawn = new Color('#4f9d3f');
+    const lawn = new Color('#6b8c4c');
     expect(count(undefined, lawn)).toBeGreaterThan(0);
     expect(count(WILD_PARK, lawn)).toBe(0);
     expect(count(WILD_PARK, WILD_PARK)).toBe(count(undefined, lawn));

@@ -41,9 +41,9 @@ void main() {
 }`,
 };
 
-/** Vignette: soft darkening of the corners. */
-export const VIGNETTE_OFFSET = 1.0;
-export const VIGNETTE_DARKNESS = 1.1;
+/** Vignette: the corners a fifth darker, like a good lens; the middle of the edges a tenth. */
+export const VIGNETTE_OFFSET = 0.63;
+export const VIGNETTE_DARKNESS = 1.0;
 
 export function createComposer(renderer: WebGLRenderer, scene: Scene, camera: Camera): ComposerLike {
   const target = new WebGLRenderTarget(1, 1, { type: HalfFloatType });

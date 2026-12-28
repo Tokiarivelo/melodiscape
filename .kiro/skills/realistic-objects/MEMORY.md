@@ -267,3 +267,11 @@ Red cabin (J Aaron Farr, 3749374046) · two blue cabins (Gerben Jacobs, 67919043
 - **Place of an instance: the parent's matrix**, never the source mesh's, which is no longer in the scene: a building vanished.
 - **Ground**: noise worked out in the shader was blurred near and grey far. A drawn tile of 0.8 m (blades, chippings, grain, clouds) read at three sizes is sharper and cheaper.
 - Figures from software drawing only (living-city, light tier): walk 4.84 → 0.81 M triangles, 198 → 99 calls; whole town 1.85 → 0.88 M; ride 0.70 M.
+
+## 2.112 What made the towns look like a toy, seen in pictures of both tiers
+- **A glowing line needs a breadth on the screen, not in metres**: the ribbons of the staff were 1.2 % of the world broad and became a burnt white slab near the camera. The shader now makes them thinner as the eye comes near.
+- **A glow made by stretching a mesh draws the mesh again elsewhere**: five false lines beside the five true ones. Spread each line round itself (`aLine`).
+- **Portraits before primitives** on the light tier: green balls of a hundred triangles replaced by crossed cards of real trees, six triangles each, so 130 trees on a hill in place of 14 and no draw call more a species.
+- **Hills like blue rocks** were woods with too few trees under too much air (1500 m → 3600 m).
+- **Lawns**: `#4f9d3f` is a plastic green; mown grass is near `#6b8c4c`.
+- **Vignette**: half of the light gone in the corners made the full tier look duller than the light one; a fifth is enough.

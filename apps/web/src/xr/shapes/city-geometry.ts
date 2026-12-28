@@ -22,7 +22,8 @@ const PARAPET = 0.05;
 const SIDEWALK_COLOR = new Color('#a9a79f');
 const KERB_COLOR = new Color('#c3bfb4');
 const YARD_COLOR = new Color('#7f9a63');
-const PARK_COLOR = new Color('#4f9d3f');
+/** Mown grass in the sun is an olive green, far duller than one thinks. */
+const PARK_COLOR = new Color('#6b8c4c');
 /** Parks nobody mows (`wildParks`): dry olive grass, a little darker than the yards. */
 export const WILD_PARK = new Color('#75854b');
 const ASPHALT = new Color('#47474a');

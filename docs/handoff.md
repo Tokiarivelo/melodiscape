@@ -10,25 +10,26 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 1. Repository state
 
-- Branch `claude/sweet-shannon-ygzoos`: tasks 2.94 to 2.111, pushed, no pull request yet (the owner asks for it).
+- Branch `claude/sweet-shannon-ygzoos`: tasks 2.94 to 2.112, pushed, no pull request yet (the owner asks for it).
 - PR #105 (`phase-G3-chibi-collar-points`, tasks 2.36–2.40 on the older `ai/parts/`) is merged, worktree in
   `.claude/worktrees/`; it holds `scripts/chibi/gallery_version.py`.
 - Not ours, left uncommitted: `apps/web/src/app/oauth/complete/route.ts`, `infra/.env.example`,
   `infra/docker-compose.yml`, `ai/parts/garment.py`, the v20–v22 entries in `scripts/chibi/build_gallery.py`, the gen8-sheet gallery manifest
   and versions v28–v30, the `morpho-v1` / `morpho-v2` gallery versions and their manifests, the local reference viewer under
   `apps/web/src/{app/(bare)/forge/reference,app/dev-reference,features/forge-reference,xr/forge/reference-viewer.ts}`.
-- Tests 2026-12-28: all web suites 2368 OK (`src/engine` 524, `src/xr` 1053, the rest 791), tsc clean, eslint 0 errors, realistic-objects 5 OK. API without `torch` (its host is refused in the cloud):
+- Tests 2026-12-28: all web suites 2371 OK (`src/engine` 524, `src/xr` 1056, the rest 791), tsc clean, eslint 0 errors, realistic-objects 5 OK. API without `torch` (its host is refused in the cloud):
   593 OK, 2 skipped, 1 failed only because of the AWS settings of the cloud container (`test_s3_client`, passes with `AWS_CONFIG_FILE=/dev/null`); mypy: one error, `torch` missing here. Web and API not running.
   Suites go two by two (`--maxWorkers 2`), under two minutes each; API: `uv sync --frozen --no-install-package torch --no-install-package torchaudio`, then `uv run --no-sync pytest`.
 - Owner's files: `~/Téléchargements/chibi-morpho/<character>/` and `~/Téléchargements/chibi-boy-gen8/parties-v30/`.
 
-## 2. Last session (2026-12-28, Claude Code, spec 19 tasks 2.109 to 2.111: back with the song, lighter to draw, phones)
+## 2. Last session (2026-12-28, Claude Code, spec 19 tasks 2.109 to 2.112: back with the song, lighter to draw, phones, a truer picture)
 
 - 2.109 Pressing Play built the town again with another seed: who was driving lost the vehicle, a phone stopped for seconds. The world shown before Play is now the one of the first run (`use-play-seed.ts`), a new run gives the vehicle back
   to the viewer (`world-host.ts` `currentRoute`). The way home of a flier follows the song on a slow device. Seen in the real page, song playing: light plane home in 14.3 s, helicopter in 16.9 s, no leap.
 - 2.110 Same picture, less work: `public/models/*.lod` (261 files, made by `scripts/blender/lods/build.mjs`, `ship.sh` runs it), culling of each instance, one program for all sizes (150 → 31), programs prepared while loading, ground tile.
   Living city, light tier: walk 4.84 → 0.81 M triangles, 198 → 99 calls. First entry in Explore: frozen 18 s → no picture over 1.5 s (software drawing).
 - 2.111 Phones start on `low`; `xr/sharpness.ts` follows the pace; View panel → "Test the smoothness (30 s)"; `make phone`; guide `docs/phone-test.md`; ADR 011.
+- 2.112 Seen in pictures of both tiers and cured: staff burnt into a white slab, trees like green balls, bare blue hills, plastic green parks, dark corners. Light tier, rustic village from above: 107 calls, 0.91 M triangles.
 - Limits: every figure comes from software drawing. **No real phone, headset or gamepad was tried**; the owner's Android was very slow before this work and must be measured again.
 - Models: .glb and .lod together 214.6 of 215 MB: **nothing more fits** without making others lighter. The previous section 2 was added at the **end** of `docs/handoff-archive/2026-12.md` (the file may not be read from here).
 
@@ -58,7 +59,7 @@ Read docs/handoff.md and continue with the next actions.
 | Task | Owner | Status | Note |
 |---|---|---|---|
 | 19-chibi-pipeline-v2 2.41 | Claude Code | done | `ai/morpho/` |
-| 19-chibi-pipeline-v2 2.42–2.111 | Claude Code | done | `ai/morpho/cast/`, `panels.py`, `boards.py`, `angles.py`, `oval.py`, `prior.py`, `facescore.py`, `chibi-animate/motion/` |
+| 19-chibi-pipeline-v2 2.42–2.112 | Claude Code | done | `ai/morpho/cast/`, `panels.py`, `boards.py`, `angles.py`, `oval.py`, `prior.py`, `facescore.py`, `chibi-animate/motion/` |
 | Chibi v30 verdict | Human | todo | § 3 |
 | 19-chibi-pipeline-v2 2.4 | — | todo | head alone; superseded by 2.12? |
 | Chibi bench 2 verdict + new sheet | Human | todo | gallery link in § 3 |
@@ -94,7 +95,7 @@ Read docs/handoff.md and continue with the next actions.
 
 | Spec | Status | Next task | Section to read |
 |---|---|---|---|
-| 19-chibi-pipeline-v2 | 0–1, 2.1–2.3, 2.5–2.111 done | 2.4 | tasks.md; chibi-figure SKILL.md § 2 |
+| 19-chibi-pipeline-v2 | 0–1, 2.1–2.3, 2.5–2.112 done | 2.4 | tasks.md; chibi-figure SKILL.md § 2 |
 | 18-music-forge | phases 0–14.5 done | human visual/Quest checks | design.md § phases 11–14e |
 | 16-pico-port | 1.1–1.2, 2.1–2.7 done | 1.3, then 3.1 | tasks.md § P3; design.md § Headset tier cuts |
 | 01-foundation | 1–5, 6.1 done | 6.2 / 7, credentials | design.md § Infra |
