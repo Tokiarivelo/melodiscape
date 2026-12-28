@@ -54,3 +54,16 @@ Owner: `world-builder`. Each phase ends with before/after shots from `apps/web/s
   - _Requirements: 6_
 - [ ] 4.2 Measure both tiers on a mid phone and a Quest 3, restore the Quest budget before any Quest release (human)
   - _Requirements: 9_
+
+## Phase O2 — The look of a game (`phase-O2-game-look`, from `docs/game-dev-terms.md`)
+
+- [x] 5.1 `look-shots.mjs`: the same instant and place with and without each term, graphics card timed alone; lamp pools follow the hour while the song is paused
+  - _Requirements: 9_
+- [x] 5.2 Shadows fitted round the viewer, coloured by the sky, drawn only with what stands in their box and in a lighter shape; tests
+  - _Requirements: 6, 9_
+- [x] 5.3 Air that takes the colour of the sky behind each thing, sun through the leaves; tests
+  - _Requirements: 6_
+- [x] 5.4 Blades of grass round a walker; tests
+  - _Requirements: 5, 9_
+- [x] 5.5 The lens: contact, shafts, colours of the hour, smooth edges for the machines that have the time; tests
+  - _Requirements: 7, 9_

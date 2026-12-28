@@ -1,6 +1,7 @@
 import fc from 'fast-check';
 import { ArrayCamera, BoxGeometry, Color, InstancedMesh, Matrix4, MeshBasicMaterial, PerspectiveCamera, Quaternion, Scene, Vector3, type Mesh } from 'three';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { NO_SHADOW_FLAG, shadowField } from '../lighting/sun-shadow';
 import { cullTwins, LodTwins } from './lod-twins';
 
 /** One box of one metre at the origin, whole up to 5 m, plain up to 160 m; what the renderer does with a mesh it draws. */
@@ -46,6 +47,14 @@ describe('twins of a model', () => {
 });
 
 describe('instances out of the picture', () => {
+  beforeEach(() => {
+    shadowField.on = true;
+    shadowField.version += 1;
+  });
+  afterEach(() => {
+    shadowField.on = false;
+    shadowField.matrix = null;
+  });
   /** Five boxes on a line along x, 100 m apart; the camera looks at the one it stands before. */
   const town = (culls = true) => {
     const root = new Scene();
@@ -66,7 +75,19 @@ describe('instances out of the picture', () => {
       root.onBeforeRender(null as never, root, camera, null as never, null as never, null as never);
       return Array.from({ length: shown.count }, (_, k) => shown.instanceMatrix.array[k * 16 + 12]! / 100);
     };
-    return { source, twins, shown, picture };
+    /** What the sun draws when its map is made again at that picture. */
+    const inShadowMap = (): number[] => {
+      const none = [null, null, null, null, null, null, null] as never[] as [never, never, never, never, never, never, never];
+      return (root.children.filter((o) => o.name.endsWith(':shadow') && o.visible) as InstancedMesh[]).flatMap((mesh) => {
+        expect(mesh.count).toBe(0); // never in the picture
+        mesh.onBeforeShadow(...none);
+        const at = Array.from({ length: mesh.count }, (_, k) => mesh.instanceMatrix.array[k * 16 + 12]! / 100);
+        mesh.onAfterShadow(...none);
+        expect(mesh.count).toBe(0);
+        return at;
+      });
+    };
+    return { source, twins, shown, picture, inShadowMap };
   };
   const eyeAt = (x: number, yaw = 0): PerspectiveCamera => {
     const camera = new PerspectiveCamera(50, 1, 0.1, 5000);
@@ -87,12 +108,19 @@ describe('instances out of the picture', () => {
   });
 
   it('the shadow map gets every instance, seen or not', () => {
-    const { shown, picture } = town();
+    const { picture, inShadowMap } = town();
     picture(eyeAt(200));
-    shown.onBeforeShadow(null as never, null as never, null as never, null as never, null as never, null as never, null as never);
-    expect(Array.from({ length: shown.count }, (_, k) => shown.instanceMatrix.array[k * 16 + 12]! / 100).sort()).toEqual(all);
-    shown.onAfterShadow(null as never, null as never, null as never, null as never, null as never, null as never, null as never);
-    expect(shown.count).toBe(1);
+    expect(inShadowMap()).toEqual(all);
+  });
+
+  it('a shadow map fitted round the viewer gets what stands in its box, no more', () => {
+    const { shown, picture, inShadowMap } = town();
+    const box = eyeAt(300); // the box of the sun holds the last one only
+    shadowField.matrix = new Matrix4().multiplyMatrices(box.projectionMatrix, box.matrixWorldInverse);
+    expect(picture(eyeAt(200))).toEqual([2]);
+    expect(inShadowMap()).toEqual([3]);
+    expect(picture(eyeAt(200))).toEqual([2]); // the picture itself is not changed by it
+    expect(shown.userData[NO_SHADOW_FLAG]).toBe(true); // its caster does it
   });
 
   it('a headset draws what either eye sees', () => {

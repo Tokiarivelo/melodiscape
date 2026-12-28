@@ -129,8 +129,6 @@ export class StreetLamps {
   /** Lamps whose distance from the centre the town has reached at time `t` stand; the others are not there yet. */
   update(t: number): void {
     const front = cityFront(this.city, t, this.durationSec);
-    const night = (Math.max(0, GLASS_LIGHT.night.value - 0.1) / 0.86) ** 2; // no pool of light on a sunny road
-    this.glowing.opacity = POOL * night;
     if (this.shown !== front) {
       this.shown = front;
       const next = this.spots.findIndex((s) => s.key >= front);
@@ -138,12 +136,14 @@ export class StreetLamps {
       for (const mesh of this.meshes()) mesh.count = count;
       if (this.lamps) this.lamps.count = count;
     }
-    this.pools.visible = night > 0.02 && this.pools.count > 0;
     this.sync();
   }
 
-  /** Which lamp is drawn with how much detail: also while the song is paused. */
+  /** Which lamp is drawn with how much detail, and how strong its light is at this hour: also while the song is paused. */
   sync(): void {
+    const night = (Math.max(0, GLASS_LIGHT.night.value - 0.1) / 0.86) ** 2; // no pool of light on a sunny road
+    this.glowing.opacity = POOL * night;
+    this.pools.visible = night > 0.02 && this.pools.count > 0;
     this.lamps?.sync();
   }
 

@@ -20,6 +20,8 @@ import { TONE_EXPOSURE } from '../constants';
 import { anchorPlacement, cameraFar, cameraNear, rootScale, scaleStore, setWorldSpan, type ScaleMode } from '../scale';
 import { hemisphereColors } from '../palette';
 import { AIR, underOpenSky } from '../lighting/air';
+import { installAirFog, syncAirFog } from '../lighting/air-fog';
+import { LOOK } from '../lighting/look';
 import { SunShadow, SUN_DIRECTION } from '../lighting/sun-shadow';
 import { createComposer } from '../post/composer';
 import { postBloom, renderPath, wrapRender } from '../post/render-path';
@@ -27,6 +29,7 @@ import { qualityStore } from '../quality-tier';
 import { singlePassTransparent } from '../low-tier';
 import { skyPanorama } from '../lighting/sky-panorama';
 import { GLASS_LIGHT } from '../shapes/city-materials';
+import { SUN_THROUGH } from '../shapes/matter-shading';
 import { loadSkyEnvironment } from '../shapes/polished-materials';
 import { EnvironmentView } from '../views/environment-view';
 import { HorizonView } from '../views/horizon-view';
@@ -276,10 +279,13 @@ export function installMusicSystems(world: World, options: { perfLog?: boolean }
     hemisphere.groundColor.copy(AIR.open ? AIR.ground : palette.ground);
     hemisphere.intensity = AIR.open ? AIR.fillPower * share : i.hemisphere;
     world.scene.environmentIntensity = i.environment;
+    SUN_THROUGH.value = AIR.open && LOOK.leaves ? 1 : 0;
+    syncAirFog(scaleStore.mode === 'immersive', GLASS_LIGHT.wet.value, scaleStore.fogBoost);
   };
+  installAirFog();
   cullTwins(world.scene);
-  // Development: `__mwTwins.on = false` draws every instance (scripts/cull-check.mjs compares the two pictures).
-  if (process.env.NODE_ENV === 'development') (globalThis as { __mwTwins?: unknown }).__mwTwins = twinCulling;
+  // Development: `__mwTwins.on = false` draws every instance (scripts/cull-check.mjs compares the two pictures), `__mwLook` switches the terms of the look.
+  if (process.env.NODE_ENV === 'development') Object.assign(globalThis, { __mwTwins: twinCulling, __mwLook: LOOK });
   // Post-process (AO, bloom, SMAA, vignette) in `high` outside XR, effects not reduced (15-render-quality task 3.2).
   const post = wrapRender(
     world.renderer,
@@ -303,6 +309,7 @@ export function installMusicSystems(world: World, options: { perfLog?: boolean }
       }
       update(delta: number): void {
         if (resting.has(this.world)) return;
+        sunShadow.lookFrom(this.world.camera);
         sunShadow.frame(delta, qualityStore.quality, this.world.renderer.xr.isPresenting);
       }
     },

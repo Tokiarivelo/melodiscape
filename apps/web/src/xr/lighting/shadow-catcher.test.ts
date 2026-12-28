@@ -1,4 +1,4 @@
-import { BoxGeometry, DirectionalLight, Group, Mesh, MeshBasicMaterial, PlaneGeometry, ShadowMaterial } from 'three';
+import { BoxGeometry, DirectionalLight, Group, Mesh, MeshBasicMaterial, PlaneGeometry, ShaderLib, ShadowMaterial, SrcColorFactor, ZeroFactor } from 'three';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_TEMPLATE } from '@/templates/default';
 import { groundCatchesShadows, isShadowCatcher, SHADOW_CATCHER_OPACITY, shadowCatcher } from './shadow-catcher';
@@ -38,6 +38,21 @@ describe('shadowCatcher', () => {
     expect(shader.uniforms.uReveal).toBe(reveal);
     expect(shader.fragmentShader).toContain('discard');
     expect(shader.vertexShader).toContain('vMwPlate = transformed.xz');
+  });
+});
+
+describe('the colour of a shadow', () => {
+  it('multiplies the ground by the light that is left, and fades in the air', () => {
+    const catcher = shadowCatcher(new PlaneGeometry());
+    const shader = { uniforms: {} as Record<string, unknown>, vertexShader: ShaderLib.shadow.vertexShader, fragmentShader: ShaderLib.shadow.fragmentShader };
+    catcher.material.onBeforeCompile(shader as never, undefined as never);
+    expect(shader.fragmentShader).toContain('mix(uVeil, vec3(1.0), getShadowMask())');
+    expect(shader.fragmentShader).toContain('mwFarShare');
+    expect(shader.fragmentShader).not.toContain('tonemapping_fragment'); // already a colour of the screen
+    expect(catcher.material.blendSrc).toBe(ZeroFactor);
+    expect(catcher.material.blendDst).toBe(SrcColorFactor);
+    catcher.onBeforeRender(null as never, null as never, null as never, null as never, null as never, null as never);
+    expect((shader.uniforms.uVeil as { value: { r: number } }).value.r).toBeCloseTo(1 - SHADOW_CATCHER_OPACITY);
   });
 });
 

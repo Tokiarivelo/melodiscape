@@ -144,6 +144,8 @@ src/xr/shapes/wall-geometry.test.ts` and `python3 -m unittest discover .kiro/ski
 
 ## 10. Memory (add a line after each work)
 
+- 2026-12-28: the lower half of a Walk picture is ground: real blades round the walker (`shapes/grass.ts`) did more than any pass. They read the green and the height from the ground itself (`lawn-map.ts`),
+  take its light and its shadow, and grow from nothing at the end of their ring: a lawn made of two things that agree. Roots at 0.66 of the light, tips at 1.16; darker roots look like black ticks.
 - 2026-12-26: the small clouds among the towers (kind `cloud`) are marched too: `clouds.cjs OUT 2048 cumulus` (10 s), drawn by `cloud-card.ts` in the light of `AIR`.
 - 2026-12-26: the mountain near the eye (cable car, helicopter): `crown()` in `great-range.ts` draws the wood from above (two sizes of crowns, each its own green, dark between them), stones in three sizes, cracks; `foot` in
   `MountainPaint` ends the wood in clearings on the lawn: without it the edge of the mesh is a line. The heights live in `engine/relief.ts` (`islandGround`): ask it before a camera, a tower or a craft goes near the mountain.

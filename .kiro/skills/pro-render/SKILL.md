@@ -27,7 +27,9 @@ is `world-landscape`, the objects `realistic-objects`, a chibi's studio and came
 | Sun lamp | `lightOfTheHour`, `apps/web/src/xr/systems/world-systems.ts` | power 4.2 noon, 3.8 evening, 0.6 moon |
 | Sky lamp (hemisphere) | same | 1.35 / 1.05 / 0.45, ground colour under it |
 | Mirror of the sky for metal and glass | `skyPanorama(time)` | `environmentIntensity` 0.6 |
-| Shadows | `apps/web/src/xr/lighting/sun-shadow.ts` | one map, follows the sun, never lower than 9 degrees |
+| Shadows | `apps/web/src/xr/lighting/sun-shadow.ts` | one map, follows the sun **and the viewer** (55 m round a walker), never lower than 9 degrees; on the ground they multiply by `GROUND_SHADE` |
+| Air on every object | `apps/web/src/xr/lighting/air-fog.ts` | colour of the sky behind the thing, a layer on the ground; `CLEAR_AIR_M`, `LAYER` by hour |
+| Lens (`high`, open sky) | `apps/web/src/xr/post/lens.ts` | contact, shafts, `GRADES` by hour, corners −16 % |
 | Matters | `apps/web/src/xr/shapes/matter-shading.ts` | roughness, metal, grain, pattern by surface |
 | Film of lit objects | the renderer | AgX, exposure of the quality tier |
 | Film of sky, water, mountains, land | `mwFilm` in `apps/web/src/xr/lighting/air.ts` | straight up to 0.72, then a soft shoulder; `toneMapped: false` |
@@ -88,6 +90,10 @@ detail), then the number of far trees. What never goes: sky, haze, light of the 
 
 ## 9. Memory (add a line after each work)
 
+- 2026-12-28: each term of the look is a switch (`lighting/look.ts`): `look-shots.mjs --each=contact,shadow` draws the same instant without each one and shows which is guilty. Do it before guessing.
+- 2026-12-28: a white thing in a shadow looks lit beside black asphalt. Read the pixels before curing it (half an hour lost on a shadow that was right).
+- 2026-12-28: a shadow is not a grey veil: multiply by the light that is left (blue at noon, violet in the evening), and keep half of that blue.
+- 2026-12-28: 4 samples a pixel cost more on a small card than all the other terms together (+17 to +31 ms against 6): only where the machine has the time.
 - 2026-12-26: the palette's violet "sun" (0xc9b8ff) lit every real world: greys looked dirty for months. Look at the lamps before blaming the textures.
 - 2026-12-26: judge a wall's colour in the town at sunset too: a brick that is right at noon turned orange in the evening light (haunted town).
 - 2026-12-26: windows lit at night looked white: AgX bleaches a pale orange that is bright. Give the lamp a deeper colour (1, .45, .13) and less power, `mwRoom` in `matter-glsl.ts`.
