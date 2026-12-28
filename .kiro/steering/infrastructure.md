@@ -44,6 +44,8 @@ fileMatchPattern: ["infra/**", "**/Dockerfile*", "Makefile"]
 - Caddy blocks `/api/docs` in production unless `API_DOCS=true`.
 - Caddy compresses text by default and `model/gltf-binary` by its own `encode` block (an animated figure: 32 → 17 MB on the wire). A new
   heavy binary type needs its own line there.
+- A Caddyfile change reaches production because `deploy.sh` compares the container's copy with the file and recreates `caddy` when they differ
+  (`up -d` alone keeps the old one: v1.8.0 went live without its compression).
 - Caddy limits request bodies (26 MiB for `POST /api/projects`, 1 MiB elsewhere; the API checks the same) and sets
   HSTS, `nosniff`, `X-Frame-Options DENY`, `Permissions-Policy` and a Content-Security-Policy. When the web app
   needs a new external origin (CDN, S3 presigned URLs), add it to the CSP `connect-src`/`media-src`/`img-src` and

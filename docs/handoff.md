@@ -11,7 +11,9 @@ Read docs/handoff.md and continue with the next actions.
 ## 1. Repository state
 
 - Branch `phase-O1-lighter-project` (from `main` d0449146), five commits "O1: 1" to "O1: 5", merged to `main` by its pull request. Merging does not deploy: only a `v*` tag does.
-- Released as `v1.8.0`: tag on the merge of `fix-snap-blender-launcher`; the result of the deploy is in GitHub Actions (`deploy`).
+- `v1.8.0` (9690bf75) is live since 2026-12-28 14:37 UTC: all services healthy, `/api/ready`, `/play/demo` and the 9 public characters checked. Rollback: `v1.7.0`.
+  The 3D models are **not** compressed there yet: `deploy.sh` left the old Caddyfile running. Fixed on `main` (`deploy-reload-caddy`), active at the next `v*` tag; then check
+  `curl -H 'Accept-Encoding: zstd' -D - -o /dev/null https://melodiscape.cloud/api/chibi/cast/gen9-ondin/00-ondin.glb` answers `content-encoding: zstd`.
 - Never commit `.claude/worktrees/`: an old worktree, branch `phase-G3-chibi-curls`, whose pending work of 2026-12-24 is now in two local commits, not pushed, not merged (main has gone further).
 - Tests 2026-12-28: all web suites OK in parts: `src/xr` 1,044, `src/engine` 513, `src/features` 630, the rest 161; tsc and eslint clean; chibi-figure 176 and
   chibi-decor 8 OK, gallery scripts 11 OK, `memory.py check` complete, `validate-architecture.sh` OK. API 598 OK, ruff and mypy clean (two Blender tests failed on this laptop since `snapd` renamed its launcher: fixed in `blender_converter.py`). `infra/Caddyfile` validated with `caddy:2-alpine`.
