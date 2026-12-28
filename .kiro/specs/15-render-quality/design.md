@@ -288,3 +288,24 @@ notes", so earlier Walk shots were taken at 0:00; it now opens in English, match
   lamps, hollows, picture: about 730 draws). On this laptop it runs near 11 pictures a second, so `FrameBudget` gives the cinema look
   up after a few seconds; at a pixel ratio of 1 its first step (`pixels`) changes nothing.
 - The player's clock (`use-playback-time.ts`) rendered the bar at every picture; it now renders 20 times a second while the song plays (less than a pixel of slider), and at once when it stops or jumps.
+
+## The look of a game (phase O2, 2026-12-28)
+
+From `docs/game-dev-terms.md`, compared with what the worlds under an open sky already had. Kept before: noise, PBR matters, AgX, bloom, HDRI, levels of
+detail, wet streets. Added, each a switch of `lighting/look.ts` (`LOOK`, `__mwLook` in development):
+
+| Term | Where | Tier |
+|---|---|---|
+| 5 shadows | `sun-shadow.ts`: box of 110 m in front of a walker (it was 168 m on the centre of the town: 8 cm a point, none near its edge), opened with the height of the eye, moved by whole points; map 4096 where textures of 16384 exist; both faces cast (a car has no floor); soft edge | `high` |
+| 5 colour of a shadow | `shadow-catcher.ts` multiplies the ground by `GROUND_SHADE` (light of the sky ÷ light of sun and sky, half of its blue) | `high` |
+| 10 air | `air-fog.ts` completes the fog chunks of three once: one array of 28 numbers shared by every material; colour of the sky behind the thing, layer on the ground | all |
+| 6 leaves | `matter-shading.ts`, `SUN_THROUGH` | all |
+| grass | `lawn-map.ts` (the ground of the town drawn from above on the processor: green, height) and `grass.ts` (two rings, 27,920 tufts of 6 blades, placed in the shader) | `high` |
+| 4 contact, 18 shafts, 19 grade | `post/lens.ts`, from the depth of the scene pass; replaces clamp and vignette under an open sky | `high` |
+| edges | `post/smooth-edges.ts`: 4 samples a pixel only on a machine that holds 60 pictures a second, taken back for good if it loses them | `high` |
+
+- The sun has meshes of its own (`castShadows` in `lod-twins.ts`), which hold only what stands in the box of its map, in a shape made for it (`shadow-shape.ts`: corners gathered in cells of 7.5 or 15 cm, a point of the map; a car goes from 211,000 triangles to a few thousand). In the town centre the map goes from 12.0 to 5.2 M triangles, at its edge from 7.1 to 3.1 M. The shapes are made by short turns after the town shows; `requestIdleCallback` never fires on a machine that is late, and that is the one that needs them.
+- Graphics card alone (GTX 960M, 86 °C, 1280 × 720, Walk, timer queries): everything but the edges 69 → 75 ms and 40 → 46 ms, about +6 ms, of which the air 2, the grass 0 to 2, the lens under 1; the edges alone +31 and +17 ms, hence their rule. Tier `low`: 26 → 28 ms, within the noise.
+- The default world (plate, no open sky) and the sea floor keep clamp and vignette, their fog and the 35 % shadow.
+- A trap: white paint in a shadow looks lit when black asphalt is next to it. Read the pixels (200 in the sun, 100 in the shade) before "curing" it.
+- Not done: reflections in wet streets, triplanar mountains, depth of field, blades in the open land outside the town.

@@ -971,3 +971,10 @@ repository:
 - Five commits: one copy of each heavy chibi file, only what the camera sees, models compressed on the wire, no catalog fetched ahead on small devices, a player clock at 20 renders a second.
 - Property test: `lod-twins.test.ts` (any camera, any town: no instance seen by the camera is ever left out). It found no bug; the pixel comparison (`scripts/cull-check.mjs`) confirms it on the real graphics card.
 - Steering changed: `tech.md` (every device is a target, "draws less" is proved by pixels), `infrastructure.md` (compression of GLB). Skills changed: `chibi-gallery` (one copy of each heavy file), `xr-verify` (step 7).
+
+## 2026-12-28 — phase O2, the look of a game (Claude Code)
+
+- `docs/game-dev-terms.md` (71 terms) compared with the code: seven were missing in the worlds and are now switches of `lighting/look.ts` (spec 15 tasks 5.1 to 5.5).
+- Property tests: `sun-shadow.test.ts` (the box holds the walker at any height and look), `lens.test.ts` (sun on the picture always finite), `grass.test.ts` (a lawn drawn from above has no hole). They found no bug; the switches
+  term by term (`look-shots.mjs --each`) found two: a grid drawn by the contact pass, and lamp pools lit at noon while the song was paused.
+- Skills used: `pro-render`, `world-landscape`, `xr-verify`; each has a new line of memory.
