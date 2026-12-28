@@ -11,9 +11,10 @@ Read docs/handoff.md and continue with the next actions.
 ## 1. Repository state
 
 - Branch `phase-O1-lighter-project` (from `main` d0449146), five commits "O1: 1" to "O1: 5", merged to `main` by its pull request. Merging does not deploy: only a `v*` tag does.
-- Not ours, never commit: `.claude/worktrees/` (an old worktree of the merged PR #105).
+- Released as `v1.8.0`: tag on the merge of `fix-snap-blender-launcher`; the result of the deploy is in GitHub Actions (`deploy`).
+- Never commit `.claude/worktrees/`: an old worktree, branch `phase-G3-chibi-curls`, whose pending work of 2026-12-24 is now in two local commits, not pushed, not merged (main has gone further).
 - Tests 2026-12-28: all web suites OK in parts: `src/xr` 1,044, `src/engine` 513, `src/features` 630, the rest 161; tsc and eslint clean; chibi-figure 176 and
-  chibi-decor 8 OK, gallery scripts 11 OK, `memory.py check` complete, `validate-architecture.sh` OK. API code not touched, its suite not run. `infra/Caddyfile` validated with `caddy:2-alpine`.
+  chibi-decor 8 OK, gallery scripts 11 OK, `memory.py check` complete, `validate-architecture.sh` OK. API 598 OK, ruff and mypy clean (two Blender tests failed on this laptop since `snapd` renamed its launcher: fixed in `blender_converter.py`). `infra/Caddyfile` validated with `caddy:2-alpine`.
 - Web and API not running (stopped at the end of the session).
 - Owner's files: `~/Téléchargements/chibi-morpho/<character>/` and `~/Téléchargements/chibi-boy-gen8/parties-v30/`.
 

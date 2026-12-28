@@ -26,10 +26,10 @@ _SYSTEM_LINKS = (("usr/lib", "/lib"), ("usr/lib64", "/lib64"), ("usr/bin", "/bin
 
 
 def blender_binary(blender_bin: str) -> Path:
-    """The real Blender executable: a snap launcher (`/snap/bin/blender` → `/usr/bin/snap`) cannot start inside the jail
-    (no snapd there), so it is replaced by the snap's own binary, symlinks resolved."""
+    """The real Blender executable: a snap launcher (`/snap/bin/blender` → `/usr/bin/snap`, itself a link to `snapd` in
+    newer versions) cannot start inside the jail, so it is replaced by the snap's own binary, symlinks resolved."""
     found = Path(shutil.which(blender_bin) or blender_bin)
-    if found.parent == Path("/snap/bin") and found.resolve().name == "snap":
+    if found.parent == Path("/snap/bin") and not found.resolve().is_relative_to("/snap"):
         found = Path("/snap", found.name, "current", found.name)
     return found.resolve()
 
