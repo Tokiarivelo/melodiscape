@@ -11,6 +11,8 @@ import { addCabinLight, cabinLight, type CabinLight } from '../shapes/cabin-ligh
 import { GLASS_LIGHT } from '../shapes/city-materials';
 import { addMatter, glassMaterial, splitGlass } from '../shapes/matter-shading';
 import { spinGlsl } from '../shapes/spin';
+import { bakedOf } from '../shapes/baked-lods';
+import { lightenFar } from '../shapes/tiled-mesh';
 import { loadModelFile } from '../shapes/model-catalog';
 import { CabinDials } from './cabin-dials';
 import { HEAD_SPIN, MOST_ABOARD, peopleGeometry, peopleHeads, turnHeads } from './cabin-people';
@@ -134,8 +136,13 @@ export class RideCockpit {
       for (const [g, m] of [[body, material], [panes, glass]] as const) {
         if (!g) continue;
         const mesh = new Mesh(g, m);
-        mesh.frustumCulled = false;
         mesh.receiveShadow = true;
+        if (spec.always) { // also seen from the street and from the sky
+          mesh.geometry = new BufferGeometry().setIndex(g.index); // (the file stays as it is in the cache of the models)
+          for (const [name, a] of Object.entries(g.attributes)) mesh.geometry.setAttribute(name, a);
+          const lists = [8, 28, 130, 430].flatMap((from, i) => (bakedOf(g)?.[i] ? [{ from, list: bakedOf(g)![i]! }] : []));
+          if (g.index && lists.length > 0) lightenFar(mesh, lists);
+        } else mesh.frustumCulled = false;
         into.add(mesh);
       }
     };

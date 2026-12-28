@@ -8,12 +8,12 @@
  */
 import { SHORE_FILES } from '@/engine/beach';
 import { BufferGeometry, Matrix4 } from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { bakedOf, withBakedLists } from './baked-lods';
 import { BUILDING_TYPES } from '@/engine/building-types';
 import { TOWN_HOUSES, houseScale } from '@/engine/town';
 import { LOD_MATTER_TRIANGLES, LOD_MAX_TRIANGLES, simplifyGeometry, type ModelDetail } from './lod';
 import { LOD_ATTRIBUTE, hasMatter } from './matter-shading';
-import { loadModelParts } from './model-parts';
+import { loadModelParts, mergedGeometry } from './model-parts';
 
 export interface ModelSpec {
   /** File name in `/models` without extension. */
@@ -433,12 +433,11 @@ export function loadModelFile(file: string, base = '/models', detail: ModelDetai
       detail === 'full'
         ? loadModelParts(file, base)
             .then((model) => {
-              if (!model) return null;
-              const indexed = model.parts.length === 1 ? (model.parts[0]!.geometry.userData.indexed as BufferGeometry | undefined) : undefined;
-              return indexed ?? mergeGeometries(model.parts.map((p) => p.geometry));
+              const merged = model && mergedGeometry(model);
+              return merged && hasMatter(merged) && base === '/models' ? withBakedLists(merged, `${base}/${file}.lod`) : merged;
             })
             .catch(() => null)
-        : loadModelFile(file, base).then((full) => (full?.hasAttribute(LOD_ATTRIBUTE) ? full : full ? simplifyGeometry(full, hasMatter(full) ? LOD_MATTER_TRIANGLES : LOD_MAX_TRIANGLES[detail]) : null));
+        : loadModelFile(file, base).then((full) => (full && (full.hasAttribute(LOD_ATTRIBUTE) || bakedOf(full)) ? full : full ? simplifyGeometry(full, hasMatter(full) ? LOD_MATTER_TRIANGLES : LOD_MAX_TRIANGLES[detail]) : null));
     promise = source.then((geometry) => {
       settled.set(key, geometry);
       return geometry;

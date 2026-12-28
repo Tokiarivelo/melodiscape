@@ -43,3 +43,46 @@ describe('twins of a model', () => {
     expect(other.root.children).toEqual([other.source]);
   });
 });
+
+describe('what is outside the picture', () => {
+  /** A ring of posts round the viewer, one of them a tower ahead whose foot is out of the picture. */
+  const ring = () => {
+    const root = new Scene();
+    const source = new InstancedMesh(new BoxGeometry(1, 1, 1).translate(0, 0.5, 0), new MeshBasicMaterial(), 12);
+    for (let i = 0; i < 12; i += 1) source.setMatrixAt(i, new Matrix4().makeRotationY(i).setPosition(Math.sin((i * Math.PI) / 6) * 40, 0, -Math.cos((i * Math.PI) / 6) * 40));
+    source.setMatrixAt(1, new Matrix4().makeScale(1, 60, 1).setPosition(2, -30, -20));
+    const twins = new LodTwins(source, [{ geometry: source.geometry, material: new MeshBasicMaterial() }], 1, [5, 160], root);
+    const camera = new PerspectiveCamera(50, 0.5, 0.1, 1000);
+    camera.updateMatrixWorld();
+    const drawn = (renderer: object | null): number => {
+      for (const o of root.children as Mesh[]) o.onBeforeRender(renderer as never, root, camera, o.geometry, o.material as never, null as never);
+      twins.sync();
+      return twins.meshes.reduce((n, m) => n + (m.visible ? m.count : 0), 0);
+    };
+    return { root, source, camera, drawn };
+  };
+  const plain = { shadowMap: { enabled: false }, xr: { isPresenting: false } };
+
+  it('is not drawn, and comes back when the viewer turns round', () => {
+    const { camera, drawn } = ring();
+    expect(drawn(plain)).toBe(2); // the post ahead and the tower
+    camera.lookAt(0, 0, 40);
+    camera.updateMatrixWorld();
+    expect(drawn(plain)).toBe(1);
+  });
+
+  it('is drawn where it may cast a shadow into the picture, or into the other eye', () => {
+    const { drawn } = ring();
+    expect(drawn({ ...plain, shadowMap: { enabled: true } })).toBe(12);
+    expect(drawn({ ...plain, xr: { isPresenting: true } })).toBe(12);
+  });
+
+  it('knows where the town is even when the source was taken out of the scene', () => {
+    const { root, source, drawn } = ring();
+    source.removeFromParent();
+    root.position.set(0, 0, 500);
+    root.updateMatrixWorld();
+    source.matrixWorld.identity();
+    expect(drawn(plain)).toBe(0);
+  });
+});

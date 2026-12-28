@@ -29,6 +29,9 @@ describe('matter classes', () => {
     const [a, b] = [new MeshStandardMaterial(), new MeshStandardMaterial()];
     addMatter(a, { metres: 12 });
     addMatter(b, { metres: 12, liveryOnly: true });
+    const c = new MeshStandardMaterial();
+    addMatter(c, { metres: [3, 40, 7] });
+    expect(c.customProgramCacheKey()).toBe(a.customProgramCacheKey()); // one program for all sizes: a town would have a hundred to compile
     expect(a.customProgramCacheKey()).not.toBe(b.customProgramCacheKey());
   });
 });

@@ -301,7 +301,8 @@ type WorldLike = Pick<IWSDK.World, "launchXR" | "exitXR" | "destroy"> & {
   renderer: Pick<
     IWSDK.World["renderer"],
     "dispose" | "forceContextLoss" | "domElement" | "setPixelRatio" | "setSize" | "getContext" | "toneMapping" | "toneMappingExposure" | "extensions"
-  > & { readonly xr?: { readonly isPresenting: boolean } };
+  > & { readonly xr?: { readonly isPresenting: boolean }; readonly compileAsync?: IWSDK.World["renderer"]["compileAsync"]; debug?: { checkShaderErrors: boolean } };
+  scene?: { onAfterRender: IWSDK.World["scene"]["onAfterRender"] };
   session: XRSession | undefined;
   visibilityState: {
     readonly value: string;
@@ -588,6 +589,8 @@ export const MAX_PIXEL_RATIO = 2;
 export const LOW_PIXEL_RATIO = 1.25;
 /** Frames drawn after a scene change before the world counts as ready. */
 const SETTLE_FRAMES = 3;
+/** The longest the loading cover stays for the programs of the world. */
+const PREPARE_MS = 6000;
 
 /**
  * Pixel ratio actually used for a device ratio and a render quality: in `[1, cap]`, `cap` 2 (`high`) or 1.25 (`low`).
@@ -699,6 +702,8 @@ async function buildWorld(
   const gl = world.renderer.getContext();
   const glInfo = gl.getExtension("WEBGL_debug_renderer_info");
   qualityStore.noteRenderer(String(gl.getParameter(glInfo ? glInfo.UNMASKED_RENDERER_WEBGL : gl.RENDERER) ?? ""));
+  // Asking for the errors of a program waits for it: only while developing.
+  if (world.renderer.debug) world.renderer.debug.checkShaderErrors = process.env.NODE_ENV !== "production";
   const offQuality = qualityStore.subscribe(() => fit());
   // One fps probe per page, outside XR, only while `high` is a guess (performance.now times frames, not visuals).
   let probe: FpsProbe | null = qualityStore.state.userChosen || qualityStore.quality === "low" ? null : new FpsProbe();
@@ -1176,7 +1181,9 @@ async function buildWorld(
       if (settleFrames > 0 && --settleFrames === 0) {
         const done = waiters;
         waiters = [];
-        for (const resolve of done) resolve();
+        void prepared().then(() => {
+          for (const resolve of done) resolve();
+        });
       }
       scorePlayer.frame();
       probeFrame();
@@ -1198,6 +1205,13 @@ async function buildWorld(
   // Frames still to draw before the last scene change counts as ready (views are built by the systems after `show`).
   let settleFrames = 0;
   let waiters: Array<() => void> = [];
+  /** The programs of all that is in the world, also of what is behind the viewer or too far for now: else the picture stops at the first turn of the head. */
+  const prepared = (): Promise<unknown> => {
+    const { compileAsync } = world.renderer;
+    if (!compileAsync || !world.scene) return Promise.resolve();
+    const late = new Promise((resolve) => setTimeout(resolve, PREPARE_MS)); // (a wait for the loading cover, nothing seen moves by it)
+    return Promise.race([compileAsync.call(world.renderer, world.scene as IWSDK.World["scene"], world.camera as IWSDK.World["camera"]), late]).catch(() => {});
+  };
   // The zone drawn on the plate (view-only): redrawn after each scene change, the plate size comes from the template.
   let requestedZone: ZoneHighlight | null = null;
   const applyZone = (): void => {

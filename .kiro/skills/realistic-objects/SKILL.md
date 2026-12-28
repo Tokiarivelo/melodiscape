@@ -35,7 +35,7 @@ holds for the models not yet remade.
 6. **Look** (§ 4), at least five pictures: front three quarters, back three quarters, at eye height near the door, one close-up at zoom 4 of
    the hardest part, one from above. **Open every picture.** Write the three worst faults, cure them, build and look again. **Two rounds at
    least**; stop when no fault can be named, not when time is short.
-7. **Ship**: `scripts/blender/tools/ship.sh NAME ...` packs and copies into `apps/web/public/models`. It refuses more than 4 MiB: lighten (§ 6).
+7. **Ship**: `scripts/blender/tools/ship.sh NAME ...` packs, copies into `apps/web/public/models` and makes the lighter lists for the distance (`NAME.lod`, commit both). It refuses more than 4 MiB: lighten (§ 6).
 8. **Wire** (`WIRING.md`): catalogue, scale so that one metre is one metre, tests.
 9. **Look in the world**: `look.cjs OUT.jpg "@town=rustic-village:6,2.2,8,0,0.2,0:50"` from above and
    `"@town=…:1.2,0.10,2.5,0.4,0.25,0:50"` at the height of a passer-by. Judge the size beside the houses, lamps and people, what overlaps, what floats.

@@ -14,6 +14,7 @@ import {
   type Material,
   type Object3D,
 } from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { buildModelParts, forgeModelSource } from './forge-models';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
@@ -174,7 +175,7 @@ export function partsOfScene(scene: Object3D): ModelPart[] {
     seen.set(base, count);
     const color = (material as { color?: Color } | undefined)?.color;
     const flat = geometry.index ? geometry.toNonIndexed() : geometry;
-    if (geometry.index && geometry.hasAttribute(LOD_ATTRIBUTE)) flat.userData.indexed = geometry; // a detailed model is drawn with its index: a third of the vertices
+    if (geometry.index && geometry.hasAttribute(MATTER_ATTRIBUTE)) flat.userData.indexed = geometry; // a detailed model is drawn with its index: a third of the vertices
     parts.push({
       name: count === 1 ? base : `${base}_${count}`,
       geometry: flat,
@@ -186,9 +187,16 @@ export function partsOfScene(scene: Object3D): ModelPart[] {
   // All parts with the same attributes, or they could not be merged: what a part does not say is 0 (plain matter).
   for (const [name, size] of [[MATTER_ATTRIBUTE, 1], [ROOM_ATTRIBUTE, 2], [LOD_ATTRIBUTE, 1]] as const) {
     if (!parts.some((p) => p.geometry.hasAttribute(name))) continue;
-    for (const { geometry: g } of parts) if (!g.hasAttribute(name)) g.setAttribute(name, new Float32BufferAttribute(new Float32Array(g.getAttribute('position').count * size), size));
+    for (const g of parts.flatMap((p) => [p.geometry, p.geometry.userData.indexed as BufferGeometry | undefined])) if (g && !g.hasAttribute(name)) g.setAttribute(name, new Float32BufferAttribute(new Float32Array(g.getAttribute('position').count * size), size));
   }
   return parts;
+}
+
+/** All the parts in one geometry; with its index when each part has kept its own (a third of the vertices). */
+export function mergedGeometry(model: ModelParts): BufferGeometry | null {
+  const indexed = model.parts.map((p) => p.geometry.userData.indexed as BufferGeometry | undefined);
+  if (indexed.every((g) => g !== undefined)) return indexed.length === 1 ? indexed[0]! : mergeGeometries(indexed);
+  return mergeGeometries(model.parts.map((p) => p.geometry));
 }
 
 /** Parts, anchors and morph names of a scene, or `null` when it has no mesh. */

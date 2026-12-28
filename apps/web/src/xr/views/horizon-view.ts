@@ -284,6 +284,7 @@ export class HorizonView implements WorldView {
         this.meshes.push(source);
         this.object.add(source);
         const twins = new LodTwins(source, layers, side, LOD_REACH[qualityStore.quality], this.object, card && { ...card, from: CARD_REACH[qualityStore.quality] });
+        twins.culls = false; // (dealt out only now and then)
         twins.sync();
         this.twins.push(twins);
       });
