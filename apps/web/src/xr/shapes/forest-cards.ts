@@ -13,6 +13,35 @@ const SPECIES = [
 
 const UP = new Vector3(0, 1, 0);
 
+/** The species that stand for a kind of tree on the light tier: one draw call each. */
+const STAND_INS: Readonly<Record<string, readonly { readonly file: string; readonly wide: number }[]>> = {
+  tree: [{ file: 'tree_linden', wide: 0.66 }, { file: 'tree_oak', wide: 0.8 }],
+  conifer: [{ file: 'conifer', wide: 0.47 }],
+};
+
+/** The trees of `placed` (its first `count` instances: foot and height) as portraits of real ones, `null` for what has no portrait. */
+export function portraitTrees(kind: string, placed: InstancedMesh, count: number): InstancedMesh[] | null {
+  const species = STAND_INS[kind];
+  if (!species) return null;
+  const at = new Matrix4();
+  const [foot, turn, size] = [new Vector3(), new Quaternion(), new Vector3()];
+  const color = new Color();
+  return species.map(({ file, wide }, n) => {
+    const mine = Array.from({ length: count }, (_, i) => i).filter((i) => i % species.length === n);
+    const mesh = new InstancedMesh(cardGeometry(file, new Box3(new Vector3(-0.5, 0, -0.5), new Vector3(0.5, 1, 0.5)))!, cardMaterial(), mine.length);
+    mesh.name = `horizon:${file}:card`;
+    mesh.frustumCulled = false;
+    mine.forEach((i, k) => {
+      placed.getMatrixAt(i, at);
+      at.decompose(foot, turn, size);
+      const w = size.y * wide * (0.85 + 0.3 * ((i * 0.618) % 1)); // the portrait keeps its own shape
+      mesh.setMatrixAt(k, at.compose(foot, turn, size.set(w, size.y, w)));
+      mesh.setColorAt(k, color.setScalar(0.56 + 0.26 * ((i * 0.377) % 1)));
+    });
+    return mesh;
+  });
+}
+
 export function forestMeshes(trees: readonly ForestTree[], haze: Color): InstancedMesh[] {
   const at = new Matrix4();
   const turn = new Quaternion();

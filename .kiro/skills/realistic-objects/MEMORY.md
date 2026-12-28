@@ -250,4 +250,28 @@ Red cabin (J Aaron Farr, 3749374046) · two blue cabins (Gerben Jacobs, 67919043
 - **A search is a generator**: a hundred places at a time, four times a picture. The vehicle brakes while it thinks. A boat's plan took up to 433 ms in one go, now 141 ms spread, at most about 8 ms a picture.
 - **Squares only for lists asked often**: `nearGrid` is built after 24 questions about the same list; for one question a plain loop is quicker.
 - **Test the walls at two heights and in pause too**: low walls and walls up to the deck take different ways out.
-- **Left**: fliers still plan in one go (19 ms at worst); seen from outside in the dark case, the vehicle is simply on its route again.
+- **Left**: seen from outside in the dark case, the vehicle is simply on its route again.
+
+## 2.107 Fliers seek their curve bit by bit: `flyHome` in `engine/pilot-home.ts`
+- **A curve starts where the craft will be, not where it is**: half a second of flight is worked out first (`LEAD`), the curve is sought from its end while it is flown, and joined there without a leap.
+- **Measure three times and keep the least of each picture**: most of the 19 ms seen before were the first run of cold code. Warm, a picture costs 3 ms at most, in 7 worlds; the first flight of a page, cold, 3 to 7 ms (up to 11.5 before).
+- **Try the flight in short steps** (`FLIGHT.look`, 0.2 s): a slow hull turns otherwise in steps of half a second, and a submarine went through a reef that the trial had passed by.
+- **Look at the last metres too**: the last 6 % of a curve were never looked at; they are now, unless the place on the route is itself beside something.
+
+## 2.110 Lighter to draw, the same picture: `scripts/blender/lods/build.mjs`, `baked-lods.ts`, `lod-twins.ts`, `soil-texture.ts`
+- **Count before curing**: in the walk view of a town, 4.84 M triangles of which 4 M were behind the walker or smaller than a pixel. Drawing each instance only when its box is in the view gave more than any simpler model.
+- **The far levels are made beforehand, not in the page**: `NAME.lod` holds lists of triangles over the vertices of `NAME.glb`; nothing else is loaded. A file made from another state of the model is refused (count of vertices and
+  triangles in its head), and `baked-lods.test.ts` fails: run `build.mjs NAME` (`ship.sh` does).
+- **A constant in a shader is a program**: the size of each model written in the text made 150 programs, compiled in front of the listener (18 s of frozen picture here). As a uniform (`uMwMetres`): 31.
+- **Simplifying a viaduct wins nothing** (it is made of thin pieces): from afar, leave out the pieces thinner than 15 cm.
+- **Place of an instance: the parent's matrix**, never the source mesh's, which is no longer in the scene: a building vanished.
+- **Ground**: noise worked out in the shader was blurred near and grey far. A drawn tile of 0.8 m (blades, chippings, grain, clouds) read at three sizes is sharper and cheaper.
+- Figures from software drawing only (living-city, light tier): walk 4.84 → 0.81 M triangles, 198 → 99 calls; whole town 1.85 → 0.88 M; ride 0.70 M.
+
+## 2.112 What made the towns look like a toy, seen in pictures of both tiers
+- **A glowing line needs a breadth on the screen, not in metres**: the ribbons of the staff were 1.2 % of the world broad and became a burnt white slab near the camera. The shader now makes them thinner as the eye comes near.
+- **A glow made by stretching a mesh draws the mesh again elsewhere**: five false lines beside the five true ones. Spread each line round itself (`aLine`).
+- **Portraits before primitives** on the light tier: green balls of a hundred triangles replaced by crossed cards of real trees, six triangles each, so 130 trees on a hill in place of 14 and no draw call more a species.
+- **Hills like blue rocks** were woods with too few trees under too much air (1500 m → 3600 m).
+- **Lawns**: `#4f9d3f` is a plastic green; mown grass is near `#6b8c4c`.
+- **Vignette**: half of the light gone in the corners made the full tier look duller than the light one; a fifth is enough.

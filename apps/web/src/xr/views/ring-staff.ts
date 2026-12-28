@@ -114,13 +114,41 @@ void main() {
   #include <colorspace_fragment>
 }`;
 
-/** The five lines as one geometry of unit radius: a thin flat ribbon and a vertical band per line, stacked by `gap`. */
-function linesGeometry(gap: number, ribbon: number): BufferGeometry {
+/** Breadth of the flat ribbon of a line, in radii of the ring. */
+const RIBBON = 0.0035;
+/** From this far (radii of the ring) a line has its whole breadth; nearer it is as much thinner, so that it keeps one breadth on the screen and never becomes a white slab. */
+const WHOLE_FROM = 1.6;
+/** The glow stands out round its own line, this many times broader and higher. */
+const GLOW_SPREAD = 2.4;
+
+/** Keeps the breadth of the lines on the screen. `spread`: times the breadth of the line itself. */
+function slender(material: MeshBasicMaterial, spread: number): MeshBasicMaterial {
+  material.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute vec2 aLine; // height of its line, 1 on the inner edge of the ribbon')
+      .replace('#include <begin_vertex>', /* glsl */ `#include <begin_vertex>
+  float mwRadius = length(modelMatrix[0].xyz);
+  float mwBreadth = clamp(distance(cameraPosition, (modelMatrix * vec4(position, 1.0)).xyz) / (${WHOLE_FROM.toFixed(2)} * mwRadius), 0.02, 1.0) * ${spread.toFixed(2)};
+  transformed.xz *= 1.0 + ${RIBBON.toFixed(4)} * mwBreadth * (0.5 - aLine.y);
+  transformed.y = aLine.x + (position.y - aLine.x) * mwBreadth;`);
+  };
+  material.customProgramCacheKey = () => `mw-staff-line-${spread}`;
+  return material;
+}
+
+/** The five lines as one geometry of unit radius: a thin flat ribbon and a vertical band per line, stacked by `gap`; `slender` gives them their breadth. */
+function linesGeometry(gap: number): BufferGeometry {
   const parts: BufferGeometry[] = [];
+  const lineOf = (g: BufferGeometry, y: number, inner: (i: number) => number): BufferGeometry =>
+    g.setAttribute('aLine', new Float32BufferAttribute(Array.from({ length: g.getAttribute('position').count }, (_, i) => [y, inner(i)]).flat(), 2));
   for (let line = 0; line < 5; line += 1) {
     const y = line * gap;
-    parts.push(new RingGeometry(1 - ribbon, 1, 160, 1).rotateX(-Math.PI / 2).translate(0, y, 0));
-    parts.push(new CylinderGeometry(1, 1, gap * 0.06, 160, 1, true).translate(0, y, 0));
+    const ring = new RingGeometry(0.5, 1, 160, 1);
+    const corner = ring.getAttribute('position');
+    const inner = Array.from({ length: corner.count }, (_, i) => (Math.hypot(corner.getX(i), corner.getY(i)) < 0.75 ? 1 : 0));
+    for (let i = 0; i < corner.count; i += 1) if (inner[i]) corner.setXY(i, corner.getX(i) * 2, corner.getY(i) * 2);
+    parts.push(lineOf(ring.rotateX(-Math.PI / 2).translate(0, y, 0), y, (i) => inner[i]!));
+    parts.push(lineOf(new CylinderGeometry(1, 1, gap * 0.06, 160, 1, true).translate(0, y, 0), y, () => 0.5));
   }
   const merged = mergeGeometries(parts.map((g) => (g.index ? g.toNonIndexed() : g))) ?? parts[0]!;
   for (const g of parts) g.dispose();
@@ -164,7 +192,9 @@ export class RingStaff {
   private readonly clefPosition = new Vector3();
   private readonly clefTurn = new Quaternion();
   private readonly clefScale = new Vector3();
+  /** The clefs; `slim` the same white for the lines, whose breadth follows the distance. */
   private readonly lineMaterial: MeshBasicMaterial;
+  private readonly slim: MeshBasicMaterial;
   private readonly glowMaterial: MeshBasicMaterial;
   private readonly fireflies: ShaderMaterial;
   private readonly pools: ShaderMaterial;
@@ -183,19 +213,20 @@ export class RingStaff {
     this.object.name = 'staff:ring';
 
     this.lines = new Group();
-    const geometry = linesGeometry(this.gap, 0.012);
+    const geometry = linesGeometry(this.gap);
     // The line itself is white-hot with a tint of its glow; the glow carries the full colour, bright.
     this.lineMaterial = new MeshBasicMaterial({ color: new Color(1, 1, 1).lerp(color, 0.15).multiplyScalar(1.5), vertexColors: false, side: DoubleSide, transparent: true, fog: false, toneMapped: false });
     this.glowMaterial = new MeshBasicMaterial({ color: new Color(1.6, 1.6, 1.6), vertexColors: true, side: DoubleSide, transparent: true, opacity: 0.7, blending: AdditiveBlending, depthWrite: false, fog: false, toneMapped: false });
-    const line = new Mesh(geometry, this.lineMaterial);
-    const glow = new Mesh(geometry, this.glowMaterial);
-    glow.scale.set(1, 2.4, 1);
+    const slim = slender(this.lineMaterial.clone(), 1);
+    this.slim = slim;
+    const line = new Mesh(geometry, slim);
+    const glow = new Mesh(geometry, slender(this.glowMaterial, GLOW_SPREAD));
     for (const mesh of [line, glow]) {
       mesh.frustumCulled = false;
       this.lines.add(mesh);
     }
     this.object.add(this.lines);
-    this.disposables.push(geometry, this.lineMaterial, this.glowMaterial);
+    this.disposables.push(geometry, this.lineMaterial, slim, this.glowMaterial);
 
     // The clef opens the staff: four G clefs round the ring, like the start of each system, turned away from the centre.
     const clef = clefGeometryOf(this.gap);
@@ -340,6 +371,7 @@ export class RingStaff {
     // The lines fade while they break up.
     const fade = 1 - Math.min(1, Math.max(0, burst / 1.2));
     this.lineMaterial.opacity = fade;
+    this.slim.opacity = fade;
     this.glowMaterial.opacity = 0.4 * fade;
     this.lines.visible = fade > 0.001;
     const u = this.fireflies.uniforms;

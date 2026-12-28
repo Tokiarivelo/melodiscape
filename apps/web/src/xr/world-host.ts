@@ -91,7 +91,9 @@ import type {
   WalkMapBase,
 } from "./navigation/navigation-controller";
 import type { ViewPresetId } from "./navigation/orbit-camera";
-import { FpsProbe, qualityStore, type RenderQuality } from "./quality-tier";
+import { deviceOf } from "./device-grade";
+import { FpsProbe, qualityStore, RiseProbe, type RenderQuality } from "./quality-tier";
+import { Sharpness } from "./sharpness";
 import { singlePassTransparent } from "./low-tier";
 import { templateKeepsPlate } from "@/engine/town";
 import type { MusicScene, WorldClock } from "./systems/world-systems";
@@ -164,6 +166,23 @@ export type { InventoryEntry } from "./object-inventory";
 export type GameKey = "KeyW" | "KeyA" | "KeyS" | "KeyD" | "Space" | "ShiftLeft";
 /** A walker gets in a vehicle whose side is this near (metres). */
 const REACH_M = 3;
+
+export interface WorldReadings {
+  /** The template on the screen, whatever the address asked for. */
+  readonly world: string;
+  readonly triangles: number;
+  readonly calls: number;
+  /** Pixels drawn for one of the page, and those the screen has. */
+  readonly sharpness: number;
+  readonly screen: number;
+  readonly quality: RenderQuality;
+  /** The person picked the tier; otherwise the page did. */
+  readonly chosen: boolean;
+  /** What the page takes the device for (`device-grade.ts`). */
+  readonly device: string;
+  readonly gpu: string;
+  readonly playing: boolean;
+}
 
 export interface WorldHandle {
   /** Replaces the song, template, seed or clock (typed command API, frontend.md). */
@@ -244,6 +263,8 @@ export interface WorldHandle {
   getInOrOut(): void;
   /** The dials of the driven vehicle; null when nobody drives. */
   pilotDials(): PilotDials | null;
+  /** What the last picture cost, and with what it was drawn (the fluidity test of the view panel). */
+  readings(): WorldReadings;
   /** Flies the Explore camera to the vehicle of the current route. */
   seeVehicle(): void;
   /** Objects present in the world now, one entry per kind and body variant (view-only). */
@@ -300,8 +321,9 @@ type WorldLike = Pick<IWSDK.World, "launchXR" | "exitXR" | "destroy"> & {
   >;
   renderer: Pick<
     IWSDK.World["renderer"],
-    "dispose" | "forceContextLoss" | "domElement" | "setPixelRatio" | "setSize" | "getContext" | "toneMapping" | "toneMappingExposure" | "extensions"
-  > & { readonly xr?: { readonly isPresenting: boolean } };
+    "dispose" | "forceContextLoss" | "domElement" | "setPixelRatio" | "getPixelRatio" | "info" | "setSize" | "getContext" | "toneMapping" | "toneMappingExposure" | "extensions"
+  > & { readonly xr?: { readonly isPresenting: boolean }; readonly compileAsync?: IWSDK.World["renderer"]["compileAsync"]; debug?: { checkShaderErrors: boolean } };
+  scene?: { onAfterRender: IWSDK.World["scene"]["onAfterRender"] };
   session: XRSession | undefined;
   visibilityState: {
     readonly value: string;
@@ -583,23 +605,10 @@ const ZONE_LIFT = 0.06;
 /** Radius of the drop marker, in plan units (metres from the centre of the plate). */
 const DROP_MARKER_RADIUS = 2;
 
-/** Device pixel ratio cap (I2 requirement 1): beyond 2 the fill cost grows with no visible gain. */
-export const MAX_PIXEL_RATIO = 2;
-/** Pixel ratio cap of the `low` render quality (15-render-quality requirement 2): still sharper than 1 on a phone. */
-export const LOW_PIXEL_RATIO = 1.25;
 /** Frames drawn after a scene change before the world counts as ready. */
 const SETTLE_FRAMES = 3;
-
-/**
- * Pixel ratio actually used for a device ratio and a render quality: in `[1, cap]`, `cap` 2 (`high`) or 1.25 (`low`).
- * The tier, not a hardware guess, decides: phones report rounded memory and the dev XR emulator a headset user agent.
- */
-export function cappedPixelRatio(devicePixelRatio: number, quality: RenderQuality = qualityStore.quality): number {
-  return Math.min(
-    quality === "low" ? LOW_PIXEL_RATIO : MAX_PIXEL_RATIO,
-    Math.max(1, Number.isFinite(devicePixelRatio) ? devicePixelRatio : 1),
-  );
-}
+/** The longest the loading cover stays for the programs of the world. */
+const PREPARE_MS = 6000;
 
 type Point = { x: number; y: number; z: number };
 
@@ -680,14 +689,27 @@ async function buildWorld(
     devHooks().__mwWeather = weatherStore; // time of day and weather for scripts/walk-shots.mjs (`MW_SKY`)
   }
   dropResizeWhilePresenting(world.renderer);
+  // Render quality (15-render-quality requirement 2): what the device is, and what it managed the last time, give the tier before anything is loaded.
+  const gl = world.renderer.getContext();
+  const glInfo = gl.getExtension("WEBGL_debug_renderer_info");
+  const gpuName = String(gl.getParameter(glInfo ? glInfo.UNMASKED_RENDERER_WEBGL : gl.RENDERER) ?? "");
+  const device = deviceOf(gpuName);
+  qualityStore.noteDevice(device);
+  // As many pixels as the device manages, for this screen and this tier.
+  let sharpness: { readonly of: string; readonly state: Sharpness } | null = null;
+  const sharpnessNow = (): Sharpness => {
+    const ratio = globalThis.devicePixelRatio ?? 1;
+    const points = host.clientWidth * host.clientHeight;
+    const of = `${ratio} ${qualityStore.quality} ${Math.round(Math.log2(points + 1))}`; // (a page twice as large is another matter, a phone turned round is not)
+    if (sharpness?.of !== of) sharpness = { of, state: new Sharpness({ screen: ratio, points, grade: device.grade, last: qualityStore.lastRatio }) };
+    return sharpness.state;
+  };
   // The canvas follows its container (I2 requirement 1); in XR the headset owns the drawing buffer size.
   const fit = (): void => {
     const width = host.clientWidth;
     const height = host.clientHeight;
     if (disposed || world.session || width < 1 || height < 1) return;
-    world.renderer.setPixelRatio(
-      cappedPixelRatio(globalThis.devicePixelRatio ?? 1),
-    );
+    world.renderer.setPixelRatio(sharpnessNow().ratio);
     world.renderer.setSize(width, height);
     world.camera.aspect = width / height;
     world.camera.updateProjectionMatrix();
@@ -696,14 +718,30 @@ async function buildWorld(
   fit();
   const resizeObserver =
     typeof ResizeObserver === "function" ? new ResizeObserver(fit) : null;
-  // Render quality (15-render-quality requirement 2): a CPU rasterizer starts on `low`; a change refits the canvas.
-  const gl = world.renderer.getContext();
-  const glInfo = gl.getExtension("WEBGL_debug_renderer_info");
-  qualityStore.noteRenderer(String(gl.getParameter(glInfo ? glInfo.UNMASKED_RENDERER_WEBGL : gl.RENDERER) ?? ""));
+  // Asking for the errors of a program waits for it: only while developing.
+  if (world.renderer.debug) world.renderer.debug.checkShaderErrors = process.env.NODE_ENV !== "production";
+  // Counted right after the world itself: with the finishing passes of `high`, `info` ends on a single rectangle.
+  let drawn = { triangles: world.renderer.info?.render.triangles ?? 0, calls: world.renderer.info?.render.calls ?? 0 };
+  if (world.scene) {
+    world.scene.onAfterRender = (renderer) => {
+      const { triangles, calls } = renderer.info.render;
+      drawn = { triangles, calls };
+    };
+  }
   const offQuality = qualityStore.subscribe(() => fit());
   // One fps probe per page, outside XR, only while `high` is a guess (performance.now times frames, not visuals).
   let probe: FpsProbe | null = qualityStore.state.userChosen || qualityStore.quality === "low" ? null : new FpsProbe();
+  const rise = new RiseProbe();
   const probeFrame = (): void => {
+    if (!world.session) {
+      const now = performance.now();
+      const ratio = sharpnessNow().frame(now);
+      if (ratio !== null) {
+        fit();
+        qualityStore.settled(ratio);
+      }
+      if (qualityStore.mayRise && rise.frame(now, sharpnessNow().sharpest)) qualityStore.riseNextTime();
+    }
     if (!probe || world.session) return;
     const verdict = probe.frame(performance.now());
     if (verdict === "measuring") return;
@@ -945,8 +983,14 @@ async function buildWorld(
     const route = chosenRoute();
     if (pilot && pilot.base !== route) {
       const routes = routesOf();
-      if (!routes.includes(pilot.base)) letGo(); // another song
-      else {
+      if (!routes.includes(pilot.base)) { // another town, or the same song from its beginning
+        letGo();
+        if (nav.piloting && route?.cabin && baseClock && basePlan) { // its vehicle is still in the hands of the viewer
+          pilot = new RidePilot(route, songT(), pilotGround(basePlan));
+          tellDriven();
+          if (pilot.class !== nav.piloting) nav.setPiloting(false); // (that one is not in this town: another kind of vehicle has other controls)
+        }
+      } else {
         pilot.goHome(songT(), playsNow());
         away = [...away, pilot];
         pilot = null;
@@ -1030,7 +1074,8 @@ async function buildWorld(
   let placesSlot = -1;
   const updatePilot = (t: number): void => {
     const now = performance.now();
-    const dt = Math.min(NAV_MAX_STEP_SEC, Math.max(0, (now - pilotClock) / 1000));
+    const passed = Math.max(0, (now - pilotClock) / 1000);
+    const dt = Math.min(NAV_MAX_STEP_SEC, passed);
     pilotClock = now;
     if (!inSession && nav.acceptsInput) nav.input.readPad(globalThis.navigator?.getGamepads?.().find((p) => p?.connected && p.mapping === "standard"), (code) => nav.act(code));
     if (pilot || away.length > 0) {
@@ -1042,7 +1087,7 @@ async function buildWorld(
         away = [...away, held];
         tellDriven();
       }
-      for (const p of [pilot, ...away]) p?.step(nav.hands(), dt, t, playsNow());
+      for (const p of [pilot, ...away]) p?.step(nav.hands(), dt, t, playsNow(), passed);
       if (pilot?.back || away.some((p) => p.back)) {
         if (pilot?.back) pilot = null;
         away = away.filter((p) => !p.back);
@@ -1170,7 +1215,9 @@ async function buildWorld(
       if (settleFrames > 0 && --settleFrames === 0) {
         const done = waiters;
         waiters = [];
-        for (const resolve of done) resolve();
+        void prepared().then(() => {
+          for (const resolve of done) resolve();
+        });
       }
       scorePlayer.frame();
       probeFrame();
@@ -1192,6 +1239,13 @@ async function buildWorld(
   // Frames still to draw before the last scene change counts as ready (views are built by the systems after `show`).
   let settleFrames = 0;
   let waiters: Array<() => void> = [];
+  /** The programs of all that is in the world, also of what is behind the viewer or too far for now: else the picture stops at the first turn of the head. */
+  const prepared = (): Promise<unknown> => {
+    const { compileAsync } = world.renderer;
+    if (!compileAsync || !world.scene) return Promise.resolve();
+    const late = new Promise((resolve) => setTimeout(resolve, PREPARE_MS)); // arch-allow: timer — longest wait of the loading cover, nothing seen moves by it
+    return Promise.race([compileAsync.call(world.renderer, world.scene as IWSDK.World["scene"], world.camera as IWSDK.World["camera"]), late]).catch(() => {});
+  };
   // The zone drawn on the plate (view-only): redrawn after each scene change, the plate size comes from the template.
   let requestedZone: ZoneHighlight | null = null;
   const applyZone = (): void => {
@@ -1358,6 +1412,9 @@ async function buildWorld(
     },
     getInOrOut() {
       nav.act("KeyF");
+    },
+    readings() {
+      return { world: basePlan?.template.id ?? "", ...drawn, sharpness: world.renderer.getPixelRatio(), screen: globalThis.devicePixelRatio ?? 1, quality: qualityStore.quality, chosen: qualityStore.state.userChosen, device: `${device.kind} ${device.grade}`, gpu: gpuName, playing: playsNow() };
     },
     pilotDials() {
       return nav.piloting ? (pilot?.dials() ?? null) : null;

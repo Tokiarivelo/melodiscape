@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Color } from 'three';
+import { Color, Mesh } from 'three';
 import { makeTemplate } from '@/engine/__fixtures__/templates';
 import { buildSpawnPlan } from '@/engine/spawn-plan';
 import type { EngineAnalysis } from '@/engine/types';
@@ -31,6 +31,24 @@ describe('ring staff', () => {
       expect(Math.hypot(p.x, p.z)).toBeCloseTo(r, 6);
     }
     expect(ring.angleOf(1)).toBeGreaterThan(ring.angleOf(head));
+  });
+
+  it('draws five lines and no more, their glow round each of them', () => {
+    const meshes: Mesh[] = [];
+    ring.object.traverse((o) => { if (o instanceof Mesh && o.geometry.getAttribute('aLine')) meshes.push(o); });
+    expect(meshes).toHaveLength(2);
+    for (const mesh of meshes) {
+      expect(mesh.scale.toArray()).toEqual([1, 1, 1]); // (a glow stretched upwards drew five lines of its own)
+      const line = mesh.geometry.getAttribute('aLine');
+      const at = mesh.geometry.getAttribute('position');
+      const heights = new Set<string>();
+      for (let i = 0; i < line.count; i += 1) {
+        heights.add(line.getX(i).toFixed(4));
+        expect(Math.abs(at.getY(i) - line.getX(i))).toBeLessThan(ring.gap * 0.04);
+        expect(Math.hypot(at.getX(i), at.getZ(i))).toBeCloseTo(1, 4);
+      }
+      expect(heights.size).toBe(5);
+    }
   });
 
   it('rises in the last seconds, then breaks up into fireflies after the rise', () => {

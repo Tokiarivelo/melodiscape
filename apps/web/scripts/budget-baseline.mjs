@@ -93,7 +93,9 @@ for (const world of worlds) {
   const seek = await page.getByRole('slider', { name: 'Song position' }).first().boundingBox({ timeout: 3000 }).catch(() => null);
   if (seek) await page.mouse.click(seek.x + seek.width * at, seek.y + seek.height / 2);
   else errors.push('no seek slider');
+  await page.getByRole('button', { name: 'View and settings' }).dispatchEvent('click', {}, { timeout: 3000 }).catch(() => errors.push('no view panel')); // the views are in this panel
   await page.getByRole('button', { name: 'Overview', exact: true }).dispatchEvent('click', {}, { timeout: 3000 }).catch(() => errors.push('no Overview view'));
+  await page.keyboard.press('Escape'); // the panel must not be in the picture
   await page.waitForTimeout(8000); // camera glide, model loads, shader compiles
 
   const views = {};

@@ -7,3 +7,4 @@ for n in "$@"; do
   size=$(stat -c %s "$WORK/pk/$n.glb")
   [ "$size" -le $((4 * 1024 * 1024)) ] && cp "$WORK/pk/$n.glb" apps/web/public/models/ || echo "NOT SHIPPED $n: $size bytes, the limit is 4 MiB (asset-budget.test.ts)"
 done
+node scripts/blender/lods/build.mjs "$@" | tail -"$(($# + 1))" # lighter lists for the distance (NAME.lod), always made again with the model

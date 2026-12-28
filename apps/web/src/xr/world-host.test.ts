@@ -45,6 +45,8 @@ function fakeDeps(withSession = false) {
         forceContextLoss: vi.fn(),
         domElement: canvas,
         setPixelRatio: vi.fn(),
+        getPixelRatio: () => 1.5,
+        info: { render: { triangles: 640_000, calls: 80 } } as unknown as import('three').WebGLInfo,
         setSize: vi.fn(),
         getContext: () => ({ RENDERER: 0, getExtension: () => null, getParameter: () => 'fake GPU' }) as unknown as WebGL2RenderingContext,
         toneMapping: 0 as import('three').ToneMapping,
@@ -261,21 +263,6 @@ describe('WorldHandle navigation commands (08-navigation-mode requirements 1, 4,
     expect(scene.disposeNavigation).toHaveBeenCalledOnce();
     handle.setViewPreset('top');
     expect(scene.navigation.state.preset).toBe('overview');
-  });
-});
-
-describe('cappedPixelRatio follows the render quality', () => {
-  it('caps at 2 (high) or 1.25 (low), never below 1, for any input', async () => {
-    const { cappedPixelRatio, LOW_PIXEL_RATIO, MAX_PIXEL_RATIO } = await import('./world-host');
-    expect(cappedPixelRatio(3, 'high')).toBe(2);
-    expect(cappedPixelRatio(3, 'low')).toBe(1.25);
-    fc.assert(
-      fc.property(fc.oneof(fc.double(), fc.constantFrom(NaN, Infinity, -Infinity)), fc.constantFrom('high' as const, 'low' as const), (dpr, tier) => {
-        const r = cappedPixelRatio(dpr, tier);
-        expect(r).toBeGreaterThanOrEqual(1);
-        expect(r).toBeLessThanOrEqual(tier === 'low' ? LOW_PIXEL_RATIO : MAX_PIXEL_RATIO);
-      }),
-    );
   });
 });
 

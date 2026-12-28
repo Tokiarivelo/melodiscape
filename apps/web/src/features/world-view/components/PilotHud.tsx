@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactElement } from "react";
 import type { PilotClass } from "@/engine/pilot";
 import { useT } from "@/i18n";
 import type { WorldHandle } from "@/xr/world-host";
+import { withoutKey } from "../lib/keys-help";
 
 /** Times a second the figures are read: faster cannot be read. */
 const RATE = 8;
@@ -11,9 +12,10 @@ const RATE = 8;
 const HINT_MS = 12_000;
 const COMPASS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"] as const;
 
-/** Speed, height and heading of the vehicle one drives, and its keys for whoever has a keyboard. */
-export function PilotHud({ handle, piloting }: { handle: Pick<WorldHandle, "pilotDials">; piloting: PilotClass }): ReactElement {
+/** Speed, height and heading of the vehicle one drives, and its keys for whoever has a keyboard. On an upright phone they stand over the stick: the vehicle is in the middle. */
+export function PilotHud({ handle, piloting, canStand }: { handle: Pick<WorldHandle, "pilotDials">; piloting: PilotClass; /** F gets one up in this one. */ canStand: boolean }): ReactElement {
   const t = useT("world");
+  const onGround = piloting === "road" || piloting === "boat"; // F steps out of these
   const speed = useRef<HTMLSpanElement>(null);
   const height = useRef<HTMLSpanElement>(null);
   const heading = useRef<HTMLSpanElement>(null);
@@ -36,7 +38,7 @@ export function PilotHud({ handle, piloting }: { handle: Pick<WorldHandle, "pilo
   }, [handle]);
   return (
     <div
-      className="pointer-events-none absolute bottom-[calc(var(--mw-dock-h,5rem)+var(--mw-world-tools-h,0px)+var(--mw-world-lyrics-h,0px)+0.75rem)] left-1/2 z-10 flex -translate-x-1/2 flex-col items-center gap-1.5 [@media(pointer:coarse)]:bottom-[calc(var(--mw-dock-h,5rem)+var(--mw-world-tools-h,0px)+13.25rem)] [@media(pointer:coarse)_and_(orientation:landscape)]:bottom-[calc(var(--mw-dock-h,5rem)+0.75rem)]"
+      className="pointer-events-none absolute bottom-[calc(var(--mw-dock-h,5rem)+var(--mw-world-tools-h,0px)+var(--mw-world-lyrics-h,0px)+0.75rem)] left-1/2 z-10 flex -translate-x-1/2 flex-col items-center gap-1.5 [@media(pointer:coarse)]:bottom-[calc(var(--mw-dock-h,5rem)+var(--mw-world-tools-h,0px)+13.25rem)] [@media(pointer:coarse)_and_(orientation:portrait)]:left-4 [@media(pointer:coarse)_and_(orientation:portrait)]:translate-x-0 [@media(pointer:coarse)_and_(orientation:landscape)]:bottom-[calc(var(--mw-dock-h,5rem)+0.75rem)]"
       data-hands="vehicle"
       data-testid="pilot-hud"
     >
@@ -49,7 +51,7 @@ export function PilotHud({ handle, piloting }: { handle: Pick<WorldHandle, "pilo
         <span className="w-6 text-center text-sm text-white/80" ref={heading} title={t("pilot.heading")} />
       </p>
       <p className={`max-w-[min(92vw,46rem)] rounded-lg bg-black/40 px-3 py-1 text-center text-xs text-white/75 backdrop-blur transition-opacity duration-700 motion-reduce:transition-none [@media(pointer:coarse)]:hidden ${known === piloting ? "opacity-0" : ""}`}>
-        {t(`pilot.keys.${piloting}`)}
+        {canStand || onGround ? t(`pilot.keys.${piloting}`) : withoutKey(t(`pilot.keys.${piloting}`), "F")}
       </p>
     </div>
   );

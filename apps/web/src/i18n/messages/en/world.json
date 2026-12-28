@@ -313,5 +313,20 @@
   "objects.paint.blue": "Blue",
   "objects.paint.yellow": "Yellow",
   "objects.backToWorld": "Back to the world",
-  "objects.backToLibrary": "Back to the library"
+  "objects.backToLibrary": "Back to the library",
+  "fluid.start": "Test the smoothness (30 s)",
+  "fluid.title": "Smoothness test",
+  "fluid.running": "Measuring: {step}. Touch nothing for a moment.",
+  "fluid.paused": "The song is paused: press play for a truer result.",
+  "fluid.good": "Smooth",
+  "fluid.fair": "Not quite smooth",
+  "fluid.poor": "Slow",
+  "fluid.rate": "{fps} pictures a second",
+  "fluid.detail": "slowest {worst} ms · {triangles} k triangles · sharpness {sharpness} of {screen}",
+  "fluid.copy": "Copy the result",
+  "fluid.copied": "Result copied",
+  "fluid.copyFailed": "Copy refused: select the text below.",
+  "fluid.again": "Test again",
+  "fluid.close": "Close",
+  "fluid.stop": "Stop"
 }

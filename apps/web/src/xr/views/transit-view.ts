@@ -5,13 +5,14 @@
  * model has loaded (or when it cannot) a simple procedural body stands in. Everything moves from the pure functions of
  * `engine/transit.ts`, so a seek or a pause shows the same picture.
  */
-import { Color, Euler, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, Object3D, Quaternion, Vector3, type BufferGeometry } from 'three';
+import { Color, Euler, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, Object3D, Quaternion, Vector3, type BufferGeometry, type Material } from 'three';
 import type { City } from '@/engine/city';
 import { CABIN_SIZE, cabinAt, cableCar, CAR_LENGTH, RAIL_TOP, TRACK_OFFSET, loopFrame, loopTrainAt, LOOP_TRAINS, metroLines, metroLoop, trainAt, type CableCar, type LoopLine, type RailLine } from '@/engine/transit';
 import { fitModel, loadModelGeometry, MODELS } from '../shapes/model-catalog';
 import { qualityStore } from '../quality-tier';
-import { modelDetailOf } from '../shapes/lod';
 import { LOD_REACH, LodTwins } from '../shapes/lod-twins';
+import { tiledMeshes } from '../shapes/tiled-mesh';
+import { modelDetailOf } from '../shapes/lod';
 import type { PartPalette } from '../shapes/node-builder';
 import type { ShapeRecipe } from '../shapes/recipe-builder';
 import { cabinFromRecipe, tieFromRecipe, trainFromRecipe } from '../shapes/transit-recipes';
@@ -78,10 +79,11 @@ export class TransitView {
     const tie = this.lines.length > 0 || this.loops.length > 0 ? tieFromRecipe(options.recipes ?? [], options.palette) : null;
     // Headset tier: no sleepers on the viaducts (thousands of tiny boxes, a tenth of the city's triangles).
     const [solid, panes] = splitGlass(buildTransitGeometry(this.lines, this.car, this.k, city.rail, this.loops));
-    const fixed = new Mesh(solid, this.matter(TRACK_METRES / this.k));
-    fixed.name = 'transit:fixed';
-    fixed.frustumCulled = false;
-    this.add(fixed);
+    const metre = this.k / TRACK_METRES;
+    for (const mesh of tiledMeshes(solid, this.matter(TRACK_METRES / this.k), [{ from: LOD_REACH[qualityStore.quality][1] * metre, thin: 0.15 * metre }, { from: 1000 * metre, thin: 1.5 * metre }])) {
+      mesh.name = 'transit:fixed';
+      this.add(mesh);
+    }
     if (panes) {
       const glazing = new Mesh(panes, this.glass);
       glazing.name = 'transit:fixed-glass';
@@ -173,7 +175,7 @@ export class TransitView {
     mesh.frustumCulled = false;
     for (let i = 0; i < count; i += 1) mesh.setColorAt(i, new Color(1, 1, 1));
     this.add(mesh);
-    const layers = [{ geometry, material: mesh.material as MeshStandardMaterial }, ...(panes ? [{ geometry: panes, material: this.glass }] : [])]; // the panes ride with their car
+    const layers = [{ geometry, material: mesh.material as MeshStandardMaterial }, ...(panes ? [{ geometry: panes, material: this.glass, glass: true }] : [])]; // the panes ride with their car
     this.twins.push(new LodTwins(mesh, layers, metres, LOD_REACH[qualityStore.quality], this.object));
     return mesh;
   }
@@ -193,7 +195,12 @@ export class TransitView {
   }
 
   update(t: number): void {
-    if (t === this.lastT && this.riddenSeen === riddenVersion()) return;
+    if (t !== this.lastT || this.riddenSeen !== riddenVersion()) this.move(t);
+    for (const twins of this.twins) twins.sync();
+  }
+
+  /** Where every train and cabin is at `t`. */
+  private move(t: number): void {
     this.lastT = t;
     this.riddenSeen = riddenVersion();
     // The car or the cabin the ride view sits in shrinks to nothing: its inside stands in its place.
@@ -257,7 +264,6 @@ export class TransitView {
         target.instanceMatrix.needsUpdate = true;
       }
     }
-    for (const twins of this.twins) twins.sync();
   }
 
   dispose(): void {

@@ -3,14 +3,14 @@ import { describe, expect, it } from 'vitest';
 import { pageLoadSalt, usePlaySeed } from './use-play-seed';
 
 describe('usePlaySeed', () => {
-  it('keeps the song seed until the first Play, then gives each run its own seed', () => {
+  it('shows the world of the first run before Play, then gives each run its own', () => {
     const { result, rerender } = renderHook(({ run }) => usePlaySeed(run, 1234, () => 99), { initialProps: { run: 0 } });
-    expect(result.current).toBe(1234);
-    rerender({ run: 1 });
     const first = result.current;
+    rerender({ run: 1 });
+    expect(result.current).toBe(first); // nothing is built again at the first Play
     rerender({ run: 2 });
     const second = result.current;
-    expect(new Set([1234, first, second]).size).toBe(3);
+    expect(second).not.toBe(first);
     rerender({ run: 1 });
     expect(result.current).toBe(first); // a run keeps its seed (pause / resume, re-render)
   });

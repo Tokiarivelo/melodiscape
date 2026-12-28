@@ -5,6 +5,7 @@
 import { Color, DoubleSide, MeshBasicMaterial } from 'three';
 import { AIR, AIR_GLSL, airUniforms } from '../lighting/air';
 import { GROUND_GLSL } from './ground-glsl';
+import { soilTexture } from './soil-texture';
 
 /** Light of the hour on flat ground: the unlit grounds multiply their colour by it. */
 /** The shadow of the worlds without a sky of their own: 35 % darker on the screen. */
@@ -38,7 +39,7 @@ export function openGroundMaterial(farmed: boolean): MeshBasicMaterial {
   const material = new MeshBasicMaterial({ vertexColors: true, side: DoubleSide, toneMapped: false, fog: false });
   material.defines = farmed ? { MW_FARMED: '' } : {};
   material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, airUniforms(), { uGroundLight: GROUND_LIGHT });
+    Object.assign(shader.uniforms, airUniforms(), { uGroundLight: GROUND_LIGHT, uMwSoil: { value: soilTexture() } });
     shader.vertexShader = 'varying vec3 vMwW;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvMwW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     shader.fragmentShader = `varying vec3 vMwW;\nuniform vec3 uGroundLight;\n${AIR_GLSL}\n${GROUND_GLSL}\n` + shader.fragmentShader
       .replace('#include <color_fragment>', `#include <color_fragment>
@@ -62,6 +63,6 @@ diffuseColor.rgb *= 1.0 + 0.35 * mwGn(at / 61.0) + 0.3 * mwGn(at / 19.0);
 diffuseColor.rgb *= uGroundLight;
 { vec3 v = vMwW - cameraPosition; float far = length(v); diffuseColor.rgb = mwFilm(mwAirHaze(diffuseColor.rgb, v / far, 1.0 - exp(-pow(far / 1500.0, 1.15)))); }`);
   };
-  material.customProgramCacheKey = () => `mw-open-ground-v4${farmed ? '-farmed' : ''}`;
+  material.customProgramCacheKey = () => `mw-open-ground-v5${farmed ? '-farmed' : ''}`;
   return material;
 }

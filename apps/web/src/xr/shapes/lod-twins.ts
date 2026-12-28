@@ -7,6 +7,7 @@
  */
 import { isShadowMaterial, markShadowCaster, NO_SHADOW_FLAG, SHADOW_CASTER_FLAG, shadowField } from '../lighting/sun-shadow';
 import {
+  Box3,
   BufferAttribute,
   BufferGeometry,
   Frustum,
@@ -15,7 +16,6 @@ import {
   Matrix4,
   Mesh,
   MeshBasicMaterial,
-  Sphere,
   Vector3,
   type ArrayCamera,
   type Camera,
@@ -23,37 +23,60 @@ import {
   type Object3D,
   type Scene,
 } from 'three';
+import { bakedOf } from './baked-lods';
 import { LOD_ATTRIBUTE, WHO_ATTRIBUTE } from './matter-shading';
 import { SHADOW_CELL_M, shadowIndex, whenFree } from './shadow-shape';
 
 /** Up to how many real metres of the model each level is drawn (the last one goes on for ever), by render tier. */
-export const LOD_REACH = { high: [90, 380], low: [30, 150] } as const;
+export const LOD_REACH = { high: [60, 260], low: [28, 130] } as const;
 export const LOD_LEVELS = 3;
 /** The `_lod` of a stand-in: a plain volume drawn in place of the whole model everywhere but up close (cars, animals). */
 const STAND_IN = 3;
 /** From how many real metres a tree is drawn as cards. */
 export const CARD_REACH = { high: 170, low: 60 } as const;
 
-/** `[near, mid, far]`: the same vertices, fewer and fewer triangles. A geometry without the attribute gives itself three times. */
-export function lodGeometries(geometry: BufferGeometry): [BufferGeometry, BufferGeometry, BufferGeometry] {
+/** The triangles of `[near, mid, far]`, by the rank of each part. A geometry without the attribute has the same three times. */
+export function lodLists(geometry: BufferGeometry): [number[], number[], number[]] {
   const rank = geometry.getAttribute(LOD_ATTRIBUTE);
-  if (!rank) return [geometry, geometry, geometry];
-  const count = geometry.index ? geometry.index.count : rank.count;
+  const count = geometry.index ? geometry.index.count : geometry.getAttribute('position').count;
+  if (!rank) {
+    const all = Array.from({ length: count }, (_, i) => (geometry.index ? geometry.index.getX(i) : i));
+    return [all, all, all];
+  }
   const at = (i: number): number => (geometry.index ? geometry.index.getX(i) : i);
   const lists: [number[], number[], number[]] = [[], [], []];
   for (let i = 0; i + 2 < count; i += 3) {
     const r = Math.round(rank.getX(at(i)));
     for (let level = 0; level < LOD_LEVELS; level += 1) if (r === STAND_IN ? level > 0 : r <= LOD_LEVELS - 1 - level) lists[level]!.push(at(i), at(i + 1), at(i + 2));
   }
-  const Index = rank.count > 65535 ? Uint32Array : Uint16Array;
-  return lists.map((list) => {
-    const g = new BufferGeometry();
-    for (const [name, a] of Object.entries(geometry.attributes)) if (name !== LOD_ATTRIBUTE) g.setAttribute(name, a);
-    g.setIndex(new BufferAttribute(new Index(list), 1));
-    g.boundingBox = geometry.boundingBox;
-    g.boundingSphere = geometry.boundingSphere;
-    return g;
-  }) as [BufferGeometry, BufferGeometry, BufferGeometry];
+  return lists;
+}
+
+/** The same vertices with another list of triangles. */
+function withList(geometry: BufferGeometry, list: ArrayLike<number>): BufferGeometry {
+  const g = new BufferGeometry();
+  for (const [name, a] of Object.entries(geometry.attributes)) if (name !== LOD_ATTRIBUTE) g.setAttribute(name, a);
+  g.setIndex(new BufferAttribute(geometry.getAttribute('position').count > 65535 ? Uint32Array.from(list) : Uint16Array.from(list), 1));
+  g.boundingBox = geometry.boundingBox;
+  g.boundingSphere = geometry.boundingSphere;
+  return g;
+}
+
+/** `[near, mid, far]`: the same vertices, fewer and fewer triangles. A geometry without the attribute gives itself three times. */
+export function lodGeometries(geometry: BufferGeometry): [BufferGeometry, BufferGeometry, BufferGeometry] {
+  if (!geometry.hasAttribute(LOD_ATTRIBUTE)) return [geometry, geometry, geometry];
+  return lodLists(geometry).map((list) => withList(geometry, list)) as [BufferGeometry, BufferGeometry, BufferGeometry];
+}
+
+/** How far from the camera each level begins (metres of the model), near to far. */
+export interface TwinLevel {
+  readonly name: string;
+  readonly from: number;
+}
+
+/** The levels of a model whose lists were worked out beforehand (`baked-lods.ts`): the flaw of each stays about one pixel wide from where it begins. */
+export function bakedLevels([mid, far]: readonly [number, number]): readonly TwinLevel[] {
+  return [{ name: 'near', from: 0 }, { name: 'fine', from: mid * 0.27 }, { name: 'mid', from: mid }, { name: 'far', from: far }, { name: 'mass', from: far * 3.3 }];
 }
 
 export interface TwinLayer {
@@ -79,8 +102,28 @@ NO_TRIANGLE.setAttribute('position', new BufferAttribute(new Float32Array(9), 3)
 NO_TRIANGLE.setDrawRange(0, 0);
 const BLANK = new MeshBasicMaterial({ colorWrite: false, depthWrite: false });
 
-/** The wind, a swimming body or a propeller moves the points of a model in its shader, a little out of the sphere of the file. */
-const MOVED = 1.5;
+/** What each level draws of each layer (`null`: nothing of it). Lists worked out beforehand when the model has them, else the ranks of its parts. */
+export function levelsOf(layers: readonly TwinLayer[], reach: readonly [number, number], gone = false): { name: string; from: number; geometries: (BufferGeometry | null)[] }[] {
+  const ranks = layers.map((layer) => lodGeometries(layer.geometry));
+  const plain = [{ name: 'near', from: 0 }, { name: 'mid', from: reach[0] }, { name: 'far', from: reach[1] }].map((l, k) => ({ ...l, geometries: ranks.map((r) => (gone && k === 2 ? null : r[k]!)) }));
+  const baked = layers.map((layer) => bakedOf(layer.geometry));
+  if (gone || baked.every((b) => b === null)) return plain;
+  const out: { name: string; from: number; geometries: (BufferGeometry | null)[] }[] = [];
+  bakedLevels(reach).forEach(({ name, from }, k) => {
+    if (k === 0) return void out.push({ name, from, geometries: ranks.map((r) => r[0]) });
+    const lists = baked.map((b) => b?.[k - 1] ?? null);
+    const rank = k === 1 ? 0 : k === 2 ? 1 : 2;
+    const before = out[out.length - 1]!.geometries;
+    const size = (g: BufferGeometry | null): number => g?.index?.count ?? g?.getAttribute('position').count ?? 0;
+    // a level that is not in the file: the ranks, where they draw less than the level before
+    const geometries = lists.map((list, n) => (list ? (list.length > 0 ? withList(layers[n]!.geometry, list) : null) : size(ranks[n]![rank]!) < size(before[n]!) * 0.9 ? ranks[n]![rank]! : before[n]!));
+    if (geometries.some((g, n) => g !== before[n])) out.push({ name, from, geometries: geometries.map((g, n) => (g && g === before[n] ? withList(g, g.index!.array) : g)) });
+  });
+  return out;
+}
+
+/** The wind, a swimming body or a propeller moves the points of a model in its shader, a little out of the box of the file. */
+const MOVED = 1.25;
 /** Every twin of the page: a scene that culls (`cullTwins`) finds its own among them. */
 const live = new Set<LodTwins>();
 /** Off only to compare the two pictures (development). */
@@ -100,8 +143,9 @@ export function cullTwins(scene: Scene): void {
 }
 
 const clip = new Matrix4();
-const ball = new Sphere();
 const frusta: Frustum[] = [];
+/** What is smaller than so many radians is less than two pixels of a phone: not drawn. */
+const SPECK = 0.0015;
 /** Place of the box of the shadow map among them, after the eyes. */
 const SUN = 8;
 /** The four sides only: near and far depend on how the depth is stored, and hide next to nothing. */
@@ -109,6 +153,8 @@ const SIDES = 4;
 
 export class LodTwins {
   private readonly levels: InstancedMesh[][];
+  /** From how many metres each level is drawn. */
+  private readonly from: number[];
   /** Of each instance of the source, the level it is drawn at; -1: not at all. */
   private readonly rank: Int8Array;
   /** Of each level: instances in all, and those the camera sees (first in the buffers). */
@@ -118,9 +164,12 @@ export class LodTwins {
   private casters: InstancedMesh[][] | null = null;
   private cast = Number.NaN;
   private disposed = false;
-  /** The upright axis of the model holds the centre: a hologram turns round it. */
+  /** What the shadows are cut from: for each layer, what stands near the viewer, and the rest. */
+  private readonly shades: readonly (readonly (BufferGeometry | null)[])[];
+  /** The box round the model, `MOVED` larger: its middle on the upright axis, half its height, half its width whichever way a hologram turns round that axis. */
   private readonly middle: number;
-  private readonly radius: number;
+  private readonly tall: number;
+  private readonly wide: number;
   /** What the last `sync` and the last `frame` were made for: the same again gives the same buffers. */
   private readonly synced = new Float64Array(24).fill(Number.NaN);
   private readonly framed = new Float64Array(33).fill(Number.NaN);
@@ -137,13 +186,13 @@ export class LodTwins {
     private readonly layers: readonly TwinLayer[],
     private readonly side: number,
     private readonly reach: readonly [number, number],
+    /** The twins stand in it. The source itself may be taken out of the scene: it no longer knows where it is. */
     private readonly parent: Object3D,
     private readonly card: TwinCard | null = null,
     /** Beyond the second reach nothing is drawn: people behind the windows of an aircraft. */
-    private readonly gone = false,
+    gone = false,
   ) {
     const capacity = source.instanceMatrix.count;
-    const split = layers.map((layer) => lodGeometries(layer.geometry));
     const seen = (_renderer: unknown, _scene: unknown, camera: Camera): void => {
       (this.camera ??= new Vector3()).setFromMatrixPosition(camera.matrixWorld);
     };
@@ -154,35 +203,47 @@ export class LodTwins {
       this.watch.onBeforeRender = seen;
       parent.add(this.watch);
     }
-    this.levels = Array.from({ length: LOD_LEVELS + (card ? 1 : 0) }, (_, level) =>
-      (level < LOD_LEVELS ? layers : [card!]).map((layer, n) => {
-        const mesh = new InstancedMesh(level < LOD_LEVELS ? split[n]![level]! : layer.geometry, layer.material, capacity);
-        mesh.name = `${source.name}:${['near', 'mid', 'far', 'card'][level]}${layer.glass ? ':glass' : ''}`;
-        if (layer.material.userData.mwWho) mesh.geometry.setAttribute(WHO_ATTRIBUTE, new InstancedBufferAttribute(new Float32Array(capacity), 1));
-        if (layer.shadow) mesh.customDepthMaterial = layer.shadow;
-        mesh.frustumCulled = false;
-        mesh.count = 0;
-        if (layer.glass) mesh.renderOrder = 2;
-        mesh.onBeforeRender = seen;
-        parent.add(mesh);
-        return mesh;
-      }),
-    );
+    const make = (name: string, geometry: BufferGeometry, layer: TwinLayer): InstancedMesh => {
+      const mesh = new InstancedMesh(geometry, layer.material, capacity);
+      mesh.name = `${source.name}:${name}${layer.glass ? ':glass' : ''}`;
+      if (layer.material.userData.mwWho) mesh.geometry.setAttribute(WHO_ATTRIBUTE, new InstancedBufferAttribute(new Float32Array(capacity), 1));
+      if (layer.shadow) mesh.customDepthMaterial = layer.shadow;
+      mesh.frustumCulled = false;
+      mesh.count = 0;
+      if (layer.glass) mesh.renderOrder = 2;
+      mesh.onBeforeRender = seen;
+      parent.add(mesh);
+      return mesh;
+    };
+    const every = levelsOf(layers, reach, gone);
+    // lists made beforehand for the distance are light enough for the sun: 3 cm from the true shape near the viewer, 15 cm further off, under a cell of the map
+    const baked = !gone && layers.some((layer) => bakedOf(layer.geometry));
+    const cut = (from: number) => every.filter((l) => l.from <= from).at(-1)!.geometries;
+    this.shades = baked ? [cut(reach[0]), cut(reach[1])] : [cut(0), cut(reach[0])];
+    const plan = every.filter((l) => !card || l.from < card.from);
+    this.from = plan.map((l) => l.from);
+    this.levels = plan.map(({ name, geometries }) => geometries.flatMap((g, n) => (g ? [make(name, g, layers[n]!)] : [])));
+    if (card) {
+      this.from.push(card.from);
+      this.levels.push([make('card', card.geometry, card)]);
+    }
     source.material = UNSEEN;
     this.rank = new Int8Array(capacity);
     this.total = this.levels.map(() => 0);
     this.drawn = this.levels.map(() => 0);
-    const spheres = (card ? [...layers, card] : layers).map(({ geometry }) => {
-      if (!geometry.boundingSphere) geometry.computeBoundingSphere();
-      return geometry.boundingSphere!;
-    });
-    this.middle = Math.max(...spheres.map((s) => s.center.y));
-    this.radius = MOVED * Math.max(...spheres.map((s) => Math.hypot(s.center.x, s.center.z) + Math.abs(this.middle - s.center.y) + s.radius));
+    const all = new Box3();
+    for (const { geometry } of card ? [...layers, card] : layers) {
+      if (!geometry.boundingBox) geometry.computeBoundingBox();
+      all.union(geometry.boundingBox!);
+    }
+    this.middle = (all.min.y + all.max.y) / 2;
+    this.tall = (MOVED * (all.max.y - all.min.y)) / 2;
+    this.wide = MOVED * Math.hypot(Math.max(-all.min.x, all.max.x), Math.max(-all.min.z, all.max.z));
     live.add(this);
   }
 
   standsIn(scene: Object3D): boolean {
-    let top: Object3D = this.source;
+    let top: Object3D = this.parent;
     while (top.parent) top = top.parent;
     return top === scene;
   }
@@ -204,22 +265,26 @@ export class LodTwins {
 
   /** Gives each instance of the source its level, by its distance to the camera of the last picture. */
   sync(): void {
-    const { source, rank, total } = this;
-    source.updateWorldMatrix(true, false);
+    const { source, rank, total, parent } = this;
+    parent.updateWorldMatrix(true, false);
     const c = this.camera;
-    const still = LodTwins.same(this.synced, source.matrixWorld.elements, 0);
+    const still = LodTwins.same(this.synced, parent.matrixWorld.elements, 0);
     const now = [c?.x ?? Infinity, c?.y ?? Infinity, c?.z ?? Infinity, source.count, source.visible ? 1 : 0, source.instanceMatrix.version, source.instanceColor?.version ?? -1];
     if (LodTwins.same(this.synced, now, 16) && still) return; // the same instances seen from the same place
     const from = source.instanceMatrix.array as Float32Array;
-    const local = c ? source.worldToLocal(eye.copy(c)) : null;
+    const local = c ? parent.worldToLocal(eye.copy(c)) : null;
     total.fill(0);
     rank.fill(-1);
     for (let i = 0; i < source.count && source.visible; i += 1) {
       const o = i * 16;
-      const unit = Math.hypot(from[o]!, from[o + 1]!, from[o + 2]!) / this.side; // one real metre of this building, in the units of the town
-      const metres = local && unit > 0 ? Math.hypot(from[o + 12]! - local.x, from[o + 13]! - local.y, from[o + 14]! - local.z) / unit : Infinity;
-      const level = this.card && metres >= this.card.from ? LOD_LEVELS : metres < this.reach[0] ? 0 : metres < this.reach[1] ? 1 : 2;
-      if (this.gone && level === 2) continue;
+      const wide = Math.hypot(from[o]!, from[o + 1]!, from[o + 2]!);
+      const unit = wide / this.side; // one real metre of this building, in the units of the town
+      const far = local ? Math.hypot(from[o + 12]! - local.x, from[o + 13]! - local.y, from[o + 14]! - local.z) : Infinity;
+      if (this.culled && local && 2 * wide * Math.max(this.wide, this.tall) < far * SPECK) continue;
+      const metres = unit > 0 ? far / unit : Infinity;
+      let level = this.levels.length - 1;
+      while (level > 0 && metres < this.from[level]!) level -= 1;
+      if (this.levels[level]!.length === 0) continue; // nothing is drawn so far away
       rank[i] = level;
       total[level]! += 1;
     }
@@ -233,6 +298,7 @@ export class LodTwins {
   /** The picture that `camera` is about to take: the instances it sees come first in the buffers, and only they are drawn. */
   frame(camera: Camera): void {
     this.culled = true;
+    if (this.total.every((n) => n === 0)) (this.camera ??= new Vector3()).setFromMatrixPosition(camera.matrixWorld); // nothing of this kind is drawn, so none of its meshes tells where the camera is
     if (shadowField.on && this.cast !== shadowField.version) {
       this.cast = shadowField.version;
       this.castShadows();
@@ -242,12 +308,12 @@ export class LodTwins {
       return this.deal(0);
     }
     const eyes = (camera as ArrayCamera).isArrayCamera ? (camera as ArrayCamera).cameras : [camera]; // a headset has two
-    const { matrixWorld } = this.source;
+    const { matrixWorld } = this.parent;
     let still = this.framed[32] === eyes.length;
     this.framed[32] = eyes.length;
     eyes.forEach((e, n) => {
       clip.multiplyMatrices(e.projectionMatrix, e.matrixWorldInverse).multiply(matrixWorld);
-      (frusta[n] ??= new Frustum()).setFromProjectionMatrix(clip); // its planes are in the space of the source
+      (frusta[n] ??= new Frustum()).setFromProjectionMatrix(clip); // its planes are in the space of the instances
       if (n < 2 ? !LodTwins.same(this.framed, clip.elements, n * 16) : true) still = false;
     });
     if (still && !this.stale) return;
@@ -263,16 +329,15 @@ export class LodTwins {
       mesh.userData[NO_SHADOW_FLAG] = true;
       mesh.castShadow = false;
     }
-    const card = this.levels[LOD_LEVELS]?.map((mesh) => mesh.geometry);
     return [0, 1, 2].map((shape) =>
-      (shape < 2 ? this.layers : card ? [this.card!] : []).flatMap((layer, n) => {
-        if (layer.glass) return [];
-        const from = shape < 2 ? this.levels[shape]![n]!.geometry : card![0]!;
+      (shape < 2 ? this.layers : this.card ? [this.card] : []).flatMap((layer, n) => {
+        const from = shape < 2 ? this.shades[shape]![n] : layer.geometry;
+        if (layer.glass || !from) return [];
         const geometry = new BufferGeometry();
         for (const [name, a] of Object.entries(from.attributes)) if (name !== WHO_ATTRIBUTE) geometry.setAttribute(name, a);
         geometry.setIndex(from.index);
         geometry.boundingSphere = from.boundingSphere;
-        if (from.getAttribute(WHO_ATTRIBUTE)) geometry.setAttribute(WHO_ATTRIBUTE, new InstancedBufferAttribute(new Float32Array(capacity), 1));
+        if (layer.material.userData.mwWho) geometry.setAttribute(WHO_ATTRIBUTE, new InstancedBufferAttribute(new Float32Array(capacity), 1));
         const mesh = new InstancedMesh(geometry, layer.material, capacity);
         mesh.name = `${source.name}:shadow`;
         if (layer.shadow) mesh.customDepthMaterial = layer.shadow;
@@ -292,16 +357,16 @@ export class LodTwins {
 
   /** The shadow map is about to be drawn again: the instances that stand in its box, wherever the camera looks (all of them without a box). */
   private castShadows(): void {
-    const { source, rank } = this;
+    const { source, rank, parent, from: begins } = this;
     this.casters ??= this.makeCasters();
     const field = shadowField.matrix;
-    if (field) (frusta[SUN] ??= new Frustum()).setFromProjectionMatrix(clip.multiplyMatrices(field, source.matrixWorld));
+    if (field) (frusta[SUN] ??= new Frustum()).setFromProjectionMatrix(clip.multiplyMatrices(field, parent.matrixWorld));
     const from = source.instanceMatrix.array as Float32Array;
     const count = [0, 0, 0];
     const n = Math.min(source.count, rank.length);
     for (let i = 0; i < n; i += 1) {
       if (rank[i]! < 0 || (field && !this.seen(i, SUN + 1, SUN))) continue;
-      const shape = rank[i] === LOD_LEVELS ? 2 : Math.min(1, rank[i]!);
+      const shape = this.card && rank[i] === begins.length - 1 ? 2 : begins[rank[i]!]! < this.reach[0] ? 0 : 1;
       const to = count[shape]!++;
       for (const mesh of this.casters[shape]!) {
         (mesh.instanceMatrix.array as Float32Array).set(from.subarray(i * 16, i * 16 + 16), to * 16);
@@ -330,12 +395,15 @@ export class LodTwins {
     const m = this.source.instanceMatrix.array as Float32Array;
     const o = i * 16;
     const y = this.middle;
-    ball.center.set(m[o + 4]! * y + m[o + 12]!, m[o + 5]! * y + m[o + 13]!, m[o + 6]! * y + m[o + 14]!);
-    ball.radius = this.radius * Math.max(Math.hypot(m[o]!, m[o + 1]!, m[o + 2]!), Math.hypot(m[o + 4]!, m[o + 5]!, m[o + 6]!), Math.hypot(m[o + 8]!, m[o + 9]!, m[o + 10]!));
+    const cx = m[o + 4]! * y + m[o + 12]!, cy = m[o + 5]! * y + m[o + 13]!, cz = m[o + 6]! * y + m[o + 14]!;
     for (let n = first; n < last; n += 1) {
       const { planes } = frusta[n]!;
       let inside = true;
-      for (let k = 0; k < SIDES && inside; k += 1) inside = planes[k]!.distanceToPoint(ball.center) >= -ball.radius;
+      for (let k = 0; k < SIDES && inside; k += 1) {
+        const { normal: { x, y: up, z }, constant } = planes[k]!;
+        const along = (c: number): number => Math.abs(x * m[o + c]! + up * m[o + c + 1]! + z * m[o + c + 2]!); // how far one unit of that side goes towards the plane
+        inside = x * cx + up * cy + z * cz + constant >= -(this.wide * (along(0) + along(8)) + this.tall * along(4));
+      }
       if (inside) return true;
     }
     return false;

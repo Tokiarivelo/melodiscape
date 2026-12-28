@@ -1,0 +1,48 @@
+import { BoxGeometry, Mesh, MeshBasicMaterial, PerspectiveCamera, Scene } from 'three';
+import { describe, expect, it } from 'vitest';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { thickness, tiledMeshes, tilesOf, welded } from './tiled-mesh';
+
+/** A deck of 80 m, 3 m thick, and a rail of 10 cm on it. */
+const viaduct = () => mergeGeometries([new BoxGeometry(80, 3, 8, 8, 1, 1), new BoxGeometry(80, 0.1, 0.1, 8, 1, 1).translate(0, 1.55, 0)]);
+
+describe('a large shape cut into tiles', () => {
+  it('keeps every triangle, once', () => {
+    const whole = viaduct();
+    const tiles = tilesOf(whole, 4);
+    expect(tiles.length).toBeGreaterThan(3);
+    expect(tiles.reduce((n, t) => n + t.index!.count, 0)).toBe(whole.index!.count);
+    for (const t of tiles) expect(Math.max(...t.index!.array)).toBe(t.getAttribute('position').count - 1);
+  });
+
+  it('knows how thick each piece is, also when no corner is shared', () => {
+    const loose = viaduct().toNonIndexed();
+    loose.setIndex(Array.from({ length: loose.getAttribute('position').count }, (_, i) => i));
+    const thick = thickness(welded(loose), loose.getAttribute('position'));
+    expect(Math.min(...thick)).toBeCloseTo(0.1);
+    expect(Math.max(...thick)).toBeCloseTo(8);
+  });
+
+  it('leaves out from afar what is finer than a pixel, and nothing up close', () => {
+    const whole = viaduct();
+    const all = whole.index!.count;
+    const meshes = tiledMeshes(whole, new MeshBasicMaterial(), [{ from: 100, thin: 0.15 }, { from: 1000, thin: 5 }], 4);
+    const camera = new PerspectiveCamera();
+    const drawn = (z: number, scale = 1): number => {
+      camera.position.z = z;
+      camera.updateMatrixWorld();
+      for (const m of meshes) {
+        m.scale.setScalar(scale);
+        m.updateMatrixWorld();
+        m.onBeforeRender(null as never, new Scene(), camera, m.geometry, m.material as never, null as never);
+      }
+      return meshes.reduce((n, m) => n + m.geometry.drawRange.count, 0);
+    };
+    expect(drawn(20)).toBe(all);
+    const far = drawn(300);
+    expect(far).toBeGreaterThan(0);
+    expect(far).toBeLessThan(all * 0.6);
+    expect(drawn(3000)).toBeLessThan(far);
+    expect(drawn(3000, 10)).toBe(far); // in a town drawn ten times larger
+  });
+});

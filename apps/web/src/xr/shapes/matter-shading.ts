@@ -5,7 +5,8 @@
  * it gets finer than a pixel. Glass is drawn apart (`splitGlass`), so that the inside of a vehicle shows through its reflections.
  * A model without the attribute looks as it did.
  */
-import { BufferAttribute, BufferGeometry, DoubleSide, MeshDepthMaterial, MeshPhysicalMaterial, RGBADepthPacking, type MeshStandardMaterial, type Texture } from 'three';
+import { bakedOf } from './baked-lods';
+import { BufferAttribute, BufferGeometry, DoubleSide, MeshDepthMaterial, MeshPhysicalMaterial, RGBADepthPacking, Vector3, type MeshStandardMaterial, type Texture } from 'three';
 import { GLASS_LIGHT } from './city-materials';
 import { MW_INSTANCE_GLSL } from './instance-glsl';
 import { ADVERT_GLSL, ASHLAR_GLSL, HOLO_TURN, ROOM_BODY, ROOM_GLSL, SWAY, WALL_GLSL } from './matter-glsl';
@@ -88,7 +89,10 @@ export function addMatter(material: MeshStandardMaterial, { metres, liveryOnly =
   const [mx, my, mz] = typeof metres === 'number' ? [metres, metres, metres] : metres;
   const names = Object.keys(MATTER) as Matter[];
   if (motion) material.userData.mwWho = true;
+  // Not written in the program: else each model of the town has one of its own to compile, more than a hundred, each a stop of the picture on a phone.
+  const size = { value: new Vector3(mx, my, mz) };
   material.onBeforeCompile = (shader) => {
+    shader.uniforms.uMwMetres = size;
     shader.uniforms.uMwNight = GLASS_LIGHT.night;
     shader.uniforms.uMwWet = GLASS_LIGHT.wet;
     shader.uniforms.uMwThrough = SUN_THROUGH;
@@ -99,13 +103,13 @@ export function addMatter(material: MeshStandardMaterial, { metres, liveryOnly =
       (rooms ? `attribute vec2 ${ROOM_ATTRIBUTE};\nvarying vec2 vMwRoom;\nflat varying float vMwSeed;\n` : '') +
       (time ? 'uniform float uMwTime;\nflat varying float vMwWho;\n' : '') +
       (motion ? `attribute float ${WHO_ATTRIBUTE};\n` : '') +
-      `attribute float ${MATTER_ATTRIBUTE};\nflat varying float vMwMatter;\nvarying vec3 vMwAt;\nvarying vec3 vMwFlat;\n` +
+      `uniform vec3 uMwMetres;\nattribute float ${MATTER_ATTRIBUTE};\nflat varying float vMwMatter;\nvarying vec3 vMwAt;\nvarying vec3 vMwFlat;\n` +
       shader.vertexShader
         .replace(
           '#include <color_vertex>',
           `#include <color_vertex>
   vMwMatter = ${MATTER_ATTRIBUTE};
-  vMwAt = position * vec3(${mx.toFixed(4)}, ${my.toFixed(4)}, ${mz.toFixed(4)});
+  vMwAt = position * uMwMetres;
 ${rooms ? `  vMwRoom = ${ROOM_ATTRIBUTE};
   vMwSeed = 0.0;
 #ifdef MW_INSTANCED
@@ -226,7 +230,7 @@ ${rooms ? `  totalEmissiveRadiance += mwInside;
   if (mwIs(${MATTER.sprig}.0)) totalEmissiveRadiance += diffuseColor.rgb * vec3(0.95, 1.0, 0.6) * mix(0.10, 0.03, uMwThrough) * (1.0 - uMwNight); // the light that wanders in a crown` : ''}`,
         );
   };
-  material.customProgramCacheKey = () => `mw-matter-v9-${motion?.key ?? ''}${spin?.key ?? ''}-${[mx, my, mz].map((v) => v.toFixed(3)).join('-')}-${liveryOnly ? 1 : 0}${rooms ? 'r' : ''}${time ? 't' : ''}`;
+  material.customProgramCacheKey = () => `mw-matter-v10-${motion?.key ?? ''}${spin?.key ?? ''}-${liveryOnly ? 1 : 0}${rooms ? 'r' : ''}${time ? 't' : ''}`;
 }
 
 /** The shadow of a tree has the holes of its twigs, not the squares of its cards. */
@@ -268,9 +272,28 @@ export function splitGlass(geometry: BufferGeometry): [BufferGeometry, BufferGeo
       out.setAttribute(name, new BufferAttribute(data, a.itemSize, a.normalized));
     }
     out.setIndex(index);
+    out.userData = { back };
     return out;
   };
-  return [pick(parts[0]), pick(parts[1])];
+  const halves: [BufferGeometry, BufferGeometry] = [pick(parts[0]), pick(parts[1])];
+  const baked = bakedOf(geometry);
+  if (baked) halves.forEach((half, n) => { // the lighter lists follow their vertices
+    const { back } = half.userData as { back: Map<number, number> };
+    half.userData = {
+      lods: baked.map((list) => {
+        if (!list) return null;
+        const mine: number[] = [];
+        for (let i = 0; i < list.length; i += 3) {
+          if ((Math.round(matter.getX(list[i]!)) === MATTER.glass ? 1 : 0) !== n) continue;
+          const [a, b, c] = [back.get(list[i]!), back.get(list[i + 1]!), back.get(list[i + 2]!)];
+          if (a !== undefined && b !== undefined && c !== undefined) mine.push(a, b, c);
+        }
+        return Uint32Array.from(mine);
+      }),
+    };
+  });
+  else for (const half of halves) half.userData = {};
+  return halves;
 }
 
 /** Tinted glass: dark, mirror-smooth, the reflection of the sky stronger at a grazing look, the inside still visible. */

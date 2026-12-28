@@ -313,5 +313,20 @@
   "objects.paint.blue": "Manga",
   "objects.paint.yellow": "Mavo",
   "objects.backToWorld": "Hiverina amin'ny tontolo",
-  "objects.backToLibrary": "Hiverina amin'ny tranomboky"
+  "objects.backToLibrary": "Hiverina amin'ny tranomboky",
+  "fluid.start": "Andramo ny hamalaky ny sary (30 s)",
+  "fluid.title": "Fitsapana ny hamalaky ny sary",
+  "fluid.running": "Mandrefy: {step}. Aza mikasika na inona na inona aloha.",
+  "fluid.paused": "Miato ny hira: alefaso izy mba ho marina kokoa ny valiny.",
+  "fluid.good": "Malama",
+  "fluid.fair": "Saika malama",
+  "fluid.poor": "Miadana",
+  "fluid.rate": "Sary {fps} isan-tsegondra",
+  "fluid.detail": "ny miadana indrindra {worst} ms · telozoro {triangles} k · fahazavana {sharpness} amin'ny {screen}",
+  "fluid.copy": "Adikao ny valiny",
+  "fluid.copied": "Voadika ny valiny",
+  "fluid.copyFailed": "Tsy nety ny fandikana: safidio ny soratra eto ambany.",
+  "fluid.again": "Avereno ny fitsapana",
+  "fluid.close": "Hidio",
+  "fluid.stop": "Ajanony"
 }

@@ -47,6 +47,7 @@ belong to one model: change them with it.
 ## 4. Levels of detail (`lod-twins.ts`)
 
 `_lod`: 0 at any distance, 1 up to about 350 m, 2 near only, 3 everywhere **but** near. `far_away` gives it by the width of each part (45 cm, 10 cm). Give it yourself where it guesses wrong: `k.ranked(0, lambda: ...)`.
+From afar the app draws `NAME.lod`, fewer triangles of the same file for four distances, made by `scripts/blender/lods/build.mjs NAME` (`ship.sh` runs it). A model without it still works, only heavier.
 Cars and animals: `k.stand_in(field, lo, hi)` last; it is the closed volume in the average colours, rank 3. Trees also have a portrait on cards: after any change of a tree, `look.cjs --cards apps/web/public/textures/tree-cards.webp`.
 
 ## 5. Tests (all of them, side by side)

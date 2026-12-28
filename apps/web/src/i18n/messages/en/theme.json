@@ -4,6 +4,11 @@
   "kiro": "Kiro",
   "studio": "Studio",
   "reduceEffects": "Reduce effects",
-  "highQuality": "High quality 3D",
-  "highQualityHint": "Sharper image, soft shadows and reflections. Turn off if the world stutters."
+  "quality": "3D quality",
+  "qualityAuto": "Auto",
+  "qualityLow": "Light",
+  "qualityHigh": "High",
+  "qualityAutoHint": "It adapts to this device: graphics chip, screen and pace.",
+  "qualityFixedHint": "Fixed by you. “Auto” lets the page adapt to this device.",
+  "qualityAutoNow": "It adapts to this device: graphics chip, screen and pace. Now: {tier}."
 }

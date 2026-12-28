@@ -37,6 +37,7 @@ import { hasMatter } from '../shapes/matter-shading';
 import { applyDetailMaps, applySky, isPolishedKind, loadDetailMaps, loadSkyEnvironment, polishedMaterial, TEXTURE_SET } from '../shapes/polished-materials';
 import type { Material, MeshStandardMaterial } from 'three';
 import { qualityStore } from '../quality-tier';
+import { portraitTrees } from '../shapes/forest-cards';
 import type { WorldView } from './world-view';
 
 /** Instances over all kinds, and the most kinds drawn (one draw call each). */
@@ -221,6 +222,17 @@ export class HorizonView implements WorldView {
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
       this.meshes.push(mesh);
       if (!horizonKindShown(k, qualityStore.quality)) return; // placed (same rng), not drawn
+      // Light tier: real trees as portraits, six triangles each, so all of them can be drawn.
+      const portraits = polished && !underwater && qualityStore.quality === 'low' ? portraitTrees(kind, mesh, per) : null;
+      if (portraits) {
+        for (const p of portraits) {
+          this.object.add(p);
+          this.meshes.push(p);
+          this.geometries.push(p.geometry);
+          this.litMaterials.push(p.material as MeshStandardMaterial);
+        }
+        return;
+      }
       this.object.add(mesh);
       if (model) this.useModel(source as ShapeKind, mesh, material as MeshStandardMaterial, width, height);
     });

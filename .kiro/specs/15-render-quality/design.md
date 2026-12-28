@@ -53,7 +53,7 @@ GPU: Intel Iris Pro P5200 through ANGLE Vulkan.
 - `xr/quality-tier.ts`: `qualityStore` (`?quality=`, stored choice `music-world.renderQuality`, software renderer → `low`)
   and `FpsProbe` (frame gaps over 1 s restart it, so a hidden tab is never judged slow). The world host feeds the probe
   from `onFrame` outside XR and refits the canvas when the tier changes.
-- `cappedPixelRatio(dpr, tier)`: `high` ≤ 2, `low` ≤ 1.25. Measured on the Intel iGPU: Living City on the phone profile is
+- Since ADR 011 the ratio follows the pace (`xr/sharpness.ts`). Before: `cappedPixelRatio(dpr, tier)`: `high` ≤ 2, `low` ≤ 1.25. Measured on the Intel iGPU: Living City on the phone profile is
   downgraded to `low` by the probe (1.25, 487×1055); `?quality=high` gives 2 (780×1688).
 - Phone Explore toolbar: under `sm` only Explore, Walk, Ride (and Get off) stay; presets, routes, reset, View and the note
   editor open behind **More** (`aria-expanded`). After-shots: `docs/screenshots/render/after-1-*.webp`.
@@ -115,7 +115,7 @@ Living City 97.3, draw calls unchanged. Shots `after-2.3-*.webp`.
 - `fx.exposure` (pydantic `Fx`, 0.5–2, default 1; schemas regenerated): `templateExposure()` (`world-systems.ts`,
   property-tested) sets `renderer.toneMappingExposure = TONE_EXPOSURE × fx.exposure` in `setScene`. The default
   template keeps the default (1), so it needs no change.
-- Account menu: **High quality 3D** switch (`features/theme/components/HighQualitySwitch.tsx`, en/fr/mg) reads
+- Account menu (since ADR 012 **3D quality: Auto / Light / High**, `features/theme/components/QualityChoice.tsx`, en/fr/mg) reads
   `qualityStore` with `useSyncExternalStore` and stores the choice (`qualityStore.choose`), which the fps probe never
   overrides. This closes the "no UI to choose the tier" note of phase 1.
 
@@ -273,8 +273,8 @@ notes", so earlier Walk shots were taken at 0:00; it now opens in English, match
 - `cullTwins(scene)` (`xr/shapes/lod-twins.ts`), installed by `installMusicSystems`: at each picture `scene.onBeforeRender` hands the
   real camera to every `LodTwins` of the scene, which puts the instances it sees first in the buffers and draws only those. The test
   is made after the scene and the camera have moved, before the buffers are sent: no picture is late, nothing pops at the edge.
-  `onBeforeShadow` / `onAfterShadow` give the shadow map all of them. A headset keeps what either eye sees. The sphere of a
-  model is 1.5 times its real one (wind, swimming, propellers move points in the shader). Buffers are written again only when an instance, the
+  `onBeforeShadow` / `onAfterShadow` give the shadow map all of them. A headset keeps what either eye sees. The box of a
+  model, wide enough to turn on itself, is 1.25 times its real one (wind, swimming, propellers move points in the shader). Buffers are written again only when an instance, the
   camera or the town has moved.
 - A new repeated model goes through `LodTwins` / `MatterSwarm` and gets this for nothing; a plain `InstancedMesh` with
   `frustumCulled = false` draws all its copies. The trains (`transit-view.ts`, 80,000 triangles a car, 36 cars) moved to it.

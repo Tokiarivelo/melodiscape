@@ -74,7 +74,9 @@ for (const p of PROFILES.filter((x) => !only.length || only.includes(x.id))) {
   if (seek) await page.mouse.click(seek.x + seek.width * at, seek.y + seek.height / 2);
   else errors.push('no seek slider');
   if (view) {
+    await page.getByRole('button', { name: 'View and settings' }).dispatchEvent('click', {}, { timeout: 3000 }).catch(() => errors.push('no view panel')); // the views are in this panel
     await page.getByRole('button', { name: view, exact: true }).dispatchEvent('click', {}, { timeout: 3000 }).catch(() => errors.push(`no ${view} view`));
+    await page.keyboard.press('Escape'); // the panel must not be in the picture
     await page.waitForTimeout(3000); // the camera glides to the preset
   }
   if (tone) {

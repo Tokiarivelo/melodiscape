@@ -235,8 +235,8 @@ export function mountain(land: Land, cx: number, cz: number, r: number, h: numbe
 /** Grid cells across one mountain: `low` (headset tier) is a seventh of the triangles, same heights (the field is sampled, not changed). */
 export const MOUNTAIN_GRID = { full: 44, low: 16 } as const;
 
-/** Trees tried on each mountain. */
-export const FOREST = { full: 420, low: 14 } as const;
+/** Trees tried on each mountain: six triangles each and no draw call more, so a phone has woods too (bare hills were blue stains round the town). */
+export const FOREST = { full: 420, low: 130 } as const;
 
 export function buildTerritory(city: City, seed: number, look: TerritoryLook, low = false): Territory {
   const half = city.half;

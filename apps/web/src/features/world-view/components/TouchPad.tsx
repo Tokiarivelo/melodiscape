@@ -4,9 +4,9 @@ import { useRef, useState, type PointerEvent as ReactPointerEvent, type ReactEle
 import type { PilotClass } from "@/engine/pilot";
 import { useT } from "@/i18n";
 import type { GameKey, WorldHandle } from "@/xr/world-host";
-import { CameraIcon, DoorIcon, DownIcon, UpIcon } from "./NavIcons";
+import { CameraIcon, DownIcon, PegmanIcon, UpIcon } from "./NavIcons";
 
-type PadHandle = Pick<WorldHandle, "holdKey" | "moveStick" | "getInOrOut" | "setRideChase">;
+type PadHandle = Pick<WorldHandle, "holdKey" | "moveStick" | "setRideStanding" | "setRideChase">;
 
 /** Above the player bar and the lines of the song, clear of the rounded corners of a phone. */
 const FOOT = "bottom-[calc(var(--mw-dock-h,5rem)+var(--mw-world-tools-h,0px)+0.75rem)]";
@@ -115,12 +115,12 @@ interface TouchPadProps {
   /** On foot in the cabin: the stick walks, nothing is driven. */
   standing: boolean;
   chase: boolean;
-  /** F does something here: a vehicle near a walker, a seat to leave or to go back to, ground to step on. */
-  door: string | null;
+  /** One can get up here, or sit down again (getting in and out is in the bar, with its name). */
+  stand: string | null;
 }
 
 /** The controls of a touch screen, where the thumbs are: the stick on the left, power and height on the right. A drag anywhere else looks round. */
-export function TouchPad({ handle, mode, piloting, standing, chase, door }: TouchPadProps): ReactElement {
+export function TouchPad({ handle, mode, piloting, standing, chase, stand }: TouchPadProps): ReactElement {
   const t = useT("world");
   const hands = mode === "ride" && !standing ? piloting : undefined;
   const flies = hands === "plane" || hands === "hover";
@@ -130,9 +130,9 @@ export function TouchPad({ handle, mode, piloting, standing, chase, door }: Touc
       <div className={`absolute right-[max(0.75rem,env(safe-area-inset-right))] ${FOOT} ${TOUCH}`}>
         <div className="flex items-end gap-2.5">
           <div className="flex flex-col gap-2.5 [@media(orientation:landscape)_and_(max-height:30rem)]:flex-row">
-            {door && (
-              <button aria-label={door} className={`${ROUND} h-14 w-14`} onClick={() => handle.getInOrOut()} type="button">
-                <DoorIcon className="h-7 w-7" />
+            {stand && (
+              <button aria-label={stand} aria-pressed={standing} className={`${ROUND} h-14 w-14`} onClick={() => handle.setRideStanding(!standing)} type="button">
+                <PegmanIcon className="h-7 w-7" />
               </button>
             )}
             {mode === "ride" && (

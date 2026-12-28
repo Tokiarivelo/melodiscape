@@ -20,7 +20,7 @@ describe('model catalog (I21)', () => {
 
   it('keeps the whole catalog small (about 10 MB, 3 MB of them tree species, with the fences, the zoo and the city buildings, far under the 40 MB budget)', () => {
     const bytes = readdirSync(MODELS_DIR)
-      .filter((f) => f.endsWith('.glb'))
+      .filter((f) => f.endsWith('.glb') || f.endsWith('.lod'))
       .reduce((n, f) => n + statSync(join(MODELS_DIR, f)).size, 0);
     expect(bytes).toBeLessThan(215_000_000); // a world loads only the files it shows; raised knowingly: the zoo, the funfair and the life of the sea at full detail (`build_savanna.py`, `build_rides.py`, `build_sea.py`); before, raised knowingly: nine houses of a haunted town (`build_hollow.py`, 11 MB); before, raised knowingly: seven vehicles from inside (`build_cabins.py`, 16 MB), each loaded when it is boarded; before, raised knowingly: buildings at full detail with furnished rooms (0.4 to 1.5 MB each, triangle budget suspended by the owner); before: the four real cars (`build_cars.py`, about 1.2 MB each since the smooth body), the metro, cable and tour interiors (R7) and the ride roadster (310 KB)
   });

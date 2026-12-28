@@ -145,6 +145,52 @@ describe('instances out of the picture', () => {
     expect(shown.instanceMatrix.version).toBe(version + 1);
   });
 
+  it('knows where the town is even when the source was taken out of the scene', () => {
+    const { source, picture } = town();
+    source.removeFromParent();
+    source.matrixWorld.makeTranslation(0, 0, 9000);
+    expect(picture(eyeAt(200))).toEqual([2]);
+  });
+
+  it('what is smaller than a speck is not drawn, and comes back when the visitor does', () => {
+    const { source, twins, picture } = town();
+    source.setMatrixAt(2, new Matrix4().makeScale(0.001, 0.001, 0.001).setPosition(200, 0, 0));
+    source.count = 3;
+    source.instanceMatrix.needsUpdate = true;
+    const drawn = (z: number): number => {
+      const camera = eyeAt(200);
+      camera.position.z = z;
+      camera.updateMatrixWorld();
+      for (let k = 0; k < 2; k += 1) { // where the camera is, is known from the picture before
+        picture(camera);
+        for (const m of twins.meshes) if (m.visible) m.onBeforeRender(null as never, null as never, camera, null as never, null as never, null as never);
+      }
+      return twins.meshes.reduce((n, m) => n + (m.visible ? m.count : 0), 0);
+    };
+    expect(drawn(20)).toBe(0);
+    expect(drawn(0.5)).toBe(1);
+  });
+
+  it('the sun draws the lists made beforehand: the finer one near the viewer, the lighter one further off, never the whole model', () => {
+    const geometry = new BoxGeometry(1, 1, 1, 4, 4, 4); // 192 triangles
+    geometry.userData.lods = [90, 60, 30, 12].map((n) => Uint32Array.from(geometry.index!.array.slice(0, n * 3)));
+    const root = new Scene();
+    cullTwins(root);
+    const source = new InstancedMesh(geometry, new MeshBasicMaterial(), 2);
+    [10, 900].forEach((z, i) => source.setMatrixAt(i, new Matrix4().makeTranslation(200, 0, -z)));
+    const twins = new LodTwins(source, [{ geometry, material: new MeshBasicMaterial() }], 1, [100, 400], root);
+    const camera = eyeAt(200);
+    for (let k = 0; k < 2; k += 1) { // where the camera is, is known from the picture before
+      twins.sync();
+      root.onBeforeRender(null as never, root, camera, null as never, null as never, null as never);
+      for (const m of twins.meshes) if (m.visible) m.onBeforeRender(null as never, null as never, camera, null as never, null as never, null as never);
+      shadowField.version += 1;
+    }
+    const cast = (root.children.filter((o) => o.name.endsWith(':shadow') && o.visible) as InstancedMesh[]).map((m) => m.geometry.index!.count / 3);
+    expect(cast).toEqual([60, 30]);
+    twins.dispose();
+  });
+
   it('a scene that does not cull draws them all', () => {
     const { shown, twins } = town(false);
     twins.sync();

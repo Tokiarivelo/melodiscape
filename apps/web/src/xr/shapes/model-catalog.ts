@@ -8,12 +8,12 @@
  */
 import { SHORE_FILES } from '@/engine/beach';
 import { BufferGeometry, Matrix4 } from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { bakedOf, withBakedLists } from './baked-lods';
 import { BUILDING_TYPES } from '@/engine/building-types';
 import { TOWN_HOUSES, houseScale } from '@/engine/town';
 import { LOD_MATTER_TRIANGLES, LOD_MAX_TRIANGLES, LOD_STAND_IN_TRIANGLES, lightenStandIn, simplifyGeometry, type ModelDetail } from './lod';
 import { LOD_ATTRIBUTE, hasMatter } from './matter-shading';
-import { loadModelParts } from './model-parts';
+import { loadModelParts, mergedGeometry } from './model-parts';
 
 export interface ModelSpec {
   /** File name in `/models` without extension. */
@@ -433,15 +433,16 @@ export function loadModelFile(file: string, base = '/models', detail: ModelDetai
       detail === 'full'
         ? loadModelParts(file, base)
             .then((model) => {
-              if (!model) return null;
-              const indexed = model.parts.length === 1 ? (model.parts[0]!.geometry.userData.indexed as BufferGeometry | undefined) : undefined;
-              return indexed ?? mergeGeometries(model.parts.map((p) => p.geometry));
+              const merged = model && mergedGeometry(model);
+              return merged && hasMatter(merged) && base === '/models' ? withBakedLists(merged, `${base}/${file}.lod`) : merged;
             })
             .catch(() => null)
-        : // A model with levels keeps its detailed parts (its twins draw them up close only), but not a heavy stand-in.
-          loadModelFile(file, base).then((full) =>
-            full?.hasAttribute(LOD_ATTRIBUTE) ? lightenStandIn(full, LOD_ATTRIBUTE, LOD_STAND_IN_TRIANGLES) : full ? simplifyGeometry(full, hasMatter(full) ? LOD_MATTER_TRIANGLES : LOD_MAX_TRIANGLES[detail]) : null,
-          );
+        : // A model with levels keeps its detailed parts (its twins draw them up close only), but not a heavy stand-in; one with lists made beforehand has its light levels already.
+          loadModelFile(file, base).then((full) => {
+            if (!full || bakedOf(full)) return full;
+            if (full.hasAttribute(LOD_ATTRIBUTE)) return lightenStandIn(full, LOD_ATTRIBUTE, LOD_STAND_IN_TRIANGLES);
+            return simplifyGeometry(full, hasMatter(full) ? LOD_MATTER_TRIANGLES : LOD_MAX_TRIANGLES[detail]);
+          });
     promise = source.then((geometry) => {
       settled.set(key, geometry);
       return geometry;

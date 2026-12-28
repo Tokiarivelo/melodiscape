@@ -121,10 +121,10 @@ export class RidePilot {
   }
 
   /** One picture: `dt` seconds with these hands; `t` is the time of the song, for what the town does meanwhile. */
-  step(input: PilotInput, dt: number, t: number, playing = true): void {
+  step(input: PilotInput, dt: number, t: number, playing = true, passed = dt): void {
     this.now = t;
     if (this.trip) {
-      const next = this.trip.step(dt, t, playing);
+      const next = this.trip.step(dt, t, playing, passed);
       this.state = next.state;
       this.isBack = next.arrived;
       this.shade = next.veil ?? 0;
