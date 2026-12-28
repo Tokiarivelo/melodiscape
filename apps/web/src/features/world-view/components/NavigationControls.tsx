@@ -12,6 +12,7 @@ import { DoorIcon, WheelIcon, ExploreIcon, PegmanIcon, TrainIcon } from "./NavIc
 import { NavPanel } from "./NavPanel";
 import { FamilyIcon, useRouteName, VehiclePanel } from "./VehiclePanel";
 import { ViewPanel } from "./ViewPanel";
+import { withoutKey } from "../lib/keys-help";
 import type { NavigationState } from "@/xr/navigation/navigation-controller";
 import type { NavigationCommands } from "../hooks/use-navigation-shortcuts";
 
@@ -76,7 +77,7 @@ export function NavigationControls({
     !navModes || navModes.includes(mode);
   const full = !navModes; // vehicles and rides only exist in the unrestricted dock
   // What F and the door button do here.
-  const door = state.near ? t("pilot.board") : state.standing ? t("nav.sit") : state.canLeave ? t("pilot.leave") : state.canStand ? t("nav.stand") : null;
+  const stand = state.canStand ? t(state.standing ? "nav.sit" : "nav.stand") : null;
   const routes = full ? (handle?.rideRoutes?.() ?? []) : []; // the trains of this world (none in a world without a metro)
   const pressed = useRef<{ x: number; y: number } | null>(null);
   const suppressClick = useRef(false);
@@ -113,7 +114,7 @@ export function NavigationControls({
   const labelOf = (here: boolean): string => (here ? (riding ? "max-lg:sr-only" : "") : riding ? "sr-only" : "max-md:sr-only");
   const routeId = riding ? (handle?.rideRoute?.() ?? null) : null;
   const mine = routeId ? nameOf(routeId, routes) : null;
-  const keys = exploring ? t("nav.hint") : walking ? t("nav.walkHint") : full && riding ? t(state.standing ? "nav.standHint" : "nav.rideHint") : null;
+  const keys = exploring ? t("nav.hint") : walking ? t("nav.walkHint") : full && riding ? state.standing ? t("nav.standHint") : state.canStand ? t("nav.rideHint") : withoutKey(t("nav.rideHint"), "F") : null;
   // Ride sound is on unless the system asks for reduced motion (the host applies the same default).
   const [rideSound, setRideSound] = useState(
     () =>
@@ -244,14 +245,14 @@ export function NavigationControls({
       {full && handle && !drag && (walking || (riding && !state.cinema)) && (
         <TouchPad
           chase={state.chase === true}
-          door={door}
           handle={handle}
           mode={walking ? "walk" : "ride"}
           piloting={state.piloting}
+          stand={stand}
           standing={state.standing === true}
         />
       )}
-      {full && handle && riding && state.piloting && <PilotHud handle={handle} piloting={state.piloting} />}
+      {full && handle && riding && state.piloting && <PilotHud canStand={state.canStand === true} handle={handle} piloting={state.piloting} />}
       {drag && (
         <div
           className="pointer-events-none fixed z-30 text-[var(--mw-accent)] drop-shadow-lg"
@@ -267,8 +268,8 @@ export function NavigationControls({
       )}
       <div
         aria-label={t("nav.group")}
-        className={`pointer-events-none absolute left-40 right-36 top-4 flex flex-col items-start gap-2 max-sm:left-3 max-sm:right-3 max-sm:top-16 ${open ? "z-30" : "z-10"}`}
-        data-nav-busy={open || riding ? "" : undefined}
+        className={`pointer-events-none absolute left-40 right-44 top-4 flex flex-col items-start gap-2 max-sm:left-3 max-sm:right-3 max-sm:top-16 ${open ? "z-30" : "z-10"}`}
+        data-nav-busy={open || riding || state.near ? "" : undefined}
         role="group"
       >
         <div className="relative w-full" ref={bar}>
@@ -312,7 +313,7 @@ export function NavigationControls({
                 aria-controls={panelId}
                 aria-expanded={open === "vehicles"}
                 aria-label={mine ? t("nav.vehicleNow", { name: mine.name }) : t("nav.vehicles")}
-                className={`${PILL} min-w-0 max-w-56 max-sm:h-11 max-sm:max-w-36`}
+                className={`${PILL} min-w-0 max-w-56 max-sm:h-11 max-sm:max-w-[calc(100vw-13.75rem)] max-sm:gap-1.5 max-sm:px-3`}
                 data-opens="vehicles"
                 onClick={() => toggle("vehicles")}
                 type="button"
@@ -348,7 +349,7 @@ export function NavigationControls({
               </button>
             )}
             {full && state.canStand && (
-              // (on a touch screen the round button of the door does it)
+              // (on a touch screen a round button under the thumb does it)
               <button aria-label={t(state.standing ? "nav.sit" : "nav.stand")} className={`${state.standing ? DEED : PILL} ${state.cinema ? "" : "[@media(pointer:coarse)]:hidden"}`} onClick={() => handle?.setRideStanding(!state.standing)} title={`${t(state.standing ? "nav.sit" : "nav.stand")} (F)`} type="button">
                 <PegmanIcon className="h-[18px] w-[18px]" />
                 <span className={state.standing ? "" : "max-lg:hidden"}>{t(state.standing ? "nav.sit" : "nav.stand")}</span>

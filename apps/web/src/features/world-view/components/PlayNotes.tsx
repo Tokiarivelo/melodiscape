@@ -37,7 +37,7 @@ export function PlayNotesHint({ api }: { api: NoteEditsApi }) {
   return (
     <p className={`pointer-events-auto flex items-center gap-2 py-1 pl-4 pr-1 text-xs text-[var(--mw-text)] sm:ml-32 ${GLASS_PILL}`}>
       {t(api.paused ? "playNotes.hint" : "playNotes.pauseFirst")}
-      <button aria-label={t("playNotes.stop")} className={`inline-flex h-8 w-8 items-center justify-center rounded-full hover:bg-[var(--mw-surface-2)] ${FOCUS_RING}`} onClick={() => api.setEnabled(false)} title={t("playNotes.stop")} type="button">
+      <button aria-label={t("playNotes.stop")} className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full hover:bg-[var(--mw-surface-2)] ${FOCUS_RING}`} onClick={() => api.setEnabled(false)} title={t("playNotes.stop")} type="button">
         <Icon name="close" size={16} />
       </button>
     </p>

@@ -269,6 +269,21 @@ describe("NavigationControls navModes", () => {
     expect(screen.queryByTestId("touch-pad")).toBeNull(); // a film needs no hands
   });
 
+  it("offers each action once, and speaks of F only where it does something", () => {
+    const show = (state: object) => <NavigationControls commands={commands()} handle={{ ...handle(), walkMap: () => null } as never} state={{ mode: "ride", preset: null, ...state }} />;
+    const { rerender } = render(show({ piloting: "road", canLeave: true }));
+    expect(screen.getAllByRole("button", { name: "Step out" })).toHaveLength(1);
+    expect(screen.getByTestId("pilot-hud").textContent).toContain("F step out");
+    rerender(show({ piloting: "plane" }));
+    expect(screen.getByTestId("pilot-hud").textContent).not.toContain("F stand up");
+    rerender(show({ piloting: "plane", canStand: true }));
+    expect(screen.getByTestId("pilot-hud").textContent).toContain("F stand up");
+    rerender(show({}));
+    expect(screen.getByText(/You are alone on board/).textContent).not.toContain("F to get up");
+    rerender(show({ mode: "walk", near: true }));
+    expect(screen.getAllByRole("button", { name: "Get in" })).toHaveLength(1);
+  });
+
   it("the stick gives a direction, never more than its rim, and nothing once the thumb is gone", () => {
     const h = { ...handle(), walkMap: () => null };
     render(<NavigationControls commands={commands()} handle={h as never} state={{ mode: "walk", preset: null, near: true }} />);

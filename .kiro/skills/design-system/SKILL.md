@@ -156,6 +156,8 @@ One row, in this order: **where I am** (Explore / Walk / Ride, one grouped pill,
 
 `NavPanel` is glass under the bar, a bottom sheet of at most 46dvh on phones; one open at a time, `Esc` or a press outside closes it and `Esc` gives the focus back. Labels fold to icons below `lg` while riding (names stay for
 screen readers). `data-nav-busy` on the bar (riding, or a panel open) hides what is less important: the City / Chibi / Object switch (from `sm`) and the replay of the tour. The keys show 9 s, then only in the panel.
+Each action is there **once**: getting in and out in the bar, with its name; standing up under the thumb on a touch screen. A help line never names a key that does nothing here (`withoutKey`). On an upright phone the figures of a
+vehicle stand over the stick, never on the vehicle. Check a change in the **real page**, riding, driving, walking, beside a vehicle, at 390×844, 844×390, 768, 1000 and 1440: the longest names (cable car, motor boat) and two actions at once are what breaks it.
 
 ## Timeline and transport
 
