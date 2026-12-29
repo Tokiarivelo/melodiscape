@@ -33,6 +33,7 @@ describe('a large shape cut into tiles', () => {
       camera.updateMatrixWorld();
       for (const m of meshes) {
         m.scale.setScalar(scale);
+        m.updateMatrix(); // a tile does not look by itself whether it was moved
         m.updateMatrixWorld();
         m.onBeforeRender(null as never, new Scene(), camera, m.geometry, m.material as never, null as never);
       }

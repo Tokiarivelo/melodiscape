@@ -5,6 +5,7 @@
 import { DoubleSide, MeshStandardMaterial, type BufferGeometry } from 'three';
 import { fitBuildingModel, fitModel, type ModelSpec } from './model-catalog';
 import { MATTER, MATTER_ATTRIBUTE, ROOM_ATTRIBUTE, addMatter, glassMaterial, leafShadowMaterial, splitCuts, splitGlass, type MatterOptions } from './matter-shading';
+import { leafBall, leafBallMaterial } from './leaf-ball';
 import { swimGlsl } from './polished-materials';
 import { spinGlsl } from './spin';
 import { afterItsOutline } from './depth-first';
@@ -50,6 +51,9 @@ function layersOf(geometry: BufferGeometry, options: MatterOptions): TwinLayer[]
   return layers;
 }
 
+/** How many times further than the portrait of a tree a bush becomes a ball: it is then about six pixels. */
+const BALL_AT = 2;
+
 export interface MatterProp {
   /** The whole model fitted like any other of its kind (`fitModel`). */
   readonly geometry: BufferGeometry;
@@ -77,5 +81,6 @@ export function matterProp(raw: BufferGeometry, spec: Pick<ModelSpec, 'file' | '
   const spin = flying ? spinGlsl(spec.file, { unit: 1 / long, from: [(box.max.x + box.min.x) / 2, box.min.y, (box.max.z + box.min.z) / 2] }) : undefined;
   const layers = layersOf(geometry, { spin, metres: [side, (long * nominalHeight) / (k * footprint), side], liveryOnly: painted, time, motion: swimGlsl(kind, geometry.boundingBox!.max.y, footprint / nominalHeight, k) });
   const portrait = cardGeometry(spec.file, geometry.boundingBox!);
-  return { geometry, layers, card: portrait ? { geometry: portrait, material: cardMaterial(), outline: cardOutline() } : null, side: Math.max(side, spec.lodSide ?? 0), painted };
+  const ball = portrait ? null : leafBall(geometry);
+  return { geometry, layers, card: portrait ? { geometry: portrait, material: cardMaterial(), outline: cardOutline() } : ball && { geometry: ball, material: leafBallMaterial(), further: BALL_AT }, side: Math.max(side, spec.lodSide ?? 0), painted };
 }

@@ -47,6 +47,7 @@ export function drawByTiles(mesh: Mesh, material: Material, tiles: number): void
     part.boundingSphere = box.getBoundingSphere(new Sphere());
     const tile = new Mesh(part, material);
     tile.name = mesh.name;
+    tile.matrixAutoUpdate = false;
     tile.renderOrder = mesh.renderOrder;
     tile.receiveShadow = mesh.receiveShadow;
     tile.userData[TILE] = true;
@@ -182,6 +183,7 @@ export function lightenFar(mesh: Mesh, light: LightLists): void {
 export function tiledMeshes(geometry: BufferGeometry, material: Material, light: LightLists, tiles = 6): Mesh[] {
   const meshes = tilesOf(geometry, tiles).map((tile) => {
     const mesh = new Mesh(tile, material);
+    mesh.matrixAutoUpdate = false; // (a caller that moves it says so)
     lightenFar(mesh, light);
     return mesh;
   });

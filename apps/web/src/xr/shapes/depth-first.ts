@@ -24,6 +24,7 @@ export function depthFirst(mesh: InstancedMesh, outline: Material): InstancedMes
   first.name = `${mesh.name}:outline`;
   first.boundingSphere = mesh.boundingSphere;
   first.frustumCulled = mesh.frustumCulled;
+  first.matrixAutoUpdate = false;
   first.renderOrder = mesh.renderOrder;
   mesh.renderOrder += DRAW_ORDER.colour;
   first.userData[NO_SHADOW_FLAG] = true;

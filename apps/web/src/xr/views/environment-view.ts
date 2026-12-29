@@ -578,12 +578,16 @@ export class EnvironmentView implements WorldView {
       const ground = this.ground.material;
       ground.map = null;
       this.groundTile = l.texture ?? null;
+      // Its points are nearly white under a tile, which they only brighten: until it has come (or if it never does), the ground has the colour of the land, not of snow.
+      if (this.open && l.texture) ground.color.set(RANGES[id].land).multiplyScalar(1 / l.gain);
+      else ground.color.setRGB(1, 1, 1);
       if (l.texture) {
         const tile = l.texture;
         void groundTexture(tile).then((texture) => {
           // The landscape may have changed (or the view been disposed) while the tile loaded.
           if (!texture || this.groundTile !== tile || ground !== this.ground.material) return;
           ground.map = texture;
+          ground.color.setRGB(1, 1, 1);
           this.fitGroundTexture(environmentScale(scaleStore.mode));
           ground.needsUpdate = true;
         });

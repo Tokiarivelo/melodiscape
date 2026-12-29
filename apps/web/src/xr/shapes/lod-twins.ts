@@ -95,6 +95,8 @@ export interface TwinLayer {
 
 /** The portrait that stands for the whole model beyond `from` metres. */
 export interface TwinCard extends TwinLayer {
+  /** This many times further than the portraits of the trees. */
+  readonly further?: number;
   readonly from: number;
 }
 
@@ -139,10 +141,16 @@ export const twinCulling = { on: true };
  * after the scene and the camera have moved: nothing is late, so nothing pops at the edge. The sun has meshes of its own,
  * which hold what stands in the box of its map (`castShadows`): a building behind the visitor throws its shadow in front.
  */
+/** Pictures taken so far, and the last parent whose place was worked out for the picture to come: a hundred kinds of things stand in the same one. */
+let picture = 0;
+let placed: Object3D | null = null;
+let placedFor = -1;
+
 export function cullTwins(scene: Scene): void {
   const before = scene.onBeforeRender;
   scene.onBeforeRender = function (this: Scene, ...args: Parameters<Scene['onBeforeRender']>) {
     before.apply(this, args);
+    picture += 1;
     for (const twins of live) if (twins.standsIn(scene)) twins.frame(args[2]);
   } as Scene['onBeforeRender'];
 }
@@ -214,6 +222,7 @@ export class LodTwins {
       if (layer.material.userData.mwWho) mesh.geometry.setAttribute(WHO_ATTRIBUTE, new InstancedBufferAttribute(new Float32Array(capacity), 1));
       if (layer.shadow) mesh.customDepthMaterial = layer.shadow;
       mesh.frustumCulled = false;
+      mesh.matrixAutoUpdate = false; // it never leaves the place of its parent
       mesh.count = 0;
       mesh.renderOrder = layer.glass ? 2 : layer.outline ? DRAW_ORDER.leaves : level * DRAW_ORDER.level; // the nearest first
       if (layer.outline) depthFirst(mesh, layer.outline);
@@ -272,7 +281,11 @@ export class LodTwins {
   /** Gives each instance of the source its level, by its distance to the camera of the last picture. */
   sync(): void {
     const { source, rank, total, parent } = this;
-    parent.updateWorldMatrix(true, false);
+    if (!this.culled || placed !== parent || placedFor !== picture) {
+      parent.updateWorldMatrix(true, false);
+      placed = parent;
+      placedFor = picture;
+    }
     const c = this.camera;
     const still = LodTwins.same(this.synced, parent.matrixWorld.elements, 0);
     const now = [c?.x ?? Infinity, c?.y ?? Infinity, c?.z ?? Infinity, source.count, source.visible ? 1 : 0, source.instanceMatrix.version, source.instanceColor?.version ?? -1, detail.value];
@@ -348,6 +361,7 @@ export class LodTwins {
         mesh.name = `${source.name}:shadow`;
         if (layer.shadow) mesh.customDepthMaterial = layer.shadow;
         mesh.frustumCulled = false;
+        mesh.matrixAutoUpdate = false;
         mesh.castShadow = unlit || isShadowMaterial(layer.material);
         if (unlit) markShadowCaster(mesh);
         mesh.count = 0;
