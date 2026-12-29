@@ -289,7 +289,7 @@ export class LodTwins {
       if (this.culled && local && 2 * wide * Math.max(this.wide, this.tall) < (far * SPECK) / Math.min(1, detail.value)) continue;
       const metres = unit > 0 ? far / unit : Infinity;
       let level = this.levels.length - 1;
-      while (level > 0 && metres < this.from[level]! * (this.from[level]! > this.reach[0] ? detail.whole : detail.value)) level -= 1;
+      while (level > 0 && metres < this.from[level]! * (this.card && level === this.levels.length - 1 ? detail.card : this.from[level]! > this.reach[0] ? detail.whole : detail.value)) level -= 1;
       if (this.levels[level]!.length === 0) continue; // nothing is drawn so far away
       rank[i] = level;
       total[level]! += 1;

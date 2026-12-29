@@ -7,7 +7,7 @@ describe('how far the levels of the models reach', () => {
 
   it('stays as it is in a headset, whose picture is not that of the page', () => {
     setDetail(0, 72);
-    expect(detail).toEqual({ value: 1, whole: 1 });
+    expect(detail).toEqual({ value: 1, whole: 1, card: 1 });
   });
 
   it('comes nearer on a small or a soft picture, goes further on a fine one', () => {
@@ -20,6 +20,7 @@ describe('how far the levels of the models reach', () => {
   it('brings all of it nearer on a weak device only, and never by more than two fifths', () => {
     setDetail(747, 72, true);
     expect(detail.whole).toBe(0.6);
+    expect(detail.card).toBe(1);
     setDetail(747, 72, false);
     expect(detail.whole).toBe(1);
   });

@@ -2,6 +2,7 @@
  * One large fixed shape (the viaducts of a town and their stations) cut into square tiles, so that only those in the picture are drawn; from afar each is drawn without its
  * pieces finer than a pixel (rails, posts, bolts, the edges of beams), which would only flicker.
  */
+import { detail } from '../detail';
 import { Box3, BufferAttribute, BufferGeometry, Mesh, MeshBasicMaterial, Sphere, Vector3, type Material } from 'three';
 
 /** The corners of the triangles of `geometry`, by the tile (`tiles` along its longer side) the first one stands in. */
@@ -172,7 +173,7 @@ export function lightenFar(mesh: Mesh, light: LightLists): void {
     centre.copy(ball.center).applyMatrix4(mesh.matrixWorld);
     const far = centre.distanceTo(eye.setFromMatrixPosition(camera.matrixWorld)) / mesh.matrixWorld.getMaxScaleOnAxis() - ball.radius;
     let level = lists.length;
-    while (level > 0 && far <= light[level - 1]!.from) level -= 1;
+    while (level > 0 && far <= light[level - 1]!.from * detail.whole) level -= 1;
     geometry.setDrawRange(...(level === 0 ? ([0, full.length] as const) : lists[level - 1]!));
   };
 }
