@@ -108,7 +108,7 @@ figure img{display:block;width:100%;height:auto;aspect-ratio:16/10;object-fit:co
 {
 const ITEMS=/*ITEMS*/[];
 const $=(id)=>document.getElementById(id),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
-const CHAPTERS={armature:'L’armature de fil',clay:'La terre',shape:'Le modelage',detail:'Les détails',paint:'La peinture',varnish:'Le vernis',foundations:'Les fondations',walls:'Les murs',openings:'Portes et fenêtres',finish:'Les finitions',lights:'Les lumières',chassis:'Le châssis',cabin:'L’habitacle',body:'La carrosserie',windows:'Les vitres',base:'Le socle',frame:'Les platines',train:'Le rouage',escapement:'L’échappement',dial:'Le cadran',case:'Les aiguilles et la cage'};
+const CHAPTERS={engine:'Le moteur',gearbox:'La boîte de vitesses',axles:'Les ponts et les freins',wheels:'Les roues',armature:'L’armature de fil',clay:'La terre',shape:'Le modelage',detail:'Les détails',paint:'La peinture',varnish:'Le vernis',foundations:'Les fondations',walls:'Les murs',openings:'Portes et fenêtres',finish:'Les finitions',lights:'Les lumières',chassis:'Le châssis',cabin:'L’habitacle',body:'La carrosserie',windows:'Les vitres',base:'Le socle',frame:'Les platines',train:'Le rouage',escapement:'L’échappement',dial:'Le cadran',case:'Les aiguilles et la cage'};
 const PLAY='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg>',STOP='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>';
 let song=Atelier.tune,sound=null,drawing=null,ctx=null,source=null,began=0,at=0,item=null,viewer=null,kind='',ready=false,turn=0,busyUntil=0,seen=true,moves=[];
 

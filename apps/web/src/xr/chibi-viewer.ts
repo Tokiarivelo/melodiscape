@@ -35,7 +35,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { filmAt, framingAt, inkBlows, shotsOf, type Shot, type Stage } from './chibi-camera';
 import { BODY_LAYER, ChibiCinema } from './chibi-cinema';
 import { ChibiDetail } from './chibi-cinema-detail';
-import { cinemaBackdrop, CinemaMatter, cinemaStudio, cinemaUniforms } from './chibi-cinema-look';
+import { cinemaBackdrop, CinemaMatter, cinemaStudio, cinemaUniforms, WORKSHOP } from './chibi-cinema-look';
 import { duelPlace, reactionsOf, stepBack, type DuelPlace, type Reaction } from './chibi-duel';
 import { ChibiEffects, EFFECT } from './chibi-effects';
 import { ChibiPlayer, type ChibiMove } from './chibi-player';
@@ -259,7 +259,7 @@ export function createChibiViewer(container: HTMLElement, { calm = false, onMove
   rim.position.set(-2, 2.5, -3);
   scene.add(sky, key, key.target, rim);
   /** What the cinema mode adds; null in the plain picture. */
-  let cinema: { film: ChibiCinema; matter: CinemaMatter; studio: Texture; backdrop: Texture; soft: DirectionalLight[]; back: DirectionalLight } | null = null;
+  let cinema: { film: ChibiCinema; matter: CinemaMatter; studio: Texture; backdrop: Texture; workshop: Texture; soft: DirectionalLight[]; back: DirectionalLight } | null = null;
   const told = cinemaUniforms();
   const tint = new Color();
   /** The place around the figure, and the shadows on its floor. */
@@ -573,7 +573,7 @@ export function createChibiViewer(container: HTMLElement, { calm = false, onMove
   const setCinema = (on: boolean): void => {
     if (disposed || on === (cinema !== null)) return;
     if (cinema) {
-      const { film, matter, studio, backdrop, soft, back } = cinema;
+      const { film, matter, studio, backdrop, workshop, soft, back } = cinema;
       direct(null);
       if (home.left > 0) {
         home.left = 0;
@@ -590,6 +590,7 @@ export function createChibiViewer(container: HTMLElement, { calm = false, onMove
       film.dispose();
       studio.dispose();
       backdrop.dispose();
+      workshop.dispose();
       for (const lamp of [...soft, back]) {
         scene.remove(lamp, lamp.target);
         lamp.dispose();
@@ -614,11 +615,11 @@ export function createChibiViewer(container: HTMLElement, { calm = false, onMove
       const back = new DirectionalLight(BACK_LIGHT, 0);
       back.position.set(2.6, 1.8, -2.6);
       rim.position.set(-2.6, 2.2, -2.6);
-      cinema = { film: new ChibiCinema(renderer, told), matter: new CinemaMatter(told), studio, backdrop: cinemaBackdrop(), soft: KEY_SPREAD.slice(1).map(lamp), back };
+      cinema = { film: new ChibiCinema(renderer, told), matter: new CinemaMatter(told), studio, backdrop: cinemaBackdrop(), workshop: cinemaBackdrop(96, WORKSHOP.paper), soft: KEY_SPREAD.slice(1).map(lamp), back };
       scene.add(back);
       for (const one of cinema.soft) scene.add(one, one.target);
       scene.environment = studio;
-      scene.background = cinema.backdrop;
+      scene.background = song?.making ? cinema.workshop : cinema.backdrop;
       groundMaterial.roughness = 1;
       groundMaterial.color.copy(CINEMA_GROUND);
       adopt(ground);
@@ -643,6 +644,7 @@ export function createChibiViewer(container: HTMLElement, { calm = false, onMove
     if (!song || !hero?.player || !hero.ground) return;
     const { genesis, clock } = song;
     song.making = making;
+    if (cinema) scene.background = making ? cinema.workshop : cinema.backdrop;
     clock.group.visible = making;
     ground.visible = !making;
     if (setting) setting.group.visible = !making;
@@ -663,6 +665,7 @@ export function createChibiViewer(container: HTMLElement, { calm = false, onMove
     } else {
       genesis.release();
       told.uMaking.value = NOT_MAKING;
+      setStudio(0);
       hero.holder.rotation.y = 0;
       setSide('front');
       void refine(hero);
@@ -742,6 +745,13 @@ export function createChibiViewer(container: HTMLElement, { calm = false, onMove
       song.genesis.group.visible = true;
       song.genesis.update(t);
       hero.holder.rotation.y = song.clock.table.rotation.y;
+      // The lamps of the workshop go down with the varnish: the figure opens its eyes in its own light.
+      const { start, end } = song.plan.stages.at(-1)!;
+      const lit = 1 - Math.min(1, Math.max(0, (t - start) / (end - start)));
+      if (cinema) {
+        scene.backgroundIntensity = 0.2 + 0.8 * lit;
+        scene.environmentIntensity = CINEMA_STUDIO.room * (1 + 0.35 * lit);
+      }
       filmMaking(t);
     } else {
       moveTo(t, first ? -1 : passed);

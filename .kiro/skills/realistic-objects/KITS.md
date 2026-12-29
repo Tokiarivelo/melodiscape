@@ -44,7 +44,7 @@ Constants: `MATTER`, `SHARP`
 - `.rim(surface, a, b, d: float, color, matter='rubber')`: A flat band between two outlines of equal length (`a` outer), `d` above the surface.
 - `.pane(surface, loop, d: float, color, matter='glass', step: float=0.35, both: bool=False)`
 - `.window(surface, loop, joint: float=0.035, back: float=0.018, glass: str='#1a2227', rubber: str='#141517', matter: str='glass')`: The rubber joint standing 4 mm proud of the sheet round the hole, and the pane set `back` behind it.
-- `.finish(name: str, hollow: float=0.7, reach: float=0.9, rays: int=40, ground: bool=False)`: The object: smooth or crisp by the angle, darkened where rays meet another part closer than `reach` metres.
+- `.finish(name: str, hollow: float=0.7, reach: float=0.9, rays: int=40, ground: bool=False, lift: float=0.003)`: The object: smooth or crisp by the angle, darkened where rays meet another part closer than `reach` metres. `lift`: how far off its surface a ray starts (more than the thickness of a rubber lip, or the sheet round a window looks dirty).
 - `.far_away()`: `_lod` of each vertex: 0 = drawn at any distance, 1 = up to about 350 m, 2 = near only. A part goes by its width (its second longest side): a glazing bar five centimetres wide is less than a pixel at 80 m. Leaves are thinned at random.
 
 ## `arch_kit.py`
@@ -168,7 +168,7 @@ Metres, Z up, nose toward +X, like the other kits.
 - `.solid(field, lo, hi, step: float=0.02, keep: float=1.0, loose=None)`: The field as a closed mesh; `keep`: share of the triangles left by the clean-up of the flat places; `loose(P)`: how freely each vertex may go, 0..1 (the hidden side of a shell first).
 - `.put(s: Solid, color, matter='paint', cut=('#141517', 'rubber'), tol: float=0.0015, rank=None, tint=None, vary: float=0.0)`: The solid in the model: its own surface in `color`, what the knife opened in `cut`. `tint(P, N) -> (n, 3)` linear colours.
 - `.stand_in(field, lo, hi, step: float=0.06, keep: float=0.4, reach: float=0.12)`: What is drawn from afar in place of all that is in the model so far: the plain closed volume of `field`, each of its faces in the colour and the matter of the part next to it (panes turn to dark paint). Call it last, before `finish`.
-- `.thrown(field, way: str, start: float, end: float, steps: int=72)`: Surface for the kit: "side" (x, z) on the -Y side, "front" (y, z) at +X, "back" (-y, z) at -X, "top" (x, y), "belly" (x, -y). The first place met from `start` towards `end`.
+- `.thrown(field, way, start: float, end: float, steps: int=72)`: Surface for the kit: "side" (x, z) on the -Y side, "front" (y, z) at +X, "back" (-y, z) at -X, "top" (x, y), "belly" (x, -y). `way` can also be a function (points (n, 2), distances) -> places, for a sheet that leans. The first place met from `start` towards `end`: a search that ends too soon leaves its points hanging in the air.
 - `.normal_of(surface, p)`: Of a solid: from its field; of any other surface: from its two directions.
 - `.slab(surface, loop, up: float=0.03, down: float=0.05, step: float=0.06, holes=())`: A cutter that follows the surface: from `up` above it to `down` under it.
 - `.gap(surface, path, w: float=0.006, down: float=0.014, step: float=0.05, closed: bool=False)`: The cutter of a gap between two panels, along a line drawn on the surface.

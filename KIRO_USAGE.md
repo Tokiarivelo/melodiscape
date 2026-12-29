@@ -985,3 +985,9 @@ repository:
 - Property test: `detail.test.ts` (levels never out of bounds for any screen and lens). Tests of the behaviours that were wrong: sharpness at three pictures a second, asked again after a change of view, no `discard` in the program of a wall.
 - What the pictures caught and the tests did not: black shutters and flat trees on the light tier, a white plain. What the phone caught and the computer did not: the sharpness that never fell.
 - Skills used: `pro-render`, `xr-verify`; both have new lines.
+
+## 2026-12-29 — spec 19 task 2.114, vehicles built like in a workshop (Claude Code)
+
+- The song that builds a car now starts with the engine and ends with the lamps: nine running gears drawn after photographs, car bodies cut in true panels, a room one can see in.
+- What the pictures caught and the tests did not: the joint of a windscreen 2 to 4 cm in the air above the roof, dotted panel lines, a body assembled in three seconds. Tests: `mechanics.test.ts`, `cut.test.ts`.
+- Skills used: `making-stage`, `realistic-objects`; both have new lines.

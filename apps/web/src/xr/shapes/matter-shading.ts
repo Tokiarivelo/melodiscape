@@ -23,6 +23,8 @@ export const ROOM_ATTRIBUTE = '_room';
 
 /** How far a part is worth drawing: 0 always, 1 up to a few hundred metres, 2 near only (`lod-twins.ts`). */
 export const LOD_ATTRIBUTE = '_lod';
+/** Order of assembly of a point of the running gear of a vehicle (`scripts/blender/mech_kit.py`, read by `engine/making/mechanics.ts`). */
+export const STEP_ATTRIBUTE = '_step';
 /** The number of an instance in its kind, whichever twin draws it (`lod-twins.ts`): a swimming body keeps its beat from near to far. */
 export const WHO_ATTRIBUTE = '_who';
 

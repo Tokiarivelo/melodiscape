@@ -12,7 +12,7 @@ export const thumbnailOf = (id: string): string => `/making/${id}.webp`;
 /** Chapters of every making (`engine/making`, and the chapters written in the files of machines). */
 const CHAPTERS = [
   'armature', 'clay', 'shape', 'detail', 'paint', 'varnish', 'foundations', 'walls', 'openings', 'finish', 'lights', 'chassis', 'cabin', 'body', 'windows',
-  'base', 'frame', 'train', 'escapement', 'dial', 'case',
+  'engine', 'gearbox', 'axles', 'wheels', 'base', 'frame', 'train', 'escapement', 'dial', 'case',
 ] as const;
 
 /** The message of a chapter; null for one nobody named yet. */

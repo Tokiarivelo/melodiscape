@@ -8,15 +8,16 @@ import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { openAt, openingsOf, showStages, type AssemblyKind, type Opening } from '../engine/making/assembly';
 import { makingShots, makingViewAt, TURN, type MakingShot } from '../engine/making/camera';
+import { ROAD_VEHICLES, roundAt } from '../engine/making/mechanics';
 import { chapterAt, makingPlan, OBJECT_LENGTH, pulseAt, type MakingAnalysis, type MakingPlan } from '../engine/making/plan';
 import { BODY_LAYER, ChibiCinema } from './chibi-cinema';
-import { cinemaBackdrop, CinemaMatter, cinemaStudio, cinemaUniforms } from './chibi-cinema-look';
+import { cinemaBackdrop, CinemaMatter, cinemaStudio, cinemaUniforms, WORKSHOP } from './chibi-cinema-look';
 import { FrameBudget } from './chibi-quality';
 import { MachineAssembly, workAt, type Assembly } from './making/assembly';
 import { Clockwork, TABLE } from './making/clockwork';
 import { CutAssembly } from './making/cut';
 import { GLASS_LIGHT } from './shapes/city-materials';
-import { hasMatter } from './shapes/matter-shading';
+import { hasMatter, STEP_ATTRIBUTE } from './shapes/matter-shading';
 import { loadModelFile } from './shapes/model-catalog';
 
 /** `machine`: the address of a file of separate pieces; the others: the name of a model of the worlds. */
@@ -47,6 +48,10 @@ const REACH = 0.62;
 const CLOSER = 0.75;
 /** Degrees the camera goes to each side of a thing that is made. */
 const SWING = 48;
+/** What the picture holds of the part worked on, from its middle to the top of the picture, as shares of half of its diagonal: at the nearest, at the farthest. */
+const HOLDS = [0.62, 0.92] as const;
+const SHADOW = 1.7;
+const FILL = 0.9;
 /** Once made, all of the thing is in the picture: the picture for one of the thing, each way. */
 const WHOLE = 1.3;
 
@@ -60,7 +65,7 @@ export function createMachineViewer(container: HTMLElement, { calm = false }: { 
   container.appendChild(renderer.domElement);
   const scene = new Scene();
   const pmrem = new PMREMGenerator(renderer);
-  const room = cinemaStudio();
+  const room = cinemaStudio(WORKSHOP.walls);
   const environment = pmrem.fromScene(room, 0.015).texture;
   room.traverse((node) => {
     const mesh = node as Mesh;
@@ -70,21 +75,19 @@ export function createMachineViewer(container: HTMLElement, { calm = false }: { 
   });
   pmrem.dispose();
   scene.environment = environment;
-  const backdrop = cinemaBackdrop();
+  const backdrop = cinemaBackdrop(96, WORKSHOP.paper);
   scene.background = backdrop;
   const told = cinemaUniforms();
   let film: ChibiCinema | null = new ChibiCinema(renderer, told);
   const matter = new CinemaMatter(told);
 
-  const lamps = KEY_SPREAD.map(([x, y, z]) => {
+  const lamps = KEY_SPREAD.map(() => {
     const lamp = new DirectionalLight(0xfffaf5, 1);
-    lamp.position.set(-0.62 + x, 0.95 + y, 0.85 + z).multiplyScalar(3);
-    lamp.target.position.set(0, 0.3, 0);
     lamp.castShadow = true;
     lamp.shadow.mapSize.set(1024, 1024);
     lamp.shadow.radius = 4;
     lamp.shadow.normalBias = 0.008;
-    Object.assign(lamp.shadow.camera, { left: -1.7, right: 1.7, top: 1.7, bottom: -1.7, near: 0.4, far: 8 });
+    Object.assign(lamp.shadow.camera, { left: -SHADOW, right: SHADOW, top: SHADOW, bottom: -SHADOW, near: 0.4, far: 8 });
     scene.add(lamp, lamp.target);
     return lamp;
   });
@@ -95,7 +98,23 @@ export function createMachineViewer(container: HTMLElement, { calm = false }: { 
   // A beam from above that comes with each beat once the thing is made.
   const beam = new SpotLight(new Color(1, 0.82, 0.6), 0, 6, 0.42, 0.9, 1.2);
   beam.position.set(0, 3.4, 0.4);
-  scene.add(rim, back, beam, beam.target);
+  // A lamp by the camera: whatever side is looked at is never the dark one.
+  const fill = new DirectionalLight(0xf2f5ff, FILL);
+  scene.add(rim, back, fill, fill.target, beam, beam.target);
+
+  /** The key lamps look at what is worked on, and their shadows are as fine as it is small. */
+  const light = (at: Vector3, share: number): void => {
+    lamps.forEach((lamp, i) => {
+      const [x, y, z] = KEY_SPREAD[i]!;
+      lamp.position.set(-0.62 + x, 0.95 + y, 0.85 + z).multiplyScalar(3).add(at);
+      lamp.target.position.copy(at);
+      const reach = SHADOW * share;
+      if (Math.abs(lamp.shadow.camera.right - reach) < 1e-4) return;
+      Object.assign(lamp.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach });
+      lamp.shadow.camera.updateProjectionMatrix();
+    });
+  };
+  const floor = new Vector3(0, 0.3, 0);
 
   const camera = new PerspectiveCamera(30, 1, 0.01, 60);
   const controls = new OrbitControls(camera, renderer.domElement);
@@ -178,20 +197,32 @@ export function createMachineViewer(container: HTMLElement, { calm = false }: { 
     const { plan, shots, after, assembly, middle, openings } = play;
     const making = t < plan.madeAt;
     const v = calm ? { az: 25, el: 10, away: 3.4, fov: 30, look: 0.45, work: 0, roll: 0 } : makingViewAt(making ? shots : after, t);
-    workAt(assembly.marks, t, looked, middle);
+    const focus = making ? (assembly.focus?.(t) ?? null) : null;
+    workAt(assembly.marks, t, looked, focus?.middle ?? middle);
     // The work turns with the table.
     looked.applyAxisAngle(camera.up, play.clock.table.rotation.y);
     const work = making ? v.work : 0;
     const look = making ? v.look : 0.5 + 0.3 * (v.look - 0.5);
-    looked.set(looked.x * work, look * assembly.size.y * (1 - work) + looked.y * work, looked.z * work);
+    if (focus) {
+      const turned = focus.middle.clone().applyAxisAngle(camera.up, play.clock.table.rotation.y);
+      // All that is worked on stays in the picture: the eye follows the work half of the way only.
+      looked.lerp(turned, 1 - 0.55 * work);
+      light(turned, Math.min(1, 1.6 * focus.reach / SHADOW + 0.06));
+    } else {
+      looked.set(looked.x * work, look * assembly.size.y * (1 - work) + looked.y * work, looked.z * work);
+      light(floor, 1);
+    }
     if (performance.now() >= freeUntil) {
       // While it is made the camera goes round; once made it stays on the good side, to and fro, and the table brings the rest.
       const table = play.clock.table.rotation.y;
-      const a = making ? (v.az + play.offset) * DEG : table + (play.front + SWING * Math.sin((t - plan.madeAt) * 0.23) + 0.6 * (v.az - TURN * t)) * DEG;
+      const a = making ? (focus ? table + (play.front + roundAt(t / plan.madeAt)) * DEG : (v.az + play.offset) * DEG) : table + (play.front + SWING * Math.sin((t - plan.madeAt) * 0.23) + 0.6 * (v.az - TURN * t)) * DEG;
       const e = v.el * DEG;
       const reach = Math.max(1, REACH * Math.hypot(assembly.size.x, assembly.size.z) + 0.25) * CLOSER * (1 + 0.4 * openAt(openings, t));
       const far = v.away * (work > 0.5 ? 1 : reach) * Math.max(1, 0.95 / camera.aspect);
-      const away = making ? far : Math.max(far, (Math.max(WHOLE * assembly.size.y, (WHOLE * Math.max(assembly.size.x, assembly.size.z)) / camera.aspect) * (1 + 0.55 * openAt(openings, t))) / (2 * Math.tan((v.fov * DEG) / 2)));
+      const lens = Math.tan((v.fov * DEG) / 2);
+      // A small part of a large thing fills the picture as the whole does: the shot only chooses how much air is left round it.
+      const held = focus && focus.reach * Math.max(1, 1.45 / camera.aspect) * (HOLDS[0] + (HOLDS[1] - HOLDS[0]) * Math.min(1, Math.max(0, (v.away * lens - 0.35) / 0.55)));
+      const away = held ? held / lens : making ? far : Math.max(far, (Math.max(WHOLE * assembly.size.y, (WHOLE * Math.max(assembly.size.x, assembly.size.z)) / camera.aspect) * (1 + 0.55 * openAt(openings, t))) / (2 * Math.tan((v.fov * DEG) / 2)));
       camera.position.set(looked.x + Math.sin(a) * Math.cos(e) * away, Math.max(0.03, looked.y + Math.sin(e) * away), looked.z + Math.cos(a) * Math.cos(e) * away);
       camera.lookAt(looked);
       camera.rotateZ(v.roll * DEG);
@@ -201,9 +232,11 @@ export function createMachineViewer(container: HTMLElement, { calm = false }: { 
       }
       controls.target.copy(looked);
     }
+    fill.position.copy(camera.position).addScaledVector(camera.up, 0.35 * camera.position.distanceTo(looked));
+    fill.target.position.copy(looked);
     const since = t - plan.madeAt;
     const flash = calm ? 0 : since < 0 ? Math.max(0, 1 + since / FLASH_IN_S) : Math.max(0, 1 - since / FLASH_OUT_S);
-    film?.print({ bars: 0, lines: 0, ink: 0, drawing: 0, centre: aim, flash: 0.85 * flash * flash });
+    film?.print({ bars: 0, lines: 0, ink: 0, drawing: 0, centre: aim, flash: 0.65 * flash * flash });
   };
 
   const at = (t: number): void => {
@@ -222,11 +255,13 @@ export function createMachineViewer(container: HTMLElement, { calm = false }: { 
     const done = Math.min(1, since / 2.5);
     const beat = calm ? 0 : pulseAt(plan.beats, t);
     // A house is lit from inside once made: the studio goes down for it.
-    const left = building ? 1 - 0.62 * done : 1;
+    const bears = assembly.glare?.(t) ?? 1;
+    const left = bears * (building ? 1 - 0.55 * done : 1);
     GLASS_LIGHT.night.value = building ? 0.12 + done * (0.68 + 0.2 * beat) : 0.35 + 0.5 * done;
     for (const lamp of lamps) lamp.intensity = (2.5 / lamps.length) * left;
-    scene.environmentIntensity = 0.95 * (building ? 1 - 0.45 * done : 1);
-    beam.intensity = done * beat * (building ? 1.5 : 5);
+    fill.intensity = FILL * left;
+    scene.environmentIntensity = 0.95 * Math.sqrt(bears) * (building ? 1 - 0.45 * done : 1);
+    beam.intensity = done * beat * (building ? 1.5 : 0.9);
     shoot(t);
     draw();
   };
@@ -240,7 +275,11 @@ export function createMachineViewer(container: HTMLElement, { calm = false }: { 
         const model = await loadModelFile(object.model, object.base);
         if (!model || !hasMatter(model)) return false;
         if (disposed || mine !== request) return false;
-        assembly = new CutAssembly(model.index ? model : mergeVertices(model, 1e-5), object.kind, object.paint ? new Color(object.paint) : null);
+        const vehicle = object.kind === 'vehicle' ? ROAD_VEHICLES[object.model] : undefined;
+        const file = vehicle ? await loadModelFile(vehicle.gear, object.base ?? '/making') : null;
+        if (disposed || mine !== request) return false;
+        const gear = vehicle && file?.hasAttribute(STEP_ATTRIBUTE) ? { vehicle, file } : null;
+        assembly = new CutAssembly(model.index ? model : mergeVertices(model, 1e-5), object.kind, object.paint ? new Color(object.paint) : null, gear);
       }
     } catch {
       return false;

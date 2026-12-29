@@ -2,7 +2,8 @@ import { BoxGeometry, BufferAttribute, type BufferGeometry, type Mesh } from 'th
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { describe, expect, it } from 'vitest';
 import { makingPlan, OBJECT_LENGTH } from '../../engine/making/plan';
-import { MATTER, MATTER_ATTRIBUTE } from '../shapes/matter-shading';
+import { AXLES, BODY, ENGINE, FRAME, LEAVES_S, ROAD_CHAPTERS, WHEELS } from '../../engine/making/mechanics';
+import { MATTER, MATTER_ATTRIBUTE, STEP_ATTRIBUTE } from '../shapes/matter-shading';
 import { CutAssembly, solidsOf } from './cut';
 
 function brick(x: number, y: number, matter: keyof typeof MATTER): BufferGeometry {
@@ -35,6 +36,38 @@ describe('CutAssembly', () => {
     });
     assembly.update(plan.madeAt + 1);
     expect(assembly.whole).toBe(true);
+    assembly.dispose();
+  });
+
+  it('builds a vehicle on its running gear, and takes the stands away', () => {
+    const vehicle = { gear: 'none', r: 0.35, axles: [1.4, -1.4] };
+    const panel = brick(0, 0, 'livery').scale(4.4, 1.2, 1.8).translate(0, 0.9, 0);
+    const tyres = [1.4, -1.4].flatMap((x) => [-0.8, 0.8].map((z) => brick(0, 0, 'rubber').scale(0.7, 0.7, 0.2).translate(x, 0.35, z)));
+    const steps = [ENGINE * 10000, ENGINE * 10000 + 64 + 7, FRAME * 10000 + 5, FRAME * 10000 + 64 + 6, AXLES * 10000 + 4 + 32];
+    const file = mergeGeometries(
+      steps.map((step, i) => {
+        const g = brick(0, 0, 'steel').scale(0.3, 0.3, 0.3).translate(-1.5 + i * 0.7, 0.4, 0);
+        g.setAttribute(STEP_ATTRIBUTE, new BufferAttribute(new Float32Array(24).fill(step), 1));
+        return g;
+      }),
+    );
+    const assembly = new CutAssembly(mergeGeometries([panel, ...tyres]), 'vehicle', null, { vehicle, file });
+    expect(assembly.chapters).toBe(ROAD_CHAPTERS);
+    const plan = makingPlan({ durationSec: 100, beats: Array.from({ length: 200 }, (_, i) => i / 2), notes: [], sections: [] }, assembly.chapters, OBJECT_LENGTH);
+    assembly.learn(plan, [], { value: 0 });
+    // Five parts of the gear, four wheels, one shell: nothing is cut in plates.
+    expect(assembly.marks).toHaveLength(10);
+    const landed = plan.stages.map((s) => assembly.marks.filter((m) => m.t >= s.start && m.t < s.end).length);
+    expect([landed[ENGINE], landed[FRAME], landed[AXLES], landed[WHEELS], landed[BODY]]).toEqual([2, 2, 1, 4, 1]);
+    const leaves = new Set<number>();
+    assembly.group.traverse((node) => {
+      const runs = (node as Mesh).geometry?.getAttribute('aRuns');
+      if (runs) for (let i = 0; i < runs.count; i++) if (runs.getX(i) < plan.durationSec) leaves.add(runs.getX(i));
+    });
+    expect(leaves.size).toBe(2);
+    for (const t of leaves) expect(t + LEAVES_S).toBeLessThan(plan.madeAt);
+    // The eye is on the engine first, on all of it afterwards.
+    expect(assembly.focus(1)!.reach).toBeLessThan(0.4 * assembly.focus(plan.madeAt)!.reach);
     assembly.dispose();
   });
 });

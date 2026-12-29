@@ -231,6 +231,15 @@ MIT, modelled from primitives; reference photographs were only read for proporti
 | `sea_rock.glb` | rock in the sea (`build_beach.py`) | real size, no budget |
 | `sea_boulder.glb` | boulders (`build_beach.py`) | real size, no budget |
 | `making_clock.glb` | skeleton clock taken to pieces by the music (`build_making.py`) | real size, no budget |
+| `../making/mech_saloon.glb` | running gear: saloon, taxi and police car (`build_mechanics.py`) | real size, no budget |
+| `../making/mech_hatch.glb` | running gear: hatchback (`build_mechanics.py`) | real size, no budget |
+| `../making/mech_city.glb` | running gear: city car (`build_mechanics.py`) | real size, no budget |
+| `../making/mech_suv.glb` | running gear: SUV (`build_mechanics.py`) | real size, no budget |
+| `../making/mech_van.glb` | running gear: delivery van and ambulance (`build_mechanics.py`) | real size, no budget |
+| `../making/mech_lorry.glb` | running gear: box lorry (`build_mechanics.py`) | real size, no budget |
+| `../making/mech_fire.glb` | running gear: fire engine (`build_mechanics.py`) | real size, no budget |
+| `../making/mech_bus.glb` | running gear: city bus (`build_mechanics.py`) | real size, no budget |
+| `../making/mech_double.glb` | running gear: double-deck bus (`build_mechanics.py`) | real size, no budget |
 | `zoo_gate.glb` | entrance of the zoo (`build_savanna.py`) | real size, no budget |
 | `savanna_elephant.glb` | African elephant (`build_savanna.py`) | real size, no budget |
 | `giraffe.glb` | reticulated giraffe (`build_savanna.py`) | real size, no budget |

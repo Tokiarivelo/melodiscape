@@ -84,6 +84,8 @@ for (const file of files) {
         const whole = prim.getAttribute(name);
         if (whole) whole.setArray(Uint8Array.from(whole.getArray(), Math.round));
       }
+      const step = prim.getAttribute('_STEP'); // the order of assembly (`mech_kit.py`), up to 39 999
+      if (step) step.setArray(Uint16Array.from(step.getArray(), Math.round));
     }
   }
   await doc.transform(weld());

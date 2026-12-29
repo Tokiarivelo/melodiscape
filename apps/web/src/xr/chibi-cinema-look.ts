@@ -268,10 +268,10 @@ const PANELS: readonly { at: readonly [number, number, number]; size: readonly [
   { at: [4.6, 2.4, -4], size: [1.3, 6], light: 6, tint: 0xffeedd },
 ];
 
-/** The studio seen from the figure, to be made into an environment. */
-export function cinemaStudio(): Scene {
+/** The studio seen from the figure, to be made into an environment. `walls`: their light, 1 for a dark room. */
+export function cinemaStudio(lit = 1): Scene {
   const scene = new Scene();
-  const walls = new Mesh(new BoxGeometry(16, 13, 16), new MeshBasicMaterial({ color: new Color(0.05, 0.053, 0.064), side: BackSide }));
+  const walls = new Mesh(new BoxGeometry(16, 13, 16), new MeshBasicMaterial({ color: new Color(0.05, 0.053, 0.064).multiplyScalar(lit), side: BackSide }));
   walls.position.y = 2;
   scene.add(walls);
   for (const { at, size, light, tint } of PANELS) {
@@ -283,17 +283,21 @@ export function cinemaStudio(): Scene {
   return scene;
 }
 
-/** Paper behind the figure: a soft pool of light that dies towards the edges. */
-export function cinemaBackdrop(size = 96): DataTexture {
+/** The room where a song makes something is a workshop with its lamps on, not the dark studio of a finished figure: how many times the light of that
+ * studio its walls give, then the edges and the middle of the paper behind. */
+export const WORKSHOP = { walls: 5, paper: [11, 4.2] } as const;
+
+/** Paper behind the figure: a soft pool of light that dies towards the edges. `lit`: [edges, pool], how many times the light of a dark room. */
+export function cinemaBackdrop(size = 96, [edge, middle]: readonly [number, number] = [1, 1]): DataTexture {
   const data = new Uint16Array(size * size * 4);
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
       const r = Math.hypot((x / (size - 1) - 0.5) * 1.5, (y / (size - 1) - 0.5) * 1.35);
       const pool = Math.exp(-r * r * 5.5);
       const i = (y * size + x) * 4;
-      data[i] = DataUtils.toHalfFloat(0.006 + 0.052 * pool);
-      data[i + 1] = DataUtils.toHalfFloat(0.0068 + 0.056 * pool);
-      data[i + 2] = DataUtils.toHalfFloat(0.0105 + 0.074 * pool);
+      data[i] = DataUtils.toHalfFloat(0.006 * edge + 0.052 * middle * pool);
+      data[i + 1] = DataUtils.toHalfFloat(0.0068 * edge + 0.056 * middle * pool);
+      data[i + 2] = DataUtils.toHalfFloat(0.0105 * edge + 0.074 * middle * pool);
       data[i + 3] = DataUtils.toHalfFloat(1);
     }
   }

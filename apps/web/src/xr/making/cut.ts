@@ -1,14 +1,16 @@
 /**
  * Any model of the worlds (a villa, a car, a lighthouse) taken to pieces and built again by a song. A model is one mesh; its solids are found again by
  * the points they share, each gets the chapter of its trade (`engine/making/assembly.ts`) and a landing time, and the graphics card flies them.
+ * A road vehicle comes with a second file, its running gear (`engine/making/mechanics.ts`): then nothing is cut in plates, every part is a real one.
  */
-import { BufferAttribute, BufferGeometry, DoubleSide, FrontSide, Group, Mesh, MeshDepthMaterial, MeshStandardMaterial, RGBADepthPacking, Vector3, type Color, type IUniform, type Material } from 'three';
+import { Box3, BufferAttribute, BufferGeometry, DoubleSide, FrontSide, Group, Mesh, MeshDepthMaterial, MeshStandardMaterial, RGBADepthPacking, Vector3, Color, type IUniform, type Material } from 'three';
 import { ASSEMBLY_CHAPTERS, chapterOf, FLIGHT_S, openAt, type AssemblyKind, type Opening } from '../../engine/making/assembly';
 import { strokes } from '../../engine/making/calendar';
+import { AXLES, apartOf, BODY, CABIN, FRAME, GEARBOX, LEAVES_S, placeOf, ROAD_CHAPTERS, RUNS, stepOf, wayOf, WHEELS, type RoadVehicle, type Way, type Whole } from '../../engine/making/mechanics';
 import type { MakingPlan } from '../../engine/making/plan';
 import type { ForgeStageSpec } from '../../engine/forge/types';
 import { lodGeometries } from '../shapes/lod-twins';
-import { addMatter, glassMaterial, leafShadowMaterial, LOD_ATTRIBUTE, MATTER, MATTER_ATTRIBUTE, ROOM_ATTRIBUTE, splitGlass } from '../shapes/matter-shading';
+import { addMatter, glassMaterial, leafShadowMaterial, LOD_ATTRIBUTE, MATTER, MATTER_ATTRIBUTE, ROOM_ATTRIBUTE, splitGlass, STEP_ATTRIBUTE } from '../shapes/matter-shading';
 import { sparksAt, type Assembly, type Mark } from './assembly';
 import type { Sprays } from './sprays';
 
@@ -20,6 +22,17 @@ const WIDE = 0.68;
 /** Bursts of sparks for the whole making. */
 const BURSTS = 170;
 
+/** The least and the most of the lamps a thing is given, and the light given back that is well lit by all of them. */
+const BEARS = [0.55, 1.15] as const;
+const MIDDLE_TONE = 0.24;
+/** A panel or a seat of a vehicle: its length and its width in metres (a joint or a bar is long, not wide), and the share of the chapter they take. */
+const LARGE_M = [0.55, 0.3] as const;
+const LARGE_SHARE = 0.72;
+const LOW = 0.8;
+const isLarge = (s: Solid): boolean => {
+  const [, wide, long] = s.max.clone().sub(s.min).toArray().sort((a, b) => a - b) as [number, number, number];
+  return long > LARGE_M[0] && wide > LARGE_M[1];
+};
 const NAMES = Object.fromEntries(Object.entries(MATTER).map(([name, n]) => [n, name])) as Record<number, string>;
 
 /** Points at the same place are one point; solids that share a point are one solid. Answers the solid of each triangle. */
@@ -63,17 +76,90 @@ interface Solid {
   chapter: number;
   order: number;
   lands: number;
+  /** A vehicle whose inside is known: how the piece comes, where it goes when all opens. */
+  way?: Way;
+  apart?: readonly [number, number, number];
+}
+
+/** The running gear of a vehicle, and where its wheels are. */
+export interface Gear {
+  readonly vehicle: RoadVehicle;
+  readonly file: BufferGeometry;
+}
+
+/** Share of the lamps a thing bears, from the light its outside gives back: its coachwork for a vehicle, all but its panes for the others. */
+function bearing(geometry: BufferGeometry, kind: AssemblyKind, paint: Color | null): number {
+  const [at, colour, matter, index] = [geometry.getAttribute('position'), geometry.getAttribute('color'), geometry.getAttribute(MATTER_ATTRIBUTE), geometry.index!];
+  if (!colour || !matter) return 1;
+  const [a, b, c, tint] = [new Vector3(), new Vector3(), new Vector3(), new Color()];
+  let sum = 0;
+  let area = 0;
+  for (let i = 0; i < index.count; i += 3) {
+    const v = index.getX(i);
+    const of = NAMES[Math.round(matter.getX(v))];
+    if (kind === 'vehicle' ? of !== 'paint' && of !== 'livery' : of === 'glass' || of === 'lamp' || of === 'glow') continue;
+    a.fromBufferAttribute(at, v);
+    b.fromBufferAttribute(at, index.getX(i + 1)).sub(a);
+    c.fromBufferAttribute(at, index.getX(i + 2)).sub(a);
+    const s = b.cross(c).length();
+    tint.setRGB(colour.getX(v), colour.getY(v), colour.getZ(v));
+    if (paint && of === 'livery') tint.multiply(paint);
+    sum += s * (0.21 * tint.r + 0.72 * tint.g + 0.07 * tint.b);
+    area += s;
+  }
+  return area > 0 ? Math.min(BEARS[1], Math.max(BEARS[0], Math.sqrt(MIDDLE_TONE / Math.max(1e-3, sum / area)))) : 1;
+}
+
+/** Two meshes as one, with what both need to be drawn; what one of them does not say is 0. */
+function joined(a: BufferGeometry, b: BufferGeometry): BufferGeometry {
+  const [na, nb] = [a.getAttribute('position').count, b.getAttribute('position').count];
+  const made = new BufferGeometry();
+  for (const name of Object.keys(a.attributes)) {
+    const [one, two] = [a.getAttribute(name), b.getAttribute(name)];
+    const size = one.itemSize;
+    const data = new Float32Array((na + nb) * size);
+    for (let i = 0; i < na; i++) for (let k = 0; k < size; k++) data[i * size + k] = one.getComponent(i, k);
+    if (two) for (let i = 0; i < nb; i++) for (let k = 0; k < size; k++) data[(na + i) * size + k] = k < two.itemSize ? two.getComponent(i, k) : 1;
+    made.setAttribute(name, new BufferAttribute(data, size));
+  }
+  const index = new Uint32Array(a.index!.count + b.index!.count);
+  for (let i = 0; i < a.index!.count; i++) index[i] = a.index!.getX(i);
+  for (let i = 0; i < b.index!.count; i++) index[a.index!.count + i] = b.index!.getX(i) + na;
+  made.setIndex(new BufferAttribute(index, 1));
+  return made;
 }
 
 const MOVE = /* glsl */ `
 uniform float uAt; uniform float uOpen; uniform vec3 uMiddle; uniform float uSpan;
 attribute float aLands; attribute vec3 aPivot;
+#ifdef CUT_KNOWN
+// Metres and turns of the way in; metres when all opens; when a stand leaves, when the engine runs, turns a second round x and round z.
+attribute vec4 aWay; attribute vec3 aApart; attribute vec4 aRuns;
+#endif
+mat3 cutTurn(vec3 u, float a) {
+  float s = sin(a), co = cos(a), q = 1.0 - co;
+  return mat3(co + u.x * u.x * q, u.y * u.x * q + u.z * s, u.z * u.x * q - u.y * s,
+              u.x * u.y * q - u.z * s, co + u.y * u.y * q, u.z * u.y * q + u.x * s,
+              u.x * u.z * q + u.y * s, u.y * u.z * q - u.x * s, co + u.z * u.z * q);
+}
 mat3 cutTurned = mat3(1.0); vec3 cutAway = vec3(0.0); float cutShown = 1.0;
 void cutFlight() {
   float k = (uAt - aLands) / ${FLIGHT_S.toFixed(2)} + 1.0;
   float c = clamp(k, 0.0, 1.0);
   float away = 0.82 * pow(1.0 - c, 2.6) + 0.18 * (1.0 - c);
   cutShown = step(0.0, k) * min(1.0, k / 0.22);
+#ifdef CUT_KNOWN
+  float gone = smoothstep(aRuns.x, aRuns.x + ${LEAVES_S.toFixed(2)}, uAt);
+  float far = away + gone * gone;
+  cutShown = step(0.0, k) * mix(0.55, 1.0, min(1.0, k / 0.3)) * (1.0 - step(0.999, gone));
+  cutAway = aWay.xyz * far + aApart * uOpen;
+  vec3 axis = normalize(aWay.xyz + vec3(0.0, 1e-5, 0.0));
+  float turn = away * aWay.w * 6.2831853;
+  float since = max(0.0, uAt - aRuns.y) * 6.2831853;
+  if (aRuns.z != 0.0) { axis = vec3(1.0, 0.0, 0.0); turn = aRuns.z * since; }
+  if (aRuns.w != 0.0) { axis = vec3(0.0, 0.0, 1.0); turn = aRuns.w * since; }
+  cutTurned = cutTurn(axis, turn);
+#else
   float who = fract(aLands * 7.31 + aPivot.x * 3.7 + aPivot.z * 1.9);
   vec3 out3 = aPivot - uMiddle;
   vec2 way = normalize(out3.xz + vec2(1e-4, 0.0));
@@ -85,10 +171,8 @@ void cutFlight() {
   cutAway = from + uOpen * (out3 * vec3(0.62, 0.95, 0.62) + vec3(0.0, uSpan * 0.03, 0.0));
   float a = away * (2.0 + 2.5 * who) * (who > 0.5 ? 1.0 : -1.0) + uOpen * 0.22 * (who - 0.5);
   vec3 u = normalize(vec3(who - 0.5, 0.8, fract(who * 9.7) - 0.5));
-  float s = sin(a), co = cos(a), q = 1.0 - co;
-  cutTurned = mat3(co + u.x * u.x * q, u.y * u.x * q + u.z * s, u.z * u.x * q - u.y * s,
-                   u.x * u.y * q - u.z * s, co + u.y * u.y * q, u.z * u.y * q + u.x * s,
-                   u.x * u.z * q + u.y * s, u.y * u.z * q - u.x * s, co + u.z * u.z * q);
+  cutTurned = cutTurn(u, a);
+#endif
 }
 vec3 cutPlace(vec3 p) { return cutShown <= 0.0 ? vec3(0.0, -1e4, 0.0) : aPivot + cutTurned * (p - aPivot) * cutShown + cutAway; }
 `;
@@ -108,7 +192,9 @@ export class CutAssembly implements Assembly {
   private readonly open: IUniform<number> = { value: 0 };
   private readonly foot: Vector3;
   private openings: readonly Opening[] = [];
+  private readonly bears: number;
   private madeAt = Infinity;
+  private spans: MakingPlan['stages'] | null = null;
   private sparks: Sprays | null = null;
 
   /** `file`: a model of `apps/web/public/models` that carries its matters; `paint`: the colour of what an instance paints there (the body of a car). */
@@ -116,8 +202,9 @@ export class CutAssembly implements Assembly {
     file: BufferGeometry,
     kind: AssemblyKind,
     private readonly paint: Color | null = null,
+    private readonly gear: Gear | null = null,
   ) {
-    const full = file.hasAttribute(LOD_ATTRIBUTE) ? lodGeometries(file)[0] : file;
+    let full = file.hasAttribute(LOD_ATTRIBUTE) ? lodGeometries(file)[0] : file;
     full.computeBoundingBox();
     const box = full.boundingBox!;
     const size = box.getSize(new Vector3());
@@ -125,11 +212,111 @@ export class CutAssembly implements Assembly {
     this.unit = 1 / Math.max(size.y, WIDE * wide);
     this.size = size.clone().multiplyScalar(this.unit);
     this.foot = new Vector3((box.min.x + box.max.x) / 2, box.min.y, (box.min.z + box.max.z) / 2);
-    this.chapters = ASSEMBLY_CHAPTERS[kind];
-    this.solids = this.takeApart(full, kind, box.min.y, size, wide);
+    this.bears = bearing(full, kind, paint);
+    if (gear) {
+      this.chapters = ROAD_CHAPTERS;
+      const own = this.known(full, gear, { min: box.min.toArray(), max: box.max.toArray(), flank: 0.5 * wide });
+      full = own.geometry;
+      this.solids = own.solids;
+    } else {
+      this.chapters = ASSEMBLY_CHAPTERS[kind];
+      this.solids = this.takeApart(full, kind, box.min.y, size, wide);
+    }
     this.geometry = this.dealt(full);
     this.group.scale.setScalar(this.unit);
     this.dress();
+  }
+
+  /** A vehicle and its running gear: the solids of its model with the trade of each, the parts of the gear as they are told. */
+  private known(model: BufferGeometry, { vehicle, file }: Gear, size: Whole): { geometry: BufferGeometry; solids: Solid[] } {
+    const place = model.getAttribute('position');
+    const matter = model.getAttribute(MATTER_ATTRIBUTE);
+    const index = model.index!;
+    const ids = solidsOf(model, Math.max(...size.max.map((v, k) => v - size.min[k]!)) / 40000);
+    const p = new Vector3();
+    const grow = (solid: Solid, triangle: number, from: BufferGeometry, shift: number): void => {
+      solid.triangles.push(triangle + shift);
+      const at = from.getAttribute('position');
+      for (let k = 0; k < 3; k++) {
+        p.fromBufferAttribute(at, from.index!.getX(triangle * 3 + k));
+        solid.min.min(p);
+        solid.max.max(p);
+      }
+    };
+    const fresh = (of: number): Solid => ({ triangles: [], min: new Vector3(Infinity, Infinity, Infinity), max: new Vector3(-Infinity, -Infinity, -Infinity), matter: of, chapter: 0, order: 0, lands: 0 });
+    const found = new Map<number, Solid>();
+    // A panel is painted outside and black inside: the matter with the most triangles speaks for it.
+    const votes = new Map<number, Uint32Array>();
+    ids.forEach((id, i) => {
+      let solid = found.get(id);
+      if (!solid) {
+        found.set(id, (solid = fresh(0)));
+        votes.set(id, new Uint32Array(Object.keys(NAMES).length));
+      }
+      if (matter) votes.get(id)![Math.round(matter.getX(index.getX(i * 3)))]!++;
+      grow(solid, i, model, 0);
+    });
+    for (const [id, solid] of found) {
+      const count = votes.get(id)!;
+      solid.matter = count.indexOf(Math.max(...count));
+    }
+    // The largest piece is the body: it says how wide the vehicle is without its mirrors.
+    const body = [...found.values()].reduce((a, b) => (b.min.distanceToSquared(b.max) > a.min.distanceToSquared(a.max) ? b : a));
+    const whole: Whole = { ...size, flank: Math.max(body.max.z, -body.min.z) };
+    // What is above each place: the highest sheet or pane over a grid of the floor.
+    const [nx, nz] = [64, 28];
+    const roof = new Float32Array(nx * nz).fill(-Infinity);
+    const cell = (v: number, k: 0 | 2, n: number): number => Math.min(n - 1, Math.max(0, Math.floor(((v - whole.min[k]) / (whole.max[k] - whole.min[k])) * n)));
+    for (let i = 0; i < index.count; i += 3) {
+      const of = NAMES[matter ? Math.round(matter.getX(index.getX(i))) : 0];
+      if (of !== 'paint' && of !== 'livery' && of !== 'glass') continue;
+      const [a, b, c] = [index.getX(i), index.getX(i + 1), index.getX(i + 2)];
+      const [x0, x1] = [Math.min(place.getX(a), place.getX(b), place.getX(c)), Math.max(place.getX(a), place.getX(b), place.getX(c))];
+      const [z0, z1] = [Math.min(place.getZ(a), place.getZ(b), place.getZ(c)), Math.max(place.getZ(a), place.getZ(b), place.getZ(c))];
+      const y = Math.min(place.getY(a), place.getY(b), place.getY(c));
+      for (let u = cell(x0, 0, nx); u <= cell(x1, 0, nx); u++) for (let w = cell(z0, 2, nz); w <= cell(z1, 2, nz); w++) roof[u * nz + w] = Math.max(roof[u * nz + w]!, y);
+    }
+    const solids: Solid[] = [];
+    const together = new Map<string, Solid>();
+    for (const s of found.values()) {
+      const over = roof[cell((s.min.x + s.max.x) / 2, 0, nx) * nz + cell((s.min.z + s.max.z) / 2, 2, nz)]!;
+      const told = placeOf({ matter: NAMES[s.matter] ?? 'plain', min: s.min.toArray(), max: s.max.toArray(), covered: over > s.max.y + 0.03 }, vehicle, whole);
+      const one = told.with === null ? undefined : together.get(told.with);
+      if (one) {
+        for (const t of s.triangles) one.triangles.push(t);
+        one.min.min(s.min);
+        one.max.max(s.max);
+        continue;
+      }
+      if (told.with !== null) together.set(told.with, s);
+      s.chapter = told.chapter;
+      s.order = told.order;
+      solids.push(s);
+    }
+    for (const s of solids) s.way = wayOf({ chapter: s.chapter, order: s.order, with: null }, { min: s.min.toArray(), max: s.max.toArray() }, whole);
+
+    const step = file.getAttribute(STEP_ATTRIBUTE);
+    const parts = new Map<number, Solid>();
+    const shift = index.count / 3;
+    const own = file.getAttribute(MATTER_ATTRIBUTE);
+    for (let i = 0; i < file.index!.count / 3; i++) {
+      const v = file.index!.getX(i * 3);
+      const code = Math.round(step.getX(v));
+      let solid = parts.get(code);
+      if (!solid) {
+        const told = stepOf(code);
+        parts.set(code, (solid = fresh(Math.round(own.getX(v)))));
+        Object.assign(solid, told);
+        solids.push(solid);
+      }
+      grow(solid, i, file, shift);
+    }
+    const heart = solids.filter((s) => s.chapter <= GEARBOX && s.way?.until === null).reduce((sum, s, _, all) => sum.addScaledVector(p.addVectors(s.min, s.max), 0.5 / all.length), new Vector3());
+    for (const s of solids) {
+      s.apart = apartOf(s.chapter, p.addVectors(s.min, s.max).multiplyScalar(0.5).toArray(), whole, heart.toArray());
+      if (s.way!.until && (s.min.z + s.max.z) / 2 < 0) s.way = { ...s.way!, from: [s.way!.from[0], s.way!.from[1], -s.way!.from[2]] };
+    }
+    return { geometry: joined(model, file), solids: solids.sort((a, b) => a.chapter - b.chapter || a.order - b.order) };
   }
 
   private takeApart(geometry: BufferGeometry, kind: AssemblyKind, floor: number, size: Vector3, wide: number): Solid[] {
@@ -180,6 +367,8 @@ export class CutAssembly implements Assembly {
     const old: number[] = [];
     const list: number[] = [];
     const pivots: number[] = [];
+    const ways: number[] = [];
+    const aparts: number[] = [];
     const index = geometry.index!;
     for (const solid of this.solids) {
       const known = new Map<number, number>();
@@ -192,6 +381,8 @@ export class CutAssembly implements Assembly {
             mine = old.length;
             old.push(v);
             pivots.push(c.x, c.y, c.z);
+            if (solid.way) ways.push(...solid.way.from, solid.way.spin);
+            if (solid.apart) aparts.push(...solid.apart);
             known.set(v, mine);
           }
           list.push(mine);
@@ -210,6 +401,11 @@ export class CutAssembly implements Assembly {
     }
     made.setAttribute('aPivot', new BufferAttribute(new Float32Array(pivots), 3));
     made.setAttribute('aLands', new BufferAttribute(new Float32Array(old.length), 1));
+    if (this.gear) {
+      made.setAttribute('aWay', new BufferAttribute(new Float32Array(ways), 4));
+      made.setAttribute('aApart', new BufferAttribute(new Float32Array(aparts), 3));
+      made.setAttribute('aRuns', new BufferAttribute(new Float32Array(old.length * 4), 4));
+    }
     made.setIndex(list);
     return made;
   }
@@ -220,11 +416,11 @@ export class CutAssembly implements Assembly {
     material.onBeforeCompile = (shader, renderer) => {
       hook.call(material, shader, renderer);
       Object.assign(shader.uniforms, told);
-      shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>\n${MOVE}`);
+      shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>\n${this.gear ? '#define CUT_KNOWN\n' : ''}${MOVE}`);
       if (normals) shader.vertexShader = shader.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n  cutFlight();\n  objectNormal = cutTurned * objectNormal;');
       shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n${normals ? '' : '  cutFlight();\n'}  transformed = cutPlace(transformed);`);
     };
-    material.customProgramCacheKey = () => `cut-${normals} ${key.call(material)}`;
+    material.customProgramCacheKey = () => `cut-${normals}-${this.gear !== null} ${key.call(material)}`;
     this.materials.push(material);
     return material;
   }
@@ -262,12 +458,19 @@ export class CutAssembly implements Assembly {
 
   learn(plan: MakingPlan, openings: readonly Opening[], air: IUniform<number>): void {
     this.openings = openings;
+    this.spans = plan.stages;
     this.madeAt = plan.madeAt;
     this.marks.length = 0;
     const all: Mark[] = [];
     plan.stages.forEach((stage, i) => {
       const mine = this.solids.filter((s) => s.chapter === i);
-      strokes(stage, mine.length, 0.6).forEach((t, k) => {
+      // The seats and the panels take their time, one after the other; then all that is small rains on them.
+      const large = this.gear && (i === CABIN || i === BODY) ? mine.filter(isLarge).length : 0;
+      const turn = large > 0 && large < mine.length ? stage.start + LARGE_SHARE * (stage.end - stage.start) : 0;
+      const times = turn
+        ? [...strokes({ ...stage, end: turn, events: stage.events.filter((e) => e < turn) }, large), ...strokes({ ...stage, start: turn, events: stage.events.filter((e) => e >= turn) }, mine.length - large, 0.6)]
+        : strokes(stage, mine.length, 0.6);
+      times.forEach((t, k) => {
         const s = mine[k]!;
         s.lands = Math.max(t, 0.9);
         all.push({ t: s.lands, p: s.min.clone().add(s.max).multiplyScalar(0.5).sub(this.foot).multiplyScalar(this.unit) });
@@ -277,17 +480,60 @@ export class CutAssembly implements Assembly {
     const each = Math.max(1, Math.floor(all.length / BURSTS));
     this.marks.push(...all.filter((_, i) => i % each === 0));
     // The time of a solid, found again from its middle.
-    const times = new Map(this.solids.map((s) => [this.name(...s.min.clone().add(s.max).multiplyScalar(0.5).toArray()), s.lands]));
+    const times = new Map(this.solids.map((s) => [this.name(...s.min.clone().add(s.max).multiplyScalar(0.5).toArray()), s]));
+    const [engine, , frame, , wheels] = plan.stages;
+    const until = { wheels: wheels ? wheels.end - 0.3 : Infinity, frame: frame ? frame.end - 0.3 : Infinity };
     for (const part of this.parts) {
       const pivot = part.getAttribute('aPivot');
       const lands = part.getAttribute('aLands') as BufferAttribute;
-      for (let i = 0; i < pivot.count; i++) lands.setX(i, times.get(this.name(pivot.getX(i), pivot.getY(i), pivot.getZ(i))) ?? plan.madeAt - 1);
+      const runs = part.getAttribute('aRuns') as BufferAttribute | undefined;
+      for (let i = 0; i < pivot.count; i++) {
+        const s = times.get(this.name(pivot.getX(i), pivot.getY(i), pivot.getZ(i)));
+        lands.setX(i, s?.lands ?? plan.madeAt - 1);
+        const { until: stays = null, runs: axis = null } = s?.way ?? {};
+        // The engine is tried as soon as it has its box; what it drives further on, once the axles are there.
+        const from = (s && s.chapter < AXLES ? plan.stages[1]?.end : plan.stages[AXLES]?.end) ?? engine!.end;
+        runs?.setXYZW(i, stays ? until[stays] : 1e6, from, axis === 'x' ? RUNS : 0, axis === 'z' ? RUNS : 0);
+      }
       lands.needsUpdate = true;
+      if (runs) runs.needsUpdate = true;
     }
     this.sparks?.dispose();
     this.sparks = sparksAt(this.marks, 9, air);
     this.sparks.mesh.scale.setScalar(1 / this.unit);
     this.group.add(this.sparks.mesh);
+  }
+
+  glare(t: number): number {
+    if (!this.gear || !this.spans) return this.bears;
+    const from = this.spans[BODY]!.start - 1;
+    const k = Math.min(1, Math.max(0, (t - from) / 1.5));
+    return 1 + (this.bears - 1) * k * k * (3 - 2 * k);
+  }
+
+  /** The box of what is being worked on at `t`, for the camera: the engine alone at first, then all of the vehicle; `null`: always all of it. */
+  focus(t: number): { middle: Vector3; reach: number } | null {
+    if (!this.gear || !this.spans) return null;
+    const { spans } = this;
+    const [heart, full] = this.boxes();
+    const from = spans[GEARBOX]!.end;
+    const k = Math.min(1, Math.max(0, (t - from) / Math.min(3, 0.6 * (spans[FRAME]!.end - from))));
+    const eased = k * k * (3 - 2 * k);
+    const [small, large] = [heart, full].map((box) => 0.5 * this.unit * box.getSize(new Vector3()).length()) as [number, number];
+    const middle = heart.getCenter(new Vector3()).lerp(full.getCenter(new Vector3()), eased).sub(this.foot).multiplyScalar(this.unit);
+    // A long low frame needs less air above it than an engine on its stand, or than the body.
+    const up = Math.min(1, Math.max(0, (t - spans[BODY]!.start) / 3));
+    return { middle, reach: small + ((LOW + (1.05 - LOW) * up) * large - small) * eased };
+  }
+
+  private boxes(): [Box3, Box3] {
+    const made = [new Box3(), new Box3()] as [Box3, Box3];
+    for (const s of this.solids) {
+      if (s.chapter <= GEARBOX && !s.way?.until) made[0].expandByPoint(s.min).expandByPoint(s.max);
+      if (s.chapter <= WHEELS && !s.way?.until) made[1].expandByPoint(s.min).expandByPoint(s.max);
+    }
+    this.boxes = () => made;
+    return made;
   }
 
   private name(x: number, y: number, z: number): string {
