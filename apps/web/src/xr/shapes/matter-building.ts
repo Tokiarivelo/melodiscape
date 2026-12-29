@@ -4,10 +4,12 @@
  */
 import { DoubleSide, MeshStandardMaterial, type BufferGeometry } from 'three';
 import { fitBuildingModel, fitModel, type ModelSpec } from './model-catalog';
-import { MATTER, MATTER_ATTRIBUTE, ROOM_ATTRIBUTE, addMatter, glassMaterial, leafShadowMaterial, splitGlass, type MatterOptions } from './matter-shading';
+import { MATTER, MATTER_ATTRIBUTE, ROOM_ATTRIBUTE, addMatter, glassMaterial, leafShadowMaterial, splitCuts, splitGlass, type MatterOptions } from './matter-shading';
+import { leafBall, leafBallMaterial } from './leaf-ball';
 import { swimGlsl } from './polished-materials';
 import { spinGlsl } from './spin';
-import { cardGeometry, cardMaterial } from './tree-cards';
+import { afterItsOutline } from './depth-first';
+import { cardGeometry, cardMaterial, cardOutline } from './tree-cards';
 import type { TwinCard, TwinLayer } from './lod-twins';
 
 export interface MatterBuilding {
@@ -29,16 +31,28 @@ export function matterBuilding(raw: BufferGeometry, time: { value: number }): Ma
   return { geometry, layers: layersOf(geometry, { metres: [side, height, side], time }), side, height };
 }
 
-/** The walls and the clear glass of a model, each with its material. */
+/** What is solid, the leaves and the clear glass of a model, each with its material. */
 function layersOf(geometry: BufferGeometry, options: MatterOptions): TwinLayer[] {
   const rooms = geometry.hasAttribute(ROOM_ATTRIBUTE);
-  const [walls, panes] = splitGlass(geometry);
-  const material = new MeshStandardMaterial({ color: 0xffffff, vertexColors: true, side: DoubleSide });
-  addMatter(material, { ...options, rooms });
-  const layers: TwinLayer[] = [{ geometry: walls, material, ...(rooms ? { shadow: leafShadowMaterial() } : {}) }];
+  const [body, panes] = splitGlass(geometry);
+  const layers: TwinLayer[] = [];
+  splitCuts(body).forEach((part, n) => {
+    if (!part) return;
+    const cut = n === 1;
+    const made = (step: MatterOptions['cut']): MeshStandardMaterial => {
+      const material = new MeshStandardMaterial({ color: 0xffffff, vertexColors: true, side: DoubleSide, colorWrite: step !== 'outline' });
+      addMatter(material, { ...options, rooms, cut: step });
+      return material;
+    };
+    if (cut) layers.push({ geometry: part, outline: made('outline'), material: afterItsOutline(made('seen')), once: made(true), ...(rooms ? { shadow: leafShadowMaterial() } : {}) });
+    else layers.push({ geometry: part, material: made(false) });
+  });
   if (panes) layers.push({ geometry: panes, material: glassMaterial(), glass: true });
   return layers;
 }
+
+/** How many times further than the portrait of a tree a bush becomes a ball: it is then about six pixels. */
+const BALL_AT = 2;
 
 export interface MatterProp {
   /** The whole model fitted like any other of its kind (`fitModel`). */
@@ -67,5 +81,6 @@ export function matterProp(raw: BufferGeometry, spec: Pick<ModelSpec, 'file' | '
   const spin = flying ? spinGlsl(spec.file, { unit: 1 / long, from: [(box.max.x + box.min.x) / 2, box.min.y, (box.max.z + box.min.z) / 2] }) : undefined;
   const layers = layersOf(geometry, { spin, metres: [side, (long * nominalHeight) / (k * footprint), side], liveryOnly: painted, time, motion: swimGlsl(kind, geometry.boundingBox!.max.y, footprint / nominalHeight, k) });
   const portrait = cardGeometry(spec.file, geometry.boundingBox!);
-  return { geometry, layers, card: portrait ? { geometry: portrait, material: cardMaterial() } : null, side: Math.max(side, spec.lodSide ?? 0), painted };
+  const ball = portrait ? null : leafBall(geometry);
+  return { geometry, layers, card: portrait ? { geometry: portrait, material: cardMaterial(), outline: cardOutline() } : ball && { geometry: ball, material: leafBallMaterial(), further: BALL_AT }, side: Math.max(side, spec.lodSide ?? 0), painted };
 }

@@ -4,12 +4,12 @@
  * two cannot drift. Pure data: parts carry world-space geometry and the name of their material, nothing is executed.
  */
 import {
+  BufferAttribute,
   BufferGeometry,
   Color,
   Float32BufferAttribute,
   Matrix4,
   Vector3,
-  type BufferAttribute,
   type InterleavedBufferAttribute,
   type Material,
   type Object3D,
@@ -41,8 +41,10 @@ export interface PartMorph {
 export interface ModelPart {
   /** Name of the mesh in the GLB (unique in the list: a repeated name gets `_2`, `_3`). */
   readonly name: string;
-  /** World-space, non-indexed geometry with `position`, `normal` and (when authored) `color`. */
+  /** World-space, non-indexed geometry with `position`, `normal` and (when authored) `color`. Of a detailed model it is only made when somebody reads it (the editor, a repainted object): three to six times as many vertices as `indexed`. */
   readonly geometry: BufferGeometry;
+  /** The same with its index and small numbers: what the worlds draw of a detailed model. */
+  readonly indexed?: BufferGeometry;
   /** Name of the GLB material (`mw:<role>` follows the palette), `''` when it has none. */
   readonly material: string;
   /** Base colour of the GLB material (linear), or `null` when there is none. */
@@ -142,6 +144,24 @@ function unpacked(source: BufferGeometry): BufferGeometry {
   return geometry;
 }
 
+/** Values a vertex stores, for the attributes that no move or scale can push out of their range. The files hold colours of 12 bits, normals of 10: nothing is lost, and a town weighs a third less, for the memory as for the graphics card. */
+const SMALL = {
+  normal: (a: Reader) => new BufferAttribute(Int16Array.from({ length: a.count * 3 }, (_, i) => Math.round(32767 * Math.min(1, Math.max(-1, a.getComponent(Math.floor(i / 3), i % 3))))), 3, true),
+  color: (a: Reader) => new BufferAttribute(Uint16Array.from({ length: a.count * 3 }, (_, i) => Math.round(65535 * Math.min(1, Math.max(0, a.getComponent(Math.floor(i / 3), i % 3))))), 3, true),
+  [MATTER_ATTRIBUTE]: (a: Reader) => new BufferAttribute(Uint8Array.from({ length: a.count }, (_, i) => Math.round(a.getX(i))), 1),
+  [LOD_ATTRIBUTE]: (a: Reader) => new BufferAttribute(Uint8Array.from({ length: a.count }, (_, i) => Math.round(a.getX(i))), 1),
+} as const;
+type Reader = Pick<BufferAttribute, 'count' | 'getX' | 'getComponent'>;
+
+/** The parts of a detailed model keep their index and small numbers. */
+function compact(geometry: BufferGeometry): BufferGeometry {
+  for (const [name, small] of Object.entries(SMALL)) {
+    const a = geometry.getAttribute(name);
+    if (a) geometry.setAttribute(name, small(a));
+  }
+  return geometry;
+}
+
 /** The loader of every model file: it also reads the packed ones. */
 export const modelLoader = (): GLTFLoader => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 
@@ -174,11 +194,14 @@ export function partsOfScene(scene: Object3D): ModelPart[] {
     const count = (seen.get(base) ?? 0) + 1;
     seen.set(base, count);
     const color = (material as { color?: Color } | undefined)?.color;
-    const flat = geometry.index ? geometry.toNonIndexed() : geometry;
-    if (geometry.index && geometry.hasAttribute(MATTER_ATTRIBUTE)) flat.userData.indexed = geometry; // a detailed model is drawn with its index: a third of the vertices
+    const indexed = geometry.index && geometry.hasAttribute(MATTER_ATTRIBUTE) ? compact(geometry) : undefined;
+    let flat = indexed ? null : geometry.index ? geometry.toNonIndexed() : geometry;
     parts.push({
       name: count === 1 ? base : `${base}_${count}`,
-      geometry: flat,
+      ...(indexed ? { indexed } : {}),
+      get geometry() {
+        return (flat ??= unpacked(indexed!).toNonIndexed());
+      },
       material: material?.name ?? '',
       baseColor: color ? color.clone() : null,
       morphs,
@@ -186,15 +209,19 @@ export function partsOfScene(scene: Object3D): ModelPart[] {
   });
   // All parts with the same attributes, or they could not be merged: what a part does not say is 0 (plain matter).
   for (const [name, size] of [[MATTER_ATTRIBUTE, 1], [ROOM_ATTRIBUTE, 2], [LOD_ATTRIBUTE, 1]] as const) {
-    if (!parts.some((p) => p.geometry.hasAttribute(name))) continue;
-    for (const g of parts.flatMap((p) => [p.geometry, p.geometry.userData.indexed as BufferGeometry | undefined])) if (g && !g.hasAttribute(name)) g.setAttribute(name, new Float32BufferAttribute(new Float32Array(g.getAttribute('position').count * size), size));
+    if (!parts.some((p) => (p.indexed ?? p.geometry).hasAttribute(name))) continue;
+    for (const { indexed, geometry } of parts.map((p) => ({ indexed: p.indexed, geometry: p.indexed ?? p.geometry }))) {
+      if (geometry.hasAttribute(name)) continue;
+      const count = geometry.getAttribute('position').count * size;
+      geometry.setAttribute(name, new BufferAttribute(indexed && size === 1 ? new Uint8Array(count) : new Float32Array(count), size));
+    }
   }
   return parts;
 }
 
 /** All the parts in one geometry; with its index when each part has kept its own (a third of the vertices). */
 export function mergedGeometry(model: ModelParts): BufferGeometry | null {
-  const indexed = model.parts.map((p) => p.geometry.userData.indexed as BufferGeometry | undefined);
+  const indexed = model.parts.map((p) => p.indexed);
   if (indexed.every((g) => g !== undefined)) return indexed.length === 1 ? indexed[0]! : mergeGeometries(indexed);
   return mergeGeometries(model.parts.map((p) => p.geometry));
 }
@@ -234,6 +261,11 @@ export function loadModelParts(file: string, base = '/models'): Promise<ModelPar
     cache.set(`${base}/${file}`, promise);
   }
   return promise;
+}
+
+/** The parts of a file are merged and drawn: they need not be kept beside the whole. Whoever wants them again (the editor) has the file read again. */
+export function forgetModelParts(file: string, base = '/models'): void {
+  cache.delete(`${base}/${file}`);
 }
 
 /** Parse GLB bytes (tests, and later imported assets). */

@@ -89,8 +89,9 @@ export function simplifyGeometry(geometry: BufferGeometry, maxTriangles: number)
     const size = attr.itemSize;
     const ArrayType = (attr.array as Float32Array).constructor as Float32ArrayConstructor;
     const data = new ArrayType(remap.size * size);
-    for (const [from, to] of remap) for (let k = 0; k < size; k += 1) data[to * size + k] = attr.getComponent(from, k);
-    out.setAttribute(name, new BufferAttribute(data, size, attr.normalized));
+    const own = !(attr as { isInterleavedBufferAttribute?: boolean }).isInterleavedBufferAttribute; // the numbers as they are stored, small ones too
+    for (const [from, to] of remap) for (let k = 0; k < size; k += 1) data[to * size + k] = own ? attr.array[from * size + k]! : attr.getComponent(from, k);
+    out.setAttribute(name, new BufferAttribute(data, size, own && attr.normalized));
   }
   out.setIndex(new BufferAttribute(index, 1));
   for (const g of geometry.groups) out.addGroup(0, Infinity, g.materialIndex);

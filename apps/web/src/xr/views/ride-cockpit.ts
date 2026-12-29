@@ -9,9 +9,10 @@ import { cabinLife, PEOPLE_ABOARD, seatOfEye, type CabinLife } from '@/engine/ca
 import { AIR } from '../lighting/air';
 import { addCabinLight, cabinLight, type CabinLight } from '../shapes/cabin-light';
 import { GLASS_LIGHT } from '../shapes/city-materials';
-import { addMatter, glassMaterial, splitGlass } from '../shapes/matter-shading';
+import { addMatter, glassMaterial, splitCuts, splitGlass } from '../shapes/matter-shading';
 import { spinGlsl } from '../shapes/spin';
 import { bakedOf } from '../shapes/baked-lods';
+import { DRAW_ORDER } from '../shapes/draw-order';
 import { lightenFar } from '../shapes/tiled-mesh';
 import { loadModelFile } from '../shapes/model-catalog';
 import { CabinDials } from './cabin-dials';
@@ -122,20 +123,28 @@ export class RideCockpit {
       group.add(flame);
       trash.push(flame.geometry, flame.material as ShaderMaterial);
     }
-    const material = new MeshStandardMaterial({ vertexColors: true });
-    addMatter(material, { metres: 1, time: this.time, spin: spinGlsl(spec.file) });
-    addCabinLight(material, spec, light);
+    const matter = (cut: boolean): MeshStandardMaterial => {
+      const m = new MeshStandardMaterial({ vertexColors: true });
+      addMatter(m, { metres: 1, time: this.time, spin: spinGlsl(spec.file), cut });
+      addCabinLight(m, spec, light);
+      seatDepth(m, this.seat);
+      trash.push(m);
+      return m;
+    };
+    const material = matter(false);
+    let holed: MeshStandardMaterial | null = null; // leaves, holograms: rare in a cabin
     const glass = glassMaterial(null, 0.9);
     glass.opacity = 0.1; // looked through from half a metre: clean and clear
     glass.color.set(0xdfeaee);
-    seatDepth(material, this.seat);
     seatDepth(glass, this.seat);
-    trash.push(material, glass);
+    trash.push(glass);
     const show = (geometry: BufferGeometry, into: Group): void => {
-      const [body, panes] = splitGlass(geometry);
-      for (const [g, m] of [[body, material], [panes, glass]] as const) {
-        if (!g) continue;
+      const [rest, panes] = splitGlass(geometry);
+      const [body, cut] = splitCuts(rest);
+      for (const [g, m] of [[body, material], [cut, cut && (holed ??= matter(true))], [panes, glass]] as const) {
+        if (!g || !m) continue;
         const mesh = new Mesh(g, m);
+        if (m !== glass) mesh.renderOrder = DRAW_ORDER.cabin; // it hides most of the town
         mesh.receiveShadow = true;
         if (spec.always) { // also seen from the street and from the sky
           mesh.geometry = new BufferGeometry().setIndex(g.index); // (the file stays as it is in the cache of the models)
@@ -169,7 +178,7 @@ export class RideCockpit {
     const { spec, life, group } = cabin;
     if (!PEOPLE_ABOARD || life.seats.length === 0) return;
     const material = new MeshStandardMaterial({ vertexColors: true });
-    addMatter(material, { metres: 1, time: this.time, spin: HEAD_SPIN });
+    addMatter(material, { metres: 1, time: this.time, spin: HEAD_SPIN, cut: false });
     peopleHeads(material, cabin.heads);
     addCabinLight(material, spec, cabin.light);
     seatDepth(material, this.seat);

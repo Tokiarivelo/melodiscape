@@ -90,6 +90,10 @@ detail), then the number of far trees. What never goes: sky, haze, light of the 
 
 ## 9. Memory (add a line after each work)
 
+- 2026-12-29: `discard` (or `alphaTest`) in the program of a wall doubles the time of a town: the card can no longer skip hidden pixels. Holes go in a material of their own (`splitCuts`), outline first (`depth-first.ts`).
+- 2026-12-29: find what costs by taking it away: hide a kind of thing, replace a shader by a flat colour, divide the pixels by four. Three guesses out of four were wrong before measuring.
+- 2026-12-29: the same material on meshes that differ (with and without instance colours) makes three.js look for its program at each picture: 25 ms of processor.
+- 2026-12-29: look at every view (from above, on foot, aboard) and at a page whose textures have not come yet: a plain was white for whoever had a slow network.
 - 2026-12-28: each term of the look is a switch (`lighting/look.ts`): `look-shots.mjs --each=contact,shadow` draws the same instant without each one and shows which is guilty. Do it before guessing.
 - 2026-12-28: a white thing in a shadow looks lit beside black asphalt. Read the pixels before curing it (half an hour lost on a shadow that was right).
 - 2026-12-28: a shadow is not a grey veil: multiply by the light that is left (blue at noon, violet in the evening), and keep half of that blue.

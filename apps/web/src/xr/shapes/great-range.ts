@@ -3,6 +3,7 @@
  * the matter of every mountain: rock in beds, scree, woods up to the tree line, meadows, snow where it can lie. The shape is a height
  * field; everything finer is drawn by the shader in the light of the hour, and the air (`air.ts`) lies over it with the distance.
  */
+import { NOISE_GLSL, noiseTexture } from './noise-texture';
 import { BufferGeometry, Color, Float32BufferAttribute, ShaderMaterial } from 'three';
 import { AIR, AIR_GLSL, airUniforms } from '../lighting/air';
 
@@ -139,16 +140,16 @@ void main() {
 
 const FRAGMENT = /* glsl */ `
 ${AIR_GLSL}
+${NOISE_GLSL}
 #include <logdepthbuf_pars_fragment>
 uniform vec3 uForest, uMeadow, uRock, uFoot, uLightSun, uLightSky, uLightGround;
 uniform float uTrees, uSnow, uMetres, uFar, uCliff, uHasFoot;
 varying vec3 vAt, vN, vWorld;
 varying float vHollow;
 float mh(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
-float mn(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(mix(mh(i), mh(i + vec3(1,0,0)), f.x), mix(mh(i + vec3(0,1,0)), mh(i + vec3(1,1,0)), f.x), f.y), mix(mix(mh(i + vec3(0,0,1)), mh(i + vec3(1,0,1)), f.x), mix(mh(i + vec3(0,1,1)), mh(i + vec3(1,1,1)), f.x), f.y), f.z) - 0.5; }
-// noise in grains of so many metres, gone before it is finer than a pixel
-float mo(vec3 m, float grain) { vec3 q = m / grain; float w = length(fwidth(q)); return w > 1.1 ? 0.0 : mn(q) * (1.0 - smoothstep(0.35, 1.0, w)); }
+// Noise in grains of so many metres. What is finer than a pixel is not seen: it is not worked out either (px: metres of the ground a pixel covers).
+float px;
+float mo(vec3 m, float grain) { float w = px / grain; if (w > 1.0) return 0.0; return (mwNoise3(m / grain) - 0.5) * (1.0 - smoothstep(0.35, 1.0, w)); }
 // Crowns of trees seen from above, that many metres (size) apart: height of the leaves (0 between two trees), which way they face, and a number of the tree.
 vec4 crown(vec2 p, float size) { vec2 q = p / size, i = floor(q), f = q - i; vec4 best = vec4(0.0);
   for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 g = vec2(float(x), float(y)); vec3 k = vec3(i + g, size);
@@ -158,6 +159,7 @@ vec4 crown(vec2 p, float size) { vec2 q = p / size, i = floor(q), f = q - i; vec
 void main() {
   #include <logdepthbuf_fragment>
   vec3 m = vAt * uMetres;
+  px = length(fwidth(m));
   float a = mo(m, 420.0), b = mo(m, 130.0), c = mo(m, 42.0), e = mo(m, 14.0);
   float rough = a * 0.5 + b * 0.8 + c * 0.55 + e * 0.35;
   vec3 n = normalize(vN);
@@ -168,7 +170,7 @@ void main() {
   // near the eye: stones, cracks and ledges
   float f0 = mo(m, 4.2), f1 = mo(m + 9.0, 1.5), f2 = mo(m + 21.0, 0.5);
   float crack = 1.0 - smoothstep(0.0, 0.07, abs(mo(m * vec3(1.0, 0.45, 1.0) + 40.0, 7.0))) * 1.0;
-  crack *= 1.0 - smoothstep(0.25, 0.8, length(fwidth(m / 7.0)));
+  crack *= 1.0 - smoothstep(0.25, 0.8, px / 7.0);
   float line = vAt.y + rough * uTrees * 0.45;
   // rock in beds, darker in its cracks, paler where it has fallen
   float bed = sin((vAt.y * uMetres + a * 160.0 + b * 60.0) * 0.085) * 0.5 + 0.5;
@@ -229,7 +231,7 @@ export function mountainMaterial(paint: MountainPaint): ShaderMaterial {
     vertexShader: VERTEX,
     fragmentShader: FRAGMENT,
     uniforms: {
-      ...airUniforms(), uLightSun: LIGHT.sun, uLightSky: LIGHT.sky, uLightGround: LIGHT.ground,
+      ...airUniforms(), uMwNoise: { value: noiseTexture() }, uLightSun: LIGHT.sun, uLightSky: LIGHT.sky, uLightGround: LIGHT.ground,
       uForest: { value: new Color(paint.forest) }, uMeadow: { value: new Color(paint.meadow) }, uRock: { value: new Color(paint.rock) },
       uTrees: { value: paint.trees }, uSnow: { value: paint.snow }, uMetres: { value: paint.metres }, uFar: { value: paint.air }, uCliff: { value: paint.cliff ?? 0 },
       uFoot: { value: new Color(paint.foot ?? '#000') }, uHasFoot: { value: paint.foot ? 1 : 0 },

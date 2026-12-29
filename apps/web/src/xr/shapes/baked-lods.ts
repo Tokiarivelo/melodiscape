@@ -2,7 +2,7 @@
  * Lighter lists of triangles worked out beforehand (`scripts/blender/lods/build.mjs`), one file beside each model (`village_well.lod`): its shape within 8 mm, 3 cm, 15 cm and
  * 50 cm of the true one. The vertices stay those of the model. A phone reads them ready made: simplifying a town takes it half a minute.
  */
-import type { BufferGeometry } from 'three';
+import { BufferAttribute, BufferGeometry } from 'three';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 
 /** Fine, mid, far, mass; `null`: that level would save nothing, the one before it goes on. */
@@ -37,6 +37,40 @@ export async function readLists(data: ArrayBuffer, model: { readonly vertices: n
 
 /** The lists a geometry carries, for its own vertices. */
 export const bakedOf = (geometry: BufferGeometry): BakedLists | null => (geometry.userData.lods as BakedLists | undefined) ?? null;
+
+/**
+ * The model of the light tier: its shape within 8 mm is all it has, for a phone does not show less, and the vertices that no list uses are gone (a car goes from 194,000 to
+ * 36,000). `ranks`: the triangles by the rank of their part (`lodLists`), for the levels that are not in the file. The geometry itself when its lists save nothing up close.
+ */
+export function lightened(geometry: BufferGeometry, ranks: readonly (readonly number[])[], rankName: string): BufferGeometry {
+  const lods = bakedOf(geometry);
+  const { index } = geometry;
+  if (!lods?.[0] || !index) return geometry;
+  const whole = lods[0];
+  let before: ArrayLike<number> = whole;
+  const rest = lods.slice(1).map((list, k) => { // as `levelsOf` chooses them: the ranks only where they draw less than the level before
+    const rank = ranks[Math.min(k + 1, ranks.length - 1)]!;
+    const chosen = list ?? (rank.length < before.length * 0.9 ? rank : null);
+    if (chosen) before = chosen;
+    return chosen;
+  });
+  const to = new Int32Array(geometry.getAttribute('position').count).fill(-1);
+  let count = 0;
+  for (const list of [whole, ...rest]) for (let i = 0; i < (list?.length ?? 0); i += 1) if (to[list![i]!]! < 0) to[list![i]!] = count++;
+  const out = new BufferGeometry();
+  for (const [name, a] of Object.entries(geometry.attributes)) {
+    if (name === rankName) continue; // the lists say it all
+    const data = new (a.array.constructor as new (n: number) => Float32Array)(count * a.itemSize);
+    to.forEach((at, v) => {
+      if (at >= 0) for (let k = 0; k < a.itemSize; k += 1) data[at * a.itemSize + k] = a.array[v * a.itemSize + k]!;
+    });
+    out.setAttribute(name, new BufferAttribute(data, a.itemSize, a.normalized));
+  }
+  const renamed = (list: ArrayLike<number>) => Uint32Array.from(list, (v) => to[v]!);
+  out.setIndex(new BufferAttribute(count > 65535 ? renamed(whole) : Uint16Array.from(renamed(whole)), 1));
+  out.userData = { ...geometry.userData, lods: [null, ...rest.map((list) => list && renamed(list))] };
+  return out;
+}
 
 /** Gives `geometry` the lists of the file beside its model, when there is one. */
 export async function withBakedLists(geometry: BufferGeometry, url: string): Promise<BufferGeometry> {

@@ -614,7 +614,7 @@ export class StructureView implements WorldView {
     const { geometry, layers, card, side, painted } = matterProp(raw, spec, this.footprintIn(kind), nominalHeightOf(kind, this.plan.template), this.matterTime, kind);
     const quality = qualityStore.quality;
     mesh.geometry = lodGeometries(geometry)[2]; // for the pointer only
-    this.twins.set(mesh, new LodTwins(mesh, layers, side, LOD_REACH[quality], this.object, card && { ...card, from: CARD_REACH[quality] }));
+    this.twins.set(mesh, new LodTwins(mesh, layers, side, LOD_REACH[quality], this.object, card && { ...card, from: CARD_REACH[quality] * (card.further ?? 1) }));
     if (painted) this.painted.add(mesh);
     this.lastT = Number.NaN;
     return true;

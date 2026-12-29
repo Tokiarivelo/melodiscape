@@ -309,3 +309,36 @@ detail, wet streets. Added, each a switch of `lighting/look.ts` (`LOOK`, `__mwLo
 - The default world (plate, no open sky) and the sea floor keep clamp and vignette, their fog and the 35 % shadow. The sea only gains the finer shadow map (its plants shade each other more sharply).
 - A trap: white paint in a shadow looks lit when black asphalt is next to it. Read the pixels (200 in the sun, 100 in the shade) before "curing" it.
 - Not done: reflections in wet streets, triplanar mountains, depth of field, blades in the open land outside the town.
+
+## A world for every device (phase O3, 2026-12-29)
+
+Measured first, on the owner's phone (TCL T702W, Mali-G57 MC2, 4 GB) and computer (GTX 960M), then cured in the order of what it cost.
+
+| What was wrong | Cure | Where |
+|---|---|---|
+| Each detailed model kept three times, in numbers four times too wide | one indexed copy, normals and colours on 16 bits, matters on 8; the flat copy only for who asks; a fitted model shares all but its places; the light tier keeps the vertices it draws | `model-parts.ts`, `model-catalog.ts`, `baked-lods.ts` `lightened` |
+| `discard` in the program of every wall (leaves, holograms): the card worked out every hidden pixel | a program without it for what is solid (`MatterOptions.cut`, `splitCuts`); what has holes in two steps, outline then colour | `matter-shading.ts`, `matter-building.ts`, `depth-first.ts` |
+| Sky, land and mountains drawn first, then hidden | near before far (`DRAW_ORDER`), the sky last at the end of the depth | `draw-order.ts` |
+| Twenty noises a pixel on the mountains, each eight random numbers | read in a cube of 64 cells; a grain finer than a pixel is not worked out | `noise-texture.ts`, `great-range.ts` |
+| 34,651 trees drawn behind the viewer; the whole ground too | woods by sides of the town, ground, land and viaducts by tiles | `forest-cards.ts`, `tiled-mesh.ts` `drawByTiles` |
+| Levels of detail the same on a phone and a wide screen | their distances follow the size of a pixel; whole parts leave sooner on a weak device only | `detail.ts` |
+| Sharpness never fell at three pictures a second, nor after a change of view | windows of five slow pictures; asked again when the view changes | `sharpness.ts` |
+| Things that throw shadows shared the matter of the thing itself: three.js looked for programs at each picture | one small matter for all of them | `lod-twins.ts` `CASTER` |
+| The plain white while its texture comes (older than this phase) | the colour of the land until then | `environment-view.ts` |
+
+Before and after, same instant, same place, in turns:
+
+| | Before | After |
+|---|---|---|
+| Phone, Living City: explore / walk / ride | 3 / 9 / 3 pictures a second | 13 / 24 / 23 |
+| Phone, Sunlit Village | 7 / 11 / 9 | 25 to 39 / 45 to 48 / 36 to 38 |
+| Phone, default plate world | 60 / 60 | 60 / 60 |
+| Computer, `high`, graphics card, town centre / lawn | 62 / 38 ms | 34 / 19 ms |
+| Computer, `low`, town centre | 51 ms | 18 ms |
+| Buffers kept by Living City at `low` | 1.86 GB | 0.58 GB |
+
+- The phone was hot (thermal status 3) in every run, before and after. The picture was compared at each step (52 to 73 dB, the difference of two JPEG files), at both tiers and in six worlds.
+- **Tried and left**: a depth pass for every wall (no gain once they have no `discard`); bringing all levels nearer when a device is slow (a car in pieces at five metres for a quarter of the triangles).
+- Left to do for the great town on a weak phone: about 1 M triangles and 200 to 350 draws remain; more than half of the triangles are behind other buildings (`hidden`, measured), so the next step is not to draw what is hidden.
+- `scripts/phone-check.mjs` does docs/phone-test.md over USB in one command.
+

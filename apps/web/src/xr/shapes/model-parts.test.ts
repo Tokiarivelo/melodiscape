@@ -7,7 +7,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { bakeModel, paletteRoleOf } from './model-bake';
 import { anchorOf } from './model-anchors';
 import { morphPresets } from './model-bake';
-import { modelPartsOf, parseModelParts, partsOfScene } from './model-parts';
+import { mergedGeometry, modelPartsOf, parseModelParts, partsOfScene } from './model-parts';
 
 describe('model parts (13-authored-models 1.3)', () => {
   it('lists one part per mesh with its material, placed in world space', () => {
@@ -44,6 +44,19 @@ describe('model parts (13-authored-models 1.3)', () => {
     const file = readFileSync(join(process.cwd(), `public/models/${name}.glb`));
     return (await parseModelParts(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength)))!;
   };
+
+  it('gives a detailed model small numbers and its index, and the flat copy only to who asks, with the same places and colours', async () => {
+    const model = await load('ride_car');
+    const whole = mergedGeometry(model)!;
+    const bytes = Object.values(whole.attributes).reduce((n, a) => n + (a.array as Uint8Array).BYTES_PER_ELEMENT * a.itemSize, 0);
+    expect(bytes).toBeLessThanOrEqual(34); // 52 when every number took four bytes
+    const { indexed, geometry } = model.parts[0]!;
+    expect(geometry.index).toBeNull();
+    for (const i of [0, 100, 1001]) {
+      const v = indexed!.index!.getX(i);
+      for (const name of ['position', 'normal', 'color']) for (let k = 0; k < 3; k += 1) expect(geometry.getAttribute(name).getComponent(i, k)).toBeCloseTo(indexed!.getAttribute(name).getComponent(v, k), 5);
+    }
+  });
 
   it('keeps the Blender convention on the elephant: named parts, natural colours, one mergeable layout (1.8)', async () => {
     const model = await load('elephant');

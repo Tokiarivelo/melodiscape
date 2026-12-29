@@ -4,6 +4,7 @@
  * Fixed in the world (not on the scaled diorama), so in VR it surrounds the user. Three draw calls, about 2 k triangles,
  * no texture (gradients and stars are computed in the sky shader), nothing animated, so `prefers-reduced-motion` holds.
  */
+import { AT_THE_END, DRAW_ORDER } from '../shapes/draw-order';
 import {
   BackSide,
   BufferGeometry,
@@ -66,6 +67,7 @@ varying vec3 vDir;
 void main() {
   vDir = normalize(position);
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  ${AT_THE_END}
 }`;
 
 const SKY_FRAGMENT = /* glsl */ `
@@ -391,7 +393,7 @@ export class EnvironmentView implements WorldView {
         fog: false,
       }),
     );
-    this.sky.renderOrder = -10;
+    this.sky.renderOrder = DRAW_ORDER.sky;
     this.sky.frustumCulled = false;
 
     const groundGeometry = new CircleGeometry(ENV_GROUND_RADIUS_M, 48);
@@ -421,11 +423,13 @@ export class EnvironmentView implements WorldView {
       groundGeometry,
       this.seabedMaterial ?? (this.open ? openGroundMaterial(true) : new MeshBasicMaterial({ vertexColors: true, side: DoubleSide })),
     );
+    this.ground.renderOrder = DRAW_ORDER.plain;
     this.ground.position.y = -0.02; // below the VR floor plane: no z-fight with a floor-level surface
 
     this.seed = hashSeed(plan.seed, `environment-hills:${plan.template.id}`);
     this.hills = new Mesh<BufferGeometry, MeshBasicMaterial | ShaderMaterial>(new BufferGeometry(), new MeshBasicMaterial({ vertexColors: true, side: DoubleSide })); // built by `applyLandscape`
     this.hills.name = 'environment:mountains';
+    this.hills.renderOrder = DRAW_ORDER.range;
 
     // A low band of mist between the hills and the viewer: opaque at the ground, fading out above (like the reference photos).
     const mistGeometry = new BufferGeometry();
@@ -574,12 +578,16 @@ export class EnvironmentView implements WorldView {
       const ground = this.ground.material;
       ground.map = null;
       this.groundTile = l.texture ?? null;
+      // Its points are nearly white under a tile, which they only brighten: until it has come (or if it never does), the ground has the colour of the land, not of snow.
+      if (this.open && l.texture) ground.color.set(RANGES[id].land).multiplyScalar(1 / l.gain);
+      else ground.color.setRGB(1, 1, 1);
       if (l.texture) {
         const tile = l.texture;
         void groundTexture(tile).then((texture) => {
           // The landscape may have changed (or the view been disposed) while the tile loaded.
           if (!texture || this.groundTile !== tile || ground !== this.ground.material) return;
           ground.map = texture;
+          ground.color.setRGB(1, 1, 1);
           this.fitGroundTexture(environmentScale(scaleStore.mode));
           ground.needsUpdate = true;
         });

@@ -61,7 +61,30 @@ describe('how sharp the world is drawn', () => {
     expect(wide ** 2 * 2560 * 1440).toBeGreaterThan(1.2e6);
   });
 
-  it('does not judge a device by a page that was hidden or a model that arrives', () => {
+  it('helps a device in great trouble too: three pictures a second, some of them half a second long', () => {
+    const s = new Sharpness({ screen: 3, points: PHONE, grade: 'weak', last: 2 });
+    const work = (n: number): number => (n % 3 === 0 ? 1.6 : 1) * (60 + 75 * s.ratio ** 2);
+    for (let [t, n] = [0, 0]; t < 60_000; n += 1) s.frame((t += work(n)));
+    expect(s.ratio).toBeLessThan(1.15);
+  });
+
+  it('asks again when the view changes: from above the shapes cost, on foot the pixels', () => {
+    const s = new Sharpness({ screen: 2, points: PHONE, grade: 'strong' });
+    let t = 0;
+    for (; t < 20_000; ) s.frame((t += 60 + 0.5 * s.ratio ** 2));
+    expect(s.ratio).toBe(2);
+    s.again();
+    for (const end = t + 8_000; t < end; ) s.frame((t += 20 + 12 * s.ratio ** 2));
+    expect(s.ratio).toBeLessThan(1.3);
+  });
+
+  it('does not blur a smooth world for one picture that was late', () => {
+    const s = new Sharpness({ screen: 2, points: PHONE, grade: 'strong' });
+    for (let [t, n] = [0, 0]; t < 60_000; n += 1) s.frame((t += n % 60 === 59 ? 1200 : 16.67));
+    expect(s.ratio).toBe(2);
+  });
+
+  it('does not judge a device by a page that was hidden', () => {
     const s = new Sharpness({ screen: 3, points: PHONE, grade: 'fair' });
     for (let t = 0; t < 60_000; t += 2000) expect(s.frame(t)).toBeNull();
   });

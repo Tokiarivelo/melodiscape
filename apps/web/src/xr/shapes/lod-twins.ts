@@ -10,6 +10,7 @@ import {
   Box3,
   BufferAttribute,
   BufferGeometry,
+  DoubleSide,
   Frustum,
   InstancedBufferAttribute,
   InstancedMesh,
@@ -23,7 +24,10 @@ import {
   type Object3D,
   type Scene,
 } from 'three';
+import { detail } from '../detail';
 import { bakedOf } from './baked-lods';
+import { depthFirst } from './depth-first';
+import { DRAW_ORDER } from './draw-order';
 import { LOD_ATTRIBUTE, WHO_ATTRIBUTE } from './matter-shading';
 import { SHADOW_CELL_M, shadowIndex, whenFree } from './shadow-shape';
 
@@ -82,6 +86,10 @@ export function bakedLevels([mid, far]: readonly [number, number]): readonly Twi
 export interface TwinLayer {
   readonly geometry: BufferGeometry;
   readonly material: Material;
+  /** What has holes: the material of its outline, drawn before `material` gives it its colour (`depth-first.ts`). */
+  readonly outline?: Material;
+  /** The same in one step, for the levels of the distance: a leaf is then smaller than a pixel, and two steps only cost a second draw. */
+  readonly once?: Material;
   /** The panes are drawn after the walls and cast no shadow. */
   readonly glass?: boolean;
   /** Draws the shadow of a material that cuts holes in its surface (leaves). */
@@ -90,12 +98,19 @@ export interface TwinLayer {
 
 /** The portrait that stands for the whole model beyond `from` metres. */
 export interface TwinCard extends TwinLayer {
+  /** This many times further than the portraits of the trees. */
+  readonly further?: number;
   readonly from: number;
 }
 
 /** Drawn by nobody: the source keeps the matrices (and answers the pointer), its twins are what is seen. */
 const UNSEEN = new MeshBasicMaterial({ visible: false });
 const eye = new Vector3();
+/**
+ * The matter of what only throws a shadow. One for all, and not the one of the thing itself: a matter drawn now with the colours of its instances, now without, has three.js
+ * look for its program again at each picture (a third of the processor's time in a town).
+ */
+const CASTER = new MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: DoubleSide, shadowSide: DoubleSide });
 /** A mesh of no triangle: it costs no draw call but is told of every picture, when all the levels are empty. */
 const NO_TRIANGLE = new BufferGeometry();
 NO_TRIANGLE.setAttribute('position', new BufferAttribute(new Float32Array(9), 3));
@@ -134,10 +149,16 @@ export const twinCulling = { on: true };
  * after the scene and the camera have moved: nothing is late, so nothing pops at the edge. The sun has meshes of its own,
  * which hold what stands in the box of its map (`castShadows`): a building behind the visitor throws its shadow in front.
  */
+/** Pictures taken so far, and the last parent whose place was worked out for the picture to come: a hundred kinds of things stand in the same one. */
+let picture = 0;
+let placed: Object3D | null = null;
+let placedFor = -1;
+
 export function cullTwins(scene: Scene): void {
   const before = scene.onBeforeRender;
   scene.onBeforeRender = function (this: Scene, ...args: Parameters<Scene['onBeforeRender']>) {
     before.apply(this, args);
+    picture += 1;
     for (const twins of live) if (twins.standsIn(scene)) twins.frame(args[2]);
   } as Scene['onBeforeRender'];
 }
@@ -203,29 +224,34 @@ export class LodTwins {
       this.watch.onBeforeRender = seen;
       parent.add(this.watch);
     }
-    const make = (name: string, geometry: BufferGeometry, layer: TwinLayer): InstancedMesh => {
-      const mesh = new InstancedMesh(geometry, layer.material, capacity);
+    const every = levelsOf(layers, reach, gone);
+    /** The first level that begins beyond the second reach. */
+    const farther = every.findIndex((l) => l.from >= reach[1]);
+    const make = (name: string, geometry: BufferGeometry, layer: TwinLayer, level: number): InstancedMesh => {
+      const once = layer.once !== undefined && farther >= 0 && level >= farther && name !== 'card';
+      const mesh = new InstancedMesh(geometry, once ? layer.once! : layer.material, capacity);
       mesh.name = `${source.name}:${name}${layer.glass ? ':glass' : ''}`;
       if (layer.material.userData.mwWho) mesh.geometry.setAttribute(WHO_ATTRIBUTE, new InstancedBufferAttribute(new Float32Array(capacity), 1));
       if (layer.shadow) mesh.customDepthMaterial = layer.shadow;
       mesh.frustumCulled = false;
+      mesh.matrixAutoUpdate = false; // it never leaves the place of its parent
       mesh.count = 0;
-      if (layer.glass) mesh.renderOrder = 2;
+      mesh.renderOrder = layer.glass ? 2 : layer.outline ? DRAW_ORDER.leaves : level * DRAW_ORDER.level; // the nearest first
+      if (layer.outline && !once) depthFirst(mesh, layer.outline);
       mesh.onBeforeRender = seen;
       parent.add(mesh);
       return mesh;
     };
-    const every = levelsOf(layers, reach, gone);
     // lists made beforehand for the distance are light enough for the sun: 3 cm from the true shape near the viewer, 15 cm further off, under a cell of the map
     const baked = !gone && layers.some((layer) => bakedOf(layer.geometry));
     const cut = (from: number) => every.filter((l) => l.from <= from).at(-1)!.geometries;
     this.shades = baked ? [cut(reach[0]), cut(reach[1])] : [cut(0), cut(reach[0])];
     const plan = every.filter((l) => !card || l.from < card.from);
     this.from = plan.map((l) => l.from);
-    this.levels = plan.map(({ name, geometries }) => geometries.flatMap((g, n) => (g ? [make(name, g, layers[n]!)] : [])));
+    this.levels = plan.map(({ name, geometries }, k) => geometries.flatMap((g, n) => (g ? [make(name, g, layers[n]!, k)] : [])));
     if (card) {
       this.from.push(card.from);
-      this.levels.push([make('card', card.geometry, card)]);
+      this.levels.push([make('card', card.geometry, card, plan.length)]);
     }
     source.material = UNSEEN;
     this.rank = new Int8Array(capacity);
@@ -266,10 +292,14 @@ export class LodTwins {
   /** Gives each instance of the source its level, by its distance to the camera of the last picture. */
   sync(): void {
     const { source, rank, total, parent } = this;
-    parent.updateWorldMatrix(true, false);
+    if (!this.culled || placed !== parent || placedFor !== picture) {
+      parent.updateWorldMatrix(true, false);
+      placed = parent;
+      placedFor = picture;
+    }
     const c = this.camera;
     const still = LodTwins.same(this.synced, parent.matrixWorld.elements, 0);
-    const now = [c?.x ?? Infinity, c?.y ?? Infinity, c?.z ?? Infinity, source.count, source.visible ? 1 : 0, source.instanceMatrix.version, source.instanceColor?.version ?? -1];
+    const now = [c?.x ?? Infinity, c?.y ?? Infinity, c?.z ?? Infinity, source.count, source.visible ? 1 : 0, source.instanceMatrix.version, source.instanceColor?.version ?? -1, detail.value];
     if (LodTwins.same(this.synced, now, 16) && still) return; // the same instances seen from the same place
     const from = source.instanceMatrix.array as Float32Array;
     const local = c ? parent.worldToLocal(eye.copy(c)) : null;
@@ -280,10 +310,10 @@ export class LodTwins {
       const wide = Math.hypot(from[o]!, from[o + 1]!, from[o + 2]!);
       const unit = wide / this.side; // one real metre of this building, in the units of the town
       const far = local ? Math.hypot(from[o + 12]! - local.x, from[o + 13]! - local.y, from[o + 14]! - local.z) : Infinity;
-      if (this.culled && local && 2 * wide * Math.max(this.wide, this.tall) < far * SPECK) continue;
+      if (this.culled && local && 2 * wide * Math.max(this.wide, this.tall) < (far * SPECK) / Math.min(1, detail.value)) continue;
       const metres = unit > 0 ? far / unit : Infinity;
       let level = this.levels.length - 1;
-      while (level > 0 && metres < this.from[level]!) level -= 1;
+      while (level > 0 && metres < this.from[level]! * (this.card && level === this.levels.length - 1 ? detail.card : this.from[level]! > this.reach[0] ? detail.whole : detail.value)) level -= 1;
       if (this.levels[level]!.length === 0) continue; // nothing is drawn so far away
       rank[i] = level;
       total[level]! += 1;
@@ -338,12 +368,15 @@ export class LodTwins {
         geometry.setIndex(from.index);
         geometry.boundingSphere = from.boundingSphere;
         if (layer.material.userData.mwWho) geometry.setAttribute(WHO_ATTRIBUTE, new InstancedBufferAttribute(new Float32Array(capacity), 1));
-        const mesh = new InstancedMesh(geometry, layer.material, capacity);
+        const mesh = new InstancedMesh(geometry, CASTER, capacity);
         mesh.name = `${source.name}:shadow`;
         if (layer.shadow) mesh.customDepthMaterial = layer.shadow;
         mesh.frustumCulled = false;
-        mesh.castShadow = unlit || isShadowMaterial(layer.material);
-        if (unlit) markShadowCaster(mesh);
+        mesh.matrixAutoUpdate = false;
+        if (unlit || isShadowMaterial(layer.material)) {
+          markShadowCaster(mesh); // its own matter says nothing
+          mesh.castShadow = true;
+        }
         mesh.count = 0;
         this.parent.add(mesh);
         if (shape < 2 && !layer.shadow) whenFree(() => {

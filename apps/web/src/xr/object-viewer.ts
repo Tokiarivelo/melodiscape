@@ -212,11 +212,11 @@ export function createObjectViewer(container: HTMLElement): ObjectViewer {
       mesh.setColorAt(0, colourOf(kind, isCar, new Color()));
       mesh.frustumCulled = false;
       scene.add(mesh);
-      if (made?.layers[1]) {
-        const panes = new InstancedMesh(made.layers[1].geometry, made.layers[1].material, 1);
-        panes.setMatrixAt(0, new Matrix4().makeScale(scale.x, scale.y, scale.z));
-        panes.frustumCulled = false;
-        mesh.add(panes); // goes away with it
+      for (const layer of made?.layers.slice(1) ?? []) { // its leaves, its panes
+        const more = new InstancedMesh(layer.geometry, layer.material, 1);
+        more.setMatrixAt(0, new Matrix4().makeScale(scale.x, scale.y, scale.z));
+        more.frustumCulled = false;
+        mesh.add(more); // goes away with it
       }
       const front = building || isCar || MODELS[kind]?.forward === 'z' ? 'z' : 'x';
       shown = { mesh, material, geometry, isCar, front };

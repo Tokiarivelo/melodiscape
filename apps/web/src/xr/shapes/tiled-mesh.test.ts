@@ -1,7 +1,7 @@
-import { BoxGeometry, Mesh, MeshBasicMaterial, PerspectiveCamera, Scene } from 'three';
+import { BoxGeometry, Frustum, Matrix4, Mesh, MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, Scene } from 'three';
 import { describe, expect, it } from 'vitest';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { thickness, tiledMeshes, tilesOf, welded } from './tiled-mesh';
+import { drawByTiles, thickness, tiledMeshes, tilesOf, welded } from './tiled-mesh';
 
 /** A deck of 80 m, 3 m thick, and a rail of 10 cm on it. */
 const viaduct = () => mergeGeometries([new BoxGeometry(80, 3, 8, 8, 1, 1), new BoxGeometry(80, 0.1, 0.1, 8, 1, 1).translate(0, 1.55, 0)]);
@@ -33,6 +33,7 @@ describe('a large shape cut into tiles', () => {
       camera.updateMatrixWorld();
       for (const m of meshes) {
         m.scale.setScalar(scale);
+        m.updateMatrix(); // a tile does not look by itself whether it was moved
         m.updateMatrixWorld();
         m.onBeforeRender(null as never, new Scene(), camera, m.geometry, m.material as never, null as never);
       }
@@ -44,5 +45,34 @@ describe('a large shape cut into tiles', () => {
     expect(far).toBeLessThan(all * 0.6);
     expect(drawn(3000)).toBeLessThan(far);
     expect(drawn(3000, 10)).toBe(far); // in a town drawn ten times larger
+  });
+});
+
+describe('a whole ground drawn by tiles', () => {
+  const ground = () => new Mesh(new PlaneGeometry(100, 100, 20, 20).rotateX(-Math.PI / 2), new MeshBasicMaterial());
+
+  it('draws each triangle once, from the vertices of the ground, and only what the camera sees', () => {
+    const mesh = ground();
+    const { material } = mesh;
+    drawByTiles(mesh, material, 5);
+    const tiles = mesh.children as Mesh[];
+    expect(tiles.reduce((n, t) => n + t.geometry.index!.count, 0)).toBe(mesh.geometry.index!.count);
+    expect(new Set(tiles.map((t) => t.geometry.getAttribute('position')))).toEqual(new Set([mesh.geometry.getAttribute('position')]));
+    expect((mesh.material as MeshBasicMaterial).visible).toBe(false);
+    const camera = new PerspectiveCamera(50, 1, 0.1, 500);
+    camera.position.set(0, 1, 0);
+    camera.updateMatrixWorld();
+    const seen = new Frustum().setFromProjectionMatrix(new Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    const drawn = tiles.filter((t) => seen.intersectsObject(t)).length;
+    expect(drawn).toBeGreaterThan(2);
+    expect(drawn).toBeLessThan(18);
+  });
+
+  it('begins again without leaving the old tiles', () => {
+    const mesh = ground();
+    const { material } = mesh;
+    drawByTiles(mesh, material, 5);
+    drawByTiles(mesh, material, 2);
+    expect(mesh.children.length).toBeLessThanOrEqual(9); // 25 and more before
   });
 });

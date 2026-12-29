@@ -12,6 +12,8 @@ The cloud agents have no graphics card, phone, headset or gamepad: only this tes
 - Do not judge speed on `make dev-web` or `pnpm dev`: the development server is slower than the real page.
 - The page does not open: allow port 3000 in the computer's firewall; some guest Wi-Fi networks forbid machines to talk to each other (share the phone's connection instead).
 
+An Android phone on a USB cable, with USB debugging allowed: `node apps/web/scripts/phone-check.mjs` does all of § 3 by itself in three worlds and prints the reports.
+
 ## 2. Before the test
 
 1. Take the phone off battery saver, close the other apps, let it cool down.

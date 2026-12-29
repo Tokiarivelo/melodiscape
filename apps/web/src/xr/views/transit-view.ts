@@ -80,7 +80,8 @@ export class TransitView {
     // Headset tier: no sleepers on the viaducts (thousands of tiny boxes, a tenth of the city's triangles).
     const [solid, panes] = splitGlass(buildTransitGeometry(this.lines, this.car, this.k, city.rail, this.loops));
     const metre = this.k / TRACK_METRES;
-    for (const mesh of tiledMeshes(solid, this.matter(TRACK_METRES / this.k), [{ from: LOD_REACH[qualityStore.quality][1] * metre, thin: 0.15 * metre }, { from: 1000 * metre, thin: 1.5 * metre }])) {
+    const [near, far] = LOD_REACH[qualityStore.quality]; // what is left out from there on is thinner than a pixel
+    for (const mesh of tiledMeshes(solid, this.matter(TRACK_METRES / this.k), [{ from: near * metre, thin: 0.04 * metre }, { from: far * metre, thin: 0.15 * metre }, { from: 1000 * metre, thin: 1.5 * metre }], 9)) {
       mesh.name = 'transit:fixed';
       this.add(mesh);
     }

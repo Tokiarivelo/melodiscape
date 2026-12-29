@@ -93,6 +93,7 @@ import type {
 import type { ViewPresetId } from "./navigation/orbit-camera";
 import { deviceOf } from "./device-grade";
 import { FpsProbe, qualityStore, RiseProbe, type RenderQuality } from "./quality-tier";
+import { setDetail } from "./detail";
 import { Sharpness } from "./sharpness";
 import { singlePassTransparent } from "./low-tier";
 import { templateKeepsPlate } from "@/engine/town";
@@ -733,6 +734,7 @@ async function buildWorld(
   let probe: FpsProbe | null = qualityStore.state.userChosen || qualityStore.quality === "low" ? null : new FpsProbe();
   const rise = new RiseProbe();
   const probeFrame = (): void => {
+    setDetail(world.session ? 0 : world.renderer.domElement.height, world.camera.fov, device.grade === "weak");
     if (!world.session) {
       const now = performance.now();
       const ratio = sharpnessNow().frame(now);
@@ -781,7 +783,12 @@ async function buildWorld(
     applyScale();
     if (state === NON_IMMERSIVE) fit(); // back from XR: restore the window size
   });
-  const offScale = nav.subscribe(applyScale);
+  let view = nav.mode;
+  const offScale = nav.subscribe(() => {
+    if (view !== nav.mode) sharpnessNow().again();
+    view = nav.mode;
+    applyScale();
+  });
   const canvas = world.renderer.domElement;
   nav.reducedMotion =
     typeof matchMedia === "function" &&

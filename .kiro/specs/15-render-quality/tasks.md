@@ -67,3 +67,14 @@ Owner: `world-builder`. Each phase ends with before/after shots from `apps/web/s
   - _Requirements: 5, 9_
 - [x] 5.5 The lens: contact, shafts, colours of the hour, smooth edges for the machines that have the time; tests
   - _Requirements: 7, 9_
+
+## Phase O3 — a world for every device (owner, 2026-12-29)
+
+Measured on the owner's phone (TCL T702W, Mali-G57 MC2, 4 GB): Living City at 3 to 9 pictures a second, 1.9 GB of buffers. Design § A world for every device.
+
+- [x] 6.1 One copy of each model, in small numbers; the light tier keeps only the vertices it draws; tests
+- [x] 6.2 The sharpness also helps a device at three pictures a second; tests
+- [x] 6.3 Near before far, woods by sides, noise read in a small cube, levels by the size of a pixel; tests
+- [x] 6.4 No hole in the program of a wall; leaves and forests in two steps, outline then colour; the ground by tiles; tests
+- [x] 6.5 Nothing that stands still is worked out again; a far bush is a ball; the plain is never white while its texture comes; tests
+- [x] 6.6 `phone-check.mjs`: the phone test over USB in one command; shadows with a matter of their own; before and after in `design.md`

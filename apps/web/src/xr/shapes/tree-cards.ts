@@ -2,6 +2,7 @@
  * Trees seen from far away: three crossed cards with the portrait of the real model (`public/textures/tree-cards.webp`, taken by
  * `scripts/blender/look/look.cjs --cards`, then `bleed.py`). Six triangles in place of twenty thousand, so a whole forest can stand on the mountains.
  */
+import { afterItsOutline, SAME_PLACE } from './depth-first';
 import { BufferGeometry, DoubleSide, Float32BufferAttribute, MeshStandardMaterial, SRGBColorSpace, TextureLoader, type Box3, type Texture } from 'three';
 
 /** The portraits, left to right then bottom to top. */
@@ -42,17 +43,33 @@ export function cardGeometry(file: string, box: Box3): BufferGeometry | null {
 }
 
 let portraits: Texture | null = null;
-
-export function cardMaterial(fog = true): MeshStandardMaterial {
+function portraitSheet(): Texture {
   if (!portraits) {
     portraits = new TextureLoader().load(URL);
     portraits.colorSpace = SRGBColorSpace;
     portraits.anisotropy = 4;
   }
-  const material = new MeshStandardMaterial({ map: portraits, alphaTest: 0.4, side: DoubleSide, roughness: 0.95, metalness: 0, fog });
+  return portraits;
+}
+
+/** The outline of the portraits: drawn before their colour (`depth-first.ts`). */
+export function cardOutline(): MeshStandardMaterial {
+  const material = new MeshStandardMaterial({ map: portraitSheet(), side: DoubleSide, colorWrite: false, fog: false });
   material.onBeforeCompile = (shader) => {
+    shader.vertexShader = SAME_PLACE + shader.vertexShader;
+    shader.fragmentShader = 'uniform sampler2D map;\nvarying vec2 vMapUv;\nvoid main() { if (texture2D(map, vMapUv).a < 0.4) discard; gl_FragColor = vec4(1.0); }';
+  };
+  material.customProgramCacheKey = () => 'mw-tree-card-outline-v1';
+  return material;
+}
+
+/** The colour of the portraits, where their outline is seen. */
+export function cardMaterial(fog = true): MeshStandardMaterial {
+  const material = afterItsOutline(new MeshStandardMaterial({ map: portraitSheet(), side: DoubleSide, roughness: 0.95, metalness: 0, fog }));
+  material.onBeforeCompile = (shader) => {
+    shader.vertexShader = SAME_PLACE + shader.vertexShader;
     shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n  normal = normalize(normalize(vNormal) * 0.75 + vec3(0.0, 0.0, 0.8)); // a crown shows the half that faces the viewer: dark against the sun, bright with it');
   };
-  material.customProgramCacheKey = () => 'mw-tree-card-v2';
+  material.customProgramCacheKey = () => 'mw-tree-card-v3';
   return material;
 }
