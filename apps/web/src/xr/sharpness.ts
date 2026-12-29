@@ -18,8 +18,11 @@ export interface Stage {
 const leastOf = (points: number): number => (points > 0 ? Math.min(SHARPNESS.least, Math.max(0.5, Math.sqrt((SHARPNESS.enough * 1e6) / points))) : SHARPNESS.least);
 /** Milliseconds a picture: slower than `slow` asks for fewer pixels, faster than `fast` allows more. */
 const PACE = { slow: 23, fast: 18.6, goal: 16.7 } as const;
-/** Pictures and milliseconds looked at before each decision; a longer gap (page hidden, a model that arrives) starts again. */
-const WINDOW = { pictures: 30, ms: 900, gap: 400 } as const;
+/**
+ * Pictures and milliseconds looked at before each decision, `fewest` when they are very slow: the middle one speaks for them, so a model that arrives does not count.
+ * A longer gap (page hidden) starts again. It must stay well over the slowest pictures of a device in trouble: at 400 ms, a phone at 3 pictures a second was never helped.
+ */
+const WINDOW = { pictures: 30, ms: 900, fewest: 5, gap: 1500 } as const;
 /** Windows in a row that must be fast before it dares more pixels, and how many it waits after that went wrong (doubled each time). */
 const CALM = { rise: 3, first: 8, most: 64 } as const;
 /** What a lower step must win for the pixels to be what costs. */
@@ -62,7 +65,7 @@ export class Sharpness {
       return null;
     }
     this.times.push(gone);
-    if (this.times.length < WINDOW.pictures && this.times.reduce((a, b) => a + b, 0) < WINDOW.ms * 2) return null;
+    if (this.times.length < WINDOW.pictures && (this.times.length < WINDOW.fewest || this.times.reduce((a, b) => a + b, 0) < WINDOW.ms * 2)) return null;
     if (this.times.reduce((a, b) => a + b, 0) < WINDOW.ms) return null;
     const ms = [...this.times].sort((a, b) => a - b)[this.times.length >> 1]!;
     this.times = [];
