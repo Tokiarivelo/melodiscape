@@ -1,6 +1,6 @@
 # Handoff
 
-> **Date:** 2026-12-28 · **Last updated by:** Claude Code
+> **Date:** 2026-12-29 · **Last updated by:** Claude Code
 > **Format:** 6 fixed sections, **150 lines max**, rewritten at each handoff (see `.kiro/steering/handoff.md`).
 
 Resume line:
@@ -25,6 +25,16 @@ Read docs/handoff.md and continue with the next actions.
 - `v1.8.0` (9690bf75) is live since 2026-12-28 14:37 UTC. Rollback: `v1.7.0`. Neither the look of phase O2 nor the compression of the 3D models is live: both wait for the next `v*` tag, which **the owner decides**
   (asked, no answer yet). After it, check `curl -H 'Accept-Encoding: zstd' -D - -o /dev/null https://melodiscape.cloud/api/chibi/cast/gen9-ondin/00-ondin.glb` answers `content-encoding: zstd`.
 - Never commit `.claude/worktrees/`: an old worktree, branch `phase-G3-chibi-curls`, whose pending work of 2026-12-24 is in two local commits, not pushed, not merged (main has gone further).
+
+### Measured on a real phone (2026-12-29, `main` 66000977)
+
+- TCL T702W (Mali-G57 MC2, 4 GB, Android 14, Chrome 159), production build over `adb reverse`, `docs/phone-test.md`. The phone was **hot** (44 °C, thermal status 3 to 4): the speeds are pessimistic, measure again cold.
+- Tier `low` (auto), explore / walk / ride: default world 60 / 60 fps; Sunlit Village 7 / 11 / 9 fps (555 k, 1,050 k, 306 k triangles); Living City 3 / 9 / 3 fps (1,320 k, 1,064 k, 1,494 k).
+- Right on the phone: loading, play, pause, exact seek, no page error, no sideways scroll.
+- Memory: Living City keeps 1.86 GB of buffers after a clean-up (v1.8.0 online: 1.98 GB, so not new; default world 0.07 GB); the phone went down to 0.4 GB free and Android closed Chrome processes.
+  Read in the code, not proved: `partsOfScene` keeps each detailed model flat (`toNonIndexed`) beside its indexed form and the merged one; the flat one is only needed by the editor and the baked objects.
+- `xr/sharpness.ts` starts again after a gap of 400 ms: at 3 fps it never asks for fewer pixels (sharpness stayed at 2).
+- Tests the same day on this commit: web 2446, API 598, chibi-figure 176, chibi-animate 51, chibi-decor 8, gallery 15, other skills 14, PICO app (JVM) 15, all OK; tsc, eslint, ruff, mypy, schemas and architecture clean.
 
 ## 2. Last session (2026-12-28, Claude Code, spec 19 tasks 2.109 to 2.113: back with the song, lighter to draw, phones, a truer picture)
 
@@ -53,6 +63,7 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 3. Next actions
 
+000. **Agent** — phones (§ 1, Measured on a real phone): free the flat copies of the models, let the sharpness fall on a very slow device, then find what costs in the towns; measure again on a cold phone.
 00. **Agent** — O1, next gains with the same picture: (a) `?make=chibi` in cinema mode draws the scene five times a picture, three of them for shadow lamps (about 730 draws): refresh a lamp's shadow only when something
    moved, then compare pixels (`xr/post`, `chibi-quality.ts`); (b) pack the chibi figures with meshopt at image build (Landy 31.6 to 14.7 MB, 9.3 MB once compressed); (c) `compileAsync` and a bounded model cache for phones.
 0-. **Human** — say yes or no to the tag `v1.8.1` (puts the new look and the compressed models online; a few seconds of downtime).
