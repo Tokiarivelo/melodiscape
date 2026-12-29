@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { HANDOFF_KEY, readStashedTemplate, UNSAVED_KEY } from '@/lib/template-stash';
-import { NEON_NOCTURNE } from '@/templates/default';
+import { NEON_NOCTURNE } from '@/templates/default/test-plate';
 import type { SaveState } from '../hooks/use-save-template';
 import type { DraftState } from '../interfaces/template-editor.types';
 import { EditorActions } from './EditorActions';

@@ -6,7 +6,7 @@ import { buildSpawnPlan } from './spawn-plan';
 import { worldSize } from './city';
 import { inventoryOf, reefOf, roleOf, worldPlanKind } from './world-plan';
 import { TemplateSchema } from '@/templates/generated';
-import { DEFAULT_TEMPLATE } from '@/templates/default';
+import { NEON_NOCTURNE as DEFAULT_TEMPLATE } from '@/templates/default/test-plate';
 import { TEST_CITY } from '@/templates/default/test-city';
 
 const featured = (name: string) =>

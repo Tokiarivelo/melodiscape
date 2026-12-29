@@ -1,6 +1,6 @@
 import { act, cleanup, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { NEON_NOCTURNE } from '@/templates/default';
+import { NEON_NOCTURNE } from '@/templates/default/test-plate';
 import type { Template } from '@/templates/generated';
 import { setName } from '../lib/editor-model';
 import { WorldPreview } from './WorldPreview';

@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { NEON_NOCTURNE } from '@/templates/default';
+import { NEON_NOCTURNE } from '@/templates/default/test-plate';
 import { TemplateSchema } from '@/templates/generated';
 import { bakeModel, modelSpecOf } from '@/xr/shapes/model-bake';
 import { modelUrl, parseModelParts } from '@/xr/shapes/model-parts';

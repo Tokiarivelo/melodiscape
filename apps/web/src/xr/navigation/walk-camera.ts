@@ -61,6 +61,8 @@ export interface WalkBounds {
   dome?: boolean;
   /** Metres south of the plate centre where the walk starts (default 30, 0 in a dome): a plan with a keep starts beside it, not on it. */
   startDz?: number;
+  /** The place chosen for this world (metres from the plate centre, and the way one looks): it goes before `startDz`. */
+  start?: { readonly dx: number; readonly dz: number; readonly yaw: number } | null;
 }
 
 /** Share of the half width the walker may reach inside the dome. */
@@ -69,10 +71,14 @@ export const DOME_WALK_RATIO = 0.85;
 /** Radius of the walker's body (m). */
 export const WALKER_RADIUS_M = 0.4;
 
+/** A chosen place looks a little up: the towers are in the picture. */
+const START_PITCH = 0.1;
+
 export function startPose(
   bounds: WalkBounds,
   startZ = bounds.cz + (bounds.startDz ?? (bounds.dome ? 0 : 30)),
 ): WalkPose {
+  if (bounds.start) return { x: bounds.cx + bounds.start.dx, z: bounds.cz + bounds.start.dz, yaw: bounds.start.yaw, pitch: START_PITCH };
   return { x: bounds.cx, z: startZ, yaw: 0, pitch: 0 };
 }
 

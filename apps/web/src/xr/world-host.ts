@@ -28,6 +28,7 @@ import {
 } from "./constants";
 import { applyPaletteOverride, type PaletteOverride } from "./palette-override";
 import { cinematicDistance, setNavTargetRadius } from "./navigation/orbit-camera";
+import { viewpointOf } from "@/engine/viewpoint";
 import { cityOf, templateHasCity, walkStartZ, worldSize, worldSpan, type City } from "@/engine/city";
 
 /** Metres south of the plate centre where the walk starts by default (`walk-camera.ts`). */
@@ -923,7 +924,7 @@ async function buildWorld(
     nav.targetRadius = radius;
     const half = worldWidthM("immersive") / 2;
     walkBounds.half = half;
-    nav.updateWalkBounds({ half, startDz: walkStartDz() });
+    nav.updateWalkBounds({ half, startDz: walkStartDz(), start: walkStart() });
     return obstaclesNow();
   });
   // Walk mode follows the ground: the deck of a bridge lifts the eye (plate units to metres through the plate scale).
@@ -1153,6 +1154,14 @@ async function buildWorld(
     const plate = (p: { x: number; y: number; z: number }) => ({ x: (p.x - centre.x) / k, y: p.y / k, z: (p.z - centre.z) / k });
     return chaseClearance(cityOf(basePlan.template, basePlan.seed), plate(from), plate(to));
   });
+  // A planned city begins where it is seen at its best (`engine/viewpoint.ts`), never under the metro.
+  const walkStart = (): { dx: number; dz: number; yaw: number } | null => {
+    if (!basePlan || !templateHasCity(basePlan.template)) return null;
+    const city = cityOf(basePlan.template, basePlan.seed);
+    const view = city.zoned ? viewpointOf(city) : null;
+    const k = rootScale("immersive", basePlan.template.terrain.size);
+    return view && { dx: view.x * k, dz: view.z * k, yaw: view.yaw };
+  };
   // A plan with a keep starts the walk on the south side of its plinth, not on top of the empty plinth (the keep is a monument the music builds).
   const walkStartDz = (): number | undefined => {
     if (!basePlan || !templateHasCity(basePlan.template)) return undefined;
@@ -1286,7 +1295,7 @@ async function buildWorld(
       nav.targetRadius = radius;
       const half = worldWidthM("immersive") / 2;
       walkBounds.half = half;
-      nav.updateWalkBounds({ half, dome: domeStore.enabled, startDz: walkStartDz() });
+      nav.updateWalkBounds({ half, dome: domeStore.enabled, startDz: walkStartDz(), start: walkStart() });
       show();
       // A polished world with the photographic sky starts low and far, so the horizon and the dome are in the frame.
       if (

@@ -1,5 +1,5 @@
-/** Rendered thumbnail of the default world, the cover of the demo (`public/templates/neon-nocturne.webp`). */
-export const DEMO_COVER = '/templates/neon-nocturne.webp';
+/** The default world as one arrives in it, the cover of the demo (`public/templates/living-city.webp`). */
+export const DEMO_COVER = '/templates/living-city.webp';
 export const DEMO_PATH = '/play/demo';
 export const STORE_PATH = '/templates';
 /** Songs shown in "Continue listening". */

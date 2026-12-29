@@ -35,6 +35,8 @@ export interface Weather {
 /** Seconds of music read around t for the mood, and the decay of a lightning flash. */
 export const WEATHER_WINDOW_SEC = 10;
 export const FLASH_DECAY_SEC = 0.22;
+/** A song opens on a clear sky, whatever its first notes: one sees where one is. The weather of the music comes with these first seconds. */
+export const OPENING_SEC = 14;
 /** A drum hit becomes a lightning strike with this probability (seeded) while a storm rages. */
 export const STRIKE_SHARE = 0.4;
 
@@ -100,9 +102,10 @@ export function weatherAt(plan: SpawnPlan, t: number, mode: WeatherMode = DEFAUL
   const e = energyMean(plan, t);
   const minor = minorShare(plan, t);
   const gloom = 0.6 * minor + 0.4 * (1 - e);
-  const storm = smooth(0.28, 0.5, minor * e * 2);
-  const cloudCover = clamp01(0.1 + 0.9 * smooth(0.3, 0.75, gloom) + 0.3 * storm);
-  const rain = Math.max(0.85 * smooth(0.55, 0.8, gloom), storm);
+  const opening = smooth(2, OPENING_SEC, t);
+  const storm = opening * smooth(0.28, 0.5, minor * e * 2);
+  const cloudCover = clamp01(0.1 + 0.9 * opening * smooth(0.3, 0.75, gloom) + 0.3 * storm);
+  const rain = Math.max(0.85 * opening * smooth(0.55, 0.8, gloom), storm);
   const sun = clamp01(1 - cloudCover * 1.15);
   const birds = smooth(0.4, 0.8, sun) * (1 - 0.6 * e);
   const wind = clamp01(0.2 + 0.5 * e + 0.3 * storm);
@@ -118,8 +121,13 @@ export function isTimeMode(value: unknown): value is TimeMode {
   return typeof value === 'string' && (TIME_MODES as readonly string[]).includes(value);
 }
 
-/** Resolves `auto` from the linear luminance of the template background. */
-export function resolveTime(mode: TimeMode, backgroundLuminance: number): Exclude<TimeMode, 'auto'> {
+/** The hour at which a world is seen at its best, when its palette says another one: the towers of the Living City against the evening sky. */
+const BEST_HOUR: Readonly<Record<string, Exclude<TimeMode, 'auto'>>> = { 'living-city': 'sunset' };
+
+/** Resolves `auto`: the best hour of the template when it has one, else from the linear luminance of its background. */
+export function resolveTime(mode: TimeMode, backgroundLuminance: number, templateId = ''): Exclude<TimeMode, 'auto'> {
   if (mode !== 'auto') return mode;
+  const best = BEST_HOUR[templateId];
+  if (best) return best;
   return backgroundLuminance < 0.02 ? 'night' : backgroundLuminance < 0.1 ? 'sunset' : 'day';
 }

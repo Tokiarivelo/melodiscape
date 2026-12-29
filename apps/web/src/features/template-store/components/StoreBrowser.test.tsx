@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useQueue } from '@/features/queue';
 import { I18nProvider } from '@/i18n';
-import { NEON_NOCTURNE } from '@/templates/default';
+import { NEON_NOCTURNE } from '@/templates/default/test-plate';
 import { stored } from '../test-fixtures';
 import { StoreBrowser } from './StoreBrowser';
 

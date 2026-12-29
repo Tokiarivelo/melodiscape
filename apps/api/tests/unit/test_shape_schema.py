@@ -74,7 +74,14 @@ def test_invalid_recipes_are_rejected(bad: dict) -> None:
 
 
 def _template(**changes: object) -> dict:
-    return json.loads(DEFAULT_TEMPLATE.read_text()) | changes
+    """The default world without its own shapes: only built-in kinds, a test brings the recipes it needs."""
+    base = json.loads(DEFAULT_TEMPLATE.read_text())
+    own = {
+        "mappings": [m for m in base["mappings"] if not m["spawn"].startswith("recipe:")],
+        "zones": [],
+        "recipes": [],
+    }
+    return base | own | changes
 
 
 def test_template_carries_recipes_with_unique_names() -> None:

@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { DEFAULT_TEMPLATE } from '@/templates/default';
+import { NEON_NOCTURNE as DEFAULT_TEMPLATE } from '@/templates/default/test-plate';
 import type { Template } from '@/templates/generated';
 import { STOCK_RECIPES } from '@/xr/shapes/stock-recipes';
 import { ObjectWorkspace } from './ObjectWorkspace';

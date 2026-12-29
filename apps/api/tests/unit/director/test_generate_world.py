@@ -167,7 +167,7 @@ class BrokenMock(FakeProvider):
 async def test_default_template_when_even_the_mock_fails() -> None:
     use_case, _, _ = make({"mock": BrokenMock()})
     result = await use_case.execute(GenerateWorldCommand(small_analysis()))
-    assert result.template["id"] == "neon-nocturne" and result.provider == "mock"
+    assert result.template["id"] == "living-city" and result.provider == "mock"
 
 
 class Analyses:

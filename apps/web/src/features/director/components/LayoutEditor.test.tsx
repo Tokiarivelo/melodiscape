@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { I18nProvider } from '@/i18n';
-import { NEON_NOCTURNE } from '@/templates/default';
+import { NEON_NOCTURNE } from '@/templates/default/test-plate';
 import type { DirectedLayoutState } from '../hooks/use-directed-layout';
 import type { Layout } from '../lib/layout-edit';
 import { LayoutEditor } from './LayoutEditor';

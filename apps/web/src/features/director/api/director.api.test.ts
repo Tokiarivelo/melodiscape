@@ -3,7 +3,7 @@ import { DEMO_ANALYSIS } from '@/engine/__fixtures__/demo-analysis';
 import { ApiError } from '@/lib/api-error';
 import { PROVIDERS, result } from '../test-fixtures';
 import { directLayout, generateWorld, getDirectorProviders, saveLayout } from './director.api';
-import { NEON_NOCTURNE } from '@/templates/default';
+import { NEON_NOCTURNE } from '@/templates/default/test-plate';
 
 function mockFetch(status: number, body: unknown) {
   const fn = vi.fn(async () => new Response(JSON.stringify(body), { status }));

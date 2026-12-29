@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Template } from '@/templates/generated';
 import { bridgeSpecOf, cityOf, DEFAULT_RAIL, STREET_HALF } from './city';
-import { DEFAULT_TEMPLATE } from '@/templates/default';
+import { NEON_NOCTURNE as DEFAULT_TEMPLATE } from '@/templates/default/test-plate';
 
 describe('template bridge parameters (13-authored-models 8.2)', () => {
   it('a template override replaces the proportions of the city, the rest stays', () => {

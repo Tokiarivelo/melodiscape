@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NEON_NOCTURNE } from '@/templates/default';
+import { NEON_NOCTURNE } from '@/templates/default/test-plate';
 import type { Template } from '@/templates/generated';
 import { TEST_CITY } from '@/templates/default/test-city';
 import { RIDE_EYES } from './ride-seats';

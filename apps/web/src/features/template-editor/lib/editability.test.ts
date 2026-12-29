@@ -3,7 +3,7 @@ import { BUILDING_VARIANTS } from '@/engine/city';
 import { BUILTIN_KINDS } from '../consts/template-editor.consts';
 import { recipeOf } from './object-source';
 import { templateObjects } from './inventory-model';
-import { NEON_NOCTURNE } from '@/templates/default';
+import { NEON_NOCTURNE } from '@/templates/default/test-plate';
 import type { Template } from '@/templates/generated';
 import { EDITABILITY, editabilityOf, notYetEditable } from './editability';
 

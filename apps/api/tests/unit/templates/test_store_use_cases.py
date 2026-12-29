@@ -58,7 +58,7 @@ async def test_create_keeps_a_draft_with_a_unique_template_id_and_the_ai_label()
     a = await services.create.execute(_cmd(meta=meta))
     b = await services.create.execute(_cmd(owner=BOB))
     assert a.status is TemplateStatus.DRAFT and a.published_at is None
-    assert a.template_id != b.template_id and a.template_id.startswith("neon-nocturne-")
+    assert a.template_id != b.template_id and a.template_id.startswith("living-city-")
     assert a.document["id"] == a.template_id and a.document["meta"] == meta
 
 

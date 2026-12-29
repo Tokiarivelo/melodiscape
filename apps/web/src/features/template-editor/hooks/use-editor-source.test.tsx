@@ -1,6 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { NEON_NOCTURNE } from '@/templates/default';
+import { LIVING_CITY } from '@/templates/default';
+import { NEON_NOCTURNE } from '@/templates/default/test-plate';
 import { setPaletteColor } from '../lib/editor-model';
 import { useEditorSource, type EditorSourceApi } from './use-editor-source';
 
@@ -16,8 +17,8 @@ describe('useEditorSource', () => {
   it('starts from the default template without `from`, and from a built-in id without a request', async () => {
     const fake = api();
     const none = renderHook(() => useEditorSource(null, fake));
-    expect(none.result.current).toMatchObject({ status: 'ready', source: NEON_NOCTURNE });
-    const builtin = renderHook(() => useEditorSource('neon-nocturne', fake));
+    expect(none.result.current).toMatchObject({ status: 'ready', source: LIVING_CITY });
+    const builtin = renderHook(() => useEditorSource('living-city', fake));
     await waitFor(() => expect(builtin.result.current.status).toBe('ready'));
     expect(fake.getStoreTemplate).not.toHaveBeenCalled();
   });
@@ -37,7 +38,7 @@ describe('useEditorSource', () => {
     const hook = renderHook(() => useEditorSource('0190-abc', missing));
     await waitFor(() => expect(hook.result.current.status).toBe('error'));
     act(() => hook.result.current.fallbackToDefault());
-    expect(hook.result.current).toMatchObject({ status: 'ready', source: NEON_NOCTURNE });
+    expect(hook.result.current).toMatchObject({ status: 'ready', source: LIVING_CITY });
     const invalid = api({
       getStoreTemplate: vi.fn(async () => ({ template: setPaletteColor(NEON_NOCTURNE, 'staff', NEON_NOCTURNE.palette.background) })),
     });

@@ -1,4 +1,4 @@
-"""The default template `neon-nocturne`, the last fallback of the director (a copy of the web default, kept equal
+"""The default template `living-city`, the last fallback of the director (a copy of the web default, kept equal
 by `tests/unit/director/test_default_template.py`)."""
 
 import json

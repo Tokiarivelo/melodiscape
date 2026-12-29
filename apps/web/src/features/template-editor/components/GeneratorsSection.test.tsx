@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import neon from '@/templates/default/neon-nocturne.json';
+import neon from '@/templates/default/test-plate.json';
 import { I18nProvider } from '@/i18n';
 import { TemplateSchema, type Template } from '@/templates/generated';
 import { GeneratorsSection } from './GeneratorsSection';

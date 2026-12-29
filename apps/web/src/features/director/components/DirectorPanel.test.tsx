@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { NEON_NOCTURNE } from '@/templates/default';
+import { NEON_NOCTURNE } from '@/templates/default/test-plate';
 import type { DirectorState } from '../hooks/use-director';
 import { PROVIDERS, result } from '../test-fixtures';
 import { DirectorPanel } from './DirectorPanel';

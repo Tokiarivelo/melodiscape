@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NEON_NOCTURNE } from '@/templates/default';
+import { NEON_NOCTURNE } from '@/templates/default/test-plate';
 import { STOCK_RECIPES } from '@/xr/shapes/stock-recipes';
 import { drawCallEstimate, liveTriangles, BASE_DRAW_CALLS } from './budget-model';
 import type { Recipe } from './recipe-model';
