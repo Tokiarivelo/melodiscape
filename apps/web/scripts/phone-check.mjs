@@ -2,7 +2,7 @@
 /**
  * docs/phone-test.md on an Android phone plugged in by USB, in one command: opens each world in a tab of its own in the phone's Chrome, plays, pauses, seeks, runs the page's own
  * smoothness test and prints its report. A production build must be served on this computer (`make phone`, or `next build` and `next start -p 3105`).
- *   node apps/web/scripts/phone-check.mjs [out-folder] [--port=3105] [--worlds=default,rustic,city] [--yes]
+ *   node apps/web/scripts/phone-check.mjs [out-folder] [--port=3105] [--worlds=city,rustic] [--yes]
  * It starts only when Chrome or the home screen is shown, for somebody may be using the phone (`--yes`: its owner agrees). The other tabs are never read nor closed.
  * Look at the thermal status it prints: from 3 on the phone slows itself down, and its figures are only good for a comparison at the same heat.
  */
@@ -14,7 +14,7 @@ const args = process.argv.slice(2);
 const opt = (name, otherwise) => args.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3) ?? otherwise;
 const out = args.find((a) => !a.startsWith('--')) ?? 'phone-check';
 const PORT = opt('port', '3105');
-const WORLDS = { default: '/play/demo', rustic: '/play/demo?template=00000000-0000-7000-8000-000000000008', city: '/play/demo?template=00000000-0000-7000-8000-000000000004' };
+const WORLDS = { city: '/play/demo', rustic: '/play/demo?template=00000000-0000-7000-8000-000000000008' };
 const TOOLS = 9444; // the phone's DevTools on this computer
 const MARK = `tab=phone-check-${process.pid}`;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -72,6 +72,8 @@ async function check(p, name) {
   await p.send('Page.navigate', { url: `http://localhost:${PORT}${WORLDS[name]}` });
   await sleep(1500);
   await p.tap(/^(Passer|Skip)$/, 6000);
+  await sleep(9000); // the models of the first view
+  await p.shot(`${out}/${name}-arrival.jpg`);
   if (!(await p.tap(/^(Lecture|Play)$/, 60_000))) throw new Error('no Play button');
   await sleep(2500);
   const a = await p.song();
@@ -109,7 +111,7 @@ try {
   await sleep(5000);
   console.log('before:', heat());
   p = await tab();
-  for (const name of opt('worlds', 'default,rustic,city').split(',')) await check(p, name);
+  for (const name of opt('worlds', 'city,rustic').split(',')) await check(p, name);
   console.log('\nafter:', heat());
 } catch (e) {
   console.error(String(e.message ?? e));

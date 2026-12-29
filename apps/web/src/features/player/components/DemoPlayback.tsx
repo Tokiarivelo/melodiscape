@@ -16,6 +16,7 @@ import { StaffLoader } from "@/components/ui";
 import { useT } from "@/i18n";
 import { GuidedTour } from "@/features/onboarding";
 import { DEMO_SEED } from "../consts/player.consts";
+import { DEMO_LAYOUTS } from "../demo/demo-layouts";
 import { DEMO_SONG } from "../demo/demo-song";
 import { usePlaySeed } from "../hooks/use-play-seed";
 import type { SongPlayerDeps } from "../hooks/use-song-player";
@@ -76,7 +77,7 @@ export function DemoPlayback({
   const { clock } = player;
   const queue = useQueueNavigation({ id: "demo", title: DEMO_SONG.title, templateRef: storeTemplateId, planRef: choice.plan }, player.restart);
   useMediaSession(player, { title: DEMO_SONG.title, artist: common("appName"), artwork: MEDIA_ARTWORK }, queue);
-  const directed = useDirectedLayout(DEMO_SOURCE, choice.template);
+  const directed = useDirectedLayout(DEMO_SOURCE, choice.template, DEMO_LAYOUTS);
   const { template } = directed;
   const { ready: playlistReady, played } = usePlaylist();
   useEffect(() => {

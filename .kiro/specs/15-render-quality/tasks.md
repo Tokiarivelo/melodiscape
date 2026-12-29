@@ -78,3 +78,8 @@ Measured on the owner's phone (TCL T702W, Mali-G57 MC2, 4 GB): Living City at 3 
 - [x] 6.4 No hole in the program of a wall; leaves and forests in two steps, outline then colour; the ground by tiles; tests
 - [x] 6.5 Nothing that stands still is worked out again; a far bush is a ball; the plain is never white while its texture comes; tests
 - [x] 6.6 `phone-check.mjs`: the phone test over USB in one command; shadows with a matter of their own; before and after in `design.md`
+
+## Phase O4 — the demo is the Living City (owner, 2026-12-29)
+
+- [x] 7.1 Living City as the only built-in world, its centre standing at the first second, the walk beginning at its best place, a clear evening; the plate world out of the product; tests
+- [ ] 7.2 The start place holds in every city (metro counted by its apparent size, plan of the demo brought with the page, towers loaded first): coded; left: the lamp post on the left of the view on `high`, full web suites, cover and README picture of the new place, measure on the phone, handoff, PR

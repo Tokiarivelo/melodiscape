@@ -16,14 +16,20 @@ export interface Viewpoint {
 
 /** Real metres in one plate unit of a planned city. */
 const METRES = 10;
-/** Half the width of the view that is judged (radians). */
-const HALF_VIEW = 0.6;
+/** The looks of one place: a fan of `LOOKS`, `STEP` radians apart, wider than the view so that several directions can be compared. */
+const LOOKS = 17;
+const STEP = 0.14;
+/** Half the width of the view that is judged, in looks (0.56 rad), and of its middle, all that an upright phone shows. */
+const HALF_VIEW = 4;
+const MIDDLE = 1;
 /** Nothing may stand nearer than that in the middle of the view (plate units). */
 const OPEN = 1.6;
-/** The metro must be at least this far from the viewer, and further than that where one looks. */
+/** The metro must be at least this far from the viewer; seen across the view it costs its apparent size. */
 const FROM_METRO = 1.2;
-const METRO_VIEW = 4;
+const METRO_COST = 9;
 const TOWER_M = 70;
+/** What a tower on the skyline is worth, whatever its height: many of them side by side make the picture. */
+const SKYLINE = 0.9;
 
 interface Block {
   readonly x: number;
@@ -66,52 +72,74 @@ interface Spot extends Viewpoint {
   readonly score: number;
 }
 
-/** What one sees from `(x, z)`, looking at the towers: the more of them above the roofs, and the opener the street, the better. `null`: nobody can stand there. */
-function judge(x: number, z: number, looks: number, { city, blocks, lines, middle }: { city: City; blocks: readonly Block[]; lines: readonly RailLine[]; middle: { x: number; z: number } }): Spot | null {
+/** What one sees from `(x, z)`: the more towers above the roofs, and the opener the street, the better; the direction is the best one round the towers. `null`: nobody can stand there. */
+function judge(x: number, z: number, { city, blocks, lines, middle }: { city: City; blocks: readonly Block[]; lines: readonly RailLine[]; middle: { x: number; z: number } }): Spot | null {
   if (Math.hypot(x, z) > 0.85 * city.limit || Math.hypot(x - middle.x, z - middle.z) < 2.5) return null;
   if (lines.some((l) => metroDistance(l, x, z) < FROM_METRO)) return null;
-  const yaw = Math.atan2(x - middle.x, z - middle.z);
-  const [ax, az] = [-Math.sin(yaw), -Math.cos(yaw)];
-  const near: (Block & { d: number })[] = [];
+  const towards = Math.atan2(x - middle.x, z - middle.z);
+  const [ax, az] = [-Math.sin(towards), -Math.cos(towards)];
+  const near: Block[] = [];
   for (const b of blocks) {
     const [ox, oz] = [b.x - x, b.z - z];
     const d = Math.hypot(ox, oz);
     if (d < b.r + 0.15) return null;
-    if (ox * ax + oz * az > 0.5 * d) near.push({ ...b, d }); // what is before the eye
+    if (ox * ax + oz * az > 0.2 * d - b.r) near.push(b); // what the fan can meet
   }
-  near.sort((a, b) => a.d - b.d);
-  let score = 0;
-  for (const { x: tx, z: tz } of city.gardens) { // a crown before the eye hides the town
-    const [ox, oz] = [tx - x, tz - z];
-    const d = Math.hypot(ox, oz);
-    if (d < 0.35) return null;
-    if (d < 1.4 && ox * ax + oz * az > 0.95 * d) score -= 4;
-  }
-  for (let k = 0; k < looks; k += 1) {
-    const turn = (k / (looks - 1) - 0.5) * 2 * HALF_VIEW;
-    const [dx, dz] = [-Math.sin(yaw + turn), -Math.cos(yaw + turn)];
-    const central = Math.abs(turn) < 0.22;
-    let first = Infinity;
+  const yawOf = (k: number): number => towards + (k - (LOOKS - 1) / 2) * STEP;
+  /** Something slender right before the eye, by look: a crown, a mast, a signal, a billboard. */
+  const barred = new Float64Array(LOOKS);
+  const bar = (things: readonly { x: number; z: number }[], keep: number, reach: number, cost: number): boolean => {
+    for (const { x: tx, z: tz } of things) {
+      const [ox, oz] = [tx - x, tz - z];
+      const d = Math.hypot(ox, oz);
+      if (d < keep) return false;
+      if (d > reach) continue;
+      const turn = Math.atan2(-ox, -oz) - towards;
+      const k = Math.round(Math.atan2(Math.sin(turn), Math.cos(turn)) / STEP + (LOOKS - 1) / 2);
+      if (k >= 0 && k < LOOKS) barred[k]! += cost;
+    }
+    return true;
+  };
+  if (!bar(city.gardens, 0.35, 1.4, 4) || !bar(city.lights, 0.2, 1.1, 5) || !bar(city.roadside, 0.2, 1.1, 5)) return null;
+  const towers = new Float64Array(LOOKS);
+  const metro = new Float64Array(LOOKS);
+  const open = new Float64Array(LOOKS);
+  for (let k = 0; k < LOOKS; k += 1) {
+    const [dx, dz] = [-Math.sin(yawOf(k)), -Math.cos(yawOf(k))];
+    const met = near.map((b) => ({ d: meets(x, z, dx, dz, b), h: b.h })).filter((b) => b.d !== Infinity).sort((a, b) => a.d - b.d);
     let hidden = 0; // how high the nearer houses reach, as a slope
-    for (const b of near) {
-      const d = meets(x, z, dx, dz, b);
-      if (d === Infinity) continue;
-      first = Math.min(first, d);
-      const slope = Math.min(1, b.h / Math.max(0.3, d));
+    let tower = 0;
+    for (const { d, h } of met) {
+      const slope = Math.min(1, h / Math.max(0.3, d));
       if (slope <= hidden) continue;
-      if (b.h * METRES >= TOWER_M) score += slope - hidden; // the part of the tower above what is before it
+      if (h * METRES >= TOWER_M) tower += slope - hidden; // the part of the tower above what is before it
       hidden = slope;
     }
-    if (central && first < OPEN) score -= 6;
-    if (!central && first > 0.8 && first < 3.5) score += 0.35; // houses that frame the street
-    if (lines.some((l) => metroAcross(l, x, z, dx, dz) < METRO_VIEW)) score -= 2;
+    if (tower > 0.04) towers[k] = tower + SKYLINE;
+    open[k] = met[0]?.d ?? Infinity;
+    for (const l of lines) {
+      const s = metroAcross(l, x, z, dx, dz);
+      const slope = (l.height * city.transitScale) / s;
+      if (s !== Infinity && !met.some((b) => b.d < s && b.h / b.d > slope)) metro[k]! += Math.min(4, METRO_COST / s); // houses may hide it
+    }
   }
-  return { x, z, yaw, score: score / looks };
+  let best: Spot | null = null;
+  for (let c = HALF_VIEW; c < LOOKS - HALF_VIEW; c += 1) {
+    let score = 0;
+    for (let k = c - HALF_VIEW; k <= c + HALF_VIEW; k += 1) {
+      const central = Math.abs(k - c) <= MIDDLE;
+      score += (central ? 2.4 : 0.8) * towers[k]! - (central ? 1.6 : 0.6) * metro[k]! - (central ? 1 : 0.3) * barred[k]!;
+      if (central && open[k]! < OPEN) score -= 9;
+      if (!central && open[k]! > 0.8 && open[k]! < 3.5) score += 0.35; // houses that frame the street
+    }
+    if (!best || score > best.score) best = { x, z, yaw: yawOf(c), score };
+  }
+  return best;
 }
 
 const found = new WeakMap<City, Viewpoint | null>();
 
-/** The best place of the city, `null` for one without a grid of streets (the walk then begins on the nearest road). A quick look everywhere, then a careful one round the best places. */
+/** The best place of the city, `null` for one without a grid of streets (the walk then begins on the nearest road). A look from every pavement, then from closer steps round the best places. */
 export function viewpointOf(city: City): Viewpoint | null {
   const kept = found.get(city);
   if (kept !== undefined) return kept;
@@ -125,12 +153,12 @@ export function viewpointOf(city: City): Viewpoint | null {
     const pavement = (axis === 'x' ? city.streetHalf : city.avenueHalf) + city.sidewalk / 2;
     for (let s = -0.85 * city.limit; s <= 0.85 * city.limit; s += 1.2) {
       for (const side of [-pavement, pavement]) {
-        const spot = axis === 'x' ? judge(s, at + side, 5, seen) : judge(at + side, s, 5, seen);
+        const spot = axis === 'x' ? judge(s, at + side, seen) : judge(at + side, s, seen);
         if (spot) quick.push({ ...spot, axis });
       }
     }
   }
-  const careful = quick.sort(better).slice(0, 8).flatMap(({ x, z, axis }) => [-0.6, -0.3, 0, 0.3, 0.6].map((d) => (axis === 'x' ? judge(x + d, z, 15, seen) : judge(x, z + d, 15, seen))));
+  const careful = quick.sort(better).slice(0, 8).flatMap(({ x, z, axis }) => [-0.6, -0.3, 0, 0.3, 0.6].map((d) => (axis === 'x' ? judge(x + d, z, seen) : judge(x, z + d, seen))));
   const best = careful.filter((s) => s !== null).sort(better)[0];
   const view = best ? { x: best.x, z: best.z, yaw: best.yaw } : null;
   found.set(city, view);

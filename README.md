@@ -13,7 +13,7 @@ world as a template. Anyone can publish templates in a community store.
 
 [![Melodiscape demo video](https://img.youtube.com/vi/trMNqiBFbUs/maxresdefault.jpg)](https://youtu.be/trMNqiBFbUs)
 
-![Reference look](assets/reference-image-original.png)
+![The Living City, world of the demo](docs/screenshots/demo-living-city.webp)
 
 ## Test it in 2 minutes (judges)
 
@@ -117,7 +117,7 @@ Player-first interface (plan: `docs/ui-redesign.md`), three themes (Neon, Kiro, 
 |---|---|---|
 | Music analysis | ffmpeg decode → Demucs stem separation → Basic Pitch notes → librosa tempo, beats, key, chords, energy, sections; optional timed lyrics (`.lrc`). Resumable jobs with per-stage progress. | `apps/api/music_world/analysis` |
 | World engine | `worldStateAt(plan, t)` is a pure function of playback time, driven only by the audio clock: pause, seek and replay always show the same world. Seeded PRNG per note. | `apps/web/src/engine` |
-| Default look | *Neon Nocturne*: isometric cracked plate, diagonal glowing staff with Bravura clefs and notes, lit-window city and equalizer spikes, light arcs, particles — matched to the reference image above. | `apps/web/src/templates/default`, `apps/web/src/xr` |
+| Default look | *Living City*: a town that stands at the first second and grows with the music, streets, metro, traffic, mountains and evening sky, the glowing staff round it; the walk begins where the city is seen at its best. | `apps/web/src/templates/default`, `apps/web/src/xr` |
 | AI World Director | Summarizes the analysis (no raw notes, never full lyrics in logs), asks the model for a template, then sanitizes, clamps and validates it. Providers: Meta Muse Spark, Claude on Amazon Bedrock, deterministic mock; fallback chain, cache, per-song spend cap. LLM output is data, never code. | `apps/api/music_world/director`, `apps/web/src/features/director` |
 | Template store | E-mail magic-link accounts, publish an AI-generated template (re-validated, 32 KB, built-in shapes only), public gallery, reports that hide a template at a threshold. Launch templates: Halloween **Kiroween Pumpkin Night** and the richer **Haunted Hollow** (7 custom 3D recipes: jack-o'-lantern, haunted manor…), and the ocean **Nemo Reef** (21 kinds of sea objects — fish, shark, whale, jellyfish, octopus, turtle, shipwreck, treasure chest, coral… — all standing on the plate before the first note, more of them growing as notes land). | `apps/api/music_world/templates`, `/templates` |
 | Full-screen world | The 3D view fills the whole screen on every aspect ratio (phone portrait to ultra-wide); the plate floats in a sky dome with horizon glow, stars, a fogged ground and two rings of hills, all derived from the template palette and drawn in 3 calls. The cinematic camera backs off on narrow screens to keep the plate in view. | `apps/web/src/xr/views/environment-view.ts`, `scripts/blank-ratio.mjs` |

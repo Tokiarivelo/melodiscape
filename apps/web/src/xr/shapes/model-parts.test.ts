@@ -2,12 +2,13 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { BoxGeometry, Float32BufferAttribute, Group, Mesh, MeshStandardMaterial, Object3D } from 'three';
-import { describe, expect, it } from 'vitest';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { describe, expect, it, vi } from 'vitest';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { bakeModel, paletteRoleOf } from './model-bake';
 import { anchorOf } from './model-anchors';
 import { morphPresets } from './model-bake';
-import { mergedGeometry, modelPartsOf, parseModelParts, partsOfScene } from './model-parts';
+import { loadModelParts, mergedGeometry, modelPartsOf, parseModelParts, partsOfScene } from './model-parts';
 
 describe('model parts (13-authored-models 1.3)', () => {
   it('lists one part per mesh with its material, placed in world space', () => {
@@ -216,5 +217,25 @@ describe('morphPresets (13-authored-models 2.6)', () => {
     expect(morphPresets(block, [{ morphs: {} }, { morphs: {} }])).toEqual([]);
     expect(morphPresets(block, [{ morphs: { haut: 1 } }])).toEqual([]); // one look is the recipe itself
     expect(morphPresets(null, [{ morphs: { haut: 1 } }, {}])).toEqual([]);
+  });
+});
+
+describe('a hundred files asked for at once', () => {
+  it('are read a few at a time, the most wanted first', async () => {
+    const asked: string[] = [];
+    const answers: (() => void)[] = [];
+    vi.spyOn(GLTFLoader.prototype, 'loadAsync').mockImplementation((url: string) => {
+      asked.push(url.split('/').pop()!);
+      return new Promise((_, fail) => answers.push(() => fail(new Error('no file'))));
+    });
+    const all = [...Array.from({ length: 8 }, (_, i) => loadModelParts(`bench_${i}`, '/turns')), loadModelParts('house', '/turns', 12), loadModelParts('tower', '/turns', 130)];
+    expect(asked).toHaveLength(6);
+    for (let i = 0; i < all.length; i += 1) {
+      answers[i]!();
+      await new Promise((r) => setTimeout(r, 0));
+    }
+    expect(asked.slice(6)).toEqual(['tower.glb', 'house.glb', 'bench_6.glb', 'bench_7.glb']);
+    expect(await Promise.all(all)).toEqual(all.map(() => null)); // a file that does not come holds nobody up
+    vi.restoreAllMocks();
   });
 });

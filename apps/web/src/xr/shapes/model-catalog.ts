@@ -437,13 +437,13 @@ const detailKey = (file: string, detail: ModelDetail) => (detail === 'full' ? fi
  * The raw merged geometry of a GLB file in `/models`, loaded once; `null` when it cannot load. `detail` other than
  * `full` gives a lighter copy (`lod.ts`), made once per file and detail; the editor always asks for `full`.
  */
-export function loadModelFile(file: string, base = '/models', detail: ModelDetail = 'full'): Promise<BufferGeometry | null> {
+export function loadModelFile(file: string, base = '/models', detail: ModelDetail = 'full', priority = 0): Promise<BufferGeometry | null> {
   const key = detailKey(file, detail);
   let promise = cache.get(key);
   if (!promise) {
     const source =
       detail === 'full'
-        ? loadModelParts(file, base)
+        ? loadModelParts(file, base, priority)
             .then((model) => {
               const merged = model && mergedGeometry(model);
               forgetModelParts(file, base);
@@ -451,7 +451,7 @@ export function loadModelFile(file: string, base = '/models', detail: ModelDetai
             })
             .catch(() => null)
         : // A model with levels keeps its detailed parts (its twins draw them up close only), but not a heavy stand-in; one with lists made beforehand has its light levels already.
-          loadModelFile(file, base).then((full) => {
+          loadModelFile(file, base, 'full', priority).then((full) => {
             if (!full) return full;
             if (bakedOf(full)) {
               const light = lightened(full, lodLists(full), LOD_ATTRIBUTE);

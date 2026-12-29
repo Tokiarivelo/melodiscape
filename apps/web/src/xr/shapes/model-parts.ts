@@ -241,8 +241,28 @@ const ASSET_ID = /^a_[0-9a-f]{32}$/;
 export const isAssetModel = (file: string): boolean => ASSET_ID.test(file);
 export const modelUrl = (file: string, base = '/models'): string => (isAssetModel(file) ? `/api/models/${file}.glb` : `${base}/${file}.glb`);
 
-/** The named parts of a GLB file in `/models`, loaded once; `null` when it cannot load. */
-export function loadModelParts(file: string, base = '/models'): Promise<ModelParts | null> {
+/** Files read at the same time: more only makes the first one arrive later. */
+const AT_ONCE = 6;
+let reading = 0;
+const line: { readonly priority: number; readonly start: () => void }[] = [];
+/** Reads a file when its turn comes: a town asks for more than a hundred at once, and its towers should not wait for its benches. Higher priorities go first, then first come first served. */
+function inTurn<T>(priority: number, read: () => Promise<T>): Promise<T> {
+  return new Promise<T>((done, failed) => {
+    const start = (): void => {
+      reading += 1;
+      read().then(done, failed).finally(() => {
+        reading -= 1;
+        line.shift()?.start();
+      });
+    };
+    if (reading < AT_ONCE) return start();
+    const after = line.findIndex((l) => l.priority < priority);
+    line.splice(after < 0 ? line.length : after, 0, { priority, start });
+  });
+}
+
+/** The named parts of a GLB file in `/models`, loaded once; `null` when it cannot load. `priority`: who goes first when many are asked for. */
+export function loadModelParts(file: string, base = '/models', priority = 0): Promise<ModelParts | null> {
   let promise = cache.get(`${base}/${file}`);
   if (!promise) {
     // A forged object (`forge_<id>`, spec 18 task 11.1) comes from its build or its figurine GLB, not from `/models`.
@@ -252,8 +272,7 @@ export function loadModelParts(file: string, base = '/models'): Promise<ModelPar
       cache.set(`${base}/${file}`, promise);
       return promise;
     }
-    promise = modelLoader()
-      .loadAsync(forge ? forge.url : modelUrl(file, base))
+    promise = inTurn(priority, () => modelLoader().loadAsync(forge ? forge.url : modelUrl(file, base)))
       .then((gltf) => {
         return modelPartsOf(gltf.scene);
       })

@@ -342,3 +342,19 @@ Before and after, same instant, same place, in turns:
 - Left to do for the great town on a weak phone: about 1 M triangles and 200 to 350 draws remain; more than half of the triangles are behind other buildings (`hidden`, measured), so the next step is not to draw what is hidden.
 - `scripts/phone-check.mjs` does docs/phone-test.md over USB in one command.
 
+## The demo is the Living City (phase O4, 2026-12-29)
+
+Owner: "the official demo is not beautiful, remove it and put the Living City"; "a place where one can see the beauty of the town, not under the metro". Three things hid it:
+
+| At the first second | Now |
+|---|---|
+| No building: the city was empty and the notes built it | `STANDING_CITIES` (`engine/city.ts`): the scenery of the city stands (110 of its 258 lots, the innermost first), all its streets are drawn; the notes build the rest |
+| The walk began under a viaduct | `engine/viewpoint.ts`: pavements judged by the towers seen above the roofs, the open street, the houses that frame it, and the metro kept away; a quick look at all, a careful one at the best eight, 12 to 28 ms; another city for another seed, so no place is written by hand |
+| Night, rain and storm: the first chords of the demo song are minor and loud | the weather of the music comes in over 14 s (`OPENING_SEC`), the hour of this city is the evening (`BEST_HOUR`) |
+
+- `BUILTIN_TEMPLATES` and the last fallback of the director are the Living City; three equal files, two tests. The plate world stays as `templates/default/test-plate.json` for the tests: light, and saved copies of it still open.
+- The price: the demo is a heavy town in place of a light plate: about 72 MB of models at the first visit, 13 to 24 pictures a second on the owner's phone where the plate had 60.
+- The plan of the demo's town comes with the page (`features/player/demo/living-city.layout.json`, seed 162, chosen among 400 cities, then by eye). It used to come from
+  the server after the page: the walk began at the best place of a first town, and another one was then drawn, often with a viaduct over the viewer. For every
+  other song, who has not walked yet is put at the new beginning (`updateWalkBounds`).
+
