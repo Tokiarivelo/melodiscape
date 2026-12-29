@@ -7,13 +7,14 @@
  * kind names (data).
  */
 import { SHORE_FILES } from '@/engine/beach';
-import { BufferGeometry, Matrix4 } from 'three';
-import { bakedOf, withBakedLists } from './baked-lods';
+import { Box3, BufferGeometry, Matrix4, Vector3 } from 'three';
+import { bakedOf, lightened, withBakedLists } from './baked-lods';
+import { lodLists } from './lod-twins';
 import { BUILDING_TYPES } from '@/engine/building-types';
 import { TOWN_HOUSES, houseScale } from '@/engine/town';
 import { LOD_MATTER_TRIANGLES, LOD_MAX_TRIANGLES, LOD_STAND_IN_TRIANGLES, lightenStandIn, simplifyGeometry, type ModelDetail } from './lod';
 import { LOD_ATTRIBUTE, hasMatter } from './matter-shading';
-import { loadModelParts, mergedGeometry } from './model-parts';
+import { forgetModelParts, loadModelParts, mergedGeometry } from './model-parts';
 
 export interface ModelSpec {
   /** File name in `/models` without extension. */
@@ -252,9 +253,21 @@ export function fitModel(
   footprint: number,
   nominalHeight: number,
 ): BufferGeometry {
-  const g = geometry.clone().applyMatrix4(fitMatrix(geometry, spec, footprint, nominalHeight));
+  const g = movable(geometry).applyMatrix4(fitMatrix(geometry, spec, footprint, nominalHeight));
   g.computeBoundingBox();
   g.computeBoundingSphere();
+  return g;
+}
+
+const corner = new Vector3();
+
+/** A copy whose places and normals may be moved; all that a move leaves as it is belongs to both. */
+function movable(geometry: BufferGeometry): BufferGeometry {
+  const g = new BufferGeometry();
+  for (const [name, a] of Object.entries(geometry.attributes)) g.setAttribute(name, name === 'position' || name === 'normal' ? a.clone() : a);
+  if (geometry.index) g.setIndex(geometry.index);
+  for (const { start, count, materialIndex } of geometry.groups) g.addGroup(start, count, materialIndex);
+  g.userData = geometry.userData;
   return g;
 }
 
@@ -268,10 +281,9 @@ export function fitMatrix(
   const turn = new Matrix4();
   if (spec.forward === 'z') turn.premultiply(new Matrix4().makeRotationY(Math.PI / 2));
   if (spec.flip) turn.premultiply(new Matrix4().makeRotationY(Math.PI));
-  const turned = geometry.clone().applyMatrix4(turn);
-  turned.computeBoundingBox();
-  const box = turned.boundingBox!;
-  turned.dispose();
+  const box = new Box3();
+  const at = geometry.getAttribute('position');
+  for (let i = 0; i < at.count; i += 1) box.expandByPoint(corner.fromBufferAttribute(at, i).applyMatrix4(turn));
   const side = Math.max(box.max.x - box.min.x, box.max.z - box.min.z);
   const k = spec.scale ?? 1;
   return new Matrix4()
@@ -391,7 +403,7 @@ const PLAN_BUILDING_MODELS: Readonly<Record<number, string>> = { ...BUILDING_VAR
 
 /** Fits a building model in the unit box of a building variant: base at y = 0, centred, longest side 1, height 1. */
 export function fitBuildingModel(geometry: BufferGeometry): BufferGeometry {
-  const g = geometry.clone();
+  const g = movable(geometry);
   g.computeBoundingBox();
   const box = g.boundingBox!;
   const side = Math.max(box.max.x - box.min.x, box.max.z - box.min.z);
@@ -434,12 +446,18 @@ export function loadModelFile(file: string, base = '/models', detail: ModelDetai
         ? loadModelParts(file, base)
             .then((model) => {
               const merged = model && mergedGeometry(model);
+              forgetModelParts(file, base);
               return merged && hasMatter(merged) && base === '/models' ? withBakedLists(merged, `${base}/${file}.lod`) : merged;
             })
             .catch(() => null)
         : // A model with levels keeps its detailed parts (its twins draw them up close only), but not a heavy stand-in; one with lists made beforehand has its light levels already.
           loadModelFile(file, base).then((full) => {
-            if (!full || bakedOf(full)) return full;
+            if (!full) return full;
+            if (bakedOf(full)) {
+              const light = lightened(full, lodLists(full), LOD_ATTRIBUTE);
+              if (light !== full) for (const kept of [cache, settled]) kept.delete(file); // whoever wants the whole model (a cabin) has it read again
+              return light;
+            }
             if (full.hasAttribute(LOD_ATTRIBUTE)) return lightenStandIn(full, LOD_ATTRIBUTE, LOD_STAND_IN_TRIANGLES);
             return simplifyGeometry(full, hasMatter(full) ? LOD_MATTER_TRIANGLES : LOD_MAX_TRIANGLES[detail]);
           });

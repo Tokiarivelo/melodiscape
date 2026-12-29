@@ -6,6 +6,7 @@
  * A model without the attribute looks as it did.
  */
 import { bakedOf } from './baked-lods';
+import { NOISE_GLSL, noiseTexture } from './noise-texture';
 import { BufferAttribute, BufferGeometry, DoubleSide, MeshDepthMaterial, MeshPhysicalMaterial, RGBADepthPacking, Vector3, type MeshStandardMaterial, type Texture } from 'three';
 import { GLASS_LIGHT } from './city-materials';
 import { MW_INSTANCE_GLSL } from './instance-glsl';
@@ -96,6 +97,7 @@ export function addMatter(material: MeshStandardMaterial, { metres, liveryOnly =
     shader.uniforms.uMwNight = GLASS_LIGHT.night;
     shader.uniforms.uMwWet = GLASS_LIGHT.wet;
     shader.uniforms.uMwThrough = SUN_THROUGH;
+    shader.uniforms.uMwNoise = { value: noiseTexture() };
     if (rooms) shader.uniforms.uMwSprig = { value: sprigTexture() };
     if (time) shader.uniforms.uMwTime = time;
     shader.vertexShader =
@@ -127,13 +129,8 @@ ${rooms ? `  vMwRoom = ${ROOM_ATTRIBUTE};
       (rooms ? ROOM_GLSL : '') +
       `flat varying float vMwMatter;\nvarying vec3 vMwAt;\nvarying vec3 vMwFlat;\nuniform float uMwNight;\nuniform float uMwWet;\nuniform float uMwThrough;
 float mwH3(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
-float mwNoise3(vec3 p) {
-  vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(mix(mwH3(i), mwH3(i + vec3(1,0,0)), f.x), mix(mwH3(i + vec3(0,1,0)), mwH3(i + vec3(1,1,0)), f.x), f.y),
-             mix(mix(mwH3(i + vec3(0,0,1)), mwH3(i + vec3(1,0,1)), f.x), mix(mwH3(i + vec3(0,1,1)), mwH3(i + vec3(1,1,1)), f.x), f.y), f.z);
-}
-// a grain of cells one metre / k wide, gone before it is finer than two pixels
-float mwGrain(vec3 k) { vec3 q = vMwAt * k; float w = max(length(fwidth(q)), 1e-4); return (mwNoise3(q) - 0.5) * (1.0 - smoothstep(0.35, 0.9, w)); }
+${NOISE_GLSL}// a grain of cells one metre / k wide, gone before it is finer than two pixels (and then not worked out)
+float mwGrain(vec3 k) { vec3 q = vMwAt * k; float w = max(length(fwidth(q)), 1e-4); if (w > 0.9) return 0.0; return (mwNoise3(q) - 0.5) * (1.0 - smoothstep(0.35, 0.9, w)); }
 vec3 mwLook(float m) {
 ${names.map((n, i) => `  ${i ? 'else ' : ''}if (m < ${(MATTER[n] + 0.5).toFixed(1)}) return ${vec3(LOOK[n])};`).join('\n')}
   return ${vec3(LOOK.plain)};
@@ -230,7 +227,7 @@ ${rooms ? `  totalEmissiveRadiance += mwInside;
   if (mwIs(${MATTER.sprig}.0)) totalEmissiveRadiance += diffuseColor.rgb * vec3(0.95, 1.0, 0.6) * mix(0.10, 0.03, uMwThrough) * (1.0 - uMwNight); // the light that wanders in a crown` : ''}`,
         );
   };
-  material.customProgramCacheKey = () => `mw-matter-v10-${motion?.key ?? ''}${spin?.key ?? ''}-${liveryOnly ? 1 : 0}${rooms ? 'r' : ''}${time ? 't' : ''}`;
+  material.customProgramCacheKey = () => `mw-matter-v11-${motion?.key ?? ''}${spin?.key ?? ''}-${liveryOnly ? 1 : 0}${rooms ? 'r' : ''}${time ? 't' : ''}`;
 }
 
 /** The shadow of a tree has the holes of its twigs, not the squares of its cards. */
@@ -256,44 +253,42 @@ export function splitGlass(geometry: BufferGeometry): [BufferGeometry, BufferGeo
     parts[Math.round(matter.getX(at(0))) === MATTER.glass ? 1 : 0].push(at(0), at(1), at(2));
   }
   if (parts[1].length === 0) return [geometry, null];
-  const pick = (used: number[]): BufferGeometry => {
-    const out = new BufferGeometry();
-    const back = new Map<number, number>();
-    const index = used.map((v) => {
-      if (!back.has(v)) back.set(v, back.size);
-      return back.get(v)!;
-    });
-    const from = [...back.keys()];
-    for (const [name, a] of Object.entries(geometry.attributes)) {
-      const data = new (a.array.constructor as new (n: number) => Float32Array)(from.length * a.itemSize);
-      from.forEach((v, i) => {
-        for (let k = 0; k < a.itemSize; k += 1) data[i * a.itemSize + k] = a.array[v * a.itemSize + k]!;
-      });
-      out.setAttribute(name, new BufferAttribute(data, a.itemSize, a.normalized));
-    }
-    out.setIndex(index);
-    out.userData = { back };
-    return out;
-  };
-  const halves: [BufferGeometry, BufferGeometry] = [pick(parts[0]), pick(parts[1])];
-  const baked = bakedOf(geometry);
-  if (baked) halves.forEach((half, n) => { // the lighter lists follow their vertices
-    const { back } = half.userData as { back: Map<number, number> };
-    half.userData = {
-      lods: baked.map((list) => {
-        if (!list) return null;
-        const mine: number[] = [];
-        for (let i = 0; i < list.length; i += 3) {
-          if ((Math.round(matter.getX(list[i]!)) === MATTER.glass ? 1 : 0) !== n) continue;
-          const [a, b, c] = [back.get(list[i]!), back.get(list[i + 1]!), back.get(list[i + 2]!)];
-          if (a !== undefined && b !== undefined && c !== undefined) mine.push(a, b, c);
-        }
-        return Uint32Array.from(mine);
-      }),
-    };
+  // what is not glass keeps the vertices of the model: a list of its own is all it needs
+  const rest = new BufferGeometry();
+  for (const [name, a] of Object.entries(geometry.attributes)) rest.setAttribute(name, a);
+  rest.setIndex(new BufferAttribute(matter.count > 65535 ? Uint32Array.from(parts[0]) : Uint16Array.from(parts[0]), 1));
+  // the panes are few: vertices of their own
+  const panes = new BufferGeometry();
+  const back = new Map<number, number>();
+  const index = parts[1].map((v) => {
+    if (!back.has(v)) back.set(v, back.size);
+    return back.get(v)!;
   });
-  else for (const half of halves) half.userData = {};
-  return halves;
+  const from = [...back.keys()];
+  for (const [name, a] of Object.entries(geometry.attributes)) {
+    const data = new (a.array.constructor as new (n: number) => Float32Array)(from.length * a.itemSize);
+    from.forEach((v, i) => {
+      for (let k = 0; k < a.itemSize; k += 1) data[i * a.itemSize + k] = a.array[v * a.itemSize + k]!;
+    });
+    panes.setAttribute(name, new BufferAttribute(data, a.itemSize, a.normalized));
+  }
+  panes.setIndex(index);
+  const baked = bakedOf(geometry);
+  if (baked) { // the lighter lists follow their vertices
+    const glass = (v: number): boolean => Math.round(matter.getX(v)) === MATTER.glass;
+    const take = (list: Uint32Array, mine: (v: number) => boolean, name: (v: number) => number | undefined): Uint32Array => {
+      const out: number[] = [];
+      for (let i = 0; i < list.length; i += 3) {
+        if (!mine(list[i]!)) continue;
+        const [a, b, c] = [name(list[i]!), name(list[i + 1]!), name(list[i + 2]!)];
+        if (a !== undefined && b !== undefined && c !== undefined) out.push(a, b, c);
+      }
+      return Uint32Array.from(out);
+    };
+    rest.userData = { lods: baked.map((list) => list && take(list, (v) => !glass(v), (v) => v)) };
+    panes.userData = { lods: baked.map((list) => list && take(list, glass, (v) => back.get(v))) };
+  }
+  return [rest, panes];
 }
 
 /** Tinted glass: dark, mirror-smooth, the reflection of the sky stronger at a grazing look, the inside still visible. */
