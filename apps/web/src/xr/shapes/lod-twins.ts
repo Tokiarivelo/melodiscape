@@ -25,6 +25,7 @@ import {
 } from 'three';
 import { detail } from '../detail';
 import { bakedOf } from './baked-lods';
+import { depthFirst } from './depth-first';
 import { DRAW_ORDER } from './draw-order';
 import { LOD_ATTRIBUTE, WHO_ATTRIBUTE } from './matter-shading';
 import { SHADOW_CELL_M, shadowIndex, whenFree } from './shadow-shape';
@@ -84,6 +85,8 @@ export function bakedLevels([mid, far]: readonly [number, number]): readonly Twi
 export interface TwinLayer {
   readonly geometry: BufferGeometry;
   readonly material: Material;
+  /** What has holes: the material of its outline, drawn before `material` gives it its colour (`depth-first.ts`). */
+  readonly outline?: Material;
   /** The panes are drawn after the walls and cast no shadow. */
   readonly glass?: boolean;
   /** Draws the shadow of a material that cuts holes in its surface (leaves). */
@@ -212,7 +215,8 @@ export class LodTwins {
       if (layer.shadow) mesh.customDepthMaterial = layer.shadow;
       mesh.frustumCulled = false;
       mesh.count = 0;
-      mesh.renderOrder = layer.glass ? 2 : level * DRAW_ORDER.level; // the nearest first
+      mesh.renderOrder = layer.glass ? 2 : layer.outline ? DRAW_ORDER.leaves : level * DRAW_ORDER.level; // the nearest first
+      if (layer.outline) depthFirst(mesh, layer.outline);
       mesh.onBeforeRender = seen;
       parent.add(mesh);
       return mesh;

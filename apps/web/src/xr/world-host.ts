@@ -734,7 +734,7 @@ async function buildWorld(
   let probe: FpsProbe | null = qualityStore.state.userChosen || qualityStore.quality === "low" ? null : new FpsProbe();
   const rise = new RiseProbe();
   const probeFrame = (): void => {
-    setDetail(world.session ? 0 : world.renderer.domElement.height, world.camera.fov);
+    setDetail(world.session ? 0 : world.renderer.domElement.height, world.camera.fov, device.grade === "weak");
     if (!world.session) {
       const now = performance.now();
       const ratio = sharpnessNow().frame(now);

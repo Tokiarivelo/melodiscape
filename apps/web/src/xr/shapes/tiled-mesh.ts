@@ -2,10 +2,10 @@
  * One large fixed shape (the viaducts of a town and their stations) cut into square tiles, so that only those in the picture are drawn; from afar each is drawn without its
  * pieces finer than a pixel (rails, posts, bolts, the edges of beams), which would only flicker.
  */
-import { BufferAttribute, BufferGeometry, Mesh, Vector3, type Material } from 'three';
+import { Box3, BufferAttribute, BufferGeometry, Mesh, MeshBasicMaterial, Sphere, Vector3, type Material } from 'three';
 
-/** The triangles of `geometry` by the tile their first corner stands in: the vertices of each tile, renumbered. */
-export function tilesOf(geometry: BufferGeometry, tiles: number): BufferGeometry[] {
+/** The corners of the triangles of `geometry`, by the tile (`tiles` along its longer side) the first one stands in. */
+function listsOf(geometry: BufferGeometry, tiles: number): number[][] {
   const position = geometry.getAttribute('position');
   geometry.computeBoundingBox();
   const { min, max } = geometry.boundingBox!;
@@ -19,7 +19,44 @@ export function tilesOf(geometry: BufferGeometry, tiles: number): BufferGeometry
     if (!list) lists.set(key, (list = []));
     list.push(at(i), at(i + 1), at(i + 2));
   }
-  return [...lists.values()].map((list) => {
+  return [...lists.values()];
+}
+
+const UNSEEN = new MeshBasicMaterial({ visible: false });
+const TILE = 'mwTile';
+/**
+ * Has `mesh` (a whole town's ground, a range of mountains) drawn by tiles that share its vertices, so that what is behind the viewer is not worked out. The mesh keeps its
+ * geometry for whoever reads it and draws nothing itself. To be called again when its geometry or its material changes.
+ */
+export function drawByTiles(mesh: Mesh, material: Material, tiles: number): void {
+  for (const old of mesh.children.filter((o) => o.userData[TILE])) {
+    (old as Mesh).geometry.dispose();
+    old.removeFromParent();
+  }
+  const { geometry } = mesh;
+  const position = geometry.getAttribute('position');
+  mesh.material = UNSEEN;
+  for (const list of position ? listsOf(geometry, tiles) : []) {
+    const part = new BufferGeometry();
+    for (const [name, a] of Object.entries(geometry.attributes)) part.setAttribute(name, a);
+    part.setIndex(new BufferAttribute(position.count > 65535 ? Uint32Array.from(list) : Uint16Array.from(list), 1));
+    const box = new Box3();
+    for (const v of list) box.expandByPoint(centre.fromBufferAttribute(position, v));
+    part.boundingBox = box;
+    part.boundingSphere = box.getBoundingSphere(new Sphere());
+    const tile = new Mesh(part, material);
+    tile.name = mesh.name;
+    tile.renderOrder = mesh.renderOrder;
+    tile.receiveShadow = mesh.receiveShadow;
+    tile.userData[TILE] = true;
+    mesh.add(tile);
+    geometry.addEventListener('dispose', () => part.dispose());
+  }
+}
+
+/** The triangles of `geometry` by the tile their first corner stands in: the vertices of each tile, renumbered. */
+export function tilesOf(geometry: BufferGeometry, tiles: number): BufferGeometry[] {
+  return listsOf(geometry, tiles).map((list) => {
     const back = new Map<number, number>();
     const index = Uint32Array.from(list, (v) => {
       let to = back.get(v);

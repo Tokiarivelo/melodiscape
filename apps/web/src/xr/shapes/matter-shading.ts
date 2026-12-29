@@ -6,6 +6,7 @@
  * A model without the attribute looks as it did.
  */
 import { bakedOf } from './baked-lods';
+import { SAME_PLACE } from './depth-first';
 import { NOISE_GLSL, noiseTexture } from './noise-texture';
 import { BufferAttribute, BufferGeometry, DoubleSide, MeshDepthMaterial, MeshPhysicalMaterial, RGBADepthPacking, Vector3, type MeshStandardMaterial, type Texture } from 'three';
 import { GLASS_LIGHT } from './city-materials';
@@ -75,6 +76,11 @@ export interface MatterOptions {
   readonly metres: number | readonly [number, number, number];
   /** The panes carry `ROOM_ATTRIBUTE`: rooms are drawn behind them, and leaves in place of the sprig cards. */
   readonly rooms?: boolean;
+  /**
+   * False for a geometry without leaves nor hologram (`splitCuts`): nothing is cut out of its surface, so its program holds no `discard`. With one, a graphics card works out
+   * every hidden pixel: half the time of a town. What has holes is drawn in two steps (`depth-first.ts`): its `outline`, then its colour where it is `seen`.
+   */
+  readonly cut?: boolean | 'outline' | 'seen';
   /** Seconds of the song: leaves move in the wind (frozen while the music is paused). */
   readonly time?: { value: number };
   /** The instance colour paints the `livery` faces only (a line of the metro); otherwise it tints everything, as on other kinds. */
@@ -85,8 +91,12 @@ export interface MatterOptions {
   readonly spin?: { readonly key: string; readonly normal: string; readonly glsl: string };
 }
 
+/** GLSL: the holes between the leaves of a sprig (`leaf`: its point of the picture); twigs keep their mass in the distance. */
+const LEAF_HOLES = `    float lod = max(0.0, log2(max(length(dFdx(vMwRoom)), length(dFdy(vMwRoom))) * 1024.0));
+    if (leaf.a * (1.0 + lod * 0.09) < 0.5) discard;`;
+
 /** Adds the matter classes to a lit material. Uses the shared `night` light of the city: lamps burn brighter after dusk. */
-export function addMatter(material: MeshStandardMaterial, { metres, liveryOnly = false, rooms = false, time, motion, spin }: MatterOptions): void {
+export function addMatter(material: MeshStandardMaterial, { metres, liveryOnly = false, rooms = false, cut = true, time, motion, spin }: MatterOptions): void {
   const [mx, my, mz] = typeof metres === 'number' ? [metres, metres, metres] : metres;
   const names = Object.keys(MATTER) as Matter[];
   if (motion) material.userData.mwWho = true;
@@ -98,7 +108,8 @@ export function addMatter(material: MeshStandardMaterial, { metres, liveryOnly =
     shader.uniforms.uMwWet = GLASS_LIGHT.wet;
     shader.uniforms.uMwThrough = SUN_THROUGH;
     shader.uniforms.uMwNoise = { value: noiseTexture() };
-    if (rooms) shader.uniforms.uMwSprig = { value: sprigTexture() };
+    if (cut === 'outline' || cut === 'seen') shader.vertexShader = SAME_PLACE + shader.vertexShader;
+    if (rooms && cut) shader.uniforms.uMwSprig = { value: sprigTexture() };
     if (time) shader.uniforms.uMwTime = time;
     shader.vertexShader =
       MW_INSTANCE_GLSL +
@@ -166,13 +177,12 @@ ${WALL_GLSL}` +
     mwBump = 0.05 * vec3(0.0, mwGrain(vec3(1.5, 26.0, 1.5)), 0.0);
   }
   mwWall(diffuseColor.rgb, mwBump);
-${rooms ? `  if (mwIs(${MATTER.sprig}.0)) {
+${rooms && cut ? `  if (mwIs(${MATTER.sprig}.0)) {
     vec4 leaf = texture2D(uMwSprig, vMwRoom);
-    float lod = max(0.0, log2(max(length(dFdx(vMwRoom)), length(dFdy(vMwRoom))) * 1024.0));
-    if (leaf.a * (1.0 + lod * 0.09) < 0.5) discard; // twigs keep their mass in the distance
+${cut === 'seen' ? '' : LEAF_HOLES}
     diffuseColor.rgb *= mix(vec3(0.42, 0.50, 0.36), vec3(1.42, 1.32, 1.05), leaf.r);
   }
-  vec3 mwInside = vec3(0.0);
+` : ''}${rooms ? `  vec3 mwInside = vec3(0.0);
   if (mwIs(${MATTER.room}.0)) mwInside = mwRoom(diffuseColor.rgb);
   if (mwIs(${MATTER.ashlar}.0)) mwAshlar(diffuseColor.rgb, mwBump);` : ''}
   if (mwIs(${MATTER.water}.0)) mwBump += 0.05 * vec3(mwGrain(vec3(2.4, 1.0, 3.1)) + mwGrain(vec3(7.0, 1.0, 5.0)), 0.0, mwGrain(vec3(3.3, 1.0, 2.2)) + mwGrain(vec3(5.0, 1.0, 8.0)));`,
@@ -216,9 +226,9 @@ ${rooms ? `  if (mwIs(${MATTER.sprig}.0)) normal = normalize(vNormal); // both s
     totalEmissiveRadiance += diffuseColor.rgb * (0.22 + 0.75 * rim * rim) * mix(1.0, 1.35, uMwNight);
   }
 ${rooms && time ? `  if (mwIs(${MATTER.advert}.0)) { totalEmissiveRadiance += mwAdvert(vMwRoom) * mix(0.80, 0.95, uMwNight); diffuseColor.rgb *= 0.05; }` : ''}
-${time ? `  if (mwIs(${MATTER.holo}.0)) { // scan lines up close, a plain glow from afar
+${time && cut ? `  if (mwIs(${MATTER.holo}.0)) { // scan lines up close, a plain glow from afar
     float line = vMwAt.y * 70.0 - uMwTime * 2.0, close = 1.0 - smoothstep(0.3, 0.7, fwidth(line));
-    if (close > 0.5 && fract(line) < 0.42) discard;
+${cut === 'seen' ? '' : '    if (close > 0.5 && fract(line) < 0.42) discard;'}
     float edge = 1.0 - abs(dot(normalize(vViewPosition), normalize(vNormal)));
     totalEmissiveRadiance += vec3(0.30, 0.88, 1.0) * (0.35 + 0.85 * edge) * (0.92 + 0.08 * sin(uMwTime * 31.0) * sin(uMwTime * 7.0));
     diffuseColor.rgb = vec3(0.0);
@@ -226,8 +236,23 @@ ${time ? `  if (mwIs(${MATTER.holo}.0)) { // scan lines up close, a plain glow f
 ${rooms ? `  totalEmissiveRadiance += mwInside;
   if (mwIs(${MATTER.sprig}.0)) totalEmissiveRadiance += diffuseColor.rgb * vec3(0.95, 1.0, 0.6) * mix(0.10, 0.03, uMwThrough) * (1.0 - uMwNight); // the light that wanders in a crown` : ''}`,
         );
+    if (cut === 'outline') {
+      shader.fragmentShader = `flat varying float vMwMatter;
+varying vec3 vMwAt;
+${rooms ? 'varying vec2 vMwRoom;\nuniform sampler2D uMwSprig;\n' : ''}${time ? 'uniform float uMwTime;\n' : ''}void main() {
+${rooms ? `  if (abs(vMwMatter - ${MATTER.sprig}.0) < 0.5) {
+    vec4 leaf = texture2D(uMwSprig, vMwRoom);
+${LEAF_HOLES}
+  }` : ''}
+${time ? `  if (abs(vMwMatter - ${MATTER.holo}.0) < 0.5) {
+    float line = vMwAt.y * 70.0 - uMwTime * 2.0;
+    if (smoothstep(0.3, 0.7, fwidth(line)) < 0.5 && fract(line) < 0.42) discard;
+  }` : ''}
+  gl_FragColor = vec4(1.0);
+}`;
+    }
   };
-  material.customProgramCacheKey = () => `mw-matter-v11-${motion?.key ?? ''}${spin?.key ?? ''}-${liveryOnly ? 1 : 0}${rooms ? 'r' : ''}${time ? 't' : ''}`;
+  material.customProgramCacheKey = () => `mw-matter-v11-${motion?.key ?? ''}${spin?.key ?? ''}-${liveryOnly ? 1 : 0}${rooms ? 'r' : ''}${time ? 't' : ''}${cut === true ? '' : cut || 's'}`;
 }
 
 /** The shadow of a tree has the holes of its twigs, not the squares of its cards. */
@@ -242,53 +267,78 @@ export function leafShadowMaterial(): MeshDepthMaterial {
   return material;
 }
 
-/** Splits the glass off a model: `[everything else, the panes]`; the panes are `null` when there are none. */
-export function splitGlass(geometry: BufferGeometry): [BufferGeometry, BufferGeometry | null] {
+/** The triangles of `geometry` whose matter `mine` wants: a list of its own on the same vertices, and the lighter lists that go with it. `null` when there are none. */
+function partOf(geometry: BufferGeometry, mine: (matter: number) => boolean): BufferGeometry | null {
   const matter = geometry.getAttribute(MATTER_ATTRIBUTE);
-  if (!matter) return [geometry, null];
-  const count = geometry.index ? geometry.index.count : matter.count;
-  const parts: [number[], number[]] = [[], []];
-  for (let i = 0; i < count; i += 3) {
-    const at = (k: number): number => (geometry.index ? geometry.index.getX(i + k) : i + k);
-    parts[Math.round(matter.getX(at(0))) === MATTER.glass ? 1 : 0].push(at(0), at(1), at(2));
-  }
-  if (parts[1].length === 0) return [geometry, null];
-  // what is not glass keeps the vertices of the model: a list of its own is all it needs
-  const rest = new BufferGeometry();
-  for (const [name, a] of Object.entries(geometry.attributes)) rest.setAttribute(name, a);
-  rest.setIndex(new BufferAttribute(matter.count > 65535 ? Uint32Array.from(parts[0]) : Uint16Array.from(parts[0]), 1));
-  // the panes are few: vertices of their own
-  const panes = new BufferGeometry();
+  const wanted = (v: number): boolean => mine(Math.round(matter.getX(v)));
+  const take = (count: number, at: (i: number) => number): number[] => {
+    const out: number[] = [];
+    for (let i = 0; i + 2 < count; i += 3) if (wanted(at(i))) out.push(at(i), at(i + 1), at(i + 2));
+    return out;
+  };
+  const { index } = geometry;
+  const list = take(index ? index.count : matter.count, (i) => (index ? index.getX(i) : i));
+  if (list.length === 0) return null;
+  const out = new BufferGeometry();
+  for (const [name, a] of Object.entries(geometry.attributes)) out.setAttribute(name, a);
+  out.setIndex(new BufferAttribute(matter.count > 65535 ? Uint32Array.from(list) : Uint16Array.from(list), 1));
+  const lods = bakedOf(geometry);
+  if (lods) out.userData = { lods: lods.map((l) => l && Uint32Array.from(take(l.length, (i) => l[i]!))) };
+  return out;
+}
+
+/** The same with vertices of its own: for a small part of a large model. */
+function apart(part: BufferGeometry): BufferGeometry {
   const back = new Map<number, number>();
-  const index = parts[1].map((v) => {
+  const index = Array.from(part.index!.array, (v) => {
     if (!back.has(v)) back.set(v, back.size);
     return back.get(v)!;
   });
   const from = [...back.keys()];
-  for (const [name, a] of Object.entries(geometry.attributes)) {
+  const out = new BufferGeometry();
+  for (const [name, a] of Object.entries(part.attributes)) {
     const data = new (a.array.constructor as new (n: number) => Float32Array)(from.length * a.itemSize);
     from.forEach((v, i) => {
       for (let k = 0; k < a.itemSize; k += 1) data[i * a.itemSize + k] = a.array[v * a.itemSize + k]!;
     });
-    panes.setAttribute(name, new BufferAttribute(data, a.itemSize, a.normalized));
+    out.setAttribute(name, new BufferAttribute(data, a.itemSize, a.normalized));
   }
-  panes.setIndex(index);
-  const baked = bakedOf(geometry);
-  if (baked) { // the lighter lists follow their vertices
-    const glass = (v: number): boolean => Math.round(matter.getX(v)) === MATTER.glass;
-    const take = (list: Uint32Array, mine: (v: number) => boolean, name: (v: number) => number | undefined): Uint32Array => {
-      const out: number[] = [];
+  out.setIndex(index);
+  const lods = bakedOf(part);
+  if (lods) { // a triangle whose corner is in no list of the whole has nowhere to go
+    const renamed = (list: Uint32Array): Uint32Array => {
+      const kept: number[] = [];
       for (let i = 0; i < list.length; i += 3) {
-        if (!mine(list[i]!)) continue;
-        const [a, b, c] = [name(list[i]!), name(list[i + 1]!), name(list[i + 2]!)];
-        if (a !== undefined && b !== undefined && c !== undefined) out.push(a, b, c);
+        const [a, b, c] = [back.get(list[i]!), back.get(list[i + 1]!), back.get(list[i + 2]!)];
+        if (a !== undefined && b !== undefined && c !== undefined) kept.push(a, b, c);
       }
-      return Uint32Array.from(out);
+      return Uint32Array.from(kept);
     };
-    rest.userData = { lods: baked.map((list) => list && take(list, (v) => !glass(v), (v) => v)) };
-    panes.userData = { lods: baked.map((list) => list && take(list, glass, (v) => back.get(v))) };
+    out.userData = { lods: lods.map((l) => l && renamed(l)) };
   }
-  return [rest, panes];
+  return out;
+}
+
+/** Splits the glass off a model: `[everything else, the panes]`; the panes are `null` when there are none. What is not glass keeps the vertices of the model. */
+export function splitGlass(geometry: BufferGeometry): [BufferGeometry, BufferGeometry | null] {
+  if (!hasMatter(geometry)) return [geometry, null];
+  const panes = partOf(geometry, (m) => m === MATTER.glass);
+  if (!panes) return [geometry, null];
+  return [partOf(geometry, (m) => m !== MATTER.glass) ?? new BufferGeometry(), apart(panes)];
+}
+
+/** Leaves and holograms: the matters with holes cut in their surface (`MatterOptions.cut`). */
+const isCut = (m: number): boolean => m === MATTER.sprig || m === MATTER.holo;
+/** Under this share of solid triangles (a tree), splitting is not worth a draw call. */
+const SOLID = 0.25;
+/** `[what is solid, what has holes]`, on the same vertices; `null` for a part that is not there. A model that is nearly all leaves stays whole, with the holes. */
+export function splitCuts(geometry: BufferGeometry): [BufferGeometry | null, BufferGeometry | null] {
+  if (!hasMatter(geometry)) return [geometry, null];
+  const cut = partOf(geometry, isCut);
+  if (!cut) return [geometry, null];
+  const all = geometry.index ? geometry.index.count : geometry.getAttribute('position').count;
+  if (all - cut.index!.count < SOLID * all) return [null, geometry];
+  return [partOf(geometry, (m) => !isCut(m)), cut];
 }
 
 /** Tinted glass: dark, mirror-smooth, the reflection of the sky stronger at a grazing look, the inside still visible. */

@@ -1,7 +1,8 @@
 /** A forest far away: six triangles a tree (`tree-cards.ts`), one draw call for a species and a side of the town, drawn when the camera looks that way. */
 import { Box3, Color, InstancedMesh, Matrix4, Quaternion, Vector3 } from 'three';
 import { DRAW_ORDER } from './draw-order';
-import { cardGeometry, cardMaterial } from './tree-cards';
+import { depthFirst } from './depth-first';
+import { cardGeometry, cardMaterial, cardOutline } from './tree-cards';
 import type { ForestTree } from './territory-geometry';
 
 /** Species of a mountain wood, the share of each and its width for one of height. */
@@ -39,6 +40,8 @@ export function portraitTrees(kind: string, placed: InstancedMesh, count: number
       mesh.setMatrixAt(k, at.compose(foot, turn, size.set(w, size.y, w)));
       mesh.setColorAt(k, color.setScalar(0.56 + 0.26 * ((i * 0.377) % 1)));
     });
+    mesh.renderOrder = DRAW_ORDER.woods;
+    depthFirst(mesh, cardOutline());
     return mesh;
   });
 }
@@ -62,6 +65,7 @@ export function forestMeshes(trees: readonly ForestTree[], haze: Color): Instanc
     for (const t of all) wood[Math.min(sides - 1, Math.floor((Math.atan2(t.z, t.x) / (2 * Math.PI) + 0.5) * sides))]!.push(t);
     const geometry = cardGeometry(file, new Box3(new Vector3(-0.5, 0, -0.5), new Vector3(0.5, 1, 0.5)))!;
     const material = cardMaterial(false);
+    const outline = cardOutline();
     for (const mine of wood) {
       if (mine.length === 0) continue;
       const mesh = new InstancedMesh(geometry, material, mine.length);
@@ -73,6 +77,7 @@ export function forestMeshes(trees: readonly ForestTree[], haze: Color): Instanc
         mesh.setColorAt(i, color.setScalar(0.52 + 0.3 * ((t.pick * 41) % 1)).lerp(haze, t.haze * 0.12));
       });
       mesh.computeBoundingSphere();
+      depthFirst(mesh, outline);
       out.push(mesh);
     }
   }

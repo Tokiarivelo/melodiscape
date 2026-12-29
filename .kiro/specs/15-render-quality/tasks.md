@@ -75,4 +75,4 @@ Measured on the owner's phone (TCL T702W, Mali-G57 MC2, 4 GB): Living City at 3 
 - [x] 6.1 One copy of each model, in small numbers; the light tier keeps only the vertices it draws; tests
 - [x] 6.2 The sharpness also helps a device at three pictures a second; tests
 - [x] 6.3 Near before far, woods by sides, noise read in a small cube, levels by the size of a pixel; tests
-
+- [x] 6.4 No hole in the program of a wall; leaves and forests in two steps, outline then colour; the ground by tiles; tests

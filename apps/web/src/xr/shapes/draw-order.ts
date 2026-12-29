@@ -8,6 +8,9 @@ export const DRAW_ORDER = {
   cabin: -1,
   /** Models by distance: this much later for each lighter level (`lod-twins.ts`). */
   level: 0.1,
+  /** Leaves, after every wall; the colour of what has holes comes this much after its outline (`depth-first.ts`). */
+  leaves: 0.6,
+  colour: 0.2,
   /** Streets, squares, rivers, bridges. */
   ground: 1,
   /** The land round the town, its woods, its own mountains. */

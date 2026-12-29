@@ -17,6 +17,13 @@ describe('how far the levels of the models reach', () => {
     expect(detail.value).toBeGreaterThan(1.4);
   });
 
+  it('brings all of it nearer on a weak device only, and never by more than two fifths', () => {
+    setDetail(747, 72, true);
+    expect(detail.whole).toBe(0.6);
+    setDetail(747, 72, false);
+    expect(detail.whole).toBe(1);
+  });
+
   it('never brings nearer what is seen to change, and stays within its bounds', () => {
     fc.assert(fc.property(fc.integer({ min: 1, max: 9000 }), fc.integer({ min: 5, max: 120 }), (pixels, fov) => {
       setDetail(pixels, fov);

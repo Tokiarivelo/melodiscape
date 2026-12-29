@@ -45,6 +45,7 @@ import { buildTerritory, isDesertLook, type TerritorySign } from '../shapes/terr
 import { resolvePoleGeometry } from '../shapes/site-recipes';
 import { DRAW_ORDER } from '../shapes/draw-order';
 import { forestMeshes } from '../shapes/forest-cards';
+import { drawByTiles } from '../shapes/tiled-mesh';
 import { ShoreView } from './shore-view';
 import { MatterSwarm, TOWN_METRE } from './matter-swarm';
 import { StreetLamps } from './street-lamps';
@@ -249,6 +250,7 @@ export class CityView implements WorldView {
       }
     });
     for (const mesh of [this.ground, this.water, this.bridges]) mesh.renderOrder = DRAW_ORDER.ground;
+    drawByTiles(this.ground, groundMaterial, 5);
     for (const mesh of [this.ground, this.water, this.bridges, this.poles, this.lamps]) {
       mesh.frustumCulled = false;
       this.object.add(mesh);
@@ -286,6 +288,7 @@ export class CityView implements WorldView {
       mesh.frustumCulled = false;
       mesh.renderOrder = material === rock ? DRAW_ORDER.heights : DRAW_ORDER.land;
       if (material === wet) mesh.onBeforeRender = () => syncWater(wet);
+      else drawByTiles(mesh, material, 5);
       this.territory.add(mesh);
     }
     // All the signs in one mesh (one draw call), their texts on one atlas.
