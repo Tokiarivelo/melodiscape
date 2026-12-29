@@ -44,7 +44,7 @@ function layersOf(geometry: BufferGeometry, options: MatterOptions): TwinLayer[]
       addMatter(material, { ...options, rooms, cut: step });
       return material;
     };
-    if (cut) layers.push({ geometry: part, outline: made('outline'), material: afterItsOutline(made('seen')), ...(rooms ? { shadow: leafShadowMaterial() } : {}) });
+    if (cut) layers.push({ geometry: part, outline: made('outline'), material: afterItsOutline(made('seen')), once: made(true), ...(rooms ? { shadow: leafShadowMaterial() } : {}) });
     else layers.push({ geometry: part, material: made(false) });
   });
   if (panes) layers.push({ geometry: panes, material: glassMaterial(), glass: true });

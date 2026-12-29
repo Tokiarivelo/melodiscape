@@ -68,6 +68,16 @@ describe('how sharp the world is drawn', () => {
     expect(s.ratio).toBeLessThan(1.15);
   });
 
+  it('asks again when the view changes: from above the shapes cost, on foot the pixels', () => {
+    const s = new Sharpness({ screen: 2, points: PHONE, grade: 'strong' });
+    let t = 0;
+    for (; t < 20_000; ) s.frame((t += 60 + 0.5 * s.ratio ** 2));
+    expect(s.ratio).toBe(2);
+    s.again();
+    for (const end = t + 8_000; t < end; ) s.frame((t += 20 + 12 * s.ratio ** 2));
+    expect(s.ratio).toBeLessThan(1.3);
+  });
+
   it('does not blur a smooth world for one picture that was late', () => {
     const s = new Sharpness({ screen: 2, points: PHONE, grade: 'strong' });
     for (let [t, n] = [0, 0]; t < 60_000; n += 1) s.frame((t += n % 60 === 59 ? 1200 : 16.67));

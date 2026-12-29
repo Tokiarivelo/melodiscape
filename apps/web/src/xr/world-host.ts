@@ -783,7 +783,12 @@ async function buildWorld(
     applyScale();
     if (state === NON_IMMERSIVE) fit(); // back from XR: restore the window size
   });
-  const offScale = nav.subscribe(applyScale);
+  let view = nav.mode;
+  const offScale = nav.subscribe(() => {
+    if (view !== nav.mode) sharpnessNow().again();
+    view = nav.mode;
+    applyScale();
+  });
   const canvas = world.renderer.domElement;
   nav.reducedMotion =
     typeof matchMedia === "function" &&

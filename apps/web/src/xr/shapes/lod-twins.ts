@@ -87,6 +87,8 @@ export interface TwinLayer {
   readonly material: Material;
   /** What has holes: the material of its outline, drawn before `material` gives it its colour (`depth-first.ts`). */
   readonly outline?: Material;
+  /** The same in one step, for the levels of the distance: a leaf is then smaller than a pixel, and two steps only cost a second draw. */
+  readonly once?: Material;
   /** The panes are drawn after the walls and cast no shadow. */
   readonly glass?: boolean;
   /** Draws the shadow of a material that cuts holes in its surface (leaves). */
@@ -216,8 +218,12 @@ export class LodTwins {
       this.watch.onBeforeRender = seen;
       parent.add(this.watch);
     }
+    const every = levelsOf(layers, reach, gone);
+    /** The first level that begins beyond the second reach. */
+    const farther = every.findIndex((l) => l.from >= reach[1]);
     const make = (name: string, geometry: BufferGeometry, layer: TwinLayer, level: number): InstancedMesh => {
-      const mesh = new InstancedMesh(geometry, layer.material, capacity);
+      const once = layer.once !== undefined && farther >= 0 && level >= farther && name !== 'card';
+      const mesh = new InstancedMesh(geometry, once ? layer.once! : layer.material, capacity);
       mesh.name = `${source.name}:${name}${layer.glass ? ':glass' : ''}`;
       if (layer.material.userData.mwWho) mesh.geometry.setAttribute(WHO_ATTRIBUTE, new InstancedBufferAttribute(new Float32Array(capacity), 1));
       if (layer.shadow) mesh.customDepthMaterial = layer.shadow;
@@ -225,12 +231,11 @@ export class LodTwins {
       mesh.matrixAutoUpdate = false; // it never leaves the place of its parent
       mesh.count = 0;
       mesh.renderOrder = layer.glass ? 2 : layer.outline ? DRAW_ORDER.leaves : level * DRAW_ORDER.level; // the nearest first
-      if (layer.outline) depthFirst(mesh, layer.outline);
+      if (layer.outline && !once) depthFirst(mesh, layer.outline);
       mesh.onBeforeRender = seen;
       parent.add(mesh);
       return mesh;
     };
-    const every = levelsOf(layers, reach, gone);
     // lists made beforehand for the distance are light enough for the sun: 3 cm from the true shape near the viewer, 15 cm further off, under a cell of the map
     const baked = !gone && layers.some((layer) => bakedOf(layer.geometry));
     const cut = (from: number) => every.filter((l) => l.from <= from).at(-1)!.geometries;
