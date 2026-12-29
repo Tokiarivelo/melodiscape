@@ -23,7 +23,9 @@ import {
   type Object3D,
   type Scene,
 } from 'three';
+import { detail } from '../detail';
 import { bakedOf } from './baked-lods';
+import { DRAW_ORDER } from './draw-order';
 import { LOD_ATTRIBUTE, WHO_ATTRIBUTE } from './matter-shading';
 import { SHADOW_CELL_M, shadowIndex, whenFree } from './shadow-shape';
 
@@ -203,14 +205,14 @@ export class LodTwins {
       this.watch.onBeforeRender = seen;
       parent.add(this.watch);
     }
-    const make = (name: string, geometry: BufferGeometry, layer: TwinLayer): InstancedMesh => {
+    const make = (name: string, geometry: BufferGeometry, layer: TwinLayer, level: number): InstancedMesh => {
       const mesh = new InstancedMesh(geometry, layer.material, capacity);
       mesh.name = `${source.name}:${name}${layer.glass ? ':glass' : ''}`;
       if (layer.material.userData.mwWho) mesh.geometry.setAttribute(WHO_ATTRIBUTE, new InstancedBufferAttribute(new Float32Array(capacity), 1));
       if (layer.shadow) mesh.customDepthMaterial = layer.shadow;
       mesh.frustumCulled = false;
       mesh.count = 0;
-      if (layer.glass) mesh.renderOrder = 2;
+      mesh.renderOrder = layer.glass ? 2 : level * DRAW_ORDER.level; // the nearest first
       mesh.onBeforeRender = seen;
       parent.add(mesh);
       return mesh;
@@ -222,10 +224,10 @@ export class LodTwins {
     this.shades = baked ? [cut(reach[0]), cut(reach[1])] : [cut(0), cut(reach[0])];
     const plan = every.filter((l) => !card || l.from < card.from);
     this.from = plan.map((l) => l.from);
-    this.levels = plan.map(({ name, geometries }) => geometries.flatMap((g, n) => (g ? [make(name, g, layers[n]!)] : [])));
+    this.levels = plan.map(({ name, geometries }, k) => geometries.flatMap((g, n) => (g ? [make(name, g, layers[n]!, k)] : [])));
     if (card) {
       this.from.push(card.from);
-      this.levels.push([make('card', card.geometry, card)]);
+      this.levels.push([make('card', card.geometry, card, plan.length)]);
     }
     source.material = UNSEEN;
     this.rank = new Int8Array(capacity);
@@ -269,7 +271,7 @@ export class LodTwins {
     parent.updateWorldMatrix(true, false);
     const c = this.camera;
     const still = LodTwins.same(this.synced, parent.matrixWorld.elements, 0);
-    const now = [c?.x ?? Infinity, c?.y ?? Infinity, c?.z ?? Infinity, source.count, source.visible ? 1 : 0, source.instanceMatrix.version, source.instanceColor?.version ?? -1];
+    const now = [c?.x ?? Infinity, c?.y ?? Infinity, c?.z ?? Infinity, source.count, source.visible ? 1 : 0, source.instanceMatrix.version, source.instanceColor?.version ?? -1, detail.value];
     if (LodTwins.same(this.synced, now, 16) && still) return; // the same instances seen from the same place
     const from = source.instanceMatrix.array as Float32Array;
     const local = c ? parent.worldToLocal(eye.copy(c)) : null;
@@ -280,10 +282,10 @@ export class LodTwins {
       const wide = Math.hypot(from[o]!, from[o + 1]!, from[o + 2]!);
       const unit = wide / this.side; // one real metre of this building, in the units of the town
       const far = local ? Math.hypot(from[o + 12]! - local.x, from[o + 13]! - local.y, from[o + 14]! - local.z) : Infinity;
-      if (this.culled && local && 2 * wide * Math.max(this.wide, this.tall) < far * SPECK) continue;
+      if (this.culled && local && 2 * wide * Math.max(this.wide, this.tall) < (far * SPECK) / Math.min(1, detail.value)) continue;
       const metres = unit > 0 ? far / unit : Infinity;
       let level = this.levels.length - 1;
-      while (level > 0 && metres < this.from[level]!) level -= 1;
+      while (level > 0 && metres < this.from[level]! * (this.from[level]! > this.reach[0] ? detail.whole : detail.value)) level -= 1;
       if (this.levels[level]!.length === 0) continue; // nothing is drawn so far away
       rank[i] = level;
       total[level]! += 1;

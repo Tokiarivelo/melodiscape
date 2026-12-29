@@ -43,6 +43,7 @@ import { buildRamparts } from '../shapes/rampart-geometry';
 import { buildIsland } from '../shapes/coast-geometry';
 import { buildTerritory, isDesertLook, type TerritorySign } from '../shapes/territory-geometry';
 import { resolvePoleGeometry } from '../shapes/site-recipes';
+import { DRAW_ORDER } from '../shapes/draw-order';
 import { forestMeshes } from '../shapes/forest-cards';
 import { ShoreView } from './shore-view';
 import { MatterSwarm, TOWN_METRE } from './matter-swarm';
@@ -247,6 +248,7 @@ export class CityView implements WorldView {
         this.lamps.setColorAt(k * n + i, DARK);
       }
     });
+    for (const mesh of [this.ground, this.water, this.bridges]) mesh.renderOrder = DRAW_ORDER.ground;
     for (const mesh of [this.ground, this.water, this.bridges, this.poles, this.lamps]) {
       mesh.frustumCulled = false;
       this.object.add(mesh);
@@ -282,6 +284,7 @@ export class CityView implements WorldView {
     for (const [geometry, material] of [[t.geometry, solid], [t.mountains, rock], [t.water, wet]] as const) {
       const mesh = new Mesh(geometry, material);
       mesh.frustumCulled = false;
+      mesh.renderOrder = material === rock ? DRAW_ORDER.heights : DRAW_ORDER.land;
       if (material === wet) mesh.onBeforeRender = () => syncWater(wet);
       this.territory.add(mesh);
     }

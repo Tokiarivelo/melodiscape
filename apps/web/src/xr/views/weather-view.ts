@@ -41,6 +41,7 @@ import type { WorldState } from '@/engine/world-state';
 import { ENV_SKY_RADIUS_M } from '../constants';
 import { diskAlphaTexture, radialAlphaTexture } from '../glyphs/halo-texture';
 import { environmentColors } from '../palette';
+import { DRAW_ORDER } from '../shapes/draw-order';
 import { AIR, setAir, skyDomeUniforms, SKY_DOME_FRAGMENT, SKY_DOME_VERTEX, underOpenSky } from '../lighting/air';
 import { syncAirLight } from '../shapes/great-range';
 import { syncGroundLight } from '../shapes/open-ground';
@@ -278,7 +279,7 @@ export class WeatherView implements WorldView {
     // The real sky (`lighting/air.ts`): air, sun or moon, stars and clouds in one dome.
     this.dome = new Mesh(new SphereGeometry(R, 64, 32), new ShaderMaterial({ vertexShader: SKY_DOME_VERTEX, fragmentShader: SKY_DOME_FRAGMENT, uniforms: skyDomeUniforms(), side: BackSide, depthWrite: false, fog: false, toneMapped: false }));
     this.dome.name = 'sky:dome';
-    this.dome.renderOrder = -9;
+    this.dome.renderOrder = DRAW_ORDER.sky;
     this.dome.frustumCulled = false;
     this.dome.visible = false;
     this.disposables.push(this.dome.geometry, this.dome.material);

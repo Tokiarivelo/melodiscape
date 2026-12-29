@@ -1,5 +1,6 @@
-/** A forest far away: one draw call a species, six triangles a tree (`tree-cards.ts`). */
+/** A forest far away: six triangles a tree (`tree-cards.ts`), one draw call for a species and a side of the town, drawn when the camera looks that way. */
 import { Box3, Color, InstancedMesh, Matrix4, Quaternion, Vector3 } from 'three';
+import { DRAW_ORDER } from './draw-order';
 import { cardGeometry, cardMaterial } from './tree-cards';
 import type { ForestTree } from './territory-geometry';
 
@@ -42,6 +43,10 @@ export function portraitTrees(kind: string, placed: InstancedMesh, count: number
   });
 }
 
+/** Sides of the town a wood is cut into, and how many trees make a side worth a draw call. */
+const SIDES = 12;
+const WORTH = 300;
+
 export function forestMeshes(trees: readonly ForestTree[], haze: Color): InstancedMesh[] {
   const at = new Matrix4();
   const turn = new Quaternion();
@@ -49,18 +54,27 @@ export function forestMeshes(trees: readonly ForestTree[], haze: Color): Instanc
   const out: InstancedMesh[] = [];
   let from = 0;
   for (const { file, upTo, wide } of SPECIES) {
-    const mine = trees.filter((t) => t.pick >= from && t.pick < upTo);
+    const all = trees.filter((t) => t.pick >= from && t.pick < upTo);
     from = upTo;
-    if (mine.length === 0) continue;
-    const mesh = new InstancedMesh(cardGeometry(file, new Box3(new Vector3(-0.5, 0, -0.5), new Vector3(0.5, 1, 0.5)))!, cardMaterial(false), mine.length);
-    mesh.name = `forest:${file}`;
-    mesh.frustumCulled = false;
-    mine.forEach((t, i) => {
-      const w = t.tall * wide * (0.85 + 0.3 * ((t.pick * 97) % 1));
-      mesh.setMatrixAt(i, at.compose(new Vector3(t.x, t.y, t.z), turn.setFromAxisAngle(UP, t.pick * 613), new Vector3(w, t.tall, w)));
-      mesh.setColorAt(i, color.setScalar(0.52 + 0.3 * ((t.pick * 41) % 1)).lerp(haze, t.haze * 0.12));
-    });
-    out.push(mesh);
+    if (all.length === 0) continue;
+    const sides = Math.min(SIDES, Math.max(1, Math.floor(all.length / WORTH)));
+    const wood: ForestTree[][] = Array.from({ length: sides }, () => []);
+    for (const t of all) wood[Math.min(sides - 1, Math.floor((Math.atan2(t.z, t.x) / (2 * Math.PI) + 0.5) * sides))]!.push(t);
+    const geometry = cardGeometry(file, new Box3(new Vector3(-0.5, 0, -0.5), new Vector3(0.5, 1, 0.5)))!;
+    const material = cardMaterial(false);
+    for (const mine of wood) {
+      if (mine.length === 0) continue;
+      const mesh = new InstancedMesh(geometry, material, mine.length);
+      mesh.name = `forest:${file}`;
+      mesh.renderOrder = DRAW_ORDER.woods;
+      mine.forEach((t, i) => {
+        const w = t.tall * wide * (0.85 + 0.3 * ((t.pick * 97) % 1));
+        mesh.setMatrixAt(i, at.compose(new Vector3(t.x, t.y, t.z), turn.setFromAxisAngle(UP, t.pick * 613), new Vector3(w, t.tall, w)));
+        mesh.setColorAt(i, color.setScalar(0.52 + 0.3 * ((t.pick * 41) % 1)).lerp(haze, t.haze * 0.12));
+      });
+      mesh.computeBoundingSphere();
+      out.push(mesh);
+    }
   }
   return out;
 }

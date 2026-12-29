@@ -6,6 +6,7 @@
  * Clouds are pictures of real volumes (`scripts/sky/clouds.cjs`): red = light of the sun, green = light of the sky, blue =
  * how much they hide. They are coloured here, so one picture serves noon, sunset and moonlight. All values are linear.
  */
+import { AT_THE_END } from '../shapes/draw-order';
 import { templateHasCity } from '@/engine/city';
 import { templateKeepsPlate } from '@/engine/town';
 import type { WorldTemplate } from '@/engine/types';
@@ -224,7 +225,7 @@ vec3 mwAirHaze(vec3 c, vec3 d, float share) { return mix(c, mwAir(normalize(vec3
 
 export const SKY_DOME_VERTEX = /* glsl */ `
 varying vec3 vDir;
-void main() { vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+void main() { vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); ${AT_THE_END} }`;
 
 /** The whole sky, seen from inside a sphere: air, disc of the sun or of the moon with its seas, stars and the milky way, clouds. */
 export const SKY_DOME_FRAGMENT = /* glsl */ `

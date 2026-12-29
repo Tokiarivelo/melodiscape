@@ -12,6 +12,7 @@ import { GLASS_LIGHT } from '../shapes/city-materials';
 import { addMatter, glassMaterial, splitGlass } from '../shapes/matter-shading';
 import { spinGlsl } from '../shapes/spin';
 import { bakedOf } from '../shapes/baked-lods';
+import { DRAW_ORDER } from '../shapes/draw-order';
 import { lightenFar } from '../shapes/tiled-mesh';
 import { loadModelFile } from '../shapes/model-catalog';
 import { CabinDials } from './cabin-dials';
@@ -136,6 +137,7 @@ export class RideCockpit {
       for (const [g, m] of [[body, material], [panes, glass]] as const) {
         if (!g) continue;
         const mesh = new Mesh(g, m);
+        if (m === material) mesh.renderOrder = DRAW_ORDER.cabin; // it hides most of the town
         mesh.receiveShadow = true;
         if (spec.always) { // also seen from the street and from the sky
           mesh.geometry = new BufferGeometry().setIndex(g.index); // (the file stays as it is in the cache of the models)
