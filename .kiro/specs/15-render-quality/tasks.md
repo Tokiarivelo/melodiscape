@@ -77,3 +77,4 @@ Measured on the owner's phone (TCL T702W, Mali-G57 MC2, 4 GB): Living City at 3 
 - [x] 6.3 Near before far, woods by sides, noise read in a small cube, levels by the size of a pixel; tests
 - [x] 6.4 No hole in the program of a wall; leaves and forests in two steps, outline then colour; the ground by tiles; tests
 - [x] 6.5 Nothing that stands still is worked out again; a far bush is a ball; the plain is never white while its texture comes; tests
+- [x] 6.6 `phone-check.mjs`: the phone test over USB in one command; shadows with a matter of their own; before and after in `design.md`

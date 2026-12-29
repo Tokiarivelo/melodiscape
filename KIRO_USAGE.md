@@ -978,3 +978,10 @@ repository:
 - Property tests: `sun-shadow.test.ts` (the box holds the walker at any height and look), `lens.test.ts` (sun on the picture always finite), `grass.test.ts` (a lawn drawn from above has no hole). They found no bug; the switches
   term by term (`look-shots.mjs --each`) found two: a grid drawn by the contact pass, and lamp pools lit at noon while the song was paused.
 - Skills used: `pro-render`, `world-landscape`, `xr-verify`; each has a new line of memory.
+
+## 2026-12-29 — phase O3, a world for every device (Claude Code)
+
+- Spec 15 tasks 6.1 to 6.6, from measures on the owner's phone and computer: Living City three to seven times faster on the phone, twice on the computer, a third of the memory, the same picture.
+- Property test: `detail.test.ts` (levels never out of bounds for any screen and lens). Tests of the behaviours that were wrong: sharpness at three pictures a second, asked again after a change of view, no `discard` in the program of a wall.
+- What the pictures caught and the tests did not: black shutters and flat trees on the light tier, a white plain. What the phone caught and the computer did not: the sharpness that never fell.
+- Skills used: `pro-render`, `xr-verify`; both have new lines.

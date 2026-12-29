@@ -10,6 +10,7 @@ import {
   Box3,
   BufferAttribute,
   BufferGeometry,
+  DoubleSide,
   Frustum,
   InstancedBufferAttribute,
   InstancedMesh,
@@ -105,6 +106,11 @@ export interface TwinCard extends TwinLayer {
 /** Drawn by nobody: the source keeps the matrices (and answers the pointer), its twins are what is seen. */
 const UNSEEN = new MeshBasicMaterial({ visible: false });
 const eye = new Vector3();
+/**
+ * The matter of what only throws a shadow. One for all, and not the one of the thing itself: a matter drawn now with the colours of its instances, now without, has three.js
+ * look for its program again at each picture (a third of the processor's time in a town).
+ */
+const CASTER = new MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: DoubleSide, shadowSide: DoubleSide });
 /** A mesh of no triangle: it costs no draw call but is told of every picture, when all the levels are empty. */
 const NO_TRIANGLE = new BufferGeometry();
 NO_TRIANGLE.setAttribute('position', new BufferAttribute(new Float32Array(9), 3));
@@ -362,13 +368,15 @@ export class LodTwins {
         geometry.setIndex(from.index);
         geometry.boundingSphere = from.boundingSphere;
         if (layer.material.userData.mwWho) geometry.setAttribute(WHO_ATTRIBUTE, new InstancedBufferAttribute(new Float32Array(capacity), 1));
-        const mesh = new InstancedMesh(geometry, layer.material, capacity);
+        const mesh = new InstancedMesh(geometry, CASTER, capacity);
         mesh.name = `${source.name}:shadow`;
         if (layer.shadow) mesh.customDepthMaterial = layer.shadow;
         mesh.frustumCulled = false;
         mesh.matrixAutoUpdate = false;
-        mesh.castShadow = unlit || isShadowMaterial(layer.material);
-        if (unlit) markShadowCaster(mesh);
+        if (unlit || isShadowMaterial(layer.material)) {
+          markShadowCaster(mesh); // its own matter says nothing
+          mesh.castShadow = true;
+        }
         mesh.count = 0;
         this.parent.add(mesh);
         if (shape < 2 && !layer.shadow) whenFree(() => {

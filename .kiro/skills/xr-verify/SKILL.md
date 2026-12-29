@@ -32,4 +32,5 @@ Rules: `xr-iwsdk.md`, `tech.md` (performance budget).
 8. **A change of light, air or matter**: the same instant and place, before and after, at three hours, then the graphics card timed alone (its own clock, a busy computer does not change it):
    `MW_CHROMIUM=/usr/bin/google-chrome-stable node apps/web/scripts/look-shots.mjs <scratch>/a --compare --time --hours=day,sunset,night --poses='[{"x":-45,"z":-60,"yaw":3.9}]'`.
    The default world must give 0 different pixels.
-9. Record results (date, device, fps, draw calls) in the spec `design.md` performance section and in the handoff.
+9. **A real phone**, plugged in by USB: `node apps/web/scripts/phone-check.mjs <scratch>/phone` with a production build served on port 3105. Never while somebody uses it; compare only at the same thermal status.
+10. Record results (date, device, fps, draw calls) in the spec `design.md` performance section and in the handoff.
