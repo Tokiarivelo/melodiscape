@@ -22,5 +22,5 @@ def pack(pairs, esbuild):
 def bundle(source, name, out, esbuild):
     """The unpacking is done by the plain script of meshoptimizer: the page works where its host refuses WebAssembly (0.2 s for a figure)."""
     slow = modules(esbuild) / "meshoptimizer/meshopt_decoder_reference.js"
-    subprocess.run([esbuild, source, "--bundle", "--minify", "--format=iife", f"--global-name={name}", f"--outfile={out}", f"--alias:three/examples/jsm/libs/meshopt_decoder.module.js={slow}",
+    subprocess.run([esbuild, source, "--bundle", "--minify", "--format=iife", "--define:import.meta.url=location.href", f"--global-name={name}", f"--outfile={out}", f"--alias:three/examples/jsm/libs/meshopt_decoder.module.js={slow}",
                     f"--alias:three={THREE}", "--log-level=error"], check=True)

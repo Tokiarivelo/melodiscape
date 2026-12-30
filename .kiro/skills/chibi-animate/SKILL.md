@@ -222,6 +222,21 @@ Tests: class `Sleeves` (a welded coat made in the test, every figure of the gall
 - Left: a short coat opens over the knees of somebody who squats; a hem may lie a little in the floor; a stiff collar goes through a sleeve that is straight up.
 Tests: class `Hanging`.
 
+## 5m. The fight version: the same character at a twentieth of the weight (`motion/fight/`, spec `20-chibi-duel`)
+
+`$PY -m motion.fight ANIMATED.glb OUT.glb` (WORK as for `scripts/blender/tools/setup.sh`: meshoptimizer; `basisu` and numba) reads the finished animated file and writes `fight.glb`: about 22,000 triangles of body at three
+levels, 8 primitives, 2 to 4 MB, the same clips, joints and marks. Three to four minutes; `--draft` for a try, `--maps FOLDER` to look at its pictures. Keep it beside the full file (`anim/fight.glb`; `"fight": "fight.glb"` in the
+manifest, `build_gallery.py` takes it from the sources). `/chibi` has a button that shows one in place of the other in the same light. Run it again after any change of the full file.
+
+Look: `node look/look.cjs pair FULL.glb LIGHT.glb OUT.png --gpu 1` (eight angles), `--size 1600 --clip 0.28,0.22,0.44` (from near), then `combo:0.6,1.4 power_1:1.2 ...`. The tool prints the outline of each level: over 99 % the same for the first.
+- **Drops, sparks and suckers gone, rings with twelve corners**: the distance allowed was a share of the whole effect. Each piece is measured by itself (`pool.pieces`), in heights of the figure.
+- **Dark crumbs on a sleeve**: the ray started 0.01 above the skin and met the side of the coat that hangs beside it. The nearest surface first (`bake.REACH`), and only one that looks the same way.
+- **Blue and green patches on a dark felt**: ETC1S keeps five bits of a colour. Colours in UASTC.
+- **A glow over the water**: one mesh for all the light is drawn after all the matter. What lies on the floor is a mesh of its own (`fx_floor`), drawn first.
+- **The figure sank into the floor**: its plinth shares the table of the body. Read the points a mesh draws, never all of its table (`chibi-ground.ts`).
+- Not in the store yet: effects with bones of their own (cats), ink, stone. The tool refuses them by name.
+Tests: `tests/test_fight.py` (budget and moves of every `fight.glb` of the gallery).
+
 ## 5e. A stance that is not the model's rest
 
 `Skeleton(stance=...)`: the pose of the drawing when it is not the pose the parts were modelled in; `rest` in a clip then means the stance. `$PY -m motion.still WHO in.glb out.glb` writes the figure in it, for comparisons and printing.

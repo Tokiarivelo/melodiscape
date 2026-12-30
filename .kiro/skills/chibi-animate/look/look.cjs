@@ -3,9 +3,10 @@
 ESBUILD=path/to/esbuild node look.cjs bundle                          first, and again after ANY change under apps/web/src/xr/chibi-*.ts. It stops on an error: the old bundle would show old effects.
 node look.cjs shot GLB OUT.png [--size 640] [--clip x,y,w] [--side side|back|quarter] [--rival GLB] [--cinema 1 [--detail DETAIL.glb]] [--place SET.glb] clip:t,t clip:t ...
 node look.cjs moves GLB OUT.png [--size 300]                          every move at six moments (at the blows first): the sheet to look at before saying done (35 s)
+node look.cjs pair FULL.glb LIGHT.glb OUT.png [--size 320] [--clip ..] [clip:t,t ...]      a fight version (right) beside its full model (left): eight angles, or the moments given
 node look.cjs wear OUT.png --figures DIR --clothes DIR [--size 420] [--columns 5] 'landy|idle:0|front|{"hat":"feo","top":"jiro#ff0000"}' ...      DIR/<who>.glb
 
---clip is a square in shares of the picture: 0.38,0.2,0.24 is the face. Two runs at once need two --port. Needs playwright and a Chromium; no graphics card (SwiftShader). */
+--clip is a square in shares of the picture: 0.38,0.2,0.24 is the face. Two runs at once need two --port. Needs playwright and a Chromium. Without --gpu 1 no graphics card is asked for (SwiftShader, slow); with it, a laptop's card draws in seconds. */
 const http = require('http'), fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
 const [, , what, ...argv] = process.argv, opt = { size: what === 'moves' ? 300 : 640, port: 3391, columns: 5 }, args = [];
 for (let i = 0; i < argv.length; i++) argv[i].startsWith('--') ? (opt[argv[i].slice(2)] = argv[++i]) : args.push(argv[i]);
@@ -24,12 +25,13 @@ function moments(glb) {
 
 async function page(files, run) {
   const serve = http.createServer((q, r) => {
-    const f = q.url === '/' ? path.join(__dirname, 'page.html') : q.url === '/page.js' ? OUT : files(q.url);
+    const f = q.url.startsWith('/basis/') ? path.join(ROOT, 'apps/web/public', path.normalize(q.url)) : q.url === '/' ? path.join(__dirname, 'page.html') : q.url === '/page.js' ? OUT : files(q.url);
     if (!f || !fs.existsSync(f)) { r.statusCode = 404; return r.end(); }
     fs.createReadStream(f).pipe(r);
   }).listen(+opt.port);
-  const browser = await require('playwright').chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+  const browser = await require('playwright').chromium.launch({ args: opt.gpu ? ['--use-angle=gl-egl', '--ignore-gpu-blocklist', '--enable-gpu'] : ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
   const p = await browser.newPage({ viewport: { width: Z, height: Z } });
+  p.setDefaultTimeout(180000); // no graphics card, and a busy computer: the first picture alone can take a minute
   p.on('console', (m) => /GL Driver|GPU stall/.test(m.text()) || console.log(m.type(), m.text().slice(0, 1500)));
   p.on('pageerror', (e) => console.log('ERROR', e.message));
   await p.goto(`http://localhost:${opt.port}/`);
@@ -39,7 +41,7 @@ async function page(files, run) {
   await p.setViewportSize({ width: (1 + Math.max(...shots.map((s) => s[0]))) * Z, height: (1 + Math.max(...shots.map((s) => s[1]))) * Z });
   await p.setContent('<body style="margin:0;background:#000">' + shots.map(([x, y, n, d]) => `<div style="position:absolute;left:${x * Z}px;top:${y * Z}px"><img width=${Z} src="data:image/png;base64,${d}"><b style="position:absolute;left:6px;top:4px;font:13px sans-serif;color:#fff">${n}</b></div>`).join(''));
   await p.waitForTimeout(300);
-  await p.screenshot({ path: args[what === 'wear' ? 0 : 1] });
+  await p.screenshot({ path: args[{ wear: 0, pair: 2 }[what] ?? 1] });
   await browser.close();
   serve.close();
 }
@@ -48,7 +50,7 @@ const pose = (p, clip, t) => p.evaluate(([clip, t]) => new Promise((k) => { v.po
 
 (async () => {
   if (what === 'bundle') {
-    execFileSync(process.env.ESBUILD || 'esbuild', [path.join(__dirname, 'page.ts'), '--bundle', '--format=iife', `--outfile=${OUT}`, `--alias:three=${ROOT}/apps/web/node_modules/three`, '--log-level=error'], { stdio: 'inherit' });
+    execFileSync(process.env.ESBUILD || 'esbuild', [path.join(__dirname, 'page.ts'), '--bundle', '--format=iife', '--define:import.meta.url=location.href', `--outfile=${OUT}`, `--alias:three=${ROOT}/apps/web/node_modules/three`, '--log-level=error'], { stdio: 'inherit' });
     return console.log(OUT);
   }
   if (what === 'wear')
@@ -62,6 +64,22 @@ const pose = (p, clip, t) => p.evaluate(([clip, t]) => new Promise((k) => { v.po
         if (!whole) console.log('not whole', job);
         await pose(p, clip, t);
         await take(i % +opt.columns, Math.floor(i / +opt.columns), who + ' ' + (o || '').replace(/["{}]/g, ''));
+      }
+    });
+  if (what === 'pair')
+    return page((u) => ({ '/0.glb': args[0], '/1.glb': args[1] })[u], async (p, take) => {
+      // The camera has four sides: the others are had by turning the figure.
+      const angles = [[0, 'front', 0], [0, 'three-quarter', 35], [0, 'side', 90], [-55, 'side', 145], [0, 'back', 180], [180, 'three-quarter', 215], [180, 'side', 270], [70, 'three-quarter', 325]];
+      const asked = args.slice(3).flatMap((r) => r.split(':')[1].split(',').map((t) => [0, opt.side === 'quarter' ? 'three-quarter' : opt.side || 'front', `${r.split(':')[0]} ${t}`, r.split(':')[0], t]));
+      const all = asked.length ? asked : angles;
+      for (const one of [0, 1]) {
+        let yaw = null;
+        for (const [i, [turn, side, name, clip = 'idle', t = 0]] of [...all.entries()].sort((a, b) => a[1][0] - b[1][0])) {
+          if (turn !== yaw) await p.evaluate(([u, y]) => v.show(u, y), [`/${one}.glb`, (yaw = turn)]);
+          await p.evaluate((s) => v.setSide(s), side);
+          await pose(p, clip, t);
+          await take(2 * (i % 4) + one, Math.floor(i / 4), `${name}${one ? ' light' : ''}`);
+        }
       }
     });
   const rows = what === 'moves' ? moments(args[0]) : args.slice(2);

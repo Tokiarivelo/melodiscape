@@ -6,7 +6,7 @@ One task = one commit (`20-chibi-duel: <n> <summary>`). One phase = one branch, 
 
 - [x] A.1 Spec with the owner's decisions
   - _Requirements: 0_
-- [ ] A.2 `motion/fight.py`: hidden faces out, fewer points, one picture, three levels, face in one piece; tests
+- [x] A.2 `motion/fight/`: hidden faces out, fewer points, one picture, three levels, face in one piece; tests
   - _Requirements: 1.1–1.6, 1.8, 2.1_
 - [ ] A.3 Effects in one store: made by the tool, drawn by `xr/fight/`; the viewer opens both kinds of file; tests
   - _Requirements: 1.2, 1.3, 2.2, 2.3, 2.5_

@@ -12,7 +12,7 @@ const [W, H] = opt.size.split('x').map(Number), ROOT = path.resolve(__dirname, '
 
 (async () => {
   if (what === 'bundle') {
-    execFileSync(process.env.ESBUILD || 'esbuild', [path.join(__dirname, 'page.ts'), '--bundle', '--format=iife', `--outfile=${OUT}`, `--alias:three=${ROOT}/apps/web/node_modules/three`, '--log-level=error'], { stdio: 'inherit' });
+    execFileSync(process.env.ESBUILD || 'esbuild', [path.join(__dirname, 'page.ts'), '--bundle', '--format=iife', '--define:import.meta.url=location.href', `--outfile=${OUT}`, `--alias:three=${ROOT}/apps/web/node_modules/three`, '--log-level=error'], { stdio: 'inherit' });
     return console.log(OUT);
   }
   const [, kind, what_] = /^(machine|building|vehicle):(.+)$/.exec(args[0]) ?? [];
