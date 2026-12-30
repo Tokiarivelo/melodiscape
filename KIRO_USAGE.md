@@ -1004,7 +1004,7 @@ repository:
 - What the pictures caught: a boot through a long coat in a somersault, a figure already painted at the first chapter of its own making. Tests: class `Sleeves` in `chibi-animate/tests/test_motion.py`.
 - Skills used: `chibi-animate`, `chibi-figure`, `making-stage`; the first has a new section (5k).
 
-## 2026-12-30 — spec 19 task 2.117, armpits and skirts in the great moves (Claude Code)
+## 2026-12-30 — spec 19 task 2.119, armpits and skirts in the great moves (Claude Code)
 
 - The owner asked for the last two faults of 2.116. Looking at the real clips instead of plain poses showed that both were larger than reported: legs that crossed in somersaults wrung skirts and coats into a ball.
 - What the pictures caught and the numbers did not: teeth along a hem, a lining through its coat, a hole in a new seam. Now measured: `cloth.twist`, `cloth.hung`. Tests: class `Hanging`, `chibi-wardrobe.test.ts`.

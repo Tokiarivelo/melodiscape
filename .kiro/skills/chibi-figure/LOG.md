@@ -828,7 +828,7 @@ One entry per generation, roughly oldest first: what was asked, the steps, the n
 - On the way: the lining of an open coat was taken for the sleeve (its normals look at the trunk's axis: it stays with the coat); a spike past the cuff (what is beyond the end of the sleeve is the coat's); hem crumbs left on the side (pressed flat);
   Vavahady's boot through the back of his coat in the combo (long hems follow the shins).
 
-### All animated figures — armpits, skirts and trousers in the great moves (task 2.117), 2026-12-30
+### All animated figures — armpits, skirts and trousers in the great moves (task 2.119), 2026-12-30
 - Asked by the owner: take away the small fold at the armpit, and the stretching of trousers and skirts on very wide steps.
 - Looked at with solid pictures of the files themselves, at the worst moment of the real clips. It was worse than said in 2.116: Landy's skirt and Vavahady's coat were rolled up between the legs in every somersault, knees came through coats, and a hole
   in Vavahady's new side showed his shirt.
