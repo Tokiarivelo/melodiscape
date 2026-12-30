@@ -827,3 +827,20 @@ One entry per generation, roughly oldest first: what was asked, the steps, the n
 - Cause: one surface from the armpit to the cuff. Weights alone were no cure; the mesh is unpicked and closed (`motion/seams.py`), files mended in place (`motion/mend.py`): light sources of these figures are not in the repository.
 - On the way: the lining of an open coat was taken for the sleeve (its normals look at the trunk's axis: it stays with the coat); a spike past the cuff (what is beyond the end of the sleeve is the coat's); hem crumbs left on the side (pressed flat);
   Vavahady's boot through the back of his coat in the combo (long hems follow the shins).
+
+## Generation 16, Tany, the listener — task 2.117, 2026-12-30
+
+- Asked: a chibi of the person on a sheet, with the earth as her power, after a search of earth powers in animation and films; then a face much closer to the sheet.
+- Read about, never copied: rooted stances and "listening" with the feet, walls, spikes and swamps, giants of rock, crystal attacks, how effect studios make earth heavy. Five free photographs for the shapes.
+- One idea: her muffs shut out the noise so that she hears the ground. Everything comes from it: she taps, she listens, she knocks, and what gets up wears muffs too.
+- Face: every line measured on the sheet (`src/face.py`); three rounds side by side with it. Fuller fringe, almond eyes, softer lips, brown brows, pink cheeks.
+- Outline 0.925, colour distance 15.6 (TripoSR 0.905 and 16.1).
+- New for all: `motion/earth.py`, "rooted" stone in `chibi-effects.ts`, `needle` and `tany` in `chibi-decor/sets.py`.
+- Not in the public song cast: whose sheet it is, is not known. Added to the arena page on 2026-12-30 at the owner's request, her origin told there.
+
+## Generation 16, Tany, her powers remade — task 2.118, 2026-12-30
+
+- The owner: "the powers are too much like a cartoon, not 3D visuals like the others". True: flat tones and an ink line beside a figure lit like a photograph.
+- Remade: a real lit material for stone (`xr/chibi-stone.ts`) and every mesh of `motion/earth.py`. Same moves, same times, same places.
+- Rounds: smooth cones -> beds and necks; six-sided columns with crisp corners; crystals whose faces differ; the little one filled out, its band laid on its head.
+- Packed file 12.4 MB at first, 10.8 MB after `tidy` and shared throws (10.5 MB before).

@@ -117,9 +117,9 @@ ring cut by the floor, nobody floating when lying down.
 ## 5g. The arena page: `arena/`
 
 `python3 arena/build.py OUT ESBUILD` makes a page with no server: figures and clothes from `/chibi`'s files, `cast.json` (names, colours, sentences), `thumbs/`. A new figure: one entry and one
-face there. No likeness of a real person in it: it is shared. `node arena/check.cjs OUT PREFIX` tests it at 390 and 1280 wide with the host's strict content policy (`--perf`: on a slow processor); then replace the files before the page. Figures and clothes are packed
+face there. No likeness of a real person in it: it is shared. `node arena/check.cjs OUT PREFIX` tests it at 390 and 1280 wide with the host's strict content policy (`--perf`: on a slow processor); then replace the files before the page. Figures, clothes and places are packed
 without loss by `pack_figure.mjs` (meshopt, plain glTF; half the size, unpacked by a plain script in 0.2 s): the host refuses a page over 256 MB in all, and counts the old files with the new ones while they are replaced
-(send the lightest first). **The host gives no 3D file to somebody who opens a public link**: its owner and invited people see the fights, a stranger sees the page without figures. Send strangers a film (`chibi-cinema`).
+(send the lightest first). Thirteen figures weigh 255.3 MiB: make room before the next (the fine detail, 95 MB in all, is what does not pack). **The host gives no 3D file to somebody who opens a public link**: its owner and invited people see the fights, a stranger sees the page without figures. Send strangers a film (`chibi-cinema`).
 
 ## 5f. Doors, and things that leave the body: `motion/doors.py`, `cast/vavahady.py`
 
@@ -136,6 +136,17 @@ and tail ride with it. `cut(c, paint, ...)` is a brush stroke that follows the b
 - `cel()` marks the points (`_look` hot 1, cover 1): the viewer then draws the whole mesh in two tones, hides what is behind, and seen from inside not at all: the line is the shape again, a little larger, turned inside out (`inked`).
   **One point that is not `cel` makes the whole mesh see-through**: glow, drops and streams are a separate effect.
 - Keep it in the picture (`c.view`, coils under 1.3 high); a stroke seen edge-on vanishes: plane 28 degrees or more; dark ink needs a lighter wash.
+
+## 5h2. Earth: `motion/earth.py`
+
+`rock`, `column`, `causeway`, `organ`, `needle`, `needles`, `crystal`, `druse`, `shell` (half a geode), `plates`, `stones`, `giant` with `giant_arm`, `pebble`; blows `raise_` (out of the ground and back), `burst`, `crater`, `listen`.
+- **Real matter, never drawing** (owner, 2026-12-30: "too much like a cartoon"): no `cel`, no ink. The viewer gives stone a lit material with shadows, grain, cracks, moss and thin beds (`xr/chibi-stone.ts`); the mesh brings worn edges and hollows (`block`, `matter`, `settle`) and crystals keep flat faces (`facets`).
+- Marks: `look` = (`ROCK` 0, `GEM` 0.5, `GLOW` 1; 1; gloss; 1), `flow` = (hollow, moss, beds, -0.5 **rooted**: what is still under the floor is not drawn). A thing comes up by its place, never by its height.
+- What gave it away as false, and the cure: cracks everywhere (few, thin, only here and there); round columns (six flat sides, two points a corner); needles like cones (hard beds and necks, `beds=1`); one pink for all faces (what a face shows is where its ray goes inside).
+- Weight: `tidy` lays the numbers on a grid (packed file 0.5 MB lighter), `burst` shares five meshes for all its throws (1.1 MB lighter).
+- Stone weighs: the ground tells first (`listen`, a crack), then it comes in 0.1 s, too high, and settles; it goes back into the ground, it does not fade.
+- A glow is an effect beside the stone (`fx.orb`), never in its mesh (rule above): a giant with two soft eyes came out all black. 
+- A giant stands 1.1 behind the figure at 2.35 high; nearer, its chest swallows her. Judge from the front, then from the side.
 
 ## 5i. Things that follow, garments cut in two
 

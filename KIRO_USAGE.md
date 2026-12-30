@@ -1003,3 +1003,15 @@ repository:
 - The owner saw a yellow coat rise with the hand "like a flying squirrel". Weights were not the cause: sleeve and side were one surface. The mesh is unpicked and closed by a tool, and ten finished figures were mended in place.
 - What the pictures caught: a boot through a long coat in a somersault, a figure already painted at the first chapter of its own making. Tests: class `Sleeves` in `chibi-animate/tests/test_motion.py`.
 - Skills used: `chibi-animate`, `chibi-figure`, `making-stage`; the first has a new section (5k).
+
+## 2026-12-30 — spec 19 task 2.117, Tany, the listener (Claude Code)
+
+- A chibi after a character sheet, with powers of the earth drawn from one idea (she listens to the ground). Face measured on the sheet and compared side by side, three rounds.
+- What the pictures caught: a black giant (a soft glow in the same mesh as stone), columns seen through the floor, a mountain without a neck. What the tests caught: an ultimate that made the rival wait 4.5 s, a rival standing too far.
+- Skills used: `chibi-figure`, `chibi-animate` (new § 5h2), `chibi-decor`, `chibi-gallery`.
+
+## 2026-12-30 — spec 19 task 2.118, Tany's stones in real matter (Claude Code)
+
+- The owner found her powers too much like a cartoon beside the others. Flat tones and ink are gone: a lit material with shadows (`xr/chibi-stone.ts`) and new meshes (`motion/earth.py`).
+- What the pictures caught: needles like cones, painted cracks, a head band in the air, crystals with no two faces apart. Compared with another character's powers, plain and in cinema mode.
+- Skills used: `chibi-animate` (§ 5h2 rewritten), `chibi-cinema`.

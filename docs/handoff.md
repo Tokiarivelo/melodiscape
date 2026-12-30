@@ -10,8 +10,8 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 1. Repository state
 
-- Branch `claude/gracious-faraday-znq4zb`: task 2.116, one commit on the latest `main`, pull request #124, open; the owner decides on the merge. Pull request #123 (tasks 2.114 and 2.115) is merged.
-- Tasks 2.94 to 2.115 and phases O1 to O3 are in `main`.
+- Branch `claude/happy-cannon-ofquco`: tasks 2.117 and 2.118 on the latest `main`, pull request #125, open; the owner decides on the merge.
+- Tasks 2.94 to 2.116 and phases O1 to O3 are in `main` (pull requests #123 and #124 merged).
 - PR #105 (`phase-G3-chibi-collar-points`, tasks 2.36–2.40 on the older `ai/parts/`) is merged, worktree in
   `.claude/worktrees/`; it holds `scripts/chibi/gallery_version.py`.
 - Not ours, left uncommitted: `apps/web/src/app/oauth/complete/route.ts`, `infra/.env.example`,
@@ -37,14 +37,18 @@ Read docs/handoff.md and continue with the next actions.
 - `xr/sharpness.ts` starts again after a gap of 400 ms: at 3 fps it never asks for fewer pixels (sharpness stayed at 2).
 - Tests the same day on this commit: web 2446, API 598, chibi-figure 176, chibi-animate 51, chibi-decor 8, gallery 15, other skills 14, PICO app (JVM) 15, all OK; tsc, eslint, ruff, mypy, schemas and architecture clean.
 
-## 2. Last session (2026-12-30, Claude Code, spec 19 task 2.116: clothes that do not follow the hand)
+## 2. Last session (2026-12-30, Claude Code, spec 19 task 2.117 and 2.118: Tany, the listener, a chibi with the earth's powers)
 
-- Owner's request: Ondin's lower coat rose with his hand "like a flying squirrel"; look at the other chibis too. Thirteen figures looked at in six plain poses and in every move of the real viewer.
-- Cause: sleeve and side of a garment were one surface. `motion/seams.py` unpicks and closes it (`SEW` in the cast module), `motion/cloth.py` shows and measures it, `motion/mend.py` mends a finished file with its detail and wardrobe files.
-- Ten figures mended (Ondin, Landy, Sakamanga, Vavahady, Feo, five scouts), move sheets made again; long hems follow the shins (Vavahady's boot came through his coat). Hammer hero, Jack and Kapiteny Ravinala needed nothing.
-- Also: with the fine detail already on, `?make=chibi` showed the figure painted from the start (`chibi-viewer.ts`, `bare`).
-- How to, faults: skill `chibi-animate` § 5k; numbers: `chibi-figure/LOG.md`. Limits: software drawing only; a small fold stays at the armpit with the arms straight up; very wide steps still stretch breeches.
-- Before it (task 2.115: an inside for every vehicle): in the archive.
+- Owner's request: a chibi of the person on a character sheet they sent, with the element of earth, after a search of earth powers in animation and films; then a face much closer to the sheet.
+- Generation 16 (`references/gen16-tany/`, `cast/gen16.py`, `gen16_wear.py`): every line of the face measured on the sheet (`src/face.py`), outline 0.925 and colour 15.6 (TripoSR 0.905 and 16.1).
+- Powers are our own: her muffs shut out the noise so that she hears the ground. Twelve moves (`motion/cast/tany.py`), stones for anybody (`motion/earth.py`), a pebble and a mountain with muffs on their ears; her place in `chibi-decor/sets.py`; wardrobe, detail, gallery.
+- 2.118, after the owner's remark ("like a cartoon"): her stones are real matter, lit and shadowed (`xr/chibi-stone.ts`, `motion/earth.py`); no ink, no flat tones.
+- Viewer: stone still under the floor is not drawn (`xr/chibi-stone.ts`).
+- Rights: the sheet's author is not known. The sheet is not in the repository; "not MIT", not in the public song cast. In the arena page (public link) at the owner's request, with a line on her origin.
+- The arena page is full: 255.6 of 256 MiB with thirteen figures, places packed too. A fourteenth needs room first (`arena/build.py`).
+- The page "L'atelier" (private) shows her too. Next build of that page: `atelier/build.py ... --owner`, or she disappears from it; without `--owner`, and her files removed, before it is shared.
+- `build_gallery.py` removes the `portrait.webp` of the cast: restore them from git after it.
+- Not judged on a real phone or graphics card. Before it: task 2.116, clothes that do not follow the hand (skill `chibi-animate` § 5k, `chibi-figure/LOG.md`); task 2.115, in the archive.
 
 ## 3. Next actions
 
@@ -63,7 +67,8 @@ Read docs/handoff.md and continue with the next actions.
 1. **Human** — look at generation 5 (files sent on 2026-12-24) and at v30 (`parties-v30/`); say what to fix next, whether the renders and models may be
    committed (public repository) and shown on `/chibi`.
 1a. **Human** — ask for a real model sheet with `chibi-figure/PROMPTS.md` § 1: the current one contradicts itself, it is now the largest limit.
-1a'. **Human** — look at Landy, Sakamanga, Vavahady, the scouts and the wardrobe on a real phone (only emulated here); decide whether the red vest may ever move.
+1a0. **Human** — look at Tany on `/chibi`: is the face close enough to the sheet, whose picture is it, may she go in the public cast?
+1a'. **Human** — look at Tany, Landy, Sakamanga, Vavahady, the scouts and the wardrobe on a real phone (only emulated here); decide whether the red vest may ever move.
 1a''. **Human** — look at the cinema mode on a computer with a graphics card and on a phone: it was only measured with software rendering. Jack (gen 5) has no `detail.glb`.
 1b. **Agent** — open points in `chibi-figure/DIAGNOSIS.md` (character object instead of overwritten tables; profile photo on the cheeks), then the same
    five-view loop for the other cast members.
@@ -81,7 +86,7 @@ Read docs/handoff.md and continue with the next actions.
 | O1 next gains (a)–(c) | — | todo | § 3, item 00 |
 | O2 the look of a game, 5.1–5.5 | Claude Code | done | § 2 |
 | 19-chibi-pipeline-v2 2.41 | Claude Code | done | `ai/morpho/` |
-| 19-chibi-pipeline-v2 2.42–2.115 | Claude Code | done | `ai/morpho/cast/`, `panels.py`, `boards.py`, `angles.py`, `oval.py`, `prior.py`, `facescore.py`, `chibi-animate/motion/` |
+| 19-chibi-pipeline-v2 2.42–2.118 | Claude Code | done | `ai/morpho/cast/`, `panels.py`, `boards.py`, `angles.py`, `oval.py`, `prior.py`, `facescore.py`, `chibi-animate/motion/` |
 | Chibi v30 verdict | Human | todo | § 3 |
 | 19-chibi-pipeline-v2 2.4 | — | todo | head alone; superseded by 2.12? |
 | Chibi bench 2 verdict + new sheet | Human | todo | gallery link in § 3 |
@@ -117,7 +122,7 @@ Read docs/handoff.md and continue with the next actions.
 
 | Spec | Status | Next task | Section to read |
 |---|---|---|---|
-| 19-chibi-pipeline-v2 | 0–1, 2.1–2.3, 2.5–2.115 done | 2.4 | tasks.md; chibi-figure SKILL.md § 2 |
+| 19-chibi-pipeline-v2 | 0–1, 2.1–2.3, 2.5–2.117 done | 2.4 | tasks.md; chibi-figure SKILL.md § 2 |
 | 18-music-forge | phases 0–14.5 done | human visual/Quest checks | design.md § phases 11–14e |
 | 16-pico-port | 1.1–1.2, 2.1–2.7 done | 1.3, then 3.1 | tasks.md § P3; design.md § Headset tier cuts |
 | 01-foundation | 1–5, 6.1 done | 6.2 / 7, credentials | design.md § Infra |

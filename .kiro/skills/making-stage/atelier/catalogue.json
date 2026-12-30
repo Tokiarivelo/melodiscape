@@ -4,6 +4,7 @@
   ["jiro", "gen12-jiro", "Jiro", "la lampe"], ["fanilo", "gen12-fanilo", "Fanilo", "porteur de lanterne"], ["lokanga", "gen12-lokanga", "Lokanga", "la harpe de brume"],
   ["rivotra", "gen12-rivotra", "Rivotra", "le vent"], ["voninafo", "gen12-voninafo", "Voninafo", "la fleur de feu"], ["vavahady", "gen13-vavahady", "Vavahady", "les dix anneaux"]
  ],
+ "owner": [["tany", "gen16-tany", "Tany", "celle qui écoute la terre"]],
  "objects": {
   "Mécanique": [["making_clock", "Pendule squelette", "machine", 0]],
   "Sur la route": [["car_sedan", "Berline", "vehicle", 0, "#a01018"], ["car", "Compacte", "vehicle", 0, "#e8590c"], ["car_suv", "SUV", "vehicle", 0, "#2f6f5e"], ["car_city", "Citadine", "vehicle", 0, "#e2b714"], ["cab_taxi", "Taxi", "vehicle", 0], ["car_police", "Police", "vehicle", 0], ["van_ambulance", "Ambulance", "vehicle", 0], ["van_delivery", "Fourgon", "vehicle", 0, "#e9ecef"], ["fire_engine", "Pompiers", "vehicle", 0], ["lorry_box", "Camion", "vehicle", 0, "#a01018"], ["bus_city", "Bus", "vehicle", 0], ["bus_double", "Bus à étage", "vehicle", 0], ["metro_head", "Métro", "vehicle", 0], ["cable_cabin", "Téléphérique", "vehicle", 0]],
