@@ -51,7 +51,7 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 3. Next actions
 
-**First. Agent** — chibi duels, phase A (branch `phase-A-light-fighters`, not pushed): A.1 to A.5 are done. The fight version of Ondin (3.99 MB, 37,328 triangles, 8 primitives) waits for the owner's look at https://claude.ai/artifact/GAwxo6r2W8RtzA3cMCAHbs: **no A.6 (Feo) before their word**. Then A.7 (`/duel`, measure over USB). Feo's effects need `FAR` up to 0.02 (22,102 triangles at 0.01, limit 16,000).
+**First. Agent** — chibi duels, phase A (branch `phase-A-light-fighters`, not pushed): A.1 to A.6 are done. The owner approved Ondin (3.99 MB, 37,328 triangles). Feo (3.98 MB, 39,142 triangles, 8 primitives) waits for the owner's look at https://claude.ai/artifact/M9dQ4B5TT5iDF3mX4rksct: **no measure before their word**. Then A.7 (`xr/fight/fight-stage.ts`, page `/duel`, `duel-check.mjs` over USB), A.8, A.9. Before the merge: full web and API suites, `tests/test_motion.py`.
 **Then. Agent** — the demo is a heavy town: 15 to 25 pictures a second on the owner's phone. Next gain (`design.md`): do not draw what the houses hide, more than half of the triangles. The phone answers `adb` while it shares its connection (`docs/phone-test.md`).
 00. **Agent** — O1, next gains with the same picture: (a) `?make=chibi` in cinema mode draws the scene five times a picture, three of them for shadow lamps (about 730 draws): refresh a lamp's shadow only when something
    moved, then compare pixels (`xr/post`, `chibi-quality.ts`); (b) pack the chibi figures with meshopt at image build (Landy 31.6 to 14.7 MB, 9.3 MB once compressed); (c) `compileAsync` and a bounded model cache for phones.
@@ -123,7 +123,7 @@ Read docs/handoff.md and continue with the next actions.
 
 | Spec | Status | Next task | Section to read |
 |---|---|---|---|
-| 20-chibi-duel | A.1–A.5 done | A.6, after the owner's word on Ondin | design.md § The light file |
+| 20-chibi-duel | A.1–A.6 done | A.7, after the owner's word on Feo | design.md § On the screen |
 | 19-chibi-pipeline-v2 | 0–1, 2.1–2.3, 2.5–2.119 done | 2.4 | tasks.md; chibi-figure SKILL.md § 2 |
 | 18-music-forge | phases 0–14.5 done | human visual/Quest checks | design.md § phases 11–14e |
 | 16-pico-port | 1.1–1.2, 2.1–2.7 done | 1.3, then 3.1 | tasks.md § P3; design.md § Headset tier cuts |
