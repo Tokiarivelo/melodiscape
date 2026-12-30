@@ -10,12 +10,12 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 1. Repository state
 
-- **`v1.8.2`** (7db86913) is live since 2026-12-30 09:15 UTC: the demo is the Living City (phase O4, pull request #128) and generation 17 (#127). Rollback: `v1.8.1` (4f7d1529). Page: https://claude.ai/artifact/2TFxXkaMreWzQyUWmmx7tj
+- **`v1.8.2`** (7db86913) came on 2026-12-30 at 09:15 UTC: the demo is the Living City (phase O4, pull request #128) and generation 17 (#127). Rollback: `v1.8.1` (4f7d1529). Page: https://claude.ai/artifact/2TFxXkaMreWzQyUWmmx7tj
   Seen online in a real browser: the town at sunset, song playing, health and ready ok, 9 public characters, new cover. On the owner's phone (production build, thermal status 3): 15 / 20 / 25 pictures a second (explore, walk, ride). Not checked: headset, upload.
-- **Not live yet**: 7.4, compressed textures under the security rule of the site (branch `phase-O4-textures-online`): waits for the next tag. `models/civic_stadium.lod` is missing (404, the full model is drawn): `scripts/blender/lods/build.mjs`.
+- **`v1.8.3`** (68cfae36) is live since 2026-12-30 09:37 UTC: the same with the compressed textures, which the security rule of the site used to block (7.4, #129). Rollback: `v1.8.2`. `models/civic_stadium.lod` is missing (404, the full model is drawn): `scripts/blender/lods/build.mjs`.
   Tests on this branch: web 2491 (three passed their 60 s limit on a loaded computer, all pass alone: `world-state.property`, `miniature-scene` with `--testTimeout=400000`), API 598 (one 200 ms deadline, passes alone), tsc, eslint, ruff, mypy, schemas, architecture OK.
 - Generation 17 (true proportions, `ai/print_solid.py` for any `.glb`): merged, pull request #127; it holds all of `claude/exciting-noether-kp5ehh`. `claude/game-dev-terms` was deleted (its text is `docs/game-dev-terms.md`, `pro-render` § 9 points to it).
-- Tasks 2.94 to 2.120 and phases O1 to O3 are in `main`.
+- Tasks 2.94 to 2.120 and phases O1 to O3 are in `main`. Generation 18 (Nofy, task 2.121) is on `claude/trusting-cori-rsymp1`, made by another session: not merged, the owner has not said what to do with it.
 - PR #105 (`phase-G3-chibi-collar-points`, tasks 2.36–2.40 on the older `ai/parts/`) is merged; it holds `scripts/chibi/gallery_version.py`. Its worktree and the branch `phase-G3-chibi-curls` (last commit 2a1c0df8) were deleted on 2026-12-30, as the owner asked.
 - Not ours, left uncommitted: `apps/web/src/app/oauth/complete/route.ts`, `infra/.env.example`,
   `infra/docker-compose.yml`, `ai/parts/garment.py`, the v20–v22 entries in `scripts/chibi/build_gallery.py`, the gen8-sheet gallery manifest
@@ -51,12 +51,11 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 3. Next actions
 
-000. **Agent** — phones (§ 1, Measured on a real phone): free the flat copies of the models, let the sharpness fall on a very slow device, then find what costs in the towns; measure again on a cold phone.
+**First. Agent** — chibi duels: the owner answered the four questions (`docs/multiplayer-plan.md` § 8: on a line, a match lasts one song, Ondin and Feo first, phase A then the rest at once). Write the spec `20-chibi-duel` for phase A (light fighters), then start it.
+**Then. Agent** — the demo is a heavy town: 15 to 25 pictures a second on the owner's phone. Next gain (`design.md`): do not draw what the houses hide, more than half of the triangles. The phone answers `adb` while it shares its connection (`docs/phone-test.md`).
 00. **Agent** — O1, next gains with the same picture: (a) `?make=chibi` in cinema mode draws the scene five times a picture, three of them for shadow lamps (about 730 draws): refresh a lamp's shadow only when something
    moved, then compare pixels (`xr/post`, `chibi-quality.ts`); (b) pack the chibi figures with meshopt at image build (Landy 31.6 to 14.7 MB, 9.3 MB once compressed); (c) `compileAsync` and a bounded model cache for phones.
-0-. **Human** — look at `v1.8.2` online: the demo, Living City, a chibi, on a computer and a phone; upload a short song; Enter VR in the Quest Browser.
-0--. **Agent** — chibi duels: the owner answered the four questions (`docs/multiplayer-plan.md` § 8: on a line, a match lasts one song, Ondin and Feo first, phase A then the rest at once). Write the spec `20-chibi-duel` for phase A (light fighters), then start it.
-0--b. **Agent** — the demo is a heavy town: 15 to 25 pictures a second on the owner's phone. Next gain (`design.md`): do not draw what the houses hide, more than half of the triangles. The phone answers `adb` while it shares its connection (`docs/phone-test.md`).
+0-. **Human** — look at `v1.8.3` online: the demo, Living City, a chibi, on a computer and a phone; upload a short song; Enter VR in the Quest Browser.
 00a. **Human** — look at Living City at sunset on the lawns, then open Living City and `?make=chibi` on a phone and a tablet; say which sources of the chibi references may stay in the public repository.
 0. **Agent** — "every object, one by one" is finished. Next: a list for the other villages in `TOWN_HOUSES`; then life: zoo animals and crabs that walk, people on the rides (in the cabins they wait for the owner); driving with the controllers of a headset.
    Too heavy for a Quest as they are (look tool): `nemo-reef` 45–60 M triangles, `abyssal-currents` 25 M, `coral-bay` 22–40 M, `enchanted-realm` 80–94 M.
