@@ -40,3 +40,4 @@ Orchestrators: `ai/build_head.py` (skull, hair, ears, eyes, mouth, collar) and `
 hands, fingers, legs, feet, clothes, plinth; `--head` merges the head). Export: `ai/export_parts.py` (GLB, STL mm,
 blend); printable check: `ai/stl_check.py` (0 non-manifold, 0 boundary). Tests: `tests/test_parts.py`.
 Load `chibi-figure` first (rights: a real person's likeness is not committed to git).
+A person must be recognised? `chibi-figure/RESEMBLANCE.md` first (owner, 2026-12-30): almond lids, the part of the iris they cover, one lash line with a wing, the photograph's own light in the iris, make-up in two tones, also on the closed lid.

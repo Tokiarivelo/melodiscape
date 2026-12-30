@@ -74,3 +74,4 @@ Orchestrators: `ai/build_head.py` (skull, hair, ears, eyes, mouth, collar) and `
 hands, fingers, legs, feet, clothes, plinth; `--head` merges the head). Export: `ai/export_parts.py` (GLB, STL mm,
 blend); printable check: `ai/stl_check.py` (0 non-manifold, 0 boundary). Tests: `tests/test_parts.py`.
 Load `chibi-figure` first (rights: a real person's likeness is not committed to git).
+A person must be recognised? `chibi-figure/RESEMBLANCE.md` first (owner, 2026-12-30): the place, height and ratio of the two lips are kept from the photograph's profile; lips are not enlarged with the head.

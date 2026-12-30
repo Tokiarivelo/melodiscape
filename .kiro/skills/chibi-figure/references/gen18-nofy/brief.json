@@ -1,0 +1,49 @@
+{
+ "views": {
+  "drawing": {
+   "drawn_at": 0,
+   "image": "src/cut.png"
+  }
+ },
+ "pose": {
+  "head": {
+   "turn": 0,
+   "tilt": 0,
+   "lean": 0
+  },
+  "gaze": {
+   "right_eye": [
+    0.0,
+    0.0
+   ],
+   "left_eye": [
+    0.0,
+    0.0
+   ]
+  },
+  "body": {
+   "turn": 0,
+   "shoulders": "level",
+   "hips": "level",
+   "weight": "both feet"
+  },
+  "arms": {
+   "right": "down, hand open and relaxed, away from the jacket",
+   "left": "the same, mirrored"
+  },
+  "feet": {
+   "right": -6,
+   "left": 6
+  }
+ },
+ "notes": "Drawn here as a chibi, from the front and 9 degrees above, after an advertisement that is not in the repository: a woman's head in profile, seen at 72 degrees, chin lifted by 13. The signs that make her, the strongest first: 1 the lavender bob that turns in at the jaw, starts at the disc and leaves the cheek free; 2 the white band and round disc in one outline with a blue edge of light; 3 the blue eye under indigo and violet shadow, a wing, a crescent of light; 4 the straight nose, its tip a little up; 5 full mauve lips, the lower one larger; 6 pale skin with cold light on the brow; 7 silver cloth at the neck. The profile's shares are kept, the eyes alone are larger. From TripoSR: how thick the hair is behind and how the back goes. Guessed: the front view, the other side, the back, body and clothes.",
+ "triposr": [
+  "triposr/full.glb"
+ ],
+ "imagined": {
+  "face": "src/imagined/face.jpg",
+  "quarter": "src/imagined/quarter.jpg",
+  "side": "src/imagined/side.jpg",
+  "back": "src/imagined/back.jpg"
+ }
+}

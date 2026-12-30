@@ -1,6 +1,6 @@
 """A face that lives: lids that close and a mouth that opens, laid on the modelled head and driven by morph weights (three.js and every glTF player know them).
 
-Nothing is given by hand but the mouth of a head that has it painted (`FACE = dict(mouth=(x, y, width), brows={side: box})`): the opening of an eye is where the eyeball is seen in front of the
+Nothing is given by hand but the mouth of a head that has it painted (`FACE = dict(mouth=(x, y, width), brows={side: box}, lids=(high, low))`, lids: the two colours of an eye shadow): the opening of an eye is where the eyeball is seen in front of the
 skin, the lid takes the skin's own colour from the edge it closes, and every step of its way lies on the eyeball."""
 import numpy as np
 from scipy.ndimage import distance_transform_edt, gaussian_filter, gaussian_filter1d, label, maximum_filter
@@ -93,7 +93,7 @@ def skin_round(head, others, front, u, w, a, b):
     return np.median(head.c[seen if len(seen) > 50 else ring, :3], 0)
 
 
-def lid(side, head, eye, near, others, front, lash):
+def lid(side, head, eye, near, others, front, lash, made_up=None):
     q = front.flat(eye.v)
     lo, hi = q[:, :2].min(0) - 0.012, q[:, :2].max(0) + 0.012
     ball, skin = relief([eye], front, lo, hi), relief([head], front, lo, hi)
@@ -118,6 +118,8 @@ def lid(side, head, eye, near, others, front, lash):
     Z = smooth(relief([head, eye, *near], front, lo, hi))
     c = np.repeat(np.repeat(skin_round(head, others, front, (u.min() + u.max()) / 2, (top.max() + low.min()) / 2, np.ptp(u) / 2, (top.max() - low.min()) / 2)[None, None], len(v), 0), len(u), 1)
     c *= (0.90 + 0.10 * np.sin(np.pi * np.clip(v[:, :, None], 0, 1)))                   # a little darker where it meets the face
+    if made_up is not None:                                                             # eye make-up: a shut lid shows more of it, not bare skin
+        c = np.stack([np.interp(v[:, 0], (0, 0.45, 1), (a_, a_, b_)) for a_, b_ in zip(*made_up)], -1)[:, None] * np.ones((1, len(u), 1))
     c[-3:] = lash                                                                       # the lashes of a closed eye: a dark line at its lower edge
     return patch("face_lid_" + side, front, Z, lo, u, ways, c, head.material)
 
@@ -208,7 +210,7 @@ def parts(model, given):
     for side, eye in zip("rl", eyes):
         near = [named[k + side] for k in ("lash_", "lashes_", "crease_") if k + side in named]
         lash = np.median(near[0].c[:, :3], 0) if near and near[0].name.startswith("lash") else np.array([0.012, 0.006, 0.005])
-        out.append(lid(side, head, eye, near, others, front, lash))
+        out.append(lid(side, head, eye, near, others, front, lash, given.get("lids")))
     for side in "rl":
         if "brow_" + side in named:                                                     # it leaves the figure's own parts: the head carries it
             model.parts.remove(named["brow_" + side])

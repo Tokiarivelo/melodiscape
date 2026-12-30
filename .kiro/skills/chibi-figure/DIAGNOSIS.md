@@ -30,6 +30,8 @@ Found by comparing generation 5 with its sheet on five views instead of two. Fix
 | Every tool held generation 5's head height | generation 8 measured at the wrong scale | fixed: `boards.use(who)` |
 | Between two outlines the surface was a guess | flat brow, no eye sockets | fixed: `morpho/prior.py`, relief borrowed from TripoSR |
 
+| A person was judged from the front, on a drawing made here | the figure fitted the drawing and was nobody (gen16's first face, gen18's refined drawing) | fixed: `morpho/photoangle.py`, `RESEMBLANCE.md` |
+
 ## TripoSR against the modeller (owner's question, same boards, same angles)
 
 | | outline, 4 head views | skin | better at |

@@ -853,3 +853,12 @@ One entry per generation, roughly oldest first: what was asked, the steps, the n
   thin triangles.
 - Made: joints `cap`, `hip`, `fall`, `drop` (`skeleton.py`, `pose.py`), feet that follow the hips, a seam that ends higher and goes between belt and shirt (`seams.py`), all thirteen files mended again from the originals (`mend.py`), wardrobe included.
 - After: no thigh turned more than 80 degrees, skirts and coats keep over 80 % of their length in the leaps, all twelve clips of the figures pass `motion.check`. Tany (generation 16), made at the same time in another branch, was mended the same way: her skirt covers a raised thigh, no seam to unpick.
+
+## Generation 18, Nofy, the other world — task 2.121, 2026-12-30
+
+- The owner sent an advertisement: a woman's head in profile, lavender bob, white headset with blue edges. Asked: a chibi of her, as beautiful, a striking likeness; powers of illusion, as if one entered a VR; and the skills and rules changed so that this likeness comes each time.
+- Way: her profile measured and turned back by 13 degrees; the shares kept, the eyes alone 2.1 times larger; the measured face laid over the refined drawing; the model judged beside the photograph at its own camera (`morpho.photoangle`, new).
+- Rounds that mattered: band and discs as one outline; crescent of light in the iris; many thin locks with noise along them; under side of the jaw; then, last, the side hair moved back from 55 to 64 degrees so that the cheek is seen: the largest step towards her, after every check had passed.
+- A thorn of skin under the jaw came from a field that was not the same in every block of the mesh; a short nose from two rulers that did not meet (6 units). Both have a test (`tests/test_gen18.py`).
+- Outline 0.895 (TripoSR 0.871), colour 20.7 (19.9), against the drawing. Twelve moves, all checks ok; sleeves `web` 0.000 once unpicked.
+- New for everybody: `RESEMBLANCE.md`, `morpho/photoangle.py`, `morpho.parallel --at_once --again`, materials `foil` and `neon`, `motion/dream.py`, eye shadow on closed lids (`FACE["lids"]`), her place `nofy`.

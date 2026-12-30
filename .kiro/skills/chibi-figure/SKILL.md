@@ -1,6 +1,6 @@
 ---
 name: chibi-figure
-description: Generate a chibi 3D figure (big head, small chunky body, base) from reference images, as faithful to a character sheet as the sheet allows, on every angle. Default path - reconcile the sheet's drawings before any 3D (morpho.panels), find the angle each is really drawn at and redraw the tilted ones (morpho.angles, morpho.rectify), model by anatomy (ai/morpho, headless Blender), fit the head's pose (morpho.posefit), measure every view on one board (morpho.boards), feed the gaps back (morpho.calibrate), then close-ups, GLB and STL. TripoSR on the head alone lends the relief no outline shows (morpho.prior). Older paths (engines alone, primitives, part modellers) are in LEGACY.md. Holds the prompts to ask an image generator for a usable sheet (PROMPTS.md), what keeps a generation from being perfect (DIAGNOSIS.md) and the generation log (LOG.md). Use whenever the user asks for a chibi, a figurine, a 3D printable mini or a stylised character model from photos. Invoke automatically when this applies, without being asked, whatever the agent.
+description: Generate a chibi 3D figure (big head, small chunky body, base) from reference images, as faithful to a character sheet as the sheet allows, on every angle. Default path - reconcile the sheet's drawings before any 3D (morpho.panels), find the angle each is really drawn at and redraw the tilted ones (morpho.angles, morpho.rectify), model by anatomy (ai/morpho, headless Blender), fit the head's pose (morpho.posefit), measure every view on one board (morpho.boards), feed the gaps back (morpho.calibrate), then close-ups, GLB and STL. TripoSR on the head alone lends the relief no outline shows (morpho.prior). A striking likeness of a person from a photograph: RESEMBLANCE.md. Older paths are in LEGACY.md, prompts for a usable sheet in PROMPTS.md, what keeps a generation from being perfect in DIAGNOSIS.md, the log in LOG.md. Use whenever the user asks for a chibi, a figurine, a 3D printable mini or a stylised character model from photos. Invoke automatically when this applies, without being asked, whatever the agent.
 ---
 
 # Chibi figures from reference images
@@ -10,7 +10,8 @@ description: Generate a chibi 3D figure (big head, small chunky body, base) from
 | this file | always: the one default path |
 | `memory/` | **always, before the first drawing**: `README.md`, `RECIPE.md` (the whole way, every command, times), `INDEX.md`, then the one or two cards closest to what is asked |
 | `PROMPTS.md` | when a sheet must be asked for, or corrected |
-| `DIAGNOSIS.md` | when a result plateaus or the owner says it does not look like the image |
+| `RESEMBLANCE.md` | **whenever a face is shown** (photograph, advertisement, realistic sheet): what makes a likeness, the photograph's own camera as ruler, beauty |
+| `DIAGNOSIS.md` | when a result plateaus |
 | `LEGACY.md` | no view sheet, a figure from primitives, or an older generation to repair |
 | `LOG.md` | the story: `python3 ai/memory.py find WORD` searches it with the cards; append at the end |
 | `METHOD.md` | the image-to-3D engine path (`pipeline/`), only when the owner asks for it |
@@ -152,7 +153,7 @@ Pitfalls, each seen at least once:
 - Eyes: check pupil size (`EYE["pupil"]`) and the catch lights; a small pupil reads as a stare.
 - A smooth union inflates; chains of capsules show beads (use `curve`); a hard clamp leaves a ledge (use a soft minimum).
 - A white studio reflects a dark room: metal at 0.55 metallic, roughness 0.40, light grey; brown irises need `render.py`'s glossy rays.
-- An opening drawn as a polygon stays one: `spline` first. A hand may hold a handle aslant, a wrist may not leave its arm.
+- An opening drawn as a polygon stays one: `spline` first.
 - An ear needs a root in the skull, or it is missing from the print file. "0 open edges" was also true of a file without legs.
 - Lips are two rolls ahead of the skin with a groove under each; the outer eye corner lies further back than the inner one (`recess`).
 - A beard is a density that grows downwards, not a region: a limit makes a hedge.
@@ -167,7 +168,7 @@ path, apply their checks to the matching `ai/morpho/` module.
 - [ ] `morpho.tilt` run on every drawing; each tilted one redrawn (`rectify`) and shown; the model compared with the straight views too (`closeface`, `lineup` on STRAIGHT_DIR).
 - [ ] Clay looked at from the front, side, back and three-quarter; no crease, dent, ledge or floating part.
 - [ ] Pose from `posefit`, not by eye. Board on all views; last round moved the mean by less than 0.005.
-- [ ] Side by side at the same size on every angle, and close-ups of face, ear, hands, shoes.
+- [ ] Side by side at the same size on every angle, and close-ups of face, ear, hands, shoes. A person: beside the photograph at its own camera (`morpho.photoangle`), at every round.
 - [ ] GLB and STL rendered from the files; STL closed, no `WARNING`.
 - [ ] Tests: from this folder, `$PY -m unittest discover tests`.
 - [ ] `LOG.md` entry with numbers; remaining differences listed honestly to the user.

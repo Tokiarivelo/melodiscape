@@ -993,6 +993,135 @@ def tany():
     return s
 
 
+def peak(high, wide, seed, n=260, m=110, snow=0.46):
+    """A pyramid of rock with one side in snow (photos/sharp_peak.jpg): (rock, snow), two shapes that share their edge. Its foot is at z 0."""
+    a, t = np.arange(n) / n * math.tau, np.linspace(0, 1, m) ** 1.15
+    p = np.array([[(math.cos(b), math.sin(b), 0) for b in a]] * m) * t[:, None, None]
+    q = p.reshape(-1, 3)
+    b, r = np.arctan2(q[:, 1], q[:, 0]), np.hypot(q[:, 0], q[:, 1])
+    side = np.abs(np.cos(2 * b + 0.35 + 0.5 * noise(q * (2, 2, 0), 1.0, seed, 3)))                                          # four edges and four hollow faces between them
+    gully = np.abs(noise(np.stack([np.cos(b) * 3.2, np.sin(b) * 3.2, r * 0.9], 1), 1.5, seed + 5, 5))
+    z = np.clip(1 - r * (1.16 - 0.24 * side), 0, 1) ** 1.18
+    z = z - (0.20 * gully + 0.05 * noise(q * (6, 6, 0), 1.6, seed + 9, 6)) * np.clip(r / 0.22, 0.10, 1) * np.clip((1.02 - r) / 0.3, 0, 1)
+    v = np.stack([q[:, 0] * wide, q[:, 1] * wide, z * high], 1)
+    _, f = rows(v.reshape(m, n, 3))
+    f = [x for x in f]
+    c = np.array([v[list(x)].mean(0) for x in f])
+    d1, d2 = np.array([v[x[1]] - v[x[0]] for x in f]), np.array([v[x[2]] - v[x[0]] for x in f])
+    up = np.cross(d1, d2)
+    up = np.abs(up[:, 2]) / (np.linalg.norm(up, axis=1) + 1e-9)
+    lies = up + 0.30 * noise(c / wide * 9, 1.0, seed + 2, 5) + 0.22 * np.cos(np.arctan2(c[:, 1], c[:, 0]) - 0.6) + 0.18 * (c[:, 2] / high - 0.5) > snow + 0.16
+    return (v, [x for x, k in zip(f, lies) if not k]), (v, [x for x, k in zip(f, lies) if k])
+
+
+def doorway(ajar=0.0):
+    """A door in its frame, one unit wide between the posts, its foot at z 0, seen from -y: dict of shapes by matter (photos/lone_door.jpg)."""
+    w, h, k = 0.50, 2.05, 0.075
+    frame = [move(box(2 * k, 0.16, h + 0.10, 0.012), (x * (w + k), 0, 0)) for x in (-1, 1)]
+    frame += [move(box(2 * w + 4 * k + 0.10, 0.20, 0.13, 0.012), (0, 0, h + 0.05)), move(box(2 * w + 4 * k + 0.20, 0.25, 0.05, 0.01), (0, 0, h + 0.18)), move(box(2 * w + 4 * k + 0.14, 0.52, 0.10, 0.012), (0, -0.10, -0.03))]
+    leaf = [move(box(2 * w, 0.045, h - 0.08), (w, 0, 0.08))]
+    gold = [move(ball(14, 9), (2 * w - 0.09, y * 0.075, 0.98), 0.036) for y in (-1, 1)]
+    bars = []
+    for y in (-1, 1):
+        for x in (0.055, w, 2 * w - 0.055):                                             # stiles and rails stand out, the panels are what is left between them
+            bars.append(move(box(0.105, 0.022, h - 0.08, 0.004), (x, y * 0.033, 0.08)))
+        for z, tall in ((0.08, 0.20), (0.86, 0.15), (1.42, 0.10), (1.88, 0.17)):
+            bars.append(move(box(2 * w, 0.022, tall, 0.004), (w, y * 0.033, z)))
+        for x in (0.28, 0.72):
+            for z, tall in ((0.345, 0.45), (1.075, 0.28), (1.585, 0.23)):
+                bars.append(move(box(0.21, 0.020, tall, 0.008), (x * 2 * w, y * 0.028, z)))
+    hinge = lambda s: move((turned(s[0], ajar), s[1]), (-w, 0, 0))
+    return dict(frame=join(*frame), leaf=hinge(join(*leaf, *bars)), gold=hinge(join(*gold)))
+
+
+def nofy():
+    """A plain of salt under a film of water, where a mountain meets the one it dreams of, tip to tip; doors that stand alone, and open on another hour of the day
+    (photos/salt_flat.jpg, sharp_peak.jpg, lone_door.jpg)."""
+    s = Set("nofy", haze="#2f6b70", mist=(12, 95, 0.62), lamps=dict(key="#fff1de", rim="#ffb87a", back="#6fd8d2"))
+    s.sky([(-0.2, "#1d4a50"), (0.0, "#ffb873"), (0.045, "#e39a6a"), (0.13, "#5b8a83"), (0.34, "#1c5358"), (1.0, "#08222c")], 0.92, clouds=("#ffcf9a", 0.40, 0.8, "#1f4a50"), stars=1.6, sun=(-20, 5, "#ffc07a", 1, 0.9))
+    salt = s.matter("salt", "#9fc6cc", "#e2f2f0", 0.7, 0.42, 0.25, lines=("#ffffff", 0.62, 0.022, 0))
+    wet = s.matter("wet", "#1f4a4e", "#3a6b6a", 0.5, 0.07, 0.03, lines=("#e8e6da", 0.30, 0.012, 0))
+    crust = s.matter("crust", "#b9b6a8", "#f3eee0", 3, 0.8, 0.6)
+    stone, snow = s.matter("stone", "#26393c", "#5d6f6c", 0.8, 0.9, 0.7), s.matter("snow", "#c9d6d2", "#fbf6ea", 0.5, 0.8, 0.25)
+    other, bright = s.matter("other", "#7a4a2c", "#d08a52", 0.8, 0.9, 0.7), s.matter("bright", "#ffc58a", "#fff0cf", 0.5, 0.8, 0.25, glow=0.16)
+    red, white = s.matter("red", "#7e2113", "#c9482a", 3.5, 0.55, 0.25, stretch=(3, 3, 0.35)), s.matter("white", "#cfc8b6", "#f6f0e0", 3, 0.6, 0.2)
+    ochre, blue = s.matter("ochre", "#8a5a16", "#d99a35", 3.5, 0.55, 0.25, stretch=(3, 3, 0.35)), s.matter("blue", "#12383f", "#1f6a70", 3.5, 0.55, 0.25, stretch=(3, 3, 0.35))
+    brass = s.matter("brass", "#8a5e1c", "#f2c56a", 4, 0.3, 0.1, metal=0.8)
+    noon, dawn = "noon", "dawn"
+    hours = dict(noon=[(s.light("n0", "#8fd6e6", 1.0), 0), (s.light("n1", "#fff6d8", 1.6), None), (s.light("n2", "#9fcbb4", 0.95), 1.02), (s.light("n3", "#c9cf6a", 0.95), 0.78), (s.light("n4", "#f0c552", 1.0), 0.50)],
+                 dawn=[(s.light("d0", "#ffb48a", 1.0), 0), (s.light("d1", "#fff0c4", 1.6), None), (s.light("d2", "#d9778a", 0.9), 1.02), (s.light("d3", "#96507e", 0.85), 0.78), (s.light("d4", "#4c3264", 0.8), 0.50)])
+    r = rng(17)
+    floor(s, salt, plain, 11.0, bumps=0.018, seed=3)
+    s.put("ground", land(9.6, 170, lambda x, y: np.full(len(x), -0.03), 260, 60, 2.2), wet, smooth=True)
+    # Rims of salt round the plates, and small cones of it.
+    for i, p in enumerate(scatter(64, 4.7, 10.0, 21)):
+        if abs(math.degrees(math.atan2(p[0], p[1]))) < 24 and np.hypot(*p[:2]) < 6:
+            continue
+        s.put("crust", rock((r.uniform(0.10, 0.34), r.uniform(0.08, 0.2), r.uniform(0.04, 0.13)), i, 0.32, 11), crust, p, z=r.uniform(0, 180))
+    s.real("crust")
+
+    def door(node, b, d, turn, ajar, paint, size=1.0, z=0.0, over=0.0, shows=None, real=True, float_=None):
+        """One door at azimuth b: `turn` from facing the middle, `over` 180 when it hangs head down, `shows` the light of what lies behind."""
+        o = at(b, d, z)
+        for k, shape in doorway(ajar).items():
+            v = turned(shape[0] - (0, 0, 1.1 if over else 0), 0, 0, over) + (0, 0, 1.1 if over else 0)
+            s.put(node, (v, shape[1]), dict(frame=white, leaf=paint, gold=brass)[k], o, size, z=turn - b)
+        if shows:
+            for j, (tone, line) in enumerate(hours[shows]):                             # another hour: sky, sun, hills one before the other, a field
+                y = 0.07 - 0.008 * j
+                if line is None:
+                    pts = [(0.17 + 0.13 * math.cos(q), y, 1.30 + 0.13 * math.sin(q)) for q in np.arange(24) / 24 * math.tau]
+                else:
+                    x = np.linspace(-0.5, 0.5, 25)
+                    top = np.full(25, 2.05) if line == 0 else line + 0.11 * np.sin(x * 5 + 2.1 * j) + 0.05 * np.sin(x * 13 + j)
+                    pts = [(-0.5, y, 0.07), (0.5, y, 0.07), *((u, y, v) for u, v in zip(x[::-1], top[::-1]))]
+                s.put(node, (np.array(pts), [tuple(range(len(pts)))]), tone, o, size, z=turn - b)
+            s.lamp("#ffd69a" if shows == noon else "#ff9d6c", 26 * size, o + turned([[0, -0.75, 1.0]], turn - b)[0] * size, 0.3)
+        if real:
+            s.real(node, about=o + (0, 0, 1.1 * size), **(dict(float_=float_) if float_ else {}))
+
+    door("door_open", 33, 6.0, -16, -104, red, 1.06, shows=noon)
+    door("door_shut", -36, 6.6, 20, 0, blue, 1.0)
+    door("door_fly", -14.5, 10.5, 8, -62, ochre, 0.80, z=0.75, over=180, shows=dawn, float_=(0.10, 6.0))
+    door("door_side", 96, 5.2, -14, -40, ochre, 1.0, shows=dawn)
+    door("door_far", -112, 5.6, 14, 0, red, 1.0)
+    door("door_back", 168, 5.8, 8, -70, blue, 1.0, shows=noon)
+    # Steps that climb to nothing, beside the open door; the last ones have no more need of the ones below.
+    o = at(50, 5.9)
+    for j in range(8):
+        p = o + turned([[0.36 * j - 0.4, 0.10 * j, 0.20 * j + (0.05 * max(0, j - 3) ** 1.4)]], -50)[0]
+        s.put(f"step{j}", box(0.44, 0.95 - 0.05 * j, 0.15, 0.015), white if j % 2 else crust, p, z=-50 + 5 * max(0, j - 4))
+        s.real(f"step{j}", about=p, **(dict(float_=(0.03 + 0.012 * j, 4.2 + 0.4 * j)) if j > 3 else {}))
+    # Doors as far as one sees: a whole people of them, each its own way.
+    for i in range(46):
+        b, d = r.uniform(-180, 180), r.uniform(12, 60)
+        if abs(b - 3) < 9:
+            continue
+        up = r.uniform() < 0.28
+        door("doors", b, d, r.normal() * 38, r.choice([0, -50, -95]), (red, ochre, blue)[i % 3], 1.0 + d / 45, z=r.uniform(1.0, 3.6) * d / 22 if up else -0.02, over=180 if up else 0, shows=(noon, dawn)[i % 2] if r.uniform() < 0.45 else None, real=False)
+    # The mountain, and the one it dreams of.
+    o = at(4, 34, -0.1)
+    low, hang = peak(3.75, 9.0, 4), peak(7.6, 11.5, 11, snow=0.42)
+    s.put("peak", low[0], stone, o)
+    s.put("peak", low[1], snow, o)
+    for k, m in enumerate((other, bright)):
+        v, f = hang[k]
+        s.put("dream", (v * (1, 1, -1) + (0, 0, 7.6 + 3.95), f), m, o, z=70)
+    for i in range(26):                                                                  # what has already begun to fall upwards
+        b, d = 4 + r.normal() * 13, r.uniform(24, 33)
+        s.put("crumbs", rock((1, 0.8, 0.7), 60 + i, 0.3, 12), (stone, other)[i % 2], at(b, d, r.uniform(2.6, 6.0)), r.uniform(0.07, 0.30), z=r.uniform(0, 180), x=r.uniform(0, 60))
+    for k, (b0, w0) in enumerate(((-52, 6), (38, 5), (75, 7), (-95, 8), (130, 6), (-150, 7))):
+        q = peak(r.uniform(2.6, 4.6), w0 * 1.5, 20 + k, 120, 50)
+        s.put("range", q[0], stone, at(b0, 62, -0.2), 1.3)
+        s.put("range", q[1], snow, at(b0, 62, -0.2), 1.3)
+    s.put("range", ridge(130, 5, 9, sharp=1.2, base=-1), stone, smooth=True)
+    s.sun("#ffbd80", 3.2, -26, 17, 2)
+    s.lamp("#fff0dc", 95, (1.5, -3, 4.5), 1.4)
+    s.lamp("#ffb066", 900, at(4, 30, 2.0), 2.0)
+    s.particles("rise", "#ffdca6", 55, 0.05, 0.011, 0.3, 1.6)
+    return s
+
+
 def jack():
     """A roof above the clouds where the dream starts: a city of lit windows, a great clock, stars that hang (no photograph: his powers are time, a dream and a word)."""
     s = Set("jack", haze="#44508c", mist=(10, 85, 0.78), lamps=dict(key="#fff4e4", rim="#ffc46a", back="#7fa4ff"))
@@ -1093,4 +1222,4 @@ def jack():
     return s
 
 
-ALL = ("marteau", "jack", "ondin", "ravinala", "feo", "voninafo", "fanilo", "lokanga", "jiro", "rivotra", "vavahady", "sakamanga", "landy", "tany")
+ALL = ("marteau", "jack", "ondin", "ravinala", "feo", "voninafo", "fanilo", "lokanga", "jiro", "rivotra", "vavahady", "sakamanga", "landy", "tany", "nofy")

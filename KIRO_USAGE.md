@@ -1021,3 +1021,9 @@ repository:
 - The owner asked for the last two faults of 2.116. Looking at the real clips instead of plain poses showed that both were larger than reported: legs that crossed in somersaults wrung skirts and coats into a ball.
 - What the pictures caught and the numbers did not: teeth along a hem, a lining through its coat, a hole in a new seam. Now measured: `cloth.twist`, `cloth.hung`. Tests: class `Hanging`, `chibi-wardrobe.test.ts`.
 - Skills used: `chibi-animate` (new section 5l), `chibi-figure`.
+
+## 2026-12-30 — spec 19 task 2.121, Nofy, a likeness that strikes (Claude Code)
+
+- The owner sent a head in profile and asked for a striking likeness, powers of illusion, and better rules for likeness. New guide `chibi-figure/RESEMBLANCE.md`, new ruler `morpho/photoangle.py` (the model at the photograph's own camera), one more owner's rule in `rules.md`.
+- What the pictures caught after every number was good: side hair that hid the cheek, a slit behind the head, a thorn under the jaw. What a test caught: a nose six units too high. All four have a test (`test_gen18.py`).
+- Skills used: `chibi-figure`, `chibi-animate` (new § 5h3), `chibi-decor`, `chibi-gallery`.

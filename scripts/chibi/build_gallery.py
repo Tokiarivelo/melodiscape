@@ -557,6 +557,19 @@ GENERATIONS = [
         ],
     },
     {
+        "id": "gen18-nofy", "number": 23, "title": "Nofy, the other world", "date": "2026-12-30",
+        "method": "Drawn whole from a head in profile, modelled by hand at the photograph's own camera, checked against TripoSR", "rights": ADVERT,
+        "summary": "Generation 18, from an advertisement the owner sent (a head in profile only): lavender bob, white headset with neon edges, blue eyes under indigo shadow. "
+                   "Her name means dream in Malagasy. Her powers are illusions of our own: she lends the other world she wears on her forehead, and whoever takes it falls through rooms that are not there.",
+        "versions": [
+            v("v1", "v1, after the profile", "The profile line, the bob, the headset, the make-up and the colours follow the picture, which is not kept; the front view, the back, the body and the clothes are imagined.", model="gen18-nofy/morpho/model/nofy.glb",
+              images=[("gen18-nofy/morpho/comparison.jpg", "Drawing, model and TripoSR at the same angles"), ("gen18-nofy/src/drawing.jpg", "The drawing, made here")],
+              metrics=[("Outline", "0.895"), ("Outline, TripoSR", "0.871"), ("ΔE", "20.7"), ("ΔE, TripoSR", "19.9")]),
+            v("anim", "Animated, with illusions", "She loads from the feet up, three of her that become one, a thousand wings, a corridor of light; a window, another her, a box that shuts; the borrowed headset, the room that turns over, six of her and a sky of glass; a butterfly on her finger. Play them with the buttons under the stage, against another figure.",
+              model="gen18-nofy/animated/nofy.glb", images=[("gen18-nofy/animated/moves.jpg", "Every move")], metrics=[("Moves", "12")]),
+        ],
+    },
+    {
         "id": "bench1-doom-engines", "number": 10, "title": "Engine bench on the hooded villain", "date": "2026-12-15",
         "method": "Spec 19 bench: TripoSR vs Hunyuan3D-2mv, same references, same QA", "rights": LICENSED,
         "summary": "Generation 4's references fed to two engines and scored by qa_views.py at each reference's own "

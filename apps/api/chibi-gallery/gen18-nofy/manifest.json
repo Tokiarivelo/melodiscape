@@ -1,0 +1,96 @@
+{
+  "number": 23,
+  "title": "Nofy, the other world",
+  "date": "2026-12-30",
+  "method": "Drawn whole from a head in profile, modelled by hand at the photograph's own camera, checked against TripoSR",
+  "rights": "Look taken from a third-party picture sent by the owner: personal use, not MIT, not shipped",
+  "summary": "Generation 18, from an advertisement the owner sent (a head in profile only): lavender bob, white headset with neon edges, blue eyes under indigo shadow. Her name means dream in Malagasy. Her powers are illusions of our own: she lends the other world she wears on her forehead, and whoever takes it falls through rooms that are not there.",
+  "versions": [
+    {
+      "id": "v1",
+      "label": "v1, after the profile",
+      "note": "The profile line, the bob, the headset, the make-up and the colours follow the picture, which is not kept; the front view, the back, the body and the clothes are imagined.",
+      "model": "00-nofy.glb",
+      "images": [
+        {
+          "file": "01-comparison.jpg",
+          "caption": "Drawing, model and TripoSR at the same angles"
+        },
+        {
+          "file": "02-drawing.jpg",
+          "caption": "The drawing, made here"
+        }
+      ],
+      "metrics": [
+        {
+          "label": "Outline",
+          "value": "0.895"
+        },
+        {
+          "label": "Outline, TripoSR",
+          "value": "0.871"
+        },
+        {
+          "label": "ΔE",
+          "value": "20.7"
+        },
+        {
+          "label": "ΔE, TripoSR",
+          "value": "19.9"
+        }
+      ],
+      "yaw": 0
+    },
+    {
+      "id": "anim",
+      "label": "Animated, with illusions",
+      "note": "She loads from the feet up, three of her that become one, a thousand wings, a corridor of light; a window, another her, a box that shuts; the borrowed headset, the room that turns over, six of her and a sky of glass; a butterfly on her finger. Play them with the buttons under the stage, against another figure.",
+      "model": "00-nofy.glb",
+      "images": [
+        {
+          "file": "01-moves.jpg",
+          "caption": "Every move"
+        }
+      ],
+      "metrics": [
+        {
+          "label": "Moves",
+          "value": "12"
+        }
+      ],
+      "yaw": 0,
+      "wear": {
+        "file": "wear.glb",
+        "items": [
+          {
+            "slot": "hat",
+            "title": "Headset, neon edges",
+            "title_fr": "Casque de réalité virtuelle, bords néon"
+          },
+          {
+            "slot": "hair",
+            "title": "Lavender bob",
+            "title_fr": "Carré lavande"
+          },
+          {
+            "slot": "top",
+            "title": "Pearl jacket, night suit, belt",
+            "title_fr": "Blouson nacré, combinaison nuit, ceinture"
+          },
+          {
+            "slot": "bottom",
+            "title": "Suit with lines of light",
+            "title_fr": "Combinaison aux lignes de lumière"
+          },
+          {
+            "slot": "shoes",
+            "title": "White boots, blue soles",
+            "title_fr": "Bottes blanches, semelles bleues"
+          }
+        ]
+      },
+      "detail": "detail.glb",
+      "place": "set.glb"
+    }
+  ]
+}

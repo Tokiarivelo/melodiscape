@@ -48,6 +48,9 @@ CAST = {
     "tany": dict(slots=dict(
         hat=("Braided earmuffs, white fur", "Cache-oreilles tressés, fourrure blanche", ["hat_*"]), hair=("Long straight hair", "Longs cheveux lisses", ["hair*"]), top=("Pea coat, scarf and tie", "Caban, écharpe et cravate", ["top_*"]),
         bottom=("Pleated skirt", "Jupe plissée", ["bottom_*"]), shoes=("Loafers, slouch socks", "Mocassins, chaussettes plissées", ["shoes_*"])), skin=["bottom_leg*"]),
+    "nofy": dict(slots=dict(
+        hat=("Headset, neon edges", "Casque de réalité virtuelle, bords néon", ["hat_*"]), hair=("Lavender bob", "Carré lavande", ["hair*"]), top=("Pearl jacket, night suit, belt", "Blouson nacré, combinaison nuit, ceinture", ["top_*"]),
+        bottom=("Suit with lines of light", "Combinaison aux lignes de lumière", ["bottom_*"]), shoes=("White boots, blue soles", "Bottes blanches, semelles bleues", ["shoes_*"]))),
     "feo": dict(slots=dict(
         hat=("Coral headphones", "Casque audio corail", ["phones_*"]), hair=("Two puffs", "Deux chignons", ["hair", "puff_*", "tie_*"]), top=("Hoodie with a note", "Sweat à la note", ["hoodie", "hood", "pocket", "cord_*", "cuff_*", "note"]),
         bottom=("Trousers", "Pantalon", ["trousers"]), shoes=("Trainers", "Baskets", ["shoe_*", "midsole_*", "sole_*", "lace_*"]), prop_r=("Music player", "Lecteur de musique", ["player*"])), hold=dict(prop_r="hand"), with_={"cable*": ("hat", "prop_r")}),

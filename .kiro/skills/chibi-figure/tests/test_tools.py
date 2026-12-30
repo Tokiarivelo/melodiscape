@@ -29,6 +29,7 @@ class Tools(unittest.TestCase):
         self.assertEqual(a[-4:], ["--only", "head,hair", "--skip", "hair_tail"])
         self.assertEqual(b[-2:], ["--only", "hair_tail"])
         self.assertEqual(c[-2:], ["--skip", "head,hair,hair_tail"])
+        self.assertEqual((parallel.chosen("", 3), parallel.chosen("2,0", 3)), ([0, 1, 2], [2, 0]))
         self.assertEqual(parallel.commands("gen15", "o", parallel.HEAD + "|", 0.7)[1][-2:], ["--skip", parallel.HEAD])
 
 

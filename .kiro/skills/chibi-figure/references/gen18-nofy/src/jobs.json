@@ -1,0 +1,42 @@
+[
+ {
+  "init": "sketch.png",
+  "out": "r3_42.png",
+  "prompt": "chibi vinyl figurine of a beautiful young woman, lavender purple bob haircut, white futuristic vr headset band over the forehead with glowing cyan neon edges, large round white ear discs, blue grey eyes, indigo smoky eyeshadow, mauve lips, silver holographic cropped jacket with high collar, dark violet bodysuit with cyan light lines, white boots with glowing cyan soles, round black base, soft studio light, white background, highly detailed toy",
+  "strength": 0.42,
+  "seed": 3,
+  "steps": 10,
+  "w": 640,
+  "h": 800
+ },
+ {
+  "init": "sketch.png",
+  "out": "r8_42.png",
+  "prompt": "chibi vinyl figurine of a beautiful young woman, lavender purple bob haircut, white futuristic vr headset band over the forehead with glowing cyan neon edges, large round white ear discs, blue grey eyes, indigo smoky eyeshadow, mauve lips, silver holographic cropped jacket with high collar, dark violet bodysuit with cyan light lines, white boots with glowing cyan soles, round black base, soft studio light, white background, highly detailed toy",
+  "strength": 0.42,
+  "seed": 8,
+  "steps": 10,
+  "w": 640,
+  "h": 800
+ },
+ {
+  "init": "sketch.png",
+  "out": "r5_50.png",
+  "prompt": "chibi vinyl figurine of a beautiful young woman, lavender purple bob haircut, white futuristic vr headset band over the forehead with glowing cyan neon edges, large round white ear discs, blue grey eyes, indigo smoky eyeshadow, mauve lips, silver holographic cropped jacket with high collar, dark violet bodysuit with cyan light lines, white boots with glowing cyan soles, round black base, soft studio light, white background, highly detailed toy",
+  "strength": 0.5,
+  "seed": 5,
+  "steps": 10,
+  "w": 640,
+  "h": 800
+ },
+ {
+  "init": "sketch.png",
+  "out": "r11_50.png",
+  "prompt": "chibi vinyl figurine of a beautiful young woman, lavender purple bob haircut, white futuristic vr headset band over the forehead with glowing cyan neon edges, large round white ear discs, blue grey eyes, indigo smoky eyeshadow, mauve lips, silver holographic cropped jacket with high collar, dark violet bodysuit with cyan light lines, white boots with glowing cyan soles, round black base, soft studio light, white background, highly detailed toy",
+  "strength": 0.5,
+  "seed": 11,
+  "steps": 10,
+  "w": 640,
+  "h": 800
+ }
+]

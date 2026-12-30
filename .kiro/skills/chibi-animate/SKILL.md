@@ -82,7 +82,7 @@ Lids and an open mouth are laid on the modelled head by itself: where the eyebal
 is only painted is given as `FACE = dict(mouth=(x, y, width))` in the cast module.
 
 Brows: parts named `brow_l` / `brow_r` move by themselves; painted ones are lifted off the skin (`FACE = dict(brows={"l": (x0, y0, x1, y1), ...})`). They frown before a blow and rise when struck;
-`c.look(brows=[(t, -1..1)], lids=..., mouth=...)` adds what a move needs. The face follows the line of the eyes, so a leaning head keeps straight lids.
+`c.look(brows=[(t, -1..1)], lids=..., mouth=...)` adds what a move needs. **Eyes with make-up**: `FACE = dict(lids=(high, low))`, the two colours of the shadow, or she shuts them on bare skin. In a victory the laugh hangs on the first `hit`: put none before it. The face follows the line of the eyes, so a leaning head keeps straight lids.
 
 ## 5b. Hands: `motion/hands.py`
 
@@ -147,6 +147,16 @@ and tail ride with it. `cut(c, paint, ...)` is a brush stroke that follows the b
 - Stone weighs: the ground tells first (`listen`, a crack), then it comes in 0.1 s, too high, and settles; it goes back into the ground, it does not fade.
 - A glow is an effect beside the stone (`fx.orb`), never in its mesh (rule above): a giant with two soft eyes came out all black. 
 - A giant stands 1.1 behind the figure at 2.35 high; nearer, its chest swallows her. Judge from the front, then from the side.
+
+## 5h3. Illusions: `motion/dream.py`, `cast/nofy.py` (generation 18)
+
+Things: `frame` (4 or 6 sides, neon), `floor` and `wall` (grids), `box` (a cube in a cube), `voxels`, `pane` (glass, whole at `burst=0`, in pieces after), `visor`, `lens`, `ringed`, `bars`, `butterfly`, `swarm`, `ghost`. Blows: `ground`, `tunnel`, `shatter`, `flutter`, `glitch`, `copy`.
+- **Believe first, doubt after.** An illusion is a thing of this world that breaks one rule: a room that turns over while they stand still, another her behind them, a window that is thrown. Then it breaks like glass and nothing was there. Lines alone are a screen saver.
+- **The opponent wears it**: the light headset sits on their eyes (0.87 high) from the first hit to the last, so that one sees who is dreaming. She hardly moves: a finger at the temple, a head that tilts, a snap.
+- **Copies of a figure**: `dream.freeze(who, LIGHT.glb, NAME, pose)` keeps 2 600 points of the figure in a pose (47 KB, `motion/cast/NAME.npz`); `ghost(NAME, colour, colour2)` draws it. Copies are poses that slide, turn and strike in turn; two poses are enough for six of them.
+- **Light over light burns white.** A ghost has a front, a back, hair and clothes one behind the other: opacity 0.26 to 0.60, no inner hair, little white. The same for blows: an impact of 0.6 to 0.95 was a white disc over everything; 0.36 to 0.50 reads.
+- Butterflies: seen edge-on they are lines. Tilt their flight by 20 to 80 degrees, wings nearly opaque, two colours; `swarm` is 11 000 points, two a move at most.
+- Her own colours (cyan, violet, rose) against a warm set: see `chibi-decor` `nofy`.
 
 ## 5i. Things that follow, garments cut in two
 

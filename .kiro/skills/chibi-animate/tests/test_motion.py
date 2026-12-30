@@ -8,11 +8,11 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from motion import build, cats, cloth, detail, doors, dragon, face, feline, fx, glb, hands, mend, play, pose, prowl, seams, shapes, skeleton, stride, turns, wear  # noqa: E402
-from motion.cast import fanilo, feo, hammer, jack, jiro, landy, lokanga, ondin, ravinala, rivotra, sakamanga, tany, vavahady, voninafo  # noqa: E402
+from motion.cast import fanilo, feo, hammer, jack, jiro, landy, lokanga, nofy, ondin, ravinala, rivotra, sakamanga, tany, vavahady, voninafo  # noqa: E402
 from motion.check import FLASHES, flashes  # noqa: E402
 from motion.clip import FPS, Clip, effect_tracks  # noqa: E402
 
-CAST = dict(ravinala=ravinala, ondin=ondin, hammer=hammer, feo=feo, jack=jack, voninafo=voninafo, fanilo=fanilo, lokanga=lokanga, jiro=jiro, rivotra=rivotra, vavahady=vavahady, sakamanga=sakamanga, landy=landy, tany=tany)
+CAST = dict(ravinala=ravinala, ondin=ondin, hammer=hammer, feo=feo, jack=jack, voninafo=voninafo, fanilo=fanilo, lokanga=lokanga, jiro=jiro, rivotra=rivotra, vavahady=vavahady, sakamanga=sakamanga, landy=landy, tany=tany, nofy=nofy)
 KINDS = {"idle", "entrance", "attack", "power", "ultimate", "hit", "down", "victory"}
 
 
@@ -228,6 +228,14 @@ class Face(unittest.TestCase):
                 self.assertGreater(np.linalg.norm(p.v + part - eye.v.mean(0), axis=1).min(), 0.0495)
             np.testing.assert_allclose(p.c[20, :3], (0.8 * 0.9, 0.5 * 0.9, 0.4 * 0.9), atol=0.06)                 # skin
             self.assertGreater(np.median(p.n @ front.d), 0.5)
+
+    def test_eye_shadow_goes_down_with_the_lid(self):
+        """Made-up eyes that shut on bare skin are somebody else's."""
+        high, low = (0.2, 0.1, 0.5), (0.1, 0.05, 0.4)
+        lid = next(p for p in face.parts(head(0), dict(lids=(high, low))) if p.name == "face_lid_l")
+        c = lid.c.reshape(-1, 40, 4)
+        np.testing.assert_allclose(c[0, 5, :3], high, atol=0.01)
+        self.assertLess(np.abs(c[-4, 5, :3] - low).max(), 0.06)
 
     def test_weights_go_through_every_shape(self):
         np.testing.assert_allclose(face.weights([0, 1 / 3, 0.5, 1]), [[0, 0, 0], [1, 0, 0], [0.5, 0.5, 0], [0, 0, 1]], atol=1e-9)

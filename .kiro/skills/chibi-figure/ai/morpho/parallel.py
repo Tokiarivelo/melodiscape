@@ -3,7 +3,9 @@
 $PY -m morpho.parallel gen15 OUT.blend [--fine 1.0] [--split "head,eye|hair_tail|"] [--shots front,quarter,side,back] [--res 900] [--wide]     (from ai/)
 
 --split: one list of name beginnings per process, `|` between them; an empty last list takes everything the others do not. Two lists at a time (memory). After `!`, what a list
-leaves to another: "head,hair!hair_tail|hair_tail|". Logs: OUT.0.log, OUT.1.log ..."""
+leaves to another: "head,hair!hair_tail|hair_tail|". --at_once 4: for a character cut in
+many small lists (gen18: eight). --again 2,5 builds only those lists (counted from 0) and joins them with the others as they lie there: a lock or a boot corrected in twenty seconds.
+Logs: OUT.0.log, OUT.1.log ..."""
 import argparse
 import subprocess
 import sys
@@ -20,6 +22,11 @@ def commands(who, out, split, fine, wide=False):
     return [base + ["%s.%d.blend" % (out, i)] + more + (["--only", x] if x else []) + (["--skip", y if x else named] if y or not x else []) for i, (x, y) in enumerate(lists)]
 
 
+def chosen(again, many):
+    """The lists to build: those asked for, or all."""
+    return [int(i) for i in again.split(",")] if again else list(range(many))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("who")
@@ -29,10 +36,13 @@ def main():
     ap.add_argument("--shots", default="")
     ap.add_argument("--res", type=int, default=900)
     ap.add_argument("--wide", action="store_true", help="gen14: arms open, as drawn, for the comparison only")
+    ap.add_argument("--at_once", type=int, default=2)
+    ap.add_argument("--again", default="", help="numbers of the lists to build again, the others are kept")
     a = ap.parse_args()
     todo = commands(a.who, a.out, a.split, a.fine, a.wide)
-    for k in range(0, len(todo), 2):
-        run = [(i, subprocess.Popen(c, stdout=open("%s.%d.log" % (a.out, i), "w"), stderr=subprocess.STDOUT)) for i, c in enumerate(todo) if k <= i < k + 2]
+    which = chosen(a.again, len(todo))
+    for k in range(0, len(which), a.at_once):
+        run = [(i, subprocess.Popen(todo[i], stdout=open("%s.%d.log" % (a.out, i), "w"), stderr=subprocess.STDOUT)) for i in which[k:k + a.at_once]]
         bad = [i for i, p in run if p.wait()]
         if bad:
             sys.exit("stopped: read %s" % ", ".join("%s.%d.log" % (a.out, i) for i in bad))

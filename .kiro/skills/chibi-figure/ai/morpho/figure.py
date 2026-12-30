@@ -29,7 +29,8 @@ MAT = dict(skin=dict(rough=0.52, sss=0.10, spec=0.20), eye=dict(rough=0.10, coat
            mirror=dict(rough=0.20, metal=0.95, spec=0.6),
            chrome=dict(rough=0.27, metal=0.72, spec=0.6),
            steel=dict(rough=0.40, metal=0.55, spec=0.6), gold=dict(rough=0.32, metal=0.6, spec=0.6), bronze=dict(rough=0.45, metal=0.55),
-           cape=dict(rough=0.8, spec=0.15, sheen=0.3), paint=dict(rough=0.38, spec=0.45, coat=0.15), stone=dict(rough=0.75, spec=0.3))
+           cape=dict(rough=0.8, spec=0.15, sheen=0.3), paint=dict(rough=0.38, spec=0.45, coat=0.15), stone=dict(rough=0.75, spec=0.3),
+           foil=dict(rough=0.36, metal=0.30, spec=0.6), neon=dict(rough=0.45, spec=0.2, glow=(0.05, 0.42, 1.0)))
 
 
 def turn(v, deg):
@@ -55,7 +56,7 @@ def to_head(v):
     return turn(np.stack([c * q[:, 0] + s * q[:, 2], q[:, 1], -s * q[:, 0] + c * q[:, 2]], 1), -HEAD_YAW)
 
 
-def material(name, rough, spec=0.4, coat=0.0, sss=0.0, sheen=0.0, metal=0.0):
+def material(name, rough, spec=0.4, coat=0.0, sss=0.0, sheen=0.0, metal=0.0, glow=None):
     m = bpy.data.materials.new(name)
     m.use_nodes = True
     t = m.node_tree
@@ -66,6 +67,8 @@ def material(name, rough, spec=0.4, coat=0.0, sss=0.0, sheen=0.0, metal=0.0):
     for k, val in {"Roughness": rough, "Specular IOR Level": spec, "Coat Weight": coat, "Coat Roughness": 0.02, "Subsurface Weight": sss,
                    "Subsurface Scale": 5.0, "Sheen Weight": sheen, "Metallic": metal}.items():
         b.inputs[k].default_value = val
+    if glow:                                             # gives light by itself, in the file too (`emissiveFactor`)
+        b.inputs["Emission Color"].default_value, b.inputs["Emission Strength"].default_value = (*glow, 1), 1.0
     if sss:                                              # no gleam in the nostrils, between the lips, in the ear's bowl
         m1 = t.nodes.new("ShaderNodeMapRange")
         m1.inputs["From Min"].default_value, m1.inputs["From Max"].default_value = 0.10, 0.42

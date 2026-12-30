@@ -12,7 +12,7 @@ Every animated character has a place that tells who they are. The file is `set.g
 | `kit.py` | Shapes (rock, standing stone, tree, baobab, fan palm, roof, lantern, flower, grass, ridge…), matters (two colours, relief, moss, cracks, haze), sky, lamps, `Set` |
 | `sets.py` | The places: one function each, named like the character in `chibi-animate/arena/cast.json`; `ALL` lists them |
 | `bake.py` | Light to file: view, panorama, colours of the near pieces, `set.glb` |
-| `photos/`, `photos/CREDITS.md` | The 35 free photographs looked at, and what was taken from each |
+| `photos/`, `photos/CREDITS.md` | The 38 free photographs looked at, and what was taken from each |
 | `tests/test_decor.py` | The rules of § 2 on every committed set |
 | `apps/web/src/xr/chibi-set.ts` | Reads the file; opens what stands before the figure; moves what floats, turns and drifts |
 
@@ -64,4 +64,6 @@ Every animated character has a place that tells who they are. The file is `set.g
 | Blurred ground, black spots that do not move with the stones | The real floor was not drawn at all (its faces looked down): only the panorama was seen. To know which layer a fault is in, take nodes out of the file and look again |
 | Rocks that stand on a point | Sunk by a quarter of their height (`rock`) |
 | Town hidden by the terrace | Roofs under the eye's line are not seen: raise them to just under the edge |
+| A pale plain that looks like mud | A mid grey under a low orange sun. The matter itself must be pale and cold (salt: `#9fc6cc` to `#e2f2f0`) |
+| A door or window that opens on a white card | Give it another hour: sky, sun, two hills, a field, five flat lights one before the other (`nofy`) |
 | Twenty minutes for one set | The denoiser needs 6 samples when the picture is large; spend the time on pixels. 32 for the points, all baked as one mesh: each bake loads the scene again |

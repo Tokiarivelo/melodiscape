@@ -63,6 +63,10 @@ Look at it from 0, 45, 90, 180 degrees (the lower row of the sheet of step 9). T
 4. Colours are read on the picture too (iris top and low, rim, lash, brow, lips).
 5. `cast/traced.py` lays all this on the head: eyeball under real lids, lash, crease, brows and mouth as thin parts of their own.
 
+**A photograph of somebody (gen18)**: read `../RESEMBLANCE.md` first. In short: write the five to seven signs that make the person; find the photograph's camera (turn, height, lean), turn the points back, keep the shares of the profile as they are and enlarge only the eyes
+(`references/gen18-nofy/src/face.py`); lay that face over the refined drawing (`src/repaint.py`); class `Profiled` of `cast/gen18.py` for the middle line; and at every round, beside the photograph:
+`$PY -m morpho.photoangle $W/look.blend $W/likeness.png --photo $W/ref_face.png --az -72 --el 2 --roll -13 --more=0,0,0/-45,2,0` (the result stays in the scratch folder).
+
 ## 7. The model: `ai/morpho/cast/gen15.py` and `gen15_wear.py`
 
 Start from the closest module: gen12 (body, joints, hands, trousers), gen13 (coat), gen14 (fur, long tails, onesie), gen15 (skirt, wide sleeves, sword), gen11 (headphones, hoodie).
@@ -78,7 +82,7 @@ Units: pixels of the page, x right, y depth (front negative), z up from the sole
 
 Build and look, coarse then fine (never under 0.6: thin parts vanish):
 `cd $AI; $PY -m morpho.parallel gen15 $W/look.blend --fine 0.7 --shots draw,face,face_quarter,face_side,head_back --res 560` (2 to 3 minutes);
-one part alone: `$PY -m morpho.cast.gen15 $W/b.blend --fine 0.6 --only top,shoes`, then `morpho.render`.
+a head cut in many lists: `--at_once 4 --split "head,eye|hat|hair_r|hair_l|..."`, then `--again 2` for one list only (20 s; the line for gen18 is on top of `cast/gen18.py`); one part alone: `$PY -m morpho.cast.gen15 $W/b.blend --fine 0.6 --only top,shoes`, then `morpho.render`.
 
 ## 8. The loop: look, name the largest gap, fix it, build again
 
