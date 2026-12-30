@@ -199,10 +199,28 @@ A garment is modelled in one volume with the arms down: sleeve and side touch, s
    skin whose each point is. Both lips stay at the same place: at rest nothing is seen.
 3. **What lies on it** (`on top_cloth`: pocket, belt, trim) follows by itself: below the armpit each loose piece belongs to the body or to one sleeve, whole.
 4. **A sleeve that is a part of its own** (a kimono's): `~arm_r`, `~arm_l`, never `~arms`, where the trunk pulls its inner half.
-5. **A long garment** (`skirt`) follows the thighs, and below the knees the shins.
+5. **A long garment**: rule `skirt`, see 5l. What lies over or under the garment (a belt, a shirt) is known to the cut: the new side goes between them.
 6. **A figure already animated, its light file lost**: `$PY -m motion.mend WHO IN.glb OUT.glb --detail detail.glb OUT_DETAIL.glb`, and once more for `wear.glb`. Only the changed parts are written; clips and effects keep their bytes; the fine detail is
-   cut at the same places (its points must match, or the cinema mode refuses it). `MEND = (names)` adds parts whose rule has changed. Then make `01-moves.jpg` again.
+   cut at the same places (its points must match, or the cinema mode refuses it). It always starts from a file that was never cut (`git show 3b5fc1f:<path>` for the thirteen of the gallery), adds the joints of 5l and sets the legs of the clips again. Then make `01-moves.jpg` again.
 Tests: class `Sleeves` (a welded coat made in the test, every figure of the gallery, points of the detail).
+
+## 5l. Cloth on moving limbs: four pairs of joints nobody keys (owner's remark, 2026-12-30: "a fold at the armpit, trousers and skirts stretch on wide steps")
+
+`skeleton.build` adds them to every figure, `pose.solve` turns them; nothing to write in a cast module but the rule of the part (`~arms skirt` for a coat, `~skirt` without sleeves, `~legs` for trousers).
+
+| Joint | Where | How it turns |
+|---|---|---|
+| `cap_r/l` | shoulder | half of the arm: the armpit bends twice instead of folding on itself |
+| `hip_r/l` | hip | half of the thigh |
+| `fall_r/l` | hip | the cloth **behind** a leg: hangs, and goes back only as far as the knee or the heel pushes it |
+| `drop_r/l` | knee | the cloth **in front** of a shin: falls from the knee, never goes back under the thigh with the heel |
+
+- **Legs that cross wring the skirt**: hips that spin (`hips` yaw) take the feet with them past 60 degrees (`pose.carried`), and a kick above the level keeps its knee up (`pose.pole`). `cloth.twist` measures it: under 90 everywhere.
+- **Look at a real clip, not at a pose**: the skirt was right in the six plain poses and a ball of rags in the somersaults. `cloth.hung`: how long the garment still is, 1 when it hangs, under 0.6 when it is rolled up.
+- Teeth along a hem: weights had been smoothed across long thin triangles (`spread` hardly counts them now). A lining that shows through its coat: a border has the weights of its cloth to the point (`sewn`).
+- A small thing sewn on (button, badge) moves in one piece; a cord bends smoothly.
+- Left: a short coat opens over the knees of somebody who squats; a hem may lie a little in the floor; a stiff collar goes through a sleeve that is straight up.
+Tests: class `Hanging`.
 
 ## 5e. A stance that is not the model's rest
 

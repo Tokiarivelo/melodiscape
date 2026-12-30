@@ -1,4 +1,4 @@
-"""python -m unittest discover -s tests   (from .kiro/skills/chibi-animate/, any Python with numpy, scipy and Pillow; about 20 s)"""
+"""python -m unittest discover -s tests   (from .kiro/skills/chibi-animate/, any Python with numpy, scipy and Pillow; seven minutes in one go, under two class by class, four at a time)"""
 import sys
 import tempfile
 import unittest
@@ -615,13 +615,13 @@ class Sleeves(unittest.TestCase):
         n = len(self.coat.v)
         self.assertEqual(len(told.source), len(part.f))
         self.assertLess(np.abs(part.v[:n] - self.coat.v).max(), 0.02)
-        self.assertLess((np.abs(part.v[:n] - self.coat.v).max(1) > 1e-9).mean(), 0.1)
+        self.assertLess((np.abs(part.v[:n] - self.coat.v).max(1) > 1e-9).mean(), 0.15)                      # both lips are smoothed over a few rows
         old = told.source >= 0
         self.assertTrue((~old).any())
         np.testing.assert_allclose(told.where.sum(2), 1, atol=1e-6)
         place = np.einsum("fij,fjk->fik", told.where[old], self.coat.v[self.coat.f[told.source[old]]])
         far = np.linalg.norm(place - part.v[part.f[old]], axis=2)
-        self.assertLess(np.percentile(far, 90), 1e-6)                                       # but for the drawn line and the crumbs
+        self.assertLess(np.percentile(far, 80), 1e-6)                                       # but for the drawn line, the crumbs and the smoothed lips
         self.assertEqual(set(np.sign(np.round(part.arm, 1))), {-1.0, 0.0, 1.0})
 
     def test_a_pocket_beside_the_sleeve_stays_on_the_coat(self):
@@ -641,8 +641,8 @@ class Sleeves(unittest.TestCase):
 
     def test_a_long_hem_follows_the_shins(self):
         knee = self.rig.rest[skeleton.LEG["l"] + 1, 1]
-        W = skeleton.garment(self.rig, np.array([[0.06, knee + 0.06, -0.1], [0.06, knee - 0.06, -0.1]]), ["skirt"])
-        shin = W[:, skeleton.LEG["l"] + 1]
+        W = skeleton.garment(self.rig, np.array([[0.06, knee + 0.06, 0.1], [0.06, knee - 0.06, 0.1]]), ["skirt"])
+        shin = W[:, self.rig["drop_l"]]
         self.assertLess(shin[0], 0.02)
         self.assertGreater(shin[1], 0.25)
 
@@ -671,6 +671,101 @@ class Sleeves(unittest.TestCase):
                 index = np.frombuffer(rows[d["index"]], "<u2" if len(rows[d["uv"]]) // 4 < 65536 else "<u4")
                 self.assertLess(old.max(), d["points"])
                 self.assertEqual(index.max() + 1, len(old))
+
+
+class Hanging(unittest.TestCase):
+    """What hangs on moving legs, and the armpit of a raised arm."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.rig = cloth.rig_of(landy)
+
+    def test_the_feet_go_round_with_the_hips(self):
+        yaw = np.linspace(-800, 800, 3201)
+        feet = pose.carried(yaw)
+        self.assertLess(np.abs(np.diff(feet)).max(), 1.2)                                   # half a degree of the hips a step
+        self.assertLess(np.abs(yaw - feet).max(), 75)
+        np.testing.assert_allclose(pose.carried(np.array([-60, -20, 0, 45, 360, -720])), [0, 0, 0, 0, 360, -720], atol=1e-9)
+        for who in ("landy", "vavahady", "ondin", "lokanga"):                               # those who spin in the air or kick above the level
+            rig, all_ = solved(who)
+            for c, ch, X, Q in all_:
+                self.assertLess(cloth.twist(rig, Q).max(), 90, "%s %s" % (who, c.name))
+
+    def test_a_joint_of_the_cloth_goes_half_way_and_never_jumps(self):
+        a = np.linspace(200, 0, 41)                                                         # an arm thrown past half a circle, and home
+        q = pose.halfway(np.array([turns.about((0, 0, 1), x) for x in a]).reshape(-1, 4))
+        far = np.degrees(2 * np.arccos(np.clip(np.abs((q[1:] * q[:-1]).sum(1)), 0, 1)))
+        self.assertLess(far.max(), 2.6)
+        self.assertAlmostEqual(float(np.degrees(2 * np.arccos(q[0, 3]))), 100, delta=0.1)
+        np.testing.assert_allclose(q[-1], [0, 0, 0, 1], atol=1e-6)
+
+    def test_cloth_behind_a_leg_stays_down_until_it_is_pushed(self):
+        knee, ankle = np.array([0.0, -0.1, 0]), np.array([0.0, -0.1, 0])
+        still = np.array([[0.0, 0, 0, 1]])
+        way = lambda q: float(np.degrees(np.arctan2(*-turns.spin(q, np.array([[0.0, -1, 0]]))[0, [2, 1]])))
+        turn = lambda x: turns.about((1, 0, 0), np.array([float(x)]))
+        self.assertGreater(way(pose.fall(turn(-90), turn(90), knee, ankle)), -25)            # a raised knee
+        self.assertAlmostEqual(way(pose.fall(turn(35), still, knee, ankle)), 35, delta=0.1)  # a leg thrown back
+        self.assertGreater(way(pose.fall(still, turn(80), knee, ankle)), 30)                 # a heel that comes up
+        hem = turns.mul(turn(0), pose.drop(turn(0), turn(80), ankle))
+        self.assertLess(way(hem), 9)                                                         # the front does not go with it
+        knee_up = turns.mul(turn(-90), pose.drop(turn(-90), turn(60), ankle))
+        self.assertAlmostEqual(way(knee_up), -30, delta=0.1)
+
+    def test_a_badge_stays_flat_and_a_border_follows_its_cloth(self):
+        g = np.stack(np.meshgrid(np.linspace(0, 1, 9), np.linspace(0, 1, 9)), -1).reshape(-1, 2)
+        f = np.array([t for i in range(8) for j in range(8) for t in ((9 * i + j, 9 * i + j + 1, 9 * i + j + 9), (9 * i + j + 1, 9 * i + j + 10, 9 * i + j + 9))])
+        W = np.c_[g[:, 0], 1 - g[:, 0]]
+        for size, spread in ((0.03, 0), (0.6, 1)):
+            v = np.c_[g * size, 0 * g[:, 0]]
+            out = skeleton.sewn(glb.Part("x", v, v, np.ones((len(v), 4)), f), W)
+            self.assertAlmostEqual(float(np.ptp(out[:, 0])), spread, delta=1e-6)
+
+    def test_the_new_side_goes_under_a_belt_and_over_a_shirt(self):
+        rig = cloth.rig_of(jiro)
+        coat = welded(rig)
+        free = seams.unpick(coat, rig)[0]
+        new = np.arange(len(free.v)) >= len(coat.v)
+        flank = new & (free.arm == 0)
+        far, turn, y = seams.oval(rig, free.v[flank])
+        a = np.linspace(-np.pi, np.pi, 240, endpoint=False)
+        ring = lambda r: np.concatenate([seams.from_oval(rig, np.full(240, r), a, np.full(240, z)) for z in np.arange(y.min() - 0.02, y.max() + 0.02, 0.006)])
+        belt, shirt = ring(1.45), ring(0.85)
+        part = seams.unpick(coat, rig, others=[("worn", belt), ("worn", shirt)])[0]
+        self.assertEqual(len(part.v), len(free.v))
+        now = seams.oval(rig, part.v[flank])[0]
+        self.assertLess(np.percentile(now, 98), 1.45)
+        self.assertGreater(np.percentile(now, 2), 0.85)
+
+    def test_the_files_of_the_gallery_hang_in_every_leap(self):
+        leaps = dict(landy=(("skirt", "bottom_cloth"), ("combo", 1.4), ("ultimate", 6.9), ("power_2", 0.8)), vavahady=(("coat", "top_cloth"), ("entrance_4", 0.8), ("combo", 1.8), ("down", 1.8)), ondin=(("coat", "coat"), ("entrance", 1.0), ("combo", 0.95)))
+        for who, ((_, name), *times) in leaps.items():
+            m = CAST[who]
+            rig = cloth.rig_of(m)
+            p = next(p for p in cloth.parts(next(GALLERY.glob("*/anim/00-%s.glb" % who))) if p.name == name)
+            for clip, t in times:
+                X, Q = next(c for c in m.clips() if c.name == clip).poses(rig, getattr(m, "SPRINGS", ()))[1:]
+                i = int(round(t * FPS))
+                self.assertGreater(cloth.hung(rig, p, X[i], Q[i]), 0.8, "%s %s" % (who, clip))
+
+    def test_the_files_of_the_gallery_move_as_the_code_says(self):
+        """Every joint of the cloth is in the file, and the legs of its clips are the ones `pose.solve` gives."""
+        for who, m in CAST.items():
+            path = next(GALLERY.glob("*/anim/00-*%s*.glb" % who))
+            rig = cloth.rig_of(m)
+            g, data = glb.chunks(path)
+            names = [n["name"] for n in g["nodes"]]
+            self.assertEqual([names[j] for j in g["skins"][0]["joints"]], rig.names, who)
+            clips = {c.name: c for c in m.clips()}
+            for clip in [a for a in g["animations"] if a["name"] in ("combo", "down")]:
+                Q = clips[clip["name"]].poses(rig, getattr(m, "SPRINGS", ()))[2]
+                turn = {names[c["target"]["node"]]: clip["samplers"][c["sampler"]] for c in clip["channels"] if c["target"]["path"] == "rotation"}
+                for n in ("thigh_l", "thigh_r", "hip_l", "fall_r", "drop_l", "cap_r"):
+                    j = rig.names.index(n)
+                    at, q = (glb.accessor(g, data, turn[n][k]) for k in ("input", "output"))
+                    want = turns.mul(turns.inv(Q[:, rig.parents[j]]), Q[:, j])[np.clip(np.round(at.ravel() * FPS).astype(int), 0, len(Q) - 1)]
+                    off = np.degrees(2 * np.arccos(np.clip(np.abs((want * q).sum(1)), 0, 1)))
+                    self.assertLess(off.max(), 3.5, "%s %s %s" % (who, clip["name"], n))
 
 
 if __name__ == "__main__":

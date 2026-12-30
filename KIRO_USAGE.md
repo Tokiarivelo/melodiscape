@@ -1015,3 +1015,9 @@ repository:
 - The owner found her powers too much like a cartoon beside the others. Flat tones and ink are gone: a lit material with shadows (`xr/chibi-stone.ts`) and new meshes (`motion/earth.py`).
 - What the pictures caught: needles like cones, painted cracks, a head band in the air, crystals with no two faces apart. Compared with another character's powers, plain and in cinema mode.
 - Skills used: `chibi-animate` (§ 5h2 rewritten), `chibi-cinema`.
+
+## 2026-12-30 — spec 19 task 2.119, armpits and skirts in the great moves (Claude Code)
+
+- The owner asked for the last two faults of 2.116. Looking at the real clips instead of plain poses showed that both were larger than reported: legs that crossed in somersaults wrung skirts and coats into a ball.
+- What the pictures caught and the numbers did not: teeth along a hem, a lining through its coat, a hole in a new seam. Now measured: `cloth.twist`, `cloth.hung`. Tests: class `Hanging`, `chibi-wardrobe.test.ts`.
+- Skills used: `chibi-animate` (new section 5l), `chibi-figure`.

@@ -19,7 +19,6 @@ PARTS = [("prop_tassel", "=tassel"), ("prop_*", "=hand_r"), ("hand_r", "=hand_r"
          ("top_tail_*", "=sash"), ("top_skin", "~trunk"), ("top_cloth", "~trunk"), ("top_obi", "~trunk"), ("top_gold", "~trunk"), ("top_sash", "~trunk"), ("top_arm_*", "~arms"), ("top_sleeve_r", "~arm_r"), ("top_sleeve_l", "~arm_l"), ("top_cuff_r", "on top_sleeve_r"),
          ("top_cuff_l", "on top_sleeve_l"), ("top_ring_*", "~arms"), ("top_tassel_r", "with top_sleeve_r"), ("top_tassel_l", "with top_sleeve_l"), ("top_pearls_r", "on top_arm_r"), ("top_pearls_l", "on top_arm_l"),
          ("top_nape", "=chest"), ("top_*", "on top_cloth"), ("*", "=head")]
-MEND = ("bottom_cloth", "bottom_under")
 FACE = dict(mouth=(0.0, 0.7715, 0.040))
 BLADE = ("hand_r", (-0.2443, 0.315, 0.032), (-0.2407, 0.171, 0.156))                    # near the guard, the point
 TIP = ("hand_r", (-0.2407, 0.171, 0.156))

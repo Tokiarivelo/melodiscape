@@ -26,9 +26,8 @@ SKELETON = dict(scout.SKELETON, stance={}, extra=[("ring_" + n, "fore_" + n[0], 
 HANDS = dict(l=Hand((0.204, 0.442, 0.013), scout.TURN[1], 0.00114, 1), r=Hand((-0.204, 0.442, 0.013), scout.TURN[-1], 0.00114, -1))
 PARTS = [("gloves_ring_" + n, "=ring_" + n) for n in RINGS] + [
     ("hand_r", "~hand_r"), ("hand_l", "~hand_l"), ("plinth", "=root"), ("head", "~neck"), ("shoes_*_r", "=foot_r"), ("shoes_*_l", "=foot_l"), ("bottom_skirt", "~arms skirt"), ("bottom_*", "~legs"),
-    ("top_cloth", "~arms skirt"), ("top_trim", "on top_cloth"), ("top_pocket_*", "on top_cloth"), ("top_under", "~arms skirt"), ("top_arm_*", "~arms"), ("top_puff_*", "~arms"), ("top_collar", "=chest"), ("top_neck", "=chest"), ("top_piping", "on top_under"), ("top_belt", "on top_under"),
+    ("top_cloth", "~arms skirt"), ("top_trim", "on top_cloth"), ("top_pocket_*", "on top_cloth"), ("top_under", "~skirt"), ("top_arm_*", "~arms"), ("top_puff_*", "~arms"), ("top_collar", "=chest"), ("top_neck", "=chest"), ("top_piping", "on top_under"), ("top_belt", "on top_under"),
     ("top_tail_*", "on top_under"), ("top_knot", "with top_under"), ("top_chain_*", "=chest"), ("top_key", "=chest"), ("top_gem", "=chest"), ("top_*", "with top_cloth"), ("*", "=head")]
-MEND = ("bottom_skirt", "top_under")
 SEW = dict(top_cloth={})                                                                # sleeves that hang against the side: unpicked (`seams`)
 SPRINGS = []
 FACE = dict(mouth=(0.0, 0.786, 0.075))

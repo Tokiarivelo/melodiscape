@@ -10,15 +10,15 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 1. Repository state
 
-- Branch `claude/happy-cannon-ofquco`: tasks 2.117 and 2.118 on the latest `main`, pull request #125, open; the owner decides on the merge.
-- Tasks 2.94 to 2.116 and phases O1 to O3 are in `main` (pull requests #123 and #124 merged).
+- Branch `claude/gracious-faraday-znq4zb`: task 2.119 on the latest `main`, pull request open; the owner decides on the merge. Pull request #125 (tasks 2.117 and 2.118, Tany) is merged.
+- Tasks 2.94 to 2.118 and phases O1 to O3 are in `main`.
 - PR #105 (`phase-G3-chibi-collar-points`, tasks 2.36–2.40 on the older `ai/parts/`) is merged, worktree in
   `.claude/worktrees/`; it holds `scripts/chibi/gallery_version.py`.
 - Not ours, left uncommitted: `apps/web/src/app/oauth/complete/route.ts`, `infra/.env.example`,
   `infra/docker-compose.yml`, `ai/parts/garment.py`, the v20–v22 entries in `scripts/chibi/build_gallery.py`, the gen8-sheet gallery manifest
   and versions v28–v30, the `morpho-v1` / `morpho-v2` gallery versions and their manifests, the local reference viewer under
   `apps/web/src/{app/(bare)/forge/reference,app/dev-reference,features/forge-reference,xr/forge/reference-viewer.ts}`.
-- Tests 2026-12-30 (task 2.116): all web suites 2481 OK, tsc clean, chibi-animate 58, chibi-figure 176, chibi-decor 8, gallery 15 and 9 on the API side, all OK; the API code was not touched. In a cloud container without `torch`:
+- Tests 2026-12-30 (task 2.119): all web suites 2485 OK, tsc clean, chibi-animate 71 (class by class, four at a time: under two minutes), chibi-figure 176, chibi-decor 8, gallery 15 and 9 on the API side, all OK; the API code was not touched. In a cloud container without `torch` (task 2.116):
   593 OK, 2 skipped, 1 failed only because of the AWS settings of the cloud container (`test_s3_client`, passes with `AWS_CONFIG_FILE=/dev/null`); mypy: one error, `torch` missing here. Web and API not running.
   Suites go two by two (`--maxWorkers 2`), under two minutes each; API: `uv sync --frozen --no-install-package torch --no-install-package torchaudio`, then `uv run --no-sync pytest`.
 - Owner's files: `~/Téléchargements/chibi-morpho/<character>/` and `~/Téléchargements/chibi-boy-gen8/parties-v30/`.
@@ -37,18 +37,14 @@ Read docs/handoff.md and continue with the next actions.
 - `xr/sharpness.ts` starts again after a gap of 400 ms: at 3 fps it never asks for fewer pixels (sharpness stayed at 2).
 - Tests the same day on this commit: web 2446, API 598, chibi-figure 176, chibi-animate 51, chibi-decor 8, gallery 15, other skills 14, PICO app (JVM) 15, all OK; tsc, eslint, ruff, mypy, schemas and architecture clean.
 
-## 2. Last session (2026-12-30, Claude Code, spec 19 task 2.117 and 2.118: Tany, the listener, a chibi with the earth's powers)
+## 2. Last session (2026-12-30, Claude Code, spec 19 task 2.119: armpits, skirts and trousers in the great moves)
 
-- Owner's request: a chibi of the person on a character sheet they sent, with the element of earth, after a search of earth powers in animation and films; then a face much closer to the sheet.
-- Generation 16 (`references/gen16-tany/`, `cast/gen16.py`, `gen16_wear.py`): every line of the face measured on the sheet (`src/face.py`), outline 0.925 and colour 15.6 (TripoSR 0.905 and 16.1).
-- Powers are our own: her muffs shut out the noise so that she hears the ground. Twelve moves (`motion/cast/tany.py`), stones for anybody (`motion/earth.py`), a pebble and a mountain with muffs on their ears; her place in `chibi-decor/sets.py`; wardrobe, detail, gallery.
-- 2.118, after the owner's remark ("like a cartoon"): her stones are real matter, lit and shadowed (`xr/chibi-stone.ts`, `motion/earth.py`); no ink, no flat tones.
-- Viewer: stone still under the floor is not drawn (`xr/chibi-stone.ts`).
-- Rights: the sheet's author is not known. The sheet is not in the repository; "not MIT", not in the public song cast. In the arena page (public link) at the owner's request, with a line on her origin.
-- The arena page is full: 255.6 of 256 MiB with thirteen figures, places packed too. A fourteenth needs room first (`arena/build.py`).
-- The page "L'atelier" (private) shows her too. Next build of that page: `atelier/build.py ... --owner`, or she disappears from it; without `--owner`, and her files removed, before it is shared.
-- `build_gallery.py` removes the `portrait.webp` of the cast: restore them from git after it.
-- Not judged on a real phone or graphics card. Before it: task 2.116, clothes that do not follow the hand (skill `chibi-animate` § 5k, `chibi-figure/LOG.md`); task 2.115, in the archive.
+- Owner's request: take away the fold at the armpit with the arms straight up, and the stretching of trousers and skirts on very wide steps.
+- Causes: hips that spun without the feet (legs crossed, skirts and coats rolled into a ball), knees turned over in high kicks, cloth behind a leg tied to the shin, sleeve seams that ended too low.
+- Made: joints `cap`, `hip`, `fall`, `drop` for the cloth, `pose.carried` and `pose.pole` for the legs, better seams, fourteen figures mended (Tany too, after pull request #125) with wardrobe and detail, warps of the new joints in `chibi-wardrobe.ts`, move sheets.
+- **To mend a figure again, start from its file of before 2.116** (`git show 3b5fc1f:apps/api/chibi-gallery/<gen>/anim/<file>.glb`; Tany: `2cf87b27`); `mend` refuses a file that is already cut.
+- How to: skill `chibi-animate` § 5k and 5l; numbers: `chibi-figure/LOG.md`. Limits: software drawing only; a short coat opens over the knees in a squat; a hem may lie a little in the floor; a stiff collar goes through a sleeve that is straight up.
+- Kept from Tany's session: the arena page is full (255.6 of 256 MiB); build the page "L'atelier" with `atelier/build.py ... --owner` or she disappears from it; restore `portrait.webp` from git after `build_gallery.py`.
 
 ## 3. Next actions
 
@@ -86,7 +82,7 @@ Read docs/handoff.md and continue with the next actions.
 | O1 next gains (a)–(c) | — | todo | § 3, item 00 |
 | O2 the look of a game, 5.1–5.5 | Claude Code | done | § 2 |
 | 19-chibi-pipeline-v2 2.41 | Claude Code | done | `ai/morpho/` |
-| 19-chibi-pipeline-v2 2.42–2.118 | Claude Code | done | `ai/morpho/cast/`, `panels.py`, `boards.py`, `angles.py`, `oval.py`, `prior.py`, `facescore.py`, `chibi-animate/motion/` |
+| 19-chibi-pipeline-v2 2.42–2.119 | Claude Code | done | `ai/morpho/cast/`, `panels.py`, `boards.py`, `angles.py`, `oval.py`, `prior.py`, `facescore.py`, `chibi-animate/motion/` |
 | Chibi v30 verdict | Human | todo | § 3 |
 | 19-chibi-pipeline-v2 2.4 | — | todo | head alone; superseded by 2.12? |
 | Chibi bench 2 verdict + new sheet | Human | todo | gallery link in § 3 |
@@ -122,7 +118,7 @@ Read docs/handoff.md and continue with the next actions.
 
 | Spec | Status | Next task | Section to read |
 |---|---|---|---|
-| 19-chibi-pipeline-v2 | 0–1, 2.1–2.3, 2.5–2.117 done | 2.4 | tasks.md; chibi-figure SKILL.md § 2 |
+| 19-chibi-pipeline-v2 | 0–1, 2.1–2.3, 2.5–2.119 done | 2.4 | tasks.md; chibi-figure SKILL.md § 2 |
 | 18-music-forge | phases 0–14.5 done | human visual/Quest checks | design.md § phases 11–14e |
 | 16-pico-port | 1.1–1.2, 2.1–2.7 done | 1.3, then 3.1 | tasks.md § P3; design.md § Headset tier cuts |
 | 01-foundation | 1–5, 6.1 done | 6.2 / 7, credentials | design.md § Infra |

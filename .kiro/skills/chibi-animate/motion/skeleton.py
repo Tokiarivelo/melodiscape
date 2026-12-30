@@ -20,6 +20,10 @@ ROOT, MOVER, BODY, SPINE, CHEST, HEAD = range(6)
 ARM = {"r": 6, "l": 9}
 LEG = {"r": 12, "l": 15}
 SIDE = {"r": -1, "l": 1}
+SOFT = 0.022                                                                          # over how much of the surface the trunk gives way to a limb
+HALF = [("cap_r", "arm_r"), ("cap_l", "arm_l"), ("hip_r", "thigh_r"), ("hip_l", "thigh_l")]                     # joints that take half the turn of a limb: cloth goes from the trunk to the limb in two steps
+FALL = [("fall_r", "thigh_r"), ("fall_l", "thigh_l")]                                                              # what hangs behind a leg: it is pushed back by the leg, and stays down when the knee goes up (`pose.fall`)
+DROP = [("drop_r", "shin_r"), ("drop_l", "shin_l")]                                                              # what hangs in front of a shin: it falls from the knee and never goes back under the thigh with the heel (`pose.drop`)
 FINGERS = ("index", "middle", "ring", "little", "thumb")
 
 CLOSED = dict(index=(78, 92), middle=(80, 94), ring=(82, 94), little=(84, 92), thumb=(38, 46))      # degrees of each joint in a closed fist
@@ -37,6 +41,9 @@ class Rig:
     curl: dict = field(default_factory=dict)                                           # side -> how closed the hand was modelled to be shown, 0 open, 1 a fist
     chains: dict = field(default_factory=dict)                                         # side -> (5, 4, 3): where the fingers bend
     axles: dict = field(default_factory=dict)                                          # joint -> the line it turns about (a wheel): `roll_NAME`
+    fall: dict = field(default_factory=dict)                                           # joint -> the thigh it hangs behind
+    drop: dict = field(default_factory=dict)                                           # joint -> the shin it hangs in front of
+    half: dict = field(default_factory=dict)                                           # joint -> the limb it goes half way with
     stance: dict = field(default_factory=dict)                                         # channels (see `pose`) of the pose the drawing shows, when the figure was modelled in another one (arms down)
 
     def __getitem__(self, name):
@@ -72,12 +79,19 @@ def build(spec, hands=None):
                 way = p[k + 1] - p[k]
                 axis = np.cross(way, h.palm[i])
                 flex[len(names) - 1] = (s, i, axis / np.linalg.norm(axis), CLOSED[f][k])
+    half, fall, drop = {}, {}, {}
+    for n, limb in HALF + FALL + DROP:                                                                # last, so that a file made before them gets them without changing a number
+        (half if (n, limb) in HALF else fall if (n, limb) in FALL else drop)[len(names)] = names.index(limb)
+        parents.append(parents[names.index(limb)])
+        names.append(n)
+        at[n] = at[limb]
+        tips[n] = tips.get(limb, at[limb.replace("arm", "fore").replace("thigh", "shin").replace("shin", "foot" if limb[:4] == "shin" else "shin")])
     rest = np.array([at[n] for n in names])
     ends = rest.copy()
     for j in range(len(names)):
         kids = [k for k, p in enumerate(parents) if p == j]
         ends[j] = tips[names[j]] if names[j] in tips else rest[kids[0]] if kids else rest[j]
-    return Rig(names, parents, rest, ends, np.array(sorted(spec["trunk"]), float), spec["limb"], flex, curl, chains, {k: np.array(v, float) / np.linalg.norm(v) for k, v in spec.get("axles", {}).items()}, {k: np.atleast_1d(np.array(v, float)) for k, v in spec.get("stance", {}).items() if k[:8] != "fingers_"})
+    return Rig(names, parents, rest, ends, np.array(sorted(spec["trunk"]), float), spec["limb"], flex, curl, chains, {k: np.array(v, float) / np.linalg.norm(v) for k, v in spec.get("axles", {}).items()}, fall, drop, half, {k: np.atleast_1d(np.array(v, float)) for k, v in spec.get("stance", {}).items() if k[:8] != "fingers_"})
 
 
 def ramp(x, a, b):
@@ -135,15 +149,42 @@ def garment(rig, P, limbs, arm=None):
         else:
             legs(rig, P, W, k, n[-1])
     if "skirt" in limbs:
-        r, l = LEG["r"], LEG["l"]
-        low = 0.55 * W[:, BODY] * ramp(-q, -rig.rest[l, 1] - 0.01, -rig.rest[l, 1] + 0.05)
-        side = ramp(P[:, 0], -0.9 * rig.rest[l, 0], 0.9 * rig.rest[l, 0])
-        knee = (rig.rest[l + 1, 1] + rig.rest[r + 1, 1]) / 2
-        shin = 0.8 * ramp(-q, -knee - 0.02, -knee + 0.05)                                 # a long hem goes with the shins, or a foot drawn up behind comes out through its back
-        for j, share in ((l, side), (r, 1 - side)):
-            W[:, j] += low * share * (1 - shin)
-            W[:, j + 1] += low * share * shin
-        W[:, BODY] -= low
+        skirt(rig, P, W)
+    return W
+
+
+def skirt(rig, P, W, apart=0.45, calf=0.8):
+    """What hangs below the hips. In front it goes with the thigh under it, as much as the trousers do: less, and a knee that goes up comes out through the cloth.
+    Behind it hangs straight (`fall_r`, `fall_l`) until a leg pushes it back.
+    apart: how wide the cloth between the legs is, in shares of the legs' distance; calf: how much of a long hem goes with the shins."""
+    r, l = LEG["r"], LEG["l"]
+    hip, x = rig.rest[l, 1], abs(rig.rest[l, 0])
+    y, _, hd, cz = rig.trunk.T
+    behind = ramp((np.interp(P[:, 1], y, cz) - P[:, 2]) / np.interp(P[:, 1], y, hd), -0.3, 0.7)
+    low = W[:, BODY] * ramp(-P[:, 1], -hip - 0.01, -hip + 0.05)
+    side = ramp(P[:, 0], -apart * x, apart * x)
+    knee = (rig.rest[l + 1, 1] + rig.rest[r + 1, 1]) / 2
+    shin = calf * ramp(-P[:, 1], -knee - 0.02, -knee + 0.05)
+    hem = {j: d for d, j in rig.drop.items()}
+    for f, j in rig.fall.items():
+        share = low * (side if j == l else 1 - side)
+        W[:, f] += share * behind
+        W[:, j] += share * (1 - behind) * (1 - shin)
+        W[:, hem[j + 1]] += share * (1 - behind) * shin
+    W[:, BODY] -= low
+
+
+def halved(rig, W):
+    """Where a point is shared between the trunk and a limb, the joint that goes half way takes it: the cloth of an armpit and of a hip bends twice instead of folding on itself."""
+    W = W.copy()
+    for h, limb in rig.half.items():
+        trunk = [CHEST, SPINE] if rig.names[h][:3] == "cap" else [BODY, SPINE] + [f for f, j in rig.fall.items() if j == limb]
+        a, b = W[:, trunk].sum(1), W[:, limb]
+        both = a + b
+        t = b / np.maximum(both, 1e-9)
+        W[:, h] += both * (1 - np.abs(2 * t - 1))
+        W[:, limb] = both * np.maximum(2 * t - 1, 0)
+        W[:, trunk] *= (both * np.maximum(1 - 2 * t, 0) / np.maximum(a, 1e-9))[:, None]
     return W
 
 
@@ -193,11 +234,12 @@ def spread(W, v, f, reach, seam=None):
     e = np.concatenate([g[:, [0, 1]], g[:, [1, 2]], g[:, [2, 0]]])
     e = e[e[:, 0] != e[:, 1]]
     n = len(first)
-    A = sp.coo_matrix((np.ones(2 * len(e)), (np.r_[e[:, 0], e[:, 1]], np.r_[e[:, 1], e[:, 0]])), (n, n)).tocsr()
-    A.data[:] = 1
-    A = sp.diags(1 / np.maximum(np.asarray(A.sum(1)).ravel(), 1)) @ A
     x = v[first]
-    step = np.linalg.norm(x[e[:, 0]] - x[e[:, 1]], axis=1).mean()
+    long = np.linalg.norm(x[e[:, 0]] - x[e[:, 1]], axis=1)
+    near = np.exp(-(long / reach) ** 2) + 1e-6                                             # a long thin triangle joins two places that have nothing to do with each other: hardly counted
+    A = sp.coo_matrix((np.r_[near, near], (np.r_[e[:, 0], e[:, 1]], np.r_[e[:, 1], e[:, 0]])), (n, n)).tocsr()
+    A = sp.diags(1 / np.maximum(np.asarray(A.sum(1)).ravel(), 1e-9)) @ A
+    step = min(long.mean(), reach)
     w = W[first]
     for _ in range(int(np.clip((reach / step) ** 2, 1, 160))):
         w = 0.4 * w + 0.6 * (A @ w)
@@ -221,7 +263,7 @@ def rule_of(name, rules):
 
 def skin(model, rig, rules):
     """Fills joints and weights of every part. A rule is one of
-    "=JOINT" stiff on it; "~arm_r" a sleeve that hangs from that arm only; "~arms" / "~legs" / "~arms legs" cloth over trunk and limbs, "~arms skirt" a coat or a tunic that hangs over the thighs; "~neck" head above, chest below; "~hand_r" a hand with its fingers;
+    "=JOINT" stiff on it; "~arm_r" a sleeve that hangs from that arm only; "~arms" / "~legs" / "~arms legs" cloth over trunk and limbs, "~arms skirt" a coat or a tunic that hangs over the thighs, "~skirt" the same worn under a coat, without sleeves; "~neck" head above, chest below; "~hand_r" a hand with its fingers;
     ">A B" a cable from A down to B; "~A B C" a chain (a cape, by the joints' order); "on PART" follows the cloth it lies on, point by point; "with PART" stiff, as the cloth under its middle."""
     full, late = {}, []
     J = len(rig.names)
@@ -231,9 +273,10 @@ def skin(model, rig, rules):
         if r[0] == "=":
             W[:, rig[r[1:]]] = 1
         elif r[0] == "~" and set(r[1:].split()) <= {"arms", "legs", "skirt"}:
-            W = spread(garment(rig, p.v, ["skirt"] * ("skirt" in r) + [k[:3] + "_" + s for k in r[1:].split() if k != "skirt" for s in "rl"], p.arm), p.v, p.f, 0.018, p.seam)
+            W = spread(garment(rig, p.v, ["skirt"] * ("skirt" in r) + [k[:3] + "_" + s for k in r[1:].split() if k != "skirt" for s in "rl"], p.arm), p.v, p.f, SOFT, p.seam)
+            W = halved(rig, W)
         elif r in ("~arm_r", "~arm_l"):                                                # a sleeve that is a part of its own: the trunk has no say in it
-            W = spread(garment(rig, p.v, [r[1:]], np.full(len(p.v), float(SIDE[r[-1]]))), p.v, p.f, 0.018)
+            W = spread(garment(rig, p.v, [r[1:]], np.full(len(p.v), float(SIDE[r[-1]]))), p.v, p.f, SOFT)
         elif r[:6] == "~hand_":
             size = np.linalg.norm(rig.chains[r[6]][0, 1] - rig.chains[r[6]][0, 0]) * 0.5   # about the radius of a finger
             W = spread(hand(rig, p.v, r[6], size), p.v, p.f, 0.35 * size)
@@ -263,8 +306,28 @@ def skin(model, rig, rules):
         cloth, W = full[on]
         i = under(rig, p, cloth) if how == "on" else cKDTree(cloth.v[own(cloth)]).query(p.v.mean(0)[None])[1]
         i = i if how == "on" else own(cloth)[i]
-        p.joints, p.weights = four(np.broadcast_to(W[i], (len(p.v), J)).copy())
+        p.joints, p.weights = four(sewn(p, W[i]) if how == "on" else np.broadcast_to(W[i], (len(p.v), J)).copy())
     return model
+
+
+def sewn(p, W, small=0.075, large=0.25):
+    """Weights of what is sewn on a cloth, by the size of each loose piece: a small one (a button, a badge) goes in one piece, a longer one (a cord, a strap) bends without a kink,
+    a large one (a border, a lining) follows its cloth to the point, or the cloth comes out through it."""
+    lab = loose(p)
+    n = np.bincount(lab)
+    mean = np.stack([np.bincount(lab, W[:, k]) / n for k in range(W.shape[1])], 1)
+    lo, hi = np.full((len(n), 3), 9.0), np.full((len(n), 3), -9.0)
+    np.minimum.at(lo, lab, p.v)
+    np.maximum.at(hi, lab, p.v)
+    size = np.linalg.norm(hi - lo, axis=1)[lab][:, None]
+    return np.where(size < small, mean[lab], np.where(size < large, spread(W, p.v, p.f, 0.02), W))
+
+
+def loose(p):
+    """The number of the loose piece each point of a part belongs to."""
+    key = np.unique(np.round(p.v / 1e-5).astype(np.int64), axis=0, return_inverse=True)[1].ravel()
+    g = key[np.asarray(p.f).reshape(-1, 3)]
+    return connected_components(sp.coo_matrix((np.ones(2 * len(g)), (np.r_[g[:, 0], g[:, 1]], np.r_[g[:, 1], g[:, 2]])), (key.max() + 1,) * 2), False)[1][key]
 
 
 def own(cloth, side=0):
@@ -277,9 +340,7 @@ def under(rig, p, cloth):
     i = cKDTree(cloth.v).query(p.v)[1]
     if cloth.arm is None:
         return i
-    key = np.unique(np.round(p.v / 1e-5).astype(np.int64), axis=0, return_inverse=True)[1].ravel()
-    g = key[np.asarray(p.f).reshape(-1, 3)]
-    lab = connected_components(sp.coo_matrix((np.ones(2 * len(g)), (np.r_[g[:, 0], g[:, 1]], np.r_[g[:, 1], g[:, 2]])), (key.max() + 1,) * 2), False)[1][key]
+    lab = loose(p)
     low = p.v[:, 1] < rig.rest[ARM["r"], 1] - 0.05
     for n in np.unique(lab[low]):
         k = low & (lab == n)

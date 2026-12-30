@@ -101,7 +101,10 @@ def sew(model, m):
     told, rig = {}, skeleton.build(m.SKELETON, getattr(m, "HANDS", {}))
     for name, how in getattr(m, "SEW", {}).items():
         i = [p.name for p in model.parts].index(name)
-        model.parts[i], told[name] = seams.unpick(model.parts[i], rig, **how)
+        rule = {p.name: skeleton.rule_of(p.name, m.PARTS) for p in model.parts}
+        kind = lambda r: "arm" if r[:5] == "~arms" else "worn" if r in ("on " + name, "~trunk", "~skirt", "=body", "=chest", "=spine") else None
+        worn = [(kind(rule[p.name]), p.v) for p in model.parts if p.name != name and kind(rule[p.name])]
+        model.parts[i], told[name] = seams.unpick(model.parts[i], rig, others=worn, **how)
     return told
 
 
