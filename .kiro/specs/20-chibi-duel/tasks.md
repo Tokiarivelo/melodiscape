@@ -56,7 +56,9 @@ One task = one commit (`20-chibi-duel: <n> <summary>`). One phase = one branch, 
   - _Requirements: 8.7, 8.11_
 - [x] C.2b Our own relay: service `turn`, passes signed by the API; tests
   - _Requirements: 8.10, 8.11_
-- [ ] C.3 WebRTC line, quality, coming back; the page of a room
+- [x] C.2c Cloudflare's relay beside ours, both given to the page; the player may choose
+  - _Requirements: 8.10, 8.11_
+- [x] C.3 WebRTC line, quality, coming back; the page of a room
   - _Requirements: 8.6–8.10_
-- [ ] C.4 Computer against phone, measured
+- [x] C.4 Computer against phone, measured (`scripts/duel-line-check.mjs`)
   - _Requirements: 8.9_
