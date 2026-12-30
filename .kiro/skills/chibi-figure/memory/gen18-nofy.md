@@ -7,7 +7,7 @@ input: one advertisement picture, a head in profile, not kept
 module: cast/gen18.py
 moves: 12
 outline: 0.895
-triposr: 0.871
+triposr: 0.871 / 19.9
 colour: 20.7
 start_from_it_when: a photograph of a face, a profile only, a striking likeness, a straight bob, a headset or band with edges of light, eye make-up, pearl cloth, or powers of illusion
 ---

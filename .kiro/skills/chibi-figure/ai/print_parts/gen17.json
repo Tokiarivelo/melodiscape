@@ -1,0 +1,8 @@
+{
+  "drop": ["lens", "hair"],
+  "split": [{"from": "gold.001", "to": "tassel", "below": 95}, {"from": "cotton.001", "to": null, "above": 14.49, "fewer": 400}],
+  "fill": ["skin", "skin.001", "cotton.001", "cotton"],
+  "solid": ["coat", "eye", "mass.001", "lacquer.002", "rubber", "lacquer.001", "skin", "skin.001", "cotton.001", "steel", "coat.001", "cotton.002", "cape", "lacquer", "chrome", "gold.001"],
+  "offset": {"lacquer": 0.22, "chrome": 0.18, "cape": 0.2, "coat.001": 0.1, "cotton.002": 0.12, "steel": 0.05},
+  "points": {"gold.001": 0.13, "tassel": 0.32, "cotton": 0.12, "mass": 0.07, "hair.001": 0.05, "gold": 0.1}
+}

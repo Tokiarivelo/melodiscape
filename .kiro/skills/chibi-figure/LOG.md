@@ -854,6 +854,28 @@ One entry per generation, roughly oldest first: what was asked, the steps, the n
 - Made: joints `cap`, `hip`, `fall`, `drop` (`skeleton.py`, `pose.py`), feet that follow the hips, a seam that ends higher and goes between belt and shirt (`seams.py`), all thirteen files mended again from the originals (`mend.py`), wardrobe included.
 - After: no thigh turned more than 80 degrees, skirts and coats keep over 80 % of their length in the leaps, all twelve clips of the figures pass `motion.check`. Tany (generation 16), made at the same time in another branch, was mended the same way: her skirt covers a raised thigh, no seam to unpick.
 
+## Generation 17: a head of state in full dress, not a chibi (2026-12-27; numbered 16 until Tany took that number)
+
+- Asked: "create this character, not a chibi but the methods will be the same, as faithful as possible", with an official portrait and a small standing photo. A real public figure: photos, module and model stay out of git.
+- Made with the same gates at 7.4 heads: TripoSR on head, bust and standing photo, brief, head and body in the portrait's pixels, 129 parts. Standing, arms down, on a plinth with a name plate.
+- Measured through the portrait's camera, head above the jaw: outline 0.977 (TripoSR 0.969), colour distance 13.0 (19.7). Only the portrait was measured; the other angles were compared by eye with TripoSR.
+- The score did not move (0.977) while the likeness did: eye openings narrowed by a quarter, iris smaller, denser brows, rounder frame. An outline does not see eyes.
+- Files: GLB 45 MB, STL 180 mm, one volume, 0 edges not shared. For the print, letters of the plate need 0.6 mm of relief (they had 0.1), and a part named `hair_mass` is dropped by the exporter: rename it when there are no curls.
+- Left: back, true profile, hands, shoes and the engraving of the medals are guessed.
+- Correction the same day ("the throat and neck are very long, the side view is a bit flat"): head 13 units lower, new middle line and nose, rounder rows, cheekbones and jaw. Outline 0.977, colour 13.2: unchanged from the front, which is why nobody saw it before.
+- Shown in a private artifact (three.js, one GLB made lighter with gltfpack, 16-bit colours). A sash needs 0.7 of its faces or its stripes bleed.
+- Second correction ("we broke the front view", "download several pictures to refine it"): free photos from Wikimedia Commons, kept out of git. The model rendered through each photo's own camera showed seven faults the portrait
+  had hidden: nostrils, lips, muzzle, brows, lids, frame, skin. Outline 0.978, colour against the portrait 15.8 (13.0 before): the skin follows the candid photos, the portrait is over-lit.
+- An artifact on a public link does not serve a `.glb` to visitors, only to its owner. Send the model as `.json` (glTF json + base64 rows, meshopt: 8 MB in place of 24).
+- Wikimedia limits downloads: originals one at a time, and when it answers 429 wait the ten minutes it asks for.
+- Third correction, with a near profile found among the previews (search every picture of a category as a contact sheet first: the useful one was a wide view of a ceremony). Profile line within 2.2 units of the photo, front outline still 0.978.
+  Previews in the sizes Wikimedia offers (500, 1280, 1920) pass where originals are refused.
+- Print version rebuilt from the published model alone (the build scripts had stayed in the old container): `ai/print_solid.py` unions every part as an SDF grid in Blender (5.3, `pip install bpy`), 0.05 mm voxels.
+  Closed thin parts are pushed out (frame +0.22 mm, sash +0.20), open ones become a point cloud of a set radius (tassel 0.32: the 300 strands print as one block). Result at 180 mm: one shell, watertight, no floating part, 87 ml, frame 0.8 mm.
+- Two lace bits of each shoe stuck out of the trouser hem: they sat in the trousers' material, small bodies above y 0.0805. Removed in the display model too.
+- 2026-12-30: `ai/print_solid.py` takes any figure: what to do with each part is a file (`ai/print_parts/gen17.json` keeps the numbers of this one), a part that is not named is judged alone (closed or open), only the outer shell is kept and
+  the edges are counted. Tested on a small made-up model (`tests/test_print_solid.py`); not run again on this figure, whose model is not in git. Its height in the file is only known to the script that made it: check 14.5 mm, the cut of the laces.
+
 ## Generation 18, Nofy, the other world — task 2.121, 2026-12-30
 
 - The owner sent an advertisement: a woman's head in profile, lavender bob, white headset with blue edges. Asked: a chibi of her, as beautiful, a striking likeness; powers of illusion, as if one entered a VR; and the skills and rules changed so that this likeness comes each time.

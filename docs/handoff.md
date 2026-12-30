@@ -18,7 +18,7 @@ Read docs/handoff.md and continue with the next actions.
   `infra/docker-compose.yml`, `ai/parts/garment.py`, the v20–v22 entries in `scripts/chibi/build_gallery.py`, the gen8-sheet gallery manifest
   and versions v28–v30, the `morpho-v1` / `morpho-v2` gallery versions and their manifests, the local reference viewer under
   `apps/web/src/{app/(bare)/forge/reference,app/dev-reference,features/forge-reference,xr/forge/reference-viewer.ts}`.
-- Tests 2026-12-30 (task 2.121): chibi-figure 183, chibi-animate 76 (class by class, four at a time: 77 s), chibi-decor 8, scripts/chibi 15, architecture, all OK. Web and API code not touched, their suites not run (last: web 2485 OK, task 2.119). In a cloud container without `torch` (task 2.116):
+- Tests 2026-12-30 (task 2.121): chibi-figure 185, chibi-animate 76 (class by class, four at a time: 77 s), chibi-decor 8, scripts/chibi 15, API gallery 9, architecture, all OK. Web and API code not touched, their whole suites not run (last: web 2485 OK, task 2.119). In a cloud container without `torch` (task 2.116):
   593 OK, 2 skipped, 1 failed only because of the AWS settings of the cloud container (`test_s3_client`, passes with `AWS_CONFIG_FILE=/dev/null`); mypy: one error, `torch` missing here. Web and API not running.
   Suites go two by two (`--maxWorkers 2`), under two minutes each; API: `uv sync --frozen --no-install-package torch --no-install-package torchaudio`, then `uv run --no-sync pytest`.
 - Owner's files: `~/Téléchargements/chibi-morpho/<character>/` and `~/Téléchargements/chibi-boy-gen8/parties-v30/`.

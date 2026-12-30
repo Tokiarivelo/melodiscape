@@ -18,6 +18,7 @@ Write a number only when it was measured, and say with which ruler.
 | Variants or outfits | one body once, clothes as loose pieces | gen12 |
 | A character like a protected one | an original one from the archetypes; say so; none of their names, costumes, moves or pictures | gen10, gen13 |
 | A real person | their own wish only, nothing in git before they ask; a child: no fight, no powers, no wardrobe | gen5, gen8 |
+| A body of true proportions, not a chibi | the same gates at 7.4 heads; eyes, iris and brows measured first: the outline does not see them | gen17 |
 | It must move, or have powers | skill `chibi-animate`; one idea first, all moves from it | gen10, gen13, gen14 |
 | A sheet with a realistic face, to be a chibi that resembles | measure every line on the sheet, one table, one factor a direction; compare side by side | gen16 |
 | A photograph of a face, a striking likeness, a profile only | `RESEMBLANCE.md`: signs first, shares of the profile kept, judged at the photograph's own camera | gen18 |
