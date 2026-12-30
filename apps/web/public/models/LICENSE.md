@@ -231,6 +231,29 @@ MIT, modelled from primitives; reference photographs were only read for proporti
 | `sea_rock.glb` | rock in the sea (`build_beach.py`) | real size, no budget |
 | `sea_boulder.glb` | boulders (`build_beach.py`) | real size, no budget |
 | `making_clock.glb` | skeleton clock taken to pieces by the music (`build_making.py`) | real size, no budget |
+| `../making/mech_saloon.glb` | running gear: saloon, taxi and police car (`build_mechanics.py`) | real size, no budget |
+| `../making/mech_hatch.glb` | running gear: hatchback (`build_mechanics.py`) | real size, no budget |
+| `../making/mech_city.glb` | running gear: city car (`build_mechanics.py`) | real size, no budget |
+| `../making/mech_suv.glb` | running gear: SUV (`build_mechanics.py`) | real size, no budget |
+| `../making/mech_van.glb` | running gear: delivery van and ambulance (`build_mechanics.py`) | real size, no budget |
+| `../making/mech_lorry.glb` | running gear: box lorry (`build_mechanics.py`) | real size, no budget |
+| `../making/mech_fire.glb` | running gear: fire engine (`build_mechanics.py`) | real size, no budget |
+| `../making/mech_bus.glb` | running gear: city bus (`build_mechanics.py`) | real size, no budget |
+| `../making/mech_double.glb` | running gear: double-deck bus (`build_mechanics.py`) | real size, no budget |
+| `../making/mech_metro.glb` | inside of the metro: wheels, motors, bogies, frame (`build_machines.py`) | real size, no budget |
+| `../making/mech_cable.glb` | inside of the cable car: grip, hanger, frame, door gear (`build_machines.py`) | real size, no budget |
+| `../making/mech_sail.glb` | inside of the sailing boat, its ballast keel and rudder (`build_machines.py`) | real size, no budget |
+| `../making/mech_fishing.glb` | inside of the fishing boat, its screw and rudder (`build_machines.py`) | real size, no budget |
+| `../making/mech_speed.glb` | inside of the motor boat, its outboard engine (`build_machines.py`) | real size, no budget |
+| `../making/mech_tug.glb` | inside of the tug, belly, screws in nozzles (`build_machines.py`) | real size, no budget |
+| `../making/mech_ferry.glb` | inside of the ferry, belly, screws, rudders (`build_machines.py`) | real size, no budget |
+| `../making/mech_cargo.glb` | inside of the cargo ship, belly, screw, rudder (`build_machines.py`) | real size, no budget |
+| `../making/mech_airliner.glb` | inside of the airliner, jets, seats, landing gear (`build_machines.py`) | real size, no budget |
+| `../making/mech_light.glb` | inside of the light plane, flat four (`build_machines.py`) | real size, no budget |
+| `../making/mech_sea.glb` | inside of the seaplane, two turboprops (`build_machines.py`) | real size, no budget |
+| `../making/mech_heli.glb` | inside of the helicopter, turbine, gearbox, rotor (`build_machines.py`) | real size, no budget |
+| `../making/mech_airship.glb` | inside of the airship: rings, girders, gas cells, engines (`build_machines.py`) | real size, no budget |
+| `../making/mech_balloon.glb` | inside of the balloon: burners, bottles, hoses (`build_machines.py`) | real size, no budget |
 | `zoo_gate.glb` | entrance of the zoo (`build_savanna.py`) | real size, no budget |
 | `savanna_elephant.glb` | African elephant (`build_savanna.py`) | real size, no budget |
 | `giraffe.glb` | reticulated giraffe (`build_savanna.py`) | real size, no budget |

@@ -32,6 +32,12 @@ export interface Assembly {
   update(t: number): void;
   /** All in place and shut: the hollows can be drawn. */
   readonly whole: boolean;
+  /** Share of the lamps it bears at `t`: white coachwork burns where a dark one is only seen. Nothing: all of them. */
+  glare?(t: number): number;
+  /** What is worked on at `t`: its middle, and half of its diagonal. Nothing: always the whole. */
+  focus?(t: number): { readonly middle: Vector3; readonly reach: number } | null;
+  /** Where the camera is round it while it is made, in degrees from the side it ends on (`share` of the making). Nothing: the camera goes round. */
+  round?(share: number): number | null;
   dispose(): void;
 }
 

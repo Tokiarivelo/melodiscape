@@ -337,8 +337,9 @@ class Kit:
         self.pane(surface, grown(loop, -joint * 0.4), -back, glass, matter)
 
     # -- the end -------------------------------------------------------------------------------------------------------
-    def finish(self, name: str, hollow: float = 0.7, reach: float = 0.9, rays: int = 40, ground: bool = False):
-        """The object: smooth or crisp by the angle, darkened where rays meet another part closer than `reach` metres."""
+    def finish(self, name: str, hollow: float = 0.7, reach: float = 0.9, rays: int = 40, ground: bool = False, lift: float = 0.003):
+        """The object: smooth or crisp by the angle, darkened where rays meet another part closer than `reach` metres. `lift`:
+        how far off its surface a ray starts (more than the thickness of a rubber lip, or the sheet round a window looks dirty)."""
         v, f = np.vstack(self.v), np.vstack(self.f)
         area = np.linalg.norm(np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]]), axis=1)
         f = f[area > 1e-10]
@@ -369,7 +370,7 @@ class Kit:
         dark = np.zeros(len(first))
         P, N = v[f.ravel()[first]], cn[first]
         fc = v[f].mean(1)[first // 3]
-        P = P + (fc - P) * 0.02 + N * 0.003  # a hair inside the face: a corner that touches a wall is not black
+        P = P + (fc - P) * 0.02 + N * lift  # a hair inside the face: a corner that touches a wall is not black
         unlit = np.isin(m[f.ravel()[first]], [MATTER[k] for k in ("lamp", "screen", "glass", "room", "sprig")]) | (rank[f.ravel()[first]] == 3)
         spin = rnd.random(len(first)) * math.tau
 

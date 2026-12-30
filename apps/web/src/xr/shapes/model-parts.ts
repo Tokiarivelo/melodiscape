@@ -18,10 +18,10 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { buildModelParts, forgeModelSource } from './forge-models';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
-import { LOD_ATTRIBUTE, MATTER_ATTRIBUTE, ROOM_ATTRIBUTE } from './matter-shading';
+import { LOD_ATTRIBUTE, MATTER_ATTRIBUTE, ROOM_ATTRIBUTE, STEP_ATTRIBUTE } from './matter-shading';
 
 /** The attributes the runtime keeps; the others (uv, tangents, skin) are dropped. */
-const KEPT_ATTRIBUTES = ['position', 'normal', 'color', MATTER_ATTRIBUTE, ROOM_ATTRIBUTE, LOD_ATTRIBUTE];
+const KEPT_ATTRIBUTES = ['position', 'normal', 'color', MATTER_ATTRIBUTE, ROOM_ATTRIBUTE, LOD_ATTRIBUTE, STEP_ATTRIBUTE];
 
 /** Material name prefix that follows the template palette: `mw:primary`, `mw:accent`… */
 export const PALETTE_MATERIAL_PREFIX = 'mw:';

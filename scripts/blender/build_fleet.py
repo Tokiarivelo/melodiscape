@@ -22,7 +22,7 @@ import build_architecture as ba  # noqa: E402
 import numpy as np  # noqa: E402
 from build_motor import BLACK, SILVER, TRIM, both, lamp_pod, plate_number, seat, sedan  # noqa: E402
 from town_kit import _letters  # noqa: E402
-from sculpt_kit import Sculpt, drum, outline, prism, resample, slab_box, smax  # noqa: E402
+from sculpt_kit import Sculpt, drum, outline, prism, resample, ribbon_loop, slab_box, smax  # noqa: E402
 
 GLASS, RUBBER = "#1b2327", "#0e0f11"
 
@@ -84,6 +84,8 @@ def body(k: Sculpt, c: dict):
     zs = [floor, *roofs]
     for z0, z1 in zip(zs, zs[1:]):
         rooms.append(lambda P, z0=z0, z1=z1: smax(field(P) + 0.055, slab_box(P, (X(r1), -h, z0 + 0.03), (X(r0), h, z1 - 0.03), 0.04), 0.04))
+    for a, b, half, z0, z1 in c.get("bays", ()):  # where the engine is: under a bonnet, under the cab of a lorry, behind a bus
+        rooms.append(lambda P, a=a, b=b, half=half, z0=z0, z1=z1: smax(field(P) + 0.03 if z0 > low else np.full(len(P), -1.0), slab_box(P, (X(b), -half, z0), (X(a), half, z1), 0.02), 0.02))
     shell = (lambda P: np.maximum(field(P), -np.min([r(P) for r in rooms], axis=0))) if not c.get("closed") else field
     lo, hi = (X(u_hi) - 0.1, -h - 0.1, low - 0.1), (X(u_lo) + 0.1, h + 0.1, top + 0.1)
     s = k.solid(shell, lo, hi, c.get("step", 0.035), 0.5, lambda P: np.where(np.abs(field(P)) > 0.006, 1.0, 0.04))
@@ -91,6 +93,7 @@ def body(k: Sculpt, c: dict):
     side = k.thrown(field, "side", -h - 0.05, -0.2)
     front = k.thrown(field, "front", X(u_lo) + 0.05, X(u_lo) - 1.9)
     back = k.thrown(field, "back", X(u_hi) - 0.05, X(u_hi) + 0.6)
+    over = k.thrown(field, "top", top + 0.05, low)
     U = lambda g, rad=0.05: resample(corner([(X(u), z) for u, z in g], rad), 0.16)
     cut, kerb, road = [], [U(g) for g in c.get("kerb", ())], [U(g) for g in c.get("road", ())]
     shared = [U(g) for g in c.get("windows", ())]
@@ -98,6 +101,11 @@ def body(k: Sculpt, c: dict):
         cut.append(prism(g, "y", -h - 0.3, -0.25))
     for g in shared + road:
         cut.append(prism(g, "y", h + 0.3, 0.25))
+    for loop in c.get("doors", ()):  # a door is a piece of its own: the knife goes straight through both flanks, in two halves that overlap
+        p = resample(corner([(X(u), z) for u, z in loop], 0.05), 0.12)
+        for part in (p[: len(p) // 2 + 2], np.vstack([p[len(p) // 2 :], p[:2]])):
+            v, f = prism(ribbon_loop(part, 0.007), "y", -h - 0.3, -h + 0.42)
+            cut += [(v, f), (v * (1, -1, 1), [t_[::-1] for t_ in f])]
     screens = [resample(corner(g, 0.09), 0.14) for g in c.get("screen", ())]
     backs = [resample(corner(g, 0.06), 0.14) for g in c.get("back", ())]
     cut += [k.slab(front, g, 0.08, 0.16, 0.12) for g in screens] + [k.slab(back, g, 0.08, 0.14, 0.12) for g in backs]
@@ -116,12 +124,12 @@ def body(k: Sculpt, c: dict):
     grilles = [corner(g, 0.03) for g in c.get("grilles", ())]
     cut += [k.slab(front, g, 0.05, 0.05, 0.07) for g in grilles]
     for where, path, closed in c.get("gaps", ()):
-        surf = {"side": side, "front": front, "back": back, "road": side}[where]
-        path = [(X(u), z) for u, z in path] if where in ("side", "road") else path
-        v, f = k.gap(surf, corner(path, 0.05) if closed else path, 0.010, 0.02, 0.10, closed)
+        surf = {"side": side, "front": front, "back": back, "road": side, "top": over}[where]
+        path = [(X(u), z) for u, z in path] if where in ("side", "road", "top") else path
+        v, f = k.gap(surf, corner(path, 0.05) if closed else path, 0.007, c.get("sheet", 0.02), 0.10, closed)
         if where != "road":
             cut.append((v, f))
-        if where in ("road",) or (where == "side" and c.get("twin_gaps", True)):
+        if where in ("road",) or where == "top" or (where == "side" and c.get("twin_gaps", True)):
             cut.append((v * (1, -1, 1), [t_[::-1] for t_ in f]))
     s = s.cut(*cut)
     skirt = c.get("skirt")
@@ -241,8 +249,8 @@ def taxi():
                 for j in range(2):
                     if (i + j) % 2:
                         continue
-                    a, zz = 1.32 + i * 0.09, 0.70 + j * 0.055
-                    if a < 3.62:
+                    a, zz = 1.47 + i * 0.09, 0.735 + j * 0.055  # over the arch, from one end of the doors to the other
+                    if a < 3.46:
                         k.pane(side, np.array([(X(a + 0.09), zz), (X(a), zz), (X(a), zz + 0.055), (X(a + 0.09), zz + 0.055)]), 0.0022, "#141518", "paint", 0.1)
         both(k, flank)
     return sedan(name="cab_taxi", paint="#f2b10f", above=0.35, extra=extra)
@@ -253,9 +261,10 @@ def police():
         z = top(np.array([[X(2.45), 0.0]]))[0][2]
         beacon(k, X(2.45), z - 0.005, 1.16, ("#ff2a1f", "#2f6bff"))
         def flank():
-            for lo, hi, col in ((0.64, 0.76, "#1f4fa8"), (0.785, 0.80, "#e0b93a")):
-                a = np.linspace(1.30, 3.60, 14)
-                k.pane(side, resample([(X(u), lo) for u in a[::-1]] + [(X(u), hi) for u in a], 0.2), 0.0022, col, "paint", 0.2)
+            for lo, hi, col in ((0.735, 0.845, "#1f4fa8"), (0.862, 0.877, "#e0b93a")):  # over the arch; one piece for each door
+                for u0, u1 in ((1.448, 2.722), (2.738, 3.545)):
+                    a = np.linspace(u0, u1, 8)
+                    k.pane(side, resample([(X(u), lo) for u in a[::-1]] + [(X(u), hi) for u in a], 0.05), 0.0025, col, "paint", 0.03)
         both(k, flank)
         for s in (0, 180):  # the car is not the same at both ends: the letters are laid on each flank in turn
             flip = lambda p, s=s: side(p) if s == 0 else side(np.column_stack([-p[:, 0], p[:, 1]])) * (1, -1, 1)
@@ -274,12 +283,15 @@ def police():
 # -- vans --------------------------------------------------------------------------------------------------------------
 VAN = dict(
     x0=2.8, W=2.02, side=[(0.10, 0.34), (0.0, 0.50), (0.02, 0.92), (0.14, 1.10), (1.02, 1.32), (1.62, 2.15), (1.98, 2.48), (2.5, 2.56), (5.45, 2.56), (5.60, 2.40), (5.60, 0.45), (5.50, 0.34)],
-    floor=0.62, room=(1.05, 5.5), decks=[2.49], belt=1.25, tumble=0.13, bow=0.16, r=0.35, tyre=0.235, wheels=(0.93, 4.50), twin=False, skirt=0.50, step=0.03,
+    floor=0.47, room=(1.13, 5.7), decks=[2.49], belt=1.25, tumble=0.13, bow=0.16, r=0.35, tyre=0.235, wheels=(0.93, 4.50), twin=False, skirt=0.50, step=0.03,
     windows=[[(1.62, 1.36), (2.50, 1.38), (2.50, 2.06), (1.96, 2.06), (1.60, 1.62)]],
     screen=[[(-0.80, 1.40), (0.80, 1.40), (0.70, 2.12), (-0.70, 2.12)]],
     lamps=[("head", [(0.55, 0.82), (0.86, 0.86), (0.88, 1.04), (0.72, 1.02), (0.55, 0.93)], 0.08), ("tail", rect(0.80, 0.92, 0.95, 1.55), 0.04)],
     grilles=[[(-0.48, 0.80), (0.48, 0.80), (0.46, 0.96), (-0.46, 0.96)], [(-0.62, 0.42), (0.62, 0.42), (0.56, 0.60), (-0.56, 0.60)]],
-    gaps=[("side", [(1.50, 1.30), (1.50, 0.62), (2.60, 0.62), (2.60, 2.12)], False), ("side", [(2.70, 0.62), (3.95, 0.62), (3.95, 2.20), (2.70, 2.20)], True), ("back", [(0.0, 0.62), (0.0, 2.40)], False), ("back", rect(-0.90, 0.90, 0.62, 2.40), True), ("front", [(-0.86, 1.02), (0, 1.09), (0.86, 1.02)], False)],
+    doors=[[(1.50, 1.30), (1.50, 0.70), (2.60, 0.70), (2.60, 2.15), (1.93, 2.15), (1.52, 1.66)], [(2.70, 0.70), (3.95, 0.70), (3.95, 2.20), (2.70, 2.20)]], sheet=0.10,
+    bays=[(-0.2, 1.10, 1.2, 0.46, 1.6)],
+    gaps=[("back", [(0.0, 0.69), (0.0, 2.33)], False), ("back", rect(-0.86, 0.86, 0.70, 2.32), True), ("front", [(y, 1.075 - 0.035 * (abs(y) / 0.80) ** 2.4) for y in np.linspace(-0.83, 0.83, 15)], False),
+          ("top", [(0.10, 0.80), (0.30, 0.815), (0.65, 0.83), (1.01, 0.84)], False), ("top", [(1.005 - 0.05 * (1 - (y / 0.84) ** 2), y) for y in np.linspace(-0.845, 0.845, 11)], False)],
 )
 
 
@@ -453,7 +465,7 @@ def cab(x0, W, color, matter="paint", long=2.15, high=2.95, **own):
         wheels=(1.35 if long < 3 else 1.48,), twin=False, floor=1.02, room=(0.12, long - 0.10), decks=[high - 0.10], belt=1.55, tumble=0.10, bow=0.12, r=0.49, tyre=0.30, step=0.032, color=color, matter=matter, skirt=0.60,
         windows=[[(0.55, 1.66), (1.32, 1.66), (1.32, 2.52), (0.62, 2.52)]], screen=[[(-W / 2 + 0.16, 1.62), (W / 2 - 0.16, 1.62), (W / 2 - 0.22, 2.58), (-W / 2 + 0.22, 2.58)]],
         lamps=[("head", [(W / 2 - 0.48, 0.74), (W / 2 - 0.12, 0.76), (W / 2 - 0.12, 0.94), (W / 2 - 0.48, 0.92)], 0.08)],
-        grilles=[rect(-0.62, 0.62, 1.06, 1.40), rect(-0.55, 0.55, 0.66, 0.92)], gaps=[("side", [(0.44, 1.62), (0.42, 1.25), (0.50, 1.10), (1.40, 1.10), (1.42, 2.62), (0.62, 2.62)], True), ("front", [(-W / 2 + 0.1, 0.99), (W / 2 - 0.1, 0.99)], False)],
+        grilles=[rect(-0.62, 0.62, 1.06, 1.40), rect(-0.55, 0.55, 0.66, 0.92)], bays=[(0.30, 3.2 if long > 3 else 2.4, 0.50, 0.0, 0.98), (0.45, 1.95, 0.29, 0.0, 1.20)], doors=[[(0.44, 1.62), (0.42, 1.25), (0.50, 1.10), (1.40, 1.10), (1.42, 2.62), (0.62, 2.62)]], gaps=[("front", [(-W / 2 + 0.1, 0.99), (W / 2 - 0.1, 0.99)], False)],
     ), **own)
 
 
@@ -470,6 +482,7 @@ def cab_parts(k, b, W):
     for y in (-0.55, 0.55):
         seat(k, X(1.25), y, 1.38, 0.52)
     k.box((X(0.48), 0, 1.52), (0.40, W - 0.35, 0.28), "#212327", "rubber", 0.07)
+    k.box((X(1.20), 0, 1.20), (1.56, 0.64, 0.34), "#2b2d31", "cloth", 0.06)  # the hump over the engine, between the seats
     for y in (-0.72, 0.05):
         q = front(np.column_stack([np.linspace(y, y + 0.66, 6), np.linspace(1.66, 1.70, 6)])) + (0.014, 0, 0.012)
         k.tube(q, 0.008, BLACK, "rubber", 6)
@@ -531,7 +544,7 @@ def fire():
     k = Sculpt()
     red = "#b3120f"
     b = body(k, cab(4.2, 2.45, red, long=3.15, high=2.95, windows=[[(0.55, 1.66), (1.32, 1.66), (1.32, 2.52), (0.62, 2.52)], rect(1.72, 2.62, 1.66, 2.52)], bands=[(rect(-1, 4, 1.22, 1.34), "#f2efe6"), (rect(-1, 4, 2.62, 3.2), "#f2efe6")],
-        gaps=[("side", [(0.44, 1.62), (0.42, 1.25), (0.50, 0.95), (1.42, 0.95), (1.42, 2.60), (0.62, 2.60)], True), ("side", rect(1.60, 2.74, 0.95, 2.60), True), ("front", [(-1.1, 0.99), (1.1, 0.99)], False)], bars=SILVER))
+        doors=[[(0.44, 1.62), (0.42, 1.25), (0.50, 1.10), (1.42, 1.10), (1.42, 2.60), (0.62, 2.60)], rect(1.60, 2.74, 1.10, 2.60)], gaps=[("front", [(-1.1, 0.99), (1.1, 0.99)], False)], bars=SILVER))
     cab_parts(k, b, 2.45)
     X = b["X"]
     for y in (-0.6, 0.0, 0.6):

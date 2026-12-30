@@ -1,7 +1,7 @@
 # Every function of the kits
 
 Written by `python3 scripts/blender/tools/kit_index.py` from `scripts/blender/*_kit.py`: change the docstring there, then run it again.
-Each class holds all of the one before: Kit, Arch, Town, Sculpt, Hamlet, Legend; Quarter follows Hamlet, `craft_kit` follows Sculpt, `cabin_kit` follows `craft_kit`, `deck_kit` follows it, `beast_kit` follows Legend. Names in `_` are for the kit only.
+Each class holds all of the one before: Kit, Arch, Town, Sculpt, Hamlet, Legend; Quarter follows Hamlet, `craft_kit` follows Sculpt, `cabin_kit` follows `craft_kit`, `deck_kit` follows it, `beast_kit` follows Legend; `mech_kit`, `bones_kit` and `power_kit` stand apart: they write the insides a song puts together. Names in `_` are for the kit only.
 
 ## `real_kit.py`
 
@@ -44,7 +44,7 @@ Constants: `MATTER`, `SHARP`
 - `.rim(surface, a, b, d: float, color, matter='rubber')`: A flat band between two outlines of equal length (`a` outer), `d` above the surface.
 - `.pane(surface, loop, d: float, color, matter='glass', step: float=0.35, both: bool=False)`
 - `.window(surface, loop, joint: float=0.035, back: float=0.018, glass: str='#1a2227', rubber: str='#141517', matter: str='glass')`: The rubber joint standing 4 mm proud of the sheet round the hole, and the pane set `back` behind it.
-- `.finish(name: str, hollow: float=0.7, reach: float=0.9, rays: int=40, ground: bool=False)`: The object: smooth or crisp by the angle, darkened where rays meet another part closer than `reach` metres.
+- `.finish(name: str, hollow: float=0.7, reach: float=0.9, rays: int=40, ground: bool=False, lift: float=0.003)`: The object: smooth or crisp by the angle, darkened where rays meet another part closer than `reach` metres. `lift`: how far off its surface a ray starts (more than the thickness of a rubber lip, or the sheet round a window looks dirty).
 - `.far_away()`: `_lod` of each vertex: 0 = drawn at any distance, 1 = up to about 350 m, 2 = near only. A part goes by its width (its second longest side): a glazing bar five centimetres wide is less than a pixel at 80 m. Leaves are thinned at random.
 
 ## `arch_kit.py`
@@ -168,7 +168,7 @@ Metres, Z up, nose toward +X, like the other kits.
 - `.solid(field, lo, hi, step: float=0.02, keep: float=1.0, loose=None)`: The field as a closed mesh; `keep`: share of the triangles left by the clean-up of the flat places; `loose(P)`: how freely each vertex may go, 0..1 (the hidden side of a shell first).
 - `.put(s: Solid, color, matter='paint', cut=('#141517', 'rubber'), tol: float=0.0015, rank=None, tint=None, vary: float=0.0)`: The solid in the model: its own surface in `color`, what the knife opened in `cut`. `tint(P, N) -> (n, 3)` linear colours.
 - `.stand_in(field, lo, hi, step: float=0.06, keep: float=0.4, reach: float=0.12)`: What is drawn from afar in place of all that is in the model so far: the plain closed volume of `field`, each of its faces in the colour and the matter of the part next to it (panes turn to dark paint). Call it last, before `finish`.
-- `.thrown(field, way: str, start: float, end: float, steps: int=72)`: Surface for the kit: "side" (x, z) on the -Y side, "front" (y, z) at +X, "back" (-y, z) at -X, "top" (x, y), "belly" (x, -y). The first place met from `start` towards `end`.
+- `.thrown(field, way, start: float, end: float, steps: int=72)`: Surface for the kit: "side" (x, z) on the -Y side, "front" (y, z) at +X, "back" (-y, z) at -X, "top" (x, y), "belly" (x, -y). `way` can also be a function (points (n, 2), distances) -> places, for a sheet that leans. The first place met from `start` towards `end`: a search that ends too soon leaves its points hanging in the air.
 - `.normal_of(surface, p)`: Of a solid: from its field; of any other surface: from its two directions.
 - `.slab(surface, loop, up: float=0.03, down: float=0.05, step: float=0.06, holes=())`: A cutter that follows the surface: from `up` above it to `down` under it.
 - `.gap(surface, path, w: float=0.006, down: float=0.014, step: float=0.05, closed: bool=False)`: The cutter of a gap between two panels, along a line drawn on the surface.
@@ -410,3 +410,126 @@ Constants: `TAU`, `UP`
 - `.locks(roots, ways, long, wide, colors, droop: float=0.4, curl: float=0.15, rows: int=5, matter='fur', keep: float=0.14, flat: float=0.35, out=None)`: Hair in tapered strands: one at each root, along its way, falling by its weight. `out`: normals of the skin (light falls on them as on it). A share `keep` of them, wider, is drawn from afar.
 - `.sheet(V, color, thick, matter='skin', rank=None)`: A thin leaf through `V` (rows, points, 3) with two faces and a rim; `thick`: a number or (rows, points).
 - `.fin(root, tip, color, thick: float, rays: int=0, wave: float=0.0, rows: int=14, cols: int=24, bow=(0, 0, 0), matter='skin', edge=None, notch: float=0.0, rank=None)`: A fin between two lines of points: `root` on the body and `tip` its free edge, both drawn from front to back. `rays`: ribs in it.
+
+## `mech_kit.py`
+
+The mechanics of a road vehicle, part by part (bpy 5): engine, clutch and gearbox, frame, axles and brakes, for the song that builds a car.
+
+Every part remembers when and how it comes: `Mech.part(how)` opens the next part, all that is drawn after it belongs to it. The attribute
+`_step` = chapter * 10000 + order * 64 + from (0 above, 1-2 +X -X, 3-4 +Y -Y, 5 low, 6 a stand, 7 the engine's stand) + 8 if it is screwed in, + 16 if it
+turns round X once the engine runs, + 32 round Y, + 48 round Z; `apps/web/src/engine/making/mechanics.ts` reads it.
+
+Drawn after photographs of open engines, bare suspensions on their stands and running gear without a body (credits: realistic-objects/MEMORY.md).
+Metres, Z up, nose toward +X, the ground at z = 0: the frame of the world's own model of the vehicle, so that both fit without a move.
+An engine is drawn round its crankshaft: along X, pulleys at +X, intake on +Y, exhaust on -Y; `k.place(..., turn=90)` lays it across a car.
+
+Constants: `DOWN`, `SCREW`, `SIDE`, `BELOW`, `AHEAD`, `BEHIND`, `SIDE_SCREW`, `STAND`, `CRADLE`, `CHAPTERS`, `ALU`, `IRON`, `STEEL`, `ZINC`, `BLACK`, `RUBBER`, `SATIN`, `COAT`, `RED`, `YELLOW`, `BLUE`, `COPPER`, `BRASS`, `HOT`, `TAU`
+
+- `circle(y: float, z: float, r: float, n: int=24)`
+- `around(circles, grow: float=0.0)`: The string pulled tight round wheels (y, z, r): a belt, a chain, the edge of a cover.
+- `gear(y: float, z: float, r: float, teeth: int, deep: float=0.004)`
+- `rect(w: float, h: float, y: float=0.0, z: float=0.0, r: float=0.012)`
+- `engine(k: Mech, n: int=4, cover: str=RED, diesel: bool=False, turbo: bool=True, fan: bool=False, stand: bool=True)`: An engine in line, its crankshaft along X at the origin. Answers where things can be fixed to it.
+- `gearbox(k: Mech, x0: float, across: bool, diff: tuple[float, float]=(0.0, 0.0))`: Behind the engine, from `x0` toward -X. `across`: the box of a car whose engine lies across, with the axle's differential at (y, z) `diff`; otherwise a long box with a flange for the propeller shaft. Answers the x of its end.
+- `joint(k: Mech, a, b, r: float)`: A universal joint between two shafts: two forks and their cross.
+- `propeller(k: Mech, x0: float, z0: float, x1: float, z1: float, r: float=0.036)`: The long shaft to the driven axle, with its joints; a middle bearing when it is long.
+- `brake(k: Mech, x: float, y: float, z: float, r: float, caliper: str=RED, front: bool=True, studs: int=5)`: On the -Y side (y < 0, its outer face): hub, vented disc with its bell, caliper, hose.
+- `strut(k: Mech, foot, head, spring: float=0.062, color: str=RED, tube: str=YELLOW)`: A damper with its spring round it and the mount that holds the body.
+- `front_axle(k: Mech, c: dict)`: Struts, wishbones, steering, brakes and drive shafts of a car whose front wheels steer.
+- `rear_axle(k: Mech, c: dict)`: Behind: `beam` (trailing arms and a beam that twists), `links` (three arms a side), `driven` (links, a differential and its shafts).
+- `leaf_spring(k: Mech, x: float, y: float, z: float, long: float, leaves: int=7, wide: float=0.07)`: Leaves in a pack, their clips, the shackle; `z`: where the pack lies on the axle.
+- `air_spring(k: Mech, x: float, y: float, z: float, high: float=0.26, r: float=0.13)`: A rubber bellow between axle and frame, as under a bus.
+- `solid_axle(k: Mech, x: float, r: float, y: float, driven: bool, s: float=1.0, drop: float=0.0)`: The bridge of a heavy vehicle: a beam with its kingpins in front, a banjo with the differential and the half shafts behind. `y`: the face of the hub.
+- `heavy_brake(k: Mech, x: float, y: float, r: float, big: float, caliper: str='#3c4249')`: Disc, caliper and air chamber of a heavy wheel, on the -Y side; `y` < 0: the face of the hub.
+- `stands(k: Mech, spots)`: The yellow stands the work rests on until it has wheels.
+- `radiator(k: Mech, x: float, z0: float, z1: float, wide: float, fans: int=2, to=None, blades: bool=True)`: Core, tanks, electric fans; `to`: the places of the engine its hoses go to.
+- `silencer(k: Mech, a, b, r: float, flat: float=0.62)`: An oval box along the pipe from `a` to `b`.
+- `exhaust(k: Mech, start, path, box, tails, r: float=0.027)`: From the engine: catalyser, pipe, silencer (`box`: its two ends), tail pipes.
+- `battery(k: Mech, x: float, y: float, z: float, s: float=1.0)`
+- `ladder_frame(k: Mech, x0: float, x1: float, y: float, z: float, high: float, crosses, color: str=SATIN, wide: float=0.07, kick=None)`: Two rails and their rungs, riveted. `kick(x)`: how much higher the rails are there.
+- `tank(k: Mech, x: float, y: float, z: float, size, color: str=BLACK, straps: bool=True)`
+
+### `Mech` (all of `Sculpt`, and)
+
+- `.__init__(chapters: dict[str, int] | None=None)`
+- `.begin(chapter: str)`
+- `.part(how: int=DOWN, runs: str='')`: `runs`: the axis it turns round once the engine runs, "x", "y" or "z" of the place where it is drawn.
+- `.add(v, faces, *a, **kw)`
+- `.codes()`: What `_step` says of each part, seen from the vehicle: an engine laid across has its front on one side of the car.
+- `.made(name: str)`
+- `.sides(build)`: `build()` on the -Y side, then its twin on the other: each has parts of its own.
+- `.sized(build, move=(0, 0, 0), s: float=1.0, axes=None)`: `build()` `s` times as large, moved, its three axes laid along `axes` (rows: where X, Y, Z of the drawing go).
+- `.strip(path, side, wide: float, deep: float, color: str=COAT, matter: str='paint', closed: bool=False)`: A flat bar bent along a path that lies square to `side`: `wide` along it, `deep` toward the inside of the bend.
+- `.across(loop, x, thick, color, matter='steel', holes=(), bevel=0.0)`: A plate square to X, drawn in (y, z).
+- `.upright(loop, y, thick, color, matter='steel', holes=(), bevel=0.0)`: A plate square to Y, drawn in (x, z).
+- `.flat(loop, z, thick, color, matter='steel', holes=(), bevel=0.0)`
+- `.bolt(p, way=(0, 0, 1), r: float=0.008, high: float=0.008, color: str=ZINC)`: A hexagonal head on its washer.
+- `.curve(points, r, color, matter='steel', seg: int=12, n: int=7)`: A pipe or a hose through these points, without a corner.
+- `.clamp(a, b, r: float)`
+- `.bellows(a, b, r0: float, r1: float, folds: int=6, color: str=RUBBER)`
+- `.coil(a, b, r: float, wire: float, turns: float, color: str=RED)`: A spring from `a` to `b`; its last turns lie flat.
+- `.beam(path, wide: float, high: float, color: str=COAT, matter: str='paint')`: A square tube bent along a path.
+- `.link(a, b, r: float=0.014, color: str=ALU, eye: float=0.024, way=(1, 0, 0))`: A suspension arm: a tube with a rubber bush in an eye at each end; `way`: the axis of the eyes.
+
+## `bones_kit.py`
+
+What is under the skin of what floats and flies (bpy 5): frames, stringers, keels, ribs and spars, cut to the very shape of the finished model.
+
+The shape is not measured again: `caught` runs the builder of the model as far as its hull or its cabin and keeps what it was given (the drawing of a
+hull, the field of a fuselage, the stations of an envelope). `Hull` and `Body` answer where the skin is; all that is drawn here stays inside it.
+
+Constants: `TAU`, `PRIMER`, `OXIDE`, `OAK`, `UNDER`
+
+- `caught(owner, name: str, build)`: What `build()` gives to `owner.name` the first time it calls it; the rest of the model is not built.
+- `skeleton(k: Mech, h: Hull, n: int, color: str, matter: str, wide: float, deep: float, drop: float, stringers=(0.45, 0.75), floors: float=0.35, t0: float=0.03, t1: float=0.965, bulkheads=(), beams: bool=True, inside: float=0.0)`: Chapters `keel` and `frames`: the backbone, then frames from the stern to the bow, their floors, what ties them, the beams of the deck. `inside`: metres the backbone stays off a skin moulded in one piece; else its edge is seen, as on a real one.
+- `shores(k: Mech, h: Hull, xs, floor: float, color: str, r: float, high: float=0.4)`: The poles that hold a hull upright until it is closed.
+- `belly(k: Mech, h: Hull, color: str, lengths: int=7)`: What the sea hides of a ship, plate after plate.
+- `stations_body(st, power: float=2.0)`
+- `fuselage_bones(k: Mech, b: Body, xs, inset: float, deep: float, thick: float, angles, color: str=PRIMER, r: float=0.008, n: int=48, matter: str='paint', solid=())`: Frames one after the other, then the stringers that tie them. `solid`: numbers of the frames that are walls.
+- `wing_bones(k: Mech, secs, ribs: int, color: str=PRIMER, upright: bool=False, thick: float=0.012, spars=(0.24, 0.66), u0: float=0.03, u1: float=0.97, matter: str='paint', keep: float=0.94)`: Spars first, then the ribs, pierced; `upright`: a fin.
+- `cables(k: Mech, path, r: float, color: str=ZINC, pulleys=())`: A control cable, its pulleys where it turns.
+
+### `_Enough` (all of `Exception`, and)
+
+
+### `Hull`
+
+- `.__init__(builder, depth: float=0.0, run: float=0.2)`
+- `.low(t: float)`: The lowest point of the hull there; the belly rises toward the stern, over the screw.
+- `.side(t: float, z: float)`: The port side at the share `t` of the length.
+- `.at(x: float)`
+- `.under(x: float)`: The height of the bottom at `x`, where the stern overhangs too.
+- `.frame(t: float, drop: float, inset: float, n: int=13)`: From the keel up the port side, `inset` metres inside the skin.
+
+### `Body`
+
+- `.__init__(field, lo, hi)`
+- `.middle(x: float)`
+- `.ring(x: float, inset: float=0.0, n: int=48, angles=None)`: The outline there as (y, z), `inset` inside the skin.
+
+## `power_kit.py`
+
+What drives boats, trains and aircraft (bpy 5), part by part as `mech_kit.py` does for cars: ship's gearbox, shaft, screw and rudder, the tall engine of a
+cargo ship, a flat four, a turboprop, the core of a jet, the turbine and gearbox of a helicopter, the motor bogie of a metro.
+
+Each is drawn round its own shaft: along X, the way it pushes toward +X. Metres; `Mech.sized` puts it at its place.
+
+Constants: `TAU`, `BRONZE`
+
+- `ring_of_bolts(k: Mech, x: float, r: float, n: int, size: float, way: int=1, y: float=0.0, z: float=0.0)`
+- `flange(k: Mech, x: float, r: float, thick: float=0.02, color: str=ZINC)`
+- `screw(k: Mech, r: float, blades: int=4, color: str=BRONZE, hub: float=0.17)`: A ship's propeller at the origin, its boss along X; wide blades that twist.
+- `trestle(k: Mech, x: float, y: float, top: float, floor: float, long: float, wide: float, r: float=0.022)`: What an engine is put together on, in the workshop; it goes once the frame is there to take it.
+- `reducer(k: Mech, x: float, s: float=1.0)`: The ship's gearbox behind an engine whose flywheel is at `x`: housing, cooler, flange. Answers the x of the flange.
+- `shaft_line(k: Mech, a, b, r: float, color: str=STEEL, bearings: int=2, tube: float=0.35)`: From the gearbox `a` to the screw `b`: coupling, shaft, bearings on their blocks, the tube through the hull and its gland.
+- `rudder(k: Mech, x: float, y: float, z0: float, z1: float, chord: float, top: float, color: str, tiller: float=0.0)`: A blade hung on its stock, `x` the axis; the stock goes up to `top`, with its quadrant.
+- `nozzle(k: Mech, x: float, y: float, z: float, r: float, color: str)`
+- `cathedral(k: Mech, n: int=6, paint: str='#7f9a86')`: The engine of a cargo ship: two strokes, as tall as a house. Its crank at the origin, `n` cylinders along X, 1 m from one to the next.
+- `boxer(k: Mech, fire: float=-0.42)`: A flat four cooled by the air, its crank at the origin, the propeller's flange at x = 0.34; held by its mount to the wall at x = `fire`.
+- `stages(k: Mech, xs, r0, r1, blades: int=30, color: str='#9aa1a6')`: A drum of short blades: a compressor or a turbine.
+- `turboprop(k: Mech)`: 1.45 m of turbine: gears in front (+X), exhaust stubs behind them, burner, compressor, accessories at the tail.
+- `jet_core(k: Mech, r: float=0.52)`: The heart of a jet behind its fan: low and high compressors, burner, turbines, casing with its pipes; from x = 0.5 back to -2.0.
+- `fan_mount(k: Mech, r: float)`
+- `turboshaft(k: Mech)`: A small turbine on a deck, its power out in front (+X): 0.95 m long.
+- `rotor_head(k: Mech, z0: float, z1: float, blades: int, R: float, hub: float, color: str='#24282c')`: Main gearbox at the origin's foot, mast up to `z1`, swash plate, head, then the blades, one a part.
+- `geared_axle(k: Mech, x: float, s: int, z: float=0.36, motor: float=0.48)`: The great wheel of an axle at `x`, the pinion of its motor `motor` metres toward `s`, their case, brakes on their discs.

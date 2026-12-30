@@ -38,6 +38,8 @@ def main(out, esbuild, views):
         for model, name, kind, front, *paint in things:
             shutil.copyfile(MODELS / f"{model}.glb", out / "models" / f"{model}.glb")
             items.append({"id": model.replace("_", "-"), "group": group, "name": name, "kind": kind, "model": model, "front": front} | ({"paint": paint[0]} if paint else {}))
+    for gear in (ROOT / "apps/web/public/making").glob("mech_*.glb"):  # the running gear of the vehicles, beside their models
+        shutil.copyfile(gear, out / "models" / gear.name)
     page = (HERE / "index.html").read_text().replace("/*ITEMS*/[]", json.dumps(items, ensure_ascii=False, separators=(",", ":")))
     (out / "index.html").write_text(page)
     (out / "vues").mkdir(exist_ok=True)
