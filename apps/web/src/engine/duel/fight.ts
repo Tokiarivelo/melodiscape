@@ -545,7 +545,8 @@ function hold(s: FightState, f: Body, foe: Body, sheet: Sheet): void {
   hurt(foe, damage);
   gain(f, f.act === 'ultimate' ? 0 : cut((damage * RULES.power.given) / 1000));
   Object.assign(s, { blow: 'thrown', blowX: foe.x, blowY: 480, blowPower: strike.power, blowAge: 0, stop: RULES.stop.least + cut((RULES.stop.most * strike.power) / 1000) } satisfies Partial<FightState>);
-  if (!last && foe.health > 0) return;
+  // Each blow of a long move is felt.
+  if (!last && foe.health > 0) return go(foe, foe.act);
   foe.vx = f.face * strike.push;
   foe.vy = strike.lift || 40;
   foe.y = 1;

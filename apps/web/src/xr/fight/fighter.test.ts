@@ -31,9 +31,25 @@ function file() {
   return { scene: root, animations, meshes, skeleton, picture };
 }
 const loaderOf = (made: unknown): GLTFLoader => ({ loadAsync: async () => made }) as unknown as GLTFLoader;
-const state = (more: Partial<FighterState>): FighterState => ({ move: 'idle', t: 0, from: null, mix: 1, x: 0, turn: 0, ...more });
+const state = (more: Partial<FighterState>): FighterState => ({ move: 'idle', t: 0, from: null, mix: 1, x: 0, y: 0, turn: 0, ...more });
 
 describe('Fighter', () => {
+  it('plays the short moves of another file on its own bones, in the air too; without them it does not come', async () => {
+    const made = file();
+    const guard = Object.assign(new AnimationClip('guard', 1, [new VectorKeyframeTrack('body.position', [0, 1], [0, 0, 0, 0, 0.5, 0])]), { userData: { kind: 'attack' } });
+    const loader = { loadAsync: async (url: string) => (url === 'moves' ? { scene: new Group(), animations: [guard] } : made) } as unknown as GLTFLoader;
+    const one = (await Fighter.load('x', 0, loader, fightQuality('weak'), 'moves'))!;
+    expect(one.great).toEqual(['idle', 'combo']);
+    expect(one.facts.moves.map((m) => m.name)).toEqual(['idle', 'combo', 'guard']);
+    one.show(state({ move: 'guard', t: 1 }), 2);
+    const low = one.over.y;
+    one.show(state({ move: 'guard', t: 1, y: 0.4 }), 2);
+    expect(one.over.y - low).toBeCloseTo(0.8, 5);
+    one.dispose();
+    const lost = { loadAsync: (url: string) => (url === 'moves' ? Promise.reject(new Error('offline')) : Promise.resolve(file())) } as unknown as GLTFLoader;
+    expect(await Fighter.load('x', 0, lost, fightQuality('weak'), 'moves')).toBeNull();
+  });
+
   it('reads what the marks say of the moves', async () => {
     const one = (await Fighter.load('x', 0, loaderOf(file()), fightQuality('fair')))!;
     expect(one.height).toBe(2);

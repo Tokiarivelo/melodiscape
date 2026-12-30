@@ -29,6 +29,8 @@ export function factsOf(clips: readonly AnimationClip[]): FighterFacts {
 
 export class Fighter {
   readonly holder = new Group();
+  /** The moves that have effects: those of its own file. */
+  readonly great: readonly string[];
   readonly facts: FighterFacts;
   /** Height of the figure, in its own units. */
   readonly height: number;
@@ -43,10 +45,13 @@ export class Fighter {
 
   private constructor(
     private readonly root: Object3D,
-    clips: readonly AnimationClip[],
+    films: readonly AnimationClip[],
+    short: readonly AnimationClip[],
     yawDeg: number,
     quality: FightQuality,
   ) {
+    const clips = [...films, ...short];
+    this.great = films.map((clip) => clip.name);
     const told = readFight(root.userData)!;
     const parts = fightParts(root)!;
     keepLevel(parts, quality.level);
@@ -69,7 +74,7 @@ export class Fighter {
     this.ground = new ChibiGround(root, this.height);
     this.body = root.getObjectByName('body') ?? root;
     this.facts = factsOf(clips);
-    this.effects = new FightEffects(root, parts, told, clips, this.height, quality.lamps);
+    this.effects = new FightEffects(root, parts, told, films, this.height, quality.lamps);
     this.mixer = new AnimationMixer(root);
     this.actions = new Map(
       clips.map((clip) => {
@@ -80,11 +85,12 @@ export class Fighter {
     );
   }
 
-  /** Null when the file cannot be read or is not the fight version of a figure. */
-  static async load(url: string, yawDeg: number, loader: GLTFLoader, quality: FightQuality): Promise<Fighter | null> {
+  /** Null when a file cannot be read or is not the fight version of a figure. `moves`: the file of its short moves, joints only, played on the same bones. */
+  static async load(url: string, yawDeg: number, loader: GLTFLoader, quality: FightQuality, moves: string | null = null): Promise<Fighter | null> {
     try {
-      const { scene, animations } = await loader.loadAsync(url);
-      if (readFight(scene.userData) && fightParts(scene) && animations.length > 0) return new Fighter(scene, animations, yawDeg, quality);
+      const [{ scene, animations }, short] = await Promise.all([loader.loadAsync(url), moves ? loader.loadAsync(moves).catch(() => null) : null]);
+      if (short) disposeTree(short.scene);
+      if (readFight(scene.userData) && fightParts(scene) && animations.length > 0 && (!moves || short)) return new Fighter(scene, animations, short?.animations ?? [], yawDeg, quality);
       disposeTree(scene);
     } catch {
       // Told by null: the page says that the fighter did not come.
@@ -115,7 +121,7 @@ export class Fighter {
     this.holder.position.set(state.x * scale, 0, 0);
     this.holder.rotation.y = state.turn * DEG;
     this.holder.updateMatrixWorld(true);
-    this.holder.position.y = -this.ground.update();
+    this.holder.position.y = state.y * scale - this.ground.update();
     this.effects.stand(this.ground.drop, this.height);
     this.body.getWorldPosition(this.over);
     return this.effects.show(move, t);

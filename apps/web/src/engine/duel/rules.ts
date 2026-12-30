@@ -9,7 +9,7 @@ export const RULES = {
   health: 1500,
   /** Half of the stage, and half of the room a body takes. */
   stage: 2600,
-  body: 250,
+  body: 290,
   /** Where they stand when the fight begins. */
   start: 550,
 
@@ -35,7 +35,7 @@ export const RULES = {
   throwBreak: 14,
   escape: { early: 10, full: 1080, ticks: 20, behind: 620 },
 
-  power: { bar: 1000, most: 3000, given: 900, taken: 500, guarded: 250 },
+  power: { bar: 1000, most: 3000, given: 1400, taken: 900, guarded: 400 },
   awakening: { under: 300, ticks: 600, damage: 1100, power: 3, burst: 34, safe: 22, blow: 8, reach: 1150, push: 70 },
 
   /** What each blow of a combo is worth, and the least of a power and of an ultimate. */

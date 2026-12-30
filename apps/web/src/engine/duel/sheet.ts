@@ -88,7 +88,7 @@ const SHORT: Readonly<Partial<Record<AttackName, Short>>> = {
   airlight: { clip: 'airlight', from: 7, to: 15, length: 30, strike: { height: 'over', damage: 45, stun: 18, guard: 12, push: 18, reach: 800, tall: 1200, cost: 60, power: 300 } },
   airheavy: { clip: 'airheavy', from: 11, to: 18, length: 40, strike: { height: 'over', damage: 75, stun: 23, guard: 16, push: 30, reach: 860, tall: 1300, cost: 110, juggle: 2, power: 550 } },
   throw: { clip: 'throw', from: 9, to: 11, length: 36, strike: { height: 'throw', reach: 660, tall: 0, power: 0 } },
-  strike: { clip: 'strike', from: 11, to: 15, length: 58, strike: { height: 'mid', damage: 40, guard: 18, push: 60, reach: 1150, cost: 250, power: 800 }, more: { slides: [{ from: 4, to: 13, by: 34 }], cost: 3000 } },
+  strike: { clip: 'strike', from: 11, to: 15, length: 58, strike: { height: 'mid', damage: 40, guard: 18, push: 60, reach: 1150, cost: 250, power: 800 }, more: { slides: [{ from: 4, to: 14, by: 62 }], cost: 3000 } },
 };
 /** In a throw: when the other one is let go, and what it costs. */
 const THROW = { lets: 34, length: 52, damage: 130, push: 46, lift: 48 } as const;

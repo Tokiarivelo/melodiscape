@@ -33,7 +33,7 @@ One task = one commit (`20-chibi-duel: <n> <summary>`). One phase = one branch, 
   - _Requirements: 5, 7.1_
 - [x] B.3 The short moves every fighter needs (walk, dash, crouch, jump, guards, blows, throw, dazed, rise): written once for the shared skeleton, packed beside each fight file
   - _Requirements: 5.2–5.8, 1.6_
-- [ ] B.4 The picture of a fight: state to `DuelState`, effects of a blow, camera
+- [x] B.4 The picture of a fight: state to `DuelState`, effects of a blow, camera
   - _Requirements: 2.3, 5_
 - [ ] B.5 Keyboard, gamepad, touch; gauges; pause, end, rematch; en, fr, mg
   - _Requirements: 6.1, 6.2, 6.5, 6.6, 5.16_
