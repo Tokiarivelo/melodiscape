@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { DEMO_ANALYSIS as demo } from '@/engine/__fixtures__/demo-analysis';
-import { cityFront, cityOf } from '@/engine/city';
+import { cityFront, cityOf, lampSpots } from '@/engine/city';
 import { buildSpawnPlan } from '@/engine/spawn-plan';
 import { metroLines } from '@/engine/transit';
 import { viewpointOf } from '@/engine/viewpoint';
@@ -49,6 +49,12 @@ describe('where a walk through a city begins', () => {
       for (const l of metroLines(city)) {
         const [along, across] = l.axis === 'x' ? [view.x, view.z] : [view.z, view.x];
         if (along > l.from && along < l.to) expect(Math.abs(across - l.at), `seed ${seed}`).toBeGreaterThan(1.1);
+      }
+      for (const mast of [...lampSpots(city), ...city.lights]) {
+        const [dx, dz] = [mast.x - view.x, mast.z - view.z];
+        const d = Math.hypot(dx, dz);
+        const ahead = dx * -Math.sin(view.yaw) + dz * -Math.cos(view.yaw);
+        expect(d, `seed ${seed}: a mast before the eyes`).toBeGreaterThanOrEqual(ahead > 0.8 * d ? 0.2 : 0.08); // two metres, or not to stand against it
       }
       for (const lot of city.lots) {
         const [dx, dz] = [lot.x - view.x, lot.z - view.z];

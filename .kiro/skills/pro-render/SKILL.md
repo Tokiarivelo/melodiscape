@@ -90,6 +90,8 @@ detail), then the number of far trees. What never goes: sky, haze, light of the 
 
 ## 9. Memory (add a line after each work)
 
+- Words to ask for a precise change (contact shadow, height fog, rim light, grade…), what the app has of each and a ready prompt: `docs/game-dev-terms.md`.
+- 2026-12-30: a first view that was judged good by numbers had a mast in it: whatever chooses a place must know every thin thing that stands near, and the first picture is still looked at by eye, at the start and near the end of the song.
 - 2026-12-29: `discard` (or `alphaTest`) in the program of a wall doubles the time of a town: the card can no longer skip hidden pixels. Holes go in a material of their own (`splitCuts`), outline first (`depth-first.ts`).
 - 2026-12-29: find what costs by taking it away: hide a kind of thing, replace a shader by a flat colour, divide the pixels by four. Three guesses out of four were wrong before measuring.
 - 2026-12-29: the same material on meshes that differ (with and without instance colours) makes three.js look for its program at each picture: 25 ms of processor.

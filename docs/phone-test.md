@@ -13,6 +13,12 @@ The cloud agents have no graphics card, phone, headset or gamepad: only this tes
 - The page does not open: allow port 3000 in the computer's firewall; some guest Wi-Fi networks forbid machines to talk to each other (share the phone's connection instead).
 
 An Android phone on a USB cable, with USB debugging allowed: `node apps/web/scripts/phone-check.mjs` does all of § 3 by itself in three worlds and prints the reports.
+The phone may go on sharing its connection by USB: `adb` works beside it, no file transfer needed. When `adb devices` says `no permissions`, Linux lacks the rule for the maker of the phone (`lsusb` gives its number, `1bbb` for TCL); once, then accept on the phone:
+
+```bash
+echo 'SUBSYSTEM=="usb", ATTR{idVendor}=="1bbb", MODE="0660", GROUP="plugdev"' | sudo tee -a /etc/udev/rules.d/51-android-usb.rules
+sudo udevadm control --reload-rules && sudo udevadm trigger --action=change --subsystem-match=usb --attr-match=idVendor=1bbb
+```
 
 ## 2. Before the test
 

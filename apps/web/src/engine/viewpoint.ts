@@ -3,7 +3,7 @@
  * and the metro neither runs overhead nor bars the view. Pure: the same city, the same place.
  */
 import { BUILDING_TYPES } from './building-types';
-import type { City, Lot } from './city';
+import { lampSpots, type City, type LampSpot, type Lot } from './city';
 import { metroLines, type RailLine } from './transit';
 
 export interface Viewpoint {
@@ -24,6 +24,8 @@ const HALF_VIEW = 4;
 const MIDDLE = 1;
 /** Nothing may stand nearer than that in the middle of the view (plate units). */
 const OPEN = 1.6;
+/** Nobody stands nearer to a mast than that, even behind the back (plate units). */
+const AGAINST = 0.08;
 /** The metro must be at least this far from the viewer; seen across the view it costs its apparent size. */
 const FROM_METRO = 1.2;
 const METRO_COST = 9;
@@ -73,7 +75,7 @@ interface Spot extends Viewpoint {
 }
 
 /** What one sees from `(x, z)`: the more towers above the roofs, and the opener the street, the better; the direction is the best one round the towers. `null`: nobody can stand there. */
-function judge(x: number, z: number, { city, blocks, lines, middle }: { city: City; blocks: readonly Block[]; lines: readonly RailLine[]; middle: { x: number; z: number } }): Spot | null {
+function judge(x: number, z: number, { city, blocks, lamps, lines, middle }: { city: City; blocks: readonly Block[]; lamps: readonly LampSpot[]; lines: readonly RailLine[]; middle: { x: number; z: number } }): Spot | null {
   if (Math.hypot(x, z) > 0.85 * city.limit || Math.hypot(x - middle.x, z - middle.z) < 2.5) return null;
   if (lines.some((l) => metroDistance(l, x, z) < FROM_METRO)) return null;
   const towards = Math.atan2(x - middle.x, z - middle.z);
@@ -86,13 +88,13 @@ function judge(x: number, z: number, { city, blocks, lines, middle }: { city: Ci
     if (ox * ax + oz * az > 0.2 * d - b.r) near.push(b); // what the fan can meet
   }
   const yawOf = (k: number): number => towards + (k - (LOOKS - 1) / 2) * STEP;
-  /** Something slender right before the eye, by look: a crown, a mast, a signal, a billboard. */
+  /** Something slender right before the eye, by look: a crown, a mast, a signal, a street lamp, a billboard. Nobody stands within `keep` of one that is before them, nor against one behind. */
   const barred = new Float64Array(LOOKS);
   const bar = (things: readonly { x: number; z: number }[], keep: number, reach: number, cost: number): boolean => {
     for (const { x: tx, z: tz } of things) {
       const [ox, oz] = [tx - x, tz - z];
       const d = Math.hypot(ox, oz);
-      if (d < keep) return false;
+      if (d < (ox * ax + oz * az > 0 ? keep : AGAINST)) return false;
       if (d > reach) continue;
       const turn = Math.atan2(-ox, -oz) - towards;
       const k = Math.round(Math.atan2(Math.sin(turn), Math.cos(turn)) / STEP + (LOOKS - 1) / 2);
@@ -100,7 +102,7 @@ function judge(x: number, z: number, { city, blocks, lines, middle }: { city: Ci
     }
     return true;
   };
-  if (!bar(city.gardens, 0.35, 1.4, 4) || !bar(city.lights, 0.2, 1.1, 5) || !bar(city.roadside, 0.2, 1.1, 5)) return null;
+  if (!bar(city.gardens, 0.35, 1.4, 4) || !bar(city.lights, 0.2, 1.1, 5) || !bar(city.roadside, 0.2, 1.1, 5) || !bar(lamps, 0.2, 1.1, 5)) return null;
   const towers = new Float64Array(LOOKS);
   const metro = new Float64Array(LOOKS);
   const open = new Float64Array(LOOKS);
@@ -146,7 +148,7 @@ export function viewpointOf(city: City): Viewpoint | null {
   const blocks = city.lots.map(blockOf);
   const towers = blocks.filter((b) => b.h * METRES >= TOWER_M);
   const sum = (of: (b: Block) => number): number => towers.reduce((s, b) => s + of(b), 0) / Math.max(1, towers.length);
-  const seen = { city, blocks, lines: metroLines(city), middle: { x: sum((b) => b.x), z: sum((b) => b.z) } };
+  const seen = { city, blocks, lamps: lampSpots(city), lines: metroLines(city), middle: { x: sum((b) => b.x), z: sum((b) => b.z) } };
   const better = (a: Spot, b: Spot): number => b.score - a.score || a.x - b.x || a.z - b.z;
   const quick: (Spot & { axis: 'x' | 'z' })[] = [];
   for (const { axis, at } of towers.length > 0 ? city.streets : []) {

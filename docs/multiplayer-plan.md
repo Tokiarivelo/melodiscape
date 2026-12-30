@@ -1,7 +1,7 @@
 # Multiplayer plan: chibi duels, then teams and clans
 
-> **Date:** 2026-12-30 · **Status:** proposal, nothing coded yet. The owner decides what starts and when.
-> Terms: `docs/game-dev-terms.md` § 10. Once accepted, each phase becomes a spec under `.kiro/specs/`.
+> **Date:** 2026-12-30 · **Status:** accepted by the owner (§ 8), nothing coded yet. Next: phase A.
+> Terms: `docs/game-dev-terms.md` § 10. Each phase becomes a spec under `.kiro/specs/`.
 
 ## 1. What the owner wants
 
@@ -61,7 +61,7 @@ Rollback cannot be added cheaply at the end: a simulation that breaks rules 1 to
 
 ### Phase B: local duel
 
-- Simulation: moves, start-up / active / recovery ticks, guard, stun, push, health, rounds, time limit.
+- Simulation: moves, start-up / active / recovery ticks, guard, stun, push, health, and the length of the song as the time limit (§ 8).
 - Controls: keyboard, gamepad, touch, headset controllers, all turned into the same small set of inputs.
 - Two players on one machine, and a simple opponent played by the computer.
 - **Done when** a recorded match replayed from its inputs gives the same final state in Chrome, Firefox and Safari, and saving, restoring and replaying 8 ticks fits in one frame on the phone.
@@ -105,12 +105,20 @@ Rollback cannot be added cheaply at the end: a simulation that breaks rules 1 to
 | The server of today (one OVHcloud instance) carries the site and the games | Real-time service in its own container, measured, moved to its own machine when needed |
 | Too much at once | Each phase can be played and shown alone; stop after any of them |
 
-## 8. Questions for the owner
+## 8. Decided by the owner (2026-12-30)
 
-1. Is the fight on a line, as in Tekken, or on platforms, as in Smash Bros? It changes the moves and the camera.
-2. Do matches follow the music (blows stronger on the beat), or is the music only the setting?
-3. Which two characters come first? Proposed: Ondin and Feo.
-4. Does this start before or after the PICO submission (deadline 2027-02-01)? Proposed: only phase A before it, since it also helps the headset.
+1. The fight is on a **line**, as in Tekken.
+2. The music is the setting **and the clock**: a match lasts one song, and whoever leads when the song ends wins. Blows do not depend on the beat.
+3. The first two characters are **Ondin and Feo**.
+4. Phase A (light fighters) comes first, then the other phases follow at once, without waiting for the PICO submission of 2027-02-01.
+
+What follows from the second point, applied until the owner says otherwise:
+
+- "Leads" means more health left, in share of the full bar; equal health is a draw.
+- A knock-out before the end of the song wins at once.
+- The length of the match is a number of ticks read from the song **before** the fight and shared by both players. The simulation counts its own ticks and never reads the audio clock:
+  a phone whose sound stops for a moment must not change the result. The sound follows the match, not the other way round.
+- Both players need the same song: only a song of the catalogue, or one whose owner shares it, can be played online. Very long songs need a limit (proposed: the first three minutes).
 
 ## 9. Further reading
 

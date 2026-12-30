@@ -357,4 +357,7 @@ Owner: "the official demo is not beautiful, remove it and put the Living City"; 
 - The plan of the demo's town comes with the page (`features/player/demo/living-city.layout.json`, seed 162, chosen among 400 cities, then by eye). It used to come from
   the server after the page: the walk began at the best place of a first town, and another one was then drawn, often with a viaduct over the viewer. For every
   other song, who has not walked yet is put at the new beginning (`updateWalkBounds`).
+- Street lamps count too (2026-12-30): one stood 0.96 m from the viewer and cut the picture in two, for the choice of the place knew the trees, the signals and the billboards but not the lamps
+  (`lampSpots`). And only what is **before** the viewer bars the view: a signal behind the back used to refuse good places. Over 24 towns, slender things in the middle of the first view: 19 before the second rule, 6 after.
+  The demo now begins on a pavement, the street open to the sunset; seen at 1280x720, 1024x1024 and 390x844, on `high`.
 
