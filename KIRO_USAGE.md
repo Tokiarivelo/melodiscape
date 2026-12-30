@@ -1036,3 +1036,12 @@ repository:
 - What two real workers found and the tests did not: closing a line whose device had already hung up was an error in the log. Fixed, with its test.
 - Steering changed: `api-specs.md` (WebSocket rules), `infrastructure.md` (rooms in Redis, `--ws-max-size`), `env.md` (`DUEL_ICE_URLS`).
 - Skills used: `start`, `new-api-module`, `handoff`.
+
+## 2026-12-30 — spec 20 tasks C.2b to C.4, two devices, one fight (Claude Code)
+
+- The relay question went to the owner with its three ways and their prices; the answer (ours, then Cloudflare's beside it) is in `docs/open-questions.md` 33 and requirement 8.11.
+- What a false network found: a `start` lost while the line was cut, a stop said to nobody, a letter of an older call taken for a new one. Each has its test in `room.test.ts`.
+- What two real browsers found and no test did: one player frozen, the other told "they left". Changing one condition at a time led to a loop of pictures that never started again after a load; it is now a class with its own test.
+- A measure that proved nothing was thrown away: the line was at 56 ms, not 100. The script now sets the delay during the fight, refuses a line that is too good, and a control at 250 ms must fail.
+- What the real phone found: "the same network" is not enough, the home Wi-Fi keeps its devices apart.
+- Skills used: `start`, `new-api-module`, `new-web-feature`, `design-system`, `handoff`, `deploy-ovh`.
