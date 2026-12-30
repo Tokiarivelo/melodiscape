@@ -39,7 +39,7 @@ One task = one commit (`20-chibi-duel: <n> <summary>`). One phase = one branch, 
   - _Requirements: 6.1, 6.2, 6.5, 6.6, 5.16_
 - [x] B.6 Against the computer, two on one machine, training
   - _Requirements: 6.3, 6.4_
-- [ ] B.7 The song: its length is the match, its sound follows
+- [x] B.7 The song: its length is the match, its sound follows
   - _Requirements: 0.2_
 - [ ] B.8 Near camera of the ultimate, full model where it can be held; matches kept and seen again
   - _Requirements: 6.7, 6.8, 2.4_
