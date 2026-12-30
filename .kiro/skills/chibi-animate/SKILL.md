@@ -240,6 +240,9 @@ Look: `node look/look.cjs pair FULL.glb LIGHT.glb OUT.png --gpu 1` (eight angles
 - **Shadows**: told on a picture four times coarser and read between texels of one patch (`bake.hollows`). Told at the points only, they were drawn out along the long triangles of a coat's back.
 - **Five bytes a triangle**: neighbours follow each other (`thin.ordered`), the file is lighter and the card works out fewer points.
 - **When a stain has several likely causes, trace one stained pixel first**: which triangle is seen, which triangle painted its texel, what the ray met. Two corrections went to wrong causes before that was asked, and it took a minute.
+- **A blue mark on the forehead at the coarser levels** (the first one was right, and every outline too): a triangle whose corners lie on two patches of the picture shows what is between them. `seams.mended` lays it on one patch; the build stops over 3 % of wrong colours.
+  Look at every level in the duel itself (`/duel?grade=weak`), not only at the first.
+- **Drops heavier than the wave**: sixty of them, two points of a screen each, kept thirty triangles. Under a radius of 0.005 heights a ball has sixteen (`lattice.DROP`).
 - **Blue and green patches on a dark felt**: ETC1S keeps five bits of a colour. Colours in UASTC.
 - **A glow over the water**: one mesh for all the light is drawn after all the matter. What lies on the floor is a mesh of its own (`fx_floor`), drawn first, just after the ground; a shock ring that swells up to 0.174 is one too (`pool.LOW`), or it burns white over the tide.
 - **The figure sank into the floor**: its plinth shares the table of the body. Read the points a mesh draws, never all of its table (`chibi-ground.ts`).

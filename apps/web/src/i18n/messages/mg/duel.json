@@ -1,0 +1,15 @@
+{
+  "title": "Fanazarana ady",
+  "versus": "{left} sy {right}",
+  "stage": "Sehatra 3D: miady i {left} sy i {right}, jerena avy eo an-daniny",
+  "loading": "Miomana ny mpiady…",
+  "failed": "Tsy azo novakina ny mpiady.",
+  "castFailed": "Tsy azo novakina ireo mpandray anjara.",
+  "empty": "Mila mpiady roa, mbola tsy tonga izy ireo.",
+  "retry": "Andramo indray",
+  "back": "Hiverina any amin'ny tranomboky",
+  "play": "Alefaso ny fanazarana",
+  "pause": "Ajanony kely",
+  "swap": "Hifanakalo toerana",
+  "place": "Toeran'ny ady"
+}

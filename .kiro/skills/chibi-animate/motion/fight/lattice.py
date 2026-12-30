@@ -8,6 +8,7 @@ TURNED = 0.35                                                                   
 ROUND = 1.2                                                                             # the sides of a round row are seen on its outline, one after the other: they count for more than one bump
 FEW = 3                                                                                 # columns of a thread; a glow round as a ball has one more
 BALL = (4, 5)                                                                           # rows and columns of a solid ball: with fewer the head of a note is a lozenge
+DROP = 0.005, (3, 4)                                                                    # a ball of this radius (in heights, as it is shown) is two or three points of a screen: it needs no more
 PUSHED = 1.35                                                                           # the sides are pushed out to keep the surface of the row, never more than this
 OUTLINE = 2.0                                                                           # a shell of light is seen by its outline alone (rim): its form counts this much more
 VAGUE = 0.25                                                                            # a light that dies before its outline (soft): its form counts for this share at least
@@ -145,14 +146,15 @@ def fewer(p, n, c, look, flow, closed, size, far, cols=None):
     area = surface(p) if closed else None
     ball = closed and max(area[0], area[-1]) < 1e-4 * area.max()
     solid = ball and look[..., 3].min() >= 0.25
+    least = DROP[1] if np.ptp(P, axis=(0, 1)).max() < 2 * DROP[0] else BALL
     rows = along(P, N, A, far, firm, shine)
     finer = far
-    while solid and len(rows) < min(BALL[0], len(p)):
+    while solid and len(rows) < min(least[0], len(p)):
         finer *= 0.8
         rows = along(P, N, A, finer, firm, shine)
     if not closed:
         return p[rows][:, (cols := along(turn(P), turn(N), turn(A), far, firm, shine))], rows, cols
-    cols = cols if cols is not None else np.sort(around(turn(P), turn(N), turn(A), far, BALL[1] if solid else FEW + ball, firm, shine))
+    cols = cols if cols is not None else np.sort(around(turn(P), turn(N), turn(A), far, least[1] if solid else FEW + ball, firm, shine))
     q = p[rows][:, cols]
     if len(cols) < p.shape[1]:
         k = np.clip(np.sqrt(area[rows] / np.maximum(surface(q), 1e-15)), 1, PUSHED)

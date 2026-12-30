@@ -887,3 +887,11 @@ One entry per generation, roughly oldest first: what was asked, the steps, the n
 - First build over both limits (42,147 triangles, 4.32 MB) and wrong to look at: a record without grooves, white notes, no ring on the floor. Notes, blocks, staves and records are grids: effects now lose whole rows and columns (`fight/lattice.py`) in place of single points; counting went from half a minute to three seconds.
 - Colours came back with the order of drawing, not with colours: light joined before its matter stays under it, what lies on the floor goes by its height, smoke comes last, both sides of the record are drawn.
 - Ondin's file was made before this change and was not built again: the owner had approved it; looked at once more with the new order of drawing, nothing moved.
+
+### Generations 9 and 11 — both fight versions built again (spec 20, task A.7), 2026-12-30
+- Seen in the duel itself at the quality of a phone, never on the boards, which show the finest level only: a blue mark on Ondin's forehead, splinters on the hat, wrong colours in Feo's hair. Triangles of the coarser levels lay across two patches of the picture:
+  21 % of them at level 1 on Ondin, 7 % of the surface with a wrong colour. Outlines said 98 % all along.
+- Holding the points of the seams in place cured Ondin (1.1 %) and not Feo (6.2 %: her curls are all seams, nothing was left to thin). Thinning freely, then laying each crossing triangle on one patch with a few new points, cures both: 0.9 % and 1.0 % at level 1,
+  1.4 % and 2.6 % at level 2. The builder now measures it and refuses over 3 %.
+- Ondin: 3.59 MB, 39,824 triangles; Feo: 4.00 MB, 38,138. Ondin's effects come from the grids of A.6 for the first time: tentacles, suckers and waves are nearer the full model; the foot of the tentacles now shows behind the wave, not in front of it.
+- Drops under 0.005 heights have sixteen triangles: sixty of them weighed more than the wave.

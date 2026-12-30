@@ -1,0 +1,15 @@
+{
+  "title": "Répétition du duel",
+  "versus": "{left} contre {right}",
+  "stage": "Scène 3D : {left} et {right} se battent, vus de côté",
+  "loading": "Les combattants se préparent…",
+  "failed": "Les combattants n'ont pas pu être chargés.",
+  "castFailed": "Les personnages n'ont pas pu être chargés.",
+  "empty": "Il faut deux combattants et ils ne sont pas encore arrivés.",
+  "retry": "Réessayer",
+  "back": "Retour à la bibliothèque",
+  "play": "Lancer la répétition",
+  "pause": "Pause",
+  "swap": "Échanger les côtés",
+  "place": "Lieu du duel"
+}

@@ -12,7 +12,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 try:
     from motion import fx, shapes
-    from motion.fight import bake, body, compare, lattice, pool, rays, thin, unwrap
+    from motion.fight import bake, body, compare, lattice, pool, rays, seams, thin, unwrap
 except ImportError as e:                                                                # numba is only there for this tool
     raise unittest.SkipTest(str(e))
 
@@ -279,6 +279,64 @@ class Flat(unittest.TestCase):
         out, cut = unwrap.unfold(f, uv)
         self.assertEqual(cut, 0)
         self.assertTrue((out == uv).all())
+
+
+def quilt(n=16):
+    """A flat sheet of n x n squares in two halves: each half has its own patch of the picture, one red, one blue, with green between them. Returns (points, faces, picture)."""
+    k = n // 2
+    x, y = np.meshgrid(np.arange(k + 1), np.arange(n + 1))
+    one = np.stack([x, y], -1).reshape(-1, 2)
+    at = np.arange(len(one)).reshape(n + 1, k + 1)
+    a, b, c, d = at[:-1, :-1].ravel(), at[:-1, 1:].ravel(), at[1:, :-1].ravel(), at[1:, 1:].ravel()
+    f = np.r_[np.c_[a, b, c], np.c_[b, d, c]]
+    v = np.r_[np.c_[one, 0 * one[:, 0]], np.c_[one + [k, 0], 0 * one[:, 0]]] / n
+    uv = np.r_[one * [0.4 / k, 1 / n], one * [0.4 / k, 1 / n] + [0.6, 0]]
+    picture = np.zeros((64, 64, 3), np.uint8)
+    picture[:, :27, 0] = picture[:, 37:, 2] = picture[:, 27:37, 1] = 255
+    return dict(v=v, uv=uv, n=np.tile([0.0, 0, 1], (len(v), 1))), np.r_[f, f + len(one)], picture
+
+
+class Seams(unittest.TestCase):
+    def setUp(self):
+        self.points, self.f, self.picture = quilt()
+        self.patch = seams.patches(self.f, self.points["uv"])
+
+    def wrong(self, f, points=None):
+        points = points or self.points
+        return seams.wrong(self.f, f, points["v"], points["uv"], self.picture)[1]
+
+    def test_each_half_is_a_patch(self):
+        np.testing.assert_array_equal(self.patch == self.patch[0], np.arange(len(self.patch)) < len(self.patch) // 2)
+
+    def test_a_triangle_across_the_patches_is_found_and_mended(self):
+        half = len(self.points["v"]) // 2
+        # the corners of the sheet, taken on both halves: green shows between them
+        corner = lambda x, y, side: side * half + int(np.flatnonzero((self.points["v"][side * half:side * half + half] == [x, y, 0]).all(1))[0])
+        across = np.array([[corner(0, 0, 0), corner(1, 0, 1), corner(0, 1, 0)], [corner(1, 0, 1), corner(1, 1, 1), corner(0, 1, 0)]])
+        self.assertGreater(self.wrong(across), 0.15)
+        f, points, patch = seams.mended(across, self.points, self.patch)
+        self.assertTrue((patch[f] == patch[f][:, :1]).all())
+        np.testing.assert_allclose(points["v"][f], self.points["v"][across])
+        shown = points["uv"][f][..., 0]
+        self.assertTrue(((shown <= 0.4) | (shown >= 0.6)).all())
+        self.assertEqual({len(x) for x in points.values()}, {len(patch)})
+
+    def test_a_corner_that_has_a_point_on_the_patch_takes_it(self):
+        v, half = self.points["v"], len(self.points["v"]) // 2
+        left, right = np.flatnonzero((v == v[np.flatnonzero(np.isclose(v[:half, 0], 0.5))[3]]).all(1))
+        t = self.f[(self.f == left).any(1)][:1]
+        f, points, _ = seams.mended(np.where(t == left, right, t), self.points, self.patch)
+        np.testing.assert_array_equal(f, t)
+        self.assertEqual(len(points["v"]), len(v))
+
+    @unittest.skipUnless(MODULES, "meshoptimizer is not installed")
+    def test_thinning_crosses_the_seam_and_is_mended(self):
+        extra = np.c_[self.points["n"], self.points["uv"]]
+        (f, _), = thin.thin([(self.f, self.points["v"], extra, [0.01] * 5, 12, 0.5, ["Permissive"])])
+        self.assertLess(len(f), 40)
+        f, points, patch = seams.mended(f, self.points, self.patch)
+        self.assertTrue((patch[f] == patch[f][:, :1]).all())
+        self.assertTrue(((points["uv"][f][..., 0] <= 0.4) | (points["uv"][f][..., 0] >= 0.6)).all())
 
 
 class Outline(unittest.TestCase):

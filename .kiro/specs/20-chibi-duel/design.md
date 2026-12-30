@@ -25,7 +25,8 @@ Made by `python -m motion.fight` (skill `chibi-animate` § 5m) from the animated
 
 1. **What nobody sees goes first.** Each triangle is looked for from all round in poses taken in every clip; what is never in front is left out.
 2. **Fewer points**: `meshoptimizer` keeps a share of the points of the full model, never new ones, so weights and lips of the unpicked sleeves stay exact. The face and the
-   hands are measured as if they were larger.
+   hands are measured as if they were larger. A coarser triangle whose corners lie on two patches of the picture shows whatever is between them (7 to 18 % of the surface had a wrong colour, and no outline told it):
+   it is laid on one patch, and the builder refuses a level with more than 3 % of wrong colours (`fight/seams.py`).
 3. **One picture for the whole figure**: patches unwrapped by Blender, the face given more room.
 4. **What was lost is laid on the picture**: for each texel a ray goes from the light surface to the full one and brings back its colour, its normal and its matter.
    No patch of the picture may cover itself, and hollows are read inside one patch only.
@@ -38,6 +39,13 @@ Made by `python -m motion.fight` (skill `chibi-animate` § 5m) from the animated
 ## On the screen
 
 - `xr/fight/fight-file.ts` reads the marks and the pieces of the file: levels, face, plinth, store. `xr/fight/fight-effects.ts` draws the effects with the interface of `ChibiEffects`, so `/chibi` shows both versions in the same light.
-- `xr/fight/fight-stage.ts`: two fighters and one set, the camera from the side.
-- `/duel`: the rehearsal of the fight. Phase B gives it its rules and its buttons.
+- `engine/duel/types.ts`: `DuelState`, all that a picture of a duel depends on: for each fighter its move, the time in it, the move it leaves, its place on the line and its turn. Who writes it does not matter to the picture:
+  `engine/duel/rehearsal.ts` today (both come in, then give each other all their blows), the simulation of phase B tomorrow. Lengths are in heights of a fighter.
+- `xr/fight/fighter.ts` draws one fighter at a state, `xr/fight/fight-stage.ts` two of them in one set with the camera from the side (`engine/duel/side-view.ts`). Every move is shown once behind the curtain while loading,
+  so that programs, points and pictures are on the card before the first blow.
+- `xr/fight/fight-ratio.ts`: how many pixels. A world asks for more when the pace is good (`sharpness.ts`); in a duel that made every ultimate late (3 % of the pictures on the TCL), for two fighters on guard cost little and an ultimate covers the
+  screen with light. Here the late pictures of an exchange decide, between two exchanges only, and only down.
+- `xr/fight/fight-quality.ts`: what each grade of device is asked.
+- `/duel` (`features/duel`): the rehearsal. `?grade=weak|fair|strong` draws as such a device does, `?at=6.2` holds one moment. Phase B gives it its rules and its buttons.
+- `apps/web/scripts/duel-check.mjs`: the measure over USB. It counts the pictures of the page itself; the stage only writes on its element what it draws (`data-duel`).
 - Contract: `fight_url` beside `detail_url` and `place_url`, in the gallery and in the cast.

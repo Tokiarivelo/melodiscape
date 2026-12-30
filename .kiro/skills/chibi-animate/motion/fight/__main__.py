@@ -5,10 +5,11 @@ import time
 
 import numpy as np
 
-from . import bake, body, compare, faces, file, pool, unwrap
+from . import bake, body, compare, faces, file, pool, seams, unwrap
 from .thin import thin
 
 LEVELS = (1.0, 0.48, 0.2)                                                               # share of the finest level
+WRONG = 0.03                                                                            # share of a level that may have another colour than the finest
 
 
 def halved(im, normal=False):
@@ -63,15 +64,24 @@ def main():
     old = light.f.ravel()[first]
     points = dict(v=light.v[old], n=smooth.reshape(-1, 3)[first], uv=np.c_[uv.reshape(-1, 2)[first][:, 0], 1 - uv.reshape(-1, 2)[first][:, 1]], joints=light.joints[old], weights=light.weights[old])
     stand = np.array([n.startswith("plinth") for n in b.names])[owner]
-    whole_ = body.Body(points["v"], points["n"], light.c[old], g[~stand], points["joints"], points["weights"], owner[~stand], b.names, b.matter, p)
+    light_ = body.Body(points["v"], points["n"], light.c[old], g[~stand], points["joints"], points["weights"], owner[~stand], b.names, b.matter, p)
     rule = body.ruler(body.tight(light, light.f[~stand], owner[~stand]))
     of = np.zeros(len(old), int)
     of[g.ravel()] = np.repeat(owner, 3)
     levels = [g[~stand]]
-    extra = np.c_[points["n"], body.codes(whole_), points["uv"]]
+    extra, ruled = np.c_[points["n"], body.codes(light_), points["uv"]], points["v"] * rule[of][:, None]
     for share in LEVELS[1:]:
-        (q, gap), = thin([(levels[-1], points["v"] * rule[of][:, None], extra, [0.003] * 3 + [0.012] * 8 + [0.02] * 2, share * len(levels[0]), 0.3, ["Permissive"])])
+        (q, gap), = thin([(levels[-1], ruled, extra, [0.003] * 3 + [0.012] * 8 + [0.1] * 2, share * len(levels[0]), 0.3, ["Permissive"])])
         levels.append(q)
+    patch = seams.patches(g, points["uv"])
+    for k in range(1, len(levels)):
+        levels[k], points, patch = seams.mended(levels[k], points, patch)
+    for k, q in enumerate(levels[1:], 1):
+        far, share = seams.wrong(levels[0], q, points["v"], points["uv"], colour)
+        print("  colours of level %d: %.1f of 255 away, %.2f %% plainly wrong" % (k, far, 100 * share))
+        if share > WRONG:
+            raise SystemExit("level %d shows colours that are not its own: triangles across the patches of the picture" % k)
+    whole_ = body.Body(points["v"], points["n"], None, g[~stand], points["joints"], points["weights"], owner[~stand], b.names, b.matter, p)
     for k, (mean, least, where, gap) in enumerate(compare.outlines(full, whole_, levels)):
         print("  outline of level %d: %.2f %% the same, at worst %.2f %% (%s), never further than %.2f %% of the height" % (k, 100 * mean, 100 * least, where, 100 * gap))
     lap("outlines compared")
@@ -86,7 +96,7 @@ def main():
     lap("written")
     drawn_at_most = len(levels[0]) + told["face"] + most
     print("%s: %.2f MB, %d primitives, %d bones, %d points; body %d + face %d + effects %d at most (%s at %.1f s) = %d triangles" % (
-        os.path.basename(a.out), os.path.getsize(a.out) / 1e6, said["primitives"], said["bones"], len(old), len(levels[0]), told["face"], most, clip, when, drawn_at_most))
+        os.path.basename(a.out), os.path.getsize(a.out) / 1e6, said["primitives"], said["bones"], len(points["v"]), len(levels[0]), told["face"], most, clip, when, drawn_at_most))
     print("  text %.2f MB, numbers %.2f MB before packing, pictures %s" % (said["text"] / 1e6, said["numbers"] / 1e6, ", ".join("%s %.2f" % (k, x / 1e6) for k, x in said["pictures"].items())))
 
 

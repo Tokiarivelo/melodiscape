@@ -29,7 +29,7 @@ async function page(files, run) {
     if (!f || !fs.existsSync(f)) { r.statusCode = 404; return r.end(); }
     fs.createReadStream(f).pipe(r);
   }).listen(+opt.port);
-  const browser = await require('playwright').chromium.launch({ args: opt.gpu ? ['--use-angle=gl-egl', '--ignore-gpu-blocklist', '--enable-gpu'] : ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+  const browser = await require('playwright').chromium.launch({ args: opt.gpu ? ['--use-angle=vulkan', '--enable-features=Vulkan', '--ignore-gpu-blocklist', '--enable-gpu'] : ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
   const p = await browser.newPage({ viewport: { width: Z, height: Z } });
   p.setDefaultTimeout(180000); // no graphics card, and a busy computer: the first picture alone can take a minute
   p.on('console', (m) => /GL Driver|GPU stall/.test(m.text()) || console.log(m.type(), m.text().slice(0, 1500)));

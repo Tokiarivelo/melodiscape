@@ -7,7 +7,6 @@ import {
   Box3,
   Color,
   DirectionalLight,
-  Float32BufferAttribute,
   Group,
   HemisphereLight,
   Mesh,
@@ -42,8 +41,10 @@ import { ChibiEffects, EFFECT } from './chibi-effects';
 import { ChibiPlayer, type ChibiMove } from './chibi-player';
 import { FrameBudget } from './chibi-quality';
 import { ChibiSet, SET_REACH } from './chibi-set';
+import { disposeTree } from './dispose-tree';
 import { FightEffects } from './fight/fight-effects';
 import { fightParts, keepLevel, readFight } from './fight/fight-file';
+import { softDisc } from './soft-disc';
 import { BASIS_TRANSCODER_PATH } from './textures/surface-texture';
 import { ChibiWardrobe, readWear, WEAR_SLOTS, type Outfit, type WearPack, type WearSlot } from './chibi-wardrobe';
 
@@ -209,35 +210,6 @@ function jointNamed(root: Object3D, name: string): Object3D | null {
   return found;
 }
 
-/** A disc of radius 1 that fades out: no edge of the stage to be seen. */
-function groundGeometry(): RingGeometry {
-  const geometry = new RingGeometry(0.001, 1, 72, 14);
-  const position = geometry.attributes.position!;
-  const colors = new Float32Array(position.count * 4);
-  for (let i = 0; i < position.count; i++) {
-    const r = Math.min(1, Math.hypot(position.getX(i), position.getY(i)));
-    const edge = Math.min(1, (1 - r) / 0.7);
-    colors.set([1, 1, 1, edge * edge * (3 - 2 * edge)], i * 4);
-  }
-  geometry.setAttribute('color', new Float32BufferAttribute(colors, 4));
-  return geometry;
-}
-
-function disposeTree(root: Object3D): void {
-  root.traverse((node) => {
-    const mesh = node as Mesh;
-    if (!mesh.isMesh) return;
-    mesh.geometry.dispose();
-    const materials: Material[] = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-    for (const material of materials) {
-      for (const value of Object.values(material)) {
-        if ((value as Texture | null)?.isTexture) (value as Texture).dispose();
-      }
-      material.dispose();
-    }
-  });
-}
-
 export function createChibiViewer(container: HTMLElement, { calm = false, onMove, onCinemaLost }: ChibiViewerOptions = {}): ChibiViewer {
   const renderer = new WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
@@ -305,7 +277,7 @@ export function createChibiViewer(container: HTMLElement, { calm = false, onMove
   };
   setStudio(0);
   const groundMaterial = new MeshStandardMaterial({ color: GROUND, roughness: 0.95, transparent: true, vertexColors: true, depthWrite: false });
-  const ground = new Mesh<RingGeometry, Material>(groundGeometry(), groundMaterial);
+  const ground = new Mesh<RingGeometry, Material>(softDisc(), groundMaterial);
   ground.receiveShadow = true;
   ground.renderOrder = -1;
   ground.rotation.x = -Math.PI / 2;
