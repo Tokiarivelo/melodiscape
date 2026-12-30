@@ -62,6 +62,10 @@ class ChibiVersion(ContractModel):
         default=None,
         description="Light GLB of the same figure for the duels: the same moves, three levels of detail in one file.",
     )
+    moves_url: str | None = Field(
+        default=None,
+        description="GLB of the short moves of a duel (walk, guard, blows...): joints and clips only.",
+    )
 
 
 class ChibiGeneration(ContractModel):
@@ -94,6 +98,7 @@ class ChibiCastMember(ContractModel):
     detail_url: str | None = None
     place_url: str | None = None
     fight_url: str | None = Field(default=None, description="The light version for the duels.")
+    moves_url: str | None = Field(default=None, description="The short moves of a duel: joints and clips only.")
     portrait_url: str | None = None
 
 

@@ -33,6 +33,7 @@ Place (`chibi-decor/sets.py`): feo: a stage with its loudspeakers and rays.
 ## Numbers to reuse
 - Camera 4 degrees above, not 10.
 - Fight version (`chibi-animate` § 5m, 2026-12-30): 4.00 MB (19.1), 8 primitives, 38,138 triangles at the worst moment (809,603): body 21,471 / 10,305 / 4,294 by level, face 619, effects 16,048 at most (ultimate, 2.5 s). Outlines the same at 99.2 / 98.5 / 97.1 %. Seen only from near: heads of notes with facets, blocks with sharp corners, 24 sides on the large record.
+- Short moves of the duel (`motion.fight.moves`): 0.30 MB, 27 clips, no work of its own for the figure; the player stays in the right hand.
 
 ## Left
 - A hand that holds something does not open; profile and back are guesses.

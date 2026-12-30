@@ -65,6 +65,19 @@
           "description": "The light version for the duels.",
           "title": "Fighturl"
         },
+        "movesUrl": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The short moves of a duel: joints and clips only.",
+          "title": "Movesurl"
+        },
         "portraitUrl": {
           "anyOf": [
             {

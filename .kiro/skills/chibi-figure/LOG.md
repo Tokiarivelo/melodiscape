@@ -895,3 +895,8 @@ One entry per generation, roughly oldest first: what was asked, the steps, the n
   1.4 % and 2.6 % at level 2. The builder now measures it and refuses over 3 %.
 - Ondin: 3.59 MB, 39,824 triangles; Feo: 4.00 MB, 38,138. Ondin's effects come from the grids of A.6 for the first time: tentacles, suckers and waves are nearer the full model; the foot of the tentacles now shows behind the wave, not in front of it.
 - Drops under 0.005 heights have sixteen triangles: sixty of them weighed more than the wave.
+
+### Generations 9 and 11 — the short moves of the duel (spec 20, task B.3), 2026-12-30
+- 27 moves written once for the shared skeleton (`motion/fight/short.py`), packed without mesh nor picture: Ondin 0.27 MB, Feo 0.30 MB. Same joints and same shapes of the face as `fight.glb`, so the page lays them on it by name.
+- They strike with the left arm and the legs: the lantern and the music player stay in hand. Ondin's wide hat hides a straight fist at the face: his blows end beside the brim.
+- The loop of the dazed move did not close (0.017): found by a test, not by eye.

@@ -222,6 +222,19 @@
           "default": null,
           "description": "Light GLB of the same figure for the duels: the same moves, three levels of detail in one file.",
           "title": "Fighturl"
+        },
+        "movesUrl": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "GLB of the short moves of a duel (walk, guard, blows...): joints and clips only.",
+          "title": "Movesurl"
         }
       },
       "required": [

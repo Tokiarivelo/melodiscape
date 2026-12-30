@@ -101,6 +101,7 @@ class Mirrors(unittest.TestCase):
             (refs / "a" / "detail.glb").write_bytes(b"glTF")
             (refs / "a" / "set.glb").write_bytes(b"glTF")
             (refs / "a" / "fight.glb").write_bytes(b"glTF")
+            (refs / "a" / "moves.glb").write_bytes(b"glTF")
             gens = [{"id": "g", "number": 1, "versions": [B.v("v1", "As drawn", model="a/m.glb"), B.v("anim", "Animated", model="a/m.glb")]}]
             with mock.patch.object(B, "GENERATIONS", gens), mock.patch.object(B, "REFS", refs), mock.patch("sys.stdout"):
                 B.build(out, None, None)
@@ -111,6 +112,8 @@ class Mirrors(unittest.TestCase):
             self.assertEqual(anim["place"], "set.glb")
             self.assertEqual(anim["fight"], "fight.glb")
             self.assertTrue((out / "g" / "anim" / "fight.glb").is_file())
+            self.assertEqual(anim["moves"], "moves.glb")
+            self.assertTrue((out / "g" / "anim" / "moves.glb").is_file())
             self.assertTrue((out / "g" / "anim" / "set.glb").is_file())
             self.assertTrue((out / "g" / "anim" / "detail.glb").is_file())
             # Hair cut for its own helmet is not lent.

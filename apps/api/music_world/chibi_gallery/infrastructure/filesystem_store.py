@@ -11,7 +11,8 @@ A figure whose clothes others can wear adds::
     "wear": {"file": "wear.glb", "items": [{"slot": "hat", "title": "…", "title_fr": "…"}]}
 
 A figure with a file for the cinema mode adds ``"detail": "detail.glb"``; one with a place of its own,
-``"place": "set.glb"``; one with a light version for the duels, ``"fight": "fight.glb"``.
+``"place": "set.glb"``; one with a light version for the duels, ``"fight": "fight.glb"``
+and its short moves, ``"moves": "moves.glb"``.
 
 An original character that anyone may play a song with adds, next to ``"versions"``::
 
@@ -99,6 +100,7 @@ class FilesystemGalleryStore:
             present(raw.get("detail")),
             present(raw.get("place")),
             present(raw.get("fight")),
+            present(raw.get("moves")),
         )
 
     def _load(self, gen_dir: Path) -> Generation | None:
@@ -153,6 +155,7 @@ class FilesystemGalleryStore:
             match.detail,
             match.place,
             match.fight,
+            match.moves,
             *(i.file for i in match.images),
             listed.cast.portrait if listed and listed.cast and listed.cast.version == version else None,
         }:

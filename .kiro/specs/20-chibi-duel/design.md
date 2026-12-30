@@ -72,3 +72,8 @@ At most 154,497 triangles and 26 draws in a picture (two fighters, effects, the 
 - Lengths are thousandths of a height, shares thousandths, every division cut to a whole number. A state is about eighty numbers; a tick takes 4 millionths of a second on the computer, so eight ticks played again cost nothing.
 - `computer.ts`: sees the other one 26, 18 or 12 ticks late, never its buttons; what is too quick to be seen it guesses, as everybody does. 400 matches between equals: 195 won on the left, 204 on the right.
 - Tests (`fight.test.ts`): every rule, whole numbers, the mirror, the bounds of every gauge, and that no series of buttons holds somebody for ever.
+
+## The short moves (`motion/fight/short.py`)
+
+Twenty-seven clips written once for the shared skeleton, baked for each figure in `anim/moves.glb` (0.3 MB, joints and clips only) and named by `moves_url` in the cast and the gallery. `Fighter.load` lays them on the light file by the names of the
+joints and of the shapes of the face. The duel offers only the characters that have both files.
