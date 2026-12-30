@@ -16,7 +16,7 @@ export function Choice<V extends string>({ label, ...rest }: ChoiceProps<V>) {
       <p aria-hidden className="text-xs text-[var(--mw-text-muted)]">
         {label}
       </p>
-      <div className="max-w-full overflow-x-auto [&_button]:h-11 sm:[&_button]:h-9">
+      <div className="max-w-full overflow-x-auto [&_button]:h-11 [&_button]:shrink-0 [&_button]:whitespace-nowrap sm:[&_button]:h-9">
         <Segmented label={label} {...rest} />
       </div>
     </div>

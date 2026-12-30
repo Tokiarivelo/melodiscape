@@ -10,7 +10,7 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 1. Repository state
 
-- **Chibi duel, phases A and B, and task C.1** (spec `20-chibi-duel`) are in `main` (pull requests #131 and the one of `phase-B-duel-rules`) and in **`v1.9.0`** (2026-12-30, asked by the owner). Rollback: `v1.8.3`.
+- **Chibi duel, phases A and B, and task C.1** (spec `20-chibi-duel`) are in `main` (pull requests #131, #132) and in **`v1.9.0`** (4e2524d2, live since 2026-12-30 16:02 UTC, a match played on the public site). **`v1.9.1`**: the same, with the choices of the duel's menu on one line (they were cut at 1280×720). Rollback: `v1.9.0`; before the duel, `v1.8.3`.
   Tests before the merge: web 2594 (four parts, two at a time), API 601, `test_fight` 29, gallery scripts, tsc, eslint (0 errors), ruff, mypy, architecture, all OK. No service left running.
 - **`v1.8.2`** (7db86913) came on 2026-12-30 at 09:15 UTC: the demo is the Living City (phase O4, pull request #128) and generation 17 (#127). Rollback: `v1.8.1` (4f7d1529). Page: https://claude.ai/artifact/2TFxXkaMreWzQyUWmmx7tj
   Seen online in a real browser: the town at sunset, song playing, health and ready ok, 9 public characters, new cover. On the owner's phone (production build, thermal status 3): 15 / 20 / 25 pictures a second (explore, walk, ride). Not checked: headset, upload.
@@ -63,7 +63,7 @@ D9. **Later** — phase D (accounts, friends, clans) and phase E (teams on line)
 **Agent** — the demo is a heavy town: 15 to 25 pictures a second on the owner's phone. Next gain (`design.md`): do not draw what the houses hide, more than half of the triangles. The phone answers `adb` while it shares its connection (`docs/phone-test.md`).
 00. **Agent** — O1, next gains with the same picture: (a) `?make=chibi` in cinema mode draws the scene five times a picture, three of them for shadow lamps (about 730 draws): refresh a lamp's shadow only when something
    moved, then compare pixels (`xr/post`, `chibi-quality.ts`); (b) pack the chibi figures with meshopt at image build (Landy 31.6 to 14.7 MB, 9.3 MB once compressed); (c) `compileAsync` and a bounded model cache for phones.
-0-. **Human** — look at `v1.9.0` online: the duel, the demo, Living City, a chibi, on a computer and a phone; upload a short song; Enter VR in the Quest Browser.
+0-. **Human** — look at `v1.9.1` online: the duel, the demo, Living City, a chibi, on a computer and a phone; upload a short song; Enter VR in the Quest Browser.
 00a. **Human** — look at Living City at sunset on the lawns, then open Living City and `?make=chibi` on a phone and a tablet; say which sources of the chibi references may stay in the public repository.
 0. **Agent** — "every object, one by one" is finished. Next: a list for the other villages in `TOWN_HOUSES`; then life: zoo animals and crabs that walk, people on the rides (in the cabins they wait for the owner); driving with the controllers of a headset.
    Too heavy for a Quest as they are (look tool): `nemo-reef` 45–60 M triangles, `abyssal-currents` 25 M, `coral-bay` 22–40 M, `enchanted-realm` 80–94 M.
@@ -92,7 +92,7 @@ D9. **Later** — phase D (accounts, friends, clans) and phase E (teams on line)
 |---|---|---|---|
 | O1 lighter project, 1–5 | Claude Code | done | archive 2026-12 |
 | O1 next gains (a)–(c) | — | todo | § 3, item 00 |
-| 20-chibi-duel A, B.1–B.9, C.1 | Claude Code | done | in `v1.9.0` |
+| 20-chibi-duel A, B.1–B.9, C.1 | Claude Code | done | in `v1.9.1` |
 | 20-chibi-duel C.2–C.4, B.10 | — | todo | § 3, D1 to D3, D6 |
 | 20-chibi-duel A.10, TURN, balance | Human | todo | § 3, D4 to D6 |
 | O2 the look of a game, 5.1–5.5 | Claude Code | done | § 2 |

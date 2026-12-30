@@ -35,7 +35,7 @@ export function DuelMenu({ fighters, mine, places, place, keyboard, ready, busy,
   return (
     <section
       aria-label={t('menu')}
-      className={`${GLASS_PANEL} absolute inset-x-2 bottom-2 flex max-h-[56%] flex-col text-sm landscape:inset-x-auto landscape:bottom-3 landscape:left-3 landscape:top-16 landscape:max-h-none landscape:w-[min(23rem,46%)] sm:portrait:mx-auto sm:portrait:max-w-xl`}
+      className={`${GLASS_PANEL} absolute inset-x-2 bottom-2 flex max-h-[56%] flex-col text-sm landscape:inset-x-auto landscape:bottom-3 landscape:left-3 landscape:top-16 landscape:max-h-none landscape:w-[min(26rem,46%)] sm:portrait:mx-auto sm:portrait:max-w-xl`}
     >
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4">
         <Choice label={t('mode')} onChange={(m) => choose({ mode: m })} options={modes.map((m) => ({ value: m, label: t(`mode.${m}`) }))} value={shown} />
