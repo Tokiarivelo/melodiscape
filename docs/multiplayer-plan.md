@@ -1,6 +1,6 @@
 # Multiplayer plan: chibi duels, then teams and clans
 
-> **Date:** 2026-12-30 · **Status:** accepted by the owner (§ 8), nothing coded yet. Next: phase A.
+> **Date:** 2026-12-30 · **Status:** accepted by the owner (§ 8). Phase A is done (`/duel`, spec `20-chibi-duel`). Next: phase B, with the features of `docs/fighting-game-research.md`.
 > Terms: `docs/game-dev-terms.md` § 10. Each phase becomes a spec under `.kiro/specs/`.
 
 ## 1. What the owner wants

@@ -1,5 +1,7 @@
 import {
   Activity,
+  ArrowLeft,
+  ArrowLeftRight,
   Car,
   ChevronDown,
   CloudSun,
@@ -96,6 +98,8 @@ const ICONS = {
   car: Car,
   plane: Plane,
   boat: Ship,
+  back: ArrowLeft,
+  swap: ArrowLeftRight,
 } as const satisfies Record<string, LucideIcon>;
 
 export type IconName = keyof typeof ICONS;

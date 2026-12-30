@@ -2,6 +2,7 @@ import type { Locale } from './config';
 import enAuth from './messages/en/auth.json';
 import enCommon from './messages/en/common.json';
 import enDirector from './messages/en/director.json';
+import enDuel from './messages/en/duel.json';
 import enEditor from './messages/en/editor.json';
 import enForge from './messages/en/forge.json';
 import enLibrary from './messages/en/library.json';
@@ -19,6 +20,7 @@ import enXr from './messages/en/xr.json';
 import frAuth from './messages/fr/auth.json';
 import frCommon from './messages/fr/common.json';
 import frDirector from './messages/fr/director.json';
+import frDuel from './messages/fr/duel.json';
 import frEditor from './messages/fr/editor.json';
 import frForge from './messages/fr/forge.json';
 import frLibrary from './messages/fr/library.json';
@@ -36,6 +38,7 @@ import frXr from './messages/fr/xr.json';
 import mgAuth from './messages/mg/auth.json';
 import mgCommon from './messages/mg/common.json';
 import mgDirector from './messages/mg/director.json';
+import mgDuel from './messages/mg/duel.json';
 import mgEditor from './messages/mg/editor.json';
 import mgForge from './messages/mg/forge.json';
 import mgLibrary from './messages/mg/library.json';
@@ -59,6 +62,7 @@ const en = {
   auth: enAuth,
   store: enStore,
   director: enDirector,
+  duel: enDuel,
   editor: enEditor,
   maps: enMaps,
   making: enMaking,
@@ -87,6 +91,7 @@ export const CATALOGS: Record<Locale, Catalog> = {
     auth: frAuth,
     store: frStore,
     director: frDirector,
+    duel: frDuel,
     editor: frEditor,
     maps: frMaps,
     making: frMaking,
@@ -106,6 +111,7 @@ export const CATALOGS: Record<Locale, Catalog> = {
     auth: mgAuth,
     store: mgStore,
     director: mgDirector,
+    duel: mgDuel,
     editor: mgEditor,
     maps: mgMaps,
     making: mgMaking,

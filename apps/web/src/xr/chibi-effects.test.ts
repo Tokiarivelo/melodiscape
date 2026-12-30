@@ -86,7 +86,7 @@ describe('ChibiEffects', () => {
   it('bends an effect that has bones of its own, and keeps shadow off what is painted', () => {
     const { bolt, effects } = stage({});
     const { vertexShader, fragmentShader } = bolt.material as ShaderMaterial;
-    const order = ['skinning_pars_vertex', 'void main', 'skinbase_vertex', 'skinnormal_vertex', 'skinning_vertex', 'gl_Position'].map((word) => vertexShader.indexOf(word));
+    const order = ['skinning_pars_vertex', 'void main', 'skinbase_vertex', 'skinnormal_vertex', 'skinning_vertex', 'gl_Position'].map((word) => vertexShader.lastIndexOf(word));
     expect(order.every((at, i) => at > (order[i - 1] ?? -1))).toBe(true);
     expect(fragmentShader).toContain('step(0.5, vFlow.z)');
     effects.dispose();

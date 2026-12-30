@@ -1,0 +1,58 @@
+# Tasks — 20 chibi duel
+
+One task = one commit (`20-chibi-duel: <n> <summary>`). One phase = one branch, one PR merged to `main`. No `v*` tag without the owner's word.
+
+## Phase A — light fighters (`phase-A-light-fighters`)
+
+- [x] A.1 Spec with the owner's decisions
+  - _Requirements: 0_
+- [x] A.2 `motion/fight/`: hidden faces out, fewer points, one picture, three levels, face in one piece; tests
+  - _Requirements: 1.1–1.6, 1.8, 2.1_
+- [x] A.3 Effects in one store: made by the tool, drawn by `xr/fight/`; the viewer opens both kinds of file; tests
+  - _Requirements: 1.2, 1.3, 2.2, 2.3, 2.5_
+- [x] A.4 `fight_url` in the gallery and the cast, a switch on `/chibi`; schemas, tests
+  - _Requirements: 4_
+- [x] A.5 Ondin: fight version, comparison board shown to the owner **before A.6**
+  - _Requirements: 0.5, 1_
+- [x] A.6 Feo: the same, shown to the owner before the measure
+  - _Requirements: 0.5, 1_
+- [x] A.7 `/duel`: two fighters and their set, levels by device; `duel-check.mjs`: the measure over USB; tests
+  - _Requirements: 2.1, 2.5, 3.3_
+- [x] A.8 Moved to B.8: from the side of a fight the full model cannot be told from the light one; it matters when the camera comes near
+  - _Requirements: 2.4, 6.8_
+- [x] A.9 60 pictures a second for three minutes on the TCL T702W, cold: held on a **hot** phone (40 °C, thermal status 3), which is harder: 60.2 in each half minute, 0.14 % late, 2026-12-30
+  - _Requirements: 3.1_
+- [ ] A.10 **Human** — Quest 3: 72 pictures a second
+  - _Requirements: 3.2_
+
+## Phase B — the fight (`phase-B-duel-rules`)
+
+- [x] B.1 Research, requirements and design of phases B and C
+  - _Requirements: 5–8_
+- [ ] B.2 `engine/duel/`: the simulation in whole numbers (state in one table of integers, moves as data, step, sum); tests of every rule, replay of random matches
+  - _Requirements: 5, 7.1_
+- [ ] B.3 The short moves every fighter needs (walk, dash, crouch, jump, guards, blows, throw, dazed, rise): written once for the shared skeleton, packed beside each fight file
+  - _Requirements: 5.2–5.8, 1.6_
+- [ ] B.4 The picture of a fight: state to `DuelState`, effects of a blow, camera
+  - _Requirements: 2.3, 5_
+- [ ] B.5 Keyboard, gamepad, touch; gauges; pause, end, rematch; en, fr, mg
+  - _Requirements: 6.1, 6.2, 6.5, 6.6, 5.16_
+- [ ] B.6 Against the computer, two on one machine, training
+  - _Requirements: 6.3, 6.4_
+- [ ] B.7 The song: its length is the match, its sound follows
+  - _Requirements: 0.2_
+- [ ] B.8 Near camera of the ultimate, full model where it can be held; matches kept and seen again
+  - _Requirements: 6.7, 6.8, 2.4_
+- [ ] B.9 Proof: three browser engines, 8 ticks on the TCL, pace on the TCL; controls of the headset
+  - _Requirements: 7, 6.1_
+
+## Phase C — online (`phase-C-duel-online`)
+
+- [ ] C.1 `engine/duel/rollback.ts`: session, guesses, going back, clocks kept together, sums; tests on a false network (delay, jitter, loss)
+  - _Requirements: 8.1–8.5, 8.9_
+- [ ] C.2 Rooms and signalling in the API; tests
+  - _Requirements: 8.7, 8.11_
+- [ ] C.3 WebRTC line, quality, coming back; the page of a room
+  - _Requirements: 8.6–8.10_
+- [ ] C.4 Computer against phone, measured
+  - _Requirements: 8.9_

@@ -52,6 +52,19 @@
           "default": null,
           "title": "Placeurl"
         },
+        "fightUrl": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The light version for the duels.",
+          "title": "Fighturl"
+        },
         "portraitUrl": {
           "anyOf": [
             {

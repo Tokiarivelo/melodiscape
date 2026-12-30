@@ -875,3 +875,23 @@ One entry per generation, roughly oldest first: what was asked, the steps, the n
 - Two lace bits of each shoe stuck out of the trouser hem: they sat in the trousers' material, small bodies above y 0.0805. Removed in the display model too.
 - 2026-12-30: `ai/print_solid.py` takes any figure: what to do with each part is a file (`ai/print_parts/gen17.json` keeps the numbers of this one), a part that is not named is judged alone (closed or open), only the outer shell is kept and
   the edges are counted. Tested on a small made-up model (`tests/test_print_solid.py`); not run again on this figure, whose model is not in git. Its height in the file is only known to the script that made it: check 14.5 mm, the cut of the laces.
+
+### Generation 9 — fight version of Ondin (spec 20, task A.5), 2026-12-30
+- `motion.fight` on the animated file: 16.3 to 3.99 MB, 486,040 to 37,328 triangles at the worst moment, same twelve moves, joints and marks. Compared at eight angles, from near, on the face and at eight moments of the moves.
+- Stains on a sleeve: two corrections (cloths told apart by their joints, the cloth under drawn in) changed nothing, for the cause was the picture: a patch folded over itself, 5,755 texels with two owners. One traced pixel said it. `unwrap.unfold`: 1 left.
+- A line beside the nose: a triangle 0.002 wide with a normal of its own. Hollows told at the points of the mesh made grey bands down the coat's back: back to a picture, read inside one patch.
+- Effects: needles and sparks flattened (error measured by length), a ring no longer round (its bright edge is a fiftieth of it), a shock ring burning white over the tide (drawn after the water). Weight won back on the text of the clips and the normals of the effects.
+
+### Generation 11 — fight version of Feo (spec 20, task A.6), 2026-12-30
+- `motion.fight` on the animated file: 19.1 to 3.98 MB, 809,603 to 39,142 triangles at the worst moment, same twelve moves. Compared at eight angles, from near, on the face and at eight moments of the moves.
+- First build over both limits (42,147 triangles, 4.32 MB) and wrong to look at: a record without grooves, white notes, no ring on the floor. Notes, blocks, staves and records are grids: effects now lose whole rows and columns (`fight/lattice.py`) in place of single points; counting went from half a minute to three seconds.
+- Colours came back with the order of drawing, not with colours: light joined before its matter stays under it, what lies on the floor goes by its height, smoke comes last, both sides of the record are drawn.
+- Ondin's file was made before this change and was not built again: the owner had approved it; looked at once more with the new order of drawing, nothing moved.
+
+### Generations 9 and 11 — both fight versions built again (spec 20, task A.7), 2026-12-30
+- Seen in the duel itself at the quality of a phone, never on the boards, which show the finest level only: a blue mark on Ondin's forehead, splinters on the hat, wrong colours in Feo's hair. Triangles of the coarser levels lay across two patches of the picture:
+  21 % of them at level 1 on Ondin, 7 % of the surface with a wrong colour. Outlines said 98 % all along.
+- Holding the points of the seams in place cured Ondin (1.1 %) and not Feo (6.2 %: her curls are all seams, nothing was left to thin). Thinning freely, then laying each crossing triangle on one patch with a few new points, cures both: 0.9 % and 1.0 % at level 1,
+  1.4 % and 2.6 % at level 2. The builder now measures it and refuses over 3 %.
+- Ondin: 3.59 MB, 39,824 triangles; Feo: 4.00 MB, 38,138. Ondin's effects come from the grids of A.6 for the first time: tentacles, suckers and waves are nearer the full model; the foot of the tentacles now shows behind the wave, not in front of it.
+- Drops under 0.005 heights have sixteen triangles: sixty of them weighed more than the wave.

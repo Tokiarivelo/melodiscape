@@ -73,6 +73,7 @@ def _out(g: Generation) -> ChibiGeneration:
                 ],
                 detail_url=url(v.id, v.detail) if v.detail else None,
                 place_url=url(v.id, v.place) if v.place else None,
+                fight_url=url(v.id, v.fight) if v.fight else None,
             )
             for v in g.versions
         ],
@@ -116,6 +117,7 @@ def _member(g: Generation) -> ChibiCastMember | None:
         yaw=version.yaw,
         detail_url=url(version.detail),
         place_url=url(version.place),
+        fight_url=url(version.fight),
         portrait_url=url(g.cast.portrait if g.cast else None),
     )
 
@@ -131,7 +133,7 @@ async def list_cast(services: Services) -> ChibiCast:
 @cast_router.get(
     "/{generation}/{name}",
     response_class=FileResponse,
-    summary="The model, detail, place or portrait of a character of the cast (public)",
+    summary="The model, detail, place, fight version or portrait of a character of the cast (public)",
     responses={404: ERROR_RESPONSES[404]},
 )
 async def get_cast_file(generation: Segment, name: Segment, services: Services) -> FileResponse:

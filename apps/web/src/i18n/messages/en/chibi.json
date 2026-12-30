@@ -64,6 +64,8 @@
   "cinemaLost": "The cinema mode was too slow on this device and was turned off.",
   "twos": "Anime pace",
   "twosHint": "The moves are drawn 12 times a second, as in a Japanese animated film.",
+  "fight": "Fight version",
+  "fightHint": "The same character, made light for the duels: same moves, far fewer triangles.",
   "place": "Place",
   "placeOwn": "Its own",
   "placeStudio": "Studio"

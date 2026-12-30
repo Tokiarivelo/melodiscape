@@ -10,6 +10,9 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 1. Repository state
 
+- **Chibi duels, phase A** (spec `20-chibi-duel`, branch `phase-A-light-fighters`) goes to `main` by its pull request on 2026-12-30. No tag: the owner decides. Phase B starts from `main` on `phase-B-duel-rules`.
+  Tests before the merge: web 2528 OK (four parts), API 601 OK, ruff, mypy, gallery 15, `test_fight` 26, `test_motion` 65 OK (class by class, four at a time), tsc and eslint clean.
+
 - **`v1.8.2`** (7db86913) came on 2026-12-30 at 09:15 UTC: the demo is the Living City (phase O4, pull request #128) and generation 17 (#127). Rollback: `v1.8.1` (4f7d1529). Page: https://claude.ai/artifact/2TFxXkaMreWzQyUWmmx7tj
   Seen online in a real browser: the town at sunset, song playing, health and ready ok, 9 public characters, new cover. On the owner's phone (production build, thermal status 3): 15 / 20 / 25 pictures a second (explore, walk, ride). Not checked: headset, upload.
 - **`v1.8.3`** (68cfae36) is live since 2026-12-30 09:37 UTC: the same with the compressed textures, which the security rule of the site used to block (7.4, #129). Rollback: `v1.8.2`. `models/civic_stadium.lod` is missing (404, the full model is drawn): `scripts/blender/lods/build.mjs`.
@@ -40,18 +43,19 @@ Read docs/handoff.md and continue with the next actions.
 - `xr/sharpness.ts` starts again after a gap of 400 ms: at 3 fps it never asks for fewer pixels (sharpness stayed at 2).
 - Tests the same day on this commit: web 2446, API 598, chibi-figure 176, chibi-animate 51, chibi-decor 8, gallery 15, other skills 14, PICO app (JVM) 15, all OK; tsc, eslint, ruff, mypy, schemas and architecture clean.
 
-## 2. Last session (2026-12-30, Claude Code, spec 19 task 2.119: armpits, skirts and trousers in the great moves)
+## 2. Last session (2026-12-30, Claude Code, spec 20: light fighters, the duel page, research for the fight)
 
-- Owner's request: take away the fold at the armpit with the arms straight up, and the stretching of trousers and skirts on very wide steps.
-- Causes: hips that spun without the feet (legs crossed, skirts and coats rolled into a ball), knees turned over in high kicks, cloth behind a leg tied to the shin, sleeve seams that ended too low.
-- Made: joints `cap`, `hip`, `fall`, `drop` for the cloth, `pose.carried` and `pose.pole` for the legs, better seams, fourteen figures mended (Tany too, after pull request #125) with wardrobe and detail, warps of the new joints in `chibi-wardrobe.ts`, move sheets.
-- **To mend a figure again, start from its file of before 2.116** (`git show 3b5fc1f:apps/api/chibi-gallery/<gen>/anim/<file>.glb`; Tany: `2cf87b27`); `mend` refuses a file that is already cut.
-- How to: skill `chibi-animate` § 5k and 5l; numbers: `chibi-figure/LOG.md`. Limits: software drawing only; a short coat opens over the knees in a squat; a hem may lie a little in the floor; a stiff collar goes through a sleeve that is straight up.
-- Kept from Tany's session: the arena page is full (255.6 of 256 MiB); build the page "L'atelier" with `atelier/build.py ... --owner` or she disappears from it; restore `portrait.webp` from git after `build_gallery.py`.
+- Fight versions of Ondin (3.59 MB, 39,824 triangles) and Feo (4.00 MB, 38,138), 8 primitives, three levels, the same 12 moves; both approved by the owner. The full models stay beside them. How: `chibi-animate` § 5m.
+- `/duel` (`features/duel`, `xr/fight/`, `engine/duel/`): two fighters in one place, seen from the side, a rehearsal that loops. One difference with the full Ondin: his wave passes in front of the foot of the tentacles.
+- Measured on the TCL over USB, production build, **hot** (40 °C): 60.2 pictures a second for three minutes, 0.14 % late. It needed `FightRatio`: sharp pixels go down between two exchanges, never during one.
+- The owner then asked for a whole fighting game: many moves, guard, everything such a game has, and play online. Research with sources: `docs/fighting-game-research.md`; requirements §§ 5 to 8. **Nothing is copied from Tekken, Naruto or another game**: rules are studied, moves and pictures are ours.
+- A.8 (full model in a duel) moved to B.8: from the side nobody can tell the two apart.
+- The previous "Last session" was not moved to the archive: that folder is closed to reading here. It is in git (`git show 61e413ec:docs/handoff.md`).
 
 ## 3. Next actions
 
-**First. Agent** — chibi duels: the owner answered the four questions (`docs/multiplayer-plan.md` § 8: on a line, a match lasts one song, Ondin and Feo first, phase A then the rest at once). Write the spec `20-chibi-duel` for phase A (light fighters), then start it.
+**First. Agent** — `20-chibi-duel` phase B, tasks B.2 to B.9 (`requirements.md` §§ 5 to 7), then phase C (§ 8). A relay account for online play (TURN) costs money: ask the owner first.
+**Human** — A.10: `/duel` in a Quest 3, 72 pictures a second.
 **Then. Agent** — the demo is a heavy town: 15 to 25 pictures a second on the owner's phone. Next gain (`design.md`): do not draw what the houses hide, more than half of the triangles. The phone answers `adb` while it shares its connection (`docs/phone-test.md`).
 00. **Agent** — O1, next gains with the same picture: (a) `?make=chibi` in cinema mode draws the scene five times a picture, three of them for shadow lamps (about 730 draws): refresh a lamp's shadow only when something
    moved, then compare pixels (`xr/post`, `chibi-quality.ts`); (b) pack the chibi figures with meshopt at image build (Landy 31.6 to 14.7 MB, 9.3 MB once compressed); (c) `compileAsync` and a bounded model cache for phones.
@@ -84,6 +88,8 @@ Read docs/handoff.md and continue with the next actions.
 |---|---|---|---|
 | O1 lighter project, 1–5 | Claude Code | done | archive 2026-12 |
 | O1 next gains (a)–(c) | — | todo | § 3, item 00 |
+| 20-chibi-duel phase A | Claude Code | done | A.10 waits for a headset |
+| 20-chibi-duel phases B and C | Claude Code | in progress | `phase-B-duel-rules` |
 | O2 the look of a game, 5.1–5.5 | Claude Code | done | § 2 |
 | 19-chibi-pipeline-v2 2.41 | Claude Code | done | `ai/morpho/` |
 | 19-chibi-pipeline-v2 2.42–2.119 | Claude Code | done | `ai/morpho/cast/`, `panels.py`, `boards.py`, `angles.py`, `oval.py`, `prior.py`, `facescore.py`, `chibi-animate/motion/` |
@@ -122,6 +128,7 @@ Read docs/handoff.md and continue with the next actions.
 
 | Spec | Status | Next task | Section to read |
 |---|---|---|---|
+| 20-chibi-duel | phase A done | B.2 | requirements.md §§ 5–8 |
 | 19-chibi-pipeline-v2 | 0–1, 2.1–2.3, 2.5–2.119 done | 2.4 | tasks.md; chibi-figure SKILL.md § 2 |
 | 18-music-forge | phases 0–14.5 done | human visual/Quest checks | design.md § phases 11–14e |
 | 16-pico-port | 1.1–1.2, 2.1–2.7 done | 1.3, then 3.1 | tasks.md § P3; design.md § Headset tier cuts |

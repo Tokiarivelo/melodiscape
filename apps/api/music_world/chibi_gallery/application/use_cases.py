@@ -47,7 +47,7 @@ class GetGalleryFile:
 
 
 class GetCastFile:
-    """A file of a character of the cast: its model, detail, place or portrait; nothing else of the gallery."""
+    """A file of a character of the cast (model, detail, place, fight version, portrait); nothing else is served."""
 
     def __init__(self, store: GalleryStore) -> None:
         self._store = store
@@ -58,6 +58,6 @@ class GetCastFile:
         version = figure.cast_version if figure else None
         if figure is None or figure.cast is None or version is None:
             raise NotFoundError("no such file")
-        if name not in {version.model, version.detail, version.place, figure.cast.portrait}:
+        if name not in {version.model, version.detail, version.place, version.fight, figure.cast.portrait}:
             raise NotFoundError("no such file")
         return await self._get.execute(generation, version.id, name)

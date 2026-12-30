@@ -1,0 +1,15 @@
+{
+  "title": "Duel rehearsal",
+  "versus": "{left} against {right}",
+  "stage": "3D stage: {left} and {right} fight, seen from the side",
+  "loading": "The fighters are getting ready…",
+  "failed": "The fighters could not be loaded.",
+  "castFailed": "The characters could not be loaded.",
+  "empty": "Two fighters are needed and they have not arrived yet.",
+  "retry": "Try again",
+  "back": "Back to the library",
+  "play": "Play the rehearsal",
+  "pause": "Pause",
+  "swap": "Swap sides",
+  "place": "Place of the duel"
+}

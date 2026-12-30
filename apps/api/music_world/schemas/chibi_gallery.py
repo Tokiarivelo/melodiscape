@@ -58,6 +58,10 @@ class ChibiVersion(ContractModel):
         default=None,
         description="GLB of the place this figure belongs to (a stage set with its light in its colours).",
     )
+    fight_url: str | None = Field(
+        default=None,
+        description="Light GLB of the same figure for the duels: the same moves, three levels of detail in one file.",
+    )
 
 
 class ChibiGeneration(ContractModel):
@@ -89,6 +93,7 @@ class ChibiCastMember(ContractModel):
     yaw: int = Field(default=0, ge=-180, le=180)
     detail_url: str | None = None
     place_url: str | None = None
+    fight_url: str | None = Field(default=None, description="The light version for the duels.")
     portrait_url: str | None = None
 
 

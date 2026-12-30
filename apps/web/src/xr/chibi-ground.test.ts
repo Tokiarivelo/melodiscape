@@ -60,6 +60,23 @@ describe('ChibiGround', () => {
     ground.update();
     expect(plinth.visible).toBe(true);
   });
+  it('reads only the points the plinth draws when it shares the table of the body', () => {
+    const { root, plinth } = figure('record');
+    const { position, skinIndex, skinWeight } = plinth.geometry.attributes;
+    const more = position!.count;
+    // Three points of the body before and after those of the plinth, carried by another joint and far above it.
+    const around = (values: ArrayLike<number>, size: number, row: number[]) => [...Array(3).fill(row).flat(), ...Array.from(values), ...Array(3).fill(row).flat()].slice(0, (more + 6) * size);
+    plinth.geometry.setAttribute('position', new Float32BufferAttribute(around(position!.array, 3, [0, 0.9, 0]), 3));
+    plinth.geometry.setAttribute('skinIndex', new Uint16BufferAttribute(around(skinIndex!.array, 4, [1, 0, 0, 0]), 4));
+    plinth.geometry.setAttribute('skinWeight', new Float32BufferAttribute(around(skinWeight!.array, 4, [1, 0, 0, 0]), 4));
+    plinth.geometry.setIndex([...plinth.geometry.index!.array].map((i) => i + 3));
+    const ground = new ChibiGround(root, 1);
+    expect(ground.step).toBeCloseTo(0.05);
+    root.getObjectByName('record')!.position.set(0, 0.6, 0.4);
+    root.updateMatrixWorld(true);
+    ground.update();
+    expect(plinth.visible).toBe(true);
+  });
   it('asks nothing of a figure without a plinth', () => {
     const root = new Group();
     expect(new ChibiGround(root, 1).update()).toBe(0);

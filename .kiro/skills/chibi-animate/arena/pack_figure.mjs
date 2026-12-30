@@ -38,13 +38,14 @@ function pack(src, out) {
   g.bufferViews.forEach((v, i) => {
     const a = of.get(i), data = bin.subarray(v.byteOffset ?? 0, (v.byteOffset ?? 0) + v.byteLength);
     const wide = v.byteStride ?? (a ? WIDE[a.type] * BYTES[a.componentType] : 0);
-    const mode = !a ? null : faces.has(i) ? (a.count % 3 ? null : 'TRIANGLES') : wide % 4 ? null : 'ATTRIBUTES';
-    const small = mode && Buffer.from(MeshoptEncoder.encodeGltfBuffer(data, a.count, wide, mode, 0));
+    const count = wide ? v.byteLength / wide : 0; // several tables of one width may lie in one view
+    const mode = !a ? null : faces.has(i) ? (count % 3 ? null : 'TRIANGLES') : wide % 4 ? null : 'ATTRIBUTES';
+    const small = mode && Buffer.from(MeshoptEncoder.encodeGltfBuffer(data, count, wide, mode, 0));
     if (!small || small.length >= data.length) return void Object.assign(v, { byteOffset: add(data) });
-    const back = new Uint8Array(a.count * wide);
-    MeshoptDecoder.decodeGltfBuffer(back, a.count, wide, small, mode);
+    const back = new Uint8Array(count * wide);
+    MeshoptDecoder.decodeGltfBuffer(back, count, wide, small, mode);
     if (mode === 'TRIANGLES' ? !sameFaces(back, data, wide) : Buffer.compare(back, data)) throw new Error(`${src}: table ${i} did not come back as it was`);
-    v.extensions = { [NAME]: { buffer: 0, byteOffset: add(small), byteLength: small.length, byteStride: wide, count: a.count, mode } };
+    v.extensions = { [NAME]: { buffer: 0, byteOffset: add(small), byteLength: small.length, byteStride: wide, count, mode } };
     Object.assign(v, { buffer: 1, byteOffset: plain });
     plain += Math.ceil(v.byteLength / 4) * 4;
   });

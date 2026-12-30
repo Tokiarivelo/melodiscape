@@ -209,6 +209,19 @@
           "default": null,
           "description": "GLB of the place this figure belongs to (a stage set with its light in its colours).",
           "title": "Placeurl"
+        },
+        "fightUrl": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Light GLB of the same figure for the duels: the same moves, three levels of detail in one file.",
+          "title": "Fighturl"
         }
       },
       "required": [

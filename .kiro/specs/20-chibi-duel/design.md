@@ -1,0 +1,62 @@
+# Design — 20 chibi duel
+
+## Phase A: where the weight is (measured 2026-12-30, `main` 191863bc)
+
+| | Ondin | Feo |
+|---|---|---|
+| Body: triangles, primitives | 486,040 / 57 | 439,459 / 66 |
+| Face that moves (lids, mouth, brows) | 13,891 / 5 | 14,980 / 5 |
+| Effects in the file: nodes, triangles counted once for each node | 156 / 270,332 | 197 / 520,428 |
+| Effects at the worst moment (ultimate) | 60,420 triangles, 27 draws | 134,364 triangles, 20 draws |
+| Text of the file (tables of the animations) | 0.49 MB | 0.57 MB |
+
+The effects weigh as much as the body: a light body alone would not hold requirement 1.2.
+
+## The light file
+
+Made by `python -m motion.fight` (skill `chibi-animate` § 5m) from the animated file. Eight primitives, of which a fighter draws two between two moves (body, face) and at most five in one:
+
+| Node | What it is |
+|---|---|
+| `fight_body_0`, `_1`, `_2` | The body at three levels: three index tables over **one** table of points |
+| `fight_face` | Lids, mouth, brows in one piece, carried by the head, moved by morph weights |
+| `fight_plinth` | The plinth: read for its height, drawn only when a move throws it (Feo's record) |
+| `fx_floor`, `fx_matter`, `fx_light` | Every effect of every move, in the order they are drawn: what lies on the floor, matter that hides and its own light, light that adds |
+
+1. **What nobody sees goes first.** Each triangle is looked for from all round in poses taken in every clip; what is never in front is left out.
+2. **Fewer points**: `meshoptimizer` keeps a share of the points of the full model, never new ones, so weights and lips of the unpicked sleeves stay exact. The face and the
+   hands are measured as if they were larger. A coarser triangle whose corners lie on two patches of the picture shows whatever is between them (7 to 18 % of the surface had a wrong colour, and no outline told it):
+   it is laid on one patch, and the builder refuses a level with more than 3 % of wrong colours (`fight/seams.py`).
+3. **One picture for the whole figure**: patches unwrapped by Blender, the face given more room.
+4. **What was lost is laid on the picture**: for each texel a ray goes from the light surface to the full one and brings back its colour, its normal and its matter.
+   No patch of the picture may cover itself, and hollows are read inside one patch only.
+   The normal is written in the frame three.js works out by itself (`getTangentFrame`): no tangents in the file.
+5. Colours and normals in UASTC, matters in ETC1S (KTX2, the transcoder of the site). ETC1S keeps five bits of a colour: the dark hat came out in blue and green patches.
+6. **Effects**: each piece (a drop, a sucker, a ring) loses whole rows and columns of the grid it was made of, to a distance told in heights of the figure, the finest that holds in 17,500 triangles at the worst moment.
+   Measured beside its whole effect a drop is nothing, and the first try lost them all. They are one skinned mesh: each effect is one bone. The triangles are sorted by move, so a move draws one range. Fade, head and tail of each effect are read in a small table by its bone.
+7. Tables of the animations in small numbers, everything packed by meshopt.
+
+## On the screen
+
+- `xr/fight/fight-file.ts` reads the marks and the pieces of the file: levels, face, plinth, store. `xr/fight/fight-effects.ts` draws the effects with the interface of `ChibiEffects`, so `/chibi` shows both versions in the same light.
+- `engine/duel/types.ts`: `DuelState`, all that a picture of a duel depends on: for each fighter its move, the time in it, the move it leaves, its place on the line and its turn. Who writes it does not matter to the picture:
+  `engine/duel/rehearsal.ts` today (both come in, then give each other all their blows), the simulation of phase B tomorrow. Lengths are in heights of a fighter.
+- `xr/fight/fighter.ts` draws one fighter at a state, `xr/fight/fight-stage.ts` two of them in one set with the camera from the side (`engine/duel/side-view.ts`). Every move is shown once behind the curtain while loading,
+  so that programs, points and pictures are on the card before the first blow.
+- `xr/fight/fight-ratio.ts`: how many pixels. A world asks for more when the pace is good (`sharpness.ts`); in a duel that made every ultimate late (3 % of the pictures on the TCL), for two fighters on guard cost little and an ultimate covers the
+  screen with light. Here the late pictures of an exchange decide, between two exchanges only, and only down.
+- `xr/fight/fight-quality.ts`: what each grade of device is asked.
+- `/duel` (`features/duel`): the rehearsal. `?grade=weak|fair|strong` draws as such a device does, `?at=6.2` holds one moment. Phase B gives it its rules and its buttons.
+- `apps/web/scripts/duel-check.mjs`: the measure over USB. It counts the pictures of the page itself; the stage only writes on its element what it draws (`data-duel`).
+- Contract: `fight_url` beside `detail_url` and `place_url`, in the gallery and in the cast.
+
+## Measured on the TCL T702W (2026-12-30, production build over USB, phone at 40 °C, thermal status 3)
+
+| | First try (`sharpness.ts`) | With `fight-ratio.ts` |
+|---|---|---|
+| Pictures a second, each half minute | 60.2 | 60.2 (three minutes) |
+| Later than 25 ms | 3.1 to 4.1 % | 0.14 % |
+| Slowest in a hundred | 33.2 ms | 16.7 ms |
+| Pixels for each point of the page | up to 2 | 1.2 |
+
+At most 154,497 triangles and 26 draws in a picture (two fighters, effects, the set of Ondin). What is left late: the first entrance, and Feo's ultimate.

@@ -64,6 +64,8 @@
   "cinemaLost": "Le mode cinéma était trop lent sur cet appareil : il a été arrêté.",
   "twos": "Rythme anime",
   "twosHint": "Les mouvements sont dessinés 12 fois par seconde, comme dans un film d'animation japonais.",
+  "fight": "Version de combat",
+  "fightHint": "Le même personnage, allégé pour les duels : mêmes mouvements, bien moins de triangles.",
   "place": "Décor",
   "placeOwn": "Le sien",
   "placeStudio": "Studio"

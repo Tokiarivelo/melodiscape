@@ -13,6 +13,7 @@ The cloud agents have no graphics card, phone, headset or gamepad: only this tes
 - The page does not open: allow port 3000 in the computer's firewall; some guest Wi-Fi networks forbid machines to talk to each other (share the phone's connection instead).
 
 An Android phone on a USB cable, with USB debugging allowed: `node apps/web/scripts/phone-check.mjs` does all of § 3 by itself in three worlds and prints the reports.
+The duels have their own measure (spec 20, phase A): `node apps/web/scripts/duel-check.mjs` opens `/duel`, plays three minutes and says whether 60 pictures a second hold; it prints the heat, and only counts on a phone that starts cold.
 The phone may go on sharing its connection by USB: `adb` works beside it, no file transfer needed. When `adb devices` says `no permissions`, Linux lacks the rule for the maker of the phone (`lsusb` gives its number, `1bbb` for TCL); once, then accept on the phone:
 
 ```bash

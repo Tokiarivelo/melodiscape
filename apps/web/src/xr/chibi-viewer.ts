@@ -7,7 +7,6 @@ import {
   Box3,
   Color,
   DirectionalLight,
-  Float32BufferAttribute,
   Group,
   HemisphereLight,
   Mesh,
@@ -29,6 +28,7 @@ import {
   type Texture,
 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -41,6 +41,11 @@ import { ChibiEffects, EFFECT } from './chibi-effects';
 import { ChibiPlayer, type ChibiMove } from './chibi-player';
 import { FrameBudget } from './chibi-quality';
 import { ChibiSet, SET_REACH } from './chibi-set';
+import { disposeTree } from './dispose-tree';
+import { FightEffects } from './fight/fight-effects';
+import { fightParts, keepLevel, readFight } from './fight/fight-file';
+import { softDisc } from './soft-disc';
+import { BASIS_TRANSCODER_PATH } from './textures/surface-texture';
 import { ChibiWardrobe, readWear, WEAR_SLOTS, type Outfit, type WearPack, type WearSlot } from './chibi-wardrobe';
 
 import { ChibiGround } from './chibi-ground';
@@ -173,7 +178,7 @@ interface Figure {
   size: Vector3;
   triangles: number;
   player: ChibiPlayer | null;
-  effects: ChibiEffects | null;
+  effects: ChibiEffects | FightEffects | null;
   wardrobe: ChibiWardrobe | null;
   /** What the camera follows: the head's joint, the face from it, the point the whole body goes with. */
   head: Object3D | null;
@@ -203,35 +208,6 @@ function jointNamed(root: Object3D, name: string): Object3D | null {
     if ((node as Bone).isBone && node.name === name) found = node;
   });
   return found;
-}
-
-/** A disc of radius 1 that fades out: no edge of the stage to be seen. */
-function groundGeometry(): RingGeometry {
-  const geometry = new RingGeometry(0.001, 1, 72, 14);
-  const position = geometry.attributes.position!;
-  const colors = new Float32Array(position.count * 4);
-  for (let i = 0; i < position.count; i++) {
-    const r = Math.min(1, Math.hypot(position.getX(i), position.getY(i)));
-    const edge = Math.min(1, (1 - r) / 0.7);
-    colors.set([1, 1, 1, edge * edge * (3 - 2 * edge)], i * 4);
-  }
-  geometry.setAttribute('color', new Float32BufferAttribute(colors, 4));
-  return geometry;
-}
-
-function disposeTree(root: Object3D): void {
-  root.traverse((node) => {
-    const mesh = node as Mesh;
-    if (!mesh.isMesh) return;
-    mesh.geometry.dispose();
-    const materials: Material[] = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-    for (const material of materials) {
-      for (const value of Object.values(material)) {
-        if ((value as Texture | null)?.isTexture) (value as Texture).dispose();
-      }
-      material.dispose();
-    }
-  });
 }
 
 export function createChibiViewer(container: HTMLElement, { calm = false, onMove, onCinemaLost }: ChibiViewerOptions = {}): ChibiViewer {
@@ -301,7 +277,7 @@ export function createChibiViewer(container: HTMLElement, { calm = false, onMove
   };
   setStudio(0);
   const groundMaterial = new MeshStandardMaterial({ color: GROUND, roughness: 0.95, transparent: true, vertexColors: true, depthWrite: false });
-  const ground = new Mesh<RingGeometry, Material>(groundGeometry(), groundMaterial);
+  const ground = new Mesh<RingGeometry, Material>(softDisc(), groundMaterial);
   ground.receiveShadow = true;
   ground.renderOrder = -1;
   ground.rotation.x = -Math.PI / 2;
@@ -317,7 +293,8 @@ export function createChibiViewer(container: HTMLElement, { calm = false, onMove
   /** Turned as a whole: a fight is seen from the side, an entrance from the front. */
   const ring = new Group();
   stage.add(ring);
-  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder); // the figures of the stand-alone pages are packed
+  const pictures = new KTX2Loader().setTranscoderPath(BASIS_TRANSCODER_PATH).detectSupport(renderer); // the fight versions
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).setKTX2Loader(pictures); // the figures of the stand-alone pages are packed
   let hero: Figure | null = null;
   let rival: Figure | null = null;
   let rivalFile: { url: string; yaw: number; detail: string | null } | null = null;
@@ -987,6 +964,9 @@ export function createChibiViewer(container: HTMLElement, { calm = false, onMove
       disposeTree(root);
       return null;
     }
+    const told = readFight(root.userData);
+    const fight = told && fightParts(root);
+    if (fight) keepLevel(fight, 0);
     root.rotation.y = yawDeg * DEG;
     root.updateMatrixWorld(true);
     const body = bodyMeshes(root);
@@ -1015,12 +995,12 @@ export function createChibiViewer(container: HTMLElement, { calm = false, onMove
     const faceUp = head ? FACE_IN_HEAD * (size.y - head.getWorldPosition(new Vector3()).y) : 0;
     const ground = clips.length > 0 ? new ChibiGround(root, size.y) : null;
     let player: ChibiPlayer | null = null;
-    let effects: ChibiEffects | null = null;
+    let effects: ChibiEffects | FightEffects | null = null;
     if (clips.length > 0) {
       // A bone or an effect takes the mesh out of the box it was loaded with.
       root.traverse((node) => (node.frustumCulled = false));
       player = new ChibiPlayer(root, clips, calm, asRival ? undefined : heroMoved);
-      effects = new ChibiEffects(root, clips, size.y, !asRival);
+      effects = told && fight ? new FightEffects(root, fight, told, clips, size.y, asRival ? 0 : undefined) : new ChibiEffects(root, clips, size.y, !asRival);
       effects.show(null, 0);
     }
     return { root, holder, size, triangles: Math.round(count), player, effects, wardrobe: null, head, mover: jointNamed(root, 'mover'), faceUp, detailUrl, detail: null, laid: null, worn: null, ground };
@@ -1246,6 +1226,7 @@ export function createChibiViewer(container: HTMLElement, { calm = false, onMove
       hero = null;
       for (const pack of packs.values()) void pack.then((p) => p && disposeTree(p.root));
       packs.clear();
+      pictures.dispose();
       ground.geometry.dispose();
       groundMaterial.dispose();
       cast.dispose();

@@ -19,6 +19,7 @@ def _gallery(root: Path) -> Path:
     (gen / "v2" / "wear.glb").write_bytes(GLB)
     (gen / "v2" / "detail.glb").write_bytes(GLB)
     (gen / "v2" / "set.glb").write_bytes(GLB)
+    (gen / "v2" / "fight.glb").write_bytes(GLB)
     (gen / "v2" / "secret.png").write_bytes(b"\x89PNG")  # on disk but not listed: never served
     manifest = {
         "number": 8,
@@ -36,6 +37,7 @@ def _gallery(root: Path) -> Path:
                 "metrics": [{"label": "IoU", "value": "0.891"}],
                 "detail": "detail.glb",
                 "place": "set.glb",
+                "fight": "fight.glb",
                 "wear": {
                     "file": "wear.glb",
                     "items": [
@@ -120,29 +122,32 @@ async def test_clothes_are_listed_by_known_slot_and_served(tmp_path: Path) -> No
     assert (served.status_code, served.headers["content-type"]) == (200, "model/gltf-binary")
 
 
-async def test_the_fine_detail_and_the_place_of_a_figure_are_listed_and_served(tmp_path: Path) -> None:
+async def test_the_detail_the_place_and_the_fight_version_are_listed_and_served(tmp_path: Path) -> None:
     app = _app(moderator_emails=MOD, chibi_gallery_dir=str(_gallery(tmp_path)))
     async with _client(app) as mod, LifespanManager(mod):
         await sign_in(mod, MOD)
         version = (await mod.get("/api/admin/chibi")).json()["generations"][1]["versions"][0]
         served = await mod.get(version["detailUrl"])
         place = await mod.get(version["placeUrl"])
+        fight = await mod.get(version["fightUrl"])
     assert version["detailUrl"] == "/api/admin/chibi/gen8-boy/v2/detail.glb"
     assert version["placeUrl"] == "/api/admin/chibi/gen8-boy/v2/set.glb"
     assert (served.status_code, served.content) == (200, GLB)
     assert (place.status_code, place.content) == (200, GLB)
+    assert (fight.status_code, fight.content) == (200, GLB)
 
 
 async def test_anyone_gets_the_cast_and_nothing_else_of_the_gallery(tmp_path: Path) -> None:
     root = _gallery(tmp_path)
     gen = root / "gen9-keeper"
     (gen / "anim").mkdir(parents=True)
-    for name in ("keeper.glb", "detail.glb", "portrait.webp", "notes.png"):
+    for name in ("keeper.glb", "detail.glb", "fight.glb", "portrait.webp", "notes.png"):
         (gen / "anim" / name).write_bytes(GLB)
     version = {
         "id": "anim",
         "model": "keeper.glb",
         "detail": "detail.glb",
+        "fight": "fight.glb",
         "images": [{"file": "notes.png", "caption": "x"}],
     }
     cast = {"version": "anim", "portrait": "portrait.webp"}
@@ -154,6 +159,7 @@ async def test_anyone_gets_the_cast_and_nothing_else_of_the_gallery(tmp_path: Pa
         assert (keeper.id, keeper.title, keeper.place_url) == ("gen9-keeper", "The keeper", None)
         got = await c.get(keeper.model_url)
         assert got.content == GLB and got.headers["cache-control"].startswith("public")
+        assert keeper.fight_url and (await c.get(keeper.fight_url)).content == GLB
         assert keeper.portrait_url and (await c.get(keeper.portrait_url)).status_code == 200
         # The private figure, and what the cast does not list, stay unknown.
         for path in ("gen8-boy/boy.glb", "gen9-keeper/notes.png", "gen9-keeper/manifest.json", "nobody/keeper.glb"):
