@@ -40,7 +40,7 @@ Read the group of the area you touch. The few that bite every session stay in th
 - Playwright `fill()` on the timeline is sometimes dropped once after playback (mouse and keyboard seeks work); verify
   the slider value and retry (`seekTo` in `xr-shared-player-check.mjs`). Cinema mode hides controls: move the mouse first.
 - Surface textures: a new or replaced JPG in `public/textures` / `public/ground` needs its `.ktx2` (`scripts/encode-ktx2.mjs`,
-  `basisu` in `~/.local/bin`), else the KTX2 one shown is stale. Keep `-y_flip`: `KTX2Loader` never flips, `TextureLoader` does.
+  `basisu` in `~/.local/bin`), else the KTX2 one shown is stale. The transcoder is patched (`scripts/basis-no-eval.mjs`): as delivered it makes code from strings, which the CSP of the site forbids. Keep `-y_flip`: `KTX2Loader` never flips, `TextureLoader` does.
 - Navigation UI must not sit at the bottom of the canvas: the player bar covers it (controls are top-right).
 - Next's route announcer is an empty `role="alert"`: in browser tests select `p[role=alert]`.
 - IWSDK 1.1.0: never run two `World.create` at once — use `createMusicWorld` (queued). Its canvas follows the
