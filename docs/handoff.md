@@ -68,6 +68,7 @@ Read docs/handoff.md and continue with the next actions.
 00. **Agent** — O1, next gains with the same picture: (a) `?make=chibi` in cinema mode draws the scene five times a picture, three of them for shadow lamps (about 730 draws): refresh a lamp's shadow only when something
    moved, then compare pixels (`xr/post`, `chibi-quality.ts`); (b) pack the chibi figures with meshopt at image build (Landy 31.6 to 14.7 MB, 9.3 MB once compressed); (c) `compileAsync` and a bounded model cache for phones.
 0-. **Human** — look at `v1.8.1` online: the demo, Living City, a chibi, on a computer and a phone; upload a short song; Enter VR in the Quest Browser.
+0--. **Human** — answer the four questions of `docs/multiplayer-plan.md` § 8 (chibi duels, teams, clans). Online, the demo is still the old world: Living City waits for 7.2, its PR and a new tag.
 00a. **Human** — look at Living City at sunset on the lawns, then open Living City and `?make=chibi` on a phone and a tablet; say which sources of the chibi references may stay in the public repository.
 0. **Agent** — "every object, one by one" is finished. Next: a list for the other villages in `TOWN_HOUSES`; then life: zoo animals and crabs that walk, people on the rides (in the cabins they wait for the owner); driving with the controllers of a headset.
    Too heavy for a Quest as they are (look tool): `nemo-reef` 45–60 M triangles, `abyssal-currents` 25 M, `coral-bay` 22–40 M, `enchanted-realm` 80–94 M.

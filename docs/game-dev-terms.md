@@ -442,6 +442,8 @@ How loud and dense the song is over time.
 
 ## 10. Later: multiplayer
 
+Plan for the chibi duels, teams and clans: `docs/multiplayer-plan.md`.
+
 ### 69. Authoritative server
 The server decides what happened; clients send inputs only.
 
