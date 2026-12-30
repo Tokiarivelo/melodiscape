@@ -44,7 +44,7 @@ Read docs/handoff.md and continue with the next actions.
 - Powers are our own: her muffs shut out the noise so that she hears the ground. Twelve moves (`motion/cast/tany.py`), stones for anybody (`motion/earth.py`), a pebble and a mountain with muffs on their ears; her place in `chibi-decor/sets.py`; wardrobe, detail, gallery.
 - Viewer: stone still under the floor is not drawn (`vUnder` in `xr/chibi-effects.ts`).
 - Rights: the sheet's author is not known. The sheet is not in the repository; "not MIT", moderators' gallery only, not in the public cast nor in the arena page.
-- `claude/gracious-faraday-znq4zb` (pull request #124, task 2.116, clothes that do not follow the hand) is not in this branch: once merged, build Tany again (`motion.build tany`) and merge the lists of `tests/test_motion.py`.
+- The page "L'atelier" (private) shows her too, built from this branch and `claude/gracious-faraday-znq4zb` together (pull request #124, task 2.116, open; both merge with small conflicts in the documents and in the import line of `tests/test_motion.py`, all tests pass). Next build of that page: `atelier/build.py ... --owner`, or she disappears from it; without `--owner`, and her files removed, before it is shared.
 - `build_gallery.py` removes the `portrait.webp` of the cast: restore them from git after it.
 - Not judged on a real phone or graphics card. Before it (task 2.115, an inside for every vehicle): in the archive.
 

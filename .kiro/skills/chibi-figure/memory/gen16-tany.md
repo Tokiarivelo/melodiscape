@@ -45,3 +45,4 @@ Place (`chibi-decor/sets.py`): tany: a pavement of basalt among red needles, a m
 
 ## Left
 - Palms, soles and the top of the head are guesses. The faint freckles of the sheet are not there: the skin's mesh is too coarse for them. No print file. Never judged on a real phone.
+- Shown on the owner's page "L'atelier" (list `owner` of `making-stage/atelier/catalogue.json`): private only. Coat measured with `motion.cloth`: `web` 0.024, no seam to unpick.
