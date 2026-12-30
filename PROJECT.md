@@ -396,7 +396,7 @@ Duel en ligne (`20-chibi-duel`, phase C) : `POST /api/duels` ouvre une salle et 
 libre ; les deux répondent `201` avec `DuelSeat` (`music-world.duel-seat.v1` : salle, côté 0 ou 1, jeton, `iceServers` avec un
 mot de passe qui meurt avec la salle, heure de fin), `404 DUEL_ROOM_NOT_FOUND`, `409 DUEL_ROOM_FULL`, `429`. Sans compte. WebSocket `/api/duels/{salle}/line` : le premier
 message est `enter` avec le jeton (jamais dans l'adresse), puis `offer`, `answer`, `candidate`, `leave`
-(`music-world.duel-said.v1`) ; le serveur dit `entered`, `other` (l'autre est là ou non), transmet les trois premiers et finit
+(`music-world.duel-said.v1` ; `call` : le numéro de l'appel, pour écarter ce qui reste d'un appel plus ancien) ; le serveur dit `entered`, `other` (l'autre est là ou non), transmet les trois premiers et finit
 par `closed` (`music-world.duel-told.v1`). Fermetures : `1000` salle fermée, `4400` message refusé, `4404` pas de place pour ce
 jeton, `4408` silence, `4409` le même joueur est revenu sur une ligne plus récente, `4429` trop de messages. Aucune touche,
 aucun résultat ne passe par le serveur ; rien n'est gardé après la partie.

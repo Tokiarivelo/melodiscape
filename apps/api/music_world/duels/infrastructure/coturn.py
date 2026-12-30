@@ -18,7 +18,7 @@ class Coturn:
     def __init__(self, host: str | None, secret: str | None) -> None:
         self._host, self._secret = host, secret
 
-    def servers(self, room_id: str, until: datetime) -> tuple[IceServer, ...]:
+    async def servers(self, room_id: str, until: datetime) -> tuple[IceServer, ...]:
         if not self._host or not self._secret:
             return ()
         username = f"{int(until.timestamp())}:{room_id}"

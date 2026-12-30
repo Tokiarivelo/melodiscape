@@ -57,9 +57,11 @@ from music_world.director.infrastructure.sqlalchemy_layout_store import SqlAlche
 from music_world.duels.application.ports import Lines, RoomStore
 from music_world.duels.application.use_cases.keep_line import KeepLine
 from music_world.duels.application.use_cases.open_room import JoinRoom, OpenRoom
+from music_world.duels.infrastructure.cloudflare_turn import CloudflareTurn
 from music_world.duels.infrastructure.coturn import Coturn
 from music_world.duels.infrastructure.memory import InMemoryLines, InMemoryRoomStore
 from music_world.duels.infrastructure.redis_rooms import RedisLines, RedisRoomStore
+from music_world.duels.infrastructure.relays import Relays
 from music_world.forge.application.ports import ForgedObjectRepository
 from music_world.forge.application.use_cases.collection import DeleteForgedObject, ListForgedObjects, SaveForgedObject
 from music_world.forge.application.use_cases.plan_forge import PlanForge
@@ -443,7 +445,15 @@ def build_duels(
     """Rooms of the duel on line (spec 20, C.2); in the memory of this process when no Redis is wired (tests)."""
     store: RoomStore = rooms if rooms is not None else InMemoryRoomStore()
     secret = settings.turn_secret.get_secret_value() if settings and settings.turn_secret else None
-    relay = Coturn(urlsplit(settings.public_base_url).hostname if settings else None, secret)
+    cloudflare = settings.cloudflare_turn_key_secret if settings else None
+    relay = Relays(
+        Coturn(urlsplit(settings.public_base_url).hostname if settings else None, secret),
+        CloudflareTurn(
+            settings.cloudflare_turn_key_id if settings else None,
+            cloudflare.get_secret_value() if cloudflare else None,
+            utc_now,
+        ),
+    )
     return DuelServices(
         open_room=OpenRoom(store, relay, new_room_id, new_secret_token, utc_now),
         join_room=JoinRoom(store, relay, new_secret_token, utc_now),

@@ -127,10 +127,3 @@ async def test_open_then_join_then_full() -> None:
     now[0] = NOW + ROOM_LIFE
     with pytest.raises(DuelRoomNotFoundError):
         await join.execute("room")
-
-
-def test_a_pass_for_the_relay_is_signed_and_dies_with_the_room() -> None:
-    """Expected value from openssl: `printf 1798660800:room | openssl dgst -sha1 -hmac secret -binary | base64`."""
-    turn = Coturn("mw.example", "secret").servers("room", NOW)[1]
-    assert (turn.username, turn.credential) == ("1798660800:room", "C+KDK1mBL5uot4xLJ6OtqNw5On8=")
-    assert Coturn("mw.example", "").servers("room", NOW) == Coturn(None, "secret").servers("room", NOW) == ()

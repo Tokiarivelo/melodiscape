@@ -95,12 +95,18 @@ async def test_both_enter_see_each_other_and_exchange() -> None:
         assert (await host.told() if seen == AWAY else seen) == HERE
         seen = await guest.told()
         assert (await guest.told() if seen == AWAY else seen) == HERE
-        host.say(kind="offer", sdp="v=0\r\nhost")
-        host.say(kind="candidate", candidate="a", sdpMid="0", sdpMLineIndex=0)
-        guest.say(kind="answer", sdp="v=0\r\nguest")
-        assert await guest.told() == {"kind": "offer", "sdp": "v=0\r\nhost"}
-        assert await guest.told() == {"kind": "candidate", "candidate": "a", "sdpMid": "0", "sdpMLineIndex": 0}
-        assert await host.told() == {"kind": "answer", "sdp": "v=0\r\nguest"}
+        host.say(kind="offer", call=1, sdp="v=0\r\nhost")
+        host.say(kind="candidate", call=1, candidate="a", sdpMid="0", sdpMLineIndex=0)
+        guest.say(kind="answer", call=1, sdp="v=0\r\nguest")
+        assert await guest.told() == {"kind": "offer", "call": 1, "sdp": "v=0\r\nhost"}
+        assert await guest.told() == {
+            "kind": "candidate",
+            "call": 1,
+            "candidate": "a",
+            "sdpMid": "0",
+            "sdpMLineIndex": 0,
+        }
+        assert await host.told() == {"kind": "answer", "call": 1, "sdp": "v=0\r\nguest"}
         assert host.nothing_told() and guest.nothing_told()  # nobody hears itself, nothing is said twice
 
 
@@ -166,7 +172,7 @@ async def test_the_beat_goes_on_while_letters_pour_in() -> None:
         await house.lines.sit("room", 1, "silent")
         told: list[dict[str, Any]] = []
         for i in range(200):
-            await house.lines.send("room", 0, f'{{"kind":"offer","sdp":"{i}"}}')
+            await house.lines.send("room", 0, f'{{"kind":"offer","call":1,"sdp":"{i}"}}')
             told.append(await host.told())
             if HERE in told:
                 break
@@ -178,7 +184,7 @@ async def test_the_beat_goes_on_while_letters_pour_in() -> None:
     ("first", "error"),
     [
         (lambda d: None, DuelSilentError),
-        (lambda d: d.say(kind="offer", sdp="x"), DuelMessageInvalidError),
+        (lambda d: d.say(kind="offer", call=1, sdp="x"), DuelMessageInvalidError),
         (lambda d: d.say(kind="enter", token="stranger"), DuelRoomNotFoundError),
         (lambda d: d.hang_up(), DuelLineGoneError),
     ],

@@ -25,9 +25,9 @@ class RoomStore(Protocol):
 
 
 class Relay(Protocol):
-    """Our server that helps two networks to meet."""
+    """A server that helps two networks to meet."""
 
-    def servers(self, room_id: str, until: datetime) -> tuple[IceServer, ...]:
+    async def servers(self, room_id: str, until: datetime) -> tuple[IceServer, ...]:
         """What a player of this room may use, until then; nothing when there is no relay."""
         ...
 

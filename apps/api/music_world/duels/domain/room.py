@@ -4,6 +4,7 @@ import hashlib
 import hmac
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from typing import Literal
 
 from music_world.shared.errors import MusicWorldError, NotFoundError
 
@@ -51,11 +52,15 @@ def seal(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
+type RelayName = Literal["own", "cloudflare"]
+
+
 @dataclass(frozen=True)
 class IceServer:
     urls: tuple[str, ...]
     username: str | None = None
     credential: str | None = None
+    by: RelayName = "own"
 
 
 @dataclass(frozen=True)

@@ -16,7 +16,7 @@ fileMatchPattern: ["infra/**", "**/Dockerfile*", "Makefile"]
 | `worker-light` | same image as api | — | `arq music_world.worker.LightWorkerSettings`; queue `LIGHT_QUEUE_NAME`, short jobs (lyrics search) so they never wait behind an analysis; 1 GB, no torch model |
 | `postgres` | postgres:16 | 5432 | volume `pgdata` |
 | `redis` | redis:7 | 6379 | |
-| `turn` | coturn 4.19 | 3478 TCP + UDP, 49160–49959 UDP (public) | Relay of the duel on line (spec 20), on the host's network. Sleeps, no port open, while `TURN_SECRET` is empty. Refuses every private address, so nobody reaches the other containers through it; sees encrypted packets only |
+| `turn` | coturn 4.19 | 3478 TCP + UDP, 49160–49959 UDP (public) | Relay of the duel on line (spec 20), on the host's network. Sleeps, no port open, while `TURN_SECRET` is empty. Refuses every private address, so nobody reaches the other containers through it; sees encrypted packets only. Cloudflare's relay may stand beside it (`CLOUDFLARE_TURN_KEY_ID`, `CLOUDFLARE_TURN_KEY_SECRET`): no container, the API asks for the passes |
 
 ## Several users at once
 

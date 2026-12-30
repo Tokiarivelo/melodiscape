@@ -48,7 +48,8 @@ def _out(seat: SeatTaken) -> DuelSeat:
         side=seat.side,
         token=seat.token,
         ice_servers=[
-            DuelIceServer(urls=list(s.urls), username=s.username, credential=s.credential) for s in seat.ice_servers
+            DuelIceServer(by=s.by, urls=list(s.urls), username=s.username, credential=s.credential)
+            for s in seat.ice_servers
         ],
         closes_at=seat.closes_at,
     )

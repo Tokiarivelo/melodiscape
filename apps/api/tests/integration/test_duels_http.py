@@ -53,8 +53,8 @@ def test_a_room_by_link_from_the_first_word_to_the_last(client: TestClient) -> N
         assert _enter(one, host) == [{"kind": "entered", "side": 0}, AWAY]
         assert _enter(two, guest) == [{"kind": "entered", "side": 1}, HERE]
         assert one.receive_json() == HERE
-        one.send_json({"kind": "offer", "sdp": "v=0\r\n"})
-        assert two.receive_json() == {"kind": "offer", "sdp": "v=0\r\n"}
+        one.send_json({"kind": "offer", "call": 1, "sdp": "v=0\r\n"})
+        assert two.receive_json() == {"kind": "offer", "call": 1, "sdp": "v=0\r\n"}
         two.close()
         assert one.receive_json() == AWAY
         with client.websocket_connect(path) as again:
@@ -88,9 +88,9 @@ def test_a_stranger_and_an_unknown_room_get_the_same_answer(client: TestClient) 
         "hello",
         "[]",
         '{"kind":"buttons","sdp":"x"}',
-        '{"kind":"offer","sdp":"x","more":1}',
-        '{"kind":"candidate","candidate":"' + "x" * 1001 + '"}',
-        json.dumps({"kind": "offer", "sdp": "x" * MAX_TEXT}),
+        '{"kind":"offer","call":1,"sdp":"x","more":1}',
+        '{"kind":"candidate","call":1,"candidate":"' + "x" * 1001 + '"}',
+        json.dumps({"kind": "offer", "call": 1, "sdp": "x" * MAX_TEXT}),
         b"\x00\x01",
     ],
 )
@@ -120,7 +120,7 @@ def test_a_device_that_talks_too_much_is_cut(client: TestClient) -> None:
     with client.websocket_connect(f"/api/duels/{seat['room']}/line") as line:
         _enter(line, seat)
         for _ in range(MESSAGES_PER_10_SEC):
-            line.send_json({"kind": "candidate", "candidate": ""})
+            line.send_json({"kind": "candidate", "call": 1, "candidate": ""})
         assert _closed(line) == (4429, "RATE_LIMITED")
 
 

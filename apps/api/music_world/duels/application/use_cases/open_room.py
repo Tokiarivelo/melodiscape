@@ -24,7 +24,7 @@ class OpenRoom:
         token = self._new_token()
         room = Room(id=self._new_room_id(), made_at=self._clock(), host=seal(token))
         await self._rooms.add(room)
-        return SeatTaken(room.id, 0, token, room.closes_at, self._relay.servers(room.id, room.closes_at))
+        return SeatTaken(room.id, 0, token, room.closes_at, await self._relay.servers(room.id, room.closes_at))
 
 
 class JoinRoom:
@@ -40,4 +40,4 @@ class JoinRoom:
         token = self._new_token()
         if not await self._rooms.take_guest_seat(room_id, seal(token)):
             raise DuelRoomFullError("two players are already in this room")
-        return SeatTaken(room.id, 1, token, room.closes_at, self._relay.servers(room.id, room.closes_at))
+        return SeatTaken(room.id, 1, token, room.closes_at, await self._relay.servers(room.id, room.closes_at))

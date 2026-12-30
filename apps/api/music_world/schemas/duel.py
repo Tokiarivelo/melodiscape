@@ -18,15 +18,19 @@ TOLD_SCHEMA_ID = "music-world.duel-told.v1"
 MAX_SDP = 16_000  # one data channel is about 500 characters; a browser that adds more still fits
 MAX_CANDIDATE = 1_000
 
+type DuelCall = Annotated[
+    int, Field(ge=0, le=1_000_000, description="Which call this belongs to: what is left of an older one is dropped.")
+]
 type DuelSide = Annotated[int, Field(ge=0, le=1, description="0 made the room and makes the offers, 1 came by link.")]
 
 
 class DuelIceServer(ContractModel):
     """`RTCIceServer`: tells a device its public address, or carries the fight when no direct way exists."""
 
+    by: Literal["own", "cloudflare"] = Field(description="Whose it is: the players may choose between the two.")
     urls: list[str] = Field(min_length=1, max_length=4)
-    username: str | None = Field(default=None, max_length=128)
-    credential: str | None = Field(default=None, max_length=128, description="Dies with the room.")
+    username: str | None = Field(default=None, max_length=256)
+    credential: str | None = Field(default=None, max_length=256, description="Dies with the room.")
 
 
 class DuelSeat(ContractModel):
@@ -50,11 +54,13 @@ class DuelEnter(ContractModel):
 
 class DuelOffer(ContractModel):
     kind: Literal["offer"]
+    call: DuelCall
     sdp: str = Field(min_length=1, max_length=MAX_SDP)
 
 
 class DuelAnswer(ContractModel):
     kind: Literal["answer"]
+    call: DuelCall
     sdp: str = Field(min_length=1, max_length=MAX_SDP)
 
 
@@ -62,6 +68,7 @@ class DuelCandidate(ContractModel):
     """One way to reach a device (`RTCIceCandidateInit`); an empty `candidate` says that there are no more."""
 
     kind: Literal["candidate"]
+    call: DuelCall
     candidate: str = Field(max_length=MAX_CANDIDATE)
     sdp_mid: str | None = Field(default=None, max_length=64)
     sdp_m_line_index: int | None = Field(default=None, ge=0, le=64)

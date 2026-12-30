@@ -86,6 +86,9 @@ class Settings(BaseSettings):
     # Duel on line (20-chibi-duel): secret shared with our own relay (service `turn`, at the host of PUBLIC_BASE_URL).
     # Empty: no relay, only devices of the same network can meet.
     turn_secret: SecretStr | None = None
+    # Cloudflare's relay beside ours (dash.cloudflare.com, Realtime > TURN Server). Both or none.
+    cloudflare_turn_key_id: str | None = None
+    cloudflare_turn_key_secret: SecretStr | None = None
     # Analysis jobs a signed-in user may have queued or running at once (0 = no cap); 429 TOO_MANY_JOBS above.
     analysis_max_active_per_user: int = 2
     # Analyses queued or running across all users above which a new one is refused (0 = unbounded); 503 QUEUE_FULL.
@@ -137,6 +140,10 @@ class Settings(BaseSettings):
         turn = self.turn_secret.get_secret_value() if self.turn_secret else ""
         if turn and len(turn) < MIN_AUTH_SECRET:
             errors.append(f"TURN_SECRET must have {MIN_AUTH_SECRET}+ characters in production (or be empty: no relay)")
+        if bool(self.cloudflare_turn_key_id) != bool(
+            self.cloudflare_turn_key_secret and self.cloudflare_turn_key_secret.get_secret_value()
+        ):
+            errors.append("CLOUDFLARE_TURN_KEY_ID and CLOUDFLARE_TURN_KEY_SECRET go together")
         return errors
 
 

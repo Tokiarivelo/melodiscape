@@ -7,6 +7,15 @@
       "additionalProperties": false,
       "description": "`RTCIceServer`: tells a device its public address, or carries the fight when no direct way exists.",
       "properties": {
+        "by": {
+          "description": "Whose it is: the players may choose between the two.",
+          "enum": [
+            "own",
+            "cloudflare"
+          ],
+          "title": "By",
+          "type": "string"
+        },
         "urls": {
           "items": {
             "type": "string"
@@ -19,7 +28,7 @@
         "username": {
           "anyOf": [
             {
-              "maxLength": 128,
+              "maxLength": 256,
               "type": "string"
             },
             {
@@ -32,7 +41,7 @@
         "credential": {
           "anyOf": [
             {
-              "maxLength": 128,
+              "maxLength": 256,
               "type": "string"
             },
             {
@@ -45,6 +54,7 @@
         }
       },
       "required": [
+        "by",
         "urls"
       ],
       "title": "DuelIceServer",
