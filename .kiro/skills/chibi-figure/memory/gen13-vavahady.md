@@ -32,6 +32,7 @@ Place (`chibi-decor/sets.py`): vavahady: a dial of stone and doors between two p
 - A tall door that rolls leans: no roll.
 - A worn ring has no place in the air: `settle` gives it one, or it goes through the floor.
 - 460 000 points of effects: fewer seeds, 74 000.
+- The coat rose with the arms: `SEW`. A boot drawn up behind came through its back: a long hem follows the shins (chibi-animate § 5k).
 
 ## Numbers to reuse
 - Light file ratio 0.04; a clip higher than 1.4 needs its own `view`.

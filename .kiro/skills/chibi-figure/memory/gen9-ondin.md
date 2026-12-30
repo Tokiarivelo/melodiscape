@@ -31,6 +31,7 @@ Place (`chibi-decor/sets.py`): ondin: a lighthouse on a rock in the sea.
 - Hair through the hat: limit it in depth, under the hat's own form.
 - Mouth line sunk in the skin: a broken line.
 - The background remover ate the brim on the enlarged head: mask from the whole figure.
+- The coat's side rose with the hand (a flying squirrel): sleeve and side were one surface. `SEW` unpicks it, a pocket stays on the coat (chibi-animate § 5k).
 
 ## Numbers to reuse
 - Head turned -13, tilted -2.6, camera 5 above. Line gaps in pixels: eyes 1.7 and 0.7, brows 2.0, mouth 0.5, jaw 3.3.

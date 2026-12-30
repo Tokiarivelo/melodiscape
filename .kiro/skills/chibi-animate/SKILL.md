@@ -17,13 +17,14 @@ command from this folder. `PY="$HOME/.venvs/bpy/bin/python -W ignore"` (only `li
 2. **Light copy**: `$PY -m motion.lighten FIGURE.glb light.glb --ratio 0.15` (looked at beside 0.28 at the size of a face: no difference; 16 to 23 MB animated).
 3. **Read the joints** on the character's own module (`chibi-figure/ai/morpho/cast/genN.py`: sleeves, legs, trunk rows, head), in file units: x = X, y = Z + floor, z = -Y,
    divided by 1000. Write `motion/cast/WHO.py`: `SKELETON`, `PARTS`, `SPRINGS`, the moves, `clips()`. Copy `cast/ravinala.py` to start.
-4. **Skin**: one rule per part, first match wins. Hard things are stiff (`=hand_r`), cloth follows trunk and limbs (`~arms`, `~legs`), a neck blends (`~neck`), a cape is a
+4. **Skin**: one rule per part, first match wins. Hard things are stiff (`=hand_r`), cloth follows trunk and limbs (`~arms`, `~legs`; sleeves against the side: `SEW`, § 5k), a neck blends (`~neck`), a cape is a
    chain (`~cape_1 cape_2 cape_3`), what is sewn on cloth follows the cloth (`on coat`, `with coat`).
 5. **Hands and brows**: `HANDS` in the cast module (§ 5b); `FACE = dict(brows=...)` when they are only painted.
 6. **Moves**, one at a time, each with its `foe(azimuth, distance)`: write, `$PY -m motion.build WHO light.glb out.glb --clips combo`, `$PY -m motion.play out.glb strip.png --clips combo --frames 12`, look, correct.
 7. **Check**: `$PY -m motion.check WHO light.glb` (exit 1: a clip that does not come home, a sliding foot, something under the floor, no sign before a blow, no recovery).
    Then **the real viewer** (a strip shows neither glow nor lamps): `ESBUILD=.. node look/look.cjs bundle`, `node look/look.cjs moves out.glb moves.png` (35 s, every move at its blows), then `shot` for the sign, the blow and
    the end of every move, from the front, `--side quarter` and `back`, and the face close up (`--clip 0.38,0.2,0.24`). Bundle again after any change of `apps/web/src/xr/chibi-*.ts`.
+   Cloth: `$PY -m motion.cloth WHO out.glb cloth.png --az 0,180` (§ 5k).
 8. **Store**: `references/<gen>/animated/<name>.glb` and `moves.jpg`, a version `anim` in `scripts/chibi/build_gallery.py`, `--no-mirror --only GEN`; `/chibi` shows the buttons.
 9. Tests: `$PY -m unittest discover -s tests`. An entry in `chibi-figure/LOG.md`.
 
@@ -190,6 +191,19 @@ Faults met: the figure jumped 0.4 at the end of the walk (the gait let go of the
 a rigid shoe rolled on its ball sank 0.06 into the floor with its toe (lift the ankle by the lowest point of the sole); an arm "at rest" during the walk stayed stiff (only arms that hold something go in `held`);
 five figures grew by 4 MB when rebuilt because the wrong light copy was used: **build from the file `motion.lighten --ratio 0.15` wrote, and compare the number of points with the file in the repository**.
 
+## 5k. Sleeves that hang against the side: `motion/seams.py`, `cloth.py`, `mend.py` (owner's remark, 2026-12-30: "his coat follows his hand like a flying squirrel")
+
+A garment is modelled in one volume with the arms down: sleeve and side touch, so they are **one surface** from the armpit to the cuff. No weights can part them: the side goes up with the hand.
+1. **Look first**: `$PY -m motion.cloth WHO ANIMATED.glb STRIP.png --az 0,180`: the same six poses for everybody, no light and no effects (they hide it), and `web`, the surface below the armpit carried up by an arm. 0.2 is a wing, 0 is right.
+2. **Unpick**: `SEW = dict(top_cloth={})` in the cast module. `hands.ready` cuts the surface where it is as near to the arm as to the trunk, opens it below the armpit, closes the side and the underside of the sleeve with new cloth, and tells the
+   skin whose each point is. Both lips stay at the same place: at rest nothing is seen.
+3. **What lies on it** (`on top_cloth`: pocket, belt, trim) follows by itself: below the armpit each loose piece belongs to the body or to one sleeve, whole.
+4. **A sleeve that is a part of its own** (a kimono's): `~arm_r`, `~arm_l`, never `~arms`, where the trunk pulls its inner half.
+5. **A long garment** (`skirt`) follows the thighs, and below the knees the shins.
+6. **A figure already animated, its light file lost**: `$PY -m motion.mend WHO IN.glb OUT.glb --detail detail.glb OUT_DETAIL.glb`, and once more for `wear.glb`. Only the changed parts are written; clips and effects keep their bytes; the fine detail is
+   cut at the same places (its points must match, or the cinema mode refuses it). `MEND = (names)` adds parts whose rule has changed. Then make `01-moves.jpg` again.
+Tests: class `Sleeves` (a welded coat made in the test, every figure of the gallery, points of the detail).
+
 ## 5e. A stance that is not the model's rest
 
 `Skeleton(stance=...)`: the pose of the drawing when it is not the pose the parts were modelled in; `rest` in a clip then means the stance. `$PY -m motion.still WHO in.glb out.glb` writes the figure in it, for comparisons and printing.
@@ -230,6 +244,7 @@ plain unlit meshes without fade or lamps; they do not exist outside their keys.
 
 - **A wheel lost its spokes, a medal its red centre**: colour lives on the points, and flat ground is the first thing a decimation removes. `lighten` keeps small parts whole; name the others: `--keep prop_wheel=0.6`.
 - **Curls do not decimate** (thousands of open tubes): `wear.thin` merges near points instead.
+- **A coat with wings, a pocket that flies, a sleeve open along its length**: § 5k. No check saw it for months: the strips were looked at for the effects, not for the cloth.
 - **The guard did not come home**: two keys of `idle` still held the arm of an older stance. After any change of stance, `motion.check` on that figure.
 - **An emblem with four hooked arms in a ring** reads as something nobody wants on a chest. Round flowers, eight petals; look at every emblem at thumbnail size.
 - **A flame hung in the air** after its staff was put away: the glow of the guard belongs to the thing in the hand (`ChibiEffects.armed`).

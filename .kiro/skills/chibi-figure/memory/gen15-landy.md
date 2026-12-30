@@ -34,6 +34,7 @@ Place (`chibi-decor/sets.py`): landy: a terrace among peaks in the mist.
 - Scales as small "v" marks: the front row is drawn first.
 - Three dragons in one heap: one height each.
 - Black silk as lacquer mirrored the studio: cotton. Painted threads in the hair: real thin locks.
+- The wide sleeves stuck to the trunk by their inner half: a sleeve that is its own part takes `~arm_r` / `~arm_l`, never `~arms` (chibi-animate § 5k).
 
 ## Numbers to reuse
 - 116 000 points of dragons, 31.6 MB; one head 11 800 points, shared; body radius 0.17 of the head.

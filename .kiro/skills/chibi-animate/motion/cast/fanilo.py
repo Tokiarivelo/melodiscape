@@ -9,7 +9,7 @@ from . import common, scout
 from .scout import FIST, FLOOR, HANDS, OPEN, POINT, SPRINGS, STAND, burst, held, lamp, shot
 
 STANCE = dict(arm_l=(50, 96, 50, -56), fingers_l=0.9)
-SKELETON, PARTS, FACE = scout.skeleton((-110, -10, -240), STANCE), scout.parts(True), scout.FACE
+SKELETON, PARTS, FACE, SEW = scout.skeleton((-110, -10, -240), STANCE), scout.parts(True), scout.FACE, scout.SEW
 
 RED, AMBER, WARM, DUST, BROWN = lin(255, 62, 40), lin(255, 172, 70), lin(255, 224, 150), lin(196, 176, 150), lin(120, 74, 50)
 GLASS = ("prop", held((-126, 0, -232), False))

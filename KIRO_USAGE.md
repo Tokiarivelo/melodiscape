@@ -998,6 +998,12 @@ repository:
 - What the pictures caught: bright dotted seams between two sheets (a rounding of the shader, not a frame coming through), an engine hidden behind its frames, sails out of the picture. Tests: `machines.test.ts`, `cut.test.ts`.
 - Skills used: `making-stage`, `realistic-objects`; both have new lines.
 
+## 2026-12-30 — spec 19 task 2.116, clothes that do not follow the hand (Claude Code)
+
+- The owner saw a yellow coat rise with the hand "like a flying squirrel". Weights were not the cause: sleeve and side were one surface. The mesh is unpicked and closed by a tool, and ten finished figures were mended in place.
+- What the pictures caught: a boot through a long coat in a somersault, a figure already painted at the first chapter of its own making. Tests: class `Sleeves` in `chibi-animate/tests/test_motion.py`.
+- Skills used: `chibi-animate`, `chibi-figure`, `making-stage`; the first has a new section (5k).
+
 ## 2026-12-30 — spec 19 task 2.117, Tany, the listener (Claude Code)
 
 - A chibi after a character sheet, with powers of the earth drawn from one idea (she listens to the ground). Face measured on the sheet and compared side by side, three rounds.
