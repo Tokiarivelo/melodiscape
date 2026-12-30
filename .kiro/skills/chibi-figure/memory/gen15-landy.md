@@ -42,3 +42,4 @@ Place (`chibi-decor/sets.py`): landy: a terrace among peaks in the mist.
 
 ## Left
 - The sword hangs straighter than drawn. Skirt, shoes, profile and back are guesses. Heaviest figure of all. No print file.
+- The skirt was a ball of rags in every somersault: the hips spun without the feet and the legs crossed. A skirt now has its own joints behind and in front of the legs (chibi-animate § 5l).

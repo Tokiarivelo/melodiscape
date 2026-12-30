@@ -9,10 +9,12 @@ import importlib
 import io
 import json
 import struct
+from collections import Counter
 
 import numpy as np
 
-from . import cloth, glb, hands, skeleton
+from . import cloth, glb, hands, pose, skeleton
+from .turns import smooth_signs
 
 MOVED = 0.05                                                                           # a weight that changes by less is left as it is
 
@@ -39,6 +41,93 @@ def load(path):
     return g, [bytes(data[v.get("byteOffset", 0):v.get("byteOffset", 0) + v["byteLength"]]) for v in g["bufferViews"]]
 
 
+def grown(g, rows, rig):
+    """The joints of the cloth (`skeleton.HALF`, `FALL`, `DROP`), added to a file made before them: nodes, inverse binds, and their turns in every clip, worked out from those of the limbs."""
+    names = [n["name"] for n in g["nodes"]]
+    if rig.names[min(rig.half)] in names:
+        return
+
+    def read(i):
+        a = g["accessors"][i]
+        return np.frombuffer(rows[a["bufferView"]], "<f4").reshape(a["count"], -1)
+
+    def write(clip, j, like, x):
+        rows.append(x.astype("<f4").tobytes())
+        g["bufferViews"].append(dict(buffer=0))
+        g["accessors"].append(dict(bufferView=len(rows) - 1, componentType=5126, count=len(x), type="VEC4"))
+        clip["samplers"].append(dict(input=like["input"], output=len(g["accessors"]) - 1, interpolation="LINEAR"))
+        clip["channels"].append(dict(sampler=len(clip["samplers"]) - 1, target=dict(node=names.index(rig.names[j]), path="rotation")))
+
+    new, skin = {**rig.half, **rig.fall, **rig.drop}, g["skins"][0]
+    for j, limb in sorted(new.items()):
+        g["nodes"].append(dict(name=rig.names[j], translation=list(g["nodes"][names.index(rig.names[limb])]["translation"])))
+        g["nodes"][names.index(rig.names[rig.parents[j]])].setdefault("children", []).append(len(names))
+        skin["joints"].append(len(names))
+        names.append(rig.names[j])
+    a = g["accessors"][skin["inverseBindMatrices"]]
+    m = read(skin["inverseBindMatrices"])
+    rows[a["bufferView"]] = np.concatenate([m, m[[new[j] for j in sorted(new)]]]).astype("<f4").tobytes()
+    a["count"] += len(new)
+    for clip in g.get("animations", ()):
+        turns = {names[c["target"]["node"]]: clip["samplers"][c["sampler"]] for c in clip["channels"] if "node" in c["target"] and c["target"]["path"] == "rotation"}
+        for j, limb in rig.half.items():
+            if rig.names[limb] in turns:
+                write(clip, j, turns[rig.names[limb]], pose.halfway(read(turns[rig.names[limb]]["output"])))
+        for j, limb in rig.fall.items():
+            thigh, shin = turns.get(rig.names[limb]), turns.get(rig.names[limb + 1])
+            if not thigh:
+                continue
+            shin = shin or dict(input=thigh["input"], output=None)
+            both = [(read(k["input"])[:, 0], read(k["output"]) if k["output"] is not None else np.tile([0.0, 0, 0, 1], (len(read(k["input"])), 1))) for k in (thigh, shin)]
+            like = max((thigh, shin), key=lambda k: g["accessors"][k["input"]]["count"])                    # a track that never moves is written short
+            q, s = (pose.unit(np.stack([np.interp(read(like["input"])[:, 0], t, x[:, i]) for i in range(4)], 1)) for t, x in both)
+            knee, ankle = rig.rest[limb + 1] - rig.rest[limb], rig.rest[limb + 2] - rig.rest[limb + 1]
+            write(clip, j, like, pose.fall(q, s, knee, ankle))
+            write(clip, next(d for d, k in rig.drop.items() if k == limb + 1), like, pose.drop(q, s, ankle))
+    fit = g["scenes"][0].get("extras", {}).get("wear", {}).get("fit")
+    if fit:
+        for j in new:
+            n = rig.names[j]
+            fit["joints"][n], fit["tips"][n], fit["parents"][n] = rig.rest[j].round(4).tolist(), rig.tips[j].round(4).tolist(), rig.names[rig.parents[j]]
+
+
+def stepped(g, rows, rig, m, most=3.0):
+    """The legs of every clip as `pose.solve` sets them now, written where the file has them more than `most` degrees away. Gives the names of those clips."""
+    names, out = [n["name"] for n in g["nodes"]], []
+    used = Counter(k["output"] for clip in g.get("animations", ()) for k in clip["samplers"])
+    clips = {c.name: c for c in m.clips()} if hasattr(m, "clips") else {}
+
+    def read(i):
+        a = g["accessors"][i]
+        return np.frombuffer(rows[a["bufferView"]], "<f4").reshape(a["count"], -1)
+
+    for clip in g.get("animations", ()):
+        if clip["name"] not in clips:
+            continue
+        ch, X, Q = clips[clip["name"]].poses(rig, getattr(m, "SPRINGS", ()))
+        t = np.arange(len(Q)) / 30
+        for c in clip["channels"]:
+            n = names[c["target"]["node"]] if "node" in c["target"] else ""
+            if c["target"]["path"] != "rotation" or n[:-2] not in ("thigh", "shin", "foot"):
+                continue
+            j = rig.names.index(n)
+            q = pose.unit(pose.mul(pose.inv(Q[:, rig.parents[j]]), Q[:, j]))
+            k = clip["samplers"][c["sampler"]]
+            at, old = read(k["input"])[:, 0], read(k["output"])
+            now = np.stack([np.interp(at, t, x) for x in smooth_signs(q).T], 1)
+            if np.degrees(2 * np.arccos(np.clip(np.abs((pose.unit(now) * old).sum(1)), 0, 1))).max() > most and len(at) > 2:
+                row = pose.unit(now).astype("<f4").tobytes()
+                if used[k["output"]] == 1:
+                    rows[g["accessors"][k["output"]]["bufferView"]] = row
+                else:                                                                    # two clips share the track
+                    rows.append(row)
+                    g["bufferViews"].append(dict(buffer=0))
+                    g["accessors"].append(dict(bufferView=len(rows) - 1, componentType=5126, count=len(now), type="VEC4"))
+                    k["output"] = len(g["accessors"]) - 1
+                out.append(clip["name"])
+    return sorted(set(out))
+
+
 def whole(p, J):
     W = np.zeros((len(p.v), J))
     np.add.at(W, (np.repeat(np.arange(len(p.v)), 4), p.joints.ravel()), p.weights.ravel())
@@ -61,7 +150,7 @@ def mend(who, src, out):
     half, mid = ibm[0, 0], ibm[3, :3]
     node = {n["name"][5:]: n for n in g["nodes"] if n.get("skin") == 0 and "mesh" in n}
     changed = {}
-    fresh = set(told) | {p.name for p in parts if skeleton.rule_of(p.name, m.PARTS)[:5] == "~arm_"} | set(getattr(m, "MEND", ()))            # the rest differs by rounding alone
+    fresh = set(told) | {p.name for p in parts if set(skeleton.rule_of(p.name, m.PARTS)[1:].split()) & {"arms", "legs", "skirt", "arm_r", "arm_l"}}            # the rest differs by rounding alone
     for p in model.parts:
         n, W = before[p.name]
         r = skeleton.rule_of(p.name, m.PARTS)
@@ -90,6 +179,10 @@ def mend(who, src, out):
             put(prim["indices"], p.f.reshape(-1).astype("<u2" if small else "<u4"))["componentType"] = 5123 if small else 5125
         put(at["JOINTS_0"], p.joints.astype("u1"))
         put(at["WEIGHTS_0"], glb.whole(p.weights).astype("u1"))
+    steps = stepped(g, rows, rig, m)
+    if steps:
+        print("legs set again: %s" % ", ".join(steps))
+    grown(g, rows, rig)
     save(out, g, rows)
     return changed, {n: (next(p for p in model.parts if p.name == n), t) for n, t in told.items()}
 

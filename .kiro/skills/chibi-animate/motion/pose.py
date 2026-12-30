@@ -99,6 +99,54 @@ def frame_turn(d0, p0, d1, p1):
     return mul(about(d1, a), q)
 
 
+def halfway(q):
+    """Half of each turn of a track. The end of a clip is near the rest: signs are followed back from there, so that a limb that goes past half a circle does not make its half jump."""
+    q = np.array(q, float)
+    if q[-1, 3] < 0:
+        q[-1] *= -1
+    for i in range(len(q) - 2, -1, -1):
+        if q[i] @ q[i + 1] < 0:
+            q[i] *= -1
+    return unit(q + [0, 0, 0, 1])
+
+
+def back(u, u0):
+    """How far a direction of the leg went behind the one it has at rest, in radians."""
+    return np.arctan2(-u[..., 2], -u[..., 1]) - np.arctan2(-u0[2], -u0[1])
+
+
+def drop(q, shin, ankle, most=8):
+    """The turn, in the thigh, of cloth that falls from the knee: with the shin, but never further back than `most` degrees from hanging straight."""
+    a = spin(mul(q, shin), np.broadcast_to(np.asarray(ankle, float), (len(q), 3)))
+    over = np.maximum(np.degrees(back(a, ankle)) - most, 0)
+    return mul(inv(q), mul(about((1, 0, 0), -over), mul(q, shin)))
+
+
+def fall(q, shin, knee, ankle, front=0.25, wide=0.7):
+    """How cloth hangs behind a leg, from the turns of the thigh and of the shin and the places of the knee and the ankle, each in its parent.
+    It rests on what goes furthest back, the knee or the heel; when the leg goes forward it follows by a quarter (`front`), or it would lie under the floor of somebody who sits; it opens with the leg (`wide`)."""
+    knee, foot = np.asarray(knee, float), np.asarray(knee, float) + ankle
+    k = spin(q, np.broadcast_to(knee, (len(q), 3)))
+    a = k + spin(mul(q, shin), np.broadcast_to(np.asarray(ankle, float), (len(q), 3)))
+    out = lambda u: np.arctan2(u[..., 0], np.hypot(u[..., 1], u[..., 2]))
+    t = np.maximum(back(k, knee), back(a, foot))
+    t = np.degrees(np.where(t < 0, front * t, t))
+    return mul(about((0, 0, 1), np.degrees(wide * (out(k) - out(knee)))), about((1, 0, 0), t))
+
+
+def carried(yaw, hold=60):
+    """How far the feet turn (degrees) when the hips do: not at all for a guard or a wind-up, up to `hold`; past it they go round with them, a whole turn for a whole turn. The legs would cross otherwise."""
+    n = np.floor(np.abs(yaw) / 360)
+    u = np.clip((np.abs(yaw) - 360 * n - hold) / (360 - 2 * hold), 0, 1)
+    return np.sign(yaw) * 360 * (n + u * u * (3 - 2 * u))
+
+
+def pole(way, d):
+    """Where a knee points: `way`, and up as the leg rises in front (down as it rises behind). A kick above the level would turn the knee over."""
+    a = (d * unit(way)).sum(-1, keepdims=True)
+    return way + 2 * np.sign(a) * np.clip((np.abs(a) - 0.75) / 0.2, 0, 1) * [0, 1, 0]
+
+
 def solve(rig, ch, springs=(), fps=30, loop=False):
     """World places (T, J, 3) and turns (T, J, 4) of a baked clip."""
     T, J = len(ch["at"]), len(rig.names)
@@ -126,27 +174,40 @@ def solve(rig, ch, springs=(), fps=30, loop=False):
         held = mul(Q[:, a + 1], euler(ch["hand_" + s]))
         g = ch["grip_" + s]
         Q[:, a + 2] = nlerp(held, mul(turn, euler(g[:, 1:])), g[:, :1])
+    feet = mul(turn, about((0, 1, 0), carried(ch["hips"][:, 1])))
     for s, a in LEG.items():
         f = ch["foot_" + s]
         A, B = np.linalg.norm(R[a + 1] - R[a]), np.linalg.norm(R[a + 2] - R[a + 1])
         X[:, a] = X[:, BODY] + spin(Q[:, BODY], off(a))
-        goal = X[:, MOVER] + spin(turn, R[a + 2] - R[MOVER] + f[:, :3])
+        goal = X[:, MOVER] + spin(feet, R[a + 2] - R[MOVER] + f[:, :3])
         goal[:, 1] += ch["tuck"][:, 0] * ch["at"][:, 1]
         goal += ch["tuck"] * spin(turn, ch["at"] * [1, 0, 1])
         way = np.array([0.3 * SIDE[s], 0, 1])
         k0, e0, p0 = leg_frame(R[a][None], R[a + 2][None], A, B, way[None])
-        k1, e1, p1 = leg_frame(X[:, a], goal, A, B, spin(turn, way))
+        k1, e1, p1 = leg_frame(X[:, a], goal, A, B, pole(spin(feet, way), unit(goal - X[:, a])))
         d0, d1 = unit(k0 - R[a]), unit(k1 - X[:, a])
         Q[:, a] = frame_turn(d0[0], square(p0, d0)[0], d1, square(p1, d1))
         d0, d1 = unit(e0 - k0), unit(e1 - k1)
         Q[:, a + 1] = frame_turn(d0[0], square(p0, d0)[0], d1, square(p1, d1))
         X[:, a + 1] = X[:, a] + spin(Q[:, a], off(a + 1))
         X[:, a + 2] = X[:, a + 1] + spin(Q[:, a + 1], off(a + 2))
-        Q[:, a + 2] = mul(turn, euler(np.stack([f[:, 3], 0 * f[:, 3], 0 * f[:, 3]], 1)))
+        Q[:, a + 2] = mul(feet, euler(np.stack([f[:, 3], 0 * f[:, 3], 0 * f[:, 3]], 1)))
     swing = {s[0]: s[1:] for s in springs}
     for j in range(LEG["l"] + 3, J):
         p, n = rig.parents[j], rig.names[j]
         X[:, j], Q[:, j] = X[:, p] + spin(Q[:, p], off(j)), Q[:, p]
+        if j in rig.half:
+            Q[:, j] = mul(Q[:, p], halfway(mul(inv(Q[:, p]), Q[:, rig.half[j]])))
+            continue
+        if j in rig.fall:
+            a = rig.fall[j]
+            Q[:, j] = mul(Q[:, p], fall(mul(inv(Q[:, p]), Q[:, a]), mul(inv(Q[:, a]), Q[:, a + 1]), off(a + 1), off(a + 2)))
+            continue
+        if j in rig.drop:
+            a = rig.drop[j]
+            b = rig.parents[a - 1]
+            Q[:, j] = mul(Q[:, p], drop(mul(inv(Q[:, b]), Q[:, a - 1]), mul(inv(Q[:, a - 1]), Q[:, a]), off(a + 1)))
+            continue
         if j in rig.flex:
             s, i, axis, closed = rig.flex[j]
             Q[:, j] = mul(Q[:, p], about(axis, closed * ch["fingers_" + s][:, i]))

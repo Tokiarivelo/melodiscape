@@ -39,3 +39,4 @@ Place (`chibi-decor/sets.py`): vavahady: a dial of stone and doors between two p
 
 ## Left
 - Profile and back are guesses; no print file.
+- The long coat was rolled up between the legs in the somersaults, and the new side of 2.116 had a hole over the shirt: cloth joints and a seam that passes between shirt and belt (chibi-animate § 5k, 5l).

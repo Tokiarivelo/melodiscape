@@ -827,3 +827,12 @@ One entry per generation, roughly oldest first: what was asked, the steps, the n
 - Cause: one surface from the armpit to the cuff. Weights alone were no cure; the mesh is unpicked and closed (`motion/seams.py`), files mended in place (`motion/mend.py`): light sources of these figures are not in the repository.
 - On the way: the lining of an open coat was taken for the sleeve (its normals look at the trunk's axis: it stays with the coat); a spike past the cuff (what is beyond the end of the sleeve is the coat's); hem crumbs left on the side (pressed flat);
   Vavahady's boot through the back of his coat in the combo (long hems follow the shins).
+
+### All animated figures — armpits, skirts and trousers in the great moves (task 2.117), 2026-12-30
+- Asked by the owner: take away the small fold at the armpit, and the stretching of trousers and skirts on very wide steps.
+- Looked at with solid pictures of the files themselves, at the worst moment of the real clips. It was worse than said in 2.116: Landy's skirt and Vavahady's coat were rolled up between the legs in every somersault, knees came through coats, and a hole
+  in Vavahady's new side showed his shirt.
+- Causes: hips that turned without the feet, so that the legs crossed (177 degrees, five clips); a knee turned over by a kick above the level (two clips); cloth behind a leg tied to the shin; the seam of the sleeve ending too low; weights smoothed across long
+  thin triangles.
+- Made: joints `cap`, `hip`, `fall`, `drop` (`skeleton.py`, `pose.py`), feet that follow the hips, a seam that ends higher and goes between belt and shirt (`seams.py`), all thirteen files mended again from the originals (`mend.py`), wardrobe included.
+- After: no thigh turned more than 80 degrees, skirts and coats keep over 80 % of their length in the leaps, all twelve clips of the thirteen figures pass `motion.check`.

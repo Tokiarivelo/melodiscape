@@ -68,6 +68,23 @@ def measure(rig, some, keys):
     return rows
 
 
+def hung(rig, p, X, Q):
+    """How long a skirt or a coat still is below the hips, against its rest, in the frame of the body: 1 when it hangs; under 0.6 it was rolled up between the legs."""
+    hem = p.v[:, 1] < np.percentile(p.v[:, 1], 3)
+    turn = np.repeat(pose.inv(Q[skeleton.BODY])[None], len(p.v), 0)
+    v = pose.spin(turn, skeleton.deform(p, rig, X, Q) - X[skeleton.BODY])
+    hip = rig.rest[skeleton.LEG["l"], 1] - rig.rest[skeleton.BODY, 1]
+    far = np.linalg.norm(v[hem] - [0, hip, 0], axis=1) / np.linalg.norm(p.v[hem] - rig.rest[skeleton.BODY] - [0, hip, 0], axis=1)
+    return float(np.median(far))
+
+
+def twist(rig, Q):
+    """How far each thigh is turned about itself against the hips, in degrees, a row a frame: past 90 the legs cross and everything worn on them is wrung."""
+    turn = pose.inv(Q[:, skeleton.BODY])
+    side = [pose.spin(pose.mul(turn, Q[:, a]), np.tile([1.0, 0, 0], (len(Q), 1))) for a in skeleton.LEG.values()]
+    return np.max([np.degrees(np.arctan2(np.abs(x[:, 2]), x[:, 0])) for x in side], 0)
+
+
 def soft(m, p):
     r = skeleton.rule_of(p.name, m.PARTS)
     return r[:2] in ("~a", "~l", "~t") or r[:3] == "on "

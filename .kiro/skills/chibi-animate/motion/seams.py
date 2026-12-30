@@ -16,6 +16,7 @@ from scipy.spatial import Delaunay
 from .skeleton import ARM, SIDE, on_line
 
 
+PIT = 0.5                                                                                                          # how far below the shoulder the seam ends, in sleeve radii: lower, and the armpit of a raised arm is a sharp fold
 PROUD, FLUSH, LINING = 0.07, 0.015, 0.05                                                                           # shares of the trunk's oval
 
 
@@ -102,24 +103,25 @@ def of_sleeve(rig, v, n, f, w, s):
     return one[w]
 
 
-def unpick(part, rig, sides="rl", pit=None, columns=0):
-    """The part cut and closed under both arms: (part with `arm` and `seam`, Sewn). pit: height of the armpit; the rest of the seam stays sewn, it is the shoulder."""
+def unpick(part, rig, sides="rl", pit=None, others=()):
+    """The part cut and closed under both arms: (part with `arm` and `seam`, Sewn). pit: height of the armpit; the rest of the seam stays sewn, it is the shoulder.
+    others: the points of what is "worn" over it (a belt) and under it (a shirt), and the "arm" in its sleeves: (kind, points) each. The new surfaces go between them."""
     f = np.asarray(part.f).reshape(-1, 3)
     told = Sewn(np.arange(len(f)), np.repeat(np.eye(3)[None], len(f), 0))
     part = replace(part, f=f, arm=np.zeros(len(part.v)), seam=np.zeros(len(part.v), int))
     for s in sides:
-        part, told = one(part, told, rig, s, pit)
+        part, told = one(part, told, rig, s, pit, others)
     return part, told
 
 
-def one(part, told, rig, s, pit):
+def one(part, told, rig, s, pit, others=()):
     v, f, w = part.v, part.f, weld(part.v)
     w = np.unique(np.c_[w, part.seam], axis=0, return_inverse=True)[1].ravel()                # lips already parted stay parted
     x = of_sleeve(rig, v, part.n, f, w, s)
     arm = part.arm.copy()
     arm[x < 0] = SIDE[s]
     at, r = girth(rig, v, s)
-    pit = rig.rest[ARM[s], 1] - 1.1 * np.interp(0.3, at, r) if pit is None else pit
+    pit = rig.rest[ARM[s], 1] - PIT * np.interp(0.3, at, r) if pit is None else pit
     # 1. every face the seam crosses becomes three, along the seam
     neg = x[f] < 0
     cut = np.flatnonzero(neg.any(1) & ~neg.all(1))
@@ -183,6 +185,7 @@ def one(part, told, rig, s, pit):
     for _ in range(12):
         line[1:-1] = (line[:-2] + 2 * line[1:-1] + line[2:]) / 4
     v[arc[1:-1]] = v[copy[: len(arc) - 2]] = line[1:-1]
+    before = v.copy()
     # 3. both lips are closed; the side is as full as it is under the sleeve, then as it is in front and behind
     far, turn, y = oval(rig, part.v)
     deep = v[lip, 1].min()
@@ -196,7 +199,35 @@ def one(part, told, rig, s, pit):
         k = (side[0] >= h[0]) & (side[0] <= h[-1]) if len(h) else np.zeros(len(side[0]), bool)
         side = (side[0], np.where(k, np.maximum(side[1], np.interp(side[0], h, r) + LINING), side[1])) if len(h) else side
     ends, lip, copy = (arc[0], arc[-1]), lip[: len(arc) - 2], copy[: len(arc) - 2]
+    old = len(v)
     v, n, c, arm, seam, f, src, where = close(rig, s, side, v, n, c, arm, seam, f, src, where, ends, lip, copy)
+    v = v.copy()
+    key = np.c_[weld(v), seam]
+    # the sleeve is round again: the crease it had with the side is pressed back to what the sleeve measures further down, never into an arm
+    t, d, foot = along(rig, v, s)
+    mine, inner = arm * SIDE[s] > 0.75, (v - foot)[:, 0] * SIDE[s] < 0.3 * d
+    most = np.interp(t, *girth(rig, part.v, s))
+    end = t[copy].max()
+    q = mine & ((v - foot)[:, 0] * SIDE[s] < -0.5 * d) & (t > end + 0.08) & (t < end + 0.35) & (np.arange(len(v)) < old)
+    if q.sum() > 12:
+        most = np.minimum(most, np.interp(t, [0.25, max(end, 0.3)], [1.0, 1.02 * np.percentile(d[q], 75) / np.median(most[copy[t[copy] > end - 0.1]])]) * most)
+    most = np.maximum(most, inside(rig, s, t, [p for kind, p in others if kind == "arm"]))
+    k = mine & inner & (v[:, 1] < pit) & (d > most) & (t < end + 0.12)
+    v[k] = (foot + (v - foot) * (most / np.maximum(d, 1e-9))[:, None])[k]
+    fold = np.abs(np.abs(arm) - 0.5) < 0.1
+    v = iron(v, f, key, copy, mine | fold, 8, 60, still=fold)
+    v = iron(v, f, key, lip, (arm == 0) | fold, still=fold)
+    new = np.arange(len(v)) >= old
+    flank = new & (arm == 0)
+    for _ in range(2):
+        v[flank] = between(rig, v[flank], s, [p for kind, p in others if kind != "arm"], part)
+        v = iron(v, f, key, np.flatnonzero(flank), arm == 0, 1, 2)
+    t, d, foot = along(rig, v, s)                                                         # nothing of what is in the sleeve comes out of its new side
+    least = inside(rig, s, t, [p for kind, p in others if kind == "arm"])
+    k = new & mine & (d < least)
+    v[k] = (foot + (v - foot) * (least / np.maximum(d, 1e-9))[:, None])[k]
+    v = iron(v, f, key, np.r_[ends, np.flatnonzero(new & fold)], np.abs(arm) < 9, 5, 6)                     # the corners of the armpit
+    n = renormal(v, n, f, key, new | (np.abs(v - np.concatenate([before, v[len(before):]])).max(1) > 1e-7))
     # 4. crumbs of the hem left on the side are pressed flat
     far, turn, y = oval(rig, v)
     skin = np.interp(y, *side)
@@ -205,6 +236,73 @@ def one(part, told, rig, s, pit):
     v[k] = from_oval(rig, skin + FLUSH + 0.12 * (far - skin - FLUSH), turn, y)[k]
     n = renormal(v, n, f, np.c_[weld(v), seam], k)
     return replace(part, v=v, n=n, c=c, f=f, arm=arm, seam=seam), Sewn(src, where)
+
+
+def iron(v, f, key, lip, of, rings=4, times=8, still=None):
+    """The surface smoothed round a lip, less and less over a few rows of points, on its own side (`of`) only; the points `still` do not move."""
+    w = np.unique(key, axis=0, return_inverse=True)[1].ravel()
+    g = w[f[of[f].all(1)]]
+    e = np.concatenate([g[:, [0, 1]], g[:, [1, 2]], g[:, [2, 0]]])
+    e = np.unique(np.concatenate([e, e[:, ::-1]]), axis=0)
+    m = w.max() + 1
+    M = coo_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), (m, m)).tocsr()
+    M.data[:] = 1
+    many = np.maximum(np.asarray(M.sum(1)), 1)
+    near = np.zeros(m)
+    near[w[lip]] = 1
+    for i in range(1, rings):
+        near = np.maximum(near, (M @ (near > 0) > 0) * (1 - i / rings))
+    p = np.zeros((m, 3))
+    p[w] = v
+    share = 0.5 * near[:, None] * (np.asarray(M.sum(1)) > 2)
+    if still is not None:
+        share[w[still]] = 0
+    for _ in range(times):
+        p = p + share * (M @ p / many - p)
+    return np.where(of[:, None], p[w], v)
+
+
+def inside(rig, s, t, arms):
+    """How far from its line the bare arm in a sleeve goes, at each place t."""
+    out = np.zeros(len(t))
+    for p in arms:
+        u, d, _ = along(rig, p, s)
+        q = (p[:, 0] * SIDE[s] > 0) & (d < 0.12)
+        at = np.linspace(0, 2.8, 29)
+        r = np.array([np.percentile(d[k], 97) + 0.007 if (k := q & (np.abs(u - x) < 0.07)).sum() > 4 else 0 for x in at])
+        out = np.maximum(out, np.interp(t, at, r))
+    return out
+
+
+def between(rig, P, s, others, part):
+    """New points of the side, under what is worn over the garment and over what is worn under it."""
+    far, turn, y = oval(rig, P)
+    if not len(P):
+        return P
+    mine, a, h = oval(rig, part.v)
+    edge = (np.abs(np.abs(a) - np.pi / 2) > 0.6) & (np.abs(np.abs(a) - np.pi / 2) < 1.2) & (a * SIDE[s] > 0)
+    for q in others:
+        r, b, z = oval(rig, q)
+        k = (b * SIDE[s] > 0) & (r < 1.6) & (z > y.min() - 0.01) & (z < y.max() + 0.01)
+        off = np.abs(b) - np.pi / 2
+        front, back, under = k & (off > -1.2) & (off < -0.6), k & (off > 0.6) & (off < 1.2), k & (np.abs(off) < 0.75)
+        if min(front.sum(), back.sum(), under.sum()) < 6:                                # it does not go round the side: a pocket, a badge
+            continue
+        beside = front | back
+        near = edge & (h > z[beside].min()) & (h < z[beside].max())
+        if near.sum() < 8:
+            continue
+        above = np.median(r[beside]) > np.median(mine[near & (mine > 0.8 * np.median(mine[near]))])
+        lo, hi = z[under].min(), z[under].max()
+        at = np.linspace(lo, hi, max(2, int((hi - lo) / 0.01)))
+        rows = np.array([(np.percentile(x, 12) if above else np.percentile(x, 96)) if len(x := r[under & (np.abs(z - c) < 0.012)]) > 3 else np.nan for c in at])
+        ok = np.isfinite(rows)
+        if not ok.any():
+            continue
+        limit = np.interp(y, at[ok], rows[ok])
+        here = np.clip(np.minimum(y - lo, hi - y) / 0.03 + 1.2, 0, 1)
+        far = far + here * ((np.minimum(far, limit - 0.03) if above else np.maximum(far, limit + 0.03)) - far)
+    return from_oval(rig, far, turn, y)
 
 
 def body(rig, v, s):

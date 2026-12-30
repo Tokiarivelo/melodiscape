@@ -10,15 +10,15 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 1. Repository state
 
-- Branch `claude/gracious-faraday-znq4zb`: task 2.116, one commit on the latest `main`, pull request #124, open; the owner decides on the merge. Pull request #123 (tasks 2.114 and 2.115) is merged.
-- Tasks 2.94 to 2.115 and phases O1 to O3 are in `main`.
+- Branch `claude/gracious-faraday-znq4zb`: task 2.117, one commit on the latest `main`, no pull request yet: the owner decides. Pull requests #123 and #124 (tasks 2.114 to 2.116) are merged.
+- Tasks 2.94 to 2.116 and phases O1 to O3 are in `main`.
 - PR #105 (`phase-G3-chibi-collar-points`, tasks 2.36–2.40 on the older `ai/parts/`) is merged, worktree in
   `.claude/worktrees/`; it holds `scripts/chibi/gallery_version.py`.
 - Not ours, left uncommitted: `apps/web/src/app/oauth/complete/route.ts`, `infra/.env.example`,
   `infra/docker-compose.yml`, `ai/parts/garment.py`, the v20–v22 entries in `scripts/chibi/build_gallery.py`, the gen8-sheet gallery manifest
   and versions v28–v30, the `morpho-v1` / `morpho-v2` gallery versions and their manifests, the local reference viewer under
   `apps/web/src/{app/(bare)/forge/reference,app/dev-reference,features/forge-reference,xr/forge/reference-viewer.ts}`.
-- Tests 2026-12-30 (task 2.116): all web suites 2481 OK, tsc clean, chibi-animate 58, chibi-figure 176, chibi-decor 8, gallery 15 and 9 on the API side, all OK; the API code was not touched. In a cloud container without `torch`:
+- Tests 2026-12-30 (task 2.117): all web suites 2482 OK, tsc clean, chibi-animate 65 (class by class, four at a time: under two minutes), chibi-figure 176, chibi-decor 8, gallery 15 and 9 on the API side, all OK; the API code was not touched. In a cloud container without `torch` (task 2.116):
   593 OK, 2 skipped, 1 failed only because of the AWS settings of the cloud container (`test_s3_client`, passes with `AWS_CONFIG_FILE=/dev/null`); mypy: one error, `torch` missing here. Web and API not running.
   Suites go two by two (`--maxWorkers 2`), under two minutes each; API: `uv sync --frozen --no-install-package torch --no-install-package torchaudio`, then `uv run --no-sync pytest`.
 - Owner's files: `~/Téléchargements/chibi-morpho/<character>/` and `~/Téléchargements/chibi-boy-gen8/parties-v30/`.
@@ -37,14 +37,13 @@ Read docs/handoff.md and continue with the next actions.
 - `xr/sharpness.ts` starts again after a gap of 400 ms: at 3 fps it never asks for fewer pixels (sharpness stayed at 2).
 - Tests the same day on this commit: web 2446, API 598, chibi-figure 176, chibi-animate 51, chibi-decor 8, gallery 15, other skills 14, PICO app (JVM) 15, all OK; tsc, eslint, ruff, mypy, schemas and architecture clean.
 
-## 2. Last session (2026-12-30, Claude Code, spec 19 task 2.116: clothes that do not follow the hand)
+## 2. Last session (2026-12-30, Claude Code, spec 19 task 2.117: armpits, skirts and trousers in the great moves)
 
-- Owner's request: Ondin's lower coat rose with his hand "like a flying squirrel"; look at the other chibis too. Thirteen figures looked at in six plain poses and in every move of the real viewer.
-- Cause: sleeve and side of a garment were one surface. `motion/seams.py` unpicks and closes it (`SEW` in the cast module), `motion/cloth.py` shows and measures it, `motion/mend.py` mends a finished file with its detail and wardrobe files.
-- Ten figures mended (Ondin, Landy, Sakamanga, Vavahady, Feo, five scouts), move sheets made again; long hems follow the shins (Vavahady's boot came through his coat). Hammer hero, Jack and Kapiteny Ravinala needed nothing.
-- Also: with the fine detail already on, `?make=chibi` showed the figure painted from the start (`chibi-viewer.ts`, `bare`).
-- How to, faults: skill `chibi-animate` § 5k; numbers: `chibi-figure/LOG.md`. Limits: software drawing only; a small fold stays at the armpit with the arms straight up; very wide steps still stretch breeches.
-- Before it (task 2.115: an inside for every vehicle): in the archive.
+- Owner's request: take away the fold at the armpit with the arms straight up, and the stretching of trousers and skirts on very wide steps.
+- Causes: hips that spun without the feet (legs crossed, skirts and coats rolled into a ball), knees turned over in high kicks, cloth behind a leg tied to the shin, sleeve seams that ended too low.
+- Made: joints `cap`, `hip`, `fall`, `drop` for the cloth, `pose.carried` and `pose.pole` for the legs, better seams, thirteen figures mended again with wardrobe and detail, warps of the new joints in `chibi-wardrobe.ts`, move sheets.
+- **To mend a figure again, start from its file of before 2.116** (`git show 3b5fc1f:apps/api/chibi-gallery/<gen>/anim/<file>.glb`); `mend` refuses a file that is already cut.
+- How to: skill `chibi-animate` § 5k and 5l; numbers: `chibi-figure/LOG.md`. Limits: software drawing only; a short coat opens over the knees in a squat; a hem may lie a little in the floor; a stiff collar goes through a sleeve that is straight up.
 
 ## 3. Next actions
 
@@ -81,7 +80,7 @@ Read docs/handoff.md and continue with the next actions.
 | O1 next gains (a)–(c) | — | todo | § 3, item 00 |
 | O2 the look of a game, 5.1–5.5 | Claude Code | done | § 2 |
 | 19-chibi-pipeline-v2 2.41 | Claude Code | done | `ai/morpho/` |
-| 19-chibi-pipeline-v2 2.42–2.115 | Claude Code | done | `ai/morpho/cast/`, `panels.py`, `boards.py`, `angles.py`, `oval.py`, `prior.py`, `facescore.py`, `chibi-animate/motion/` |
+| 19-chibi-pipeline-v2 2.42–2.117 | Claude Code | done | `ai/morpho/cast/`, `panels.py`, `boards.py`, `angles.py`, `oval.py`, `prior.py`, `facescore.py`, `chibi-animate/motion/` |
 | Chibi v30 verdict | Human | todo | § 3 |
 | 19-chibi-pipeline-v2 2.4 | — | todo | head alone; superseded by 2.12? |
 | Chibi bench 2 verdict + new sheet | Human | todo | gallery link in § 3 |
@@ -117,7 +116,7 @@ Read docs/handoff.md and continue with the next actions.
 
 | Spec | Status | Next task | Section to read |
 |---|---|---|---|
-| 19-chibi-pipeline-v2 | 0–1, 2.1–2.3, 2.5–2.115 done | 2.4 | tasks.md; chibi-figure SKILL.md § 2 |
+| 19-chibi-pipeline-v2 | 0–1, 2.1–2.3, 2.5–2.117 done | 2.4 | tasks.md; chibi-figure SKILL.md § 2 |
 | 18-music-forge | phases 0–14.5 done | human visual/Quest checks | design.md § phases 11–14e |
 | 16-pico-port | 1.1–1.2, 2.1–2.7 done | 1.3, then 3.1 | tasks.md § P3; design.md § Headset tier cuts |
 | 01-foundation | 1–5, 6.1 done | 6.2 / 7, credentials | design.md § Infra |
