@@ -21,7 +21,7 @@ export function directions(x: number, y: number): number {
 }
 
 /** The controls under the thumbs: a cross on the left, blows on the right. Each finger holds its own, several at once. */
-export function DuelTouch({ hands, arena }: { hands: Hands; arena: Arena }) {
+export function DuelTouch({ hands, arena, side = 0 }: { hands: Hands; arena: Arena; side?: 0 | 1 }) {
   const t = useT('duel');
   const [pressed, setDown] = useState(0);
   const { sides } = useSyncExternalStore(arena.subscribe, arena.hud, arena.hud);
@@ -52,7 +52,7 @@ export function DuelTouch({ hands, arena }: { hands: Hands; arena: Arena }) {
       {label}
     </button>
   );
-  const [me] = sides;
+  const me = sides[side];
   return (
     <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between px-[max(0.75rem,env(safe-area-inset-left))] pb-[max(1rem,env(safe-area-inset-bottom))]" data-testid="duel-touch">
       <div

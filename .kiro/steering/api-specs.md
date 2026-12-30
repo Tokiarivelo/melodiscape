@@ -30,4 +30,7 @@ fileMatchPattern: "apps/api/music_world/*/interfaces/**"
 - Long operations return `202` with `{ "jobId": "…" }`; clients poll `GET /api/jobs/{id}` (status, stage, progress).
 - Pagination: `?cursor=&limit=` (max 50), response `{ "items": [...], "nextCursor": "…" | null }`.
 - JSON field names are camelCase on the wire (pydantic `alias_generator=to_camel`), snake_case in Python.
+- WebSocket (only `/api/duels/{id}/line`): accept, then refuse with a close code 44xx and the error code as the reason (a browser cannot read
+  the HTTP status of a refused one). The proof is in the first message, never in the address nor in a cookie. Messages are contracts
+  (`DuelSaid`, `DuelTold`), limited in size and in number, and never logged: offers and candidates hold addresses.
 - Health: `/api/health` (liveness + dependencies), `/api/ready` (readiness).

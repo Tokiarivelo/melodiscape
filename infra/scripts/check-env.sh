@@ -67,6 +67,17 @@ for k in AUTH_GOOGLE_ID AUTH_GOOGLE_SECRET AUTH_SECRET AUTH_INTERNAL_SECRET; do 
 internal="$(get AUTH_INTERNAL_SECRET)"
 if [[ -n "$internal" && ${#internal} -lt 32 ]]; then error "AUTH_INTERNAL_SECRET must have 32+ characters"; fi
 
+# 5b. Relays of the duel on line: ours (coturn), Cloudflare's, or both.
+turn="$(get TURN_SECRET)"
+cf_set=0
+for k in CLOUDFLARE_TURN_KEY_ID CLOUDFLARE_TURN_KEY_SECRET; do has "$k" && cf_set=$((cf_set + 1)); done
+if ((cf_set == 1)); then error "CLOUDFLARE_TURN_KEY_ID and CLOUDFLARE_TURN_KEY_SECRET go together"; fi
+if [[ -z "$turn" ]]; then
+  has CLOUDFLARE_TURN_KEY_ID || warn "no TURN_SECRET and no CLOUDFLARE_TURN_KEY_ID: the duel on line works between devices of the same network only"
+elif ((${#turn} < 32)); then
+  error "TURN_SECRET must have 32+ characters (openssl rand -hex 32)"
+fi
+
 # 6. AI World Director (missing keys only degrade to the mock director).
 for k in META_DIRECTOR_MODEL META_SHAPE_MODEL; do
   [[ "$(get "$k")" == *contributor* ]] && warn "$k is a *-contributor model: Meta may train on the song summary and lyrics (the upload page says so)"

@@ -11,15 +11,18 @@ fileMatchPattern: ["infra/**", "**/Dockerfile*", "Makefile"]
 |---|---|---|---|
 | `caddy` | caddy | 80, 443 (public) | Only public service; Let's Encrypt; `/api/*` → api, rest → web |
 | `web` | `infra/docker/web.Dockerfile` (Next.js standalone) | 3000 | |
-| `api` | `infra/docker/api.Dockerfile` | 8000 | uvicorn, 2 workers, `--forwarded-allow-ips '*'` (only Caddy reaches it: client IPs for the rate limits; limits are counted in Redis (`shared/rate_limit.py`), so both workers and any extra instance share one count) |
+| `api` | `infra/docker/api.Dockerfile` | 8000 | uvicorn, 2 workers, `--forwarded-allow-ips '*'` (only Caddy reaches it: client IPs for the rate limits; limits are counted in Redis (`shared/rate_limit.py`), so both workers and any extra instance share one count); `--ws-max-size 65536`: the only WebSocket is the line of a duel |
 | `worker` | same image as api | — | `arq music_world.worker.WorkerSettings`; CPU-heavy (Demucs); `max_jobs` = cores // 4 |
 | `worker-light` | same image as api | — | `arq music_world.worker.LightWorkerSettings`; queue `LIGHT_QUEUE_NAME`, short jobs (lyrics search) so they never wait behind an analysis; 1 GB, no torch model |
 | `postgres` | postgres:16 | 5432 | volume `pgdata` |
 | `redis` | redis:7 | 6379 | |
+| `turn` | coturn 4.19 | 3478 TCP + UDP, 49160–49959 UDP (public) | Relay of the duel on line (spec 20), on the host's network. Sleeps, no port open, while `TURN_SECRET` is empty. Refuses every private address, so nobody reaches the other containers through it; sees encrypted packets only. Cloudflare's relay may stand beside it (`CLOUDFLARE_TURN_KEY_ID`, `CLOUDFLARE_TURN_KEY_SECRET`): no container, the API asks for the passes |
 
 ## Several users at once
 
 - Rate limits live in Redis (shared by every API worker and instance); limits per user: uploads, director, publish.
+- Rooms of the duel on line live in Redis too (`duel:*`, forgotten 15 minutes after the last sign of life): the two players of a room are
+  often held by two workers. One Redis connection for each open line (pub/sub). An API that restarts closes the lines; the rooms stay.
 - Analyses: `ANALYSIS_MAX_ACTIVE_PER_USER` per user, `ANALYSIS_QUEUE_MAX_DEPTH` overall (`503 QUEUE_FULL`); a song
   already being analysed is joined. Jobs report `queuePosition` while queued. Lyrics search runs on `worker-light`.
 - Scale the analysis: `docker compose up -d --scale worker=N`. Each worker runs `max_jobs = cores // 4` analyses
@@ -30,7 +33,7 @@ fileMatchPattern: ["infra/**", "**/Dockerfile*", "Makefile"]
 
 ## Rules
 
-- Only Caddy publishes ports. Every other service is on the internal network; if a port must be published for
+- Only Caddy publishes ports, and `turn` when it is on. Every other service is on the internal network; if a port must be published for
   debugging, bind it to `127.0.0.1`.
 - Healthchecks on every service; `depends_on` with `condition: service_healthy`.
 - Secrets come from `infra/.env` on the server (never committed); `infra/.env.example` lists every variable.

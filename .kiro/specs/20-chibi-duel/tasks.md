@@ -52,9 +52,13 @@ One task = one commit (`20-chibi-duel: <n> <summary>`). One phase = one branch, 
 
 - [x] C.1 `engine/duel/rollback.ts`: session, guesses, going back, clocks kept together, sums; tests on a false network (delay, jitter, loss)
   - _Requirements: 8.1–8.5, 8.9_
-- [ ] C.2 Rooms and signalling in the API; tests
+- [x] C.2 Rooms and signalling in the API (`apps/api/music_world/duels/`); tests
   - _Requirements: 8.7, 8.11_
-- [ ] C.3 WebRTC line, quality, coming back; the page of a room
+- [x] C.2b Our own relay: service `turn`, passes signed by the API; tests
+  - _Requirements: 8.10, 8.11_
+- [x] C.2c Cloudflare's relay beside ours, both given to the page; the player may choose
+  - _Requirements: 8.10, 8.11_
+- [x] C.3 WebRTC line, quality, coming back; the page of a room
   - _Requirements: 8.6–8.10_
-- [ ] C.4 Computer against phone, measured
+- [x] C.4 Computer against phone, measured (`scripts/duel-line-check.mjs`)
   - _Requirements: 8.9_

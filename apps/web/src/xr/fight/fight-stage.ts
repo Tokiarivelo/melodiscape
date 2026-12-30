@@ -35,6 +35,7 @@ import { fightQuality, type FightQuality } from './fight-quality';
 import { FightRatio, LATE_MS } from './fight-ratio';
 import { FightSparks } from './fight-sparks';
 import { FightZones } from './fight-zones';
+import { PictureLoop } from './picture-loop';
 
 export interface FighterSource {
   readonly url: string;
@@ -165,7 +166,6 @@ export function createFightStage(container: HTMLElement, { grade: asked = null }
   let height = 1;
   let request = 0;
   let disposed = false;
-  let frame = 0;
   let before = 0;
   let now: (() => DuelState) | null = null;
   let last: DuelState | null = null;
@@ -267,9 +267,8 @@ export function createFightStage(container: HTMLElement, { grade: asked = null }
     paced.set(doing, row);
   };
 
-  const tick = (at: number): void => {
-    frame = 0;
-    if (disposed || !now) return;
+  const loop = new PictureLoop((at) => {
+    if (disposed || !now) return false;
     const state = now();
     const gone = at - before;
     before = at;
@@ -284,8 +283,8 @@ export function createFightStage(container: HTMLElement, { grade: asked = null }
       if (wanted !== null) sharpen(wanted);
     }
     draw(state, gone / 1000);
-    frame = requestAnimationFrame(tick);
-  };
+    return true;
+  });
 
   const clear = (): void => {
     fighters?.forEach((f) => f.dispose());
@@ -342,7 +341,7 @@ export function createFightStage(container: HTMLElement, { grade: asked = null }
   return {
     async load(sources, placeUrl) {
       const mine = ++request;
-      cancelAnimationFrame(frame);
+      loop.stop();
       renderer.domElement.style.visibility = 'hidden';
       clear();
       const [a, b, set] = await Promise.all([
@@ -372,12 +371,11 @@ export function createFightStage(container: HTMLElement, { grade: asked = null }
       if (disposed) return;
       now = next;
       before = performance.now();
-      if (!frame) frame = requestAnimationFrame(tick);
+      loop.start();
     },
     still(state) {
       now = null;
-      cancelAnimationFrame(frame);
-      frame = 0;
+      loop.stop();
       if (!disposed) draw(state);
     },
     reserve(next) {
@@ -387,7 +385,7 @@ export function createFightStage(container: HTMLElement, { grade: asked = null }
     dispose() {
       if (disposed) return;
       disposed = true;
-      cancelAnimationFrame(frame);
+      loop.stop();
       size.disconnect();
       container.removeEventListener('duel:tell', tell);
       clear();

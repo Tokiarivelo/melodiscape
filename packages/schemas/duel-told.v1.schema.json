@@ -1,0 +1,226 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "music-world.duel-told.v1",
+  "$comment": "GENERATED — do not edit. Source: apps/api/music_world/schemas (run `make schemas`).",
+  "$defs": {
+    "DuelAnswer": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "answer",
+          "title": "Kind",
+          "type": "string"
+        },
+        "call": {
+          "$ref": "#/$defs/DuelCall"
+        },
+        "sdp": {
+          "maxLength": 16000,
+          "minLength": 1,
+          "title": "Sdp",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "call",
+        "sdp"
+      ],
+      "title": "DuelAnswer",
+      "type": "object"
+    },
+    "DuelCall": {
+      "description": "Which call this belongs to: what is left of an older one is dropped.",
+      "maximum": 1000000,
+      "minimum": 0,
+      "type": "integer"
+    },
+    "DuelCandidate": {
+      "additionalProperties": false,
+      "description": "One way to reach a device (`RTCIceCandidateInit`); an empty `candidate` says that there are no more.",
+      "properties": {
+        "kind": {
+          "const": "candidate",
+          "title": "Kind",
+          "type": "string"
+        },
+        "call": {
+          "$ref": "#/$defs/DuelCall"
+        },
+        "candidate": {
+          "maxLength": 1000,
+          "title": "Candidate",
+          "type": "string"
+        },
+        "sdpMid": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sdpmid"
+        },
+        "sdpMLineIndex": {
+          "anyOf": [
+            {
+              "maximum": 64,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sdpmlineindex"
+        },
+        "usernameFragment": {
+          "anyOf": [
+            {
+              "maxLength": 256,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Usernamefragment"
+        }
+      },
+      "required": [
+        "kind",
+        "call",
+        "candidate"
+      ],
+      "title": "DuelCandidate",
+      "type": "object"
+    },
+    "DuelClosed": {
+      "additionalProperties": false,
+      "description": "Last message: one of the two left for good, or the room is over.",
+      "properties": {
+        "kind": {
+          "const": "closed",
+          "title": "Kind",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "title": "DuelClosed",
+      "type": "object"
+    },
+    "DuelEntered": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "entered",
+          "title": "Kind",
+          "type": "string"
+        },
+        "side": {
+          "$ref": "#/$defs/DuelSide"
+        }
+      },
+      "required": [
+        "kind",
+        "side"
+      ],
+      "title": "DuelEntered",
+      "type": "object"
+    },
+    "DuelOffer": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "offer",
+          "title": "Kind",
+          "type": "string"
+        },
+        "call": {
+          "$ref": "#/$defs/DuelCall"
+        },
+        "sdp": {
+          "maxLength": 16000,
+          "minLength": 1,
+          "title": "Sdp",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "call",
+        "sdp"
+      ],
+      "title": "DuelOffer",
+      "type": "object"
+    },
+    "DuelOther": {
+      "additionalProperties": false,
+      "description": "The other one is here or not. Said again as \"here\" when it came back on a new line: side 0 then offers again.",
+      "properties": {
+        "kind": {
+          "const": "other",
+          "title": "Kind",
+          "type": "string"
+        },
+        "here": {
+          "title": "Here",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "kind",
+        "here"
+      ],
+      "title": "DuelOther",
+      "type": "object"
+    },
+    "DuelSide": {
+      "description": "0 made the room and makes the offers, 1 came by link.",
+      "maximum": 1,
+      "minimum": 0,
+      "type": "integer"
+    }
+  },
+  "description": "From the server to a device.",
+  "discriminator": {
+    "mapping": {
+      "answer": "#/$defs/DuelAnswer",
+      "candidate": "#/$defs/DuelCandidate",
+      "closed": "#/$defs/DuelClosed",
+      "entered": "#/$defs/DuelEntered",
+      "offer": "#/$defs/DuelOffer",
+      "other": "#/$defs/DuelOther"
+    },
+    "propertyName": "kind"
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/DuelEntered"
+    },
+    {
+      "$ref": "#/$defs/DuelOther"
+    },
+    {
+      "$ref": "#/$defs/DuelOffer"
+    },
+    {
+      "$ref": "#/$defs/DuelAnswer"
+    },
+    {
+      "$ref": "#/$defs/DuelCandidate"
+    },
+    {
+      "$ref": "#/$defs/DuelClosed"
+    }
+  ],
+  "title": "DuelTold"
+}

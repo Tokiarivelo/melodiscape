@@ -28,7 +28,7 @@ Nothing below has run yet: it needs the OVHcloud instance, a domain and the keys
 **First deploy (once)**
 
 1. OVHcloud Public Cloud instance (Ubuntu 24.04, ≥ 4 vCPU / 8 GB RAM for Demucs, ≥ 40 GB disk), SSH key access.
-   Security group / firewall: inbound 22, 80, 443 (TCP) and 443 (UDP, HTTP/3); outbound 443 (LLM APIs, S3) and 587
+   Security group / firewall: inbound 22, 80, 443 (TCP) and 443 (UDP, HTTP/3); for the duel on line 3478 (TCP and UDP) and 49160-49959 (UDP); outbound 443 (LLM APIs, S3) and 587
    (SMTP).
 2. DNS: an A (and AAAA if IPv6) record `DOMAIN → instance IP`. Wait until `dig +short <domain>` answers.
 3. Optional bucket: Cloudflare R2 (S3 API), private, with an R2 API token (object read and write on that bucket) → the five `S3_*` values (`S3_ENDPOINT=https://<account-id>.r2.cloudflarestorage.com`, `S3_REGION=auto`). Locally the same settings point at Garage (`make dev-infra && make garage-init`). Without it

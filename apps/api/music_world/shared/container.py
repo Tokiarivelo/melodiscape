@@ -5,6 +5,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import structlog
 from arq.connections import ArqRedis
@@ -53,6 +54,14 @@ from music_world.director.infrastructure.prompts import DirectorPromptSet
 from music_world.director.infrastructure.providers.mock import MOCK_MODEL, MockProvider
 from music_world.director.infrastructure.providers.muse import MuseProvider
 from music_world.director.infrastructure.sqlalchemy_layout_store import SqlAlchemyLayoutStore
+from music_world.duels.application.ports import Lines, RoomStore
+from music_world.duels.application.use_cases.keep_line import KeepLine
+from music_world.duels.application.use_cases.open_room import JoinRoom, OpenRoom
+from music_world.duels.infrastructure.cloudflare_turn import CloudflareTurn
+from music_world.duels.infrastructure.coturn import Coturn
+from music_world.duels.infrastructure.memory import InMemoryLines, InMemoryRoomStore
+from music_world.duels.infrastructure.redis_rooms import RedisLines, RedisRoomStore
+from music_world.duels.infrastructure.relays import Relays
 from music_world.forge.application.ports import ForgedObjectRepository
 from music_world.forge.application.use_cases.collection import DeleteForgedObject, ListForgedObjects, SaveForgedObject
 from music_world.forge.application.use_cases.plan_forge import PlanForge
@@ -411,6 +420,50 @@ def build_forge(settings: Settings | None = None, collection: ForgedObjectReposi
     )
 
 
+DUEL_ROOMS_PER_HOUR = 30
+DUEL_JOINS_PER_HOUR = 60
+DUEL_LINES_PER_10_MIN = 120  # a phone that goes in and out of a tunnel comes back many times
+
+
+def new_room_id() -> str:
+    return secrets.token_urlsafe(9)  # 72 bits: short enough for a link, too long to be guessed
+
+
+@dataclass
+class DuelServices:
+    open_room: OpenRoom
+    join_room: JoinRoom
+    keep_line: KeepLine
+    open_limiter: RateLimiter
+    join_limiter: RateLimiter
+    line_limiter: RateLimiter
+
+
+def build_duels(
+    settings: Settings | None = None, rooms: RoomStore | None = None, lines: Lines | None = None
+) -> DuelServices:
+    """Rooms of the duel on line (spec 20, C.2); in the memory of this process when no Redis is wired (tests)."""
+    store: RoomStore = rooms if rooms is not None else InMemoryRoomStore()
+    secret = settings.turn_secret.get_secret_value() if settings and settings.turn_secret else None
+    cloudflare = settings.cloudflare_turn_key_secret if settings else None
+    relay = Relays(
+        Coturn(urlsplit(settings.public_base_url).hostname if settings else None, secret),
+        CloudflareTurn(
+            settings.cloudflare_turn_key_id if settings else None,
+            cloudflare.get_secret_value() if cloudflare else None,
+            utc_now,
+        ),
+    )
+    return DuelServices(
+        open_room=OpenRoom(store, relay, new_room_id, new_secret_token, utc_now),
+        join_room=JoinRoom(store, relay, new_secret_token, utc_now),
+        keep_line=KeepLine(store, lines if lines is not None else InMemoryLines(), new_object_key, utc_now),
+        open_limiter=SlidingWindowLimiter(DUEL_ROOMS_PER_HOUR, 3600.0),
+        join_limiter=SlidingWindowLimiter(DUEL_JOINS_PER_HOUR, 3600.0),
+        line_limiter=SlidingWindowLimiter(DUEL_LINES_PER_10_MIN, 600.0),
+    )
+
+
 @dataclass
 class Container:
     settings: Settings
@@ -435,6 +488,7 @@ class Container:
     upload_limiter: RateLimiter = field(default_factory=lambda: SlidingWindowLimiter(20, 3600.0))
     forge: ForgeServices = field(default_factory=build_forge)
     chibi_gallery: "ChibiGalleryServices | None" = None
+    duels: DuelServices = field(default_factory=build_duels)
     engine: AsyncEngine | None = None
     redis: ArqRedis | None = None
     handlers: dict[str, JobHandler] = field(default_factory=dict)
@@ -607,6 +661,7 @@ def build_container(settings: Settings, *, with_analysis: bool = False, light_on
         get_project_edits=GetProjectEdits(projects),
         save_project_edits=SaveProjectEdits(projects),
         chibi_gallery=build_chibi_gallery(settings),
+        duels=build_duels(settings, RedisRoomStore(redis), RedisLines(redis)),
         engine=engine,
         redis=redis,
         handlers=handlers,
@@ -617,6 +672,7 @@ def build_container(settings: Settings, *, with_analysis: bool = False, light_on
         ("accounts", container.accounts),
         ("templates", container.templates),
         ("models", container.models),
+        ("duels", container.duels),
         ("projects", container),
     ):
         share_limiters(owner, redis, name)

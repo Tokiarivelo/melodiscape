@@ -10,6 +10,7 @@ import { ContinueListening } from "./ContinueListening";
 import { AnalysingRow } from "./AnalysingRow";
 import { DemoHero } from "./DemoHero";
 import { DropZone } from "./DropZone";
+import { DuelCard } from "./DuelCard";
 import { FeaturedWorlds } from "./FeaturedWorlds";
 import { SongList } from "./SongList";
 
@@ -26,6 +27,7 @@ export function LibraryPage() {
           <h1 className="text-2xl font-semibold">{t("title")}</h1>
         </header>
         <DemoHero />
+        <DuelCard />
         <CatalogSongs />
         <AnalysingRow />
         <ContinueListening entries={songs} onRemove={remove} />

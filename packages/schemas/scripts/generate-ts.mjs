@@ -26,6 +26,15 @@ function inlineRefs(node, defs) {
   return out;
 }
 
+// json-schema-to-zod 2.x types a `oneOf` as `any`: a pydantic union told apart by one field becomes a zod one, and is typed.
+function parserOverride(node) {
+  const key = node.discriminator?.propertyName;
+  if (!key || !Array.isArray(node.oneOf)) return undefined;
+  const kinds = node.oneOf.map((variant) => jsonSchemaToZod(variant, { parserOverride }).trim());
+  const about = node.description ? `.describe(${JSON.stringify(node.description)})` : '';
+  return `z.discriminatedUnion(${JSON.stringify(key)}, [${kinds.join(', ')}])${about}`;
+}
+
 const pascal = (s) => s.replace(/(^|[-_.])(\w)/g, (_, __, c) => c.toUpperCase());
 
 rmSync(outDir, { recursive: true, force: true });
@@ -38,7 +47,7 @@ for (const file of files) {
   const schema = inlineRefs(raw, raw.$defs ?? {});
   const base = file.replace(/\.schema\.json$/, ''); // e.g. health.v1
   const typeName = pascal(base.replace(/\.v\d+$/, '')); // Health
-  const code = jsonSchemaToZod(schema, { name: `${typeName}Schema`, module: 'esm', type: typeName });
+  const code = jsonSchemaToZod(schema, { name: `${typeName}Schema`, module: 'esm', type: typeName, parserOverride });
   const idLine = `export const ${typeName}SchemaId = ${JSON.stringify(schema.$id)} as const;\n`;
   const tsFile = `${base.replace('.', '-')}.ts`; // health-v1.ts (kebab-case)
   writeFileSync(join(outDir, tsFile), `${HEADER}\n${code.trim()}\n\n${idLine}`);

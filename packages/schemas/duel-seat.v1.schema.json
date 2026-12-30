@@ -1,0 +1,113 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "music-world.duel-seat.v1",
+  "$comment": "GENERATED — do not edit. Source: apps/api/music_world/schemas (run `make schemas`).",
+  "$defs": {
+    "DuelIceServer": {
+      "additionalProperties": false,
+      "description": "`RTCIceServer`: tells a device its public address, or carries the fight when no direct way exists.",
+      "properties": {
+        "by": {
+          "description": "Whose it is: the players may choose between the two.",
+          "enum": [
+            "own",
+            "cloudflare"
+          ],
+          "title": "By",
+          "type": "string"
+        },
+        "urls": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 4,
+          "minItems": 1,
+          "title": "Urls",
+          "type": "array"
+        },
+        "username": {
+          "anyOf": [
+            {
+              "maxLength": 256,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Username"
+        },
+        "credential": {
+          "anyOf": [
+            {
+              "maxLength": 256,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Dies with the room.",
+          "title": "Credential"
+        }
+      },
+      "required": [
+        "by",
+        "urls"
+      ],
+      "title": "DuelIceServer",
+      "type": "object"
+    },
+    "DuelSide": {
+      "description": "0 made the room and makes the offers, 1 came by link.",
+      "maximum": 1,
+      "minimum": 0,
+      "type": "integer"
+    }
+  },
+  "additionalProperties": false,
+  "description": "A place in a room, given once to the one who takes it.",
+  "properties": {
+    "room": {
+      "description": "What the link carries.",
+      "maxLength": 32,
+      "title": "Room",
+      "type": "string"
+    },
+    "side": {
+      "$ref": "#/$defs/DuelSide"
+    },
+    "token": {
+      "description": "Proves the place, also when coming back; never in an address.",
+      "maxLength": 64,
+      "title": "Token",
+      "type": "string"
+    },
+    "iceServers": {
+      "description": "Empty: devices of the same network only.",
+      "items": {
+        "$ref": "#/$defs/DuelIceServer"
+      },
+      "maxItems": 4,
+      "title": "Iceservers",
+      "type": "array"
+    },
+    "closesAt": {
+      "description": "The room is over at this time, whoever is in it.",
+      "format": "date-time",
+      "title": "Closesat",
+      "type": "string"
+    }
+  },
+  "required": [
+    "room",
+    "side",
+    "token",
+    "iceServers",
+    "closesAt"
+  ],
+  "title": "DuelSeat",
+  "type": "object"
+}

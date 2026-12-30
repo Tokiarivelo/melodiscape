@@ -2,6 +2,8 @@
 export const DEMO_COVER = '/templates/living-city.webp';
 export const DEMO_PATH = '/play/demo';
 export const STORE_PATH = '/templates';
+export const DUEL_PATH = '/duel';
+export const DUEL_ROOM_PATH = '/duel/room';
 /** Songs shown in "Continue listening". */
 export const CONTINUE_LIMIT = 5;
 /** Worlds shown in the featured row. */

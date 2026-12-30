@@ -102,3 +102,45 @@ joints and of the shapes of the face. The duel offers only the characters that h
 
 `node apps/web/scripts/duel-check.mjs` now lets two computers fight, one match after the other (`--show`: the demonstration). TCL, production build over USB, **hot** (39 to 40 °C, thermal status 3), 120 s: 60.2 pictures a second, 0.04 % late,
 152,585 triangles and 27 draws at most. Not measured cold, nor in a headset.
+
+## Rooms and signalling (`apps/api/music_world/duels/`, C.2)
+
+- The server brings two devices together and nothing more: no button, name or result comes to it. Contracts: `schemas/duel.py` (`DuelSeat`, `DuelSaid`, `DuelTold`); routes and close codes in `PROJECT.md` § 9.
+- **A place is a token**, given once, kept sealed (SHA-256), said in the first message of the line. It is what lets a player come back (8.8): the page keeps it, opens a new line and enters again; the newest line has the place, the older one ends with 4409.
+- **Side 0 makes the offers.** It offers at every `other: here`, which is said again when the other one came back on a new line: the old way between them is dead by then.
+- **The room is looked at, not told**: a letter between two API workers says only "look again", and a line tells its device the difference between the room now and what it told before. A letter that is lost is made good at the next beat (15 s).
+- Nothing is kept (8.7, 8.11): `leave` removes the room at once for both; otherwise it is forgotten 15 minutes after the last sign of life (time to send the link with another app), and 3 hours after it was made whoever is in it.
+- The ten seconds of 8.8 are counted by the page that stays, not by the server: a player can lose the server's line while the fight goes on between the devices.
+- **Our own relay** (owner, 2026-12-30; question 33): service `turn` (coturn) on the instance of the site. One switch, `TURN_SECRET`: the API signs with it a pass for each player (`infrastructure/coturn.py`), which dies with the room; the two never talk to each other. Empty: no relay, devices of the same network only.
+- **Cloudflare's relay beside it** (owner, 2026-12-30): `infrastructure/cloudflare_turn.py` asks Cloudflare for a pass per player, 3 s at most; a refusal or a silence gives an empty list and a warning, never an error. `relays.py` asks both at once and gives the page every relay that answered, each marked `by: own | cloudflare`.
+  The browser tries all of them and keeps the best way that works: this is the load balancing, and the replacement when one is full. The room also has a switch (Automatic, ours, Cloudflare's) which makes the two devices look for a new way through that one only. Tried with false answers of Cloudflare only: no key exists yet.
+- Our relay was tried with a browser that may only go through it: a right pass carries the fight, a wrong one and an old one get nothing, a private address is refused. Not tried yet: the instance itself and its firewall.
+- Seen on two uvicorn workers and Redis (2026-12-30): ten rooms at once, a line cut without a goodbye and taken up again, `leave`; no error in the log. The time of a letter was not measured seriously, the computer was busy with other work.
+
+## The direct line and the room (`features/duel/lib/net/`, C.3)
+
+- `ServerLine` (WebSocket: who is there, letters), `DirectLink` (WebRTC), `NetDriver` (the fight, on `Session`), `Room` (holds the three, the only one the page knows). No React in any of them: `room.test.ts` plays whole duels between two rooms on a false network.
+- **Two channels, agreed in advance**: `buttons` (no order, never sent again: a late input is worthless, the next packet carries it, 8.4) and `talk` (in order, sure: fighter, place, song, ready, start, stop).
+- **Every call has a number** (`call` in offer, answer and candidate): a letter of an older call, still on its way after somebody came back, is dropped. Side 0 offers, again after 4 s without an answer.
+- The host chooses the place and the song, each their own fighter. The start holds the length, the intro and a sum of what both loaded: two versions of the game do not fight, they say so.
+- **Who has left**: nothing heard for 1 s, the page says so and counts; 10 s, the other one wins (8.8). A page that was loaded again comes back to the room (its place is in `sessionStorage`), not to the fight: the inputs are gone with the page. A phone that slept more than 2 s knows that it is the one who was away.
+- The end of a match is shown only when its tick is certain (8.6): the picture holds still for a few ticks.
+- The quality of the line is always in sight: milliseconds, direct or through a relay, good / fair / weak.
+- **The time goes on when the sound stands still** (`song-clock.ts`): without it, a call on the phone would freeze the fight and count as leaving.
+- **The drawing loop is a class of its own** (`xr/fight/picture-loop.ts`): a load of new fighters took back the picture that was asked for but kept its number, so the loop never started again. On line this froze the host whenever the other one's fighter came late.
+
+## Proof of the line (2026-12-30, C.4)
+
+`scripts/duel-line-check.mjs`: both press keys as somebody in a hurry, the quick channel is made late and lossy, the delay is set during the fight from the trip the game measures. It refuses to conclude when the line was not bad enough or when nobody was hit.
+
+| Wanted | There and back, middle (most) | Corrections of more than 3 ticks a second | Most ticks at once |
+|---|---|---|---|
+| Two pages, 100 ms, 2 % lost, 30 s | 101 (113) ms | 0.03 and 0.00 | 4 |
+| Computer and TCL T702W, 100 ms, 2 % lost, 41 s | 100 (111) ms | 0.02 and 0.00 | 4 |
+| The same, through our relay only, 20 s | 101 (111) ms | 0.05 and 0.05 | 4 |
+| Computer and phone, the line as it is, 25 s | 4 (11) ms | 0.36 and 0.00 | 4 |
+| Control: two pages, 250 ms, 2 % lost, 12 s | 254 (298) ms | 14 (must fail, and does) | 8 |
+
+- The goal of 8.9 (less than 1 a second) holds. The two devices saw the same fight in every run: the sums never differed.
+- The home Wi-Fi of the test keeps its devices apart (not even a `ping` goes through): they met only once a relay told them their addresses, here a `coturn` on this computer reached by USB. **"Same network" is not enough on such a box**: without a relay the page says that no way was found.
+- Not measured: a mobile network, two real homes, the relay on the instance, Cloudflare's relay.
