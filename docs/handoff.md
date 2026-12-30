@@ -12,7 +12,6 @@ Read docs/handoff.md and continue with the next actions.
 
 - **Chibi duel, phases A and B, and task C.1** (spec `20-chibi-duel`) are in `main` (pull requests #131 and the one of `phase-B-duel-rules`) and in **`v1.9.0`** (2026-12-30, asked by the owner). Rollback: `v1.8.3`.
   Tests before the merge: web 2594 (four parts, two at a time), API 601, `test_fight` 29, gallery scripts, tsc, eslint (0 errors), ruff, mypy, architecture, all OK. No service left running.
-
 - **`v1.8.2`** (7db86913) came on 2026-12-30 at 09:15 UTC: the demo is the Living City (phase O4, pull request #128) and generation 17 (#127). Rollback: `v1.8.1` (4f7d1529). Page: https://claude.ai/artifact/2TFxXkaMreWzQyUWmmx7tj
   Seen online in a real browser: the town at sunset, song playing, health and ready ok, 9 public characters, new cover. On the owner's phone (production build, thermal status 3): 15 / 20 / 25 pictures a second (explore, walk, ride). Not checked: headset, upload.
 - **`v1.8.3`** (68cfae36) is live since 2026-12-30 09:37 UTC: the same with the compressed textures, which the security rule of the site used to block (7.4, #129). Rollback: `v1.8.2`. `models/civic_stadium.lod` is missing (404, the full model is drawn): `scripts/blender/lods/build.mjs`.
