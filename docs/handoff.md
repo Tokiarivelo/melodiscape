@@ -1,6 +1,6 @@
 # Handoff
 
-> **Date:** 2026-12-29 · **Last updated by:** Claude Code
+> **Date:** 2026-12-30 · **Last updated by:** Claude Code
 > **Format:** 6 fixed sections, **150 lines max**, rewritten at each handoff (see `.kiro/steering/handoff.md`).
 
 Resume line:
@@ -10,7 +10,7 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 1. Repository state
 
-- Branch `claude/gracious-faraday-znq4zb`: task 2.114, no pull request yet (the owner has to ask for it).
+- Branch `claude/gracious-faraday-znq4zb`: tasks 2.114 and 2.115, pull request #123, open; the owner decides on the merge.
 - Tasks 2.94 to 2.113 and phases O1 to O3 are in `main`.
 - PR #105 (`phase-G3-chibi-collar-points`, tasks 2.36–2.40 on the older `ai/parts/`) is merged, worktree in
   `.claude/worktrees/`; it holds `scripts/chibi/gallery_version.py`.
@@ -18,7 +18,7 @@ Read docs/handoff.md and continue with the next actions.
   `infra/docker-compose.yml`, `ai/parts/garment.py`, the v20–v22 entries in `scripts/chibi/build_gallery.py`, the gen8-sheet gallery manifest
   and versions v28–v30, the `morpho-v1` / `morpho-v2` gallery versions and their manifests, the local reference viewer under
   `apps/web/src/{app/(bare)/forge/reference,app/dev-reference,features/forge-reference,xr/forge/reference-viewer.ts}`.
-- Tests 2026-12-29 (task 2.114): all web suites 2380 OK, tsc clean, eslint 0 errors, realistic-objects 5 OK, architecture OK; the API was not touched. In a cloud container without `torch`:
+- Tests 2026-12-30 (task 2.115): all web suites 2481 OK, tsc clean, eslint 0 errors, realistic-objects 5 OK, architecture OK; the API was not touched. In a cloud container without `torch`:
   593 OK, 2 skipped, 1 failed only because of the AWS settings of the cloud container (`test_s3_client`, passes with `AWS_CONFIG_FILE=/dev/null`); mypy: one error, `torch` missing here. Web and API not running.
   Suites go two by two (`--maxWorkers 2`), under two minutes each; API: `uv sync --frozen --no-install-package torch --no-install-package torchaudio`, then `uv run --no-sync pytest`.
 - Owner's files: `~/Téléchargements/chibi-morpho/<character>/` and `~/Téléchargements/chibi-boy-gen8/parties-v30/`.
@@ -37,16 +37,14 @@ Read docs/handoff.md and continue with the next actions.
 - `xr/sharpness.ts` starts again after a gap of 400 ms: at 3 fps it never asks for fewer pixels (sharpness stayed at 2).
 - Tests the same day on this commit: web 2446, API 598, chibi-figure 176, chibi-animate 51, chibi-decor 8, gallery 15, other skills 14, PICO app (JVM) 15, all OK; tsc, eslint, ruff, mypy, schemas and architecture clean.
 
-## 2. Last session (2026-12-29, Claude Code, spec 19 task 2.114: vehicles built like in a workshop)
+## 2. Last session (2026-12-30, Claude Code, spec 19 task 2.115: an inside for every vehicle)
 
-- Owner's request: in the song that builds a car, real mechanics in order (engine, gearbox, frame, axles, tyres...); seats that came through the glass; bonnets that fell too much; crumpled lines; the room too dark.
-- Twelve road vehicles have a running gear of their own: nine files `apps/web/public/making/mech_*.glb` (`mech_kit.py`, `build_mechanics.py`, `tools/ship_mechanics.sh`), told by `engine/making/mechanics.ts`, played by `xr/making/cut.ts`.
-- Car bodies made again (`build_motor.py`, taxi and police in `build_fleet.py`): two curves for body and cabin, a rule that refuses a seat less than 50 mm under the skin, panes drawn in the plane they lean in, panels cut right through.
-- Light: `WORKSHOP` in `chibi-cinema-look.ts`, for objects and for chibis; a lamp follows the camera, pale coachwork gets less. Four more vehicles in the choice (44 objects); all cards made again in this light.
-- How to add a vehicle, faults and cures: skill `making-stage` § 4 and 7; bodies: `realistic-objects/MEMORY.md` § 2.114.
-- Room in `public/models` made with `pack/normals.mjs` on 19 older files (normals within 0.24 degrees); about 250 older ones could still give 9 MB.
-- Limits: seen with software drawing only. The metro, boats, aircraft and the cable car have no inside and are still cut in plates. The page "L'atelier" was not put online again.
-- Before it (2026-12-28, tasks 2.109 to 2.113 and phase O2): in the archive.
+- Owner's request: the metro, the boats, the aircraft and the cable car had no mechanics; the page "L'atelier" was not online again. Both done; pull request asked by the owner: #123 (tasks 2.114 and 2.115).
+- `engine/making/machines.ts`: one trade per kind of machine (order of work, camera, stands, engines that turn), `INSIDES` for all 26 vehicles; `xr/making/cut.ts` knows trades only, and cuts long skins in sheets.
+- `bones_kit.py` (frames, ribs, stringers from the drawing of the model), `power_kit.py` (engines, screws, rotors, axles), `build_machines.py`: fourteen files `apps/web/public/making/mech_*.glb`; the cards of these fourteen objects were made again.
+- How to add one, faults and cures: skill `making-stage` § 4 and 7; shapes and sources: `realistic-objects/MEMORY.md` § 2.115.
+- Limits: software drawing only; few photographs could be had (ships, diesels, wings), the other engines are drawn from general knowledge. The pictures of worlds on the page "L'atelier" (`vues/`) were not made again.
+- Before it (2026-12-29, task 2.114: vehicles built like in a workshop): in the archive.
 
 ## 3. Next actions
 
@@ -60,7 +58,7 @@ Read docs/handoff.md and continue with the next actions.
    2026-12-27 (`claude/quest-sea-budget`): `nemo-reef` keeps 60 copies per kind (was 300); at `low`, a model with levels gets a stand-in of 1,000 triangles or the fewest that keep 90 % of its surface (`lightenStandIn`: 18 of 28 sea models lighter, 156 k to 87 k triangles of stand-ins; 10 left as authored, 6 of them under 4 k). Still heavy and left as authored: `staghorn_coral` 17 k, `fish_school` 15 k, `coral_fan` 14 k, `shipwreck` 8 k (their branches break apart: a lighter stand-in has to be made in `build_reef.py` / `build_sea.py`). Not yet measured at `low`; the near level (30–150 k per model) is untouched.
 00. **Human** — `docs/phone-test.md` on the Android phone: send the three reports (living-city, rustic-village, default). They decide what to lighten next.
 0b. **Human** — drive a car, a plane and an airship on a computer, a phone and with a gamepad: say what is too fast, too slow or too low on the screen.
-0a. **Human** — play `?make=object:car_sedan`, `car_suv`, `lorry_box`, `bus_city`: say what is missing in the mechanics and whether the room is light enough; play `?make=chibi` and `?make=object` on a computer with a graphics card and on a phone; listen to the atelier's tune.
+0a. **Human** — play `?make=object:car_sedan`, `car_suv`, `lorry_box`, `metro_head`, `boat_tug`, `plane_light`: say what is missing in the mechanics and whether the room is light enough; play `?make=chibi` and `?make=object` on a computer with a graphics card and on a phone; listen to the atelier's tune.
 
 1. **Human** — look at generation 5 (files sent on 2026-12-24) and at v30 (`parties-v30/`); say what to fix next, whether the renders and models may be
    committed (public repository) and shown on `/chibi`.
@@ -83,7 +81,7 @@ Read docs/handoff.md and continue with the next actions.
 | O1 next gains (a)–(c) | — | todo | § 3, item 00 |
 | O2 the look of a game, 5.1–5.5 | Claude Code | done | § 2 |
 | 19-chibi-pipeline-v2 2.41 | Claude Code | done | `ai/morpho/` |
-| 19-chibi-pipeline-v2 2.42–2.114 | Claude Code | done | `ai/morpho/cast/`, `panels.py`, `boards.py`, `angles.py`, `oval.py`, `prior.py`, `facescore.py`, `chibi-animate/motion/` |
+| 19-chibi-pipeline-v2 2.42–2.115 | Claude Code | done | `ai/morpho/cast/`, `panels.py`, `boards.py`, `angles.py`, `oval.py`, `prior.py`, `facescore.py`, `chibi-animate/motion/` |
 | Chibi v30 verdict | Human | todo | § 3 |
 | 19-chibi-pipeline-v2 2.4 | — | todo | head alone; superseded by 2.12? |
 | Chibi bench 2 verdict + new sheet | Human | todo | gallery link in § 3 |
@@ -119,7 +117,7 @@ Read docs/handoff.md and continue with the next actions.
 
 | Spec | Status | Next task | Section to read |
 |---|---|---|---|
-| 19-chibi-pipeline-v2 | 0–1, 2.1–2.3, 2.5–2.114 done | 2.4 | tasks.md; chibi-figure SKILL.md § 2 |
+| 19-chibi-pipeline-v2 | 0–1, 2.1–2.3, 2.5–2.115 done | 2.4 | tasks.md; chibi-figure SKILL.md § 2 |
 | 18-music-forge | phases 0–14.5 done | human visual/Quest checks | design.md § phases 11–14e |
 | 16-pico-port | 1.1–1.2, 2.1–2.7 done | 1.3, then 3.1 | tasks.md § P3; design.md § Headset tier cuts |
 | 01-foundation | 1–5, 6.1 done | 6.2 / 7, credentials | design.md § Infra |

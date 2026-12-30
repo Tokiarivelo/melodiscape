@@ -25,6 +25,8 @@ Everything shown is a **pure function of the time of the song**: any moment can 
 | `apps/web/src/xr/machine-viewer.ts` | `show(object, song)`, `at(t)`, `performing()` |
 | `apps/web/src/features/making/` | The choice in the pages: `MakeSwitch` (City, Chibi, Object), `MakeChoices` (cards), `MakingStage` (in place of `WorldView`), `useMaking`, `?make=chibi:<generation>` or `?make=object:<model>` |
 | `scripts/blender/making_kit.py`, `build_making.py` | Machines of separate pieces: `making_clock.glb` |
+| `.../machines.ts` | The trades (`Trade`): road, ship, plane, helicopter, metro, cable car, airship, balloon; `INSIDES` says which inside and which trade go with which model |
+| `scripts/blender/bones_kit.py`, `power_kit.py`, `build_machines.py` | Insides of what floats, flies, rolls on rails or hangs: bones cut to the shape of the model, engines, screws, rotors; fourteen files `mech_*.glb` |
 | `scripts/blender/mech_kit.py`, `build_mechanics.py`, `tools/ship_mechanics.sh` | Running gear of the road vehicles: nine files `apps/web/public/making/mech_*.glb` |
 | `apps/api/music_world/chibi_gallery/` | `GET /api/chibi/cast`: the only characters everyone may load |
 | `look/` | Pictures at chosen moments; `atelier/`: the stand-alone page |
@@ -64,7 +66,22 @@ body panel by panel, glass, lamps. Two files in one frame: its running gear (`me
 told apart by matter and place. Its body must really be in panels: `panels()` of `build_motor.py` cuts right through the sheet, and `skin_of` paints each side.
 To add one: (1) `build_mechanics.py`: a line with the length, the axles and the wheels **of the model** (`tools/dims.cjs`), then `tools/run.sh build_mechanics mech_X` and `tools/ship_mechanics.sh mech_X`; (2) a line in
 `ROAD_VEHICLES`; (3) look at every chapter, then at the finished thing from below, behind and the sides: nothing of the running gear may come through the body; (4) the steps of section 5.
-A vehicle without a line there (metro, boats, aircraft, cable car) is still cut in plates.
+
+**The other machines** (`machines.ts`): the same two files, one trade each. A **trade** holds its chapters, the ones seen from near (`near`), when stands go (`leaves`) and engines turn (`starts`), where a piece of the model belongs (`place`), how it comes
+(`way`), the opened view (`apart`) and the camera (`round`).
+
+| Trade | Order of work |
+|---|---|
+| Ship | engine on a trestle, keel, frames from the stern, shaft with screw and rudder, hull strake by strake, deck, cabins, rig or containers, lights |
+| Plane | engine (its propeller turns once the structure is there), frames and stringers, ribs and spars, cables and landing gear or floats, seats, skin, glass |
+| Helicopter | turbine, gearbox and mast, frames, seats, skin, rotors, glass |
+| Metro | wheelsets, motors, bogies, sills, joists and posts, air and electricity, seats, body, glass |
+| Cable car | grip on a real rope between two trestles, hanger and dampers, frame, door gear, benches, panels |
+| Airship, balloon | rings and girders, gas cells, engines, gondola, envelope; burner, basket, bottles, hoses, envelope gore by gore |
+
+To add one: (1) in `build_machines.py`, `Hull(builder, depth)` or `caught(build_aircraft, "cabin_shell", builder)` reads the drawing of the model, so nothing is measured twice; `skeleton`, `fuselage_bones`, `wing_bones`, then an engine of `power_kit.py`
+through `k.sized`; `trestle` under it (it leaves by itself); (2) a line in `INSIDES`, with `sheet` when the model has a skin longer than about 1.6 times that many metres: it comes in sheets, from its own side; (3) look at
+twelve moments and at the opened view (88 s in the tool's song); (4) names of new chapters in the three catalogues, `making.consts.ts` and `atelier/index.html`. `machines.test.ts` fails for a vehicle without an inside or a chapter without a name.
 
 **A machine of separate pieces** (`machine`): for things whose inside matters (a clock, an engine).
 1. Work out the trains on paper: teeth, module, distances. Two wheels mesh when the distance is `module * (n1 + n2) / 2` and one is turned half a tooth. A clock's hands must turn 12 to 1.
@@ -111,6 +128,13 @@ A page that stands alone: the making of 9 characters and 44 objects on an origin
 | Gear asked for as `mech_x.glb.glb` | the loader adds the ending | names without it |
 | White van or plane burnt | the same lamps for all colours | `bearing` and `glare` in `cut.ts` |
 | Frame and axles seen from the front only | the camera went on turning whatever the work | `roundAt`: three-quarter and side views for these chapters |
+| Dotted bright lines on a hull, a sail, a fuselage | two sheets that share an edge, each moved by its own sum: the last bit differs and the light comes through | a piece that is home is drawn exactly where the file says (`cutStill` in `cut.ts`) |
+| Engine of a boat hidden behind its frames | the order of a shipyard, keel first | engine first, on its trestle, then the ship round it |
+| Mast or sails out of the picture | camera on the hull alone | `tall`: from that chapter on, all of it is seen |
+| Two engines, both tiny | long shafts, funnels or cables in the chapter seen from near | they go to a later chapter |
+| Screw that wobbles | turned round the middle of its box: three blades are not as wide on both sides | `heartOf`: the middle of its surface |
+| A sheet of the hull arriving with the cabins | its fenders and its name are more steel than paint | a sheet is told by its size and its side too |
+| Page online: "Failed to fetch" for every model | the host forbids `fetch('blob:...')`, and three reads the pictures of a model that way | the small `fetch` at the top of `atelier/index.html` answers for `blob:` |
 | Backtick in a shader string | ends the template string | none in GLSL, not even in a comment |
 
 Not verified: speed on a real graphics card, a phone or a headset (only software rendering here); the sound of the tune was measured, not listened to.

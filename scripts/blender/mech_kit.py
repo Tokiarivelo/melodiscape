@@ -2,7 +2,7 @@
 
 Every part remembers when and how it comes: `Mech.part(how)` opens the next part, all that is drawn after it belongs to it. The attribute
 `_step` = chapter * 10000 + order * 64 + from (0 above, 1-2 +X -X, 3-4 +Y -Y, 5 low, 6 a stand, 7 the engine's stand) + 8 if it is screwed in, + 16 if it
-turns round X once the engine runs, + 32 round Y; `apps/web/src/engine/making/mechanics.ts` reads it.
+turns round X once the engine runs, + 32 round Y, + 48 round Z; `apps/web/src/engine/making/mechanics.ts` reads it.
 
 Drawn after photographs of open engines, bare suspensions on their stands and running gear without a body (credits: realistic-objects/MEMORY.md).
 Metres, Z up, nose toward +X, the ground at z = 0: the frame of the world's own model of the vehicle, so that both fit without a move.
@@ -59,18 +59,21 @@ def rect(w: float, h: float, y: float = 0.0, z: float = 0.0, r: float = 0.012) -
 
 
 class Mech(Sculpt):
-    def __init__(self) -> None:
+    def __init__(self, chapters: dict[str, int] | None = None) -> None:
         super().__init__()
+        self.names, self.last = chapters or CHAPTERS, {}
         self.steps: list[np.ndarray] = []
         self.told: list[dict] = []
         self.now, self.chapter, self.order = 0, 0, -1
 
     # -- when and how ----------------------------------------------------------------------------------------------------
     def begin(self, chapter: str) -> None:
-        self.chapter, self.order = CHAPTERS[chapter], -1
+        self.last[self.chapter] = self.order
+        self.chapter = self.names[chapter]
+        self.order = self.last.get(self.chapter, -1)
 
     def part(self, how: int = DOWN, runs: str = "") -> None:
-        """`runs`: the axis it turns round once the engine runs, "x" or "y" of the place where it is drawn."""
+        """`runs`: the axis it turns round once the engine runs, "x", "y" or "z" of the place where it is drawn."""
         self.order += 1
         if self.order > 155:
             raise ValueError("a chapter holds 156 parts at most")
@@ -96,8 +99,8 @@ class Mech(Sculpt):
                 bits = {BELOW: 5, STAND: 6, CRADLE: 7}.get(how, 0)
             bits += 8 if how in (SCREW, SIDE_SCREW) else 0
             if t["runs"]:
-                turn = np.abs(t["at"] @ np.array((1.0, 0, 0) if t["runs"] == "x" else (0, 1.0, 0)))
-                bits += 16 if turn[0] > turn[1] else 32
+                turn = np.abs(t["at"] @ np.eye(3)["xyz".index(t["runs"])])
+                bits += (16, 32, 48)[int(turn.argmax())]
             out.append(t["code"] + bits)
         return np.array(out, float)
 
@@ -111,6 +114,25 @@ class Mech(Sculpt):
         """`build()` on the -Y side, then its twin on the other: each has parts of its own."""
         for flip in (False, True):
             self.place(build, flip_y=flip)
+
+    def sized(self, build, move=(0, 0, 0), s: float = 1.0, axes=None) -> None:
+        """`build()` `s` times as large, moved, its three axes laid along `axes` (rows: where X, Y, Z of the drawing go)."""
+        keep = self.at.copy()
+        turn = Matrix(np.array(axes, float).T.tolist()).to_4x4() if axes is not None else Matrix.Identity(4)
+        self.at = self.at @ Matrix.Translation(move) @ turn @ Matrix.Scale(s, 4)
+        build()
+        self.at = keep
+
+    def strip(self, path, side, wide: float, deep: float, color: str = COAT, matter: str = "paint", closed: bool = False) -> None:
+        """A flat bar bent along a path that lies square to `side`: `wide` along it, `deep` toward the inside of the bend."""
+        p, s = np.asarray(path, float), np.asarray(side, float)
+        t = np.roll(p, -1, 0) - np.roll(p, 1, 0) if closed else np.gradient(p, axis=0)
+        t /= np.maximum(np.linalg.norm(t, axis=1), 1e-9)[:, None]
+        u = np.cross(np.broadcast_to(s, t.shape), t)
+        ring = np.stack([p + s * wide / 2 * a + u * deep / 2 * b for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))], 1).reshape(-1, 3)
+        n = len(p)
+        f = [(k * 4 + i, (k + 1) % n * 4 + i, (k + 1) % n * 4 + (i + 1) % 4, k * 4 + (i + 1) % 4) for k in range(n if closed else n - 1) for i in range(4)]
+        self.add(ring, f + ([] if closed else [(3, 2, 1, 0), tuple((n - 1) * 4 + i for i in range(4))]), color, matter)
 
     # -- plates in the three planes ----------------------------------------------------------------------------------------
     def across(self, loop, x, thick, color, matter="steel", holes=(), bevel=0.0) -> None:
@@ -180,7 +202,7 @@ class Mech(Sculpt):
 
 
 # -- the engine -----------------------------------------------------------------------------------------------------------
-def engine(k: Mech, n: int = 4, cover: str = RED, diesel: bool = False, turbo: bool = True, fan: bool = False) -> dict:
+def engine(k: Mech, n: int = 4, cover: str = RED, diesel: bool = False, turbo: bool = True, fan: bool = False, stand: bool = True) -> dict:
     """An engine in line, its crankshaft along X at the origin. Answers where things can be fixed to it."""
     p, b, hub = 0.090, 0.040, 0.040  # from bore to bore, radius of a bore, radius of the crank
     L, H = n * p + 0.05, 0.225
@@ -188,13 +210,14 @@ def engine(k: Mech, n: int = 4, cover: str = RED, diesel: bool = False, turbo: b
     turns = {3: [0, 120, 240], 4: [0, 180, 180, 0], 6: [0, 120, 240, 240, 120, 0]}[n]
     x1, x0 = L / 2, -L / 2
     k.begin("engine")
-    k.part(CRADLE)  # the stand it is built on: two trestles and their feet
-    for x in (x0 + 0.03, x1 - 0.03):
-        for s in (-1, 1):
-            k.bar((x, s * 0.10, -0.075), (x, s * 0.20, k.floor), 0.013, YELLOW, "paint", 10)
-        k.box((x, 0, -0.082), (0.035, 0.28, 0.022), YELLOW, "paint", 0.004)
-        k.box((x, 0, k.floor + 0.012), (0.05, 0.50, 0.024), YELLOW, "paint", 0.004)
-    k.box((0, 0, (k.floor - 0.075) / 2), (L - 0.06, 0.022, 0.022), YELLOW, "paint", 0.004)
+    if stand:
+        k.part(CRADLE)  # the stand it is built on: two trestles and their feet
+        for x in (x0 + 0.03, x1 - 0.03):
+            for s in (-1, 1):
+                k.bar((x, s * 0.10, -0.075), (x, s * 0.20, k.floor), 0.013, YELLOW, "paint", 10)
+            k.box((x, 0, -0.082), (0.035, 0.28, 0.022), YELLOW, "paint", 0.004)
+            k.box((x, 0, k.floor + 0.012), (0.05, 0.50, 0.024), YELLOW, "paint", 0.004)
+        k.box((0, 0, (k.floor - 0.075) / 2), (L - 0.06, 0.022, 0.022), YELLOW, "paint", 0.004)
 
     k.part(DOWN)  # the block, its bores open
     bores = [circle(x, 0, b, 28) for x in xs]

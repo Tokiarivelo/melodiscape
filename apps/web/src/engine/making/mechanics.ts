@@ -31,7 +31,7 @@ export interface RoadVehicle {
 
 const SALOON: RoadVehicle = { gear: 'mech_saloon', r: 0.335, axles: [1.48, -1.32] };
 const VAN: RoadVehicle = { gear: 'mech_van', r: 0.35, axles: [1.87, -1.7] };
-/** Vehicles whose inside is known; the others are cut in plates (`xr/making/cut.ts`). */
+/** Road vehicles; what floats, flies, rolls on rails or hangs from a rope is in `machines.ts`. */
 export const ROAD_VEHICLES: Readonly<Record<string, RoadVehicle>> = {
   car_sedan: SALOON,
   cab_taxi: SALOON,
@@ -55,8 +55,8 @@ export interface Way {
   readonly from: Three;
   /** Turns it makes on the way: a screw going in. */
   readonly spin: number;
-  /** Turns round x and round z once the engine runs. */
-  readonly runs: 'x' | 'z' | null;
+  /** The axis it turns round once the engine runs. */
+  readonly runs: 'x' | 'y' | 'z' | null;
   /** A stand: it goes away when the wheels are on (`wheels`), or when the engine is in its frame (`frame`). */
   readonly until: 'wheels' | 'frame' | null;
 }
@@ -90,7 +90,7 @@ export function stepOf(code: number): Step {
   return {
     chapter,
     order: rest >> 6,
-    way: { from: [x * near, y * near, z * near], spin: screw ? 5 : 0, runs: rest & 16 ? 'x' : rest & 32 ? 'z' : null, until: from === 6 ? 'wheels' : from === 7 ? 'frame' : null },
+    way: { from: [x * near, y * near, z * near], spin: screw ? 5 : 0, runs: ([null, 'x', 'z', 'y'] as const)[(rest >> 4) & 3]!, until: from === 6 ? 'wheels' : from === 7 ? 'frame' : null },
   };
 }
 
@@ -104,6 +104,7 @@ export interface Found {
 }
 
 export interface Whole {
+  /** With its mirrors, its wings, its masts. */
   readonly min: Three;
   readonly max: Three;
   /** From the middle to the side of the body, without its mirrors. */
@@ -116,6 +117,8 @@ export interface Place {
   readonly with: string | null;
   /** Small comes first. */
   readonly order: number;
+  /** It turns round this axis with the engine: the propeller of a model. */
+  readonly runs?: 'x' | 'z';
 }
 
 const GLOW: ReadonlySet<MatterName> = new Set(['lamp', 'glow']);

@@ -13,6 +13,8 @@ export const thumbnailOf = (id: string): string => `/making/${id}.webp`;
 const CHAPTERS = [
   'armature', 'clay', 'shape', 'detail', 'paint', 'varnish', 'foundations', 'walls', 'openings', 'finish', 'lights', 'chassis', 'cabin', 'body', 'windows',
   'engine', 'gearbox', 'axles', 'wheels', 'base', 'frame', 'train', 'escapement', 'dial', 'case',
+  'bogies', 'equipment', 'keel', 'frames', 'shaft', 'hull', 'deck', 'house', 'fitting', 'structure', 'wings', 'gear',
+  'skin', 'rotor', 'grip', 'hanger', 'doors', 'cells', 'envelope', 'burner', 'basket', 'bottles', 'rigging', 'flame',
 ] as const;
 
 /** The message of a chapter; null for one nobody named yet. */

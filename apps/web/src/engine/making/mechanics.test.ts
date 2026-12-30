@@ -10,13 +10,13 @@ const piece = (matter: Found['matter'], min: Found['min'], max: Found['max'], co
 const chapter = (p: Found): number => placeOf(p, saloon, car).chapter;
 
 describe('mechanics', () => {
-  it('has a file of running gear for every vehicle it knows, and knows every road vehicle on offer but the metro', () => {
+  it('has a file of running gear for every vehicle it knows, and knows every road vehicle on offer', () => {
     for (const [id, { gear, axles, r }] of Object.entries(ROAD_VEHICLES)) {
       expect(existsSync(join(process.cwd(), 'public/making', `${gear}.glb`)), id).toBe(true);
       expect(axles[0]! - axles[1]!).toBeGreaterThan(5 * r);
     }
     const unknown = MAKING_OBJECTS.filter((o) => o.group === 'road' && !(o.id in ROAD_VEHICLES)).map((o) => o.id);
-    expect(unknown).toEqual(['metro_head']);
+    expect(unknown).toEqual(['metro_head']); // It rolls on rails: `machines.ts`.
   });
 
   it('reads what the modeller wrote on a part', () => {
@@ -26,6 +26,7 @@ describe('mechanics', () => {
     expect(screw.way.from[2]).toBeGreaterThan(0);
     expect(stepOf(FRAME * 10000 + 6).way.until).toBe('wheels');
     expect(stepOf(7).way.until).toBe('frame');
+    expect([16, 32, 48].map((bits) => stepOf(bits).way.runs)).toEqual(['x', 'z', 'y']);
   });
 
   it('begins with the engine and ends with the lights', () => {

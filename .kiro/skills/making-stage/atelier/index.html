@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8">
 <title>L’atelier de Melodiscape</title>
-<meta name="claude:search" content="An interactive 3D workshop led by music: pick a small character, a car, a boat, a plane, a house, a castle or a skeleton clock, press play, and it is put together on a stage of turning clock wheels, on the beats. A built-in tune plays, or a song of one's own. Below, pictures of a city, an island, beaches, skies and rides seen from inside vehicles. Dark blue night look, brass and ruby.">
+<meta name="claude:search" content="An interactive 3D workshop led by music: pick a small character, a car, a boat, a plane, a house, a castle or a skeleton clock, press play, and it is put together on a stage of turning clock wheels, on the beats. A car, a van, a lorry or a bus is built from the engine up: gearbox, frame, axles, wheels, seats, then the body panel by panel. A built-in tune plays, or a song of one's own. Below, pictures of a city, an island, beaches, skies and rides seen from inside vehicles. Dark blue night look, brass and ruby.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,500;6..96,600&family=Instrument+Sans:wght@400;500;600&display=swap">
 <style>
@@ -102,13 +102,22 @@ figure img{display:block;width:100%;height:auto;aspect-ratio:16/10;object-fit:co
  <li>Personnages originaux de Melodiscape. Les marques visibles sur les véhicules et les enseignes sont inventées.</li></ul>
 </div></section>
 </main>
+<script>
+{
+// The loader reads the models' own pictures back through blob: addresses, which a strict host refuses: answered from memory, without the network.
+const kept=new Map(),make=URL.createObjectURL.bind(URL),drop=URL.revokeObjectURL.bind(URL),get=window.fetch.bind(window);
+URL.createObjectURL=(b)=>{const u=make(b);kept.set(u,b);return u};
+URL.revokeObjectURL=(u)=>{kept.delete(u);drop(u)};
+window.fetch=(q,o)=>{const b=kept.get(typeof q==='string'?q:q.url);return b?Promise.resolve(new Response(b)):get(q,o)};
+}
+</script>
 <script src="vignettes.js"></script>
 <script src="atelier.js"></script>
 <script>
 {
 const ITEMS=/*ITEMS*/[];
 const $=(id)=>document.getElementById(id),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
-const CHAPTERS={engine:'Le moteur',gearbox:'La boîte de vitesses',axles:'Les ponts et les freins',wheels:'Les roues',armature:'L’armature de fil',clay:'La terre',shape:'Le modelage',detail:'Les détails',paint:'La peinture',varnish:'Le vernis',foundations:'Les fondations',walls:'Les murs',openings:'Portes et fenêtres',finish:'Les finitions',lights:'Les lumières',chassis:'Le châssis',cabin:'L’habitacle',body:'La carrosserie',windows:'Les vitres',base:'Le socle',frame:'Les platines',train:'Le rouage',escapement:'L’échappement',dial:'Le cadran',case:'Les aiguilles et la cage'};
+const CHAPTERS={engine:'Le moteur',gearbox:'La boîte de vitesses',axles:'Les ponts et les freins',wheels:'Les roues',armature:'L’armature de fil',clay:'La terre',shape:'Le modelage',detail:'Les détails',paint:'La peinture',varnish:'Le vernis',foundations:'Les fondations',walls:'Les murs',openings:'Portes et fenêtres',finish:'Les finitions',lights:'Les lumières',chassis:'Le châssis',cabin:'L’habitacle',body:'La carrosserie',windows:'Les vitres',base:'Le socle',frame:'Les platines',train:'Le rouage',escapement:'L’échappement',dial:'Le cadran',case:'Les aiguilles et la cage',bogies:'Les bogies',equipment:'L’air et l’électricité',keel:'La quille',frames:'Les membrures',shaft:'L’arbre et l’hélice',hull:'La coque',deck:'Le pont',house:'Les cabines',fitting:'L’armement',structure:'La structure',wings:'Les ailes',gear:'Les commandes et le train',skin:'Le revêtement',rotor:'Le rotor',grip:'La pince du câble',hanger:'La suspente',doors:'Les portes',cells:'Les ballons de gaz',envelope:'L’enveloppe',burner:'Le brûleur',basket:'La nacelle',bottles:'Les bouteilles de gaz',rigging:'Les câbles',flame:'La flamme'};
 const PLAY='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg>',STOP='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>';
 let song=Atelier.tune,sound=null,drawing=null,ctx=null,source=null,began=0,at=0,item=null,viewer=null,kind='',ready=false,turn=0,busyUntil=0,seen=true,moves=[];
 

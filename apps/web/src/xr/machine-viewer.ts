@@ -8,7 +8,7 @@ import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { openAt, openingsOf, showStages, type AssemblyKind, type Opening } from '../engine/making/assembly';
 import { makingShots, makingViewAt, TURN, type MakingShot } from '../engine/making/camera';
-import { ROAD_VEHICLES, roundAt } from '../engine/making/mechanics';
+import { INSIDES } from '../engine/making/machines';
 import { chapterAt, makingPlan, OBJECT_LENGTH, pulseAt, type MakingAnalysis, type MakingPlan } from '../engine/making/plan';
 import { BODY_LAYER, ChibiCinema } from './chibi-cinema';
 import { cinemaBackdrop, CinemaMatter, cinemaStudio, cinemaUniforms, WORKSHOP } from './chibi-cinema-look';
@@ -215,7 +215,7 @@ export function createMachineViewer(container: HTMLElement, { calm = false }: { 
     if (performance.now() >= freeUntil) {
       // While it is made the camera goes round; once made it stays on the good side, to and fro, and the table brings the rest.
       const table = play.clock.table.rotation.y;
-      const a = making ? (focus ? table + (play.front + roundAt(t / plan.madeAt)) * DEG : (v.az + play.offset) * DEG) : table + (play.front + SWING * Math.sin((t - plan.madeAt) * 0.23) + 0.6 * (v.az - TURN * t)) * DEG;
+      const a = making ? (focus ? table + (play.front + (assembly.round?.(t / plan.madeAt) ?? 0)) * DEG : (v.az + play.offset) * DEG) : table + (play.front + SWING * Math.sin((t - plan.madeAt) * 0.23) + 0.6 * (v.az - TURN * t)) * DEG;
       const e = v.el * DEG;
       const reach = Math.max(1, REACH * Math.hypot(assembly.size.x, assembly.size.z) + 0.25) * CLOSER * (1 + 0.4 * openAt(openings, t));
       const far = v.away * (work > 0.5 ? 1 : reach) * Math.max(1, 0.95 / camera.aspect);
@@ -275,10 +275,10 @@ export function createMachineViewer(container: HTMLElement, { calm = false }: { 
         const model = await loadModelFile(object.model, object.base);
         if (!model || !hasMatter(model)) return false;
         if (disposed || mine !== request) return false;
-        const vehicle = object.kind === 'vehicle' ? ROAD_VEHICLES[object.model] : undefined;
-        const file = vehicle ? await loadModelFile(vehicle.gear, object.base ?? '/making') : null;
+        const machine = object.kind === 'vehicle' ? INSIDES[object.model] : undefined;
+        const file = machine ? await loadModelFile(machine.gear, object.base ?? '/making') : null;
         if (disposed || mine !== request) return false;
-        const gear = vehicle && file?.hasAttribute(STEP_ATTRIBUTE) ? { vehicle, file } : null;
+        const gear = machine && file?.hasAttribute(STEP_ATTRIBUTE) ? { machine, file } : null;
         assembly = new CutAssembly(model.index ? model : mergeVertices(model, 1e-5), object.kind, object.paint ? new Color(object.paint) : null, gear);
       }
     } catch {

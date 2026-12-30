@@ -164,7 +164,18 @@ Look at one of them where it stands or flies: `@town=enchanted-realm/dragon-0/fo
   the plane they lean in (`leaning`); knives go right through the sheet.
 - **Failed first**: bonnets that fell like a slide (one curve for the whole car); head rests through the rear window; crumpled panel lines, three causes: lines drawn point to point without a smooth path, slices of the sheet painted like the
   outside (dotted lines, teeth under the joint of the windscreen: only the bays are painted now), a search that stopped at x = 0.25 and left the top of the joint 20 to 37 mm in the air above the roof.
-- **Left**: no pedals nor cables; the metro, boats, aircraft and the cable car have nothing inside; fleet vans and lorries keep a simpler body than the cars.
+- **Left**: no pedals nor cables; the metro, boats, aircraft and the cable car: next card; fleet vans and lorries keep a simpler body than the cars.
+
+## 2.115 Inside ships, aircraft, the metro and the cable car: `build_machines.py`, `bones_kit.py`, `power_kit.py`
+- **Models** (14 files in `apps/web/public/making`, 11 to 183 thousand triangles, 0.12 to 2 MB): `mech_metro`, `mech_cable`, `mech_sail`, `mech_fishing`, `mech_speed`, `mech_tug`, `mech_ferry`, `mech_cargo`, `mech_airliner`, `mech_light`, `mech_sea`, `mech_heli`,
+  `mech_airship`, `mech_balloon`. They also give the finished model what it lacked: belly under the waterline, screws, nozzles, rudders, ballast keel, landing gear of the airliner, blades of the helicopter.
+- **Seen in photographs**: frames of a hull are one curve from keel to rail, closer than one thinks (17 to 34 of them), floors pierced with round holes, stringers let into them; a ship's diesel is a plain tall block on two long bearers, gearbox bolted
+  behind, flange, shaft; ribs of a wing are cut out between two spars and get smaller with the chord.
+- **Made it true**: `caught` runs the builder of the model up to one call and keeps the drawing it was given, so frames follow the real hull and the real cabin; the belly goes on from the last row the model has.
+- **Failed first**: frames 1 cm under a skin of flat faces come through (`skin` = 16 mm + 1.3 mm per metre of length); a rudder hung under the wrong frame of a stern that overhangs (`Hull.under`); a yellow-green primer that looked like lime under the lamps
+  (`#868b5c`); beams under the belly of the helicopter, straight where the belly rises.
+- **Left**: photographs were found only for ship frames, ship diesels and wing ribs (the library refused the other searches): bogies, jets, turboprops, flat four, rotor heads, grips and airship frames are drawn from general knowledge and should be
+  compared with pictures. The sails of `boat_sail` keep grey patches along the mast, an old fault of the model.
 
 ## Photographs used (Open Images, CC BY 2.0; looked at for shape and colour, not in the repository)
 Gargoyle (macinate, 2017973242) · bronze grotesque, Manchester (Tim Green, 3285919920) · cemetery rows (Sharon Mollerus, 3531285410) · Highgate cross with ivy (spiraltri3e, 4875447394) · Norse gravestone (silkeybeto, 5207809944) · tombstone, Tattershall (sammydavisdog, 4337173570) · cemetery gate, West Bowdoin (Mike Mozart) · carved pumpkins (apasciuto, 5133837574; Alexander, 1964576196; ShellVacationsHospitality, 5120971844) · amethyst (David Björn, 11634040034) · quartz (Jennifer Murawski, 2147213477) · mushrooms (Dave Shafer, 3011853398; Kristine Paulus, 4724823642; Hüseyin Kici, 9892539643)
@@ -174,6 +185,9 @@ Red cabin (J Aaron Farr, 3749374046) · two blue cabins (Gerben Jacobs, 67919043
 Cars, 2.114 (Flickr, CC BY 2.0): Megane (TuRbO_J, 14477858344) · 3 Series side and front (Supermac1961, 5582710918, 4410493717) · Golf (Eric Natapradja, 6146588280; Christos Hrousis, 9382234356) · Focus (Stuart Axe, 4753398417) · Fiat 500 (Elliott
 Brown, 6898774158; Torsten Maue, 4583250583) · E Class (Anton Stetner, 8449976395) · A3 (Kārlis Dambrāns, 11064309333) · Accord (Spanish Coches, 4793148329) · Passat CC (Yuval Haimovits, 2430924193) · Octavia Scout (TuRbO_J, 16986819592).
 Wikimedia Commons: Golf (Vauxford, CC BY-SA 4.0; Harvey Bold, CC0 and CC BY 4.0) · RAV4 (Kevauto, Elise240SX, CC BY-SA 4.0; HJUdall, CC0) · suspensions (a.d.Tramontana, CC BY-SA 1.0; Fooldriver24, Morio, ProjectManhattan, RB30DE, Drussellwilks, CC BY-SA 3.0; dave_7, CC BY-SA 2.0).
+Ships and wings, 2.115 (Wikimedia Commons): trawler in frame, 1942 (Lt F. A. Davies, public domain) · Arctic Corsair centre under construction (Hullian111, CC BY-SA 4.0) · Baudouin 6M26 (S.J. de Waard, CC BY-SA 4.0) · canal boat diesel, 1902 (public domain) ·
+Gray Marine diesel (Iain Cameron, CC BY 2.0) · marine diesel (Cjp24, CC BY-SA 4.0) · USS Cavalla engines (Eric Polk, CC BY-SA 4.0) · Gipsy Moth wing (Peripitus, CC BY-SA 3.0) · Cornell wing (J. S. Bond, CC BY-SA 4.0) · wing components (FAA, public domain) ·
+wing structure (Marcin Zieliński, Groumfy69, CC BY-SA 3.0) · Delta Wing Streak plans (CC0).
 Looked at for proportions and for how parts hold together; no make, badge or lamp was copied. Two wire drawings sent by the owner were read, not kept.
 
 ## 2.82 Vehicles from inside: `build_cabins.py`, `cabin_kit.py`

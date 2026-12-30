@@ -991,3 +991,9 @@ repository:
 - The song that builds a car now starts with the engine and ends with the lamps: nine running gears drawn after photographs, car bodies cut in true panels, a room one can see in.
 - What the pictures caught and the tests did not: the joint of a windscreen 2 to 4 cm in the air above the roof, dotted panel lines, a body assembled in three seconds. Tests: `mechanics.test.ts`, `cut.test.ts`.
 - Skills used: `making-stage`, `realistic-objects`; both have new lines.
+
+## 2026-12-30 — spec 19 task 2.115, an inside for every vehicle (Claude Code)
+
+- Ships, aircraft, the metro and the cable car are now built by a song like the cars: engine first, then bones cut to the shape of the model, then the skin sheet by sheet. Fourteen files, eight trades.
+- What the pictures caught: bright dotted seams between two sheets (a rounding of the shader, not a frame coming through), an engine hidden behind its frames, sails out of the picture. Tests: `machines.test.ts`, `cut.test.ts`.
+- Skills used: `making-stage`, `realistic-objects`; both have new lines.
