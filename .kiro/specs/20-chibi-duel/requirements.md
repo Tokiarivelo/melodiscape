@@ -68,7 +68,7 @@ Where each rule comes from: `docs/fighting-game-research.md`. The numbers are fi
 
 ## 6. Playing
 
-6.1 One small set of inputs for every device: four directions, light, heavy, power, guard, throw. Keyboard (two players on one), gamepad, touch; the headset in phase B.9.
+6.1 One small set of inputs for every device: four directions, light, heavy, power, guard, throw. Keyboard (two players on one), gamepad, touch; the headset in task B.10.
 6.2 On a phone the buttons are at least 44 px, under the thumbs, and never cover the fighters.
 6.3 Against the computer, at three levels: it reads the state as a player does, late by a human time, never the buttons of the other one.
 6.4 Training: the other one stands, crouches, guards or repeats; gauges full; ticks of each blow told; reach drawn on demand.

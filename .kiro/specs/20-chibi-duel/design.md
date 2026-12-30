@@ -90,3 +90,15 @@ joints and of the shapes of the face. The duel offers only the characters that h
 - A match is kept as rows of buttons (`replay.ts`): under 25 kB for the busiest 100 seconds, and refused under other rules.
 - **The light version stays in the ultimate** (6.8): seen from near at 1920×1080 it holds; 38 MB more for one second a match are not worth it (`docs/open-questions.md`).
 - Tuned by counting 60 matches between computers: gauges filled too slowly for an ultimate (one match in six); now one match in two.
+
+## Proof (2026-12-30, phase B)
+
+`node apps/web/scripts/duel-engines.mjs [--phone]` plays 48 matches in every engine at hand: Chromium 161, WebKit 27.2, Firefox and Chrome 159 on the TCL end in the same states, to the last number.
+
+| | Chromium | WebKit | Firefox | TCL T702W |
+|---|---|---|---|---|
+| One tick, computers thinking (µs) | 2.2 | 1.6 | 4.0 | 2.5 |
+| Going back and playing 8 ticks again (ms, median / slowest in a hundred) | 0.008 / 0.016 | under 0.04 | 0.04 / 0.08 | 0.012 / 0.024 |
+
+`node apps/web/scripts/duel-check.mjs` now lets two computers fight, one match after the other (`--show`: the demonstration). TCL, production build over USB, **hot** (39 to 40 °C, thermal status 3), 120 s: 60.2 pictures a second, 0.04 % late,
+152,585 triangles and 27 draws at most. Not measured cold, nor in a headset.

@@ -1021,3 +1021,10 @@ repository:
 - The owner asked for the last two faults of 2.116. Looking at the real clips instead of plain poses showed that both were larger than reported: legs that crossed in somersaults wrung skirts and coats into a ball.
 - What the pictures caught and the numbers did not: teeth along a hem, a lining through its coat, a hole in a new seam. Now measured: `cloth.twist`, `cloth.hung`. Tests: class `Hanging`, `chibi-wardrobe.test.ts`.
 - Skills used: `chibi-animate` (new section 5l), `chibi-figure`.
+
+## 2026-12-30 — spec 20 phase B and task C.1, the duel becomes a game (Claude Code)
+
+- Tasks B.2 to B.9 and C.1. The spec was written before the code (requirements 5 to 8 from a research with sources), then one commit a task. B.10 (headset) was cut out of B.9.
+- What tests found and nobody saw: the loop of the dazed move did not close; the mirror of a fight must mirror the held buttons; the computer never used its ultimate, because the gauge filled too slowly for anybody (one match in six, now one in two).
+- What pictures found: a phone measure that had clicked the wrong button and timed the demonstration; an opponent who stood still during an ultimate; the end panel over the winner.
+- Skills used: `chibi-animate` (§ 5m, short moves), `chibi-gallery`, `new-web-feature`, `design-system`, `handoff`.

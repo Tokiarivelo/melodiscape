@@ -35,12 +35,13 @@ await withPhone({ port, yes: has('yes') }, async (p) => {
   // The screen stays lit without a finger on it; both last as long as our tab.
   await p.send('Runtime.evaluate', { userGesture: true, awaitPromise: true, expression: `(async () => { await navigator.wakeLock?.request('screen').catch(() => 0); ${has('upright') ? '' : `await document.documentElement.requestFullscreen().catch(() => 0); await screen.orientation.lock('landscape').catch(() => 0);`} })()` });
   await sleep(1500);
-  const button = (name) => `[...document.querySelectorAll('button')].find((b) => /^(${name})$/.test(b.textContent.trim()))`;
+  const button = (name) => `[...document.querySelectorAll('button:not([role=radio])')].find((b) => /^(${name})$/.test(b.textContent.trim()))`;
   if (!has('show')) {
     await p.run(`${button('Watch|Regarder|Hijery')}.click()`);
     await p.run(`setInterval(() => { const again = ${button('Rematch|Revanche|Avereno ny ady')}; if (again) { window.__matches = (window.__matches ?? 0) + 1; again.click(); } }, 1000)`);
   }
   await sleep(1000);
+  if (!has('show') && !(await p.run(`Boolean(document.querySelector('[data-testid=duel-hud]'))`))) throw new Error('the match did not begin');
   await p.run(COUNT);
   for (let left = seconds; left > 0; left -= 30) {
     await sleep(1000 * Math.min(30, left));

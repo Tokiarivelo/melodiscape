@@ -43,12 +43,14 @@ One task = one commit (`20-chibi-duel: <n> <summary>`). One phase = one branch, 
   - _Requirements: 0.2_
 - [x] B.8 Near camera of the ultimate, full model where it can be held; matches kept and seen again
   - _Requirements: 6.7, 6.8, 2.4_
-- [ ] B.9 Proof: three browser engines, 8 ticks on the TCL, pace on the TCL; controls of the headset
-  - _Requirements: 7, 6.1_
+- [x] B.9 Proof: three browser engines, 8 ticks on the TCL, pace of real matches on the TCL
+  - _Requirements: 7_
+- [ ] B.10 Controls of the headset: the page opens in the headset's browser, but no controller plays a fight yet (cut out of B.9)
+  - _Requirements: 6.1, 3.2_
 
 ## Phase C — online (`phase-C-duel-online`)
 
-- [ ] C.1 `engine/duel/rollback.ts`: session, guesses, going back, clocks kept together, sums; tests on a false network (delay, jitter, loss)
+- [x] C.1 `engine/duel/rollback.ts`: session, guesses, going back, clocks kept together, sums; tests on a false network (delay, jitter, loss)
   - _Requirements: 8.1–8.5, 8.9_
 - [ ] C.2 Rooms and signalling in the API; tests
   - _Requirements: 8.7, 8.11_
