@@ -1,4 +1,4 @@
-# Melodiscape stack. Only Caddy publishes ports. Local: `make dev` (DOMAIN=localhost, APP_ENV=development).
+# Melodiscape stack. Only Caddy publishes ports, and the relay of the duel (`turn`) when TURN_SECRET is set. Local: `make dev` (DOMAIN=localhost, APP_ENV=development).
 name: music-world
 
 # Docker log rotation for every service: at most 5 × 10 MB per container (the disk must last until 2027-01-29).
@@ -50,7 +50,7 @@ x-api-env: &api-env
   MODERATOR_EMAILS: ${MODERATOR_EMAILS:-}
   CHIBI_GALLERY_DIR: ${CHIBI_GALLERY_DIR:-/app/chibi-gallery}
   UPLOAD_RATE_LIMIT_PER_HOUR: ${UPLOAD_RATE_LIMIT_PER_HOUR:-20}
-  DUEL_ICE_URLS: ${DUEL_ICE_URLS:-}
+  TURN_SECRET: ${TURN_SECRET:-}
   BLENDER_BIN: ${BLENDER_BIN:-}
   BLENDER_ALLOW_SCRIPTS: ${BLENDER_ALLOW_SCRIPTS:-false}
   ANALYSIS_MAX_ACTIVE_PER_USER: ${ANALYSIS_MAX_ACTIVE_PER_USER:-2}
@@ -177,6 +177,58 @@ services:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
       retries: 10
+
+  # Relay of the duel on line (spec 20): tells two devices their public address and carries the fight when no direct way
+  # exists. It sees encrypted packets only. One switch: without TURN_SECRET it sleeps and no port is open.
+  # On the host's own network: a relay behind Docker's address translation would give addresses that do not exist.
+  turn:
+    image: coturn/coturn:4.19.2-alpine
+    restart: unless-stopped
+    logging: *logging
+    network_mode: host
+    mem_limit: 256m
+    environment:
+      TURN_SECRET: ${TURN_SECRET:-}
+      TURN_REALM: ${DOMAIN:-localhost}
+    # The secret goes through a file of the container: an argument would show in the list of processes.
+    # Denied: every private network (the other containers, the host itself). `no-tcp-relay` leaves only UDP between players.
+    entrypoint:
+      - sh
+      - -c
+      - |
+        if [ -z "$$TURN_SECRET" ]; then echo "no TURN_SECRET: the relay sleeps"; exec sleep infinity; fi
+        umask 077
+        printf 'use-auth-secret\nstatic-auth-secret=%s\nrealm=%s\n' "$$TURN_SECRET" "$$TURN_REALM" > /tmp/turn.conf
+        exec turnserver -c /tmp/turn.conf "$$@"
+      - turn
+    command:
+      - --log-file=stdout
+      - --log-min-level=warning # the others write the address of every player
+      - --listening-port=3478
+      - --min-port=49160
+      - --max-port=49959
+      - --fingerprint
+      - --stale-nonce=600
+      - --no-tls
+      - --no-tcp-relay
+      - --no-multicast-peers
+      - --user-quota=24 # a player asks for one place by address of its device and by way (UDP, TCP); both share a name
+      - --total-quota=700
+      - --max-bps=64000 # a fight takes about 15 kB a second
+      - --denied-peer-ip=0.0.0.0-0.255.255.255
+      - --denied-peer-ip=10.0.0.0-10.255.255.255
+      - --denied-peer-ip=100.64.0.0-100.127.255.255
+      - --denied-peer-ip=127.0.0.0-127.255.255.255
+      - --denied-peer-ip=169.254.0.0-169.254.255.255
+      - --denied-peer-ip=172.16.0.0-172.31.255.255
+      - --denied-peer-ip=192.168.0.0-192.168.255.255
+      - --denied-peer-ip=::1
+      - --denied-peer-ip=fc00::-fdff:ffff:ffff:ffff:ffff:ffff:ffff:ffff
+      - --denied-peer-ip=fe80::-febf:ffff:ffff:ffff:ffff:ffff:ffff:ffff
+    healthcheck:
+      test: ["CMD-SHELL", "[ -z \"$$TURN_SECRET\" ] || turnutils_stunclient -p 3478 127.0.0.1 | grep -q 'reflexive addr'"]
+      interval: 10s
+      retries: 5
 
 volumes:
   pgdata:

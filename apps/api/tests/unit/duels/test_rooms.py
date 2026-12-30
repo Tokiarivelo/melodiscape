@@ -15,9 +15,11 @@ from redis.exceptions import RedisError
 from music_world.duels.application.ports import Lines, RoomStore
 from music_world.duels.application.use_cases.open_room import JoinRoom, OpenRoom
 from music_world.duels.domain.room import ROOM_LIFE, DuelRoomFullError, DuelRoomNotFoundError, Room, seal
+from music_world.duels.infrastructure.coturn import Coturn
 from music_world.duels.infrastructure.memory import InMemoryLines, InMemoryRoomStore
 from music_world.duels.infrastructure.redis_rooms import RedisLines, RedisRoomStore
 
+NO_RELAY = Coturn(None, None)
 NOW = datetime(2026, 12, 30, 20, 0, tzinfo=UTC)
 
 
@@ -112,8 +114,8 @@ async def test_letters_go_to_their_side_in_order(stores: Stores) -> None:
 async def test_open_then_join_then_full() -> None:
     rooms, now = InMemoryRoomStore(), [NOW]
     tokens = iter(["host-token", "guest-token", "third-token"])
-    make = OpenRoom(rooms, lambda: "room", lambda: next(tokens), lambda: now[0])
-    join = JoinRoom(rooms, lambda: next(tokens), lambda: now[0])
+    make = OpenRoom(rooms, NO_RELAY, lambda: "room", lambda: next(tokens), lambda: now[0])
+    join = JoinRoom(rooms, NO_RELAY, lambda: next(tokens), lambda: now[0])
     host = await make.execute()
     guest = await join.execute("room")
     assert (host.side, guest.side, host.closes_at) == (0, 1, NOW + ROOM_LIFE)
@@ -125,3 +127,10 @@ async def test_open_then_join_then_full() -> None:
     now[0] = NOW + ROOM_LIFE
     with pytest.raises(DuelRoomNotFoundError):
         await join.execute("room")
+
+
+def test_a_pass_for_the_relay_is_signed_and_dies_with_the_room() -> None:
+    """Expected value from openssl: `printf 1798660800:room | openssl dgst -sha1 -hmac secret -binary | base64`."""
+    turn = Coturn("mw.example", "secret").servers("room", NOW)[1]
+    assert (turn.username, turn.credential) == ("1798660800:room", "C+KDK1mBL5uot4xLJ6OtqNw5On8=")
+    assert Coturn("mw.example", "").servers("room", NOW) == Coturn(None, "secret").servers("room", NOW) == ()

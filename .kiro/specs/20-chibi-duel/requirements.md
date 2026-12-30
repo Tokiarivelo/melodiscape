@@ -97,4 +97,4 @@ Where each rule comes from: `docs/fighting-game-research.md`. The numbers are fi
 8.8 A player who leaves loses after ten seconds; one who comes back before that goes on.
 8.9 Playable at 100 ms of round trip with 2 % of lost packets: fewer than one correction of more than 3 ticks a second.
 8.10 The page never shows the address of a player to the other one without a word about it: a direct line tells it by nature, a relay does not.
-8.11 No account, no cost, no outside service is opened without the owner's word (the relay is one).
+8.11 No account, no cost, no outside service is opened without the owner's word. The relay is our own (owner, 2026-12-30): coturn on the instance of the site.

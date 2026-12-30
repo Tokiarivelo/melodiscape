@@ -393,8 +393,8 @@ couleur, matière, titre, graine). Collection (tâche 9.2, connecté) : `GET /ap
 répond `201` ou `409 FORGE_COLLECTION_FULL`, `DELETE /api/forge/collection/{id}` répond `204`, `404` si l'objet n'est
 pas à l'appelant (table `forged_objects`, migration `0010`).
 Duel en ligne (`20-chibi-duel`, phase C) : `POST /api/duels` ouvre une salle et `POST /api/duels/{salle}/seat` prend la place
-libre ; les deux répondent `201` avec `DuelSeat` (`music-world.duel-seat.v1` : salle, côté 0 ou 1, jeton, `iceUrls`, heure de
-fin), `404 DUEL_ROOM_NOT_FOUND`, `409 DUEL_ROOM_FULL`, `429`. Sans compte. WebSocket `/api/duels/{salle}/line` : le premier
+libre ; les deux répondent `201` avec `DuelSeat` (`music-world.duel-seat.v1` : salle, côté 0 ou 1, jeton, `iceServers` avec un
+mot de passe qui meurt avec la salle, heure de fin), `404 DUEL_ROOM_NOT_FOUND`, `409 DUEL_ROOM_FULL`, `429`. Sans compte. WebSocket `/api/duels/{salle}/line` : le premier
 message est `enter` avec le jeton (jamais dans l'adresse), puis `offer`, `answer`, `candidate`, `leave`
 (`music-world.duel-said.v1`) ; le serveur dit `entered`, `other` (l'autre est là ou non), transmet les trois premiers et finit
 par `closed` (`music-world.duel-told.v1`). Fermetures : `1000` salle fermée, `4400` message refusé, `4404` pas de place pour ce

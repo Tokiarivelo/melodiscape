@@ -17,7 +17,7 @@ HERE, AWAY = {"kind": "other", "here": True}, {"kind": "other", "here": False}
 
 @pytest.fixture
 def client() -> Iterator[TestClient]:
-    with TestClient(_app(duel_ice_urls=" stun:stun.example:3478 ,"), base_url="https://test") as c:
+    with TestClient(_app(turn_secret="t" * 40, public_base_url="https://mw.example"), base_url="https://test") as c:
         yield c
 
 
@@ -40,9 +40,12 @@ def test_a_room_by_link_from_the_first_word_to_the_last(client: TestClient) -> N
     guest = joined.json()
     full = client.post(f"/api/duels/{host['room']}/seat")
     assert (made.status_code, joined.status_code) == (201, 201)
-    assert set(host) == {"room", "side", "token", "iceUrls", "closesAt"}
+    assert set(host) == {"room", "side", "token", "iceServers", "closesAt"}
     assert (host["side"], guest["side"], guest["room"]) == (0, 1, host["room"])
-    assert host["token"] != guest["token"] and host["iceUrls"] == ["stun:stun.example:3478"]
+    assert host["token"] != guest["token"]
+    stun, turn = guest["iceServers"]
+    assert stun["urls"] == ["stun:mw.example:3478"] and stun["credential"] is None
+    assert turn["urls"][0] == "turn:mw.example:3478?transport=udp" and turn["username"].endswith(host["room"])
     assert (full.status_code, full.json()["error"]["code"]) == (409, "DUEL_ROOM_FULL")
 
     path = f"/api/duels/{host['room']}/line"
@@ -62,6 +65,11 @@ def test_a_room_by_link_from_the_first_word_to_the_last(client: TestClient) -> N
             assert _closed(one)[0] == 1000
     gone = client.post(f"/api/duels/{host['room']}/seat")
     assert (gone.status_code, gone.json()["error"]["code"]) == (404, "DUEL_ROOM_NOT_FOUND")
+
+
+def test_without_a_secret_there_is_no_relay() -> None:
+    with TestClient(_app(), base_url="https://test") as c:
+        assert c.post("/api/duels").json()["iceServers"] == []
 
 
 def test_a_stranger_and_an_unknown_room_get_the_same_answer(client: TestClient) -> None:

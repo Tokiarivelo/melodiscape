@@ -1,9 +1,10 @@
 """What the rooms need from outside: a memory shared by every API worker, and a way to talk between two of them."""
 
 from contextlib import AbstractAsyncContextManager
+from datetime import datetime
 from typing import Protocol
 
-from music_world.duels.domain.room import Room
+from music_world.duels.domain.room import IceServer, Room
 from music_world.schemas.duel import DuelSays, DuelTells
 
 # A letter that says nothing but "look at the room again".
@@ -21,6 +22,14 @@ class RoomStore(Protocol):
 
     async def keep(self, room_id: str) -> None: ...
     async def remove(self, room_id: str) -> None: ...
+
+
+class Relay(Protocol):
+    """Our server that helps two networks to meet."""
+
+    def servers(self, room_id: str, until: datetime) -> tuple[IceServer, ...]:
+        """What a player of this room may use, until then; nothing when there is no relay."""
+        ...
 
 
 class Letters(Protocol):

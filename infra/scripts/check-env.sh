@@ -67,6 +67,14 @@ for k in AUTH_GOOGLE_ID AUTH_GOOGLE_SECRET AUTH_SECRET AUTH_INTERNAL_SECRET; do 
 internal="$(get AUTH_INTERNAL_SECRET)"
 if [[ -n "$internal" && ${#internal} -lt 32 ]]; then error "AUTH_INTERNAL_SECRET must have 32+ characters"; fi
 
+# 5b. Relay of the duel on line (coturn): one switch.
+turn="$(get TURN_SECRET)"
+if [[ -z "$turn" ]]; then
+  warn "no TURN_SECRET: the duel on line works between devices of the same network only"
+elif ((${#turn} < 32)); then
+  error "TURN_SECRET must have 32+ characters (openssl rand -hex 32)"
+fi
+
 # 6. AI World Director (missing keys only degrade to the mock director).
 for k in META_DIRECTOR_MODEL META_SHAPE_MODEL; do
   [[ "$(get "$k")" == *contributor* ]] && warn "$k is a *-contributor model: Meta may train on the song summary and lyrics (the upload page says so)"

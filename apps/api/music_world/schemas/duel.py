@@ -21,6 +21,14 @@ MAX_CANDIDATE = 1_000
 type DuelSide = Annotated[int, Field(ge=0, le=1, description="0 made the room and makes the offers, 1 came by link.")]
 
 
+class DuelIceServer(ContractModel):
+    """`RTCIceServer`: tells a device its public address, or carries the fight when no direct way exists."""
+
+    urls: list[str] = Field(min_length=1, max_length=4)
+    username: str | None = Field(default=None, max_length=128)
+    credential: str | None = Field(default=None, max_length=128, description="Dies with the room.")
+
+
 class DuelSeat(ContractModel):
     """A place in a room, given once to the one who takes it."""
 
@@ -29,9 +37,7 @@ class DuelSeat(ContractModel):
     room: str = Field(max_length=32, description="What the link carries.")
     side: DuelSide
     token: str = Field(max_length=64, description="Proves the place, also when coming back; never in an address.")
-    ice_urls: list[str] = Field(
-        max_length=8, description="Servers that tell a device its public address; empty: same network only."
-    )
+    ice_servers: list[DuelIceServer] = Field(max_length=4, description="Empty: devices of the same network only.")
     closes_at: datetime = Field(description="The room is over at this time, whoever is in it.")
 
 

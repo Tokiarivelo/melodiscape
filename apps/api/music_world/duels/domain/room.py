@@ -52,6 +52,13 @@ def seal(token: str) -> str:
 
 
 @dataclass(frozen=True)
+class IceServer:
+    urls: tuple[str, ...]
+    username: str | None = None
+    credential: str | None = None
+
+
+@dataclass(frozen=True)
 class Room:
     id: str
     made_at: datetime

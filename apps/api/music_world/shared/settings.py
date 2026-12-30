@@ -83,9 +83,9 @@ class Settings(BaseSettings):
     # Never under `apps/web/public`: the files are served to moderators only.
     chibi_gallery_dir: str = "chibi-gallery"
     upload_rate_limit_per_hour: int = 20
-    # Duel on line (20-chibi-duel): comma-separated `stun:` addresses given to both players, so that two networks can
-    # find each other. Empty = same network only. An outside service needs the owner's word (requirement 8.11).
-    duel_ice_urls: str = ""
+    # Duel on line (20-chibi-duel): secret shared with our own relay (service `turn`, at the host of PUBLIC_BASE_URL).
+    # Empty: no relay, only devices of the same network can meet.
+    turn_secret: SecretStr | None = None
     # Analysis jobs a signed-in user may have queued or running at once (0 = no cap); 429 TOO_MANY_JOBS above.
     analysis_max_active_per_user: int = 2
     # Analyses queued or running across all users above which a new one is refused (0 = unbounded); 503 QUEUE_FULL.
@@ -120,10 +120,6 @@ class Settings(BaseSettings):
         return bool(self.aws_region) and (keys or bool(self.aws_profile) or bool(self.aws_bearer_token_bedrock))
 
     @property
-    def duel_ice_url_list(self) -> list[str]:
-        return [url for part in self.duel_ice_urls.split(",") if (url := part.strip())]
-
-    @property
     def docs_enabled(self) -> bool:
         return self.api_docs or self.app_env == "development"
 
@@ -138,6 +134,9 @@ class Settings(BaseSettings):
             errors.append(f"AUTH_INTERNAL_SECRET must be set ({MIN_AUTH_SECRET}+ characters) in production")
         if not self.public_base_url.startswith("https://"):
             errors.append("PUBLIC_BASE_URL must be an https:// origin in production")
+        turn = self.turn_secret.get_secret_value() if self.turn_secret else ""
+        if turn and len(turn) < MIN_AUTH_SECRET:
+            errors.append(f"TURN_SECRET must have {MIN_AUTH_SECRET}+ characters in production (or be empty: no relay)")
         return errors
 
 

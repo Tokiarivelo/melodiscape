@@ -54,6 +54,8 @@ One task = one commit (`20-chibi-duel: <n> <summary>`). One phase = one branch, 
   - _Requirements: 8.1–8.5, 8.9_
 - [x] C.2 Rooms and signalling in the API (`apps/api/music_world/duels/`); tests
   - _Requirements: 8.7, 8.11_
+- [x] C.2b Our own relay: service `turn`, passes signed by the API; tests
+  - _Requirements: 8.10, 8.11_
 - [ ] C.3 WebRTC line, quality, coming back; the page of a room
   - _Requirements: 8.6–8.10_
 - [ ] C.4 Computer against phone, measured

@@ -9,7 +9,7 @@ from starlette.websockets import WebSocketState
 
 from music_world.duels.application.dto import SeatTaken
 from music_world.duels.domain.room import DuelLineGoneError, DuelMessageInvalidError
-from music_world.schemas.duel import MAX_SDP, DuelSaid, DuelSays, DuelSeat, DuelTells
+from music_world.schemas.duel import MAX_SDP, DuelIceServer, DuelSaid, DuelSays, DuelSeat, DuelTells
 from music_world.shared.auth import CurrentCaller
 from music_world.shared.container import DuelServices
 from music_world.shared.errors import MusicWorldError, RateLimitedError
@@ -42,12 +42,14 @@ def _services(request: Request) -> DuelServices:
 Services = Annotated[DuelServices, Depends(_services)]
 
 
-def _out(seat: SeatTaken, services: DuelServices) -> DuelSeat:
+def _out(seat: SeatTaken) -> DuelSeat:
     return DuelSeat(
         room=seat.room_id,
         side=seat.side,
         token=seat.token,
-        ice_urls=services.ice_urls,
+        ice_servers=[
+            DuelIceServer(urls=list(s.urls), username=s.username, credential=s.credential) for s in seat.ice_servers
+        ],
         closes_at=seat.closes_at,
     )
 
@@ -67,7 +69,7 @@ def _errors(*codes: int) -> dict[int | str, dict[str, Any]]:
 async def open_room(services: Services, caller: CurrentCaller) -> DuelSeat:
     if not await services.open_limiter.allow(caller.rate_key):
         raise RateLimitedError("too many rooms, try again later")
-    return _out(await services.open_room.execute(), services)
+    return _out(await services.open_room.execute())
 
 
 @router.post(
@@ -81,7 +83,7 @@ async def open_room(services: Services, caller: CurrentCaller) -> DuelSeat:
 async def join_room(room_id: RoomId, services: Services, caller: CurrentCaller) -> DuelSeat:
     if not await services.join_limiter.allow(caller.rate_key):
         raise RateLimitedError("too many rooms, try again later")
-    return _out(await services.join_room.execute(room_id), services)
+    return _out(await services.join_room.execute(room_id))
 
 
 class SocketDevice:

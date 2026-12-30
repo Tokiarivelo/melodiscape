@@ -38,6 +38,7 @@ Repository → Settings → Environments → `production` (create it once) → *
 | `DOMAIN` | variable | `melodiscape.cloud` |
 | `APP_ENV` | variable | `production` (the default of `.env.example`, set it anyway) |
 | `POSTGRES_PASSWORD` | secret | `openssl rand -hex 24` (16+ characters) |
+| `TURN_SECRET` | secret, optional | `openssl rand -hex 32`: turns on the relay of the duel on line (open 3478 TCP + UDP and 49160-49959 UDP in the firewall). Without it, no relay |
 | `PUBLIC_BASE_URL` | variable | `https://melodiscape.cloud` (Google redirect URI: `<url>/oauth/callback/google`) |
 | `AUTH_GOOGLE_ID` | secret | Google OAuth client id |
 | `AUTH_GOOGLE_SECRET` | secret | Google OAuth client secret |

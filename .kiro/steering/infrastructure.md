@@ -16,6 +16,7 @@ fileMatchPattern: ["infra/**", "**/Dockerfile*", "Makefile"]
 | `worker-light` | same image as api | — | `arq music_world.worker.LightWorkerSettings`; queue `LIGHT_QUEUE_NAME`, short jobs (lyrics search) so they never wait behind an analysis; 1 GB, no torch model |
 | `postgres` | postgres:16 | 5432 | volume `pgdata` |
 | `redis` | redis:7 | 6379 | |
+| `turn` | coturn 4.19 | 3478 TCP + UDP, 49160–49959 UDP (public) | Relay of the duel on line (spec 20), on the host's network. Sleeps, no port open, while `TURN_SECRET` is empty. Refuses every private address, so nobody reaches the other containers through it; sees encrypted packets only |
 
 ## Several users at once
 
@@ -32,7 +33,7 @@ fileMatchPattern: ["infra/**", "**/Dockerfile*", "Makefile"]
 
 ## Rules
 
-- Only Caddy publishes ports. Every other service is on the internal network; if a port must be published for
+- Only Caddy publishes ports, and `turn` when it is on. Every other service is on the internal network; if a port must be published for
   debugging, bind it to `127.0.0.1`.
 - Healthchecks on every service; `depends_on` with `condition: service_healthy`.
 - Secrets come from `infra/.env` on the server (never committed); `infra/.env.example` lists every variable.

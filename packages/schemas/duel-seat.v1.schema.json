@@ -3,6 +3,53 @@
   "$id": "music-world.duel-seat.v1",
   "$comment": "GENERATED — do not edit. Source: apps/api/music_world/schemas (run `make schemas`).",
   "$defs": {
+    "DuelIceServer": {
+      "additionalProperties": false,
+      "description": "`RTCIceServer`: tells a device its public address, or carries the fight when no direct way exists.",
+      "properties": {
+        "urls": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 4,
+          "minItems": 1,
+          "title": "Urls",
+          "type": "array"
+        },
+        "username": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Username"
+        },
+        "credential": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Dies with the room.",
+          "title": "Credential"
+        }
+      },
+      "required": [
+        "urls"
+      ],
+      "title": "DuelIceServer",
+      "type": "object"
+    },
     "DuelSide": {
       "description": "0 made the room and makes the offers, 1 came by link.",
       "maximum": 1,
@@ -28,13 +75,13 @@
       "title": "Token",
       "type": "string"
     },
-    "iceUrls": {
-      "description": "Servers that tell a device its public address; empty: same network only.",
+    "iceServers": {
+      "description": "Empty: devices of the same network only.",
       "items": {
-        "type": "string"
+        "$ref": "#/$defs/DuelIceServer"
       },
-      "maxItems": 8,
-      "title": "Iceurls",
+      "maxItems": 4,
+      "title": "Iceservers",
       "type": "array"
     },
     "closesAt": {
@@ -48,7 +95,7 @@
     "room",
     "side",
     "token",
-    "iceUrls",
+    "iceServers",
     "closesAt"
   ],
   "title": "DuelSeat",
