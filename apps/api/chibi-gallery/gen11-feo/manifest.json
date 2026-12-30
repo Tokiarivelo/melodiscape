@@ -96,7 +96,8 @@
       },
       "detail": "detail.glb",
       "place": "set.glb",
-      "fight": "fight.glb"
+      "fight": "fight.glb",
+      "moves": "moves.glb"
     }
   ],
   "cast": {

@@ -23,7 +23,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { DUEL_FOV, sideView } from '../../engine/duel/side-view';
+import { closer, DUEL_FOV, sideView } from '../../engine/duel/side-view';
 import type { DuelState, FighterFacts, FighterState, Pair } from '../../engine/duel/types';
 import { ChibiSet, SET_REACH } from '../chibi-set';
 import { deviceOf, type DeviceGrade } from '../device-grade';
@@ -33,11 +33,15 @@ import { BASIS_TRANSCODER_PATH } from '../textures/surface-texture';
 import { Fighter } from './fighter';
 import { fightQuality, type FightQuality } from './fight-quality';
 import { FightRatio, LATE_MS } from './fight-ratio';
+import { FightSparks } from './fight-sparks';
+import { FightZones } from './fight-zones';
 
 export interface FighterSource {
   readonly url: string;
   /** Degrees that make its face look at us. */
   readonly yaw: number;
+  /** The file of its short moves; without it only its great moves can be shown. */
+  readonly moves?: string | null;
 }
 
 export interface FightStageOptions {
@@ -52,7 +56,15 @@ export interface FightStage {
   run(now: () => DuelState): void;
   /** Draws one state and stops there; drawn again when the window changes. */
   still(state: DuelState): void;
+  /** Pixels of the page kept for the controls and the gauges: both fighters stay in what is left. */
+  reserve(edges: Edges): void;
   dispose(): void;
+}
+export interface Edges {
+  readonly top: number;
+  readonly right: number;
+  readonly bottom: number;
+  readonly left: number;
 }
 
 /** What the stage is worth, written on its element (`data-duel`) when `duel:tell` is sent to it: for the measuring script; nothing of it leaves the page. */
@@ -82,6 +94,11 @@ const RIM_LIGHT = 0xbfd4ff;
 const SPOT = { radius: 0.42, dark: 0.55, gone: 0.9 } as const;
 /** Where moves are looked at while everything is made ready, in shares of their length. */
 const WARM = [0.25, 0.5] as const;
+/** Moves during which the size of the picture may change, and how fast the camera follows (share of the way in a second, about). */
+const CALM: ReadonlySet<string> = new Set(['idle', 'ready', 'walk', 'walk_back', 'victory']);
+const FOLLOWS = 14;
+const LYING = 0.4;
+const ease = (from: number, to: number, share: number): number => from + (to - from) * share;
 /** A picture later than this is a page that was hidden. */
 const HIDDEN_MS = 1500;
 
@@ -136,7 +153,9 @@ export function createFightStage(container: HTMLElement, { grade: asked = null }
     return spot;
   });
   const ring = new Group();
-  scene.add(ring);
+  const sparks = new FightSparks();
+  const zones = new FightZones();
+  scene.add(ring, sparks.mesh, zones.group);
   const camera = new PerspectiveCamera(DUEL_FOV, 1, 0.05, 100);
   const pictures = new KTX2Loader().setTranscoderPath(BASIS_TRANSCODER_PATH).detectSupport(renderer);
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).setKTX2Loader(pictures);
@@ -151,8 +170,13 @@ export function createFightStage(container: HTMLElement, { grade: asked = null }
   let now: (() => DuelState) | null = null;
   let last: DuelState | null = null;
   let pixels = new FightRatio({ screen: 1, points: 1, grade });
+  /** What the camera looks at: it follows a fighter who comes out behind the other one, it does not jump. */
+  let looked: { left: number; right: number; high: number } | null = null;
   const most = { triangles: 0, calls: 0 };
   let resized = 0;
+  let edges: Edges = { top: 0, right: 0, bottom: 0, left: 0 };
+  /** Width of what is left for a height of 1. */
+  let free = 1;
   const paced = new Map<string, [number, number]>();
 
   const tell = (): void => {
@@ -170,7 +194,8 @@ export function createFightStage(container: HTMLElement, { grade: asked = null }
     place?.dim(dark);
   };
 
-  const draw = (state: DuelState): void => {
+  /** `gone`: seconds since the picture before; null for a picture alone. */
+  const draw = (state: DuelState, gone: number | null = null): void => {
     if (!fighters) return;
     last = state;
     let dark = 0;
@@ -187,10 +212,18 @@ export function createFightStage(container: HTMLElement, { grade: asked = null }
     });
     light(dark);
     const [a, b] = state.fighters;
-    const { eye, look } = sideView(a.x, b.x, camera.aspect);
+    // Somebody who lies takes more room.
+    const [first, second] = a.x <= b.x ? [a, b] : [b, a];
+    const wanted = { left: first.x - (first.move === 'down' ? LYING : 0), right: second.x + (second.move === 'down' ? LYING : 0), high: Math.max(a.y, b.y) };
+    const near = gone === null || !looked ? 1 : 1 - Math.exp(-FOLLOWS * gone);
+    looked = { left: ease(looked?.left ?? 0, wanted.left, near), right: ease(looked?.right ?? 0, wanted.right, near), high: ease(looked?.high ?? 0, wanted.high, near) };
+    const view = sideView(looked.left, looked.right, free, looked.high);
+    const { eye, look } = state.near ? closer(view, state.near.x, state.near.share) : view;
     const { x, y } = state.shake;
     camera.position.set((eye[0] + x) * height, (eye[1] + y) * height, eye[2] * height);
     camera.lookAt((look[0] + x) * height, (look[1] + y) * height, look[2] * height);
+    sparks.show(state.spark, height, camera);
+    zones.show(state.zones, height);
     renderer.render(scene, camera);
     const { triangles, calls } = renderer.info.render;
     most.triangles = Math.max(triangles, most.triangles);
@@ -203,6 +236,11 @@ export function createFightStage(container: HTMLElement, { grade: asked = null }
     renderer.setSize(w, h, false);
     place?.sharpen((h * renderer.getPixelRatio()) / 2);
     camera.aspect = w / h;
+    // The angle told by `side-view.ts` is that of the free part; the whole page sees more, and its middle is elsewhere.
+    const [wide, high] = [Math.max(0.3 * w, w - edges.left - edges.right), Math.max(0.3 * h, h - edges.top - edges.bottom)];
+    free = wide / high;
+    camera.fov = (360 / Math.PI) * Math.atan((Math.tan((DUEL_FOV * Math.PI) / 360) * h) / high);
+    camera.setViewOffset(w, h, (edges.right - edges.left) / 2, (edges.bottom - edges.top) / 2, w, h);
     camera.updateProjectionMatrix();
     if (last && !now) draw(last);
   };
@@ -238,14 +276,14 @@ export function createFightStage(container: HTMLElement, { grade: asked = null }
     if (gone > 0 && gone < HIDDEN_MS) {
       place?.update(gone / 1000);
       count(gone);
-      if (last?.fighters.some((f) => f.move !== 'idle')) pixels.frame(gone);
+      if (last?.fighters.some((f) => !CALM.has(f.move))) pixels.frame(gone);
     }
     // Another size of picture is asked of the card between two exchanges only.
-    if (state.fighters.every((f) => f.move === 'idle')) {
+    if (state.fighters.every((f) => CALM.has(f.move))) {
       const wanted = pixels.rest();
       if (wanted !== null) sharpen(wanted);
     }
-    draw(state);
+    draw(state, gone / 1000);
     frame = requestAnimationFrame(tick);
   };
 
@@ -254,6 +292,7 @@ export function createFightStage(container: HTMLElement, { grade: asked = null }
     fighters = null;
     place?.dispose();
     place = null;
+    looked = null;
     last = null;
     now = null;
   };
@@ -262,13 +301,13 @@ export function createFightStage(container: HTMLElement, { grade: asked = null }
   const warm = async (pair: Pair<Fighter>): Promise<void> => {
     for (const fighter of pair) for (const picture of fighter.pictures()) renderer.initTexture(picture);
     await renderer.compileAsync(scene, camera);
-    const stand = (x: number, turn: number): Omit<FighterState, 'move' | 't'> => ({ from: null, mix: 1, x, turn });
-    const names = new Set(pair.flatMap((f) => f.facts.moves.map((m) => m.name)));
+    const stand = (x: number, turn: number): Omit<FighterState, 'move' | 't' | 'y'> => ({ from: null, mix: 1, x, turn });
+    const names = new Set(pair.flatMap((f) => f.great));
     for (const move of names) {
       for (const share of WARM) {
         if (disposed || fighters !== pair) return;
-        const at = pair.map((f, i) => ({ ...stand(i ? 0.6 : -0.6, i ? -90 : 90), move, t: share * (f.facts.moves.find((m) => m.name === move)?.seconds ?? 0) }));
-        draw({ fighters: [at[0]!, at[1]!], shake: { x: 0, y: 0 } });
+        const at = pair.map((f, i) => ({ ...stand(i ? 0.6 : -0.6, i ? -90 : 90), y: 0, move, t: share * (f.facts.moves.find((m) => m.name === move)?.seconds ?? 0) }));
+        draw({ fighters: [at[0]!, at[1]!], shake: { x: 0, y: 0 }, spark: { kind: 'struck', x: 0, y: 0.5, age: 0.05, power: 0.5 }, near: null });
       }
       await new Promise((next) => setTimeout(next)); // arch-allow: timer — lets the page breathe while loading, before the fight has a time
     }
@@ -307,8 +346,8 @@ export function createFightStage(container: HTMLElement, { grade: asked = null }
       renderer.domElement.style.visibility = 'hidden';
       clear();
       const [a, b, set] = await Promise.all([
-        Fighter.load(sources[0].url, sources[0].yaw, loader, quality),
-        Fighter.load(sources[1].url, sources[1].yaw, loader, quality),
+        Fighter.load(sources[0].url, sources[0].yaw, loader, quality, sources[0].moves),
+        Fighter.load(sources[1].url, sources[1].yaw, loader, quality, sources[1].moves),
         placeUrl ? ChibiSet.load(placeUrl, loader) : null,
       ]);
       if (disposed || mine !== request || !a || !b) {
@@ -341,6 +380,10 @@ export function createFightStage(container: HTMLElement, { grade: asked = null }
       frame = 0;
       if (!disposed) draw(state);
     },
+    reserve(next) {
+      edges = next;
+      if (!disposed) resize();
+    },
     dispose() {
       if (disposed) return;
       disposed = true;
@@ -349,6 +392,8 @@ export function createFightStage(container: HTMLElement, { grade: asked = null }
       container.removeEventListener('duel:tell', tell);
       clear();
       disc.dispose();
+      sparks.dispose();
+      zones.dispose();
       for (const matter of [plain, cast, ...spots.map((s) => s.material)]) matter.dispose();
       key.dispose();
       sky.dispose();

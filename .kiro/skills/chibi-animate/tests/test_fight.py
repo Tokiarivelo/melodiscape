@@ -1,4 +1,5 @@
 """python -m unittest tests.test_fight   (from .kiro/skills/chibi-animate/; needs numba, and meshoptimizer for the tests that thin: they are skipped without it)"""
+import importlib
 import json
 import os
 import struct
@@ -11,8 +12,8 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 try:
-    from motion import fx, shapes
-    from motion.fight import bake, body, compare, lattice, pool, rays, seams, thin, unwrap
+    from motion import fx, shapes, skeleton
+    from motion.fight import bake, body, compare, lattice, pool, rays, seams, short, thin, unwrap
 except ImportError as e:                                                                # numba is only there for this tool
     raise unittest.SkipTest(str(e))
 
@@ -84,6 +85,42 @@ class Files(unittest.TestCase):
                         self.assertEqual(first, at)
                         at += count
                     self.assertEqual(3 * at, g["accessors"][mesh["indices"]]["count"])
+
+
+    def test_the_short_moves_ride_on_the_same_joints(self):
+        """`motion.fight.moves`: joints and clips only, for the skeleton and the face of the light file beside it."""
+        for path in FIGHTERS:
+            with self.subTest(path.parent.parent.name):
+                light, moves = told(path), told(path.with_name("moves.glb"))
+                self.assertLessEqual(path.with_name("moves.glb").stat().st_size, 4e5)
+                self.assertNotIn("images", moves)
+                joints = [light["nodes"][j]["name"] for j in light["skins"][0]["joints"]]
+                self.assertLessEqual(set(joints), {n["name"] for n in moves["nodes"]})
+                faces = lambda g: max(len(m["primitives"][0].get("targets", [])) for m in g["meshes"])
+                self.assertEqual(faces(light), faces(moves))
+                self.assertEqual(sorted(a["name"] for a in moves["animations"]), sorted(c.name for c in short.moves()))
+                self.assertFalse({a["name"] for a in moves["animations"]} & {a["name"] for a in light["animations"]})
+
+
+class Short(unittest.TestCase):
+    """The moves every fighter needs (`motion/fight/short.py`)."""
+
+    def test_a_blow_says_when_it_hurts(self):
+        for c in short.moves():
+            with self.subTest(c.name):
+                for a, b in c.extras().get("active", []):
+                    self.assertTrue(0.05 < a < b < c.length - 0.15, "no sign, or no recovery")
+
+    def test_what_goes_on_for_ever_closes(self):
+        m = importlib.import_module("motion.cast.feo")
+        rig = skeleton.build(m.SKELETON, getattr(m, "HANDS", {}))
+        for c in short.moves():
+            if not c.extras().get("loop"):
+                continue
+            with self.subTest(c.name):
+                for (name, path), x in c.bake(rig, ())[0].items():
+                    if path == "translation":
+                        self.assertLess(np.abs(x[0] - x[-1]).max(), 0.012, name)
 
 
 def made(*parts):

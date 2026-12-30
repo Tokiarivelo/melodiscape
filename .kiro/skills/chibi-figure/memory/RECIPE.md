@@ -145,6 +145,8 @@ $PY -m unittest discover -s tests
 Add the figure to `CAST` in `motion/wear.py` (slots, titles in English and French, `hold`, `skin`), then `$PY -m motion.wear landy $W/light.glb $W/wear.glb --ratio 0.3 --least 700` (3 to 4 MB).
 Try it: `node look/look.cjs wear out.png --figures DIR --clothes DIR 'landy|idle:0|front|{"hat":"feo","top":"jiro"}' 'feo|combo:0.8|quarter|{"top":"landy","bottom":"landy"}'`: its clothes on the widest and the narrowest, theirs on it.
 
+For the duel (`/duel`, public cast only): `$PY -m motion.fight $W/landy.glb $W/fight.glb` (2 minutes) and `$PY -m motion.fight.moves landy $W/landy.glb $W/moves.glb` (10 s): `chibi-animate` § 5m. In `anim/`, named in the manifest (`"fight"`, `"moves"`).
+
 ## 12. Into the repository
 
 1. `references/<gen>/` like `references/gen13-vavahady/`: `README.md` (rights, table of files, both scores, rebuild commands, what is guessed), `brief.json`, `morpho/comparison.jpg`, `morpho/model/`, `triposr/full.glb`, `animated/` (`NAME.glb`, `detail.glb`, `set.glb`, `wear.glb`, `moves.jpg`),

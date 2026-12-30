@@ -74,6 +74,7 @@ def _out(g: Generation) -> ChibiGeneration:
                 detail_url=url(v.id, v.detail) if v.detail else None,
                 place_url=url(v.id, v.place) if v.place else None,
                 fight_url=url(v.id, v.fight) if v.fight else None,
+                moves_url=url(v.id, v.moves) if v.moves else None,
             )
             for v in g.versions
         ],
@@ -118,6 +119,7 @@ def _member(g: Generation) -> ChibiCastMember | None:
         detail_url=url(version.detail),
         place_url=url(version.place),
         fight_url=url(version.fight),
+        moves_url=url(version.moves),
         portrait_url=url(g.cast.portrait if g.cast else None),
     )
 

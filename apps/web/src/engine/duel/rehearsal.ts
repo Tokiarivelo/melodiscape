@@ -146,7 +146,7 @@ function fighterAt(row: readonly Span[], t: number, x: number): FighterState {
   const last = row[i - 1];
   const mix = last ? Math.min(1, real / MIX_S) : 1;
   const from = last && mix < 1 ? { move: last.move.name, t: last.move.kind === 'idle' ? (start - last.start) % last.move.seconds : Math.min(last.move.seconds, playedAt(last.stops, start - last.start)) } : null;
-  return { move: move.name, t: time, from, mix, x, turn: last ? last.turn + (turn - last.turn) * smooth(real / TURN_S) : turn };
+  return { move: move.name, t: time, from, mix, x, y: 0, turn: last ? last.turn + (turn - last.turn) * smooth(real / TURN_S) : turn };
 }
 
 function pushAt(pushes: readonly Push[], t: number): number {
@@ -170,5 +170,7 @@ export function rehearsalAt(r: Rehearsal, seconds: number): DuelState {
   return {
     fighters: [fighterAt(r.spans[0], t, -gap / 2 - pushAt(r.pushes[0], t)), fighterAt(r.spans[1], t, gap / 2 + pushAt(r.pushes[1], t))],
     shake: size < SHAKE.nothing ? { x: 0, y: 0 } : { x: size * Math.cos(since * SHAKE.x), y: size * Math.sin(since * SHAKE.y) },
+    spark: null,
+    near: null,
   };
 }

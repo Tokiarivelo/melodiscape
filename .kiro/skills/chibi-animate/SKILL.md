@@ -250,6 +250,16 @@ Look: `node look/look.cjs pair FULL.glb LIGHT.glb OUT.png --gpu 1` (eight angles
 - Not in the store yet: effects with bones of their own (cats), ink, stone. The tool refuses them by name.
 Tests: `tests/test_fight.py` (budget and moves of every `fight.glb` of the gallery).
 
+### The short moves of a duel (`motion/fight/short.py`, `moves.py`)
+
+`$PY -m motion.fight.moves WHO ANIMATED.glb MOVES.glb` writes the 27 moves every fighter needs (stance, walk, dash, crouch, jump, guards, parry, blows, throw, dazed, escape...) for the skeleton of one figure: joints and clips only, 0.3 MB, ten seconds.
+Keep it as `anim/moves.glb`, `"moves": "moves.glb"` in the manifest. The page plays them on `fight.glb` joint by joint, by their names. They are **written once**: a new character gets them all without a line, its string, powers and ultimate come from its own file.
+- What the figure holds stays in its right hand: the short moves strike with the left arm, the legs and the body. `DUEL = dict(right=...)` in the cast module changes the right arm in guard.
+- Their times are those of the rules (`apps/web/src/engine/duel/sheet.ts`, 60 ticks a second). The page fits the clip to the rules by its marks, so a rule may move by a few ticks without a new file.
+- Feet of a walk go back as fast as the fighter goes forward (`steps`): on the line of the fight they do not slide.
+- **A loop must end on its first pose**: the dazed one started from the stance and jumped by 0.017 at each turn; nobody saw it, a test did.
+- Look at them as a strip, then in the duel itself (`/duel`, training): a fist that reads well alone may be hidden by a hat.
+
 ## 5e. A stance that is not the model's rest
 
 `Skeleton(stance=...)`: the pose of the drawing when it is not the pose the parts were modelled in; `rest` in a clip then means the stance. `$PY -m motion.still WHO in.glb out.glb` writes the figure in it, for comparisons and printing.

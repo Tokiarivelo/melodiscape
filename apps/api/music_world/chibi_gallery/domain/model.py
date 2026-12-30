@@ -62,6 +62,7 @@ class Version:
     detail: str | None = None
     place: str | None = None
     fight: str | None = None
+    moves: str | None = None
 
 
 @dataclass(frozen=True)

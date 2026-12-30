@@ -60,3 +60,45 @@ Made by `python -m motion.fight` (skill `chibi-animate` § 5m) from the animated
 | Pixels for each point of the page | up to 2 | 1.2 |
 
 At most 154,497 triangles and 26 draws in a picture (two fighters, effects, the set of Ondin). What is left late: the first entrance, and Feo's ultimate.
+
+# Phase B — the fight
+
+## The rules (`engine/duel/`)
+
+- `buttons.ts`: nine bits, one number a tick. `rules.ts`: the numbers of the fight. `sheet.ts`: the blows of a fighter as data; the short ones are the same for everybody, the string, the powers and the ultimate are read
+  from the marks of the fighter's own clips, so **a new character brings its own fight with its file**.
+- `fight.ts`: `step(match, state, buttons)` gives the next sixtieth of a second. In this order, for both sides at each step: read the buttons, decide, hold (throw, ultimate), move, part the bodies, blows, judge. What one does is always worked
+  out from what the other one was before: seen in a mirror it is the same fight, and two blows at the same tick both count.
+- Lengths are thousandths of a height, shares thousandths, every division cut to a whole number. A state is about eighty numbers; a tick takes 4 millionths of a second on the computer, so eight ticks played again cost nothing.
+- `computer.ts`: sees the other one 26, 18 or 12 ticks late, never its buttons; what is too quick to be seen it guesses, as everybody does. 400 matches between equals: 195 won on the left, 204 on the right.
+- Tests (`fight.test.ts`): every rule, whole numbers, the mirror, the bounds of every gauge, and that no series of buttons holds somebody for ever.
+
+## The short moves (`motion/fight/short.py`)
+
+Twenty-seven clips written once for the shared skeleton, baked for each figure in `anim/moves.glb` (0.3 MB, joints and clips only) and named by `moves_url` in the cast and the gallery. `Fighter.load` lays them on the light file by the names of the
+joints and of the shapes of the face. The duel offers only the characters that have both files.
+
+## The game (`features/duel`)
+
+- `lib/` has no React: `hands.ts` (keys, gamepad, fingers to nine bits), `arena.ts` (asks the players, moves the fight on, tells picture, screen and sounds), `bout.ts` (a match from what was chosen), `song-clock.ts`, `sounds.ts` (the blows, made on the
+  spot, no file), `dummies.ts` (training), `frame.ts` (what the controls leave of the page).
+- **One tick a picture** on a screen of 60 (`engine/duel/pace.ts`): the clock of a page is uneven by a few milliseconds, and a fight that follows it to the letter jumps by two ticks, then none. The debt is paid only over half a tick.
+- **The song is the clock of the page, not of the rules**: `SongClock` follows the time of the sound without its steps; the length of the match is a number of ticks read before the first one. A song that cannot be loaded or a browser that refuses
+  the sound leaves a fight on the clock of the page.
+- The gauges are read by React only when a number that can be seen changes (`hud.ts`), never at each picture; nothing over the picture is blurred during a fight.
+- The camera leaves room for the thumbs: the stage is told which edges are taken (`FightStage.reserve`) and frames both fighters in what is left. Upright phone: gauges, fighters, thumbs, from top to bottom.
+- A match is kept as rows of buttons (`replay.ts`): under 25 kB for the busiest 100 seconds, and refused under other rules.
+- **The light version stays in the ultimate** (6.8): seen from near at 1920×1080 it holds; 38 MB more for one second a match are not worth it (`docs/open-questions.md`).
+- Tuned by counting 60 matches between computers: gauges filled too slowly for an ultimate (one match in six); now one match in two.
+
+## Proof (2026-12-30, phase B)
+
+`node apps/web/scripts/duel-engines.mjs [--phone]` plays 48 matches in every engine at hand: Chromium 161, WebKit 27.2, Firefox and Chrome 159 on the TCL end in the same states, to the last number.
+
+| | Chromium | WebKit | Firefox | TCL T702W |
+|---|---|---|---|---|
+| One tick, computers thinking (µs) | 2.2 | 1.6 | 4.0 | 2.5 |
+| Going back and playing 8 ticks again (ms, median / slowest in a hundred) | 0.008 / 0.016 | under 0.04 | 0.04 / 0.08 | 0.012 / 0.024 |
+
+`node apps/web/scripts/duel-check.mjs` now lets two computers fight, one match after the other (`--show`: the demonstration). TCL, production build over USB, **hot** (39 to 40 °C, thermal status 3), 120 s: 60.2 pictures a second, 0.04 % late,
+152,585 triangles and 27 draws at most. Not measured cold, nor in a headset.

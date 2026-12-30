@@ -35,6 +35,7 @@ Place (`chibi-decor/sets.py`): ondin: a lighthouse on a rock in the sea.
 
 ## Numbers to reuse
 - Fight version (`chibi-animate` § 5m, 2026-12-30): 3.59 MB (16.3), 8 primitives, 39,824 triangles at the worst moment (486,040): body 21,808 / 10,467 / 4,327 by level, face 624, effects 17,392 at most (ultimate, 1.9 s). Outlines the same at 99.6 / 99.1 / 97.8 %. Seen only from near: the crease over the eye is broken, the mouth has steps.
+- Short moves of the duel (`motion.fight.moves`): 0.27 MB, 27 clips, no work of its own for the figure; the lantern stays in the right hand; blows end beside the brim of the hat, which hides a fist at the face.
 - Head turned -13, tilted -2.6, camera 5 above. Line gaps in pixels: eyes 1.7 and 0.7, brows 2.0, mouth 0.5, jaw 3.3.
 
 ## Left

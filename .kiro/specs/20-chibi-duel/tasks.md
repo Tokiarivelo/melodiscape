@@ -29,26 +29,28 @@ One task = one commit (`20-chibi-duel: <n> <summary>`). One phase = one branch, 
 
 - [x] B.1 Research, requirements and design of phases B and C
   - _Requirements: 5–8_
-- [ ] B.2 `engine/duel/`: the simulation in whole numbers (state in one table of integers, moves as data, step, sum); tests of every rule, replay of random matches
+- [x] B.2 `engine/duel/`: the simulation in whole numbers (a small plain state, moves as data, step, sum); tests of every rule, replay of random matches
   - _Requirements: 5, 7.1_
-- [ ] B.3 The short moves every fighter needs (walk, dash, crouch, jump, guards, blows, throw, dazed, rise): written once for the shared skeleton, packed beside each fight file
+- [x] B.3 The short moves every fighter needs (walk, dash, crouch, jump, guards, blows, throw, dazed, rise): written once for the shared skeleton, packed beside each fight file
   - _Requirements: 5.2–5.8, 1.6_
-- [ ] B.4 The picture of a fight: state to `DuelState`, effects of a blow, camera
+- [x] B.4 The picture of a fight: state to `DuelState`, effects of a blow, camera
   - _Requirements: 2.3, 5_
-- [ ] B.5 Keyboard, gamepad, touch; gauges; pause, end, rematch; en, fr, mg
+- [x] B.5 Keyboard, gamepad, touch; gauges; pause, end, rematch; en, fr, mg
   - _Requirements: 6.1, 6.2, 6.5, 6.6, 5.16_
-- [ ] B.6 Against the computer, two on one machine, training
+- [x] B.6 Against the computer, two on one machine, training
   - _Requirements: 6.3, 6.4_
-- [ ] B.7 The song: its length is the match, its sound follows
+- [x] B.7 The song: its length is the match, its sound follows
   - _Requirements: 0.2_
-- [ ] B.8 Near camera of the ultimate, full model where it can be held; matches kept and seen again
+- [x] B.8 Near camera of the ultimate, full model where it can be held; matches kept and seen again
   - _Requirements: 6.7, 6.8, 2.4_
-- [ ] B.9 Proof: three browser engines, 8 ticks on the TCL, pace on the TCL; controls of the headset
-  - _Requirements: 7, 6.1_
+- [x] B.9 Proof: three browser engines, 8 ticks on the TCL, pace of real matches on the TCL
+  - _Requirements: 7_
+- [ ] B.10 Controls of the headset: the page opens in the headset's browser, but no controller plays a fight yet (cut out of B.9)
+  - _Requirements: 6.1, 3.2_
 
 ## Phase C — online (`phase-C-duel-online`)
 
-- [ ] C.1 `engine/duel/rollback.ts`: session, guesses, going back, clocks kept together, sums; tests on a false network (delay, jitter, loss)
+- [x] C.1 `engine/duel/rollback.ts`: session, guesses, going back, clocks kept together, sums; tests on a false network (delay, jitter, loss)
   - _Requirements: 8.1–8.5, 8.9_
 - [ ] C.2 Rooms and signalling in the API; tests
   - _Requirements: 8.7, 8.11_

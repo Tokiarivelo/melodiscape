@@ -10,28 +10,19 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 1. Repository state
 
-- **Chibi duels, phase A** (spec `20-chibi-duel`, branch `phase-A-light-fighters`) goes to `main` by its pull request on 2026-12-30. No tag: the owner decides. Phase B starts from `main` on `phase-B-duel-rules`.
-  Tests before the merge: web 2528 OK (four parts), API 601 OK, ruff, mypy, gallery 15, `test_fight` 26, `test_motion` 65 OK (class by class, four at a time), tsc and eslint clean.
-
+- **Chibi duel, phases A and B, and task C.1** (spec `20-chibi-duel`) are in `main` (pull requests #131 and the one of `phase-B-duel-rules`) and in **`v1.9.0`** (2026-12-30, asked by the owner). Rollback: `v1.8.3`.
+  Tests before the merge: web 2594 (four parts, two at a time), API 601, `test_fight` 29, gallery scripts, tsc, eslint (0 errors), ruff, mypy, architecture, all OK. No service left running.
 - **`v1.8.2`** (7db86913) came on 2026-12-30 at 09:15 UTC: the demo is the Living City (phase O4, pull request #128) and generation 17 (#127). Rollback: `v1.8.1` (4f7d1529). Page: https://claude.ai/artifact/2TFxXkaMreWzQyUWmmx7tj
   Seen online in a real browser: the town at sunset, song playing, health and ready ok, 9 public characters, new cover. On the owner's phone (production build, thermal status 3): 15 / 20 / 25 pictures a second (explore, walk, ride). Not checked: headset, upload.
 - **`v1.8.3`** (68cfae36) is live since 2026-12-30 09:37 UTC: the same with the compressed textures, which the security rule of the site used to block (7.4, #129). Rollback: `v1.8.2`. `models/civic_stadium.lod` is missing (404, the full model is drawn): `scripts/blender/lods/build.mjs`.
   Tests on this branch: web 2491 (three passed their 60 s limit on a loaded computer, all pass alone: `world-state.property`, `miniature-scene` with `--testTimeout=400000`), API 598 (one 200 ms deadline, passes alone), tsc, eslint, ruff, mypy, schemas, architecture OK.
 - Generation 17 (true proportions, `ai/print_solid.py` for any `.glb`): merged, pull request #127; it holds all of `claude/exciting-noether-kp5ehh`. `claude/game-dev-terms` was deleted (its text is `docs/game-dev-terms.md`, `pro-render` § 9 points to it).
 - Tasks 2.94 to 2.120 and phases O1 to O3 are in `main`. Generation 18 (Nofy, task 2.121) is on `claude/trusting-cori-rsymp1`, made by another session: not merged, the owner has not said what to do with it.
-- PR #105 (`phase-G3-chibi-collar-points`, tasks 2.36–2.40 on the older `ai/parts/`) is merged; it holds `scripts/chibi/gallery_version.py`. Its worktree and the branch `phase-G3-chibi-curls` (last commit 2a1c0df8) were deleted on 2026-12-30, as the owner asked.
 - Not ours, left uncommitted: `apps/web/src/app/oauth/complete/route.ts`, `infra/.env.example`,
   `infra/docker-compose.yml`, `ai/parts/garment.py`, the v20–v22 entries in `scripts/chibi/build_gallery.py`, the gen8-sheet gallery manifest
   and versions v28–v30, the `morpho-v1` / `morpho-v2` gallery versions and their manifests, the local reference viewer under
   `apps/web/src/{app/(bare)/forge/reference,app/dev-reference,features/forge-reference,xr/forge/reference-viewer.ts}`.
-- Tests 2026-12-30 (task 2.119): all web suites 2485 OK, tsc clean, chibi-animate 71 (class by class, four at a time: under two minutes), chibi-figure 176, chibi-decor 8, gallery 15 and 9 on the API side, all OK; the API code was not touched. In a cloud container without `torch` (task 2.116):
-  593 OK, 2 skipped, 1 failed only because of the AWS settings of the cloud container (`test_s3_client`, passes with `AWS_CONFIG_FILE=/dev/null`); mypy: one error, `torch` missing here. Web and API not running.
-  Suites go two by two (`--maxWorkers 2`), under two minutes each; API: `uv sync --frozen --no-install-package torch --no-install-package torchaudio`, then `uv run --no-sync pytest`.
 - Owner's files: `~/Téléchargements/chibi-morpho/<character>/` and `~/Téléchargements/chibi-boy-gen8/parties-v30/`.
-- Branch `phase-O2-game-look` (from `main` d2cdbbcf), commits "15-render-quality: 5.1" to "5.5" and this handoff, merged to `main` by its pull request. Merging does not deploy: only a `v*` tag does.
-- `v1.8.1` (4f7d1529, `main` with phases O2 and O3 and tasks 2.109 to 2.119) was live on 2026-12-30 from 07:55 to 09:15 UTC. Rollback: `v1.8.0` (9690bf75).
-  Checked online: `/api/health` and `/api/ready` ok, `/play/demo` 200, 9 public characters (Sakamanga, Landy and Tany stay private: rights), the .glb of Ondin served in `zstd` (8.4 MB). Not checked: the look in a browser, a phone, a headset, an upload.
-  Before it, on 4f7d1529: web 2485, API 598, tsc, eslint, ruff, mypy, schemas, architecture OK. On a hot computer (91 °C) two web tests pass their 60 s limit (`miniature-scene`, `world-state.property`) and one API test its 200 ms: run again alone, they pass (`miniature-scene` with `--testTimeout=400000`).
 
 ### Measured on a real phone (2026-12-29, `main` 66000977)
 
@@ -43,23 +34,36 @@ Read docs/handoff.md and continue with the next actions.
 - `xr/sharpness.ts` starts again after a gap of 400 ms: at 3 fps it never asks for fewer pixels (sharpness stayed at 2).
 - Tests the same day on this commit: web 2446, API 598, chibi-figure 176, chibi-animate 51, chibi-decor 8, gallery 15, other skills 14, PICO app (JVM) 15, all OK; tsc, eslint, ruff, mypy, schemas and architecture clean.
 
-## 2. Last session (2026-12-30, Claude Code, spec 20: light fighters, the duel page, research for the fight)
+## 2. Last session (2026-12-30, Claude Code, spec 20 phase B: the duel is a game)
 
-- Fight versions of Ondin (3.59 MB, 39,824 triangles) and Feo (4.00 MB, 38,138), 8 primitives, three levels, the same 12 moves; both approved by the owner. The full models stay beside them. How: `chibi-animate` § 5m.
-- `/duel` (`features/duel`, `xr/fight/`, `engine/duel/`): two fighters in one place, seen from the side, a rehearsal that loops. One difference with the full Ondin: his wave passes in front of the foot of the tentacles.
-- Measured on the TCL over USB, production build, **hot** (40 °C): 60.2 pictures a second for three minutes, 0.14 % late. It needed `FightRatio`: sharp pixels go down between two exchanges, never during one.
-- The owner then asked for a whole fighting game: many moves, guard, everything such a game has, and play online. Research with sources: `docs/fighting-game-research.md`; requirements §§ 5 to 8. **Nothing is copied from Tekken, Naruto or another game**: rules are studied, moves and pictures are ours.
-- A.8 (full model in a duel) moved to B.8: from the side nobody can tell the two apart.
-- The previous "Last session" was not moved to the archive: that folder is closed to reading here. It is in git (`git show 61e413ec:docs/handoff.md`).
+- `/duel` is in the navigation. Against the computer (three levels), two on one keyboard, training (timing and reach of each blow), or watching two computers. Keyboard, gamepad, thumbs; pause, rematch, a match seen again; en, fr, mg.
+- Rules (`apps/web/src/engine/duel/`): light, heavy, string of three, launcher, low, sweep, air blows, throw and its break, two powers, ultimate; high / mid / low guard, parry, guard that breaks, escape, counter, awakening, wall, rolls. The match lasts as long as the song.
+- 27 short moves written once for every skeleton (`motion/fight/short.py`), `anim/moves.glb` (0.3 MB), served as `moves_url`. **A character is in the duel when it has both `fight.glb` and `moves.glb`.**
+- Proof: 48 matches end in the same state in Chromium, WebKit, Firefox and on the TCL; 8 ticks again in 0.012 ms there; real matches at 60.2 pictures a second on the hot phone, 0.04 % late (`design.md`, "Proof").
+- C.1: `rollback.ts` plays one fight on two devices over a false line (200 ms, 10 % lost). It is not joined to the page yet.
+- Decided without the owner: the light version stays in the ultimate, 38 MB saved (`docs/open-questions.md`, last row); B.10 (headset) cut out of B.9.
+- **Nothing is copied from Tekken, Naruto or another game**: their rules were studied (`docs/fighting-game-research.md`), moves, pictures and sounds are ours. Keep it so: the repository is public.
+- The former "Last session" was not moved to the archive: that folder is closed to reading here. It is in git (`git show 74109836:docs/handoff.md`).
 
 ## 3. Next actions
 
-**First. Agent** — `20-chibi-duel` phase B, tasks B.2 to B.9 (`requirements.md` §§ 5 to 7), then phase C (§ 8). A relay account for online play (TURN) costs money: ask the owner first.
-**Human** — A.10: `/duel` in a Quest 3, 72 pictures a second.
-**Then. Agent** — the demo is a heavy town: 15 to 25 pictures a second on the owner's phone. Next gain (`design.md`): do not draw what the houses hide, more than half of the triangles. The phone answers `adb` while it shares its connection (`docs/phone-test.md`).
+**Duel, in this order** (branch `phase-C-duel-online`, from `main`; `requirements.md` § 8, `docs/fighting-game-research.md` § 2)
+D1. **Agent** — C.2: rooms and signalling in the API (skill `new-api-module`): a room by link, two places, offers and answers passed over a WebSocket, rate limit, nothing kept after the match; tests.
+D2. **Agent** — C.3: the direct line. A WebRTC data channel, unordered, never sent again; `pack` / `unpack` of `rollback.ts`; a `Driver` around `Session` for `features/duel/lib/arena.ts` (the place is ready); room page, quality of the line before and during,
+   coming back within ten seconds, rematch; knock-out, victory and near camera only when their tick is sure (`Session.sure`); no pause on line; a word about addresses (8.10).
+D3. **Agent** — C.4: computer against phone, measured at 100 ms and 2 % lost: under one correction of more than 3 ticks a second.
+D4. **Human** — a relay (TURN) for the lines that cannot be direct (some mobile networks) costs money or an account: yes or no, and which. Until then the page says that the line is impossible.
+D5. **Human** — play `/duel` on the computer and the phone: which blow is too strong, too slow, too hard to do on a screen? Numbers: `engine/duel/rules.ts` and `sheet.ts`. Listen to the sounds.
+D6. **Human** — A.10: `/duel` in a Quest 3, 72 pictures a second. **Agent** — B.10: play with the controllers of a headset.
+D7. **Agent** — more fighters: the other characters of the public cast have no `fight.glb` nor `moves.glb` (two commands each, `chibi-animate` § 5m; each shown beside its full model to the owner). Effects with bones, ink and stone are refused by the tool: to be added for those who have them.
+D8. **Agent** — a local API reads its own copy of the gallery: `python3 scripts/chibi/build_gallery.py --only gen9-ondin --only gen11-feo` once, or `/duel` says that two fighters are missing.
+D9. **Later** — phase D (accounts, friends, clans) and phase E (teams on line): `docs/multiplayer-plan.md` § 5.
+
+**Rest of the project**
+**Agent** — the demo is a heavy town: 15 to 25 pictures a second on the owner's phone. Next gain (`design.md`): do not draw what the houses hide, more than half of the triangles. The phone answers `adb` while it shares its connection (`docs/phone-test.md`).
 00. **Agent** — O1, next gains with the same picture: (a) `?make=chibi` in cinema mode draws the scene five times a picture, three of them for shadow lamps (about 730 draws): refresh a lamp's shadow only when something
    moved, then compare pixels (`xr/post`, `chibi-quality.ts`); (b) pack the chibi figures with meshopt at image build (Landy 31.6 to 14.7 MB, 9.3 MB once compressed); (c) `compileAsync` and a bounded model cache for phones.
-0-. **Human** — look at `v1.8.3` online: the demo, Living City, a chibi, on a computer and a phone; upload a short song; Enter VR in the Quest Browser.
+0-. **Human** — look at `v1.9.0` online: the duel, the demo, Living City, a chibi, on a computer and a phone; upload a short song; Enter VR in the Quest Browser.
 00a. **Human** — look at Living City at sunset on the lawns, then open Living City and `?make=chibi` on a phone and a tablet; say which sources of the chibi references may stay in the public repository.
 0. **Agent** — "every object, one by one" is finished. Next: a list for the other villages in `TOWN_HOUSES`; then life: zoo animals and crabs that walk, people on the rides (in the cabins they wait for the owner); driving with the controllers of a headset.
    Too heavy for a Quest as they are (look tool): `nemo-reef` 45–60 M triangles, `abyssal-currents` 25 M, `coral-bay` 22–40 M, `enchanted-realm` 80–94 M.
@@ -88,8 +92,9 @@ Read docs/handoff.md and continue with the next actions.
 |---|---|---|---|
 | O1 lighter project, 1–5 | Claude Code | done | archive 2026-12 |
 | O1 next gains (a)–(c) | — | todo | § 3, item 00 |
-| 20-chibi-duel phase A | Claude Code | done | A.10 waits for a headset |
-| 20-chibi-duel phases B and C | Claude Code | in progress | `phase-B-duel-rules` |
+| 20-chibi-duel A, B.1–B.9, C.1 | Claude Code | done | in `v1.9.0` |
+| 20-chibi-duel C.2–C.4, B.10 | — | todo | § 3, D1 to D3, D6 |
+| 20-chibi-duel A.10, TURN, balance | Human | todo | § 3, D4 to D6 |
 | O2 the look of a game, 5.1–5.5 | Claude Code | done | § 2 |
 | 19-chibi-pipeline-v2 2.41 | Claude Code | done | `ai/morpho/` |
 | 19-chibi-pipeline-v2 2.42–2.119 | Claude Code | done | `ai/morpho/cast/`, `panels.py`, `boards.py`, `angles.py`, `oval.py`, `prior.py`, `facescore.py`, `chibi-animate/motion/` |
@@ -128,7 +133,7 @@ Read docs/handoff.md and continue with the next actions.
 
 | Spec | Status | Next task | Section to read |
 |---|---|---|---|
-| 20-chibi-duel | phase A done | B.2 | requirements.md §§ 5–8 |
+| 20-chibi-duel | A, B, C.1 done (A.10, B.10 open) | C.2 | requirements.md § 8; design.md § The game |
 | 19-chibi-pipeline-v2 | 0–1, 2.1–2.3, 2.5–2.119 done | 2.4 | tasks.md; chibi-figure SKILL.md § 2 |
 | 18-music-forge | phases 0–14.5 done | human visual/Quest checks | design.md § phases 11–14e |
 | 16-pico-port | 1.1–1.2, 2.1–2.7 done | 1.3, then 3.1 | tasks.md § P3; design.md § Headset tier cuts |
