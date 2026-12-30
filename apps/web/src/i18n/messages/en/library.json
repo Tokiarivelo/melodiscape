@@ -28,5 +28,9 @@
   "analysing.open": "Details",
   "analysing.retry": "Try again",
   "drop.hint": "Drop the song to build its world",
-  "song.queued": "“{title}” plays next."
+  "song.queued": "“{title}” plays next.",
+  "duel.title": "Duel",
+  "duel.hint": "Two characters fight on the stage, to the beat of a song. Against the computer, side by side, or online.",
+  "duel.play": "Fight",
+  "duel.online": "Play online"
 }

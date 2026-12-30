@@ -28,5 +28,9 @@
   "analysing.open": "Antsipiriany",
   "analysing.retry": "Andramo indray",
   "drop.hint": "Apetraho ny hira hanamboarana ny tontolony",
-  "song.queued": "« {title} » no hilalao manaraka."
+  "song.queued": "« {title} » no hilalao manaraka.",
+  "duel.title": "Ady an-droa",
+  "duel.hint": "Olona roa miady an-tsehatra, manaraka ny gadon’ny hira. Miady amin’ny solosaina, mifanila, na an-tserasera.",
+  "duel.play": "Hiady",
+  "duel.online": "Hilalao an-tserasera"
 }

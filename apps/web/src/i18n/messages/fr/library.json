@@ -28,5 +28,9 @@
   "analysing.open": "Détails",
   "analysing.retry": "Réessayer",
   "drop.hint": "Dépose le morceau pour construire son monde",
-  "song.queued": "« {title} » sera lu ensuite."
+  "song.queued": "« {title} » sera lu ensuite.",
+  "duel.title": "Duel",
+  "duel.hint": "Deux personnages se battent sur scène, au rythme d’un morceau. Contre l’ordinateur, côte à côte ou en ligne.",
+  "duel.play": "Combattre",
+  "duel.online": "Jouer en ligne"
 }
