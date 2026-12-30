@@ -4,6 +4,7 @@ import {
   ArrowLeftRight,
   Car,
   ChevronDown,
+  CircleQuestionMark,
   CloudSun,
   Captions,
   Cog,
@@ -43,6 +44,7 @@ import {
   SkipForward,
   SlidersHorizontal,
   Store,
+  Swords,
   TramFront,
   Upload,
   Volume2,
@@ -100,6 +102,8 @@ const ICONS = {
   boat: Ship,
   back: ArrowLeft,
   swap: ArrowLeftRight,
+  duel: Swords,
+  help: CircleQuestionMark,
 } as const satisfies Record<string, LucideIcon>;
 
 export type IconName = keyof typeof ICONS;

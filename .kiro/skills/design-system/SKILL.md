@@ -102,7 +102,7 @@ and a `title` attribute; never wrap in rows.
 | Area | Content | Size |
 |---|---|---|
 | Top bar | rail toggle (hamburger, persisted `mw.shell.rail`), logo, search, "Add song" (primary), language (always visible), account (theme, reduce effects) | 56 px |
-| Left rail | Library, Store, Create (+ Studio for moderators), icon + label | 232 px; icons only at < 1280 px; hidden < 768 px |
+| Left rail | Library, Store, Create, Duel (+ Studio and Chibi for moderators), icon + label | 232 px; icons only at < 1280 px; hidden < 768 px |
 | Content | the page (grid, list, 3D stage) | flexible |
 | Right dock | tabs Up next / Lyrics / World / Analysis (player) or inspector (store, create) | 340 px, resizable 280–480, collapsible, size persisted |
 | Transport dock | persistent player | 88 px (64 px mini on phones) |

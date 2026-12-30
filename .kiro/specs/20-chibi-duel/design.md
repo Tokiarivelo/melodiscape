@@ -77,3 +77,16 @@ At most 154,497 triangles and 26 draws in a picture (two fighters, effects, the 
 
 Twenty-seven clips written once for the shared skeleton, baked for each figure in `anim/moves.glb` (0.3 MB, joints and clips only) and named by `moves_url` in the cast and the gallery. `Fighter.load` lays them on the light file by the names of the
 joints and of the shapes of the face. The duel offers only the characters that have both files.
+
+## The game (`features/duel`)
+
+- `lib/` has no React: `hands.ts` (keys, gamepad, fingers to nine bits), `arena.ts` (asks the players, moves the fight on, tells picture, screen and sounds), `bout.ts` (a match from what was chosen), `song-clock.ts`, `sounds.ts` (the blows, made on the
+  spot, no file), `dummies.ts` (training), `frame.ts` (what the controls leave of the page).
+- **One tick a picture** on a screen of 60 (`engine/duel/pace.ts`): the clock of a page is uneven by a few milliseconds, and a fight that follows it to the letter jumps by two ticks, then none. The debt is paid only over half a tick.
+- **The song is the clock of the page, not of the rules**: `SongClock` follows the time of the sound without its steps; the length of the match is a number of ticks read before the first one. A song that cannot be loaded or a browser that refuses
+  the sound leaves a fight on the clock of the page.
+- The gauges are read by React only when a number that can be seen changes (`hud.ts`), never at each picture; nothing over the picture is blurred during a fight.
+- The camera leaves room for the thumbs: the stage is told which edges are taken (`FightStage.reserve`) and frames both fighters in what is left. Upright phone: gauges, fighters, thumbs, from top to bottom.
+- A match is kept as rows of buttons (`replay.ts`): under 25 kB for the busiest 100 seconds, and refused under other rules.
+- **The light version stays in the ultimate** (6.8): seen from near at 1920×1080 it holds; 38 MB more for one second a match are not worth it (`docs/open-questions.md`).
+- Tuned by counting 60 matches between computers: gauges filled too slowly for an ultimate (one match in six); now one match in two.

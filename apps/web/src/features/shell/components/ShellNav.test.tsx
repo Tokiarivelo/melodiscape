@@ -32,6 +32,16 @@ describe('ShellNav', () => {
     expect(screen.queryByRole('link', { name: 'Maps' })).toBeNull();
   });
 
+  it('leads everybody to the duel, and only moderators to their pages', () => {
+    render(
+      <I18nProvider locale="en">
+        <ShellNav placement="tabs" />
+      </I18nProvider>,
+    );
+    expect(screen.getByRole('link', { name: 'Duel' }).getAttribute('href')).toBe('/duel');
+    expect(screen.queryByRole('link', { name: 'Studio' })).toBeNull();
+  });
+
   it('the rail follows the persisted flag; the phone tab bar always stays', () => {
     window.localStorage.setItem(RAIL_KEY, '0');
     render(
