@@ -10,12 +10,13 @@ from pathlib import Path
 import numpy as np
 
 from ..glb import Writer, accessor, whole
+from .thin import ordered
 
 HERE = Path(__file__).resolve().parent
 PACKER = HERE.parents[1] / "arena/pack_figure.mjs"
 DRAFT = dict(colour=["-etc1s", "-comp_level", "0", "-q", "200"], matter=["-etc1s", "-comp_level", "0", "-q", "128", "-linear"], normal=["-etc1s", "-comp_level", "0", "-q", "255", "-normal_map"])
 # ETC1S keeps five bits of a colour: a dark felt comes out in blue and green patches. Colours and normals are worth the better codec, the matter is not.
-CODEC = dict(colour=["-uastc", "-uastc_level", "0", "-uastc_rdo_l", "5.0"], matter=["-etc1s", "-q", "160", "-linear"], normal=["-uastc", "-uastc_level", "1", "-uastc_rdo_l", "4.0", "-normal_map"])
+CODEC = dict(colour=["-uastc", "-uastc_level", "0", "-uastc_rdo_l", "5.0"], matter=["-etc1s", "-q", "160", "-linear"], normal=["-uastc", "-uastc_level", "1", "-uastc_rdo_l", "2.5", "-normal_map"])
 
 
 def ktx2(pictures, draft=False):
@@ -104,7 +105,7 @@ def animations(p, W, number, face, node_of_face):
             turn = path == "rotation"
             got = W.rows([np.round(np.clip(x, -1, 1) * 32767) if turn else short(x) for _, _, x in mine], 5122 if turn else 5126, turn)
             for (node, t, _), k in zip(mine, got):
-                a["samplers"].append(dict(input=clock(t), output=k, interpolation="LINEAR"))
+                a["samplers"].append(dict(input=clock(t), output=k))
                 a["channels"].append(dict(sampler=len(a["samplers"]) - 1, target=dict(node=node, path=path)))
         if faces and face is not None:
             t = max((q[0] for q in faces.values()), key=len)
@@ -112,7 +113,7 @@ def animations(p, W, number, face, node_of_face):
             for n, (u, x) in faces.items():
                 k, many = face.first[n]
                 w[:, k:k + many] = np.stack([np.interp(t, u, x[:, j]) for j in range(many)], 1)
-            a["samplers"].append(dict(input=clock(t), output=W.put(np.round(np.clip(w, 0, 1).reshape(-1, 1) * 255), 5121, normalized=True), interpolation="LINEAR"))
+            a["samplers"].append(dict(input=clock(t), output=W.put(np.round(np.clip(w, 0, 1).reshape(-1, 1) * 255), 5121, normalized=True)))
             a["channels"].append(dict(sampler=len(a["samplers"]) - 1, target=dict(node=node_of_face, path="weights")))
         out.append(a)
     return out
@@ -120,6 +121,16 @@ def animations(p, W, number, face, node_of_face):
 
 def write(out, p, points, levels, plinth, face, store, pictures, told):
     """points: v, n, uv, joints, weights of the body; levels: faces of each; plinth: faces; told: what the scene says of itself."""
+    (*levels, plinth), old = ordered([*levels, plinth])
+    points = {k: x[old] for k, x in points.items()}
+    q = store.points
+    # each effect by itself: water is drawn from the first to the last, as in the full file
+    runs = {kind: np.split(f, np.flatnonzero(np.diff(q["bone"][f[:, 0]])) + 1) for kind, f in store.faces.items() if len(f)}
+    laid, old = ordered([f for x in runs.values() for f in x])
+    q = {k: x[old] for k, x in q.items()}
+    faces = {}
+    for kind, x in runs.items():
+        faces[kind], laid = np.concatenate(laid[:len(x)]), laid[len(x):]
     W = Tables()
     joints = [p.nodes[j]["name"] for j in p.skin["joints"]]
     g = dict(asset=dict(version="2.0", generator="chibi-animate fight"), scene=0, nodes=[], meshes=[], skins=[])
@@ -168,7 +179,6 @@ def write(out, p, points, levels, plinth, face, store, pictures, told):
                                                                                               targets=[dict(POSITION=W.padded(d / span, 5122, 32767, bounds=True)) for d in face.shapes])]), scale=[span] * 3)
         g["nodes"][number["head"]].setdefault("children", []).append(face_node)
     # the effects: one bone each
-    q = store.points
     if len(q["v"]):
         span = float(np.abs(q["v"]).max())
         m = np.tile(np.eye(4), (len(store.bones), 1, 1))
@@ -176,10 +186,10 @@ def write(out, p, points, levels, plinth, face, store, pictures, told):
         g["skins"].append(dict(joints=[number[n] for n in store.bones], inverseBindMatrices=W.put(m.reshape(-1, 16), 5126)))
         bone = np.zeros((len(q["v"]), 4), int)
         bone[:, 0] = q["bone"]
-        at = dict(POSITION=W.padded(q["v"] / span, 5122, 32767, bounds=True), NORMAL=W.padded(q["n"], 5120, 127), COLOR_0=W.put(np.round(np.clip(q["c"], 0, 1) * 255), 5121, 34962, True),
+        at = dict(POSITION=W.padded(q["v"] / span, 5122, 32767, bounds=True), NORMAL=W.padded(np.round(q["n"] * 31) / 31.75, 5120, 127), COLOR_0=W.put(np.round(np.clip(q["c"], 0, 1) * 255), 5121, 34962, True),
                   _LOOK=W.put(np.round(np.clip(q["look"], 0, 1) * 255), 5121, 34962, True), _FLOW=W.put(np.round(np.clip(q["flow"], -1, 1) * 1023) * 32, 5122, 34962, True),
                   JOINTS_0=W.put(bone, 5121, 34962), WEIGHTS_0=W.put(np.tile([255, 0, 0, 0], (len(bone), 1)), 5121, 34962, True))
-        for kind, f in store.faces.items():
+        for kind, f in faces.items():
             if len(f):
                 top.append(drawn("fx_" + kind, dict(primitives=[dict(attributes=at, indices=W.index(f, len(q["v"])), material=2)]), skin=1))
     g["animations"] = animations(p, W, number, face, face_node)

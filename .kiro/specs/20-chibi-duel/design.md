@@ -28,6 +28,7 @@ Made by `python -m motion.fight` (skill `chibi-animate` § 5m) from the animated
    hands are measured as if they were larger.
 3. **One picture for the whole figure**: patches unwrapped by Blender, the face given more room.
 4. **What was lost is laid on the picture**: for each texel a ray goes from the light surface to the full one and brings back its colour, its normal and its matter.
+   No patch of the picture may cover itself, and hollows are read inside one patch only.
    The normal is written in the frame three.js works out by itself (`getTangentFrame`): no tangents in the file.
 5. Colours and normals in UASTC, matters in ETC1S (KTX2, the transcoder of the site). ETC1S keeps five bits of a colour: the dark hat came out in blue and green patches.
 6. **Effects**: each piece (a drop, a sucker, a ring) is made lighter by itself, to a distance told in heights of the figure, the finest that holds in 16,000 triangles at the worst moment.

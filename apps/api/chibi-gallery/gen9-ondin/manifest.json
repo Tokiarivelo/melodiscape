@@ -125,7 +125,8 @@
         ]
       },
       "detail": "detail.glb",
-      "place": "set.glb"
+      "place": "set.glb",
+      "fight": "fight.glb"
     }
   ],
   "cast": {

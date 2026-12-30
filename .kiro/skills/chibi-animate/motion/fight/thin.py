@@ -38,3 +38,20 @@ def thin(jobs):
         told, out = json.loads(r.stdout), np.fromfile(os.path.join(d, "out"), "<u4").astype(np.int64)
         ends = np.cumsum([n for n, _ in told])
         return [(q.reshape(-1, 3), e) for q, (_, e) in zip(np.split(out, ends[:-1]), told)]
+
+
+def ordered(groups):
+    """groups of faces over one table of points. Returns (the same faces, neighbours together, in the new numbers of the points; the old number of each new point: those no face uses are left out)."""
+    with tempfile.TemporaryDirectory() as d:
+        np.ascontiguousarray(np.concatenate(groups), "<u4").tofile(os.path.join(d, "index"))
+        with open(os.path.join(d, "groups.json"), "w") as o:
+            json.dump([int(g.size) for g in groups], o)
+        r = subprocess.run(["node", str(HERE / "order.mjs"), modules(), d], capture_output=True, text=True)
+        if r.returncode:
+            raise RuntimeError(r.stderr[-2000:])
+        flat = np.fromfile(os.path.join(d, "out"), "<u4").astype(np.int64)
+    old, first = np.unique(flat, return_index=True)
+    old = old[np.argsort(first)]
+    new = np.zeros(old.max() + 1, np.int64)
+    new[old] = np.arange(len(old))
+    return [q.reshape(-1, 3) for q in np.split(new[flat], np.cumsum([g.size for g in groups])[:-1])], old

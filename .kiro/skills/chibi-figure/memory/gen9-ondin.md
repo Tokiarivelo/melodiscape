@@ -34,6 +34,7 @@ Place (`chibi-decor/sets.py`): ondin: a lighthouse on a rock in the sea.
 - The coat's side rose with the hand (a flying squirrel): sleeve and side were one surface. `SEW` unpicks it, a pocket stays on the coat (chibi-animate § 5k).
 
 ## Numbers to reuse
+- Fight version (`chibi-animate` § 5m, 2026-12-30): 3.99 MB (16.3), 8 primitives, 37,328 triangles at the worst moment (486,040): body 21,808 / 10,466 / 4,353 by level, face 624, effects 14,896 at most (ultimate, 1.9 s). Outlines the same at 99.6 / 99.1 / 97.8 %. Seen only from near: the crease over the eye is broken, the mouth has steps.
 - Head turned -13, tilted -2.6, camera 5 above. Line gaps in pixels: eyes 1.7 and 0.7, brows 2.0, mouth 0.5, jaw 3.3.
 
 ## Left

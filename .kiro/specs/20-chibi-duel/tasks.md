@@ -12,7 +12,7 @@ One task = one commit (`20-chibi-duel: <n> <summary>`). One phase = one branch, 
   - _Requirements: 1.2, 1.3, 2.2, 2.3, 2.5_
 - [x] A.4 `fight_url` in the gallery and the cast, a switch on `/chibi`; schemas, tests
   - _Requirements: 4_
-- [ ] A.5 Ondin: fight version, comparison board shown to the owner **before A.6**
+- [x] A.5 Ondin: fight version, comparison board shown to the owner **before A.6**
   - _Requirements: 0.5, 1_
 - [ ] A.6 Feo: the same, shown to the owner before the measure
   - _Requirements: 0.5, 1_

@@ -11,7 +11,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 try:
-    from motion.fight import bake, body, compare, pool, rays, thin
+    from motion.fight import bake, body, compare, pool, rays, thin, unwrap
 except ImportError as e:                                                                # numba is only there for this tool
     raise unittest.SkipTest(str(e))
 
@@ -105,10 +105,61 @@ class Effects(unittest.TestCase):
         self.assertTrue((np.ptp(drop, axis=0) > 0.012).all())                            # still as thick as it is wide
         self.assertLess(len(drop), 40)
 
+    def test_a_needle_keeps_its_body(self):
+        """A ray of a star, forty times as long as it is thick: measured by its length alone it came out flat."""
+        a, t = np.meshgrid(np.arange(6) * np.pi / 3, np.linspace(0, 1, 9))
+        v = np.stack([0.0125 * np.cos(a), t, 0.0125 * np.sin(a)], -1).reshape(-1, 3)
+        k = np.arange(54).reshape(9, 6)
+        r = np.roll(k, -1, 1)
+        f = np.concatenate([np.stack([k[:-1], k[1:], r[:-1]], -1), np.stack([r[:-1], k[1:], r[1:]], -1)]).reshape(-1, 3)
+        for wound in (f, f[:, ::-1]):
+            self.assertAlmostEqual(pool.thickness(v, wound), 0.0217, 3)
+        s = pool.Shape(v, v * 0, np.ones((54, 4)), np.zeros((54, 4)), np.zeros((54, 4)), f)
+        (g,) = pool.lighter([s], [1.0], 0.02)
+        self.assertLess(len(g), len(f) / 3)
+        p = v[np.unique(g)]
+        for ring in (p[p[:, 1] < 0.01], p[p[:, 1] > 0.99]):
+            self.assertGreaterEqual(np.linalg.matrix_rank(ring - ring.mean(0), 1e-3), 2)
+
+    def test_the_bright_edge_of_a_ring_stays_round(self):
+        a, x = np.meshgrid(np.arange(72) * np.pi / 36, [0.66, 0.8, 0.9, 0.965, 0.985, 1.0])
+        v = np.stack([x * np.cos(a), 0 * x, x * np.sin(a)], -1).reshape(-1, 3)
+        k = np.arange(6 * 72).reshape(6, 72)
+        r = np.roll(k, -1, 1)
+        f = np.concatenate([np.stack([k[:-1], k[1:], r[:-1]], -1), np.stack([r[:-1], k[1:], r[1:]], -1)]).reshape(-1, 3)
+        c = np.c_[np.ones((432, 3)), np.repeat([0, 0.16, 0.48, 0.95, 0.75, 0], 72)]
+        (g,) = pool.lighter([pool.Shape(v, np.tile([0.0, 1, 0], (432, 1)), c, np.zeros((432, 4)), np.zeros((432, 4)), f)], [1.0], 0.007)
+        self.assertLess(len(g), len(f) * 0.7)
+        self.assertGreaterEqual((np.unique(g) // 72 == 3).sum(), 30)
+
+    def test_a_sheet_has_no_other_side(self):
+        x, z = np.meshgrid(np.linspace(0, 1, 6), np.linspace(0, 0.5, 6))
+        k = np.arange(36).reshape(6, 6)
+        f = np.concatenate([np.stack([k[:-1, :-1], k[1:, :-1], k[:-1, 1:]], -1), np.stack([k[:-1, 1:], k[1:, :-1], k[1:, 1:]], -1)]).reshape(-1, 3)
+        self.assertAlmostEqual(pool.thickness(np.stack([x, 0 * x, z], -1).reshape(-1, 3), f), 0.5, 6)
+
     def test_what_is_shown_large_keeps_more(self):
         s = self.shape(ball(1, (0, 0, 0), 24))
         small, large = (len(pool.lighter([s], [size], 0.005)[0]) for size in (0.1, 2.0))
         self.assertLess(2 * small, large)
+
+
+@unittest.skipUnless(MODULES, "meshoptimizer is not there")
+class Order(unittest.TestCase):
+    def test_the_same_faces_in_another_order(self):
+        """Every group keeps its own faces, turned the same way; the points nobody uses are gone."""
+        v, f = ball(1, (0, 0, 0))
+        v = np.r_[[[9, 9, 9]], v]
+        r = np.random.default_rng(1)
+        groups = [r.permutation(f[: len(f) // 2] + 1), r.permutation(f[len(f) // 2:] + 1)]
+        laid, old = thin.ordered(groups)
+        self.assertEqual(len(old), len(v) - 1)
+
+        def told_by(corners):                                                           # each face from its lowest corner on, so that its turn counts and its start does not
+            return sorted(tuple(np.roll(c, -min(range(3), key=lambda k: tuple(c[k])), 0).ravel().round(6)) for c in corners)
+
+        for a, b in zip(groups, laid):
+            self.assertEqual(told_by(v[a]), told_by(v[old][b]))
 
 
 class Bake(unittest.TestCase):
@@ -120,7 +171,7 @@ class Bake(unittest.TestCase):
         full = SimpleNamespace(v=np.r_[square, square + [0, 0, 0.005]], f=np.r_[f, f + 4], n=up, c=np.r_[np.tile([1.0, 0, 0], (4, 1)), np.tile([0, 0, 1.0], (4, 1))], part=np.zeros(4, int), matter=np.array([[0.5, 0.0]]))
         light = SimpleNamespace(v=square + [0, 0, 0.0004], f=f, c=np.zeros((4, 3)))
         uv = np.stack([square[f][..., 0] * 10, square[f][..., 1] * 10], -1)
-        kept, bake.hollows = bake.hollows, lambda *_: np.ones((32, 32))
+        kept, bake.hollows = bake.hollows, lambda b, uv, side: np.ones((side, side))
         try:
             colour, normal, matter, lost = bake.bake(full, light, np.zeros(2, int), uv, np.tile([0.0, 0, 1], (2, 3, 1)), {}, 32)
         finally:
@@ -130,8 +181,7 @@ class Bake(unittest.TestCase):
         self.assertEqual(normal[16, 16].tolist(), [128, 128, 255])
 
     def sheets(self):
-        square = np.array([[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0]], float) * 0.1
-        return square, np.array([[0, 1, 2], [0, 2, 3]])
+        return np.array([[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0]], float) * 0.1, np.array([[0, 1, 2], [0, 2, 3]])
 
     def test_a_line_drawn_on_the_skin_is_kept(self):
         """The mouth is a thin part over the head: the light head has its colour there although the skin is nearer."""
@@ -140,32 +190,67 @@ class Bake(unittest.TestCase):
         full = SimpleNamespace(v=np.r_[square, line], f=np.r_[f, f + 4], n=np.tile([0.0, 0, 1], (8, 1)), c=np.r_[np.tile([1.0, 0, 0], (4, 1)), np.tile([0, 0, 0.0], (4, 1))], part=np.array([0, 0, 1, 1]), matter=np.full((2, 2), 0.5))
         light = SimpleNamespace(v=square, f=f, c=np.ones((4, 3)))
         uv = np.stack([square[f][..., 0] * 10, square[f][..., 1] * 10], -1)
-        kept, bake.hollows = bake.hollows, lambda *_: np.ones((32, 32))
+        kept, bake.hollows = bake.hollows, lambda b, uv, side: np.ones((side, side))
         try:
             colour, *_ = bake.bake(full, light, np.zeros(2, int), uv, np.tile([0.0, 0, 1], (2, 3, 1)), {1: 0}, 32)
         finally:
             bake.hollows = kept
         self.assertEqual([colour[16, x].tolist() for x in (4, 24)], [[0, 0, 0], [255, 0, 0]])
 
-    def test_a_cloth_just_under_another_is_as_light(self):
+    def test_a_fold_is_dark_and_its_neighbour_on_the_picture_is_not(self):
+        """A floor with a wall at its foot, beside a sheet in the open on the picture: the shadow stays on the floor."""
         square, f = self.sheets()
-        v = np.r_[square, square * [0.5, 1, 1] + [0, 0, 0.002]]
-        flat = np.concatenate([square[f][..., :2] * 10 * 60, square[f][..., :2] * 10 * 60 + [64, 0]])
-        b = SimpleNamespace(v=v, f=np.r_[f, f + 4], part=np.zeros(4, int), names=["coat"], player=SimpleNamespace(clips={}))
+        wall, far = square[:, [2, 1, 0]], square + [5.0, 0, 0]
+        b = SimpleNamespace(v=np.r_[square, wall, far], f=np.r_[f, f[:, ::-1] + 4, f + 8], part=np.zeros(6, int), names=["coat"], player=SimpleNamespace(clips={}))
+        at = square[f][..., :2] * 10
+        uv = np.r_[at * [0.4, 0.9], at * 0.05 + 0.94, at * [0.4, 0.9] + [0.41, 0]]
         kept, body.posed = body.posed, lambda b, *_: b.v
         try:
-            im = bake.hollows(b, flat, 128)
+            light = bake.hollows(b, uv, 128)
         finally:
             body.posed = kept
-        c = bake.COARSER
-        under, free = im[30 * c, 10 * c], im[30 * c, 50 * c]
-        self.assertGreater(under, 0.9)
-        self.assertGreater(free, 0.8)
+        self.assertLess(light[64, 3], light[64, 48] - 0.1)
+        self.assertGreater(light[64, 53:100].min(), 0.99)
+        self.assertGreaterEqual(light.min(), 0)
 
     def test_a_flat_sole_stays_flat_up_to_its_edge(self):
         v = np.array([[0, 0, 0], [1, 0, 0], [0, 0, 1], [0, 1, 0]], float)
         n = bake.corners(v, np.array([[0, 1, 2], [0, 3, 1]]))
         self.assertTrue(np.allclose(np.abs(n[0]) @ [0, 1, 0], 1))
+
+
+    def test_a_sliver_does_not_look_its_own_way(self):
+        """Two flat sheets joined by a step of 0.001: its faces look sideways, the skin must not."""
+        v = np.array([[0, 0, 0], [0.1, 0, 0], [0.1, 0.1, 0], [0, 0.1, 0], [0.1, 0, 0.001], [0.1, 0.1, 0.001], [0.2, 0, 0.001], [0.2, 0.1, 0.001]])
+        f = np.array([[0, 1, 2], [0, 2, 3], [4, 6, 7], [4, 7, 5], [1, 5, 2], [1, 4, 5]])
+        self.assertGreater(bake.corners(v, f)[4:, :, 2].min(), 0.99)
+        # a step ten times as high is a real edge
+        v[4:, 2] = 0.01
+        self.assertLess(np.abs(bake.corners(v, f)[4:, :, 2]).max(), 0.01)
+
+
+class Flat(unittest.TestCase):
+    """A patch that comes back over itself on the picture."""
+
+    def strip(self, xs):
+        n = len(xs)
+        uv = np.array([[x, y] for x in xs for y in (0.0, 1.0)])
+        f = np.array([q for i in range(n - 1) for q in ([2 * i, 2 * i + 2, 2 * i + 3], [2 * i, 2 * i + 3, 2 * i + 1])])
+        return f, uv[f]
+
+    def test_a_fold_is_cut_apart(self):
+        f, uv = self.strip([0, 1, 2, 3, 2.5, 1.5, 0.5])
+        self.assertGreater(len(unwrap.covering(uv)[0]), 0)
+        out, cut = unwrap.unfold(f, uv)
+        self.assertGreaterEqual(cut, 1)
+        self.assertEqual(len(unwrap.covering(out)[0]), 0)
+        self.assertTrue(np.allclose(np.ptp(out, axis=1), np.ptp(uv, axis=1)))            # each face keeps its size
+
+    def test_a_flat_patch_is_left_as_it_is(self):
+        f, uv = self.strip([0, 1, 2, 3])
+        out, cut = unwrap.unfold(f, uv)
+        self.assertEqual(cut, 0)
+        self.assertTrue((out == uv).all())
 
 
 class Outline(unittest.TestCase):

@@ -4,14 +4,15 @@ from dataclasses import dataclass
 import numpy as np
 
 from ..glb import accessor
+from . import rays
 from .thin import thin
 
 FAR = (0.0025, 0.0035, 0.005, 0.007, 0.01, 0.014)                                        # how far a surface may move, in figure heights where it is seen the largest: the first that holds in MOST
-ROUGH = 0.24                                                                            # and never more than this share of the piece itself: a drop five pixels wide is a drop with eight faces, not a splinter
+ROUGH = 0.24                                                                            # and never more than this share of how thick the piece is: a drop is a drop with eight faces and the needle of a star keeps its body
 SMALL = 12                                                                              # a piece of so few triangles stays as it is
 MOST = 16000                                                                            # triangles of effects at the worst moment of all the moves
 KINDS = ("floor", "matter", "light")                                                     # in the order they are drawn: a glow that lies on the floor shows through the water, not over it
-LOW = 0.035                                                                             # a light that never rises above this lies on the floor
+LOW = 0.18                                                                              # a light that never rises above this lies on the floor, under the water that runs there: a shock ring swells up to 0.174
 
 
 @dataclass
@@ -63,6 +64,21 @@ def pieces(s):
     return np.split(s.f[order], np.flatnonzero(np.diff(of[order])) + 1)
 
 
+def thickness(v, f):
+    """How thick a piece is: from the middle of its faces to the other side of it. A sheet has no other side: its second extent counts, as for whatever is round."""
+    x = v - v.mean(0)
+    across = np.ptp(x @ np.linalg.svd(x, full_matrices=False)[2].T, axis=0)
+    n = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]])
+    n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-15
+    m, long = v[f].mean(1), across[0]
+    best = np.full(len(f), np.inf)
+    for way, faces in ((-n, f[:, ::-1]), (n, f)):                                     # drawn on both sides, an effect may be wound either way
+        L, H, A, N, _, C, E, D = rays.tree(v, faces)
+        r, hit, _ = rays.meet(L, H, A, N, C, E, D, m + 1e-4 * long * way, way, long)
+        best = np.where(hit >= 0, np.minimum(best, r), best)
+    return min(np.sort(best)[len(best) // 4], np.sort(across)[-2])                     # a quarter of the way up: a needle is thin at its tip
+
+
 def lighter(shapes, sizes, far):
     """Fewer triangles for each piece of each shape: an effect is told by its colour, its softness and the way it flows, so these are measured with its form.
     sizes: how large each shape is ever shown. A piece is measured by itself: beside a whole wave a drop is nothing, and a splash without drops is a sheet."""
@@ -74,8 +90,12 @@ def lighter(shapes, sizes, far):
                 out[k].append(f)
                 continue
             used, g = np.unique(f, return_inverse=True)
+            g = g.reshape(-1, 3)
             wide = np.ptp(s.v[used], axis=0).max()
-            jobs.append((g.reshape(-1, 3), s.v[used], extra[used], [0.02] * 3 + [0.05] * 3 + [0.10] + [0.05] * 4 + [0.05] * 2, 4, min(ROUGH, far / max(1e-9, wide * size)), []))
+            thick = thickness(s.v[used], g)
+            # a wide sheet of light is only what its transparency draws: the bright edge of a ring is a fiftieth of it, and lost its round before its unseen border did
+            clear = 0.5 if thick > 0.4 * wide and (s.look[used, 3] < 0.25).all() else 0.1
+            jobs.append((g, s.v[used], extra[used], [0.02] * 3 + [0.05] * 3 + [clear] + [0.05] * 4 + [0.05] * 2, 4, min(ROUGH * thick, far / max(1e-9, size)) / max(1e-9, wide), []))
             home.append((k, used, f))
     for (k, used, f), (g, _) in zip(home, thin(jobs)):
         out[k].append(used[g] if len(g) else f)

@@ -222,17 +222,23 @@ Tests: class `Sleeves` (a welded coat made in the test, every figure of the gall
 - Left: a short coat opens over the knees of somebody who squats; a hem may lie a little in the floor; a stiff collar goes through a sleeve that is straight up.
 Tests: class `Hanging`.
 
-## 5m. The fight version: the same character at a twentieth of the weight (`motion/fight/`, spec `20-chibi-duel`)
+## 5m. The fight version: the same character with a tenth of its triangles and a quarter of its weight (`motion/fight/`, spec `20-chibi-duel`)
 
 `$PY -m motion.fight ANIMATED.glb OUT.glb` (WORK as for `scripts/blender/tools/setup.sh`: meshoptimizer; `basisu` and numba) reads the finished animated file and writes `fight.glb`: about 22,000 triangles of body at three
-levels, 8 primitives, 2 to 4 MB, the same clips, joints and marks. Three to four minutes; `--draft` for a try, `--maps FOLDER` to look at its pictures. Keep it beside the full file (`anim/fight.glb`; `"fight": "fight.glb"` in the
+levels, 8 primitives, 2 to 4 MB, the same clips, joints and marks. Three to five minutes; `--draft` for a try, `--maps FOLDER` to look at its pictures. Keep it beside the full file (`anim/fight.glb`; `"fight": "fight.glb"` in the
 manifest, `build_gallery.py` takes it from the sources). `/chibi` has a button that shows one in place of the other in the same light. Run it again after any change of the full file.
 
 Look: `node look/look.cjs pair FULL.glb LIGHT.glb OUT.png --gpu 1` (eight angles), `--size 1600 --clip 0.28,0.22,0.44` (from near), then `combo:0.6,1.4 power_1:1.2 ...`. The tool prints the outline of each level: over 99 % the same for the first.
 - **Drops, sparks and suckers gone, rings with twelve corners**: the distance allowed was a share of the whole effect. Each piece is measured by itself (`pool.pieces`), in heights of the figure.
-- **Dark crumbs on a sleeve**: the ray started 0.01 above the skin and met the side of the coat that hangs beside it. The nearest surface first (`bake.REACH`), and only one that looks the same way.
+- **A star without rays, sparks like wires, a ring with waves**: a needle was measured by its length. Never more than a quarter of how thick the piece is (`pool.thickness`, rays through it). A wide sheet of light is told by its transparency: the bright edge of a ring is a fiftieth of it.
+- **Dark stains on a sleeve**: a patch that came back over itself on the picture (the fold between sleeve and side), so two cloths shared the same texels. `unwrap.unfold` cuts it into pieces that lie flat.
+- **The line of the mouth and a button gone**: the nearest surface was the skin under them. What is drawn on a part (`body.hosts`) is looked for first.
+- **A thin dark line beside the nose**: a triangle 0.002 wide looked sideways, with a normal of its own. A sliver takes the normal of the faces round it (`bake.corners`).
+- **Shadows**: told on a picture four times coarser and read between texels of one patch (`bake.hollows`). Told at the points only, they were drawn out along the long triangles of a coat's back.
+- **Five bytes a triangle**: neighbours follow each other (`thin.ordered`), the file is lighter and the card works out fewer points.
+- **When a stain has several likely causes, trace one stained pixel first**: which triangle is seen, which triangle painted its texel, what the ray met. Two corrections went to wrong causes before that was asked, and it took a minute.
 - **Blue and green patches on a dark felt**: ETC1S keeps five bits of a colour. Colours in UASTC.
-- **A glow over the water**: one mesh for all the light is drawn after all the matter. What lies on the floor is a mesh of its own (`fx_floor`), drawn first.
+- **A glow over the water**: one mesh for all the light is drawn after all the matter. What lies on the floor is a mesh of its own (`fx_floor`), drawn first; a shock ring that swells up to 0.174 is one too (`pool.LOW`), or it burns white over the tide.
 - **The figure sank into the floor**: its plinth shares the table of the body. Read the points a mesh draws, never all of its table (`chibi-ground.ts`).
 - Not in the store yet: effects with bones of their own (cats), ink, stone. The tool refuses them by name.
 Tests: `tests/test_fight.py` (budget and moves of every `fight.glb` of the gallery).
