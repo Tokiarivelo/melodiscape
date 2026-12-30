@@ -49,3 +49,14 @@ Made by `python -m motion.fight` (skill `chibi-animate` § 5m) from the animated
 - `/duel` (`features/duel`): the rehearsal. `?grade=weak|fair|strong` draws as such a device does, `?at=6.2` holds one moment. Phase B gives it its rules and its buttons.
 - `apps/web/scripts/duel-check.mjs`: the measure over USB. It counts the pictures of the page itself; the stage only writes on its element what it draws (`data-duel`).
 - Contract: `fight_url` beside `detail_url` and `place_url`, in the gallery and in the cast.
+
+## Measured on the TCL T702W (2026-12-30, production build over USB, phone at 40 °C, thermal status 3)
+
+| | First try (`sharpness.ts`) | With `fight-ratio.ts` |
+|---|---|---|
+| Pictures a second, each half minute | 60.2 | 60.2 (three minutes) |
+| Later than 25 ms | 3.1 to 4.1 % | 0.14 % |
+| Slowest in a hundred | 33.2 ms | 16.7 ms |
+| Pixels for each point of the page | up to 2 | 1.2 |
+
+At most 154,497 triangles and 26 draws in a picture (two fighters, effects, the set of Ondin). What is left late: the first entrance, and Feo's ultimate.

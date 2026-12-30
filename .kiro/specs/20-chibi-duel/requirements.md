@@ -42,3 +42,59 @@ phase (B local duel, C online, D accounts and clans, E teams) adds its own secti
 
 4.1 Only characters of the public cast get a public fight version. Private likenesses never do.
 4.2 The files are served by the routes of the cast and of the gallery; no new way in.
+
+# Phase B — the fight (owner's request, 2026-12-30: "more moves, guard, everything a fighting game can have, online too")
+
+Where each rule comes from: `docs/fighting-game-research.md`. The numbers are first values: they live in one file and are tuned by playing.
+
+## 5. Rules of the fight
+
+5.1 The fight goes by **ticks, 60 a second**, whatever the pace of the pictures. Same inputs, same result, on every device: whole numbers only, no clock, no browser mathematics, random numbers from a seed kept in the state.
+5.2 **Moving**: walk, dash and backdash (the direction twice), crouch, jump (straight, forward, back). Fighters cannot walk through each other; the stage has two ends.
+5.3 **Blows**: light and heavy, standing, crouching and in the air; a launcher; a sweep; a string of three; two powers; an ultimate; a throw. Each has a sign, a time when it hurts, a recovery, a reach and a height.
+5.4 **Heights**: high (passes over somebody who crouches), mid (crouching guard does not stop it), low (standing guard does not stop it), throw (guard does not stop it, crouching avoids it).
+5.5 **Guard**: hold back, or the guard button. It stops the blow of its height, leaves a little damage of powers, pushes back, and empties the guard gauge; empty, guard breaks and the fighter stands dazed.
+5.6 **Parry**: guard pressed just before the blow stops it at no cost and leaves the other one open. Missed, it is a plain guard.
+5.7 **Throw**: broken by pressing throw in time.
+5.8 **Escape**: struck, guard pressed at once leaves the combo and stands behind the other one. One charge, that fills again slowly.
+5.9 **Counter**: a blow taken during one's own sign costs more and lasts longer; during one's own recovery, a little more.
+5.10 **Combo**: each blow is worth less than the one before; a limit in the air and on the floor ends every combo.
+5.11 **Power gauge**: fills with blows given, taken and guarded. A power costs one bar, the ultimate all three.
+5.12 **Awakening**: once a match, under 30 % of the health: a short burst that pushes the other one back, then more damage and gauge that fills by itself, for ten seconds.
+5.13 **Down**: rises at once, late, or rolling back; cannot be struck while rising.
+5.14 A blow thrown against the end of the stage leaves the other one stuck there for a moment, once a combo.
+5.15 A button pressed up to 8 ticks early counts. Holding the light button plays the string by itself, for beginners.
+5.16 The end: knock-out, or the end of the song (0.2). Then victory, and a rematch in one press.
+
+## 6. Playing
+
+6.1 One small set of inputs for every device: four directions, light, heavy, power, guard, throw. Keyboard (two players on one), gamepad, touch; the headset in phase B.9.
+6.2 On a phone the buttons are at least 44 px, under the thumbs, and never cover the fighters.
+6.3 Against the computer, at three levels: it reads the state as a player does, late by a human time, never the buttons of the other one.
+6.4 Training: the other one stands, crouches, guards or repeats; gauges full; ticks of each blow told; reach drawn on demand.
+6.5 On the screen: health with the part just lost, gauges, time, count of the combo and its damage, what just happened (counter, parry, guard broken). Read by a screen reader at the end only.
+6.6 Pause at any time off line. Reduced motion: no shake, no flash.
+6.7 A match is kept as its seed and its inputs, and can be seen again.
+6.8 The camera comes near for an ultimate; there the full model is drawn on a device that can hold it (2.4, moved here from phase A: from the side of a fight nobody can tell them apart).
+
+## 7. Proof
+
+7.1 A recorded match gives the same final state in Chrome, Firefox and Safari's engine.
+7.2 Saving, restoring and playing 8 ticks again takes less than 4 ms on the TCL.
+7.3 The pace of § 3 still holds with the rules, the gauges and the controls on.
+
+# Phase C — online
+
+## 8. Two devices, one fight
+
+8.1 Only inputs travel. The missing ones are guessed (the last ones go on); when a guess was wrong, the fight goes back and is played again before the next picture.
+8.2 2 ticks of delay, up to 8 ticks back. Further than that the fight waits, and says so.
+8.3 The device that is ahead slows down by one tick at a time, so that both take the same share of the corrections.
+8.4 Every packet carries all inputs not yet acknowledged: a lost packet costs nothing.
+8.5 Every second both compare a sum of the state. Different: the match stops, says so, and counts for nobody.
+8.6 A knock-out, the victory and the ultimate's camera are shown only when their tick is certain.
+8.7 A room by link first; both see the quality of the line (round trip, ticks taken back) before and during the fight. Rematch.
+8.8 A player who leaves loses after ten seconds; one who comes back before that goes on.
+8.9 Playable at 100 ms of round trip with 2 % of lost packets: fewer than one correction of more than 3 ticks a second.
+8.10 The page never shows the address of a player to the other one without a word about it: a direct line tells it by nature, a relay does not.
+8.11 No account, no cost, no outside service is opened without the owner's word (the relay is one).
