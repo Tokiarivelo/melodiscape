@@ -37,7 +37,7 @@ interface Lamp {
   keys: Track;
 }
 
-interface Marks {
+export interface Marks {
   fade: ReadonlyMap<string, Track>;
   draw: ReadonlyMap<string, Track>;
   lamps: Lamp[];
@@ -84,12 +84,19 @@ export function valueAt(rows: Track, t: number, column = 1): number {
   return a[column]! + ((b[column]! - a[column]!) * (t - a[0]!)) / (b[0]! - a[0]!);
 }
 
-const VERTEX = /* glsl */ `
+/** `POOLED`: every effect of the figure in one mesh, a bone for each, its fade and its span read in a table by the number of the bone (`fight/fight-effects.ts`). */
+export const EFFECT_VERTEX = /* glsl */ `
 #include <skinning_pars_vertex>
 attribute vec4 color;
 attribute vec4 _look;
 attribute vec4 _flow;
+#ifdef POOLED
+uniform highp sampler2D uMarks;
+varying vec3 vMark;
+#define uSpan vMark.yz
+#else
 uniform vec2 uSpan;
+#endif
 // The floor in the scene, and how far the figure was let down on it.
 uniform vec2 uFloor;
 varying vec4 vColor;
@@ -101,6 +108,13 @@ void main() {
   vColor = color;
   vLook = _look;
   vFlow = _flow;
+#ifdef POOLED
+  vMark = texelFetch(uMarks, ivec2(int(skinIndex.x), 0), 0).xyz;
+  if (vMark.x < 0.003) {
+    gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+    return;
+  }
+#endif
   vec3 at = position;
   if (_look.w > 0.75 && _look.y > 0.5 && _look.x > 0.0) {
     // A long body seen through a moving window: _look.x is four times its distance to the middle line. Thin at the tail, full at two thirds, a slimmer neck.
@@ -110,10 +124,16 @@ void main() {
   }
   vec3 transformed = at;
   vec3 objectNormal = normal;
+#ifdef POOLED
+  mat4 bone = bindMatrixInverse * getBoneMatrix(skinIndex.x) * bindMatrix;
+  transformed = (bone * vec4(at, 1.0)).xyz;
+  objectNormal = mat3(bone) * (normal / max(vec3(dot(bone[0].xyz, bone[0].xyz), dot(bone[1].xyz, bone[1].xyz), dot(bone[2].xyz, bone[2].xyz)), vec3(1e-8)));
+#else
   // A cat has bones of its own.
   #include <skinbase_vertex>
   #include <skinnormal_vertex>
   #include <skinning_vertex>
+#endif
   vec4 w = modelMatrix * vec4(transformed, 1.0);
   // What was drawn on the floor or a little over it does not go under it with the figure.
   if (uFloor.y > 0.0 && _look.w < 0.75 && w.y < uFloor.x && w.y + uFloor.y > -0.2 * uFloor.y) w.y = uFloor.x;
@@ -134,11 +154,17 @@ void main() {
  * Premultiplied output: light adds to the picture (alpha 0), matter hides what is behind it.
  * `_look`: soft, hot, rim, cover. `_flow`: along, across, noise amount, noise speed (drawn bodies: rows of scales).
  */
-const FRAGMENT = /* glsl */ `
+export const EFFECT_FRAGMENT = /* glsl */ `
+#ifdef POOLED
+varying vec3 vMark;
+#define uFade vMark.x
+#define uSpan vMark.yz
+#else
 uniform float uFade;
+uniform vec2 uSpan;
+#endif
 uniform float uTime;
 uniform float uFilm;
-uniform vec2 uSpan;
 varying vec4 vColor;
 varying vec4 vLook;
 varying vec4 vFlow;
@@ -270,15 +296,53 @@ function isStone(look: BufferAttribute | InterleavedBufferAttribute, flow: Buffe
   return true;
 }
 
+/** The lamps of the powers. Always the same number of them: one more would compile every material again in the middle of a power. */
+export class PowerLamps {
+  private readonly lamps: PointLight[] = [];
+
+  constructor(
+    private readonly root: Object3D,
+    private readonly unit: number,
+    count: number,
+  ) {
+    for (let i = 0; i < count; i++) {
+      const lamp = new PointLight(0xffffff, 0, LAMP_REACH * unit, 2);
+      this.lamps.push(lamp);
+      root.add(lamp);
+    }
+  }
+
+  /** The strongest lamps of a move at `t`; the others are out. */
+  show(marks: Marks | undefined, t: number): void {
+    const lit = (marks?.lamps ?? [])
+      .filter((lamp) => t >= lamp.keys[0]![0]! && t <= lamp.keys[lamp.keys.length - 1]![0]!)
+      .map((lamp) => ({ lamp, power: valueAt(lamp.keys, t, 4) }))
+      .sort((a, b) => b.power - a.power);
+    this.lamps.forEach((light, i) => {
+      const one = lit[i];
+      light.intensity = one ? one.power * LAMP_CANDELA * this.unit * this.unit : 0;
+      if (!one) return;
+      light.color.copy(one.lamp.color);
+      light.position.set(valueAt(one.lamp.keys, t, 1), valueAt(one.lamp.keys, t, 2), valueAt(one.lamp.keys, t, 3));
+    });
+  }
+
+  dispose(): void {
+    for (const lamp of this.lamps) {
+      this.root.remove(lamp);
+      lamp.dispose();
+    }
+  }
+}
+
 export class ChibiEffects {
   private readonly marks: ReadonlyMap<string, Marks>;
   private readonly effects = new Map<string, Effect>();
-  private readonly lamps: PointLight[] = [];
+  private readonly lamps: PowerLamps;
   private readonly time: IUniform<number> = { value: 0 };
   /** 1 when the picture is drawn in high dynamic range (the cinema mode). */
   readonly film: IUniform<number> = { value: 0 };
   private readonly floor: IUniform<Vector2> = { value: new Vector2() };
-  private readonly unit: number;
   /** False when the figure holds something else than its own lantern or staff: the glow of its guard belongs to that thing. */
   armed = true;
 
@@ -290,7 +354,6 @@ export class ChibiEffects {
     lit = true,
   ) {
     this.marks = new Map(clips.map((clip) => [clip.name, readMarks(clip)]));
-    this.unit = height;
     root.traverse((node) => {
       const mesh = node as Mesh;
       if (!mesh.isMesh || !EFFECT.test(mesh.name)) return;
@@ -309,8 +372,8 @@ export class ChibiEffects {
       const inked = isInked(mesh.geometry.attributes._look);
       const material = new ShaderMaterial({
         uniforms: { uFade: fade, uSpan: span, uTime: this.time, uFilm: this.film, uFloor: this.floor },
-        vertexShader: VERTEX,
-        fragmentShader: FRAGMENT,
+        vertexShader: EFFECT_VERTEX,
+        fragmentShader: EFFECT_FRAGMENT,
         // Inked bodies hide themselves and each other: their black line is a second skin seen from inside.
         side: inked ? FrontSide : DoubleSide,
         transparent: true,
@@ -324,14 +387,7 @@ export class ChibiEffects {
       if (inked) mesh.renderOrder = -1;
       this.effects.set(mesh.name, { mesh, material, fade, span });
     });
-    if (lit && [...this.marks.values()].some((m) => m.lamps.length > 0)) {
-      // Always the same number of lamps: one more would compile every material again in the middle of a power.
-      for (let i = 0; i < MAX_LAMPS; i++) {
-        const lamp = new PointLight(0xffffff, 0, LAMP_REACH * height, 2);
-        this.lamps.push(lamp);
-        root.add(lamp);
-      }
-    }
+    this.lamps = new PowerLamps(root, height, lit && [...this.marks.values()].some((m) => m.lamps.length > 0) ? MAX_LAMPS : 0);
   }
 
   /** The figure of this height has been let down by `drop` on a floor at 0. */
@@ -358,26 +414,13 @@ export class ChibiEffects {
       }
       node.visible = marks !== undefined && isOwn(node.name, mine) && Math.max(s.x, s.y, s.z) > 1e-4 && fade > 0.003;
     });
-    const lit = (marks?.lamps ?? [])
-      .filter((lamp) => t >= lamp.keys[0]![0]! && t <= lamp.keys[lamp.keys.length - 1]![0]!)
-      .map((lamp) => ({ lamp, power: valueAt(lamp.keys, t, 4) }))
-      .sort((a, b) => b.power - a.power);
-    this.lamps.forEach((light, i) => {
-      const one = lit[i];
-      light.intensity = one ? one.power * LAMP_CANDELA * this.unit * this.unit : 0;
-      if (!one) return;
-      light.color.copy(one.lamp.color);
-      light.position.set(valueAt(one.lamp.keys, t, 1), valueAt(one.lamp.keys, t, 2), valueAt(one.lamp.keys, t, 3));
-    });
+    this.lamps.show(marks, t);
     return marks ? Math.min(1, Math.max(0, valueAt(marks.dark, t))) : 0;
   }
 
   dispose(): void {
     for (const { material } of this.effects.values()) material.dispose();
-    for (const lamp of this.lamps) {
-      this.root.remove(lamp);
-      lamp.dispose();
-    }
+    this.lamps.dispose();
     this.effects.clear();
   }
 }

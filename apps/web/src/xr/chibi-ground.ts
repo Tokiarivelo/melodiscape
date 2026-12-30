@@ -16,6 +16,12 @@ export function letDown(feet: readonly number[], top: number): number {
   return Math.min(top, Math.max(0, Math.min(...feet) + top));
 }
 
+/** The points a mesh draws: a fight version keeps its plinth in the table of the body. */
+function drawnPoints(mesh: Mesh): number[] {
+  const { index, attributes } = mesh.geometry;
+  return index ? [...new Set(index.array)] : [...Array(attributes.position!.count).keys()];
+}
+
 interface Foot {
   joint: Object3D;
   rest: number;
@@ -47,8 +53,7 @@ export class ChibiGround {
       if ((node as Bone).isBone && FOOT.test(node.name)) this.feet.push({ joint: node, rest: this.heightOf(node) });
     });
     for (const mesh of this.plinths) {
-      const place = mesh.geometry.attributes.position!;
-      for (let i = 0; i < place.count; i++) {
+      for (const i of drawnPoints(mesh)) {
         const y = this.vertex(mesh, i).y;
         top = Math.max(top, y);
         floor = Math.min(floor, y);
@@ -84,7 +89,7 @@ export class ChibiGround {
   private jointOf(mesh: Mesh | undefined): Object3D | null {
     const skin = mesh as SkinnedMesh | undefined;
     if (!skin?.isSkinnedMesh) return null;
-    return skin.skeleton.bones[skin.geometry.attributes.skinIndex!.getX(0)] ?? null;
+    return skin.skeleton.bones[skin.geometry.attributes.skinIndex!.getX(drawnPoints(skin)[0] ?? 0)] ?? null;
   }
 
   private placeOf(node: Object3D, into: Vector3): Vector3 {
