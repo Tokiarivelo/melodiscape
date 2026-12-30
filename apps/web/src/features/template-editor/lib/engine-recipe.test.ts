@@ -3,7 +3,7 @@ import { BUILDING_VARIANTS } from '@/engine/city';
 import { buildRecipeGeometry } from '@/xr/shapes/recipe-builder';
 import { buildingRecipe, resolveBuildingGeometries } from '@/xr/shapes/building-recipes';
 import { buildingVariantGeometries } from '@/xr/shapes/house-shapes';
-import { NEON_NOCTURNE } from '@/templates/default';
+import { NEON_NOCTURNE } from '@/templates/default/test-plate';
 import type { Template } from '@/templates/generated';
 import { MAX_RECIPES } from '../consts/recipe.consts';
 import { addEngineRecipe, engineRecipeKind } from './engine-recipe';

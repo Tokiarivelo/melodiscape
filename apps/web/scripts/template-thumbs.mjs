@@ -14,9 +14,8 @@ import { join } from "node:path";
 import { mkdirSync } from "node:fs";
 import { chromium } from "playwright-core";
 
-/** slug (featured file stem; `neon-nocturne` is the built-in default) → store id (null = no `?template=`). */
+/** slug (featured file stem) → store id (null = no `?template=`). */
 const TEMPLATES = {
-  "neon-nocturne": null,
   "kiroween-pumpkin-night": "00000000-0000-7000-8000-000000000001",
   "nemo-reef": "00000000-0000-7000-8000-000000000002",
   "aurora-night": "00000000-0000-7000-8000-000000000003",

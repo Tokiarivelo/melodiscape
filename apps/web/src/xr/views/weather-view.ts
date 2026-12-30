@@ -415,7 +415,7 @@ export class WeatherView implements WorldView {
     // races: the time of day decides where it starts. Day: a bright sun; sunset: a big orange sun sinking toward the
     // horizon; night: a small cool moon. Behind the clouds it fades.
     const progress = this.plan.durationSec > 0 ? Math.min(1, Math.max(0, t / this.plan.durationSec)) : 0.5;
-    const time = resolveTime(weatherStore.settings.time, this.luminance);
+    const time = resolveTime(weatherStore.settings.time, this.luminance, this.plan.template.id);
     const deg = Math.PI / 180;
     let az = (-35 + 70 * progress) * deg;
     let el: number;

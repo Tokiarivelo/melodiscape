@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { NEON_NOCTURNE } from '@/templates/default';
+import { NEON_NOCTURNE } from '@/templates/default/test-plate';
 import { setName, setPaletteColor } from '../lib/editor-model';
 import { createDraftStore } from './template-draft.store';
 

@@ -18,7 +18,7 @@ Read the group of the area you touch. The few that bite every session stay in th
   `next dev` with `DEV_API_URL`. Sign-in links appear in the api log (`auth.sign_in_link`, console sender).
 - Rate limits (director, sign-in, publish, upload) are in memory per uvicorn worker (2 workers → up to 2×).
 - Director: change any prompt → bump `PROMPT_VERSION`; mock output changes → bump `MOCK_MODEL`.
-  `director/infrastructure/default_template.json` must equal the web `neon-nocturne.json` (test).
+  `director/infrastructure/default_template.json` must equal the web `templates/default/living-city.json` and the store's file (tests).
 - `anthropic` 2.x uses `httpx2`: mock its transport with `httpx2.MockTransport`.
 - Muse and Bedrock adapters, and the SMTP sender, were never run against live services (no credentials).
 - Body limits live in two places (`main.py` `path_limits` and the Caddyfile): a new upload route needs both.

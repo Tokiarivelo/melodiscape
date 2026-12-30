@@ -1,4 +1,4 @@
-import { NEON_NOCTURNE } from '@/templates/default';
+import { DEFAULT_TEMPLATE } from '@/templates/default';
 import type { Template } from '@/templates/generated';
 
 /** Pure, immutable model of a user map: a template plus hand-placed objects (`layout.placed`). No React, no I/O. */
@@ -63,7 +63,7 @@ export function createMap(options: NewMapOptions): Template {
     const base = structuredClone(options.from);
     return { ...base, id, name, meta: null, layout: { ...(base.layout ?? emptyLayout()), placed: [], seed } };
   }
-  const base = structuredClone(NEON_NOCTURNE);
+  const base = structuredClone(DEFAULT_TEMPLATE);
   return {
     ...base,
     id,

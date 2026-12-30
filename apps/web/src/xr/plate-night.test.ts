@@ -1,6 +1,6 @@
 import { Color } from 'three';
 import { describe, expect, it } from 'vitest';
-import { NEON_NOCTURNE } from '@/templates/default';
+import { NEON_NOCTURNE } from '@/templates/default/test-plate';
 import { environmentColors, plateNightColors } from './palette';
 
 const luminance = (c: Color): number => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;

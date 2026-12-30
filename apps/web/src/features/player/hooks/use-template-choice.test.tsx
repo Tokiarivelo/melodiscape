@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { NEON_NOCTURNE } from '@/templates/default';
+import { NEON_NOCTURNE } from '@/templates/default/test-plate';
 import { useTemplateChoice } from './use-template-choice';
 
 const OTHER = { ...NEON_NOCTURNE, id: 'other', name: 'Other', generators: { bridge: null, land: null, roads: null, rail: null, plan: 'hamlet' as const } };

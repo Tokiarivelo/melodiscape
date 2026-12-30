@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { TemplateSchema } from '@/templates/generated';
-import { NEON_NOCTURNE } from '@/templates/default';
+import { NEON_NOCTURNE } from '@/templates/default/test-plate';
 import { addObject, catalogObjects } from './object-catalog';
 
 const find = (kind: string) => catalogObjects().find((o) => o.kind === kind)!;

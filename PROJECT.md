@@ -26,7 +26,9 @@ Le projet n'est pas un visualiseur audio à barres. C'est un **générateur d'un
 
 ## 2. Direction artistique — design par défaut
 
-Le fichier `assets/reference-image-original.png` est la référence du **template par défaut `neon-nocturne`**. Tant qu'aucun autre template n'est choisi, le rendu doit reprendre fidèlement cette image : disposition, couleurs et notes.
+> **Mise à jour du 2026-12-29 (propriétaire)** : le monde par défaut et la démo sont désormais **Living City** (voir `.kiro/steering/product.md`). Le monde ci-dessous n'est plus proposé.
+
+Le fichier `assets/reference-image-original.png` était la référence du **template par défaut `neon-nocturne`**. Tant qu'aucun autre template n'est choisi, le rendu doit reprendre fidèlement cette image : disposition, couleurs et notes.
 
 ### Composition (fidèle à l'image)
 
@@ -335,7 +337,7 @@ Chaque utilisateur peut publier des templates que les autres utilisent pendant l
   sont modifiables (section « Formes » : pièces, empreinte, échelle de hauteur, budget de triangles ; renommer ou
   supprimer une recette réécrit ses références).
 - Comptes : authentification simple (e-mail + lien magique, ou OAuth GitHub).
-- Templates de lancement : `neon-nocturne` (par défaut, fidèle à l'image) et un template d'Halloween pour le thème Kiroween.
+- Templates de lancement : Living City (par défaut depuis le 2026-12-29) et un template d'Halloween pour le thème Kiroween.
 
 ---
 

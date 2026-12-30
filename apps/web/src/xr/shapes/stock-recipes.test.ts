@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { TemplateSchema } from "@/templates/generated";
-import { NEON_NOCTURNE } from "@/templates/default";
+import { NEON_NOCTURNE } from "@/templates/default/test-plate";
 import { buildShapeGeometry, triangleCount } from "./builtin-shapes";
 import { buildRecipeGeometry } from "./recipe-builder";
 import { STOCK_RECIPES } from "./stock-recipes";

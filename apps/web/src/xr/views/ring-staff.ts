@@ -26,7 +26,7 @@ import {
   ShaderMaterial,
 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { cityFront, cityOf, templateHasCity, worldSize } from '@/engine/city';
+import { cityFront, cityOf, standsFromStart, templateHasCity, worldSize } from '@/engine/city';
 import { GLASS_LIGHT } from '../shapes/city-materials';
 import { hashSeed, mulberry32 } from '@/engine/prng';
 import type { SpawnPlan } from '@/engine/spawn-plan';
@@ -183,6 +183,8 @@ export class RingStaff {
   /** `gap` over the gap of the diagonal staff: the factor that grows the glyphs and their heights. */
   readonly grow: number;
   private readonly half: number;
+  /** A city that stands from the start has its circle at full size from the start. */
+  private readonly stands: boolean;
   private readonly duration: number;
   private readonly baseY: number;
   private readonly lines: Group;
@@ -206,6 +208,7 @@ export class RingStaff {
 
   constructor(private readonly plan: SpawnPlan, color: Color) {
     this.half = worldSize(plan.template) / 2;
+    this.stands = standsFromStart(plan.template);
     this.duration = Math.max(1, plan.durationSec);
     this.baseY = plan.staff.baseY;
     this.gap = Math.max(plan.staff.lineGap, this.half * 0.016);
@@ -309,7 +312,7 @@ export class RingStaff {
 
   /** Radius of the circle at time `t`: the front of the world that the music has built. */
   radiusAt(t: number): number {
-    return Math.min(this.half * MAX_RADIUS, cityFront({ maxRadius: this.half }, t, this.duration));
+    return Math.min(this.half * MAX_RADIUS, cityFront({ maxRadius: this.half, stands: this.stands }, t, this.duration));
   }
 
   /** 0 before the lines rise, 1 once they are above the mountains. */

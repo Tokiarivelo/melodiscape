@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { saveMapDraft } from '@/features/map-creator';
 import { OBJECT_DRAG_TYPE } from '@/features/world-view';
-import { NEON_NOCTURNE } from '@/templates/default';
+import { NEON_NOCTURNE } from '@/templates/default/test-plate';
 import { EditorShell } from './EditorShell';
 
 const player = vi.hoisted(() => ({ props: {} as Record<string, unknown> }));
@@ -145,12 +145,12 @@ describe('editor workspace: browser draft and reopening', () => {
     expect((screen.getByLabelText('Template name') as HTMLInputElement).value).toBe('Kept in browser');
     expect(screen.getByText('Draft restored from this browser.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Start over' }));
-    await waitFor(() => expect((screen.getByLabelText('Template name') as HTMLInputElement).value).toBe('Neon Nocturne (copy)'));
+    await waitFor(() => expect((screen.getByLabelText('Template name') as HTMLInputElement).value).toBe('Living City (copy)'));
   });
 
   it('keeps a template that was asked for over the browser draft', async () => {
     saveMapDraft({ ...NEON_NOCTURNE, id: 'kept', name: 'Kept in browser' }, null);
-    await open({ from: 'neon-nocturne' });
-    expect((screen.getByLabelText('Template name') as HTMLInputElement).value).toBe('Neon Nocturne (copy)');
+    await open({ from: 'living-city' });
+    expect((screen.getByLabelText('Template name') as HTMLInputElement).value).toBe('Living City (copy)');
   });
 });

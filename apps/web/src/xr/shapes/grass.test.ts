@@ -2,7 +2,7 @@ import fc from 'fast-check';
 import { BoxGeometry, BufferAttribute, BufferGeometry, Color, ShaderLib } from 'three';
 import { describe, expect, it } from 'vitest';
 import { cityOf } from '@/engine/city';
-import { DEFAULT_TEMPLATE } from '@/templates/default';
+import { NEON_NOCTURNE as DEFAULT_TEMPLATE } from '@/templates/default/test-plate';
 import { isShadowCatcher } from '../lighting/shadow-catcher';
 import { buildCityGeometry } from './city-geometry';
 import { BLADES, grass, grassGeometry, GRASS_RINGS, LAWN_HEIGHT } from './grass';

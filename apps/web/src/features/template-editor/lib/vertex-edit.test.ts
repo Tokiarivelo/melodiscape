@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { vertexPositions } from '@/xr/shapes/mesh-edit';
-import { NEON_NOCTURNE } from '@/templates/default';
+import { NEON_NOCTURNE } from '@/templates/default/test-plate';
 import { STOCK_RECIPES } from '@/xr/shapes/stock-recipes';
 import { addNode, type PartNode } from './node-model';
 import { DEFAULT_VERTEX_SETTINGS, moveNodeVertices, pickVertexOnRay, selectionCentre, toLocalDelta, vertexWorldPoints } from './vertex-edit';

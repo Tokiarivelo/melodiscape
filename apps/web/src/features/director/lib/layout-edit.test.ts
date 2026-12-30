@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NEON_NOCTURNE } from '@/templates/default';
+import { NEON_NOCTURNE } from '@/templates/default/test-plate';
 import { isTownLayout, kindLabel, movePlacedTo, placeOn, removePlacedObject, setPatch, setStepDistrict, setStepWeight, type Layout } from './layout-edit';
 
 const reef: Layout = {

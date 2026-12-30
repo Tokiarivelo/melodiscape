@@ -13,6 +13,12 @@ The cloud agents have no graphics card, phone, headset or gamepad: only this tes
 - The page does not open: allow port 3000 in the computer's firewall; some guest Wi-Fi networks forbid machines to talk to each other (share the phone's connection instead).
 
 An Android phone on a USB cable, with USB debugging allowed: `node apps/web/scripts/phone-check.mjs` does all of § 3 by itself in three worlds and prints the reports.
+The phone may go on sharing its connection by USB: `adb` works beside it, no file transfer needed. When `adb devices` says `no permissions`, Linux lacks the rule for the maker of the phone (`lsusb` gives its number, `1bbb` for TCL); once, then accept on the phone:
+
+```bash
+echo 'SUBSYSTEM=="usb", ATTR{idVendor}=="1bbb", MODE="0660", GROUP="plugdev"' | sudo tee -a /etc/udev/rules.d/51-android-usb.rules
+sudo udevadm control --reload-rules && sudo udevadm trigger --action=change --subsystem-match=usb --attr-match=idVendor=1bbb
+```
 
 ## 2. Before the test
 
@@ -38,11 +44,10 @@ Do it in three worlds, by the end of the address or by the picker of worlds in t
 
 | World | End of the address |
 |---|---|
-| Living City, a heavy town | `/play/demo?template=00000000-0000-7000-8000-000000000004` |
+| Living City, the world of the demo, a heavy town | `/play/demo` |
 | Sunlit Village | `/play/demo?template=00000000-0000-7000-8000-000000000008` |
-| Default world, the lightest | `/play/demo` |
 
-The first line of the report names the world that was really shown. `neon-nocturne` after asking for a town: the server of the worlds did not answer.
+The first line of the report names the world that was really shown. `living-city` after asking for the village: the server of the worlds did not answer.
 
 A second run after five minutes of play shows whether the phone slows down when it is hot.
 

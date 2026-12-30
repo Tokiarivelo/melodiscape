@@ -75,9 +75,9 @@ def test_default_template_validates_in_python() -> None:
     import json
     from pathlib import Path
 
-    path = Path(__file__).resolve().parents[3] / "web/src/templates/default/neon-nocturne.json"
+    path = Path(__file__).resolve().parents[3] / "web/src/templates/default/living-city.json"
     tpl = WorldTemplate.model_validate(json.loads(path.read_text()))
-    assert tpl.id == "neon-nocturne"
+    assert tpl.id == "living-city"
 
 
 def _placed(**o: Any) -> dict[str, Any]:

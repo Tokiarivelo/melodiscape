@@ -7,7 +7,7 @@ import { buildSpawnPlan } from '@/engine/spawn-plan';
 import { isCityKind, templateHasCity, worldSize } from '@/engine/city';
 import { templateIsCity } from '@/engine/town';
 import { worldStateAt } from '@/engine/world-state';
-import { DEFAULT_TEMPLATE } from '@/templates/default';
+import { NEON_NOCTURNE as DEFAULT_TEMPLATE } from '@/templates/default/test-plate';
 import { ARC_HEIGHT_MAX, DECOR_ARC_COUNT, PARTICLE_SPIN, SHAPE_TRIANGLE_BUDGET } from '../constants';
 import { buildingMaterial, spikeMaterial } from '../shapes/city-materials';
 import { gradientColor } from '../palette';

@@ -240,6 +240,17 @@ describe("walk memory", () => {
     expect(c.walkPose).toMatchObject({ x: 0, z: 30 });
   });
 
+  it("goes to the new beginning when the town changes under who has not walked yet, and leaves the others", () => {
+    const c = new NavigationController();
+    c.configureWalk({ cx: 0, cz: 0, half: 100, start: { dx: 10, dz: 5, yaw: 1 } }, () => []);
+    c.setMode("walk");
+    c.updateWalkBounds({ start: { dx: -40, dz: 20, yaw: 2 } });
+    expect(c.walkPose).toMatchObject({ x: -40, z: 20, yaw: 2 });
+    c.landAt(20, -15);
+    c.updateWalkBounds({ start: { dx: 0, dz: 0, yaw: 0 } });
+    expect(c.walkPose).toMatchObject({ x: 20, z: -15 });
+  });
+
   it("updates walk bounds dynamically and scales limits", () => {
     const c = new NavigationController();
     c.configureWalk({ cx: 0, cz: 0, half: 70, dome: true }, () => []);

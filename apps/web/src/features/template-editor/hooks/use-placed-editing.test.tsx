@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { placedOf, placeObject, updatePlaced } from '@/features/map-creator';
-import { NEON_NOCTURNE } from '@/templates/default';
+import { NEON_NOCTURNE } from '@/templates/default/test-plate';
 import { setName } from '../lib/editor-model';
 import { createDraftStore } from '../store/template-draft.store';
 import { usePlacedEditing } from './use-placed-editing';

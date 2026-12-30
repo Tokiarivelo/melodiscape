@@ -14,7 +14,7 @@ from music_world.schemas.analysis import AnalysisResult, LyricSegment
 from tests.unit.director.helpers import demo_analysis, small_analysis
 
 GEN = {"provider": "mock", "model": "mock-director-1", "promptVersion": PROMPT_VERSION}
-WEB_DEFAULT = Path(__file__).resolve().parents[4] / "web/src/templates/default/neon-nocturne.json"
+WEB_DEFAULT = Path(__file__).resolve().parents[4] / "web/src/templates/default/living-city.json"
 
 
 def test_summary_is_compact_deterministic_and_has_no_note_list() -> None:
@@ -84,7 +84,7 @@ def test_mock_follows_the_mood() -> None:
 
 
 def test_default_template_copy_matches_the_web_default() -> None:
-    assert default_template()["id"] == "neon-nocturne"
+    assert default_template()["id"] == "living-city"
     web = json.loads(WEB_DEFAULT.read_text())
     stored = json.loads(
         (Path(__file__).resolve().parents[3] / "music_world/director/infrastructure/default_template.json").read_text()

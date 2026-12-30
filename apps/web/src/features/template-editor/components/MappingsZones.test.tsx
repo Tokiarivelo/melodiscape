@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { NEON_NOCTURNE } from '@/templates/default';
+import { NEON_NOCTURNE } from '@/templates/default/test-plate';
 import type { Template } from '@/templates/generated';
 import { useTemplateDraft } from '../hooks/use-template-draft';
 import { createDraftStore } from '../store/template-draft.store';

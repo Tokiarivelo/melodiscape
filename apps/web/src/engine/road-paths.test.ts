@@ -72,7 +72,7 @@ describe('life on free roads (14-base-plans 7.3)', () => {
   });
 
   it('cars circle the ring roads of a free plan and stay on them', async () => {
-    const { DEFAULT_TEMPLATE } = await import('@/templates/default');
+    const { NEON_NOCTURNE: DEFAULT_TEMPLATE } = await import('@/templates/default/test-plate');
     const { withPlan } = await import('./base-plan');
     const { DEMO_ANALYSIS } = await import('./__fixtures__/demo-analysis');
     const { buildSpawnPlan } = await import('./spawn-plan');

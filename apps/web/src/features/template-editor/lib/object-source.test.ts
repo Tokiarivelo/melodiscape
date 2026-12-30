@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NEON_NOCTURNE } from '@/templates/default';
+import { NEON_NOCTURNE } from '@/templates/default/test-plate';
 import type { Template } from '@/templates/generated';
 import { templateObjects } from './inventory-model';
 import { BUILTIN_KINDS } from '../consts/template-editor.consts';

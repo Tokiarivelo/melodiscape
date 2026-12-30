@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { placedOf } from '@/features/map-creator';
-import { NEON_NOCTURNE } from '@/templates/default';
+import { NEON_NOCTURNE } from '@/templates/default/test-plate';
 import { catalogObjects } from './object-catalog';
 import { placeForgeLandmark, placeKind } from './placed-edit';
 

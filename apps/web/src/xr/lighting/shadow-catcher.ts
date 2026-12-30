@@ -22,7 +22,7 @@ export const SHADOW_CATCHER_FLAG = 'mwShadowCatcher';
 
 /**
  * Worlds whose ground catches shadows: polished worlds, and towns and cities off the plate (same rule as the photographic
- * sky in `weather-view.ts`). The default plate world (Neon Nocturne, reference image) keeps its look. Pure.
+ * sky in `weather-view.ts`). A world on a plate keeps its look. Pure.
  */
 export function groundCatchesShadows(template: WorldTemplate): boolean {
   return template.fx.material === 'polished' || (templateHasCity(template) && !templateKeepsPlate(template));

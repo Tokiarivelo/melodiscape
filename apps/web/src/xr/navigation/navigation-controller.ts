@@ -194,6 +194,9 @@ export interface WalkMapBase {
   obstacles: readonly Circle[];
 }
 
+/** Who is nearer than that to the place where the walk began has not walked yet (m): a car may have pushed them a little. */
+const START_TOLERANCE_M = 0.6;
+
 export class NavigationController {
   readonly input = new NavigationInput();
   /** Snap instead of easing (prefers-reduced-motion, requirement 4.4). */
@@ -309,9 +312,21 @@ export class NavigationController {
     this.groundOf = fn;
   }
 
-  /** Updates the walk bounds (e.g. when world span or dome mode changes). */
+  /**
+   * Updates the walk bounds (e.g. when world span or dome mode changes). Who still stands where the walk began goes to the new beginning: the town may change under
+   * them (its plan comes from the server after the page), and its best place is then another one. Who has walked is left where they are.
+   */
   updateWalkBounds(patch: Partial<WalkBounds>): void {
-    if (this.walkBounds) this.walkBounds = { ...this.walkBounds, ...patch };
+    const before = this.walkBounds;
+    if (!before) return;
+    this.walkBounds = { ...before, ...patch };
+    const [was, now] = [startPose(before), startPose(this.walkBounds)];
+    if (was.x === now.x && was.z === now.z && was.yaw === now.yaw) return;
+    const unmoved = (p: WalkPose | null): boolean => p !== null && Math.hypot(p.x - was.x, p.z - was.z) < START_TOLERANCE_M;
+    if (unmoved(this.lastWalkPose)) this.lastWalkPose = null;
+    if (this.modeValue !== "walk" || this.isLanding || !unmoved(this.walkPoseValue)) return;
+    this.walkPoseValue = now;
+    this.walkDirty = true;
   }
 
   /**

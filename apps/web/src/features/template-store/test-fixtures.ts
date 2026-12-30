@@ -1,5 +1,5 @@
 import type { StoreTemplate } from '@/templates/generated';
-import { NEON_NOCTURNE } from '@/templates/default';
+import { NEON_NOCTURNE } from '@/templates/default/test-plate';
 
 /** A valid store template for tests. */
 export function stored(over: Partial<StoreTemplate> = {}): StoreTemplate {

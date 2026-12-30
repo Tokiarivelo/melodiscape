@@ -2,7 +2,7 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { TEST_CITY } from '@/templates/default/test-city';
 import { withPlan } from '@/engine/base-plan';
-import { NEON_NOCTURNE } from '@/templates/default';
+import { NEON_NOCTURNE } from '@/templates/default/test-plate';
 import type { Analysis } from '@/templates/generated';
 import { useDirectedLayout } from './use-directed-layout';
 

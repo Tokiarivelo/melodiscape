@@ -32,6 +32,7 @@ import {
   isCityKind,
   townPool,
   templateHasCity,
+  standsFromStart,
   ZONED_CITIES,
   settleOffStreets,
   townFootprint,
@@ -404,6 +405,9 @@ function plannedKind(template: WorldTemplate, seed: number, noteId: string, mapp
   return 'bush';
 }
 
+/** A city starts empty, the notes build it; but one whose centre stands from the start (`STANDING_CITIES`). */
+const startsEmpty = (template: WorldTemplate, kind: ShapeKind): boolean => templateIsCity(template) && PLAN_KINDS.has(kind) && !standsFromStart(template);
+
 function sceneryRecords(
   template: WorldTemplate,
   seed: number,
@@ -415,7 +419,7 @@ function sceneryRecords(
   const records: Omit<SpawnRecord, 'index' | 'slot'>[] = [];
   let n = 0;
   for (const item of template.scenery) {
-    if (templateIsCity(template) && PLAN_KINDS.has(item.kind)) continue; // a city starts empty: the notes build it
+    if (startsEmpty(template, item.kind)) continue;
     for (let i = 0; i < item.count; i += 1, n += 1) {
       const id = `scenery:${n}:${item.kind}`;
       const rng = noteStream(seed, `${id}:attributes`);
@@ -575,7 +579,7 @@ export function buildSpawnPlan(
     const city = planCity(template, seed);
     const lots = city ? townPool(city, 'building').length : 0;
     if (lots > 0) {
-      let built = 0;
+      let built = template.scenery.reduce((n, item) => n + (item.kind === 'building' && !startsEmpty(template, item.kind) ? item.count : 0), 0);
       notes.forEach((note, i) => {
         if (plainKindOf(note, mapNote(note, template, edited?.lineOf.get(note.id) ?? MAIN_LINE_ID).kind, i) !== 'building') return;
         if (built < lots) built += 1;
@@ -596,7 +600,7 @@ export function buildSpawnPlan(
   };
   const openMode = !cityMode && !reefMode && groundedKindsOf(template).length > 0;
   if (reefMode || openMode) for (const item of template.scenery) countTheme(item.kind, item.count);
-  for (const item of template.scenery) if (!(templateIsCity(template) && PLAN_KINDS.has(item.kind))) count(item.kind, item.count);
+  for (const item of template.scenery) if (!startsEmpty(template, item.kind)) count(item.kind, item.count);
   for (const [i, note] of notes.entries()) {
     const planned = kindOf(note, mapNote(note, template, edited?.lineOf.get(note.id) ?? MAIN_LINE_ID).kind, i);
     count(planned, 1);

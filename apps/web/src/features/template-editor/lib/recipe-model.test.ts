@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { TemplateSchema, type Template } from '@/templates/generated';
-import { NEON_NOCTURNE } from '@/templates/default';
+import { NEON_NOCTURNE } from '@/templates/default/test-plate';
 import { MAX_PARTS, MAX_RECIPES, PART_BOUNDS, type PartField } from '../consts/recipe.consts';
 import { validateTemplate } from './editor-validate';
 import * as r from './recipe-model';

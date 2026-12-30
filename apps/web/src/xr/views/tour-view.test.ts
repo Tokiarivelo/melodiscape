@@ -2,7 +2,7 @@ import { InstancedMesh, Matrix4, Vector3, type Object3D } from 'three';
 import { afterEach, describe, expect, it } from 'vitest';
 import { RIDE_EYES } from '@/engine/ride-seats';
 import { podBody, podCraft, podPlace, tourOf, tourRoutes, TOUR_SPINNERS, TOUR_VEHICLES, type TourVehicle } from '@/engine/tour';
-import { NEON_NOCTURNE } from '@/templates/default';
+import { NEON_NOCTURNE } from '@/templates/default/test-plate';
 import type { Template } from '@/templates/generated';
 import { specOf } from '../shapes/model-catalog';
 import { RIDE_CABINS } from './ride-cabins';

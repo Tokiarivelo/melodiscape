@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DEMO_ANALYSIS as demo } from '@/engine/__fixtures__/demo-analysis';
 import { buildSpawnPlan } from '@/engine/spawn-plan';
 import { worldStateAt } from '@/engine/world-state';
-import { DEFAULT_TEMPLATE } from '@/templates/default';
+import { NEON_NOCTURNE as DEFAULT_TEMPLATE } from '@/templates/default/test-plate';
 import { applyPaletteOverride } from './palette-override';
 
 const plan = buildSpawnPlan(demo, DEFAULT_TEMPLATE, 1);

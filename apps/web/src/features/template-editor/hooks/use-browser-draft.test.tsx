@@ -1,7 +1,7 @@
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadMapDraft, saveMapDraft } from '@/features/map-creator';
-import { NEON_NOCTURNE } from '@/templates/default';
+import { NEON_NOCTURNE } from '@/templates/default/test-plate';
 import { setName } from '../lib/editor-model';
 import { createDraftStore } from '../store/template-draft.store';
 import { AUTOSAVE_MS, useDraftAutosave, useStoredDraft } from './use-browser-draft';

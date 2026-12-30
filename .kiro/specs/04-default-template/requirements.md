@@ -2,6 +2,8 @@
 
 ## Introduction
 
+> Superseded on 2026-12-29 by the owner: the default world is the Living City (`product.md`, spec 15 `design.md` § The demo is the Living City). Kept for history.
+
 Make the default template `neon-nocturne` look like `assets/reference-image-original.png` (`PROJECT.md` §2, checklist
 of the `world-template` skill). The world engine (`03-world-engine-core`) already places notes, structures and arcs;
 this spec tunes the camera, terrain, staff, note glyphs, city and effects of the renderer (`apps/web/src/xr`) and the

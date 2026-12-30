@@ -3,6 +3,7 @@
  * slot per `SpawnRecord.slot`. Each frame, live structures write their slot (scale.y = growth × height, color =
  * palette role or gradient × emissive); slots without a live structure collapse to zero scale (seek backwards).
  */
+import { BUILDING_TYPES } from '@/engine/building-types';
 import { townInstanceCap } from '../perf-tier';
 import {
   Color,
@@ -528,7 +529,8 @@ export class StructureView implements WorldView {
       }
       const wasVisible = mesh.visible;
       if (ready === undefined) mesh.visible = false;
-      void loadModelFile(file, undefined, modelDetailOf(qualityStore.quality)).then((raw) => {
+      // The towers first: they are what one sees on arriving.
+      void loadModelFile(file, undefined, modelDetailOf(qualityStore.quality), BUILDING_TYPES[variant]?.h ?? 0).then((raw) => {
         if (this.disposed) return;
         if (raw) apply(raw);
         else mesh.visible = wasVisible;

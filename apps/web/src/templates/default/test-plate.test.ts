@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { DEMO_ANALYSIS as demo } from '@/engine/__fixtures__/demo-analysis';
 import { buildSpawnPlan } from '@/engine/spawn-plan';
 import { TemplateSchema } from '@/templates/generated';
-import { DEFAULT_TEMPLATE } from '.';
-import json from './neon-nocturne.json';
+import { NEON_NOCTURNE as DEFAULT_TEMPLATE } from './test-plate';
+import json from './test-plate.json';
 
 describe('neon-nocturne default template (task 3, req 4.1)', () => {
   it('validates against music-world.template.v1 (zod, generated from pydantic)', () => {

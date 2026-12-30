@@ -15,21 +15,18 @@ The full design document is `PROJECT.md` (French). This file is the English summ
 1. Upload an audio file (MP3, WAV, FLAC; 25 MB; the first 5 minutes are analysed, a longer song plays whole with generic notes after that).
 2. The backend analyses it: notes, chords, tempo, key, energy, sections, lyrics.
 3. An LLM (Meta Muse Spark) reads a text summary of the analysis and proposes a world template.
-4. The user picks that template, a store template, or the default `neon-nocturne`.
+4. The user picks that template, a store template, or the default Living City.
 5. During playback, notes slide along a glowing musical staff, drop onto the terrain and build the world.
 6. The user explores with the mouse, or in VR on a Meta Quest.
 
-## Default look (must match `assets/reference-image-original.png`)
+## Default look: the Living City (owner, 2026-12-29)
 
-- Isometric camera above a dark, cracked square terrain plate, with low mountains on its edges.
-- A glowing white-cyan 5-line staff crossing the plate **diagonally** with a soft curve; treble clef at both ends.
-- Glowing white note glyphs (quarter, eighth, beamed sixteenth notes) on the staff, with a halo.
-- A city on the left side: lit buildings and vertical "equalizer" spikes, gradient violet → magenta → cyan.
-- Curved light arcs around the staff, floating particles, controlled bloom, near-black blue background.
-- Palette: background `#07051a`, terrain `#1a1533`, primary `#b04cff`, accent `#ff4fd8`,
-  secondary `#22d3ee`, staff `#e8f7ff`.
-
-Everything above is a template value: users can change colors, shapes and layout. Without a choice, use this look.
+- The demo, and every song without a chosen world, open in the **Living City** (`living-city`, the same file as in the store). The old plate world (`neon-nocturne`,
+  `assets/reference-image-original.png`) is no longer offered: it only serves the tests, and copies that people saved from it still open.
+- **One sees a beautiful town at the first second**: the centre stands before the first note with all its streets, the music builds the districts round it.
+- The walk begins at the best place of that very city (`engine/viewpoint.ts`): a pavement, the towers at the end of an open street, never under the metro.
+- It is evening and the sky is clear; the weather of the music comes after some seconds. A choice made in the View panel goes first.
+- Colours of the staff and its notes: primary `#b04cff`, accent `#ff4fd8`, secondary `#22d3ee`, staff `#e8f7ff`.
 
 ## MVP scope (Kiroween 2026, deadline 2026-12-04 14:00 PT)
 

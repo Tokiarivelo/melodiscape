@@ -95,6 +95,12 @@ const BUILT_SHARE: Readonly<Record<'core' | 'mid' | 'edge', number>> = { core: 0
  * Far fewer buildings than the plain grid, and each zone draws from its own set of models, so no model repeats everywhere.
  */
 export const ZONED_CITIES: ReadonlySet<string> = new Set(['living-city', 'coral-bay']);
+/**
+ * Cities whose centre stands before the first note (their `scenery`), with all their streets: whoever arrives sees a town at once. The music builds what is round it. Every other
+ * city starts empty.
+ */
+export const STANDING_CITIES: ReadonlySet<string> = new Set(['living-city']);
+export const standsFromStart = (template: Pick<WorldTemplate, 'id'>): boolean => STANDING_CITIES.has(template.id);
 /** Share of the blocks outside the shopping streets of a zoned city with street furniture (adverts, signs) on their sidewalks. */
 const RESIDENTIAL_ADS = 0.2;
 /** Half the width of what may stand on a lot (plate units). */
@@ -414,6 +420,8 @@ export interface City {
   readonly free: boolean;
   /** Zoned like a real city (`ZONED_CITIES`): each piece of street furniture stands alone, it does not fill a run of spots. */
   readonly zoned?: boolean;
+  /** All its streets are there from the start (`STANDING_CITIES`). */
+  readonly stands?: boolean;
 }
 
 /** A wall ring: radius `radius` at the angle zero, wobbling with the same lobes as the river so a star moat has a star wall. */
@@ -665,11 +673,20 @@ export function landOverrideOf(template: Pick<WorldTemplate, 'generators'>): Par
   return definedOnly(template.generators?.land ?? {}) as Partial<LandNorm>;
 }
 
+const standingCities = new WeakMap<City, City>();
+/** The same city with all its streets from the start; always the same object for the same city, as its caches expect. */
+function standing(city: City): City {
+  let made = standingCities.get(city);
+  if (!made) standingCities.set(city, (made = { ...city, stands: true }));
+  return made;
+}
+
 /** The city of a world: streets in a grid with traffic lights at the crossings (the traffic follows them, `traffic.ts`). */
 export function cityOf(template: WorldTemplate, seed: number): City {
   const norm = URBAN_NORM[template.id];
   const zoned = !norm && templateIsCity(template) && (template.generators?.plan ?? 'coast') === 'coast' && ZONED_CITIES.has(template.id);
-  const city = buildCity(seed, worldSize(template), false, norm ? URBAN_CELLS : templateIsCity(template) ? CELLS : TOWN_CELLS, templateHasZoo(template), bridgeThemeOf(template), norm, landOverrideOf(template), roadOverrideOf(template), norm ? undefined : (template.generators?.plan ?? undefined), zoned); // the street grid is the only road network of a city
+  const cut = buildCity(seed, worldSize(template), false, norm ? URBAN_CELLS : templateIsCity(template) ? CELLS : TOWN_CELLS, templateHasZoo(template), bridgeThemeOf(template), norm, landOverrideOf(template), roadOverrideOf(template), norm ? undefined : (template.generators?.plan ?? undefined), zoned); // the street grid is the only road network of a city
+  const city = standsFromStart(template) ? standing(cut) : cut;
   const own = template.generators?.bridge;
   const rail = definedOnly(template.generators?.rail ?? {});
   const hasBridge = !!own && Object.keys(definedOnly(own)).length > 0;
@@ -1158,7 +1175,8 @@ export function rankedSpot<T>(pool: readonly T[], ordinal: number, total: number
 }
 
 /** Radius of the part of the town that exists at time `t`: it leads the buildings a little and covers everything by the end. */
-export function cityFront(city: Pick<City, 'maxRadius'>, t: number, durationSec: number): number {
+export function cityFront(city: Pick<City, 'maxRadius' | 'stands'>, t: number, durationSec: number): number {
+  if (city.stands) return city.maxRadius * 1.05;
   const p = Math.min(1, Math.max(0, t / Math.max(1, durationSec * 0.85)));
   return city.maxRadius * Math.min(1.05, 0.08 + 1.0 * Math.sqrt(p));
 }

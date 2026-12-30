@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NEON_NOCTURNE } from '@/templates/default';
+import { NEON_NOCTURNE } from '@/templates/default/test-plate';
 import { TemplateSchema } from '@/templates/generated';
 import { buildShapeGeometry, triangleCount } from '@/xr/shapes/builtin-shapes';
 import { validateTemplate } from './editor-validate';

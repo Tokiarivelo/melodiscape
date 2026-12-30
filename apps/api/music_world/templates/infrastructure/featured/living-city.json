@@ -181,16 +181,24 @@
   ],
   "scenery": [
     {
+      "kind": "building",
+      "count": 60
+    },
+    {
+      "kind": "building",
+      "count": 50
+    },
+    {
       "kind": "tree",
-      "count": 4
+      "count": 60
     },
     {
       "kind": "conifer",
-      "count": 3
+      "count": 25
     },
     {
       "kind": "bush",
-      "count": 20
+      "count": 60
     },
     {
       "kind": "cloud",
@@ -202,7 +210,7 @@
     },
     {
       "kind": "car",
-      "count": 8
+      "count": 24
     }
   ],
   "budget": {

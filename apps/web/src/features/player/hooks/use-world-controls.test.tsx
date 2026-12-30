@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { NEON_NOCTURNE } from '@/templates/default';
+import { NEON_NOCTURNE } from '@/templates/default/test-plate';
 import type { SongPlayer } from './use-song-player';
 import { useTemplateChoice } from './use-template-choice';
 import { useWorldControls } from './use-world-controls';

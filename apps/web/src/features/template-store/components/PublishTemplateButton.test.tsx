@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { NEON_NOCTURNE } from '@/templates/default';
+import { NEON_NOCTURNE } from '@/templates/default/test-plate';
 import type { PublishApi } from '../hooks/use-publish-template';
 import { stored } from '../test-fixtures';
 import { PublishTemplateButton } from './PublishTemplateButton';

@@ -47,11 +47,13 @@ function planKey(template: Template): string {
  * stores one layout per combination, so the same choice gives the same world on every play; another template or plan
  * gets its own. Until it arrives, or when the director is unreachable, the engine derives a layout from the inventory,
  * so the world is never blocked on the network. Open worlds (zones only) and hand-made maps need no layout.
+ * `known`: layouts that need no server, by `<template id>:<plan>` (the demo song in the default world): the world is then built once, the same everywhere.
  */
-export function useDirectedLayout(source: DirectorSource, template: Template): DirectedLayoutState {
+export function useDirectedLayout(source: DirectorSource, template: Template, known?: Readonly<Record<string, Layout>>): DirectedLayoutState {
   const wanted = !template.layout && ['reef', 'realm', 'city'].includes(worldPlanKind(template));
   const plan = planKey(template);
   const key = `${source.kind === 'project' ? source.projectId : 'demo'}:${template.id}:${plan}`;
+  const given = known?.[`${template.id}:${plan}`];
   const [fetched, setFetched] = useState<{ key: string; layout: Layout } | null>(null);
   const [regenerating, setRegenerating] = useState(false);
   const [draft, setDraft] = useState<{ key: string; layout: Layout } | null>(null);
@@ -60,7 +62,7 @@ export function useDirectedLayout(source: DirectorSource, template: Template): D
     setFetched({ key: at, layout });
   }, []);
   useEffect(() => {
-    if (!wanted || written.has(key)) return;
+    if (!wanted || given || written.has(key)) return;
     let live = true;
     directLayout(source, template, { plan: plan || null })
       .then((result) => {
@@ -71,7 +73,7 @@ export function useDirectedLayout(source: DirectorSource, template: Template): D
     return () => {
       live = false;
     };
-  }, [wanted, key, plan, source, template]);
+  }, [wanted, given, key, plan, source, template]);
   const regenerate = useCallback(() => {
     if (!wanted) return;
     setRegenerating(true);
@@ -94,7 +96,7 @@ export function useDirectedLayout(source: DirectorSource, template: Template): D
   );
   const edit = useCallback((layout: Layout) => setDraft({ key, layout }), [key]);
   const discard = useCallback(() => setDraft(null), []);
-  const stored = wanted ? (written.get(key) ?? (fetched?.key === key ? fetched.layout : undefined)) : undefined;
+  const stored = wanted ? (written.get(key) ?? (fetched?.key === key ? fetched.layout : given)) : undefined;
   const layout = stored ? (editing ?? stored) : undefined;
   const place = useCallback(
     (kind: string, x: number, z: number) => {

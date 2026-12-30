@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NEON_NOCTURNE } from '@/templates/default';
+import { NEON_NOCTURNE } from '@/templates/default/test-plate';
 import { drawTemplatePreview, type PreviewContext } from './thumbnail';
 
 function recorder(): PreviewContext & { fills: string[]; strokes: number } {

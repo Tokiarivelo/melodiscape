@@ -38,7 +38,7 @@ look as a template.
 1. You upload a song (MP3, WAV or FLAC).
 2. The backend analyses it: notes, chords, tempo, key, energy, sections and lyrics.
 3. An LLM reads a *text summary* of that analysis and proposes a world template. You can also pick a community
-   template or the default `neon-nocturne` look.
+   template or the default Living City.
 4. While the song plays, notes slide along a glowing staff, drop onto the terrain and build the world piece by piece.
 5. You explore with the mouse, or step inside with a Meta Quest through WebXR.
 
@@ -305,7 +305,7 @@ Made by us during the hackathon:
 - All application code: the analysis pipeline, the world engine, XR mode, the director, the store, the editors and
   the infra
 - All 3D models, generated in headless Blender by our own scripts from primitives (no downloaded models)
-- The default "neon nocturne" look, built from one mood reference image
+- The default world, the Living City
 - The world templates
 - The gallery images
 - The demo video

@@ -1,0 +1,127 @@
+{
+  "inventory": [
+    {
+      "kind": "car",
+      "role": "vehicle"
+    },
+    {
+      "kind": "tree",
+      "role": "flora"
+    },
+    {
+      "kind": "cloud",
+      "role": "sky"
+    },
+    {
+      "kind": "airplane",
+      "role": "sky"
+    },
+    {
+      "kind": "recipe:billboard",
+      "role": "town_roadside"
+    },
+    {
+      "kind": "recipe:road_sign",
+      "role": "town_roadside"
+    },
+    {
+      "kind": "recipe:led_screen",
+      "role": "town_roadside"
+    },
+    {
+      "kind": "recipe:hologram",
+      "role": "town_roadside"
+    },
+    {
+      "kind": "recipe:ad_column",
+      "role": "town_roadside"
+    },
+    {
+      "kind": "recipe:street_sign",
+      "role": "town_roadside"
+    },
+    {
+      "kind": "conifer",
+      "role": "flora"
+    },
+    {
+      "kind": "building",
+      "role": "building"
+    },
+    {
+      "kind": "bush",
+      "role": "flora"
+    }
+  ],
+  "patches": [],
+  "sequence": [
+    {
+      "kind": "car",
+      "patch": null,
+      "weight": 2.95,
+      "district": null
+    },
+    {
+      "kind": "tree",
+      "patch": null,
+      "weight": 1.65,
+      "district": null
+    },
+    {
+      "kind": "recipe:billboard",
+      "patch": null,
+      "weight": 0.71,
+      "district": null
+    },
+    {
+      "kind": "recipe:road_sign",
+      "patch": null,
+      "weight": 0.89,
+      "district": null
+    },
+    {
+      "kind": "recipe:led_screen",
+      "patch": null,
+      "weight": 0.74,
+      "district": null
+    },
+    {
+      "kind": "recipe:hologram",
+      "patch": null,
+      "weight": 0.9,
+      "district": null
+    },
+    {
+      "kind": "recipe:ad_column",
+      "patch": null,
+      "weight": 0.78,
+      "district": null
+    },
+    {
+      "kind": "recipe:street_sign",
+      "patch": null,
+      "weight": 0.67,
+      "district": null
+    },
+    {
+      "kind": "conifer",
+      "patch": null,
+      "weight": 0.79,
+      "district": null
+    },
+    {
+      "kind": "building",
+      "patch": null,
+      "weight": 2.71,
+      "district": null
+    },
+    {
+      "kind": "bush",
+      "patch": null,
+      "weight": 1.46,
+      "district": null
+    }
+  ],
+  "placed": [],
+  "seed": 162
+}

@@ -1,6 +1,6 @@
 import { BoxGeometry, DirectionalLight, Group, Mesh, MeshBasicMaterial, PlaneGeometry, ShaderLib, ShadowMaterial, SrcColorFactor, ZeroFactor } from 'three';
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_TEMPLATE } from '@/templates/default';
+import { NEON_NOCTURNE as DEFAULT_TEMPLATE } from '@/templates/default/test-plate';
 import { groundCatchesShadows, isShadowCatcher, SHADOW_CATCHER_OPACITY, shadowCatcher } from './shadow-catcher';
 import { SunShadow } from './sun-shadow';
 
