@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from motion import build, cats, detail, doors, dragon, face, feline, fx, glb, hands, play, pose, prowl, shapes, skeleton, stride, turns, wear  # noqa: E402
+from motion import build, cats, cloth, detail, doors, dragon, face, feline, fx, glb, hands, mend, play, pose, prowl, seams, shapes, skeleton, stride, turns, wear  # noqa: E402
 from motion.cast import fanilo, feo, hammer, jack, jiro, landy, lokanga, ondin, ravinala, rivotra, sakamanga, vavahady, voninafo  # noqa: E402
 from motion.check import FLASHES, flashes  # noqa: E402
 from motion.clip import FPS, Clip, effect_tracks  # noqa: E402
@@ -555,6 +555,122 @@ class Detail(unittest.TestCase):
         self.assertEqual((told["parts"][0]["name"], told["parts"][0]["points"]), ("head", len(part.v)))
         view = g["bufferViews"][told["parts"][0]["old"]]
         np.testing.assert_array_equal(np.frombuffer(data, "<u2", view["byteLength"] // 2, view["byteOffset"]), laid[0][0])
+
+
+GALLERY = Path(__file__).resolve().parents[4] / "apps/api/chibi-gallery"
+
+
+def welded(rig, step=0.011):
+    """A coat as the voxels make it: a trunk and two hanging arms in one surface (marching tetrahedra)."""
+    lo, hi = np.array([-0.32, 0.28, -0.2]), np.array([0.32, 0.80, 0.2])
+    n = np.ceil((hi - lo) / step).astype(int)
+    P = np.stack(np.meshgrid(*[lo[i] + np.arange(n[i]) * step for i in range(3)], indexing="ij"), -1).reshape(-1, 3)
+    y, hw, hd, cz = rig.trunk.T
+    q = np.clip(P[:, 1], 0.32, 0.72)
+    d = (np.hypot(P[:, 0] / np.interp(q, y, hw), (P[:, 2] - np.interp(q, y, cz)) / np.interp(q, y, hd)) - 1.1) * 0.12 + np.abs(P[:, 1] - q)
+    for s in "rl":
+        a, b, c = rig.rest[skeleton.ARM[s]:skeleton.ARM[s] + 3]
+        d = np.minimum(d, np.minimum(skeleton.on_line(P, a, b)[1], skeleton.on_line(P, b, c)[1]) - 0.05)
+    at = lambda i, j, k: (i * n[1] + j) * n[2] + k                                       # noqa: E731
+    I = np.stack(np.meshgrid(*[np.arange(m - 1) for m in n], indexing="ij"), -1).reshape(-1, 3).T
+    c = [at(I[0] + (k >> 2 & 1), I[1] + (k >> 1 & 1), I[2] + (k & 1)) for k in range(8)]
+    tets = np.concatenate([np.stack([c[0], c[a], c[b], c[7]], 1) for a, b in ((4, 6), (6, 2), (2, 3), (3, 1), (1, 5), (5, 4))])
+    tets = np.take_along_axis(tets, np.argsort(d[tets], 1), 1)
+    inside = (d[tets] < 0).sum(1)
+    tri = []
+    for k, corners in ((1, [((0, 1), (0, 2), (0, 3))]), (3, [((0, 3), (1, 3), (2, 3))]), (2, [((0, 2), (0, 3), (1, 3)), ((0, 2), (1, 3), (1, 2))])):
+        t = tets[inside == k]
+        tri += [np.stack([np.sort(t[:, list(e)], 1) for e in three], 1) for three in corners]
+    e, back = np.unique(np.concatenate(tri).reshape(-1, 2), axis=0, return_inverse=True)
+    u = (d[e[:, 0]] / (d[e[:, 0]] - d[e[:, 1]]))[:, None]
+    v, f = P[e[:, 0]] * (1 - u) + P[e[:, 1]] * u, back.reshape(-1, 3)
+    out = v - np.stack([0 * v[:, 0], v[:, 1], 0 * v[:, 2]], 1)
+    return glb.Part("top_cloth", v, out / np.linalg.norm(out, axis=1, keepdims=True), np.ones((len(v), 4)), f)
+
+
+class Sleeves(unittest.TestCase):
+    """A sleeve that hangs against the side is one surface with it: cut, or the side goes up with the hand (a flying squirrel)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.rig = cloth.rig_of(jiro)
+        cls.coat = welded(cls.rig)
+
+    def skinned(self, *parts):
+        return skeleton.skin(glb.Model(list(parts), []), self.rig, jiro.PARTS).parts
+
+    def web(self, part, pose_="up"):
+        return cloth.measure(self.rig, [part], cloth.POSES[pose_])[0][1]
+
+    def test_the_side_stays_down_when_the_arm_goes_up(self):
+        whole = glb.Part("top_cloth", self.coat.v, self.coat.n, self.coat.c, self.coat.f)
+        self.assertGreater(self.web(self.skinned(whole)[0]), 0.02)
+        part, _ = seams.unpick(self.coat, self.rig)
+        part = self.skinned(part)[0]
+        for p in ("up", "out", "ahead"):
+            self.assertLess(self.web(part, p), 0.002, p)
+
+    def test_the_cut_is_told_and_nothing_else_moves(self):
+        part, told = seams.unpick(self.coat, self.rig)
+        n = len(self.coat.v)
+        self.assertEqual(len(told.source), len(part.f))
+        self.assertLess(np.abs(part.v[:n] - self.coat.v).max(), 0.02)
+        self.assertLess((np.abs(part.v[:n] - self.coat.v).max(1) > 1e-9).mean(), 0.1)
+        old = told.source >= 0
+        self.assertTrue((~old).any())
+        np.testing.assert_allclose(told.where.sum(2), 1, atol=1e-6)
+        place = np.einsum("fij,fjk->fik", told.where[old], self.coat.v[self.coat.f[told.source[old]]])
+        far = np.linalg.norm(place - part.v[part.f[old]], axis=2)
+        self.assertLess(np.percentile(far, 90), 1e-6)                                       # but for the drawn line and the crumbs
+        self.assertEqual(set(np.sign(np.round(part.arm, 1))), {-1.0, 0.0, 1.0})
+
+    def test_a_pocket_beside_the_sleeve_stays_on_the_coat(self):
+        part, _ = seams.unpick(self.coat, self.rig)
+        f = part.f[(np.abs(part.arm[part.f]) < 0.1).all(1) & (np.linalg.norm(part.v[part.f].mean(1) - [0.11, 0.44, 0.07], axis=1) < 0.05)]
+        self.assertGreater(len(f), 20)
+        used, f = np.unique(f, return_inverse=True)
+        pocket = glb.Part("top_belt", part.v[used] + 0.008 * part.n[used], part.n[used], part.c[used], f.reshape(-1, 3))
+        pocket = self.skinned(part, pocket)[1]
+        arms = [self.rig[a + s] for a in ("arm_", "fore_", "hand_") for s in "rl"]
+        self.assertLess(np.where(np.isin(pocket.joints, arms), pocket.weights, 0).sum(), 0.05)
+
+    def test_a_loose_sleeve_belongs_to_its_arm(self):
+        v = np.array([[0.13, 0.50, 0.0], [0.14, 0.48, 0.02], [0.13, 0.46, 0.01]])
+        W = skeleton.garment(self.rig, v, ["arm_l"], np.ones(3))
+        self.assertAlmostEqual(float(W[:, [self.rig["arm_l"], self.rig["fore_l"]]].sum()), 3)
+
+    def test_a_long_hem_follows_the_shins(self):
+        knee = self.rig.rest[skeleton.LEG["l"] + 1, 1]
+        W = skeleton.garment(self.rig, np.array([[0.06, knee + 0.06, -0.1], [0.06, knee - 0.06, -0.1]]), ["skirt"])
+        shin = W[:, skeleton.LEG["l"] + 1]
+        self.assertLess(shin[0], 0.02)
+        self.assertGreater(shin[1], 0.25)
+
+    def test_no_figure_of_the_gallery_has_wings(self):
+        seen = 0
+        for who, m in CAST.items():
+            for path in GALLERY.glob("*/anim/00-*%s*.glb" % ("ravinala" if who == "ravinala" else who)):
+                rig, some = cloth.rig_of(m), [p for p in cloth.parts(path) if cloth.soft(m, p)]
+                seen += 1
+                for p in ("up", "out", "ahead"):
+                    web = {r[0]: r[1] for r in cloth.measure(rig, some, cloth.POSES[p])}
+                    self.assertLess(sum(web.values()), cloth.WEB, "%s %s" % (who, p))
+                    for name in getattr(m, "SEW", {}):
+                        self.assertLess(web[name], 0.002, "%s %s %s" % (who, p, name))
+        self.assertGreaterEqual(seen, 13)
+
+    def test_the_fine_detail_was_cut_with_the_figure(self):
+        for path in GALLERY.glob("*/anim/detail.glb"):
+            points = {"skin_" + p.name: len(p.v) for p in cloth.parts(next(path.parent.glob("00-*.glb")))}
+            g, rows = mend.load(path)
+            for d in g["scenes"][0]["extras"]["detail"]["parts"]:
+                if d["name"] not in points:
+                    continue
+                self.assertEqual(d["points"], points[d["name"]], "%s %s" % (path, d["name"]))
+                old = np.frombuffer(rows[d["old"]], "<u2" if d["points"] < 65536 else "<u4")
+                index = np.frombuffer(rows[d["index"]], "<u2" if len(rows[d["uv"]]) // 4 < 65536 else "<u4")
+                self.assertLess(old.max(), d["points"])
+                self.assertEqual(index.max() + 1, len(old))
 
 
 if __name__ == "__main__":

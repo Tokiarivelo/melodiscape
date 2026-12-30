@@ -819,3 +819,11 @@ One entry per generation, roughly oldest first: what was asked, the steps, the n
 - 32 free photographs (Open Images, CC BY 2.0) were looked at first and are kept with credits; nothing of them is pasted.
 - What decided the look: one large thing that says where we are, light from behind, haze in three planes, and all the light computed once in Blender instead of in the browser.
 - First pictures: things stood too near and were cut at 10 degrees up, cracks of lava hid the feet, rays of light were opaque. § 4 of the skill has them all.
+
+### All animated figures — cloth looked at with the arms up (task 2.116), 2026-12-30
+- Asked by the owner: Ondin's lower coat follows his hand "like a flying squirrel"; look at the others too.
+- Thirteen figures in six plain poses (`motion.cloth`). Surface carried up, arms raised, before -> after: Landy 0.458 -> 0, Ondin 0.218 -> 0, Sakamanga 0.175 -> 0, Vavahady 0.159 -> 0.002, Rivotra 0.114 -> 0, Jiro 0.094 -> 0, Lokanga 0.030 -> 0,
+  Feo 0.029 -> 0, Fanilo 0.017 -> 0, Voninafo 0.009 -> 0. Left as they were: hammer hero 0.032, Jack 0.027, Kapiteny Ravinala 0.002 (nothing to see).
+- Cause: one surface from the armpit to the cuff. Weights alone were no cure; the mesh is unpicked and closed (`motion/seams.py`), files mended in place (`motion/mend.py`): light sources of these figures are not in the repository.
+- On the way: the lining of an open coat was taken for the sleeve (its normals look at the trunk's axis: it stays with the coat); a spike past the cuff (what is beyond the end of the sleeve is the coat's); hem crumbs left on the side (pressed flat);
+  Vavahady's boot through the back of his coat in the combo (long hems follow the shins).

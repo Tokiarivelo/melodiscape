@@ -110,6 +110,7 @@ $PY -m morpho.deliver $W/light.glb $W/cut.png $W/tripo/raw.obj $W/cmp.jpg --el 9
 cd $AN
 $PY -m motion.build landy $W/light.glb $W/landy.glb        10 s; --clips combo for one move
 $PY -m motion.check landy $W/light.glb                     every line must end with ok
+$PY -m motion.cloth landy $W/landy.glb $W/cloth.png --az 0,180   arms up, out, ahead: `web` under 0.035, and no side of a garment that goes up with a hand (`SEW`, chibi-animate § 5k)
 node look/look.cjs bundle                                  again after ANY change of apps/web/src/xr/chibi-*.ts
 node look/look.cjs moves $W/landy.glb $W/moves.png         35 s: every move at its blows
 node look/look.cjs shot $W/landy.glb $W/z.png --size 1100 --clip 0.1,0.2,0.5 power_1:1.35,1.9        a closer look

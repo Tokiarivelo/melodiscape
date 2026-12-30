@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 import scipy.sparse as sp
+from scipy.sparse.csgraph import connected_components
 from scipy.spatial import cKDTree
 
 BASE = [("root", None), ("mover", "root"), ("body", "mover"), ("spine", "body"), ("chest", "spine"), ("head", "chest")]
@@ -100,8 +101,9 @@ def trunk_share(rig, P, W, k, soft=0.03):
     W[k, CHEST] += (up * top)[k]
 
 
-def garment(rig, P, limbs):
-    """First weights: each point goes to the trunk or to the limb whose skin it is nearest to, in radii. "skirt": what hangs below the hips follows the thighs half way."""
+def garment(rig, P, limbs, arm=None):
+    """First weights: each point goes to the trunk or to the limb whose skin it is nearest to, in radii. "skirt": what hangs below the hips follows the thighs half way.
+    arm: what `seams` said of each point (-1 right sleeve, 1 left sleeve, a half on the seam), when the sleeves were unpicked."""
     W = np.zeros((len(P), len(rig.names)))
     y, hw, hd, cz = rig.trunk.T
     q = P[:, 1]
@@ -114,6 +116,11 @@ def garment(rig, P, limbs):
         if "leg_" + s in limbs:
             near["leg_" + s] = np.where((P[:, 0] * SIDE[s] >= 0) & (q < rig.rest[LEG[s], 1]), 0.0, 1e3)
     names = list(near)
+    if arm is not None:                                                                # the seam decides, not the distance
+        for s in "rl":
+            if "arm_" + s in near:
+                near["arm_" + s] = np.where(arm * SIDE[s] > 0, 0.0, 1e6)
+        near["trunk"] = np.where(np.abs(arm) > 0.75, 1e5, near["trunk"] + 0.1)
     best = np.argmin([near[n] for n in names], 0)
     for i, n in enumerate(names):
         k = best == i
@@ -131,8 +138,11 @@ def garment(rig, P, limbs):
         r, l = LEG["r"], LEG["l"]
         low = 0.55 * W[:, BODY] * ramp(-q, -rig.rest[l, 1] - 0.01, -rig.rest[l, 1] + 0.05)
         side = ramp(P[:, 0], -0.9 * rig.rest[l, 0], 0.9 * rig.rest[l, 0])
-        W[:, l] += low * side
-        W[:, r] += low * (1 - side)
+        knee = (rig.rest[l + 1, 1] + rig.rest[r + 1, 1]) / 2
+        shin = 0.8 * ramp(-q, -knee - 0.02, -knee + 0.05)                                 # a long hem goes with the shins, or a foot drawn up behind comes out through its back
+        for j, share in ((l, side), (r, 1 - side)):
+            W[:, j] += low * share * (1 - shin)
+            W[:, j + 1] += low * share * shin
         W[:, BODY] -= low
     return W
 
@@ -174,9 +184,10 @@ def hand(rig, P, s, size):
     return W
 
 
-def spread(W, v, f, reach):
-    """Weights blurred along the surface over about `reach`; points that share a place are one point."""
-    _, first, back = np.unique(np.round(v / 1e-5).astype(np.int64), axis=0, return_index=True, return_inverse=True)
+def spread(W, v, f, reach, seam=None):
+    """Weights blurred along the surface over about `reach`; points that share a place are one point, but for the two lips of a seam."""
+    key = np.round(v / 1e-5).astype(np.int64)
+    _, first, back = np.unique(key if seam is None else np.c_[key, seam], axis=0, return_index=True, return_inverse=True)
     back = back.ravel()
     g = back[f]
     e = np.concatenate([g[:, [0, 1]], g[:, [1, 2]], g[:, [2, 0]]])
@@ -210,7 +221,7 @@ def rule_of(name, rules):
 
 def skin(model, rig, rules):
     """Fills joints and weights of every part. A rule is one of
-    "=JOINT" stiff on it; "~arms" / "~legs" / "~arms legs" cloth over trunk and limbs, "~arms skirt" a coat or a tunic that hangs over the thighs; "~neck" head above, chest below; "~hand_r" a hand with its fingers;
+    "=JOINT" stiff on it; "~arm_r" a sleeve that hangs from that arm only; "~arms" / "~legs" / "~arms legs" cloth over trunk and limbs, "~arms skirt" a coat or a tunic that hangs over the thighs; "~neck" head above, chest below; "~hand_r" a hand with its fingers;
     ">A B" a cable from A down to B; "~A B C" a chain (a cape, by the joints' order); "on PART" follows the cloth it lies on, point by point; "with PART" stiff, as the cloth under its middle."""
     full, late = {}, []
     J = len(rig.names)
@@ -220,7 +231,9 @@ def skin(model, rig, rules):
         if r[0] == "=":
             W[:, rig[r[1:]]] = 1
         elif r[0] == "~" and set(r[1:].split()) <= {"arms", "legs", "skirt"}:
-            W = spread(garment(rig, p.v, ["skirt"] * ("skirt" in r) + [k[:3] + "_" + s for k in r[1:].split() if k != "skirt" for s in "rl"]), p.v, p.f, 0.018)
+            W = spread(garment(rig, p.v, ["skirt"] * ("skirt" in r) + [k[:3] + "_" + s for k in r[1:].split() if k != "skirt" for s in "rl"], p.arm), p.v, p.f, 0.018, p.seam)
+        elif r in ("~arm_r", "~arm_l"):                                                # a sleeve that is a part of its own: the trunk has no say in it
+            W = spread(garment(rig, p.v, [r[1:]], np.full(len(p.v), float(SIDE[r[-1]]))), p.v, p.f, 0.018)
         elif r[:6] == "~hand_":
             size = np.linalg.norm(rig.chains[r[6]][0, 1] - rig.chains[r[6]][0, 0]) * 0.5   # about the radius of a finger
             W = spread(hand(rig, p.v, r[6], size), p.v, p.f, 0.35 * size)
@@ -243,14 +256,38 @@ def skin(model, rig, rules):
         else:
             late.append((p, r))
             continue
-        full[p.name] = (p.v, W)
+        full[p.name] = (p, W)
         p.joints, p.weights = four(W)
     for p, r in late:
         how, on = r.split()
-        v, W = full[on]
-        i = cKDTree(v).query(p.v if how == "on" else p.v.mean(0)[None])[1]
+        cloth, W = full[on]
+        i = under(rig, p, cloth) if how == "on" else cKDTree(cloth.v[own(cloth)]).query(p.v.mean(0)[None])[1]
+        i = i if how == "on" else own(cloth)[i]
         p.joints, p.weights = four(np.broadcast_to(W[i], (len(p.v), J)).copy())
     return model
+
+
+def own(cloth, side=0):
+    """The points of a garment that are its body's (0) or a sleeve's; all of them when its sleeves were never unpicked."""
+    return np.arange(len(cloth.v)) if cloth.arm is None else np.flatnonzero(np.abs(cloth.arm - side) < 0.6)
+
+
+def under(rig, p, cloth):
+    """The point of the cloth under each point of what is sewn on it. Below the armpit each loose piece lies on the body or on one sleeve, whole: a pocket beside a hanging sleeve stays when the arm goes up."""
+    i = cKDTree(cloth.v).query(p.v)[1]
+    if cloth.arm is None:
+        return i
+    key = np.unique(np.round(p.v / 1e-5).astype(np.int64), axis=0, return_inverse=True)[1].ravel()
+    g = key[np.asarray(p.f).reshape(-1, 3)]
+    lab = connected_components(sp.coo_matrix((np.ones(2 * len(g)), (np.r_[g[:, 0], g[:, 1]], np.r_[g[:, 1], g[:, 2]])), (key.max() + 1,) * 2), False)[1][key]
+    low = p.v[:, 1] < rig.rest[ARM["r"], 1] - 0.05
+    for n in np.unique(lab[low]):
+        k = low & (lab == n)
+        said = cloth.arm[i[k]]
+        side = max((-1, 0, 1), key=lambda s: (np.abs(said - s) < 0.6).sum() * (1 + (s == 0)))
+        some = own(cloth, side)
+        i[k] = some[cKDTree(cloth.v[some]).query(p.v[k])[1]]
+    return i
 
 
 def deform(part, rig, places, turns, scale=None):

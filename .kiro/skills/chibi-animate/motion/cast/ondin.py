@@ -23,6 +23,7 @@ PARTS = [("lamp_*", "=lamp"), ("chain", "=lamp"), ("hand_r", "=hand_r"), ("hand_
          ("boot_r", "=foot_r"), ("sole_r", "=foot_r"), ("bootring_r", "=foot_r"), ("boot_l", "=foot_l"), ("sole_l", "=foot_l"), ("bootring_l", "=foot_l"), ("sock_r", "=shin_r"), ("sock_l", "=shin_l"),
          ("plinth", "=root"), ("head", "~neck"), ("collar", "on coat"), ("point_*", "with coat"), ("knob", "with coat"), ("clasp_*", "with coat"), ("cord*", "on coat"), ("loop*", "with coat"),
          ("button_*", "with coat"), ("pocket_*", "on coat"), ("toggle_*", "with coat"), ("vest", "~trunk"), ("shirt", "~trunk"), ("belt", "=body"), ("buckle", "=body"), ("fly", "=body"), ("*", "=head")]
+SEW = dict(coat={})                                                                     # sleeves that hang against the side: unpicked (`seams`)
 
 SEA, DEEP, FOAM, LIGHT, AMBER = lin(70, 200, 225), lin(16, 84, 140), lin(214, 246, 250), lin(255, 238, 170), lin(255, 190, 80)
 FLOOR = 0.042

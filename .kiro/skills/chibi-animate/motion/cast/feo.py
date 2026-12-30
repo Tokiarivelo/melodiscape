@@ -29,6 +29,7 @@ HANDS = dict(l=Hand((0.208, 0.314, 0.014), _R, 0.00098, 1),
 PARTS = [("player*", "=player"), ("cable*", ">head player"), ("hand_r", "~hand_r"), ("hand_l", "~hand_l"), ("cuff_r", "=fore_r"), ("cuff_l", "=fore_l"), ("hoodie", "~arms"), ("hood", "=chest"), ("cord_*", "on hoodie"),
          ("pocket", "on hoodie"), ("note", "on hoodie"), ("trousers", "~legs"), ("shoe_r", "=foot_r"), ("sole_r", "=foot_r"), ("midsole_r", "=foot_r"), ("lace_r_*", "=foot_r"), ("shoe_l", "=foot_l"), ("sole_l", "=foot_l"),
          ("midsole_l", "=foot_l"), ("lace_l_*", "=foot_l"), ("plinth", "=record"), ("head", "~neck"), ("puff_r", "=puff_r"), ("puff_l", "=puff_l"), ("*", "=head")]
+SEW = dict(hoodie={})                                                                   # sleeves that hang against the side: unpicked (`seams`)
 
 CORAL, SEA, GOLD, CREAM, VIOLET, NIGHT = lin(255, 96, 88), lin(50, 224, 214), lin(255, 200, 84), lin(255, 240, 220), lin(168, 110, 255), lin(24, 20, 34)
 COLOURS = (CORAL, SEA, GOLD, VIOLET)

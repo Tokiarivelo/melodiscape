@@ -117,6 +117,7 @@ A page that stands alone: the making of 9 characters and 44 objects on an origin
 | Metal burnt white | lamps on top of the environment | metals take most of their light from the environment; lamps low |
 | Turned parts inside out | outline of a lathe given from top to bottom | give it from the bottom up |
 | "Not read" for the metro and the cable car | file without an index | `mergeVertices` before cutting |
+| The chibi stands there already painted while the clay flies in | its fine detail was laid on before the song began, and was taken off after the making had read its shapes and matters | `bare()` in `chibi-viewer.ts` takes it off at once, before `ChibiGenesis` is made; look at it with `--place` **and** `--detail` |
 | Page silent for a minute | tune synthesised in the page | synthesised once at build time, played as a file |
 | Lower part hidden in the player | dock and cards over the stage | stage raised by half the dock; cards fold when the song plays |
 | Song gone before the figure is there | 20 MB to read, the player waited 6 s | `MAKING_WAIT_MS` |
