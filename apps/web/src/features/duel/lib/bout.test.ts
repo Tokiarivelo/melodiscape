@@ -36,6 +36,13 @@ describe('a bout', () => {
     run(again, 150);
     expect(again.arena.hud().sides).toEqual(end.sides);
   });
+  it('goes to its end alone when two computers play it', () => {
+    const bout = new Bout(asked({ mode: 'watch' }));
+    run(bout, 150);
+    const { over, sides } = bout.arena.hud();
+    expect(over).toBeGreaterThan(0);
+    expect(Math.max(...sides.map((s) => s.health))).toBeLessThan(100);
+  });
   it('stands still during a pause', () => {
     const bout = new Bout(asked());
     run(bout, 1);

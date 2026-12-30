@@ -39,7 +39,7 @@ export function DuelMenu({ fighters, mine, places, place, keyboard, ready, busy,
     >
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4">
         <Choice label={t('mode')} onChange={(m) => choose({ mode: m })} options={modes.map((m) => ({ value: m, label: t(`mode.${m}`) }))} value={shown} />
-        {shown === 'computer' && <Choice label={t('level')} onChange={(l) => choose({ level: l })} options={LEVELS.map((l) => ({ value: l, label: t(`level.${l}`) }))} value={level} />}
+        {(shown === 'computer' || shown === 'watch') && <Choice label={t('level')} onChange={(l) => choose({ level: l })} options={LEVELS.map((l) => ({ value: l, label: t(`level.${l}`) }))} value={level} />}
         {fighters.length > 1 && <Choice label={t('fighter')} onChange={(id) => choose({ mine: id })} options={fighters.map((f) => ({ value: f.id, label: f.title }))} value={mine} />}
         {places.length > 1 && place && <Choice label={t('place')} onChange={(id) => choose({ place: id })} options={places.map((f) => ({ value: f.id, label: f.title }))} value={place} />}
         <label className="flex flex-col gap-1.5">
@@ -65,7 +65,7 @@ export function DuelMenu({ fighters, mine, places, place, keyboard, ready, busy,
       </div>
       <div className="p-4 pt-2">
         <Button busy={busy} className="h-12 w-full" disabled={!ready} onClick={onStart} variant="primary">
-          {t(mode === 'training' ? 'train' : 'fight')}
+          {t(shown === 'training' ? 'train' : shown === 'watch' ? 'look' : 'fight')}
         </Button>
       </div>
     </section>

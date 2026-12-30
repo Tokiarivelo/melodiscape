@@ -9,7 +9,7 @@ import { Hands } from './hands';
 import { SongClock } from './song-clock';
 import { Sounds } from './sounds';
 
-export const MODES = ['computer', 'two', 'training'] as const;
+export const MODES = ['computer', 'two', 'training', 'watch'] as const;
 export type Mode = (typeof MODES)[number];
 /** Without a song a match lasts so many seconds. */
 export const PLAIN_SECONDS = 120;
@@ -72,8 +72,12 @@ export class Bout {
     const mine: Player = () => this.hands.read(0);
     if (mode === 'two') return [mine, () => this.hands.read(1)];
     if (mode === 'training') return [mine, (match, state) => DUMMY[dummy()](match, state)];
-    const computer = new Computer(level, 1, (Date.now() % 1_000_003) + 1);
-    return [mine, (match, state) => computer.play(match, state)];
+    const seed = (Date.now() % 1_000_003) + 1;
+    const computer = (side: 0 | 1): Player => {
+      const one = new Computer(level, side, seed + side);
+      return (match, state) => one.play(match, state);
+    };
+    return [mode === 'watch' ? computer(0) : mine, computer(1)];
   }
 }
 

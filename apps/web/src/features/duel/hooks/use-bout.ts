@@ -12,7 +12,7 @@ export interface BoutState {
   /** The song is being loaded. */
   readonly starting: boolean;
   readonly paused: boolean;
-  /** Seen again, not played. */
+  /** Looked at, not played: seen again, or two computers. */
   readonly watched: boolean;
   /** The winner is known and shown. */
   readonly ended: boolean;
@@ -79,7 +79,7 @@ export function useBout(): BoutState {
         entrances,
         onPause: () => pause(!live.current?.arena.paused),
       });
-      setWatched(Boolean(again));
+      setWatched(Boolean(again) || mode === 'watch');
       put(next);
     },
     [pause, put],
