@@ -181,6 +181,8 @@ interface Figure {
   faceUp: number;
   detailUrl: string | null;
   detail: Promise<ChibiDetail | null> | null;
+  /** The fine detail while it is on the figure. */
+  laid: ChibiDetail | null;
   /** The clothes asked for, put on again when the points of the figure change under them. */
   worn: DressRequest | null;
   /** The plinth, shown only while the figure is made; null for a still figurine, which keeps its own. */
@@ -535,14 +537,21 @@ export function createChibiViewer(container: HTMLElement, { calm = false, onMove
     if (!detail || disposed || mode !== cinema || (figure !== hero && figure !== rival) || (song?.making && figure === hero)) return;
     figure.wardrobe?.clear();
     detail.putOn(figure.root);
+    figure.laid = detail;
     adopt(figure.root);
     if (figure.worn) await dress(figure.worn);
     render();
+  };
+  /** The figure as its file has it, at once: the making takes its shapes and matters over, and would be painted from the start with the detail still on it. */
+  const bare = (figure: Figure): void => {
+    figure.laid?.takeOff();
+    figure.laid = null;
   };
   const coarsen = (figure: Figure | null): void => {
     const detail = figure?.detail;
     if (!figure || !detail) return;
     figure.detail = null;
+    figure.laid = null;
     void detail.then((d) => {
       if (!d) return;
       if (figure === hero || figure === rival) figure.wardrobe?.clear();
@@ -660,7 +669,7 @@ export function createChibiViewer(container: HTMLElement, { calm = false, onMove
       stage.position.set(0, 0, 0);
       ring.position.set(0, 0, 0);
       ring.rotation.y = 0;
-      void hero.detail?.then((d) => song?.making && d?.takeOff());
+      bare(hero);
       genesis.lend();
     } else {
       genesis.release();
@@ -782,6 +791,7 @@ export function createChibiViewer(container: HTMLElement, { calm = false, onMove
     frame = 0;
     moving = false;
     hero.wardrobe?.clear();
+    bare(hero);
     player.freeze();
     hero.ground.standing = true;
     holder.rotation.y = 0;
@@ -1013,7 +1023,7 @@ export function createChibiViewer(container: HTMLElement, { calm = false, onMove
       effects = new ChibiEffects(root, clips, size.y, !asRival);
       effects.show(null, 0);
     }
-    return { root, holder, size, triangles: Math.round(count), player, effects, wardrobe: null, head, mover: jointNamed(root, 'mover'), faceUp, detailUrl, detail: null, worn: null, ground };
+    return { root, holder, size, triangles: Math.round(count), player, effects, wardrobe: null, head, mover: jointNamed(root, 'mover'), faceUp, detailUrl, detail: null, laid: null, worn: null, ground };
   };
 
   const heroMoved = (name: string | null): void => {

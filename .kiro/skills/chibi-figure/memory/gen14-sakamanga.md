@@ -46,6 +46,7 @@ Place (`chibi-decor/sets.py`): sakamanga: roofs under a large moon.
 - One onesie, no top or bottom for the wardrobe: `CUT`.
 - The base, absent from the picture, cost 0.07 of outline: `--without plinth`.
 - Paw prints and ice came before the paw: draw them after it lifts.
+- The onesie's side and paw pockets rose with the arms: `SEW` (chibi-animate § 5k).
 
 ## Numbers to reuse
 - Four paws at y -0.09; animated file 26.0 MB (cats: 5.5); gallop of a cat: stride 1.9 body lengths, a paw down 24 % of it; hers: stride 0.86; the crescent sweeps 240 degrees; mid-tone colours (near white burns out).

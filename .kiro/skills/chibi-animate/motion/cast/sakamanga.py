@@ -31,6 +31,7 @@ SPRINGS = [("tail_%s%d" % (s, k), g, d, stiff, lim) for s in "rl" for k, g, d, s
 PARTS = [("hat_pom_" + n, "=pom_" + n) for n in POMS] + [
     ("hat_*", "=head"), ("hair_tail_r*", "~tail_r1 tail_r2 tail_r3"), ("hair_tail_l*", "~tail_l1 tail_l2 tail_l3"), ("head", "~neck"), ("hand_r", "=hand_r"), ("hand_l", "=hand_l"), ("gloves_*_r", "=hand_r"), ("gloves_*_l", "=hand_l"),
     ("shoes_*_r", "=foot_r"), ("shoes_*_l", "=foot_l"), ("top_rib_*", "~legs"), ("top_cloth", "~arms legs"), ("bottom_cloth", "~arms legs"), ("top_collar", "=chest"), ("top_badge", "=chest"), ("top_pom", "=chest"), ("top_*", "on top_cloth"), ("plinth", "=root"), ("*", "=head")]
+SEW = dict(top_cloth={})                                                                # sleeves that hang against the side: unpicked (`seams`)
 CUT = dict(top_cloth=("bottom_cloth", 0.385, 0.20))                                       # the onesie, a top and trousers for the wardrobe
 FACE = dict(mouth=(0.0, 0.809, 0.050))
 PAW = {s: ("hand_" + s, (k * 0.300, 0.374, 0.030)) for s, k in (("r", -1), ("l", 1))}
