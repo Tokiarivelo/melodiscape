@@ -139,9 +139,12 @@ and tail ride with it. `cut(c, paint, ...)` is a brush stroke that follows the b
 ## 5h2. Earth: `motion/earth.py`
 
 `rock`, `column`, `causeway`, `organ`, `needle`, `needles`, `crystal`, `druse`, `shell` (half a geode), `plates`, `stones`, `giant` with `giant_arm`, `pebble`; blows `raise_` (out of the ground and back), `burst`, `crater`, `listen`.
-- Every stone is a hull with flat facets, `cel` and its line. **Rooted**: `_flow.w` under 0 tells the viewer not to draw what is still under the floor; a thing comes up by its place, never by its height.
+- **Real matter, never drawing** (owner, 2026-12-30: "too much like a cartoon"): no `cel`, no ink. The viewer gives stone a lit material with shadows, grain, cracks, moss and thin beds (`xr/chibi-stone.ts`); the mesh brings worn edges and hollows (`block`, `matter`, `settle`) and crystals keep flat faces (`facets`).
+- Marks: `look` = (`ROCK` 0, `GEM` 0.5, `GLOW` 1; 1; gloss; 1), `flow` = (hollow, moss, beds, -0.5 **rooted**: what is still under the floor is not drawn). A thing comes up by its place, never by its height.
+- What gave it away as false, and the cure: cracks everywhere (few, thin, only here and there); round columns (six flat sides, two points a corner); needles like cones (hard beds and necks, `beds=1`); one pink for all faces (what a face shows is where its ray goes inside).
+- Weight: `tidy` lays the numbers on a grid (packed file 0.5 MB lighter), `burst` shares five meshes for all its throws (1.1 MB lighter).
 - Stone weighs: the ground tells first (`listen`, a crack), then it comes in 0.1 s, too high, and settles; it goes back into the ground, it does not fade.
-- A glow is an effect beside the stone (`fx.orb`), never in its mesh (rule above): a giant with two soft eyes came out all black. Crystals take `light=1`: no side of them is in the shade.
+- A glow is an effect beside the stone (`fx.orb`), never in its mesh (rule above): a giant with two soft eyes came out all black. 
 - A giant stands 1.1 behind the figure at 2.35 high; nearer, its chest swallows her. Judge from the front, then from the side.
 
 ## 5i. Things that follow, garments cut in two

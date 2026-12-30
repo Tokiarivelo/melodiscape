@@ -1004,3 +1004,8 @@ repository:
 - What the pictures caught: a black giant (a soft glow in the same mesh as stone), columns seen through the floor, a mountain without a neck. What the tests caught: an ultimate that made the rival wait 4.5 s, a rival standing too far.
 - Skills used: `chibi-figure`, `chibi-animate` (new § 5h2), `chibi-decor`, `chibi-gallery`.
 
+## 2026-12-30 — spec 19 task 2.118, Tany's stones in real matter (Claude Code)
+
+- The owner found her powers too much like a cartoon beside the others. Flat tones and ink are gone: a lit material with shadows (`xr/chibi-stone.ts`) and new meshes (`motion/earth.py`).
+- What the pictures caught: needles like cones, painted cracks, a head band in the air, crystals with no two faces apart. Compared with another character's powers, plain and in cinema mode.
+- Skills used: `chibi-animate` (§ 5h2 rewritten), `chibi-cinema`.

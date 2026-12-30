@@ -17,7 +17,7 @@ start_from_it_when: long straight hair with a swept fringe, earmuffs, a scarf, a
 
 ## Do it again
 The whole way is in `RECIPE.md`. Sheet to chibi: `references/gen16-tany/src/sketch.py`, `ai/refine.py` with `jobs.json`, `assemble.py`, `jobs2.json`, then `face.py` (measures) and `repaint.py` (puts the measures on the drawing). Model, from `ai/`: `$PY -m morpho.parallel gen16 OUT.blend --shots face,front`.
-From `chibi-animate/`: `motion.lighten full.glb light.glb --ratio 0.04 --least 3600 --keep head=0.12,eye_l=0.3,eye_r=0.3`, `motion.build tany`. Stones: `motion/earth.py` (skill `chibi-animate` § 5h2).
+From `chibi-animate/`: `motion.lighten full.glb light.glb --ratio 0.04 --least 3600 --keep head=0.12,eye_l=0.3,eye_r=0.3`, `motion.build tany`. Stones: `motion/earth.py` and `xr/chibi-stone.ts` (skill `chibi-animate` § 5h2): first drawn flat with an ink line, refused by the owner as a cartoon, remade in lit matter.
 
 Place (`chibi-decor/sets.py`): tany: a pavement of basalt among red needles, a mountain that sleeps with muffs on its ears.
 

@@ -42,7 +42,8 @@ Read docs/handoff.md and continue with the next actions.
 - Owner's request: a chibi of the person on a character sheet they sent, with the element of earth, after a search of earth powers in animation and films; then a face much closer to the sheet.
 - Generation 16 (`references/gen16-tany/`, `cast/gen16.py`, `gen16_wear.py`): every line of the face measured on the sheet (`src/face.py`), outline 0.925 and colour 15.6 (TripoSR 0.905 and 16.1).
 - Powers are our own: her muffs shut out the noise so that she hears the ground. Twelve moves (`motion/cast/tany.py`), stones for anybody (`motion/earth.py`), a pebble and a mountain with muffs on their ears; her place in `chibi-decor/sets.py`; wardrobe, detail, gallery.
-- Viewer: stone still under the floor is not drawn (`vUnder` in `xr/chibi-effects.ts`).
+- 2.118, after the owner's remark ("like a cartoon"): her stones are real matter, lit and shadowed (`xr/chibi-stone.ts`, `motion/earth.py`); no ink, no flat tones.
+- Viewer: stone still under the floor is not drawn (`xr/chibi-stone.ts`).
 - Rights: the sheet's author is not known. The sheet is not in the repository; "not MIT", not in the public song cast. In the arena page (public link) at the owner's request, with a line on her origin.
 - The arena page is full: 255.3 of 256 MiB with thirteen figures, places packed too. A fourteenth needs room first (`arena/build.py`).
 - The page "L'atelier" (private) shows her too, built from this branch and `claude/gracious-faraday-znq4zb` together (pull request #124, task 2.116, open; both merge with small conflicts in the documents and in the import line of `tests/test_motion.py`, all tests pass). Next build of that page: `atelier/build.py ... --owner`, or she disappears from it; without `--owner`, and her files removed, before it is shared.

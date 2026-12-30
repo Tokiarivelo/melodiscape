@@ -830,3 +830,9 @@ One entry per generation, roughly oldest first: what was asked, the steps, the n
 - New for all: `motion/earth.py`, "rooted" stone in `chibi-effects.ts`, `needle` and `tany` in `chibi-decor/sets.py`.
 - Not in the public song cast: whose sheet it is, is not known. Added to the arena page on 2026-12-30 at the owner's request, her origin told there.
 
+## Generation 16, Tany, her powers remade — task 2.118, 2026-12-30
+
+- The owner: "the powers are too much like a cartoon, not 3D visuals like the others". True: flat tones and an ink line beside a figure lit like a photograph.
+- Remade: a real lit material for stone (`xr/chibi-stone.ts`) and every mesh of `motion/earth.py`. Same moves, same times, same places.
+- Rounds: smooth cones -> beds and necks; six-sided columns with crisp corners; crystals whose faces differ; the little one filled out, its band laid on its head.
+- Packed file 12.4 MB at first, 10.8 MB after `tidy` and shared throws (10.5 MB before).

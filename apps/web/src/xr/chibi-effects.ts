@@ -14,10 +14,12 @@ import {
   Vector2,
   type AnimationClip,
   type IUniform,
+  type MeshStandardMaterial,
   type Object3D,
   type BufferAttribute,
   type InterleavedBufferAttribute,
 } from 'three';
+import { stoneMaterial } from './chibi-stone';
 
 /** Effects of a move are separate meshes named `fx_...`: they do not count in the figure's size or triangles. */
 export const EFFECT = /^fx_/;
@@ -95,7 +97,6 @@ varying vec4 vLook;
 varying vec4 vFlow;
 varying vec3 vNormalV;
 varying vec3 vView;
-varying float vUnder;
 void main() {
   vColor = color;
   vLook = _look;
@@ -116,8 +117,6 @@ void main() {
   vec4 w = modelMatrix * vec4(transformed, 1.0);
   // What was drawn on the floor or a little over it does not go under it with the figure.
   if (uFloor.y > 0.0 && _look.w < 0.75 && w.y < uFloor.x && w.y + uFloor.y > -0.2 * uFloor.y) w.y = uFloor.x;
-  // Stone that comes out of the ground (_flow.w under 0): its part still under the floor is not drawn, for the floor is only a shadow.
-  vUnder = uFloor.x > 0.0 && _look.y > 0.5 && _flow.w < -0.25 ? -w.y : -1.0;
   vec4 p = viewMatrix * w;
   // Normals of a mesh stretched along one axis: divide by the scale twice, no inverse to go wrong when an axis is flat.
   vec3 s = vec3(dot(modelMatrix[0].xyz, modelMatrix[0].xyz), dot(modelMatrix[1].xyz, modelMatrix[1].xyz), dot(modelMatrix[2].xyz, modelMatrix[2].xyz));
@@ -133,7 +132,7 @@ void main() {
 
 /**
  * Premultiplied output: light adds to the picture (alpha 0), matter hides what is behind it.
- * `_look`: soft, hot, rim, cover. `_flow`: along, across, noise amount, noise speed (drawn bodies: rows of scales; under 0, rooted in the ground).
+ * `_look`: soft, hot, rim, cover. `_flow`: along, across, noise amount, noise speed (drawn bodies: rows of scales).
  */
 const FRAGMENT = /* glsl */ `
 uniform float uFade;
@@ -145,7 +144,6 @@ varying vec4 vLook;
 varying vec4 vFlow;
 varying vec3 vNormalV;
 varying vec3 vView;
-varying float vUnder;
 
 float hash(vec2 p) {
   vec3 q = fract(vec3(p.xyx) * 0.1031);
@@ -182,7 +180,6 @@ void main() {
   bool closed = vLook.w > 0.75;
   bool cel = closed && vLook.y > 0.5;
   if (closed && !gl_FrontFacing) discard;
-  if (vUnder > 0.0) discard;
   float cover = step(0.25, vLook.w);
   vec3 n = normalize(vNormalV + vec3(0.0, 0.0, 1e-6));
   if (!gl_FrontFacing) n = -n;
@@ -255,12 +252,21 @@ void main() {
 
 interface Effect {
   mesh: Mesh;
-  material: ShaderMaterial;
+  material: ShaderMaterial | MeshStandardMaterial;
+  fade: IUniform<number>;
+  span: IUniform<Vector2>;
 }
 
 /** A mesh made of bodies drawn in two tones (`_look`: hot and cover both up). */
 function isInked(look: BufferAttribute | InterleavedBufferAttribute): boolean {
   for (let i = 0; i < look.count; i += 97) if (look.getY(i) < 0.5 || look.getW(i) < 0.75) return false;
+  return true;
+}
+
+/** Solid matter of the ground (`earth.py`): inked marks, and every point rooted. */
+function isStone(look: BufferAttribute | InterleavedBufferAttribute, flow: BufferAttribute | InterleavedBufferAttribute): boolean {
+  if (!isInked(look)) return false;
+  for (let i = 0; i < flow.count; i += 97) if (flow.getW(i) > -0.25) return false;
   return true;
 }
 
@@ -291,9 +297,18 @@ export class ChibiEffects {
       mesh.visible = false;
       // A file written before the marks keeps its plain material.
       if (!mesh.geometry.attributes._look || !mesh.geometry.attributes._flow) return;
+      const fade: IUniform<number> = { value: 1 };
+      const span: IUniform<Vector2> = { value: new Vector2(-1, 2) };
+      if (isStone(mesh.geometry.attributes._look, mesh.geometry.attributes._flow)) {
+        const material = stoneMaterial(height, this.floor, fade);
+        mesh.material = material;
+        mesh.castShadow = mesh.receiveShadow = true;
+        this.effects.set(mesh.name, { mesh, material, fade, span });
+        return;
+      }
       const inked = isInked(mesh.geometry.attributes._look);
       const material = new ShaderMaterial({
-        uniforms: { uFade: { value: 1 }, uSpan: { value: new Vector2(-1, 2) }, uTime: this.time, uFilm: this.film, uFloor: this.floor },
+        uniforms: { uFade: fade, uSpan: span, uTime: this.time, uFilm: this.film, uFloor: this.floor },
         vertexShader: VERTEX,
         fragmentShader: FRAGMENT,
         // Inked bodies hide themselves and each other: their black line is a second skin seen from inside.
@@ -307,7 +322,7 @@ export class ChibiEffects {
       });
       mesh.material = material;
       if (inked) mesh.renderOrder = -1;
-      this.effects.set(mesh.name, { mesh, material });
+      this.effects.set(mesh.name, { mesh, material, fade, span });
     });
     if (lit && [...this.marks.values()].some((m) => m.lamps.length > 0)) {
       // Always the same number of lamps: one more would compile every material again in the middle of a power.
@@ -338,8 +353,8 @@ export class ChibiEffects {
         const rows = marks.fade.get(node.name);
         const span = marks.draw.get(node.name);
         fade = rows ? valueAt(rows, t) : 1;
-        known.material.uniforms.uFade!.value = fade;
-        (known.material.uniforms.uSpan!.value as Vector2).set(span ? valueAt(span, t, 1) : -1, span ? valueAt(span, t, 2) : 2);
+        known.fade.value = fade;
+        known.span.value.set(span ? valueAt(span, t, 1) : -1, span ? valueAt(span, t, 2) : 2);
       }
       node.visible = marks !== undefined && isOwn(node.name, mine) && Math.max(s.x, s.y, s.z) > 1e-4 && fade > 0.003;
     });
