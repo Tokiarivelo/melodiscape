@@ -10,7 +10,7 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 1. Repository state
 
-- Branch `claude/gracious-faraday-znq4zb`: task 2.116, one commit on the latest `main`, no pull request yet (the owner decides). Pull request #123 (tasks 2.114 and 2.115) is merged.
+- Branch `claude/gracious-faraday-znq4zb`: task 2.116, one commit on the latest `main`, pull request #124, open; the owner decides on the merge. Pull request #123 (tasks 2.114 and 2.115) is merged.
 - Tasks 2.94 to 2.115 and phases O1 to O3 are in `main`.
 - PR #105 (`phase-G3-chibi-collar-points`, tasks 2.36–2.40 on the older `ai/parts/`) is merged, worktree in
   `.claude/worktrees/`; it holds `scripts/chibi/gallery_version.py`.
