@@ -2,10 +2,11 @@
 
 import { useEffect, useSyncExternalStore } from 'react';
 import { Button, Icon, IconButton } from '@/components/ui';
-import type { DuelState, Pair } from '@/engine/duel/types';
+import type { Pair } from '@/engine/duel/types';
 import { useT } from '@/i18n';
 import type { FightStage } from '@/xr/fight/fight-stage';
 import type { BoutState } from '../hooks/use-bout';
+import { useFighting } from '../hooks/use-fighting';
 import type { Bout } from '../lib/bout';
 import { DUMMIES } from '../lib/dummies';
 import { useChoices } from '../store/choices.store';
@@ -27,7 +28,6 @@ interface DuelFightProps {
   onAgain(): void;
   onWatch(): void;
 }
-const steady = (state: DuelState): DuelState => ({ ...state, shake: { x: 0, y: 0 }, spark: null, near: null });
 
 /** A fight being played: the picture, the gauges, the controls, and what is asked when it stops. */
 export function DuelFight({ bout, state, stage, names, touch, calm, onAgain, onWatch }: DuelFightProps) {
@@ -38,11 +38,7 @@ export function DuelFight({ bout, state, stage, names, touch, calm, onAgain, onW
   const { over } = useSyncExternalStore(arena.subscribe, arena.hud, arena.hud);
   const training = mode === 'training' && !watched;
 
-  useEffect(() => {
-    stage.run(() => (calm ? steady(arena.now()) : arena.now()));
-  }, [stage, arena, calm]);
-  useEffect(() => hands.listen(window), [hands]);
-  useEffect(() => bout.mute(muted), [bout, muted]);
+  useFighting(stage, bout, calm);
   useEffect(() => arena.show(training && reach), [arena, training, reach]);
   useEffect(() => {
     const hidden = (): void => {

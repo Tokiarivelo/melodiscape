@@ -6,7 +6,7 @@ import { Icon, Skeleton, Timecode } from '@/components/ui';
 import { playPath, usePlaylist } from '@/features/playlist';
 import { useT } from '@/i18n';
 import { CATALOG_WORLDS, DEMO_WORLD } from '../consts/library.consts';
-import { listCatalogSongs, type CatalogSong } from '../lib/catalog-api';
+import { listCatalogSongs, type CatalogSong } from '@/lib/catalog-api';
 
 type State = { status: 'loading' } | { status: 'error' } | { status: 'ready'; songs: CatalogSong[] };
 

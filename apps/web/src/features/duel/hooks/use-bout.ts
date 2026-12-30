@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { Kept } from '@/engine/duel/replay';
 import type { FighterFacts, Pair } from '@/engine/duel/types';
-import { loadDemoBuffer, loadProjectAudio } from '@/features/player';
-import { Bout } from '../lib/bout';
+import { localBout, type Bout } from '../lib/bout';
+import { songOf } from '../lib/song';
 import { useChoices } from '../store/choices.store';
 
 export interface BoutState {
@@ -21,8 +21,6 @@ export interface BoutState {
   pause(on: boolean): void;
   leave(): void;
 }
-
-const songOf = (music: string): Promise<AudioBuffer | null> => (music === 'none' ? Promise.resolve(null) : music === 'demo' ? loadDemoBuffer() : loadProjectAudio(music));
 
 const NOTHING = (): (() => void) => () => undefined;
 /** The fight on the stage, its sound and its pause. A song that cannot be loaded is a fight without a song. */
@@ -58,14 +56,14 @@ export function useBout(): BoutState {
       const heard = audio.current?.resume().catch(() => undefined);
       if (song.current?.music !== music) {
         setStarting(true);
-        const buffer = await songOf(music).catch(() => null);
+        const buffer = await songOf(music);
         if (mine !== asked.current) return;
         song.current = { music, buffer };
         setStarting(false);
       }
       await heard;
       if (mine !== asked.current) return;
-      const next = new Bout({
+      const next = localBout({
         facts,
         // Two cannot share one screen under their thumbs.
         mode: touch && mode === 'two' ? 'computer' : mode,

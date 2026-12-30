@@ -3,7 +3,7 @@ import { BUTTON } from '@/engine/duel/buttons';
 import { FACTS } from '@/engine/duel/fight.fixture';
 import { RULES } from '@/engine/duel/rules';
 import { sheetOf } from '@/engine/duel/sheet';
-import { Bout, type BoutAsked } from './bout';
+import { localBout, type Bout, type BoutAsked } from './bout';
 import { DUMMY, toldOf } from './dummies';
 import { frameOf } from './frame';
 import { SongClock } from './song-clock';
@@ -25,26 +25,26 @@ const run = (bout: Bout, seconds: number): void => {
 
 describe('a bout', () => {
   it('against the computer goes to its end, tells the screen, and is seen again the same', () => {
-    const bout = new Bout(asked());
+    const bout = localBout(asked());
     const told = vi.fn();
     bout.arena.subscribe(told);
     run(bout, 150);
     const end = bout.arena.hud();
     expect(end).toMatchObject({ over: 2, ended: true });
     expect(told.mock.calls.length).toBeLessThan(150 * 60 * 0.5);
-    const again = new Bout(asked({ again: bout.kept() }));
+    const again = localBout(asked({ again: bout.kept() }));
     run(again, 150);
     expect(again.arena.hud().sides).toEqual(end.sides);
   });
   it('goes to its end alone when two computers play it', () => {
-    const bout = new Bout(asked({ mode: 'watch' }));
+    const bout = localBout(asked({ mode: 'watch' }));
     run(bout, 150);
     const { over, sides } = bout.arena.hud();
     expect(over).toBeGreaterThan(0);
     expect(Math.max(...sides.map((s) => s.health))).toBeLessThan(100);
   });
   it('stands still during a pause', () => {
-    const bout = new Bout(asked());
+    const bout = localBout(asked());
     run(bout, 1);
     const { tick } = bout.arena.driver.state;
     bout.arena.paused = true;
@@ -55,11 +55,11 @@ describe('a bout', () => {
   });
   it('lasts as long as its song', () => {
     const song = { duration: 90 } as AudioBuffer;
-    expect(new Bout(asked({ song })).arena.match.length).toBe(90 * 60);
-    expect(new Bout(asked({ song, entrances: true })).arena.match).toMatchObject({ intro: 204, length: 90 * 60 - 204 });
+    expect(localBout(asked({ song })).arena.match.length).toBe(90 * 60);
+    expect(localBout(asked({ song, entrances: true })).arena.match).toMatchObject({ intro: 204, length: 90 * 60 - 204 });
   });
   it('training gives everything back, and tells a blow by its ticks', () => {
-    const bout = new Bout(asked({ mode: 'training', dummy: () => 'stand' }));
+    const bout = localBout(asked({ mode: 'training', dummy: () => 'stand' }));
     run(bout, 0.2);
     expect(bout.arena.driver.state.a.power).toBe(RULES.power.most);
     const sheet = sheetOf(FACTS);
@@ -88,8 +88,21 @@ describe('round the bout', () => {
     expect(Math.max(...steps)).toBeLessThan(0.0185);
     expect(Math.min(...steps)).toBeGreaterThan(0.015);
   });
+  it('a sound that stands still does not stop the time', () => {
+    let page = 0;
+    const sound = { currentTime: 3 };
+    const clock = new SongClock(sound, () => page);
+    const from = clock.now();
+    for (let i = 1; i <= 120; i++) {
+      page = i / 60;
+      clock.now();
+    }
+    expect(clock.now() - from).toBeGreaterThan(1.7);
+    sound.currentTime = 3.02;
+    expect(clock.now()).toBeCloseTo(3.02);
+  });
   it('a blow is heard once, even when its tick is played again', () => {
-    const bout = new Bout(asked());
+    const bout = localBout(asked());
     const state = { ...bout.arena.driver.state, tick: 100, blow: 'struck' as const, blowAge: 0, blowPower: 600 };
     const listener = new Listener();
     expect(listener.hear(state)).toEqual([{ name: 'struck', power: 0.6 }]);

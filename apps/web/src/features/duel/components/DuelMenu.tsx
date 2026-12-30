@@ -1,9 +1,11 @@
 'use client';
 
-import { Button, Icon } from '@/components/ui';
+import Link from 'next/link';
+import { Button, buttonClassName, Icon } from '@/components/ui';
 import { useQueue } from '@/features/queue';
 import { useT } from '@/i18n';
-import { GLASS_PANEL } from '@/lib/glass';
+import { MENU_BODY, MENU_PANEL, SELECT } from '../consts/panel.consts';
+import { ROOM_ROUTE } from '../consts/room.consts';
 import { MODES } from '../lib/bout';
 import type { DuelFighter } from '../lib/fighters';
 import { LEVELS, useChoices } from '../store/choices.store';
@@ -33,18 +35,15 @@ export function DuelMenu({ fighters, mine, places, place, keyboard, ready, busy,
   const { current, history } = useQueue();
   const songs = [current, ...history.slice(-8).reverse()].filter((s, i, all) => s && s.id !== 'demo' && all.findIndex((o) => o?.id === s.id) === i);
   return (
-    <section
-      aria-label={t('menu')}
-      className={`${GLASS_PANEL} absolute inset-x-2 bottom-2 flex max-h-[56%] flex-col text-sm landscape:inset-x-auto landscape:bottom-3 landscape:left-3 landscape:top-16 landscape:max-h-none landscape:w-[min(26rem,46%)] sm:portrait:mx-auto sm:portrait:max-w-xl`}
-    >
-      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4">
+    <section aria-label={t('menu')} className={MENU_PANEL}>
+      <div className={MENU_BODY}>
         <Choice label={t('mode')} onChange={(m) => choose({ mode: m })} options={modes.map((m) => ({ value: m, label: t(`mode.${m}`) }))} value={shown} />
         {(shown === 'computer' || shown === 'watch') && <Choice label={t('level')} onChange={(l) => choose({ level: l })} options={LEVELS.map((l) => ({ value: l, label: t(`level.${l}`) }))} value={level} />}
         {fighters.length > 1 && <Choice label={t('fighter')} onChange={(id) => choose({ mine: id })} options={fighters.map((f) => ({ value: f.id, label: f.title }))} value={mine} />}
         {places.length > 1 && place && <Choice label={t('place')} onChange={(id) => choose({ place: id })} options={places.map((f) => ({ value: f.id, label: f.title }))} value={place} />}
         <label className="flex flex-col gap-1.5">
           <span className="text-xs text-[var(--mw-text-muted)]">{t('music')}</span>
-          <select className="h-11 rounded-[var(--mw-r-sm)] border border-[var(--mw-border-strong)] bg-[var(--mw-surface)] px-3" onChange={(e) => choose({ music: e.target.value })} value={music === 'none' || songs.some((s) => s!.id === music) ? music : 'demo'}>
+          <select className={SELECT} onChange={(e) => choose({ music: e.target.value })} value={music === 'none' || songs.some((s) => s!.id === music) ? music : 'demo'}>
             <option value="demo">{t('music.demo')}</option>
             {songs.map((s) => (
               <option key={s!.id} value={s!.id}>
@@ -63,10 +62,14 @@ export function DuelMenu({ fighters, mine, places, place, keyboard, ready, busy,
           {keyboard ? <DuelKeys two={mode === 'two'} /> : <DuelTips />}
         </details>
       </div>
-      <div className="p-4 pt-2">
-        <Button busy={busy} className="h-12 w-full" disabled={!ready} onClick={onStart} variant="primary">
+      <div className="flex gap-2 p-4 pt-2">
+        <Button busy={busy} className="h-12 flex-1" disabled={!ready} onClick={onStart} variant="primary">
           {t(shown === 'training' ? 'train' : shown === 'watch' ? 'look' : 'fight')}
         </Button>
+        <Link className={buttonClassName({ className: 'h-12' })} href={ROOM_ROUTE}>
+          <Icon name="world" size={18} />
+          {t('online')}
+        </Link>
       </div>
     </section>
   );
