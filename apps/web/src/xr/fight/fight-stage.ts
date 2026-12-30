@@ -270,7 +270,7 @@ export function createFightStage(container: HTMLElement, { grade: asked = null }
         const at = pair.map((f, i) => ({ ...stand(i ? 0.6 : -0.6, i ? -90 : 90), move, t: share * (f.facts.moves.find((m) => m.name === move)?.seconds ?? 0) }));
         draw({ fighters: [at[0]!, at[1]!], shake: { x: 0, y: 0 } });
       }
-      await new Promise((next) => setTimeout(next));
+      await new Promise((next) => setTimeout(next)); // arch-allow: timer — lets the page breathe while loading, before the fight has a time
     }
     last = null;
     most.triangles = most.calls = 0;
