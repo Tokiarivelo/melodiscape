@@ -12,7 +12,7 @@ Every animated character has a place that tells who they are. The file is `set.g
 | `kit.py` | Shapes (rock, standing stone, tree, baobab, fan palm, roof, lantern, flower, grass, ridge…), matters (two colours, relief, moss, cracks, haze), sky, lamps, `Set` |
 | `sets.py` | The places: one function each, named like the character in `chibi-animate/arena/cast.json`; `ALL` lists them |
 | `bake.py` | Light to file: view, panorama, colours of the near pieces, `set.glb` |
-| `photos/`, `photos/CREDITS.md` | The 32 free photographs looked at, and what was taken from each |
+| `photos/`, `photos/CREDITS.md` | The 35 free photographs looked at, and what was taken from each |
 | `tests/test_decor.py` | The rules of § 2 on every committed set |
 | `apps/web/src/xr/chibi-set.ts` | Reads the file; opens what stands before the figure; moves what floats, turns and drifts |
 

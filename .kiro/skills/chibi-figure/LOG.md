@@ -819,3 +819,14 @@ One entry per generation, roughly oldest first: what was asked, the steps, the n
 - 32 free photographs (Open Images, CC BY 2.0) were looked at first and are kept with credits; nothing of them is pasted.
 - What decided the look: one large thing that says where we are, light from behind, haze in three planes, and all the light computed once in Blender instead of in the browser.
 - First pictures: things stood too near and were cut at 10 degrees up, cracks of lava hid the feet, rays of light were opaque. § 4 of the skill has them all.
+
+## Generation 16, Tany, the listener — task 2.117, 2026-12-30
+
+- Asked: a chibi of the person on a sheet, with the earth as her power, after a search of earth powers in animation and films; then a face much closer to the sheet.
+- Read about, never copied: rooted stances and "listening" with the feet, walls, spikes and swamps, giants of rock, crystal attacks, how effect studios make earth heavy. Five free photographs for the shapes.
+- One idea: her muffs shut out the noise so that she hears the ground. Everything comes from it: she taps, she listens, she knocks, and what gets up wears muffs too.
+- Face: every line measured on the sheet (`src/face.py`); three rounds side by side with it. Fuller fringe, almond eyes, softer lips, brown brows, pink cheeks.
+- Outline 0.925, colour distance 15.6 (TripoSR 0.905 and 16.1).
+- New for all: `motion/earth.py`, "rooted" stone in `chibi-effects.ts`, `needle` and `tany` in `chibi-decor/sets.py`.
+- Not in the public cast nor in the shared arena page: whose sheet it is, is not known.
+

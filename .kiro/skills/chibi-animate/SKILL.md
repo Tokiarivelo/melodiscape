@@ -136,6 +136,14 @@ and tail ride with it. `cut(c, paint, ...)` is a brush stroke that follows the b
   **One point that is not `cel` makes the whole mesh see-through**: glow, drops and streams are a separate effect.
 - Keep it in the picture (`c.view`, coils under 1.3 high); a stroke seen edge-on vanishes: plane 28 degrees or more; dark ink needs a lighter wash.
 
+## 5h2. Earth: `motion/earth.py`
+
+`rock`, `column`, `causeway`, `organ`, `needle`, `needles`, `crystal`, `druse`, `shell` (half a geode), `plates`, `stones`, `giant` with `giant_arm`, `pebble`; blows `raise_` (out of the ground and back), `burst`, `crater`, `listen`.
+- Every stone is a hull with flat facets, `cel` and its line. **Rooted**: `_flow.w` under 0 tells the viewer not to draw what is still under the floor; a thing comes up by its place, never by its height.
+- Stone weighs: the ground tells first (`listen`, a crack), then it comes in 0.1 s, too high, and settles; it goes back into the ground, it does not fade.
+- A glow is an effect beside the stone (`fx.orb`), never in its mesh (rule above): a giant with two soft eyes came out all black. Crystals take `light=1`: no side of them is in the shade.
+- A giant stands 1.1 behind the figure at 2.35 high; nearer, its chest swallows her. Judge from the front, then from the side.
+
 ## 5i. Things that follow, garments cut in two
 
 `c.carry(joint, keys)`: a loose joint follows an effect whatever the poses say. `c.track(channel, f)`: a channel computed frame by frame, for hair that must stay rooted on a head that is thrown back.

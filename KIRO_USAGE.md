@@ -997,3 +997,10 @@ repository:
 - Ships, aircraft, the metro and the cable car are now built by a song like the cars: engine first, then bones cut to the shape of the model, then the skin sheet by sheet. Fourteen files, eight trades.
 - What the pictures caught: bright dotted seams between two sheets (a rounding of the shader, not a frame coming through), an engine hidden behind its frames, sails out of the picture. Tests: `machines.test.ts`, `cut.test.ts`.
 - Skills used: `making-stage`, `realistic-objects`; both have new lines.
+
+## 2026-12-30 — spec 19 task 2.117, Tany, the listener (Claude Code)
+
+- A chibi after a character sheet, with powers of the earth drawn from one idea (she listens to the ground). Face measured on the sheet and compared side by side, three rounds.
+- What the pictures caught: a black giant (a soft glow in the same mesh as stone), columns seen through the floor, a mountain without a neck. What the tests caught: an ultimate that made the rival wait 4.5 s, a rival standing too far.
+- Skills used: `chibi-figure`, `chibi-animate` (new § 5h2), `chibi-decor`, `chibi-gallery`.
+

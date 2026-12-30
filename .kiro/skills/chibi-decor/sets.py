@@ -893,6 +893,106 @@ def landy():
     return s
 
 
+def needle(high, wide, seed, n=40, m=70):
+    """A tower of red rock left standing by the rain: hard beds stick out, soft ones are eaten, a stone on its head (photos/red_needles.jpg)."""
+    t, a = np.linspace(0, 1, m), np.arange(n) / n * math.tau
+    r = rng(seed)
+    beds = np.interp(t, np.linspace(0, 1, 13), r.uniform(0.72, 1.12, 13)) * (1 + 0.05 * np.sin(t * high * 26 + seed))
+    wide_ = wide * beds * (1.25 - 0.75 * t ** 0.8) * np.where(t > 0.86, 1.18, 1.0) * np.sqrt(np.clip((1 - t) / 0.05, 0.0004, 1))
+    p = np.array([[(math.cos(c) * w, math.sin(c) * w, u * high) for c in a] for w, u in zip(wide_, t)]).reshape(-1, 3)
+    q = p * (1, 1, 0) / (np.linalg.norm(p[:, :2], axis=1)[:, None] + 1e-6)
+    p = p + q * (noise(p * (1, 1, 0.22), 1.6 / max(wide, 0.3), seed, 5) * 0.34 * wide_.repeat(n))[:, None]
+    p[:, 0] += 0.10 * wide * np.sin(3 * p[:, 2] / high + seed)
+    return rows(p.reshape(m, n, 3), caps=True)
+
+
+def tany():
+    """A pavement of six-sided stones among red needles, and far away a mountain that sleeps sitting, with muffs on its ears (photos/red_needles.jpg, basalt_fall.jpg, amethyst.jpg)."""
+    s = Set("tany", haze="#d9b9a4", mist=(10, 82, 0.74), lamps=dict(key="#fff0dc", rim="#ffc27a", back="#8fd0d6"))
+    s.sky([(-0.2, "#c79a80"), (0.0, "#ffd9ae"), (0.10, "#d9cdb8"), (0.4, "#6fa7b2"), (1.0, "#2f6076")], 0.9, clouds=("#ffe9cf", 0.42, 0.9, "#9fb0ae"), sun=(-24, 13, "#ffe0a6", 1, 0.9))
+    basalt = s.matter("basalt", "#2b2d33", "#686a6c", 2.2, 0.75, 0.5)
+    top = s.matter("top", "#4a4846", "#8d867b", 1.6, 0.8, 0.5, moss=("#6c7a3c", 0.16))
+    red = s.matter("red", "#7a2c17", "#d2723c", 1.3, 0.9, 0.7, stretch=(0.4, 0.4, 2.6))
+    pale = s.matter("pale", "#c08a62", "#efd2ae", 1.2, 0.9, 0.6, stretch=(0.5, 0.5, 2.2))
+    earth = s.matter("earth", "#6d2a18", "#b45a33", 0.8, 0.95, 0.6)
+    sleeper = s.matter("sleeper", "#4a2c2a", "#9a624c", 0.35, 0.95, 0.9, moss=("#6f7a4c", 0.7))
+    muff = s.matter("muff", "#b25a5e", "#efa79a", 0.5, 0.9, 0.5)
+    shrub = s.matter("shrub", "#3a4a26", "#8a9450", 5, 0.7, 0.1, thin=0.3)
+    rose = s.matter("rose", "#8a2f56", "#ff9fbd", 1.4, 0.12, 0.15, glow=0.35)
+    r = rng(16)
+    # The pavement: columns side by side seen from above, level where they fight, rising in steps at the edge.
+    c = 0.30
+    hexa = lathe([(c * 0.955, -1.2), (c * 0.935, -0.010), (c * 0.86, 0.0)], 6)
+    hexa = hexa[0], [f for f in hexa[1] if max(f) > 5]                                    # nobody sees the underside: 700 stones, and the file has a limit
+    for i in range(-22, 23):
+        for j in range(-26, 27):
+            x, y = c * math.sqrt(3) * (i + 0.5 * (j % 2)), c * 1.5 * j
+            d, b = math.hypot(x, y), math.degrees(math.atan2(x, y))
+            if d > 7.2:
+                continue
+            side = np.clip((abs(b) - 24) / 14, 0, 1)
+            up = r.uniform(-0.012, 0.012) + (np.clip(d - 4.3, 0, 3) * 0.30 * side + (r.uniform(0, 0.55) * side if d > 4.6 else 0))
+            s.put("floor", hexa, top if r.uniform() < 0.6 else basalt, (x, y, up), 1.0, z=30)
+    s.put("floor", land(0.001, 8.2, lambda x, y: np.full(len(x), -0.05), 90, 24), earth)
+    s.real("floor")
+    s.put("ground", land(7.4, 95, lambda x, y: -0.30 - 0.05 * np.clip(np.hypot(x, y) - 8, 0, 60) + 0.6 * noise(np.stack([x, y, 0 * x], 1), 0.12, 3, 5), 220, 90, 2.0), earth, smooth=True)
+    # Two organs of basalt frame the picture, broken at different heights.
+    for k, (b0, d0, tall, many) in enumerate([(41, 5.3, 2.5, 22), (-47, 5.0, 1.9, 18), (88, 5.0, 1.6, 14), (-98, 5.2, 2.2, 16), (150, 5.6, 1.8, 14), (-152, 5.6, 1.5, 12)]):
+        o = at(b0, d0)
+        for j in range(many):
+            u, v = (j % 6) - 2.5, j // 6
+            w = 0.155
+            p = o + turned([[u * w * 1.74 + (v % 2) * w * 0.87, v * w * 1.5, 0]], -b0)[0]
+            h = tall * (0.45 + 0.55 * math.cos(u * 0.42) * (0.55 + 0.18 * v)) * r.uniform(0.78, 1.08)
+            s.put(f"organ{k}", lathe([(w * 0.97, -0.3), (w * 0.97, h * 0.34), (w * 0.93, h * 0.345), (w * 0.97, h * 0.36), (w * 0.95, h - 0.02), (w * 0.86, h)], 6), basalt if j % 3 else top, p, z=30 - b0)
+        for j in range(5):
+            s.put(f"organ{k}", rock((0.20, 0.17, 0.14), k * 9 + j, 0.28, 14), basalt, o + turned([[r.uniform(-1.0, 1.0), r.uniform(-0.75, -0.40), 0]], -b0)[0], r.uniform(0.6, 1.3))
+        s.real(f"organ{k}", about=o)
+    # A pocket of rose crystals at the foot of the right one, as in a broken geode.
+    for k, (b0, d0, big) in enumerate([(27.5, 5.2, 1.0), (-31, 4.9, 0.7), (-125, 4.8, 0.9)]):
+        o = at(b0, d0)
+        for j in range(11):
+            h, w = big * r.uniform(0.22, 0.62), big * r.uniform(0.045, 0.085)
+            s.put(f"druse{k}", lathe([(w * 0.86, -0.12), (w, h * 0.74), (0.001, h)], 6), rose, o + (*(r.normal(size=2) * 0.09 * big), 0), z=r.uniform(0, 60), x=r.normal() * 24, y=r.normal() * 24)
+        s.real(f"druse{k}", about=o)
+        s.lamp("#ff8fb4", 5, o + (0, -0.35, 0.35), 0.15)
+    # The needles: rows of them, near and dark, then far and pale, with a gap where the mountain is.
+    for i in range(120):
+        d = r.uniform(11, 48)
+        b = r.uniform(-180, 180) if i > 62 else (r.uniform(9, 60) * r.choice([-1, 1]))
+        if abs(b) < 13 and d < 44:
+            continue
+        h, w = r.uniform(1.8, 4.4) * (0.55 + d / 26), r.uniform(0.42, 0.85) * (0.6 + d / 34)
+        p = at(b, d, -0.9 - 0.05 * max(0, d - 8))
+        s.put("needles", needle(h, w, i), pale if r.uniform() < 0.22 else red, p, smooth=True)
+        if i % 2:
+            s.put("needles", needle(h * 0.62, w * 0.8, i + 300), red, p + at(b + 90, w * 1.5), smooth=True)
+    for b, d, h, w, k in ((22, 9.6, 3.0, 0.50, 1), (-20, 10.6, 2.5, 0.46, 2), (31, 8.8, 3.6, 0.55, 3), (-29, 9.2, 3.2, 0.52, 4)):
+        s.put("needles", needle(h, w, 500 + k), red, at(b, d, -0.6), smooth=True)
+    # The sleeper: a mountain like somebody who sat down long ago. Head bent, arms round the knees, two round hills on its ears and a ridge from one to the other.
+    o = at(3, 40, -4.6)
+
+    def lump(size, seed, rough=0.10):
+        v, f = ball(72, 48)
+        v = v * (1 + rough * noise(v, 1.6, seed, 5) + 0.4 * rough * np.sin(v[:, 2] * 17 + seed))[:, None]                 # beds across it, like the needles
+        return v * size, f
+    for size, place, seed in (((6.4, 4.2, 5.6), (0, 0.6, 2.2), 1), ((4.4, 3.2, 3.2), (0, 0.2, 5.4), 6), ((2.5, 2.4, 4.6), (-3.9, -3.2, 1.8), 2), ((2.5, 2.4, 4.6), (3.9, -3.2, 1.8), 3), ((5.4, 1.5, 1.5), (0, -4.6, 5.2), 4), ((3.0, 2.8, 2.8), (0, -1.6, 8.9), 5)):
+        s.put("sleeper", lump(size, seed), sleeper, o + place, smooth=True)
+    for k in (-1, 1):
+        s.put("sleeper", lump((0.85, 1.35, 1.35), 8 + k, 0.06), muff, o + (k * 3.05, -1.9, 8.7), smooth=True)
+        x = np.linspace(-0.75, 0.75, 13)
+        s.put("sleeper", tube([(k * 1.15 + u, -4.50 + 0.16 * abs(k * 1.15 + u), 8.75 - 0.30 * math.cos(u * 1.9)) for u in x], [0.05, 0.16, 0.21, 0.24, 0.26, 0.26, 0.26, 0.26, 0.26, 0.24, 0.21, 0.16, 0.05], 8), basalt, o, smooth=True)      # an eye, shut
+    s.put("sleeper", tube([(3.05 * math.sin(a), -1.8, 8.9 + 2.95 * math.cos(a)) for a in np.linspace(-1.5, 1.5, 34)], 0.34, 10), muff, o, smooth=True)
+    for i, p in enumerate(scatter(60, 8.4, 24, 5)):
+        if abs(math.degrees(math.atan2(p[0], p[1]))) > 7:
+            s.put("shrubs", leaves(p + r.normal(size=(5, 3)) * (0.25, 0.25, 0.08) + (0, 0, -0.35), 0.24, 260, 0.075, i, 0.7, 2.0), shrub)
+    s.put("range", ridge(88, 9, 6, sharp=1.1, base=-6), sleeper, smooth=True)
+    s.sun("#ffd9a0", 3.6, -30, 24, 3)
+    s.lamp("#fff0dc", 60, (1.5, -3, 4.5), 1.4)
+    s.particles("blow", "#ffd9a8", 60, 0.16, 0.016, 0.5, 0.9)
+    return s
+
+
 def jack():
     """A roof above the clouds where the dream starts: a city of lit windows, a great clock, stars that hang (no photograph: his powers are time, a dream and a word)."""
     s = Set("jack", haze="#44508c", mist=(10, 85, 0.78), lamps=dict(key="#fff4e4", rim="#ffc46a", back="#7fa4ff"))
@@ -993,4 +1093,4 @@ def jack():
     return s
 
 
-ALL = ("marteau", "jack", "ondin", "ravinala", "feo", "voninafo", "fanilo", "lokanga", "jiro", "rivotra", "vavahady", "sakamanga", "landy")
+ALL = ("marteau", "jack", "ondin", "ravinala", "feo", "voninafo", "fanilo", "lokanga", "jiro", "rivotra", "vavahady", "sakamanga", "landy", "tany")

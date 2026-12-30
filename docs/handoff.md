@@ -10,7 +10,7 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 1. Repository state
 
-- Branch `claude/gracious-faraday-znq4zb`: tasks 2.114 and 2.115, pull request #123, open; the owner decides on the merge.
+- Branch `claude/happy-cannon-ofquco`: task 2.117, pushed, no pull request (not asked). Tasks 2.114 and 2.115 are in `main` (pull request #123, merged).
 - Tasks 2.94 to 2.113 and phases O1 to O3 are in `main`.
 - PR #105 (`phase-G3-chibi-collar-points`, tasks 2.36–2.40 on the older `ai/parts/`) is merged, worktree in
   `.claude/worktrees/`; it holds `scripts/chibi/gallery_version.py`.
@@ -37,14 +37,16 @@ Read docs/handoff.md and continue with the next actions.
 - `xr/sharpness.ts` starts again after a gap of 400 ms: at 3 fps it never asks for fewer pixels (sharpness stayed at 2).
 - Tests the same day on this commit: web 2446, API 598, chibi-figure 176, chibi-animate 51, chibi-decor 8, gallery 15, other skills 14, PICO app (JVM) 15, all OK; tsc, eslint, ruff, mypy, schemas and architecture clean.
 
-## 2. Last session (2026-12-30, Claude Code, spec 19 task 2.115: an inside for every vehicle)
+## 2. Last session (2026-12-30, Claude Code, spec 19 task 2.117: Tany, the listener, a chibi with the earth's powers)
 
-- Owner's request: the metro, the boats, the aircraft and the cable car had no mechanics; the page "L'atelier" was not online again. Both done; pull request asked by the owner: #123 (tasks 2.114 and 2.115).
-- `engine/making/machines.ts`: one trade per kind of machine (order of work, camera, stands, engines that turn), `INSIDES` for all 26 vehicles; `xr/making/cut.ts` knows trades only, and cuts long skins in sheets.
-- `bones_kit.py` (frames, ribs, stringers from the drawing of the model), `power_kit.py` (engines, screws, rotors, axles), `build_machines.py`: fourteen files `apps/web/public/making/mech_*.glb`; the cards of these fourteen objects were made again.
-- How to add one, faults and cures: skill `making-stage` § 4 and 7; shapes and sources: `realistic-objects/MEMORY.md` § 2.115.
-- Limits: software drawing only; few photographs could be had (ships, diesels, wings), the other engines are drawn from general knowledge. The pictures of worlds on the page "L'atelier" (`vues/`) were not made again.
-- Before it (2026-12-29, task 2.114: vehicles built like in a workshop): in the archive.
+- Owner's request: a chibi of the person on a character sheet they sent, with the element of earth, after a search of earth powers in animation and films; then a face much closer to the sheet.
+- Generation 16 (`references/gen16-tany/`, `cast/gen16.py`, `gen16_wear.py`): every line of the face measured on the sheet (`src/face.py`), outline 0.925 and colour 15.6 (TripoSR 0.905 and 16.1).
+- Powers are our own: her muffs shut out the noise so that she hears the ground. Twelve moves (`motion/cast/tany.py`), stones for anybody (`motion/earth.py`), a pebble and a mountain with muffs on their ears; her place in `chibi-decor/sets.py`; wardrobe, detail, gallery.
+- Viewer: stone still under the floor is not drawn (`vUnder` in `xr/chibi-effects.ts`).
+- Rights: the sheet's author is not known. The sheet is not in the repository; "not MIT", moderators' gallery only, not in the public cast nor in the arena page.
+- `claude/gracious-faraday-znq4zb` (pull request #124, task 2.116, clothes that do not follow the hand) is not in this branch: once merged, build Tany again (`motion.build tany`) and merge the lists of `tests/test_motion.py`.
+- `build_gallery.py` removes the `portrait.webp` of the cast: restore them from git after it.
+- Not judged on a real phone or graphics card. Before it (task 2.115, an inside for every vehicle): in the archive.
 
 ## 3. Next actions
 
@@ -63,7 +65,8 @@ Read docs/handoff.md and continue with the next actions.
 1. **Human** — look at generation 5 (files sent on 2026-12-24) and at v30 (`parties-v30/`); say what to fix next, whether the renders and models may be
    committed (public repository) and shown on `/chibi`.
 1a. **Human** — ask for a real model sheet with `chibi-figure/PROMPTS.md` § 1: the current one contradicts itself, it is now the largest limit.
-1a'. **Human** — look at Landy, Sakamanga, Vavahady, the scouts and the wardrobe on a real phone (only emulated here); decide whether the red vest may ever move.
+1a0. **Human** — look at Tany on `/chibi`: is the face close enough to the sheet, whose picture is it, may she go in the public cast?
+1a'. **Human** — look at Tany, Landy, Sakamanga, Vavahady, the scouts and the wardrobe on a real phone (only emulated here); decide whether the red vest may ever move.
 1a''. **Human** — look at the cinema mode on a computer with a graphics card and on a phone: it was only measured with software rendering. Jack (gen 5) has no `detail.glb`.
 1b. **Agent** — open points in `chibi-figure/DIAGNOSIS.md` (character object instead of overwritten tables; profile photo on the cheeks), then the same
    five-view loop for the other cast members.
@@ -81,7 +84,7 @@ Read docs/handoff.md and continue with the next actions.
 | O1 next gains (a)–(c) | — | todo | § 3, item 00 |
 | O2 the look of a game, 5.1–5.5 | Claude Code | done | § 2 |
 | 19-chibi-pipeline-v2 2.41 | Claude Code | done | `ai/morpho/` |
-| 19-chibi-pipeline-v2 2.42–2.115 | Claude Code | done | `ai/morpho/cast/`, `panels.py`, `boards.py`, `angles.py`, `oval.py`, `prior.py`, `facescore.py`, `chibi-animate/motion/` |
+| 19-chibi-pipeline-v2 2.42–2.117 | Claude Code | done | `ai/morpho/cast/`, `panels.py`, `boards.py`, `angles.py`, `oval.py`, `prior.py`, `facescore.py`, `chibi-animate/motion/` |
 | Chibi v30 verdict | Human | todo | § 3 |
 | 19-chibi-pipeline-v2 2.4 | — | todo | head alone; superseded by 2.12? |
 | Chibi bench 2 verdict + new sheet | Human | todo | gallery link in § 3 |
@@ -117,7 +120,7 @@ Read docs/handoff.md and continue with the next actions.
 
 | Spec | Status | Next task | Section to read |
 |---|---|---|---|
-| 19-chibi-pipeline-v2 | 0–1, 2.1–2.3, 2.5–2.115 done | 2.4 | tasks.md; chibi-figure SKILL.md § 2 |
+| 19-chibi-pipeline-v2 | 0–1, 2.1–2.3, 2.5–2.117 done | 2.4 | tasks.md; chibi-figure SKILL.md § 2 |
 | 18-music-forge | phases 0–14.5 done | human visual/Quest checks | design.md § phases 11–14e |
 | 16-pico-port | 1.1–1.2, 2.1–2.7 done | 1.3, then 3.1 | tasks.md § P3; design.md § Headset tier cuts |
 | 01-foundation | 1–5, 6.1 done | 6.2 / 7, credentials | design.md § Infra |

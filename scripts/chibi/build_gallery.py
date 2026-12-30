@@ -38,6 +38,7 @@ STUDY = ROOT / "docs/reference/figurines/copies"
 LICENSED = "Licensed character: personal use only, not MIT, never shipped"
 PRIVATE = "Private likeness: moderators only, never published"
 ORIGINAL = "Original Melodiscape character (MIT)"
+SHEET = "Look taken from a character sheet sent by the owner, its author not known: personal use, not MIT, not shipped"
 ADVERT = "Look taken from a third-party picture sent by the owner: personal use, not MIT, not shipped"
 
 
@@ -540,6 +541,19 @@ GENERATIONS = [
               metrics=[("Outline", "0.867"), ("Outline, TripoSR", "0.903"), ("ΔE", "18.7"), ("ΔE, TripoSR", "19.4")]),
             v("anim", "Animated, with dragons", "Painted by an ink dragon, down from the river dragon, the ink circle, petals; three breaths; the river, the ember, the living painting with three dragons. Play them with the buttons under the stage, against another figure.",
               model="gen15-landy/animated/landy.glb", images=[("gen15-landy/animated/moves.jpg", "Every move")], metrics=[("Moves", "12")]),
+        ],
+    },
+    {
+        "id": "gen16-tany", "number": 22, "title": "Tany, the listener", "date": "2026-12-30",
+        "method": "Drawn as a chibi after a character sheet, modelled by hand, checked against TripoSR", "rights": SHEET,
+        "summary": "Generation 16, from a character sheet the owner sent (four views, six heads): long black hair with a swept fringe, braided pink earmuffs, mustard scarf, brown pea coat, pleated skirt, loafers. "
+                   "Every line of the face was measured on the sheet. Her powers are the earth's and are our own: her muffs shut out the noise so that she hears the ground through her feet.",
+        "versions": [
+            v("v1", "v1, after the sheet", "Face, fringe, clothes and colours follow the sheet; the proportions are a chibi's. The top of the head under the braid, the palms and the soles are imagined.", model="gen16-tany/morpho/model/tany.glb",
+              images=[("gen16-tany/morpho/comparison.jpg", "Drawing, model and TripoSR at the same angles"), ("gen16-tany/src/drawing.jpg", "The drawing")],
+              metrics=[("Outline", "0.925"), ("Outline, TripoSR", "0.905"), ("ΔE", "15.6"), ("ΔE, TripoSR", "16.1")]),
+            v("anim", "Animated, with the earth", "Lifted by basalt columns, on a slab that slides, inside a geode, down a stair that grows under her feet; a stone, needles and a column; the forest of needles, the basalt organ, the mountain that gets up; a pebble that wants to be patted. Play them with the buttons under the stage, against another figure.",
+              model="gen16-tany/animated/tany.glb", images=[("gen16-tany/animated/moves.jpg", "Every move")], metrics=[("Moves", "12")]),
         ],
     },
     {

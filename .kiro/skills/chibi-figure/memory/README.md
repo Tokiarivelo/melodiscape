@@ -19,6 +19,8 @@ Write a number only when it was measured, and say with which ruler.
 | A character like a protected one | an original one from the archetypes; say so; none of their names, costumes, moves or pictures | gen10, gen13 |
 | A real person | their own wish only, nothing in git before they ask; a child: no fight, no powers, no wardrobe | gen5, gen8 |
 | It must move, or have powers | skill `chibi-animate`; one idea first, all moves from it | gen10, gen13, gen14 |
+| A sheet with a realistic face, to be a chibi that resembles | measure every line on the sheet, one table, one factor a direction; compare side by side | gen16 |
+| Stone, crystals, a giant | `chibi-animate` § 5h2 | gen16 |
 | A dragon, a brush stroke, a look of Japanese animation | `chibi-animate` § 5h | gen15 |
 | A picture that belongs to somebody else (advertisement) | make it, "not MIT", the picture never in git | gen14, gen15 |
 

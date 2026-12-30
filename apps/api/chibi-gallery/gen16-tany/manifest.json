@@ -1,0 +1,96 @@
+{
+  "number": 22,
+  "title": "Tany, the listener",
+  "date": "2026-12-30",
+  "method": "Drawn as a chibi after a character sheet, modelled by hand, checked against TripoSR",
+  "rights": "Look taken from a character sheet sent by the owner, its author not known: personal use, not MIT, not shipped",
+  "summary": "Generation 16, from a character sheet the owner sent (four views, six heads): long black hair with a swept fringe, braided pink earmuffs, mustard scarf, brown pea coat, pleated skirt, loafers. Every line of the face was measured on the sheet. Her powers are the earth's and are our own: her muffs shut out the noise so that she hears the ground through her feet.",
+  "versions": [
+    {
+      "id": "v1",
+      "label": "v1, after the sheet",
+      "note": "Face, fringe, clothes and colours follow the sheet; the proportions are a chibi's. The top of the head under the braid, the palms and the soles are imagined.",
+      "model": "00-tany.glb",
+      "images": [
+        {
+          "file": "01-comparison.jpg",
+          "caption": "Drawing, model and TripoSR at the same angles"
+        },
+        {
+          "file": "02-drawing.jpg",
+          "caption": "The drawing"
+        }
+      ],
+      "metrics": [
+        {
+          "label": "Outline",
+          "value": "0.925"
+        },
+        {
+          "label": "Outline, TripoSR",
+          "value": "0.905"
+        },
+        {
+          "label": "ΔE",
+          "value": "15.6"
+        },
+        {
+          "label": "ΔE, TripoSR",
+          "value": "16.1"
+        }
+      ],
+      "yaw": 0
+    },
+    {
+      "id": "anim",
+      "label": "Animated, with the earth",
+      "note": "Lifted by basalt columns, on a slab that slides, inside a geode, down a stair that grows under her feet; a stone, needles and a column; the forest of needles, the basalt organ, the mountain that gets up; a pebble that wants to be patted. Play them with the buttons under the stage, against another figure.",
+      "model": "00-tany.glb",
+      "images": [
+        {
+          "file": "01-moves.jpg",
+          "caption": "Every move"
+        }
+      ],
+      "metrics": [
+        {
+          "label": "Moves",
+          "value": "12"
+        }
+      ],
+      "yaw": 0,
+      "wear": {
+        "file": "wear.glb",
+        "items": [
+          {
+            "slot": "hat",
+            "title": "Braided earmuffs, white fur",
+            "title_fr": "Cache-oreilles tressés, fourrure blanche"
+          },
+          {
+            "slot": "hair",
+            "title": "Long straight hair",
+            "title_fr": "Longs cheveux lisses"
+          },
+          {
+            "slot": "top",
+            "title": "Pea coat, scarf and tie",
+            "title_fr": "Caban, écharpe et cravate"
+          },
+          {
+            "slot": "bottom",
+            "title": "Pleated skirt",
+            "title_fr": "Jupe plissée"
+          },
+          {
+            "slot": "shoes",
+            "title": "Loafers, slouch socks",
+            "title_fr": "Mocassins, chaussettes plissées"
+          }
+        ]
+      },
+      "detail": "detail.glb",
+      "place": "set.glb"
+    }
+  ]
+}

@@ -95,6 +95,7 @@ varying vec4 vLook;
 varying vec4 vFlow;
 varying vec3 vNormalV;
 varying vec3 vView;
+varying float vUnder;
 void main() {
   vColor = color;
   vLook = _look;
@@ -115,6 +116,8 @@ void main() {
   vec4 w = modelMatrix * vec4(transformed, 1.0);
   // What was drawn on the floor or a little over it does not go under it with the figure.
   if (uFloor.y > 0.0 && _look.w < 0.75 && w.y < uFloor.x && w.y + uFloor.y > -0.2 * uFloor.y) w.y = uFloor.x;
+  // Stone that comes out of the ground (_flow.w under 0): its part still under the floor is not drawn, for the floor is only a shadow.
+  vUnder = uFloor.x > 0.0 && _look.y > 0.5 && _flow.w < -0.25 ? -w.y : -1.0;
   vec4 p = viewMatrix * w;
   // Normals of a mesh stretched along one axis: divide by the scale twice, no inverse to go wrong when an axis is flat.
   vec3 s = vec3(dot(modelMatrix[0].xyz, modelMatrix[0].xyz), dot(modelMatrix[1].xyz, modelMatrix[1].xyz), dot(modelMatrix[2].xyz, modelMatrix[2].xyz));
@@ -130,7 +133,7 @@ void main() {
 
 /**
  * Premultiplied output: light adds to the picture (alpha 0), matter hides what is behind it.
- * `_look`: soft, hot, rim, cover. `_flow`: along, across, noise amount, noise speed.
+ * `_look`: soft, hot, rim, cover. `_flow`: along, across, noise amount, noise speed (drawn bodies: rows of scales; under 0, rooted in the ground).
  */
 const FRAGMENT = /* glsl */ `
 uniform float uFade;
@@ -142,6 +145,7 @@ varying vec4 vLook;
 varying vec4 vFlow;
 varying vec3 vNormalV;
 varying vec3 vView;
+varying float vUnder;
 
 float hash(vec2 p) {
   vec3 q = fract(vec3(p.xyx) * 0.1031);
@@ -178,6 +182,7 @@ void main() {
   bool closed = vLook.w > 0.75;
   bool cel = closed && vLook.y > 0.5;
   if (closed && !gl_FrontFacing) discard;
+  if (vUnder > 0.0) discard;
   float cover = step(0.25, vLook.w);
   vec3 n = normalize(vNormalV + vec3(0.0, 0.0, 1e-6));
   if (!gl_FrontFacing) n = -n;
