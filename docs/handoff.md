@@ -93,7 +93,8 @@ D9. **Later** — phase D (accounts, friends, clans) and phase E (teams on line)
 | O1 lighter project, 1–5 | Claude Code | done | archive 2026-12 |
 | O1 next gains (a)–(c) | — | todo | § 3, item 00 |
 | 20-chibi-duel A, B.1–B.9, C.1 | Claude Code | done | in `v1.9.1` |
-| 20-chibi-duel C.2–C.4, B.10 | — | todo | § 3, D1 to D3, D6 |
+| 20-chibi-duel C.2 | Claude Code | in progress | branch `phase-C-duel-online` |
+| 20-chibi-duel C.3–C.4, B.10 | — | todo | § 3, D2, D3, D6 |
 | 20-chibi-duel A.10, TURN, balance | Human | todo | § 3, D4 to D6 |
 | O2 the look of a game, 5.1–5.5 | Claude Code | done | § 2 |
 | 19-chibi-pipeline-v2 2.41 | Claude Code | done | `ai/morpho/` |

@@ -5,7 +5,7 @@
 > **Contexte :** projet développé avec **Kiro** pour le hackathon **Kiroween 2026** (catégorie visée : **Frankenstein**).
 > Soumission avant le **4 décembre 2026, 14:00 PT**. Les documents Kiro (`.kiro/`) sont en anglais, comme l'exigent les règles.
 
-Dernière mise à jour : 14 décembre 2026.
+Dernière mise à jour : 30 décembre 2026.
 
 ---
 
@@ -392,6 +392,14 @@ couleur, matière, titre, graine). Collection (tâche 9.2, connecté) : `GET /ap
 `POST /api/forge/collection` (`objectId`, `family`, `title`, `rim`, `blockMaterial`, `seed`, `songId`, `songTitle`)
 répond `201` ou `409 FORGE_COLLECTION_FULL`, `DELETE /api/forge/collection/{id}` répond `204`, `404` si l'objet n'est
 pas à l'appelant (table `forged_objects`, migration `0010`).
+Duel en ligne (`20-chibi-duel`, phase C) : `POST /api/duels` ouvre une salle et `POST /api/duels/{salle}/seat` prend la place
+libre ; les deux répondent `201` avec `DuelSeat` (`music-world.duel-seat.v1` : salle, côté 0 ou 1, jeton, `iceUrls`, heure de
+fin), `404 DUEL_ROOM_NOT_FOUND`, `409 DUEL_ROOM_FULL`, `429`. Sans compte. WebSocket `/api/duels/{salle}/line` : le premier
+message est `enter` avec le jeton (jamais dans l'adresse), puis `offer`, `answer`, `candidate`, `leave`
+(`music-world.duel-said.v1`) ; le serveur dit `entered`, `other` (l'autre est là ou non), transmet les trois premiers et finit
+par `closed` (`music-world.duel-told.v1`). Fermetures : `1000` salle fermée, `4400` message refusé, `4404` pas de place pour ce
+jeton, `4408` silence, `4409` le même joueur est revenu sur une ligne plus récente, `4429` trop de messages. Aucune touche,
+aucun résultat ne passe par le serveur ; rien n'est gardé après la partie.
 
 ### NoteEvent
 

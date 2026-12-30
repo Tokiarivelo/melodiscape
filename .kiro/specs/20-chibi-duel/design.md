@@ -102,3 +102,14 @@ joints and of the shapes of the face. The duel offers only the characters that h
 
 `node apps/web/scripts/duel-check.mjs` now lets two computers fight, one match after the other (`--show`: the demonstration). TCL, production build over USB, **hot** (39 to 40 °C, thermal status 3), 120 s: 60.2 pictures a second, 0.04 % late,
 152,585 triangles and 27 draws at most. Not measured cold, nor in a headset.
+
+## Rooms and signalling (`apps/api/music_world/duels/`, C.2)
+
+- The server brings two devices together and nothing more: no button, name or result comes to it. Contracts: `schemas/duel.py` (`DuelSeat`, `DuelSaid`, `DuelTold`); routes and close codes in `PROJECT.md` § 9.
+- **A place is a token**, given once, kept sealed (SHA-256), said in the first message of the line. It is what lets a player come back (8.8): the page keeps it, opens a new line and enters again; the newest line has the place, the older one ends with 4409.
+- **Side 0 makes the offers.** It offers at every `other: here`, which is said again when the other one came back on a new line: the old way between them is dead by then.
+- **The room is looked at, not told**: a letter between two API workers says only "look again", and a line tells its device the difference between the room now and what it told before. A letter that is lost is made good at the next beat (15 s).
+- Nothing is kept (8.7, 8.11): `leave` removes the room at once for both; otherwise it is forgotten 15 minutes after the last sign of life (time to send the link with another app), and 3 hours after it was made whoever is in it.
+- The ten seconds of 8.8 are counted by the page that stays, not by the server: a player can lose the server's line while the fight goes on between the devices.
+- **`iceUrls` is empty until the owner chooses** (`DUEL_ICE_URLS`): two devices of the same network can meet, two homes cannot. `docs/open-questions.md` 33.
+- Seen on two uvicorn workers and Redis (2026-12-30): ten rooms at once, a line cut without a goodbye and taken up again, `leave`; no error in the log. The time of a letter was not measured seriously, the computer was busy with other work.

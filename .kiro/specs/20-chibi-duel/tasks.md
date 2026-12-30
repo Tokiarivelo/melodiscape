@@ -52,7 +52,7 @@ One task = one commit (`20-chibi-duel: <n> <summary>`). One phase = one branch, 
 
 - [x] C.1 `engine/duel/rollback.ts`: session, guesses, going back, clocks kept together, sums; tests on a false network (delay, jitter, loss)
   - _Requirements: 8.1–8.5, 8.9_
-- [ ] C.2 Rooms and signalling in the API; tests
+- [x] C.2 Rooms and signalling in the API (`apps/api/music_world/duels/`); tests
   - _Requirements: 8.7, 8.11_
 - [ ] C.3 WebRTC line, quality, coming back; the page of a room
   - _Requirements: 8.6–8.10_

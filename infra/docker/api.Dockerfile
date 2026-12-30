@@ -42,4 +42,4 @@ RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen --no-dev
 ENV NUMBA_CACHE_DIR=/tmp/numba
 USER app
 EXPOSE 8000
-CMD ["uvicorn", "music_world.main:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000", "--workers", "2"]
+CMD ["uvicorn", "music_world.main:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000", "--workers", "2", "--ws-max-size", "65536"]

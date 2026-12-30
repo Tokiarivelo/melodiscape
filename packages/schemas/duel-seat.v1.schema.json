@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "music-world.duel-seat.v1",
+  "$comment": "GENERATED — do not edit. Source: apps/api/music_world/schemas (run `make schemas`).",
+  "$defs": {
+    "DuelSide": {
+      "description": "0 made the room and makes the offers, 1 came by link.",
+      "maximum": 1,
+      "minimum": 0,
+      "type": "integer"
+    }
+  },
+  "additionalProperties": false,
+  "description": "A place in a room, given once to the one who takes it.",
+  "properties": {
+    "room": {
+      "description": "What the link carries.",
+      "maxLength": 32,
+      "title": "Room",
+      "type": "string"
+    },
+    "side": {
+      "$ref": "#/$defs/DuelSide"
+    },
+    "token": {
+      "description": "Proves the place, also when coming back; never in an address.",
+      "maxLength": 64,
+      "title": "Token",
+      "type": "string"
+    },
+    "iceUrls": {
+      "description": "Servers that tell a device its public address; empty: same network only.",
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 8,
+      "title": "Iceurls",
+      "type": "array"
+    },
+    "closesAt": {
+      "description": "The room is over at this time, whoever is in it.",
+      "format": "date-time",
+      "title": "Closesat",
+      "type": "string"
+    }
+  },
+  "required": [
+    "room",
+    "side",
+    "token",
+    "iceUrls",
+    "closesAt"
+  ],
+  "title": "DuelSeat",
+  "type": "object"
+}

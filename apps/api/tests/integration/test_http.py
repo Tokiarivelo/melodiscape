@@ -25,6 +25,7 @@ from music_world.shared.container import (
     build_accounts,
     build_chibi_gallery,
     build_director,
+    build_duels,
     build_models,
     build_templates,
 )
@@ -94,6 +95,7 @@ def make_container(
         ),
         models=build_models(InMemoryModelRepository(), store),
         chibi_gallery=build_chibi_gallery(settings),
+        duels=build_duels(settings),
         upload_limiter=SlidingWindowLimiter(settings.upload_rate_limit_per_hour, 3600.0),
         check_project_access=CheckProjectAccess(projects),
         get_project_edits=GetProjectEdits(projects),

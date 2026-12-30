@@ -50,6 +50,7 @@ x-api-env: &api-env
   MODERATOR_EMAILS: ${MODERATOR_EMAILS:-}
   CHIBI_GALLERY_DIR: ${CHIBI_GALLERY_DIR:-/app/chibi-gallery}
   UPLOAD_RATE_LIMIT_PER_HOUR: ${UPLOAD_RATE_LIMIT_PER_HOUR:-20}
+  DUEL_ICE_URLS: ${DUEL_ICE_URLS:-}
   BLENDER_BIN: ${BLENDER_BIN:-}
   BLENDER_ALLOW_SCRIPTS: ${BLENDER_ALLOW_SCRIPTS:-false}
   ANALYSIS_MAX_ACTIVE_PER_USER: ${ANALYSIS_MAX_ACTIVE_PER_USER:-2}
@@ -106,7 +107,7 @@ services:
     logging: *logging
     environment: *api-env
     volumes: [storage:/data/storage]
-    command: ["sh", "-c", "alembic upgrade head && exec uvicorn music_world.main:create_app --factory --host 0.0.0.0 --port 8000 --workers 2 --forwarded-allow-ips '*'"]
+    command: ["sh", "-c", "alembic upgrade head && exec uvicorn music_world.main:create_app --factory --host 0.0.0.0 --port 8000 --workers 2 --ws-max-size 65536 --forwarded-allow-ips '*'"]
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }
