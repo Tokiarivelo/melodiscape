@@ -10,12 +10,13 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 1. Repository state
 
+- **Branch `phase-C-duel-online`** (from `main` a2fb7426): task C.2 committed (2a55fab8), not pushed, not merged, not deployed; tree clean, no service left running. Page: https://claude.ai/artifact/3qm6Mmp3T4daeqC58n2qi3
+  Tests of C.2: API 165 (HTTP, accounts, system, duels, schemas), of which 34 new, the Redis ones included; web 2 new; ruff, mypy, architecture OK. The whole suites were not run: to do before the merge of the phase.
 - **Chibi duel, phases A and B, and task C.1** (spec `20-chibi-duel`) are in `main` (pull requests #131, #132) and in **`v1.9.0`** (4e2524d2, live since 2026-12-30 16:02 UTC, a match played on the public site). **`v1.9.1`**: the same, with the choices of the duel's menu on one line (they were cut at 1280×720). Rollback: `v1.9.0`; before the duel, `v1.8.3`.
   Tests before the merge: web 2594 (four parts, two at a time), API 601, `test_fight` 29, gallery scripts, tsc, eslint (0 errors), ruff, mypy, architecture, all OK. No service left running.
 - **`v1.8.2`** (7db86913) came on 2026-12-30 at 09:15 UTC: the demo is the Living City (phase O4, pull request #128) and generation 17 (#127). Rollback: `v1.8.1` (4f7d1529). Page: https://claude.ai/artifact/2TFxXkaMreWzQyUWmmx7tj
   Seen online in a real browser: the town at sunset, song playing, health and ready ok, 9 public characters, new cover. On the owner's phone (production build, thermal status 3): 15 / 20 / 25 pictures a second (explore, walk, ride). Not checked: headset, upload.
 - **`v1.8.3`** (68cfae36) is live since 2026-12-30 09:37 UTC: the same with the compressed textures, which the security rule of the site used to block (7.4, #129). Rollback: `v1.8.2`. `models/civic_stadium.lod` is missing (404, the full model is drawn): `scripts/blender/lods/build.mjs`.
-  Tests on this branch: web 2491 (three passed their 60 s limit on a loaded computer, all pass alone: `world-state.property`, `miniature-scene` with `--testTimeout=400000`), API 598 (one 200 ms deadline, passes alone), tsc, eslint, ruff, mypy, schemas, architecture OK.
 - Generation 17 (true proportions, `ai/print_solid.py` for any `.glb`): merged, pull request #127; it holds all of `claude/exciting-noether-kp5ehh`. `claude/game-dev-terms` was deleted (its text is `docs/game-dev-terms.md`, `pro-render` § 9 points to it).
 - Tasks 2.94 to 2.120 and phases O1 to O3 are in `main`. Generation 18 (Nofy, task 2.121) is on `claude/trusting-cori-rsymp1`, made by another session: not merged, the owner has not said what to do with it.
 - Not ours, left uncommitted: `apps/web/src/app/oauth/complete/route.ts`, `infra/.env.example`,
@@ -34,25 +35,23 @@ Read docs/handoff.md and continue with the next actions.
 - `xr/sharpness.ts` starts again after a gap of 400 ms: at 3 fps it never asks for fewer pixels (sharpness stayed at 2).
 - Tests the same day on this commit: web 2446, API 598, chibi-figure 176, chibi-animate 51, chibi-decor 8, gallery 15, other skills 14, PICO app (JVM) 15, all OK; tsc, eslint, ruff, mypy, schemas and architecture clean.
 
-## 2. Last session (2026-12-30, Claude Code, spec 20 phase B: the duel is a game)
+## 2. Last session (2026-12-30, Claude Code, spec 20 task C.2: rooms and signalling)
 
-- `/duel` is in the navigation. Against the computer (three levels), two on one keyboard, training (timing and reach of each blow), or watching two computers. Keyboard, gamepad, thumbs; pause, rematch, a match seen again; en, fr, mg.
-- Rules (`apps/web/src/engine/duel/`): light, heavy, string of three, launcher, low, sweep, air blows, throw and its break, two powers, ultimate; high / mid / low guard, parry, guard that breaks, escape, counter, awakening, wall, rolls. The match lasts as long as the song.
-- 27 short moves written once for every skeleton (`motion/fight/short.py`), `anim/moves.glb` (0.3 MB), served as `moves_url`. **A character is in the duel when it has both `fight.glb` and `moves.glb`.**
-- Proof: 48 matches end in the same state in Chromium, WebKit, Firefox and on the TCL; 8 ticks again in 0.012 ms there; real matches at 60.2 pictures a second on the hot phone, 0.04 % late (`design.md`, "Proof").
-- C.1: `rollback.ts` plays one fight on two devices over a false line (200 ms, 10 % lost). It is not joined to the page yet.
-- Decided without the owner: the light version stays in the ultimate, 38 MB saved (`docs/open-questions.md`, last row); B.10 (headset) cut out of B.9.
-- **Nothing is copied from Tekken, Naruto or another game**: their rules were studied (`docs/fighting-game-research.md`), moves, pictures and sounds are ours. Keep it so: the repository is public.
-- The former "Last session" was not moved to the archive: that folder is closed to reading here. It is in git (`git show 74109836:docs/handoff.md`).
+- `apps/api/music_world/duels/`: `POST /api/duels`, `POST /api/duels/{room}/seat`, WebSocket `/api/duels/{room}/line`. No account. Contracts `schemas/duel.py`, routes and close codes in `PROJECT.md` § 9, choices in `design.md` § Rooms and signalling.
+- For the page (C.3): keep the token (never in the address), enter again with it to come back; side 0 offers at **every** `other: here`; the ten seconds of 8.8 are counted by the page that stays; close code 4409 means "opened elsewhere", do not reconnect.
+- Played on two uvicorn workers and Redis: ten rooms, a line cut and taken up again, `leave`. It found a server error when the device hung up first (fixed, tested). The speed was not measured: the computer was busy and hot.
+- `packages/schemas/scripts/generate-ts.mjs`: a pydantic union told apart by one field was typed `any` in the web; now a zod union. Keep such unions flat (no alias inside another).
+- New variable `DUEL_ICE_URLS`, empty: **two devices of different networks cannot meet until the owner answers question 33** (`docs/open-questions.md`; proposed: our own `coturn`).
+- **Nothing is copied from Tekken, Naruto or another game** (`docs/fighting-game-research.md`): moves, pictures and sounds are ours. Keep it so: the repository is public.
+- The session before (phase B, the game itself): `git show a2fb7426:docs/handoff.md` and `design.md` § The game. A character is in the duel when it has both `fight.glb` and `moves.glb`.
 
 ## 3. Next actions
 
-**Duel, in this order** (branch `phase-C-duel-online`, from `main`; `requirements.md` § 8, `docs/fighting-game-research.md` § 2)
-D1. **Agent** — C.2: rooms and signalling in the API (skill `new-api-module`): a room by link, two places, offers and answers passed over a WebSocket, rate limit, nothing kept after the match; tests.
-D2. **Agent** — C.3: the direct line. A WebRTC data channel, unordered, never sent again; `pack` / `unpack` of `rollback.ts`; a `Driver` around `Session` for `features/duel/lib/arena.ts` (the place is ready); room page, quality of the line before and during,
+**Duel, in this order** (branch `phase-C-duel-online`; `requirements.md` § 8, `docs/fighting-game-research.md` § 2)
+D2. **Agent** — C.3: the direct line (first check that the Next dev server passes the WebSocket of `/api` on; Caddy does it by itself, not tried). A WebRTC data channel, unordered, never sent again; `pack` / `unpack` of `rollback.ts`; a `Driver` around `Session` for `features/duel/lib/arena.ts` (the place is ready); room page, quality of the line before and during,
    coming back within ten seconds, rematch; knock-out, victory and near camera only when their tick is sure (`Session.sure`); no pause on line; a word about addresses (8.10).
 D3. **Agent** — C.4: computer against phone, measured at 100 ms and 2 % lost: under one correction of more than 3 ticks a second.
-D4. **Human** — a relay (TURN) for the lines that cannot be direct (some mobile networks) costs money or an account: yes or no, and which. Until then the page says that the line is impossible.
+D4. **Human** — question 33 (`docs/open-questions.md`): how two homes find each other. Proposed: our own `coturn` on the OVHcloud instance (address and relay, no account, no third party; ports to open). Until then: same network only, and the page says so.
 D5. **Human** — play `/duel` on the computer and the phone: which blow is too strong, too slow, too hard to do on a screen? Numbers: `engine/duel/rules.ts` and `sheet.ts`. Listen to the sounds.
 D6. **Human** — A.10: `/duel` in a Quest 3, 72 pictures a second. **Agent** — B.10: play with the controllers of a headset.
 D7. **Agent** — more fighters: the other characters of the public cast have no `fight.glb` nor `moves.glb` (two commands each, `chibi-animate` § 5m; each shown beside its full model to the owner). Effects with bones, ink and stone are refused by the tool: to be added for those who have them.
@@ -93,7 +92,7 @@ D9. **Later** — phase D (accounts, friends, clans) and phase E (teams on line)
 | O1 lighter project, 1–5 | Claude Code | done | archive 2026-12 |
 | O1 next gains (a)–(c) | — | todo | § 3, item 00 |
 | 20-chibi-duel A, B.1–B.9, C.1 | Claude Code | done | in `v1.9.1` |
-| 20-chibi-duel C.2 | Claude Code | in progress | branch `phase-C-duel-online` |
+| 20-chibi-duel C.2 | Claude Code | done | branch `phase-C-duel-online` |
 | 20-chibi-duel C.3–C.4, B.10 | — | todo | § 3, D2, D3, D6 |
 | 20-chibi-duel A.10, TURN, balance | Human | todo | § 3, D4 to D6 |
 | O2 the look of a game, 5.1–5.5 | Claude Code | done | § 2 |
@@ -134,7 +133,7 @@ D9. **Later** — phase D (accounts, friends, clans) and phase E (teams on line)
 
 | Spec | Status | Next task | Section to read |
 |---|---|---|---|
-| 20-chibi-duel | A, B, C.1 done (A.10, B.10 open) | C.2 | requirements.md § 8; design.md § The game |
+| 20-chibi-duel | A, B, C.1, C.2 done (A.10, B.10 open) | C.3 | requirements.md § 8; design.md § The game, § Rooms and signalling |
 | 19-chibi-pipeline-v2 | 0–1, 2.1–2.3, 2.5–2.119 done | 2.4 | tasks.md; chibi-figure SKILL.md § 2 |
 | 18-music-forge | phases 0–14.5 done | human visual/Quest checks | design.md § phases 11–14e |
 | 16-pico-port | 1.1–1.2, 2.1–2.7 done | 1.3, then 3.1 | tasks.md § P3; design.md § Headset tier cuts |
