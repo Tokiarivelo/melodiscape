@@ -14,7 +14,7 @@ One task = one commit (`20-chibi-duel: <n> <summary>`). One phase = one branch, 
   - _Requirements: 4_
 - [x] A.5 Ondin: fight version, comparison board shown to the owner **before A.6**
   - _Requirements: 0.5, 1_
-- [ ] A.6 Feo: the same, shown to the owner before the measure
+- [x] A.6 Feo: the same, shown to the owner before the measure
   - _Requirements: 0.5, 1_
 - [ ] A.7 `/duel`: two fighters and their set, levels by device; `duel-check.mjs`: the measure over USB; tests
   - _Requirements: 2.1, 2.5, 3.3_

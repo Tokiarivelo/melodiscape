@@ -881,3 +881,9 @@ One entry per generation, roughly oldest first: what was asked, the steps, the n
 - Stains on a sleeve: two corrections (cloths told apart by their joints, the cloth under drawn in) changed nothing, for the cause was the picture: a patch folded over itself, 5,755 texels with two owners. One traced pixel said it. `unwrap.unfold`: 1 left.
 - A line beside the nose: a triangle 0.002 wide with a normal of its own. Hollows told at the points of the mesh made grey bands down the coat's back: back to a picture, read inside one patch.
 - Effects: needles and sparks flattened (error measured by length), a ring no longer round (its bright edge is a fiftieth of it), a shock ring burning white over the tide (drawn after the water). Weight won back on the text of the clips and the normals of the effects.
+
+### Generation 11 — fight version of Feo (spec 20, task A.6), 2026-12-30
+- `motion.fight` on the animated file: 19.1 to 3.98 MB, 809,603 to 39,142 triangles at the worst moment, same twelve moves. Compared at eight angles, from near, on the face and at eight moments of the moves.
+- First build over both limits (42,147 triangles, 4.32 MB) and wrong to look at: a record without grooves, white notes, no ring on the floor. Notes, blocks, staves and records are grids: effects now lose whole rows and columns (`fight/lattice.py`) in place of single points; counting went from half a minute to three seconds.
+- Colours came back with the order of drawing, not with colours: light joined before its matter stays under it, what lies on the floor goes by its height, smoke comes last, both sides of the record are drawn.
+- Ondin's file was made before this change and was not built again: the owner had approved it; looked at once more with the new order of drawing, nothing moved.

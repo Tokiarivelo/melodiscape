@@ -6,6 +6,8 @@ import { DataTexture, DoubleSide, FloatType, NearestFilter, NormalBlending, RGBA
 import { EFFECT_FRAGMENT, EFFECT_VERTEX, MAX_LAMPS, PowerLamps, readMarks, valueAt, type Marks, type Track } from '../chibi-effects';
 import { FIGHT_KINDS, type FightKind, type FightParts, type FightTold } from './fight-file';
 
+/** After the ground (-1), before and after the shadows and whatever else stands on it (0). */
+const ORDER: Readonly<Record<FightKind, number>> = { floor: -0.5, matter: 0, light: 1 };
 /** An effect smaller than this is not there. */
 const NOTHING = 1e-4;
 
@@ -58,7 +60,7 @@ export class FightEffects {
       const mesh = this.store(kind);
       if (!mesh) continue;
       const material = new ShaderMaterial({
-        defines: { POOLED: '' },
+        defines: kind === 'floor' ? { POOLED: '', LYING: '' } : { POOLED: '' },
         uniforms: { uMarks: { value: this.table }, uTime: this.time, uFilm: this.film, uFloor: this.floor },
         vertexShader: EFFECT_VERTEX,
         fragmentShader: EFFECT_FRAGMENT,
@@ -74,7 +76,7 @@ export class FightEffects {
       mesh.visible = false;
       mesh.frustumCulled = false;
       mesh.castShadow = mesh.receiveShadow = false;
-      mesh.renderOrder = FIGHT_KINDS.indexOf(kind) - 1;
+      mesh.renderOrder = ORDER[kind];
       this.materials.push(material);
     }
     this.lamps = new PowerLamps(root, height, [...this.marks.values()].some((m) => m.lamps.length > 0) ? lamps : 0);

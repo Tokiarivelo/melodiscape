@@ -21,7 +21,7 @@ Made by `python -m motion.fight` (skill `chibi-animate` § 5m) from the animated
 | `fight_body_0`, `_1`, `_2` | The body at three levels: three index tables over **one** table of points |
 | `fight_face` | Lids, mouth, brows in one piece, carried by the head, moved by morph weights |
 | `fight_plinth` | The plinth: read for its height, drawn only when a move throws it (Feo's record) |
-| `fx_floor`, `fx_matter`, `fx_light` | Every effect of every move, in the order they are drawn: glows that lie on the floor, matter that hides, light that adds |
+| `fx_floor`, `fx_matter`, `fx_light` | Every effect of every move, in the order they are drawn: what lies on the floor, matter that hides and its own light, light that adds |
 
 1. **What nobody sees goes first.** Each triangle is looked for from all round in poses taken in every clip; what is never in front is left out.
 2. **Fewer points**: `meshoptimizer` keeps a share of the points of the full model, never new ones, so weights and lips of the unpicked sleeves stay exact. The face and the
@@ -31,7 +31,7 @@ Made by `python -m motion.fight` (skill `chibi-animate` § 5m) from the animated
    No patch of the picture may cover itself, and hollows are read inside one patch only.
    The normal is written in the frame three.js works out by itself (`getTangentFrame`): no tangents in the file.
 5. Colours and normals in UASTC, matters in ETC1S (KTX2, the transcoder of the site). ETC1S keeps five bits of a colour: the dark hat came out in blue and green patches.
-6. **Effects**: each piece (a drop, a sucker, a ring) is made lighter by itself, to a distance told in heights of the figure, the finest that holds in 16,000 triangles at the worst moment.
+6. **Effects**: each piece (a drop, a sucker, a ring) loses whole rows and columns of the grid it was made of, to a distance told in heights of the figure, the finest that holds in 17,500 triangles at the worst moment.
    Measured beside its whole effect a drop is nothing, and the first try lost them all. They are one skinned mesh: each effect is one bone. The triangles are sorted by move, so a move draws one range. Fade, head and tail of each effect are read in a small table by its bone.
 7. Tables of the animations in small numbers, everything packed by meshopt.
 

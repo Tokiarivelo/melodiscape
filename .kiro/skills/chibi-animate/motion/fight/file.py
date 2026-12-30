@@ -16,7 +16,7 @@ HERE = Path(__file__).resolve().parent
 PACKER = HERE.parents[1] / "arena/pack_figure.mjs"
 DRAFT = dict(colour=["-etc1s", "-comp_level", "0", "-q", "200"], matter=["-etc1s", "-comp_level", "0", "-q", "128", "-linear"], normal=["-etc1s", "-comp_level", "0", "-q", "255", "-normal_map"])
 # ETC1S keeps five bits of a colour: a dark felt comes out in blue and green patches. Colours and normals are worth the better codec, the matter is not.
-CODEC = dict(colour=["-uastc", "-uastc_level", "0", "-uastc_rdo_l", "5.0"], matter=["-etc1s", "-q", "160", "-linear"], normal=["-uastc", "-uastc_level", "1", "-uastc_rdo_l", "2.5", "-normal_map"])
+CODEC = dict(colour=["-uastc", "-uastc_level", "0", "-uastc_rdo_l", "5.0"], matter=["-etc1s", "-q", "160", "-linear"], normal=["-uastc", "-uastc_level", "0", "-uastc_rdo_l", "3.0", "-normal_map"])
 
 
 def ktx2(pictures, draft=False):
@@ -103,7 +103,7 @@ def animations(p, W, number, face, node_of_face):
             if not mine:
                 continue
             turn = path == "rotation"
-            got = W.rows([np.round(np.clip(x, -1, 1) * 32767) if turn else short(x) for _, _, x in mine], 5122 if turn else 5126, turn)
+            got = W.rows([np.round(np.clip(x, -1, 1) * 8191) * 4 if turn else short(x) for _, _, x in mine], 5122 if turn else 5126, turn)
             for (node, t, _), k in zip(mine, got):
                 a["samplers"].append(dict(input=clock(t), output=k))
                 a["channels"].append(dict(sampler=len(a["samplers"]) - 1, target=dict(node=node, path=path)))
@@ -125,7 +125,7 @@ def write(out, p, points, levels, plinth, face, store, pictures, told):
     points = {k: x[old] for k, x in points.items()}
     q = store.points
     # each effect by itself: water is drawn from the first to the last, as in the full file
-    runs = {kind: np.split(f, np.flatnonzero(np.diff(q["bone"][f[:, 0]])) + 1) for kind, f in store.faces.items() if len(f)}
+    runs = {kind: np.split(f, np.flatnonzero(np.diff(store.runs[kind])) + 1) for kind, f in store.faces.items() if len(f)}
     laid, old = ordered([f for x in runs.values() for f in x])
     q = {k: x[old] for k, x in q.items()}
     faces = {}
@@ -164,7 +164,7 @@ def write(out, p, points, levels, plinth, face, store, pictures, told):
     m[:, 3, :3] = mid - rest
     m[:, 3, 3] = 1
     g["skins"].append(dict(joints=[number[n] for n in joints], inverseBindMatrices=W.put(m.reshape(-1, 16), 5126), skeleton=number[joints[0]]))
-    at = dict(POSITION=W.padded((v - mid) / half, 5122, 32767, bounds=True), NORMAL=W.padded(points["n"], 5120, 127), TEXCOORD_0=W.put(np.round(np.clip(points["uv"], 0, 1) * 65535), 5123, 34962, True),
+    at = dict(POSITION=W.padded(short((v - mid) / half), 5122, 32767, bounds=True), NORMAL=W.padded(points["n"], 5120, 127), TEXCOORD_0=W.put(np.minimum(np.round(np.clip(points["uv"], 0, 1) * 16384) * 4, 65535), 5123, 34962, True),
               JOINTS_0=W.put(points["joints"], 5121, 34962), WEIGHTS_0=W.put(whole(points["weights"]), 5121, 34962, True))
     for k, f in enumerate(levels):
         top.append(drawn("fight_body_%d" % k, dict(primitives=[dict(attributes=at, indices=W.index(f, len(v)), material=0)]), skin=0))
@@ -186,8 +186,8 @@ def write(out, p, points, levels, plinth, face, store, pictures, told):
         g["skins"].append(dict(joints=[number[n] for n in store.bones], inverseBindMatrices=W.put(m.reshape(-1, 16), 5126)))
         bone = np.zeros((len(q["v"]), 4), int)
         bone[:, 0] = q["bone"]
-        at = dict(POSITION=W.padded(q["v"] / span, 5122, 32767, bounds=True), NORMAL=W.padded(np.round(q["n"] * 31) / 31.75, 5120, 127), COLOR_0=W.put(np.round(np.clip(q["c"], 0, 1) * 255), 5121, 34962, True),
-                  _LOOK=W.put(np.round(np.clip(q["look"], 0, 1) * 255), 5121, 34962, True), _FLOW=W.put(np.round(np.clip(q["flow"], -1, 1) * 1023) * 32, 5122, 34962, True),
+        at = dict(POSITION=W.padded(np.round(q["v"] / span * 4095) / 4095.875, 5122, 32767, bounds=True), NORMAL=W.padded(np.round(q["n"] * 21) / 21.166, 5120, 127), COLOR_0=W.put(np.round(np.clip(q["c"], 0, 1) * 255), 5121, 34962, True),
+                  _LOOK=W.put(np.round(np.clip(q["look"], 0, 1) * 255), 5121, 34962, True), _FLOW=W.put(np.round(np.clip(q["flow"], -1, 1) * 255) * 128, 5122, 34962, True),
                   JOINTS_0=W.put(bone, 5121, 34962), WEIGHTS_0=W.put(np.tile([255, 0, 0, 0], (len(bone), 1)), 5121, 34962, True))
         for kind, f in faces.items():
             if len(f):

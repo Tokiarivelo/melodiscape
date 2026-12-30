@@ -205,10 +205,16 @@ vec3 scales(vec2 p) {
 void main() {
   bool closed = vLook.w > 0.75;
   bool cel = closed && vLook.y > 0.5;
-  if (closed && !gl_FrontFacing) discard;
+#ifdef LYING
+  // Drawn in one go, both sides at once: the two gos of the full model count each side as the front one in its turn.
+  bool front = true;
+#else
+  bool front = gl_FrontFacing;
+#endif
+  if (closed && !front) discard;
   float cover = step(0.25, vLook.w);
   vec3 n = normalize(vNormalV + vec3(0.0, 0.0, 1e-6));
-  if (!gl_FrontFacing) n = -n;
+  if (!front) n = -n;
   float facing = clamp(abs(dot(n, normalize(vView))), 0.0, 1.0);
   float outline = 1.0 - facing;
 

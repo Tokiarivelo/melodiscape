@@ -11,7 +11,8 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 try:
-    from motion.fight import bake, body, compare, pool, rays, thin, unwrap
+    from motion import fx, shapes
+    from motion.fight import bake, body, compare, lattice, pool, rays, thin, unwrap
 except ImportError as e:                                                                # numba is only there for this tool
     raise unittest.SkipTest(str(e))
 
@@ -85,62 +86,89 @@ class Files(unittest.TestCase):
                     self.assertEqual(3 * at, g["accessors"][mesh["indices"]]["count"])
 
 
-@unittest.skipUnless(MODULES, "meshoptimizer is not there")
+def made(*parts):
+    """What `motion.fx` built, as the store reads it."""
+    p = fx.join(parts)
+    return pool.Shape(p.v, p.n, p.c, p.look, p.flow, p.f)
+
+
+RED = fx.lin(230, 40, 30)
+
+
 class Effects(unittest.TestCase):
-    def shape(self, *balls):
-        v, f, at = [], [], 0
-        for b in balls:
-            v.append(b[0])
-            f.append(b[1] + at)
-            at += len(b[0])
-        v = np.concatenate(v)
-        rows = np.ones((len(v), 4)) * 0.5
-        return pool.Shape(v, np.zeros((len(v), 3)), rows, rows, rows, np.concatenate(f))
+    def test_every_piece_is_a_grid(self):
+        s = made(fx.orb(RED), fx.ring(RED), fx.beam(RED))
+        for first, n, f in pool.pieces(s):
+            rows, k, closed = lattice.frame(f, n)
+            self.assertEqual(rows * k, n)
+            np.testing.assert_array_equal(lattice.faces(rows, k, closed), f)
+        self.assertIsNone(lattice.frame(np.array([[0, 1, 2], [2, 1, 3]]), 4))
 
     def test_a_drop_beside_a_wave_stays_a_drop(self):
-        s = self.shape(ball(1, (0, 0, 0), 24), ball(0.01, (2, 0, 0)))
-        (f,) = pool.lighter([s], [1.0], 0.01)
-        drop = s.v[np.unique(f[s.v[f[:, 0], 0] > 1.5])]
-        self.assertLess(len(f), 0.6 * len(s.f))
-        self.assertTrue((np.ptp(drop, axis=0) > 0.012).all())                            # still as thick as it is wide
+        s = made(fx.ball(RED, fx.BODY, 48, 25), fx.moved(fx.ball(RED, fx.BODY, 14, 9), 0.01, (2, 0, 0)))
+        g = pool.lighter(s, 1.0, 0.01)
+        drop = g.f[g.v[g.f[:, 0], 0] > 1.5]
+        self.assertLess(len(g.f), 0.6 * len(s.f))
+        self.assertTrue((np.ptp(g.v[np.unique(drop)], axis=0) > 0.012).all())          # still as thick as it is wide
         self.assertLess(len(drop), 40)
 
     def test_a_needle_keeps_its_body(self):
         """A ray of a star, forty times as long as it is thick: measured by its length alone it came out flat."""
-        a, t = np.meshgrid(np.arange(6) * np.pi / 3, np.linspace(0, 1, 9))
-        v = np.stack([0.0125 * np.cos(a), t, 0.0125 * np.sin(a)], -1).reshape(-1, 3)
-        k = np.arange(54).reshape(9, 6)
-        r = np.roll(k, -1, 1)
-        f = np.concatenate([np.stack([k[:-1], k[1:], r[:-1]], -1), np.stack([r[:-1], k[1:], r[1:]], -1)]).reshape(-1, 3)
-        for wound in (f, f[:, ::-1]):
-            self.assertAlmostEqual(pool.thickness(v, wound), 0.0217, 3)
-        s = pool.Shape(v, v * 0, np.ones((54, 4)), np.zeros((54, 4)), np.zeros((54, 4)), f)
-        (g,) = pool.lighter([s], [1.0], 0.02)
-        self.assertLess(len(g), len(f) / 3)
-        p = v[np.unique(g)]
-        for ring in (p[p[:, 1] < 0.01], p[p[:, 1] > 0.99]):
+        t = np.linspace(0, 1, 9)
+        s = made(fx.tube(np.c_[0 * t, t, 0 * t], np.full(9, 0.0125), [RED] * 9, 6, fx.THREAD))
+        g = pool.lighter(s, 1.0, 0.02)
+        self.assertLess(len(g.f), len(s.f) / 3)
+        for ring in (g.v[g.v[:, 1] < 0.01], g.v[g.v[:, 1] > 0.99]):
             self.assertGreaterEqual(np.linalg.matrix_rank(ring - ring.mean(0), 1e-3), 2)
 
-    def test_the_bright_edge_of_a_ring_stays_round(self):
-        a, x = np.meshgrid(np.arange(72) * np.pi / 36, [0.66, 0.8, 0.9, 0.965, 0.985, 1.0])
-        v = np.stack([x * np.cos(a), 0 * x, x * np.sin(a)], -1).reshape(-1, 3)
-        k = np.arange(6 * 72).reshape(6, 72)
-        r = np.roll(k, -1, 1)
-        f = np.concatenate([np.stack([k[:-1], k[1:], r[:-1]], -1), np.stack([r[:-1], k[1:], r[1:]], -1)]).reshape(-1, 3)
-        c = np.c_[np.ones((432, 3)), np.repeat([0, 0.16, 0.48, 0.95, 0.75, 0], 72)]
-        (g,) = pool.lighter([pool.Shape(v, np.tile([0.0, 1, 0], (432, 1)), c, np.zeros((432, 4)), np.zeros((432, 4)), f)], [1.0], 0.007)
-        self.assertLess(len(g), len(f) * 0.7)
-        self.assertGreaterEqual((np.unique(g) // 72 == 3).sum(), 30)
+    def test_a_ring_stays_round_and_keeps_its_edge(self):
+        s = made(fx.ring(RED))
+        g = pool.lighter(s, 1.0, 0.007)
+        self.assertLess(len(g.f), len(s.f) * 0.7)
+        edge = g.v[np.abs(g.c[:, 3] - 0.95) < 1e-3]
+        turn = np.sort(np.arctan2(edge[:, 0], edge[:, 2]))
+        self.assertGreaterEqual(len(turn), 24)
+        steps = np.diff(np.r_[turn, turn[0] + 2 * np.pi])
+        self.assertLess(steps.max(), 1.6 * steps.min())                                 # no long side: a polygon is seen by its longest one
 
-    def test_a_sheet_has_no_other_side(self):
-        x, z = np.meshgrid(np.linspace(0, 1, 6), np.linspace(0, 0.5, 6))
-        k = np.arange(36).reshape(6, 6)
-        f = np.concatenate([np.stack([k[:-1, :-1], k[1:, :-1], k[:-1, 1:]], -1), np.stack([k[:-1, 1:], k[1:, :-1], k[1:, 1:]], -1)]).reshape(-1, 3)
-        self.assertAlmostEqual(pool.thickness(np.stack([x, 0 * x, z], -1).reshape(-1, 3), f), 0.5, 6)
+    def test_a_record_keeps_its_grooves(self):
+        """Its rows of colour are finer than the surface may move, and all lie flat: thinned as a surface it was one grey plate."""
+        s = made(shapes.record(fx.lin(20, 18, 24), RED, fx.WHITE))
+        g = pool.lighter(s, 1.28, 0.008)
+        self.assertLess(len(g.f), len(s.f) / 2)
+        rows = lambda q: len(np.unique(np.hypot(q.v[:, 0], q.v[:, 2])[(np.abs(q.v[:, 1] - 0.012) < 1e-4)].round(3)))
+        self.assertGreater(rows(g), 0.6 * rows(s))
+
+    def test_a_block_is_a_box(self):
+        """Twelve triangles, turned outwards, of the same colour; a ball is no box."""
+        s = made(shapes.box(RED, (0.075, 0.04, 0.05)))
+        g = pool.lighter(s, 1.0, 0.008)
+        self.assertEqual(len(g.f), 12)
+        a, b, c = (g.v[g.f[:, k]] for k in range(3))
+        self.assertTrue((((a + b + c) / 3 * np.cross(b - a, c - a)).sum(1) > 0).all())
+        inside = lambda q: np.einsum("ij,ij->i", q.v[q.f[:, 0]], np.cross(q.v[q.f[:, 1]], q.v[q.f[:, 2]])).sum() / 6
+        self.assertAlmostEqual(inside(g) / inside(s), 1, 2)                             # neither larger nor smaller to the eye
+        np.testing.assert_allclose(g.c, np.tile(fx.fade(RED, 1), (len(g.c), 1)), atol=1e-4)
+        self.assertGreater(len(pool.lighter(made(fx.moved(fx.ball(RED, fx.BODY), 0.05)), 1.0, 0.008).f), 12)
+
+    def test_a_small_ball_is_no_box(self):
+        """The head of a note is so small that its corners would stand out of it by nearly nothing: it is round all the same."""
+        g = pool.lighter(made(shapes.note(RED, "crotchet", 0)), 0.07, 0.01)
+        head = g.f[(g.v[g.f][:, :, 1] < 0.24).all(1) & (np.abs(g.n[g.f[:, 0]]).max(1) < 0.999)]
+        self.assertGreaterEqual(len(head), 20)
+
+    def test_what_touches_keeps_the_same_columns(self):
+        """The record and its rim: with other columns there was a gap between them."""
+        s = made(shapes.record(fx.lin(20, 18, 24), RED, fx.WHITE))
+        g = pool.lighter(s, 1.0, 0.012)
+        out = np.hypot(g.v[:, 0], g.v[:, 2]) > 0.95
+        turns = [np.unique(np.round(np.arctan2(g.v[row, 0], g.v[row, 2]) + 4, 3) % 6.283) for row in (out & (np.abs(g.v[:, 1] - h) < 1e-4) for h in (0.0, 0.006, 0.012))]
+        self.assertEqual({len(t) for t in turns}, {len(turns[0])})
+        self.assertLess(len(turns[0]), 72)
 
     def test_what_is_shown_large_keeps_more(self):
-        s = self.shape(ball(1, (0, 0, 0), 24))
-        small, large = (len(pool.lighter([s], [size], 0.005)[0]) for size in (0.1, 2.0))
+        s = made(fx.ball(RED, fx.BODY, 24, 13))
+        small, large = (len(pool.lighter(s, size, 0.005).f) for size in (0.1, 2.0))
         self.assertLess(2 * small, large)
 
 

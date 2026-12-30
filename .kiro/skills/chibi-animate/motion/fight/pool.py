@@ -4,15 +4,14 @@ from dataclasses import dataclass
 import numpy as np
 
 from ..glb import accessor
-from . import rays
-from .thin import thin
+from . import lattice
 
-FAR = (0.0025, 0.0035, 0.005, 0.007, 0.01, 0.014)                                        # how far a surface may move, in figure heights where it is seen the largest: the first that holds in MOST
-ROUGH = 0.24                                                                            # and never more than this share of how thick the piece is: a drop is a drop with eight faces and the needle of a star keeps its body
-SMALL = 12                                                                              # a piece of so few triangles stays as it is
-MOST = 16000                                                                            # triangles of effects at the worst moment of all the moves
-KINDS = ("floor", "matter", "light")                                                     # in the order they are drawn: a glow that lies on the floor shows through the water, not over it
-LOW = 0.18                                                                              # a light that never rises above this lies on the floor, under the water that runs there: a shock ring swells up to 0.174
+FAR = tuple(round(0.0025 * 1.12 ** k, 5) for k in range(20))                                # how far the picture may move, in figure heights where an effect is seen the largest: the first that holds in MOST
+CRATE = 0.016                                                                           # how far the corners of a box may stand out of the soft ones it had, in the same heights
+WIDE = 24                                                                               # columns of what is large and round
+MOST = 17500                                                                            # triangles of effects at the worst moment of all the moves
+KINDS = ("floor", "matter", "light")                                                     # drawn one after the other. Inside a kind, the order of the file: what the full model does with things that stand at one place
+LOW = 0.18                                                                              # what never rises above this lies on the floor, under the water that runs there: a shock ring swells up to 0.174, a record lies among its rings
 
 
 @dataclass
@@ -23,6 +22,7 @@ class Shape:
     look: np.ndarray
     flow: np.ndarray
     f: np.ndarray
+    piece: np.ndarray = None                                                            # of each face, once it is lighter
 
 
 @dataclass
@@ -31,6 +31,7 @@ class Pool:
     points: dict                                                                        # v, n, c, look, flow, bone
     faces: dict                                                                         # kind -> faces
     ranges: dict                                                                        # kind -> {clip: [first triangle, how many]}
+    runs: dict                                                                          # kind -> number of the run of each face: neighbours may change places inside a run only
 
 
 def shape(p, mesh):
@@ -43,111 +44,142 @@ def shape(p, mesh):
     if (look[:, 1] > 0.5).all() and (look[:, 3] > 0.75).all():
         raise ValueError("inked or stone matter does not go in the store yet")
     t = np.c_[q["POSITION"][:, :3], q["NORMAL"][:, :3], q["COLOR_0"], look, q["_FLOW"]].astype(float)
-    # points a file cut in two for nothing are one again
-    t, one = np.unique(np.round(t, 5), axis=0, return_inverse=True)
-    f = one.reshape(-1)[f]
-    f = f[(f[:, 0] != f[:, 1]) & (f[:, 1] != f[:, 2]) & (f[:, 2] != f[:, 0])]
     return Shape(t[:, :3], t[:, 3:6], t[:, 6:10], t[:, 10:14], t[:, 14:18], f)
 
 
 def pieces(s):
-    """The faces of each piece of a shape: a tentacle and its suckers, every spark of a burst."""
+    """(first point, points, faces) of each piece of a shape, as they were joined: a tentacle and its suckers, every spark of a burst."""
     from scipy.sparse import coo_matrix
     from scipy.sparse.csgraph import connected_components
 
-    _, one = np.unique(np.round(s.v, 5), axis=0, return_inverse=True)
-    g = one.reshape(-1)[s.f]
-    n = g.max() + 1
-    _, of = connected_components(coo_matrix((np.ones(2 * len(g)), (np.r_[g[:, 0], g[:, 1]], np.r_[g[:, 1], g[:, 2]])), (n, n)), directed=False)
-    of = of[g[:, 0]]
+    n = len(s.v)
+    _, of = connected_components(coo_matrix((np.ones(2 * len(s.f)), (np.r_[s.f[:, 0], s.f[:, 1]], np.r_[s.f[:, 1], s.f[:, 2]])), (n, n)), directed=False)
+    of = of[s.f[:, 0]]
     order = np.argsort(of, kind="stable")
-    return np.split(s.f[order], np.flatnonzero(np.diff(of[order])) + 1)
+    for f in np.split(s.f[order], np.flatnonzero(np.diff(of[order])) + 1):
+        yield f.min(), f.max() + 1 - f.min(), f - f.min()
 
 
-def thickness(v, f):
-    """How thick a piece is: from the middle of its faces to the other side of it. A sheet has no other side: its second extent counts, as for whatever is round."""
-    x = v - v.mean(0)
-    across = np.ptp(x @ np.linalg.svd(x, full_matrices=False)[2].T, axis=0)
-    n = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]])
-    n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-15
-    m, long = v[f].mean(1), across[0]
-    best = np.full(len(f), np.inf)
-    for way, faces in ((-n, f[:, ::-1]), (n, f)):                                     # drawn on both sides, an effect may be wound either way
-        L, H, A, N, _, C, E, D = rays.tree(v, faces)
-        r, hit, _ = rays.meet(L, H, A, N, C, E, D, m + 1e-4 * long * way, way, long)
-        best = np.where(hit >= 0, np.minimum(best, r), best)
-    return min(np.sort(best)[len(best) // 4], np.sort(across)[-2])                     # a quarter of the way up: a needle is thin at its tip
-
-
-def lighter(shapes, sizes, far):
-    """Fewer triangles for each piece of each shape: an effect is told by its colour, its softness and the way it flows, so these are measured with its form.
-    sizes: how large each shape is ever shown. A piece is measured by itself: beside a whole wave a drop is nothing, and a splash without drops is a sheet."""
-    out, jobs, home = [[] for _ in shapes], [], []
-    for k, (s, size) in enumerate(zip(shapes, sizes)):
-        extra = np.c_[s.n, s.c, s.look, s.flow[:, :2]]
-        for f in pieces(s):
-            if len(f) <= SMALL:
-                out[k].append(f)
-                continue
-            used, g = np.unique(f, return_inverse=True)
-            g = g.reshape(-1, 3)
-            wide = np.ptp(s.v[used], axis=0).max()
-            thick = thickness(s.v[used], g)
-            # a wide sheet of light is only what its transparency draws: the bright edge of a ring is a fiftieth of it, and lost its round before its unseen border did
-            clear = 0.5 if thick > 0.4 * wide and (s.look[used, 3] < 0.25).all() else 0.1
-            jobs.append((g, s.v[used], extra[used], [0.02] * 3 + [0.05] * 3 + [clear] + [0.05] * 4 + [0.05] * 2, 4, min(ROUGH * thick, far / max(1e-9, size)) / max(1e-9, wide), []))
-            home.append((k, used, f))
-    for (k, used, f), (g, _) in zip(home, thin(jobs)):
-        out[k].append(used[g] if len(g) else f)
-    return [np.concatenate(x) for x in out]
+def lighter(s, size, far):
+    """The shape with fewer rows and columns in each piece. size: how large it is ever shown. A piece that is no grid stays as it is."""
+    out, faces, at, cut = [], [], 0, []
+    wide = {}                                                                         # large round forms made with the same columns touch: a record and its rim keep the same ones, or a gap is seen between them
+    for first, n, f in pieces(s):
+        t = [getattr(s, k)[first:first + n] for k in ("v", "n", "c", "look", "flow")]
+        known = lattice.frame(f, n)
+        cut.append((t, n, f, known))
+        if known and known[2] and known[1] >= WIDE:
+            j = lattice.fewer(*(x.reshape(known[0], known[1], -1) for x in t), True, size, far)[2]
+            wide[known[1]] = max(wide.get(known[1], j), j, key=len)
+    for t, n, f, known in cut:
+        box = lattice.crate(t[0], f, t[2], t[3], CRATE / max(1e-9, size)) if known else None
+        if box:
+            v, normals, like, f = box
+            t = [v, normals] + [x[like] for x in t[2:]]
+        elif known:
+            rows, k, closed = known
+            v, *rest = (x.reshape(rows, k, -1) for x in t)
+            v, i, j = lattice.fewer(v, *rest, closed, size, far, wide.get(k) if closed else None)
+            t = [v.reshape(len(i) * len(j), -1)] + [x[i][:, j].reshape(len(i) * len(j), -1) for x in rest]
+            f = lattice.faces(len(i), len(j), closed)
+        out.append(np.concatenate(t, 1))
+        faces.append(f + at)
+        at += len(out[-1])
+    t, f, piece = np.concatenate(out), np.concatenate(faces), np.repeat(np.arange(len(faces)), [len(x) for x in faces])
+    t, one = np.unique(np.round(t, 5), axis=0, return_inverse=True)
+    f = one.reshape(-1)[f]
+    _, place = np.unique(t[:, :3], axis=0, return_inverse=True)
+    q = place.reshape(-1)[f]
+    left = (q[:, 0] != q[:, 1]) & (q[:, 1] != q[:, 2]) & (q[:, 2] != q[:, 0]) & (t[f, 9].max(1) > 0)    # the pole of a ball, a corner nobody sees
+    return Shape(t[:, :3], t[:, 3:6], t[:, 6:10], t[:, 10:14], t[:, 14:18], f[left], piece[left])
 
 
 def shown(p, nodes):
-    """How large each mesh is ever drawn: {mesh: scale}."""
+    """How large each mesh is ever drawn: {mesh: scale}. A ring that spreads is at its largest when nothing is left of it: what is half gone counts for less."""
     out = {}
-    of = {i: n["mesh"] for i, n in nodes}
-    for name in p.clips:
-        for i, path, _, x in p.cache[name]:
+    of = {i: n for i, n in nodes}
+    for name, clip in p.clips.items():
+        fades = clip.get("extras", {}).get("fade", {})
+        for i, path, t, x in p.cache[name]:
             if path == "scale" and i in of:
-                out[of[i]] = max(out.get(of[i], 0), float(np.sort(x, axis=1)[:, 1].max()))      # the second axis: a beam drawn very long is not a large thing
+                rows = fades.get(of[i]["name"])
+                left = np.minimum(1, 2 * np.interp(t, [r[0] for r in rows], [r[1] for r in rows])) if rows else 1.0
+                m = of[i]["mesh"]
+                out[m] = max(out.get(m, 0), float((np.sort(x, axis=1)[:, 1] * left).max()))      # the second axis: a beam drawn very long is not a large thing
     return out
 
 
 def pool(p, most=MOST):
     """The store with the finest shapes that hold in `most` triangles at the worst moment, and that moment for each clip."""
-    for far in FAR:
-        store = _pool(p, far)
+    known, best, lo, hi = read(p), None, 0, len(FAR) - 1
+    while lo <= hi:                                                                      # finer is always heavier: found by halves
+        k = (lo + hi) // 2
+        store = _pool(p, FAR[k], known)
         told = worst(p, store)
-        if max(n for n, _ in told.values()) <= most:
-            break
-    return store, told, far
+        if max(n for n, _ in told.values()) <= most or k == len(FAR) - 1:
+            best, hi = (store, told, FAR[k]), k - 1
+        else:
+            lo = k + 1
+    return best
 
 
 def low(p, node, name, v):
-    """True when this light lies on the floor all the time it is seen."""
+    """Where this effect lies (its matrix in the middle of its time) when it stays on the floor all the time it is seen, or None."""
     found = next(((t, x) for i, path, t, x in p.cache[name] if path == "scale" and i == node), None)
     when = [t for t, x in zip(*found) if x.max() > 1e-3] if found else [0.0]
-    if not when:
-        return False
-    for t in {when[0], when[len(when) // 2], when[-1]}:
+    place = None
+    for t in dict.fromkeys((when[len(when) // 2], when[-1], when[0]) if when else ()):    # what rises is high in the middle: known at the first look
         M = p.world(name, t)[node]
         if (v @ M[:3, :3].T + M[:3, 3])[:, 1].max() > LOW:
-            return False
-    return True
+            return None
+        place = M if place is None else place
+    return place
 
 
-def _pool(p, far):
+def smoke(look):
+    """Matter one sees through: it goes over what is solid."""
+    return bool((look[:, 3] >= 0.25).all() and look[:, 0].mean() > 0.01)
+
+
+def kind(p, node, name, s):
+    """When this effect is drawn: (kind, where it lies on the floor). The light of a thing that is also matter stays with it: the lines of a staff pass under its notes, the glow of a column under the smoke."""
+    place = None if smoke(s.look) else low(p, node, name, s.v)
+    if place is not None:
+        return "floor", place
+    return ("light" if (s.look[:, 3] < 0.25).all() else "matter"), None
+
+
+def read(p):
+    """All that does not change with the precision: (nodes in the order of the store, mesh -> shape, mesh -> how large it is shown, node -> its kind and its place)."""
     nodes = [(i, n) for i, n in enumerate(p.nodes) if n["name"].startswith("fx_") and "mesh" in n]
+    shapes = {m: shape(p, m) for m in sorted({n["mesh"] for _, n in nodes})}
+    kinds = {i: kind(p, i, clip(n["name"]), shapes[n["mesh"]]) for i, n in nodes}
     order = {c: k for k, c in enumerate(p.clips)}
-    clip = lambda name: name[3:].rsplit("_", 1)[0]
-    nodes.sort(key=lambda q: (order[clip(q[1]["name"])], int(q[1]["name"].rsplit("_", 1)[1])))
-    meshes = sorted({n["mesh"] for _, n in nodes})
-    shapes = {m: shape(p, m) for m in meshes}
-    size = shown(p, nodes)
-    for m, f in zip(meshes, lighter(list(shapes.values()), [size.get(m, 1.0) for m in meshes], far)):
-        shapes[m].f = f
+
+    def rank(q):
+        """As the full model sorts them: the middle of what stands higher is nearer to the eye, so a ring is drawn over the record it runs on; smoke comes last."""
+        i, n = q
+        v, place = shapes[n["mesh"]].v, kinds[i][1]
+        high = 0.0 if place is None else round(float(place[1, :3] @ (v.min(0) + v.max(0)) / 2 + place[1, 3]), 3)
+        return order[clip(n["name"])], smoke(shapes[n["mesh"]].look), high, int(n["name"].rsplit("_", 1)[1])
+
+    nodes.sort(key=rank)
+    drawn = {n["mesh"] for _, n in nodes if n["name"] in p.clips[clip(n["name"])].get("extras", {}).get("draw", {})}
+    for m, s in shapes.items():                                                          # a place along the form says something to the noise, and to what is drawn from its start: elsewhere it only weighs
+        s.flow[s.flow[:, 2] == 0, 0 if m not in drawn else 1:] = 0
+    return nodes, shapes, shown(p, nodes), kinds
+
+
+def clip(name):
+    """The move an effect belongs to: fx_power_2_13 -> power_2."""
+    return name[3:].rsplit("_", 1)[0]
+
+
+def _pool(p, far, known=None):
+    nodes, whole, size, kinds = known or read(p)
+    shapes = {m: lighter(s, size.get(m, 1.0), far) for m, s in whole.items()}
     points = {k: [] for k in ("v", "n", "c", "look", "flow", "bone")}
-    faces, ranges, at = {k: [] for k in KINDS}, {k: {} for k in KINDS}, 0
+    faces, ranges, runs, at = {k: [] for k in KINDS}, {k: {} for k in KINDS}, {k: [] for k in KINDS}, 0
     for b, (node, n) in enumerate(nodes):
         s = shapes[n["mesh"]]
         used, g = np.unique(s.f, return_inverse=True)
@@ -155,16 +187,20 @@ def _pool(p, far):
         for k in ("v", "n", "c", "look", "flow"):
             points[k].append(getattr(s, k)[used])
         points["bone"].append(np.full(len(used), b))
-        light = (s.look[used, 3] < 0.25)[g].any(1)
-        shines = "floor" if light.all() and low(p, node, clip(n["name"]), s.v[used]) else "light"
-        for kind, mine in (("matter", ~light), (shines, light)):
-            if mine.any():
-                first = sum(len(x) for x in faces[kind])
-                r = ranges[kind].setdefault(clip(n["name"]), [first, 0])
-                r[1] += int(mine.sum())
-                faces[kind].append(g[mine] + at)
+        when, place = kinds[node]
+        run = 1 * (s.look[s.f[:, 0], 3] < 0.25)                                          # a light under the matter of its own effect stays under it
+        if place is not None:                                                            # seen from above in one go: what looks down is behind, as the two gos of the full model have it
+            a, b_, c = (points["v"][-1][g[:, k]] @ place[:3, :3].T for k in range(3))
+            up = np.cross(b_ - a, c - a)[:, 1] > 0
+            order, run = np.argsort(up, kind="stable"), 2 * s.piece + up                 # and the rim of a record after its plate
+            g, run = g[order], run[order]
+        mine = faces[when]
+        r = ranges[when].setdefault(clip(n["name"]), [sum(len(x) for x in mine), 0])
+        r[1] += len(g)
+        mine.append(g + at)
+        runs[when].append(np.cumsum(np.r_[1, np.diff(run) != 0]) + (runs[when][-1][-1] if runs[when] else 0))
         at += len(used)
-    return Pool([n["name"] for _, n in nodes], {k: np.concatenate(v) for k, v in points.items()}, {k: np.concatenate(v) if v else np.zeros((0, 3), int) for k, v in faces.items()}, ranges)
+    return Pool([n["name"] for _, n in nodes], {k: np.concatenate(v) for k, v in points.items()}, {k: np.concatenate(v) if v else np.zeros((0, 3), int) for k, v in faces.items()}, ranges, {k: np.concatenate(v) for k, v in runs.items() if v})
 
 
 def worst(p, store, step=1 / 15):

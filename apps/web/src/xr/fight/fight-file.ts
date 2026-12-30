@@ -4,7 +4,7 @@
  */
 import type { Mesh, Object3D, SkinnedMesh } from 'three';
 
-/** In the order they are drawn: the glow that lies on the floor, water and dust over it, then the rest of the light. */
+/** In the order they are drawn: what lies on the floor, water and dust and their own light over it, then the rest of the light. */
 export const FIGHT_KINDS = ['floor', 'matter', 'light'] as const;
 export type FightKind = (typeof FIGHT_KINDS)[number];
 
