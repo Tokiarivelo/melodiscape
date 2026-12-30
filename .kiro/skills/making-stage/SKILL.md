@@ -106,6 +106,8 @@ light on a black, a white and a red object.
 
 A page that stands alone: the making of 9 characters and 44 objects on an original tune, or on the visitor's own file (listened to in the page, never sent), and pictures of the worlds.
 `python3 atelier/build.py OUT ESBUILD VIEWS_DIR` packs it; `node atelier/check.cjs OUT thumbs` makes the pictures of the cards (build again after it); `node atelier/check.cjs OUT page PREFIX making-clock` and `... ondin` try it on a desktop and on a phone (one name a run, each takes about a minute).
+`--owner` adds the characters of the list `owner` of the catalogue (rights not settled: Tany). Only for the owner's page while nobody else can open it; build without it, and remove their files, before the page is shared.
+One character more in a page already online: its three files, `index.html`, `vignettes.js` and `atelier.js` are enough; read the live files first, another session may have published.
 `tune.ts` is the tune as numbers (notes, beats, sections), `sound.ts` plays it to a file, `listen.ts` finds beats and sections of any song. The page weighs about 190 MB: put the files online in several goes of 64 MB at most.
 
 ## 7. Faults met, and their cures

@@ -1,4 +1,4 @@
-import { AnimationClip, BufferGeometry, DoubleSide, Float32BufferAttribute, FrontSide, Group, Mesh, MeshBasicMaterial, PointLight, ShaderMaterial } from 'three';
+import { AnimationClip, BufferGeometry, DoubleSide, Float32BufferAttribute, FrontSide, Group, Mesh, MeshBasicMaterial, PointLight, ShaderMaterial, type MeshStandardMaterial } from 'three';
 import { describe, expect, it } from 'vitest';
 import { ChibiEffects, MAX_LAMPS, readMarks, valueAt } from './chibi-effects';
 
@@ -49,6 +49,22 @@ describe('readMarks', () => {
 });
 
 describe('ChibiEffects', () => {
+  it('gives rooted stone a real material, lit and shadowed by the stage', () => {
+    const stone = shape('fx_power_1_0');
+    const cloud = shape('fx_power_1_1');
+    stone.geometry.setAttribute('_look', new Float32BufferAttribute([0, 1, 0.1, 1, 0, 1, 0.1, 1, 0, 1, 0.1, 1], 4));
+    stone.geometry.setAttribute('_flow', new Float32BufferAttribute([0, 0, 0, -0.5, 0, 0, 0, -0.5, 0, 0, 0, -0.5], 4));
+    const root = new Group();
+    root.add(stone, cloud);
+    const effects = new ChibiEffects(root, [clip('power_1', { fade: { fx_power_1_0: [[0, 1], [1, 0]] } })], 2);
+    expect((stone.material as unknown as MeshStandardMaterial).isMeshStandardMaterial).toBe(true);
+    expect((cloud.material as unknown as ShaderMaterial).isShaderMaterial).toBe(true);
+    expect([stone.castShadow, stone.receiveShadow, cloud.castShadow]).toEqual([true, true, false]);
+    effects.show('power_1', 0.5);
+    expect(stone.visible).toBe(true);
+    effects.dispose();
+  });
+
   it('draws a mesh whose points are all inked as a solid body, and any other as light', () => {
     const marked = (name: string, rows: number[][]) => {
       const mesh = shape(name);

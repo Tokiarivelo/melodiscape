@@ -30,7 +30,7 @@ const argv = process.argv.slice(2), p0 = argv.indexOf('--port'), PORT = p0 < 0 ?
     for (const { id, kind } of await p.evaluate(() => atelier.items)) {
       if (rest.length && !rest.includes(id)) continue;
       const from = Date.now();
-      await p.evaluate(([id, k]) => atelier.open(id, k), [id, kind !== 'chibi' ? 0.8 : id === 'ondin' ? 0.55 : 0.62]);
+      await p.evaluate(([id, k]) => atelier.open(id, k), [id, kind !== 'chibi' ? 0.8 : { ondin: 0.55, tany: 0.67 }[id] ?? 0.62]);
       if (!(await p.evaluate(() => atelier.state().ready))) { console.log('NOT READ', id); continue; }
       await p.waitForTimeout(700);
       await p.screenshot({ path: path.join(DIR, 'vignettes', `${id}.jpg`), type: 'jpeg', quality: 86, clip: kind === 'chibi' ? { x: 24, y: 32, width: 432, height: 296 } : { x: 0, y: 0, width: 480, height: 360 } });

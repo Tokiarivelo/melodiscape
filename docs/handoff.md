@@ -10,15 +10,15 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 1. Repository state
 
-- Branch `claude/gracious-faraday-znq4zb`: task 2.119, one commit on the latest `main`, no pull request yet: the owner decides. Branch `claude/happy-cannon-ofquco` (another session) holds tasks 2.117 and 2.118 (generation 16, Tany): the two only meet in `LOG.md`, `tasks.md`, `KIRO_USAGE.md` and this file; when both are in `main`, run `motion.mend` on Tany's files too (she has not got the cloth joints). Pull requests #123 and #124 (tasks 2.114 to 2.116) are merged.
-- Tasks 2.94 to 2.116 and phases O1 to O3 are in `main`.
+- Branch `claude/gracious-faraday-znq4zb`: task 2.119 on the latest `main`, pull request open; the owner decides on the merge. Pull request #125 (tasks 2.117 and 2.118, Tany) is merged.
+- Tasks 2.94 to 2.118 and phases O1 to O3 are in `main`.
 - PR #105 (`phase-G3-chibi-collar-points`, tasks 2.36–2.40 on the older `ai/parts/`) is merged, worktree in
   `.claude/worktrees/`; it holds `scripts/chibi/gallery_version.py`.
 - Not ours, left uncommitted: `apps/web/src/app/oauth/complete/route.ts`, `infra/.env.example`,
   `infra/docker-compose.yml`, `ai/parts/garment.py`, the v20–v22 entries in `scripts/chibi/build_gallery.py`, the gen8-sheet gallery manifest
   and versions v28–v30, the `morpho-v1` / `morpho-v2` gallery versions and their manifests, the local reference viewer under
   `apps/web/src/{app/(bare)/forge/reference,app/dev-reference,features/forge-reference,xr/forge/reference-viewer.ts}`.
-- Tests 2026-12-30 (task 2.119): all web suites 2482 OK, tsc clean, chibi-animate 65 (class by class, four at a time: under two minutes), chibi-figure 176, chibi-decor 8, gallery 15 and 9 on the API side, all OK; the API code was not touched. In a cloud container without `torch` (task 2.116):
+- Tests 2026-12-30 (task 2.119): all web suites 2485 OK, tsc clean, chibi-animate 71 (class by class, four at a time: under two minutes), chibi-figure 176, chibi-decor 8, gallery 15 and 9 on the API side, all OK; the API code was not touched. In a cloud container without `torch` (task 2.116):
   593 OK, 2 skipped, 1 failed only because of the AWS settings of the cloud container (`test_s3_client`, passes with `AWS_CONFIG_FILE=/dev/null`); mypy: one error, `torch` missing here. Web and API not running.
   Suites go two by two (`--maxWorkers 2`), under two minutes each; API: `uv sync --frozen --no-install-package torch --no-install-package torchaudio`, then `uv run --no-sync pytest`.
 - Owner's files: `~/Téléchargements/chibi-morpho/<character>/` and `~/Téléchargements/chibi-boy-gen8/parties-v30/`.
@@ -41,9 +41,10 @@ Read docs/handoff.md and continue with the next actions.
 
 - Owner's request: take away the fold at the armpit with the arms straight up, and the stretching of trousers and skirts on very wide steps.
 - Causes: hips that spun without the feet (legs crossed, skirts and coats rolled into a ball), knees turned over in high kicks, cloth behind a leg tied to the shin, sleeve seams that ended too low.
-- Made: joints `cap`, `hip`, `fall`, `drop` for the cloth, `pose.carried` and `pose.pole` for the legs, better seams, thirteen figures mended again with wardrobe and detail, warps of the new joints in `chibi-wardrobe.ts`, move sheets.
-- **To mend a figure again, start from its file of before 2.116** (`git show 3b5fc1f:apps/api/chibi-gallery/<gen>/anim/<file>.glb`); `mend` refuses a file that is already cut.
+- Made: joints `cap`, `hip`, `fall`, `drop` for the cloth, `pose.carried` and `pose.pole` for the legs, better seams, fourteen figures mended (Tany too, after pull request #125) with wardrobe and detail, warps of the new joints in `chibi-wardrobe.ts`, move sheets.
+- **To mend a figure again, start from its file of before 2.116** (`git show 3b5fc1f:apps/api/chibi-gallery/<gen>/anim/<file>.glb`; Tany: `2cf87b27`); `mend` refuses a file that is already cut.
 - How to: skill `chibi-animate` § 5k and 5l; numbers: `chibi-figure/LOG.md`. Limits: software drawing only; a short coat opens over the knees in a squat; a hem may lie a little in the floor; a stiff collar goes through a sleeve that is straight up.
+- Kept from Tany's session: the arena page is full (255.6 of 256 MiB); build the page "L'atelier" with `atelier/build.py ... --owner` or she disappears from it; restore `portrait.webp` from git after `build_gallery.py`.
 
 ## 3. Next actions
 
@@ -62,7 +63,8 @@ Read docs/handoff.md and continue with the next actions.
 1. **Human** — look at generation 5 (files sent on 2026-12-24) and at v30 (`parties-v30/`); say what to fix next, whether the renders and models may be
    committed (public repository) and shown on `/chibi`.
 1a. **Human** — ask for a real model sheet with `chibi-figure/PROMPTS.md` § 1: the current one contradicts itself, it is now the largest limit.
-1a'. **Human** — look at Landy, Sakamanga, Vavahady, the scouts and the wardrobe on a real phone (only emulated here); decide whether the red vest may ever move.
+1a0. **Human** — look at Tany on `/chibi`: is the face close enough to the sheet, whose picture is it, may she go in the public cast?
+1a'. **Human** — look at Tany, Landy, Sakamanga, Vavahady, the scouts and the wardrobe on a real phone (only emulated here); decide whether the red vest may ever move.
 1a''. **Human** — look at the cinema mode on a computer with a graphics card and on a phone: it was only measured with software rendering. Jack (gen 5) has no `detail.glb`.
 1b. **Agent** — open points in `chibi-figure/DIAGNOSIS.md` (character object instead of overwritten tables; profile photo on the cheeks), then the same
    five-view loop for the other cast members.

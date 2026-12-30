@@ -8,11 +8,11 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from motion import build, cats, cloth, detail, doors, dragon, face, feline, fx, glb, hands, mend, play, pose, prowl, seams, shapes, skeleton, stride, turns, wear  # noqa: E402
-from motion.cast import fanilo, feo, hammer, jack, jiro, landy, lokanga, ondin, ravinala, rivotra, sakamanga, vavahady, voninafo  # noqa: E402
+from motion.cast import fanilo, feo, hammer, jack, jiro, landy, lokanga, ondin, ravinala, rivotra, sakamanga, tany, vavahady, voninafo  # noqa: E402
 from motion.check import FLASHES, flashes  # noqa: E402
 from motion.clip import FPS, Clip, effect_tracks  # noqa: E402
 
-CAST = dict(ravinala=ravinala, ondin=ondin, hammer=hammer, feo=feo, jack=jack, voninafo=voninafo, fanilo=fanilo, lokanga=lokanga, jiro=jiro, rivotra=rivotra, vavahady=vavahady, sakamanga=sakamanga, landy=landy)
+CAST = dict(ravinala=ravinala, ondin=ondin, hammer=hammer, feo=feo, jack=jack, voninafo=voninafo, fanilo=fanilo, lokanga=lokanga, jiro=jiro, rivotra=rivotra, vavahady=vavahady, sakamanga=sakamanga, landy=landy, tany=tany)
 KINDS = {"idle", "entrance", "attack", "power", "ultimate", "hit", "down", "victory"}
 
 

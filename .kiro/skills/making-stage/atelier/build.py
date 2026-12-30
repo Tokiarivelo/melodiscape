@@ -1,9 +1,10 @@
 """The atelier: one page where a song makes a character or an object, and shows the city, the island and the rides (no server needed).
 
-python3 build.py OUT_DIR ESBUILD VIEWS_DIR     VIEWS_DIR: the pictures named in index.html, 16:9 JPEGs taken with scripts/blender/look/look.cjs
+python3 build.py OUT_DIR ESBUILD VIEWS_DIR [--owner]     VIEWS_DIR: the pictures named in index.html, 16:9 JPEGs taken with scripts/blender/look/look.cjs
 Then  node check.cjs OUT_DIR thumbs [ID ...]   makes the small pictures of the things from the page itself, and shows that each can be read; build again after it.
 Publish every file but the folder vignettes/, in calls of 64 MB at most.
-Only original characters are in it (`catalogue.json`): no likeness, no figure under someone's licence."""
+Only original characters are in it (`catalogue.json`): no likeness, no figure under someone's licence.
+--owner adds the list "owner" (characters whose rights are not settled), for a page that nobody but the owner can open: build without it before sharing."""
 import base64
 import json
 import re
@@ -21,15 +22,17 @@ sys.path.insert(0, str(HERE.parents[1] / "chibi-animate/arena"))
 from page import bundle, pack  # noqa: E402
 
 
-def main(out, esbuild, views):
+def main(out, esbuild, views, owner=False):
     told = json.loads((HERE / "catalogue.json").read_text())
+    private = {gen for _, gen, *_ in told["owner"]}
+    told["chibis"] += told["owner"] if owner else []
     items, home = [], {who: GALLERY / gen / "anim" for who, gen, *_ in told["chibis"]}
     for who in home:
         (out / "chibis" / who).mkdir(parents=True, exist_ok=True)
     pack([(next(src.glob("00-*.glb")), out / "chibis" / who / "figure.glb") for who, src in home.items()], esbuild)
     for who, gen, name, note in told["chibis"]:
         src, d = GALLERY / gen / "anim", out / "chibis" / who
-        assert json.loads((GALLERY / gen / "manifest.json").read_text()).get("cast"), f"{gen} is not in the public cast"
+        assert gen in private or json.loads((GALLERY / gen / "manifest.json").read_text()).get("cast"), f"{gen} is not in the public cast"
         for part in ("detail.glb", "set.glb"):
             shutil.copyfile(src / part, d / part)
         items.append({"id": who, "group": "Personnages", "name": name, "note": note, "kind": "chibi", "size": (d / "figure.glb").stat().st_size})
@@ -56,4 +59,4 @@ def main(out, esbuild, views):
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]).resolve(), sys.argv[2], Path(sys.argv[3]).resolve())
+    main(Path(sys.argv[1]).resolve(), sys.argv[2], Path(sys.argv[3]).resolve(), "--owner" in sys.argv)
