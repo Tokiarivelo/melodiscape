@@ -83,4 +83,4 @@ Measured on the owner's phone (TCL T702W, Mali-G57 MC2, 4 GB): Living City at 3 
 
 - [x] 7.1 Living City as the only built-in world, its centre standing at the first second, the walk beginning at its best place, a clear evening; the plate world out of the product; tests
 - [x] 7.2 The start place holds in every city (metro counted by its apparent size, plan of the demo brought with the page, towers loaded first), no street lamp before the eyes; cover and README picture of the new place; tests
-- [ ] 7.3 Measure the demo on the owner's phone (`phone-check.mjs`): waits for the access to the phone over USB (`docs/phone-test.md`)
+- [x] 7.3 The demo measured on the owner's phone (`phone-check.mjs`): works, as fast as the same town before this phase; still slow, next step in `design.md`
