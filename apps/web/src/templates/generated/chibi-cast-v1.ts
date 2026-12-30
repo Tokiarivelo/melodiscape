@@ -2,7 +2,7 @@
 
 import { z } from "zod"
 
-export const ChibiCastSchema = z.object({ "members": z.array(z.object({ "id": z.string(), "title": z.string().max(120), "modelUrl": z.string().describe("Served by `GET /api/chibi/cast/{generation}/{file}` (public)."), "yaw": z.number().int().gte(-180).lte(180).default(0), "detailUrl": z.union([z.string(), z.null()]).default(null), "placeUrl": z.union([z.string(), z.null()]).default(null), "portraitUrl": z.union([z.string(), z.null()]).default(null) }).strict().describe("An original character that a song can make and move.")) }).strict().describe("The characters anyone may play a song with, oldest first.")
+export const ChibiCastSchema = z.object({ "members": z.array(z.object({ "id": z.string(), "title": z.string().max(120), "modelUrl": z.string().describe("Served by `GET /api/chibi/cast/{generation}/{file}` (public)."), "yaw": z.number().int().gte(-180).lte(180).default(0), "detailUrl": z.union([z.string(), z.null()]).default(null), "placeUrl": z.union([z.string(), z.null()]).default(null), "fightUrl": z.union([z.string(), z.null()]).describe("The light version for the duels.").default(null), "portraitUrl": z.union([z.string(), z.null()]).default(null) }).strict().describe("An original character that a song can make and move.")) }).strict().describe("The characters anyone may play a song with, oldest first.")
 export type ChibiCast = z.infer<typeof ChibiCastSchema>
 
 export const ChibiCastSchemaId = "music-world.chibi-cast.v1" as const;

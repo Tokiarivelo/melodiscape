@@ -211,6 +211,9 @@ function VersionView({ generation, version, side, onSide, rivals, rival, onRival
   const [chosen, setChosen] = useState<boolean | null>(null);
   const [slow, setSlow] = useState(false);
   const [twos, setTwos] = useState(false);
+  /** The light version of the duels in place of the full model, to compare them in the same light. */
+  const [fight, setFight] = useState(false);
+  const shown = fight && version.fightUrl ? version.fightUrl : version.modelUrl;
   const cinema = chosen ?? strong;
   const own = version.placeUrl ?? null;
   const [placeOf, setPlaceOf] = useState(OWN_PLACE);
@@ -220,7 +223,9 @@ function VersionView({ generation, version, side, onSide, rivals, rival, onRival
     setChosen(false);
     setSlow(true);
   }, []);
-  const dress = useMemo(() => dressRequest(version.wearUrl ?? null, picks, wardrobe), [version.wearUrl, picks, wardrobe]);
+  // The light body is one piece: it wears its own clothes only.
+  const light = shown !== version.modelUrl;
+  const dress = useMemo(() => (light ? null : dressRequest(version.wearUrl ?? null, picks, wardrobe)), [light, version.wearUrl, picks, wardrobe]);
   const metrics = [
     ...version.metrics,
     ...(version.modelUrl && triangles !== null ? [{ label: t('triangles'), value: triangles.toLocaleString() }] : []),
@@ -229,7 +234,7 @@ function VersionView({ generation, version, side, onSide, rivals, rival, onRival
   return (
     <div className="flex flex-col gap-4">
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_300px]">
-        {version.modelUrl ? (
+        {shown ? (
           <Panel
             header={
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--mw-border)] p-2">
@@ -248,6 +253,11 @@ function VersionView({ generation, version, side, onSide, rivals, rival, onRival
                         ))}
                       </select>
                     </label>
+                  )}
+                  {version.fightUrl && (
+                    <Button aria-pressed={fight} className="max-sm:h-11 aria-pressed:border-[var(--mw-primary)] aria-pressed:text-[var(--mw-primary-text)]" onClick={() => setFight(!fight)} size="sm" title={t('fightHint')} variant={fight ? 'secondary' : 'ghost'}>
+                      {t('fight')}
+                    </Button>
                   )}
                   {cinema && version.wearUrl && (
                     <Button aria-pressed={twos} className="max-sm:h-11 aria-pressed:border-[var(--mw-primary)] aria-pressed:text-[var(--mw-primary-text)]" onClick={() => setTwos(!twos)} size="sm" title={t('twosHint')} variant={twos ? 'secondary' : 'ghost'}>
@@ -284,7 +294,7 @@ function VersionView({ generation, version, side, onSide, rivals, rival, onRival
             label={t('model')}
           >
             <div className="h-[56dvh] min-h-[320px] lg:h-[520px]">
-              <ChibiStage cinema={cinema} detail={version.detailUrl ?? null} dress={dress} onCinemaLost={onCinemaLost} onDressed={setWhole} onRival={onRival} onTriangles={onTriangles} place={place} rival={rival} rivals={rivals} side={side} twos={twos} url={version.modelUrl} yaw={version.yaw} />
+              <ChibiStage cinema={cinema} detail={light ? null : (version.detailUrl ?? null)} dress={dress} onCinemaLost={onCinemaLost} onDressed={setWhole} onRival={onRival} onTriangles={onTriangles} place={place} rival={rival} rivals={rivals} side={side} twos={twos} url={shown} yaw={version.yaw} />
             </div>
           </Panel>
         ) : (
@@ -310,7 +320,7 @@ function VersionView({ generation, version, side, onSide, rivals, rival, onRival
         </Panel>
       </div>
 
-      {version.modelUrl && version.wearUrl && <ChibiWardrobe id={generation} onPicks={onPicks} picks={picks} wardrobe={wardrobe} whole={whole} />}
+      {version.modelUrl && version.wearUrl && !light && <ChibiWardrobe id={generation} onPicks={onPicks} picks={picks} wardrobe={wardrobe} whole={whole} />}
 
       {version.images.map((image) => (
         <figure className="flex flex-col gap-2" key={image.url}>

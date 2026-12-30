@@ -729,6 +729,11 @@ def build(out: Path, private: Path | None, forge: Path | None, only: tuple[str, 
                 shutil.copyfile(place, folder / "set.glb")
                 copied += 1
                 wear = wear | {"place": "set.glb"}
+            fight = base / Path(ver["model"]).parent / "fight.glb" if base and ver["id"] == "anim" else None
+            if fight and fight.is_file():
+                shutil.copyfile(fight, folder / "fight.glb")
+                copied += 1
+                wear = wear | {"fight": "fight.glb"}
             versions.append({k: val for k, val in ver.items() if k != "root"} | {"model": model, "images": images} | wear)
         manifest = {k: val for k, val in gen.items() if k != "id"} | {"versions": versions}
         if gen["id"] in CAST:

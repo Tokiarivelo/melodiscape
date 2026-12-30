@@ -350,6 +350,7 @@ Source de vérité : modèles pydantic dans `apps/api/music_world/schemas/`, enr
 `music-world.job-accepted.v1`, `music-world.chibi-gallery.v1`, `music-world.moderation-queue.v1`, `music-world.project.v1`, `music-world.project-created.v1`, `music-world.session.v1`,
 `music-world.store-template.v1`, `music-world.store-template-page.v1`, `music-world.template.v1`,
 `music-world.layout-result.v1` (disposition : `stored`, `edited` ; `LayoutStep.district` `core | mid | edge`).
+`music-world.chibi-gallery.v1` et `music-world.chibi-cast.v1` donnent pour chaque figurine animée `fightUrl` (nul sans fichier) : sa version légère pour les duels (spec 20), à côté du modèle complet.
 Le schéma de forme (`music-world.shape.v1`, dans le template) a un bloc optionnel `model` pour les modèles 3D créés (§ 6).
 
 `POST /api/projects` (multipart `audio` + `lyrics` .lrc optionnel) répond `202` avec `ProjectCreated`

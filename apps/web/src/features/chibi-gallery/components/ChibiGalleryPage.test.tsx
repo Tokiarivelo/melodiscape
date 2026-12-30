@@ -27,7 +27,7 @@ function generation(number: number, over: Partial<Generation> = {}): Generation 
     summary: '',
     filesAvailable: true,
     versions: [
-      { id: 'raw', label: 'Raw', note: '', modelUrl: `/api/admin/chibi/gen${number}/raw/raw.glb`, yaw: 0, images: [], metrics: [], wearUrl: null, detailUrl: null, placeUrl: null },
+      { id: 'raw', label: 'Raw', note: '', modelUrl: `/api/admin/chibi/gen${number}/raw/raw.glb`, yaw: 0, images: [], metrics: [], wearUrl: null, detailUrl: null, placeUrl: null, fightUrl: null },
       {
         id: 'v2',
         label: 'v2',
@@ -37,7 +37,7 @@ function generation(number: number, over: Partial<Generation> = {}): Generation 
         images: [{ url: `/api/admin/chibi/gen${number}/v2/compare.png`, caption: 'Sheet vs model' }],
         metrics: [{ label: 'IoU', value: '0.891' }],
         wearUrl: null,
-        detailUrl: null, placeUrl: null,
+        detailUrl: null, placeUrl: null, fightUrl: null,
       },
     ],
     ...over,
@@ -83,6 +83,16 @@ describe('ChibiGalleryPage', () => {
     expect(screen.getByRole('status').textContent).toMatch(/too slow/);
   });
 
+  it('shows the fight version of a figure in the same light, without its detail nor its wardrobe', async () => {
+    const [version] = generation(8).versions;
+    render(<ChibiGalleryPage api={fakeApi([generation(8, { versions: [{ ...version!, id: 'anim', detailUrl: '/d.glb', wearUrl: '/w.glb', fightUrl: '/fight.glb' }] })])} sessionApi={MOD} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Fight version' }));
+    await waitFor(() => expect(viewer.show).toHaveBeenLastCalledWith('/fight.glb', expect.any(Number), null));
+    expect(screen.queryByText('Wardrobe')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Fight version' }));
+    await waitFor(() => expect(viewer.show).toHaveBeenLastCalledWith(version!.modelUrl, expect.any(Number), '/d.glb'));
+  });
+
   it('puts the figure in its own place, in another one, or in the plain studio', async () => {
     const animated = (n: number) => generation(n, { versions: [{ ...generation(n).versions[0]!, id: 'anim', placeUrl: `/set${n}.glb` }] });
     render(<ChibiGalleryPage api={fakeApi([animated(7), animated(8)])} sessionApi={MOD} />);
@@ -115,7 +125,7 @@ describe('ChibiGalleryPage', () => {
 
   it('puts another animated figurine opposite, and nobody when asked', async () => {
     viewer.moves.mockReturnValue([{ name: 'combo', kind: 'attack', title: 'Combo', titleFr: 'Combo', seconds: 2 }]);
-    const animated = (n: number) => generation(n, { versions: [{ id: 'anim', label: 'Animated', note: '', modelUrl: `/gen${n}.glb`, yaw: 0, images: [], metrics: [], wearUrl: null, detailUrl: null, placeUrl: null }] });
+    const animated = (n: number) => generation(n, { versions: [{ id: 'anim', label: 'Animated', note: '', modelUrl: `/gen${n}.glb`, yaw: 0, images: [], metrics: [], wearUrl: null, detailUrl: null, placeUrl: null, fightUrl: null }] });
     render(<ChibiGalleryPage api={fakeApi([animated(7), animated(8)])} sessionApi={MOD} />);
     await waitFor(() => expect(viewer.setRival).toHaveBeenCalledWith('/gen7.glb', 0, null));
     fireEvent.change(screen.getByRole('combobox', { name: 'Opponent' }), { target: { value: 'none' } });
@@ -169,7 +179,7 @@ describe('ChibiGalleryPage', () => {
     const move: ChibiMove = { name: 'idle', kind: 'idle', title: 'Guard', titleFr: 'Garde', seconds: 2 };
     viewer.moves.mockReturnValue([move]);
     const worn = (n: number, hat: string): Generation =>
-      generation(n, { versions: [{ id: 'anim', label: 'Animated', note: '', modelUrl: `/m${n}.glb`, yaw: 0, images: [], metrics: [], wearUrl: `/w${n}.glb`, detailUrl: null, placeUrl: null, wearItems: [{ slot: 'hat', title: hat, titleFr: hat }] }] });
+      generation(n, { versions: [{ id: 'anim', label: 'Animated', note: '', modelUrl: `/m${n}.glb`, yaw: 0, images: [], metrics: [], wearUrl: `/w${n}.glb`, detailUrl: null, placeUrl: null, fightUrl: null, wearItems: [{ slot: 'hat', title: hat, titleFr: hat }] }] });
     render(<ChibiGalleryPage api={fakeApi([worn(1, 'Straw hat'), worn(2, 'Helmet')])} sessionApi={MOD} />);
     fireEvent.change(await screen.findByLabelText('Headgear'), { target: { value: 'gen1' } });
     await waitFor(() => expect(viewer.dress).toHaveBeenLastCalledWith({ own: '/w2.glb', hair: null, slots: { hat: { from: '/w1.glb', colour: null } } }));
