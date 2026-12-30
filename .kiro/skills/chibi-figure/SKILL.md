@@ -121,7 +121,7 @@ Expected on a good sheet: outline 0.95, skin 0.76 over five views. The skin scor
 
 **Gate 6 - close-ups, then files.** `--shots face,ear,arms,legs,shoes` next to a crop of the sheet; fix the 3 to 5 visible differences.
 Then: `cast.<gen> ... --curls 0.17 --fine 0.75` and `morpho.export WEB.blend X.glb --decimate 0.13` for the web, `morpho.export OUT.blend X.stl
---height-mm 120` for a printer. The STL must say `0 edges not shared` and no `WARNING`. **Render both files themselves** and look.
+--height-mm 120` for a printer. The STL must say `0 edges not shared` and no `WARNING`. A finished `.glb` with thin plates and open ribbons is printed with `$PY print_solid.py X.glb X.stl --height 180` (parts united as grids; what to do with each: `print_parts/`). **Render both files themselves** and look.
 
 Speed: build `head,hair` and `shirt,arms,legs` as two processes, `$PY -m morpho.join HEAD.blend BODY.blend OUT.blend`; 12 to 16 samples while iterating; one Cycles render at a
 time on 16 GB (two renders and the boards together were killed). A whole example: `references/gen5-jack-chibi/run-morpho.sh`.
