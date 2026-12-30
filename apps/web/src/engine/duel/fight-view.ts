@@ -1,8 +1,8 @@
 /** The picture of a fight: which clip each fighter shows, where and how far in it, from a `FightState` and nothing else. Here fractions are allowed: nothing of this comes back into the fight. */
-import type { ActName, Body, FightState, Match } from './fight';
-import { TICKS } from './rules';
-import type { Attack, Sheet } from './sheet';
-import type { DuelState, FighterState } from './types';
+import { attackOf, type ActName, type Body, type FightState, type Match } from './fight';
+import { RULES, TICKS } from './rules';
+import type { Attack, Sheet, Strike } from './sheet';
+import type { DuelState, FighterState, Zone } from './types';
 
 type Keys = readonly (readonly [tick: number, seconds: number])[];
 interface Pose {
@@ -11,6 +11,7 @@ interface Pose {
   readonly keys: Keys | null;
 }
 const s = (ticks: number): number => ticks / TICKS;
+const heights = (thousandths: number): number => thousandths / 1000;
 const plain = (clip: string, ticks: number): Pose => ({ clip, keys: [[0, 0], [ticks, s(ticks)]] });
 /** A clip of the gallery is a short film: what throws, what lies and what stands up again are three moves of a fight. */
 const DOWN = { flies: 0.06, lands: 0.46, lies: 0.68, turns: 1.4, stands: 2.4 } as const;
@@ -108,4 +109,25 @@ export function pictureOf({ sheets }: Match, state: FightState): DuelState {
     spark: state.blow === 'none' ? null : { kind: state.blow, x: state.blowX / 1000, y: state.blowY / 1000, age: since, power: state.blowPower / 1000 },
     near: nearOf(sheets[0], state.a) ?? nearOf(sheets[1], state.b),
   };
+}
+
+/** From the feet, by the height of a blow: what it passes over, what it passes under. */
+const HEIGHTS = { high: [650, 900], mid: [250, 800], low: [0, 220], over: [-250, 500], throw: [300, 750], burst: [0, 1000] } as const satisfies Record<Strike['height'], readonly [number, number]>;
+const BODY = { stands: 950, crouches: 620, lies: 250 } as const;
+
+/** Both bodies, and the blows that hurt now. A blow touches when its zone meets a body: the rules measure from middle to middle, so half a body is taken off its reach. */
+export function zonesOf({ sheets }: Match, state: FightState): Zone[] {
+  return [state.a, state.b].flatMap((f, i) => {
+    const blow = attackOf(sheets[i]!, f.act);
+    const tall = f.act === 'floor' ? BODY.lies : f.act === 'crouch' || f.act === 'guardlow' || f.act === 'guardedlow' || blow?.crouched ? BODY.crouches : BODY.stands;
+    const zones: Zone[] = [{ kind: 'body', left: heights(f.x - RULES.body), right: heights(f.x + RULES.body), low: heights(f.y), high: heights(f.y + tall) }];
+    for (const strike of f.act === 'throwing' || f.act === 'ultimate' ? [] : (blow?.strikes ?? [])) {
+      if (f.t < strike.from || f.t > strike.to) continue;
+      const [low, high] = HEIGHTS[strike.height];
+      const far = f.x + f.face * (strike.reach - RULES.body);
+      const back = strike.height === 'burst' ? f.x - f.face * (strike.reach - RULES.body) : f.x;
+      zones.push({ kind: 'blow', left: heights(Math.min(back, far)), right: heights(Math.max(back, far)), low: heights(Math.max(0, f.y + low)), high: heights(f.y + high) });
+    }
+    return zones;
+  });
 }

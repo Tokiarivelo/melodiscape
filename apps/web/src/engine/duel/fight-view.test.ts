@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BUTTON } from './buttons';
 import { hands, MATCH, NEAR, play, press } from './fight.fixture';
-import { pictureOf, secondsAt } from './fight-view';
+import { pictureOf, secondsAt, zonesOf } from './fight-view';
 import { begin, step } from './fight';
 
 describe('the picture of a fight', () => {
@@ -30,6 +30,17 @@ describe('the picture of a fight', () => {
     expect(Math.max(...near.map((n) => n.near?.share ?? 0))).toBeGreaterThan(0.95);
     expect(near.filter((n) => n.near).every((n) => n.act === 'ultimate' && n.t > 8)).toBe(true);
     expect(near.at(-1)!.near).toBeNull();
+  });
+  it('draws the reach of a blow: it touches when it meets a body, and only then', () => {
+    for (const x of [-300, -450, -600, -900]) {
+      const states = play(press(BUTTON.heavy), [], 30, { a: { x }, b: { x: 300 } });
+      const meets = states.some((s) => {
+        const [mine, blow, theirs] = [zonesOf(MATCH, s)[0]!, zonesOf(MATCH, s).find((z) => z.kind === 'blow'), zonesOf(MATCH, s).filter((z) => z.kind === 'body')[1]!];
+        expect(mine.right - mine.left).toBeCloseTo(0.58);
+        return blow !== undefined && blow.right >= theirs.left && blow.left <= theirs.right;
+      });
+      expect(meets, `${x}`).toBe(states.some((s) => s.b.act === 'hit'));
+    }
   });
   it('reads a clip by its marks', () => {
     expect(secondsAt([[0, 0], [10, 1], [20, 1.5]], 5, 9)).toBe(0.5);

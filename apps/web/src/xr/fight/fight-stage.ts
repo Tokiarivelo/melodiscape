@@ -34,6 +34,7 @@ import { Fighter } from './fighter';
 import { fightQuality, type FightQuality } from './fight-quality';
 import { FightRatio, LATE_MS } from './fight-ratio';
 import { FightSparks } from './fight-sparks';
+import { FightZones } from './fight-zones';
 
 export interface FighterSource {
   readonly url: string;
@@ -153,7 +154,8 @@ export function createFightStage(container: HTMLElement, { grade: asked = null }
   });
   const ring = new Group();
   const sparks = new FightSparks();
-  scene.add(ring, sparks.mesh);
+  const zones = new FightZones();
+  scene.add(ring, sparks.mesh, zones.group);
   const camera = new PerspectiveCamera(DUEL_FOV, 1, 0.05, 100);
   const pictures = new KTX2Loader().setTranscoderPath(BASIS_TRANSCODER_PATH).detectSupport(renderer);
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).setKTX2Loader(pictures);
@@ -221,6 +223,7 @@ export function createFightStage(container: HTMLElement, { grade: asked = null }
     camera.position.set((eye[0] + x) * height, (eye[1] + y) * height, eye[2] * height);
     camera.lookAt((look[0] + x) * height, (look[1] + y) * height, look[2] * height);
     sparks.show(state.spark, height, camera);
+    zones.show(state.zones, height);
     renderer.render(scene, camera);
     const { triangles, calls } = renderer.info.render;
     most.triangles = Math.max(triangles, most.triangles);
@@ -390,6 +393,7 @@ export function createFightStage(container: HTMLElement, { grade: asked = null }
       clear();
       disc.dispose();
       sparks.dispose();
+      zones.dispose();
       for (const matter of [plain, cast, ...spots.map((s) => s.material)]) matter.dispose();
       key.dispose();
       sky.dispose();

@@ -145,7 +145,7 @@ const LOW: ReadonlySet<ActName> = new Set(['crouch', 'guardlow', 'guardedlow', '
 const THROUGH: ReadonlySet<ActName> = new Set(['thrown', 'held', 'floor', 'roll', 'escape', 'defeat', 'entrance']);
 const GUARDING: ReadonlySet<ActName> = new Set(['idle', 'back', 'crouch', 'guard', 'guardlow', 'guarded', 'guardedlow', 'parry']);
 
-const attackOf = (sheet: Sheet, act: ActName): Attack | undefined => (sheet.attacks as Readonly<Partial<Record<ActName, Attack>>>)[act];
+export const attackOf = (sheet: Sheet, act: ActName): Attack | undefined => (sheet.attacks as Readonly<Partial<Record<ActName, Attack>>>)[act];
 
 function go(f: Body, act: ActName, stun = 0): void {
   f.from = f.act;

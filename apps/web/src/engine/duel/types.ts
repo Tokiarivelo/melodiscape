@@ -50,6 +50,15 @@ export interface Spark {
   readonly power: number;
 }
 
+/** Where a body can be struck, or where a blow strikes: what training draws on demand. On the line, in heights of a fighter. */
+export interface Zone {
+  readonly kind: 'body' | 'blow';
+  readonly left: number;
+  readonly right: number;
+  readonly low: number;
+  readonly high: number;
+}
+
 export interface DuelState {
   readonly fighters: Pair<FighterState>;
   /** How far the picture is thrown by a blow. */
@@ -57,4 +66,5 @@ export interface DuelState {
   readonly spark: Spark | null;
   /** The camera comes near this place of the line, by this share: the sign of an ultimate. */
   readonly near: { readonly x: number; readonly share: number } | null;
+  readonly zones?: readonly Zone[];
 }
