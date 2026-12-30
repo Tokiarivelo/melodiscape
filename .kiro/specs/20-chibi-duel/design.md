@@ -60,3 +60,15 @@ Made by `python -m motion.fight` (skill `chibi-animate` § 5m) from the animated
 | Pixels for each point of the page | up to 2 | 1.2 |
 
 At most 154,497 triangles and 26 draws in a picture (two fighters, effects, the set of Ondin). What is left late: the first entrance, and Feo's ultimate.
+
+# Phase B — the fight
+
+## The rules (`engine/duel/`)
+
+- `buttons.ts`: nine bits, one number a tick. `rules.ts`: the numbers of the fight. `sheet.ts`: the blows of a fighter as data; the short ones are the same for everybody, the string, the powers and the ultimate are read
+  from the marks of the fighter's own clips, so **a new character brings its own fight with its file**.
+- `fight.ts`: `step(match, state, buttons)` gives the next sixtieth of a second. In this order, for both sides at each step: read the buttons, decide, hold (throw, ultimate), move, part the bodies, blows, judge. What one does is always worked
+  out from what the other one was before: seen in a mirror it is the same fight, and two blows at the same tick both count.
+- Lengths are thousandths of a height, shares thousandths, every division cut to a whole number. A state is about eighty numbers; a tick takes 4 millionths of a second on the computer, so eight ticks played again cost nothing.
+- `computer.ts`: sees the other one 26, 18 or 12 ticks late, never its buttons; what is too quick to be seen it guesses, as everybody does. 400 matches between equals: 195 won on the left, 204 on the right.
+- Tests (`fight.test.ts`): every rule, whole numbers, the mirror, the bounds of every gauge, and that no series of buttons holds somebody for ever.

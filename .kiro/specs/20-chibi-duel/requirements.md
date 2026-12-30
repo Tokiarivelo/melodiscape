@@ -49,7 +49,7 @@ Where each rule comes from: `docs/fighting-game-research.md`. The numbers are fi
 
 ## 5. Rules of the fight
 
-5.1 The fight goes by **ticks, 60 a second**, whatever the pace of the pictures. Same inputs, same result, on every device: whole numbers only, no clock, no browser mathematics, random numbers from a seed kept in the state.
+5.1 The fight goes by **ticks, 60 a second**, whatever the pace of the pictures. Same inputs, same result, on every device: whole numbers only, no clock, no browser mathematics, and no chance at all (only the computer opponent draws lots, from a seed).
 5.2 **Moving**: walk, dash and backdash (the direction twice), crouch, jump (straight, forward, back). Fighters cannot walk through each other; the stage has two ends.
 5.3 **Blows**: light and heavy, standing, crouching and in the air; a launcher; a sweep; a string of three; two powers; an ultimate; a throw. Each has a sign, a time when it hurts, a recovery, a reach and a height.
 5.4 **Heights**: high (passes over somebody who crouches), mid (crouching guard does not stop it), low (standing guard does not stop it), throw (guard does not stop it, crouching avoids it).

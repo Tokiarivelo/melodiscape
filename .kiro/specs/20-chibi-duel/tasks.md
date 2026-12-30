@@ -29,7 +29,7 @@ One task = one commit (`20-chibi-duel: <n> <summary>`). One phase = one branch, 
 
 - [x] B.1 Research, requirements and design of phases B and C
   - _Requirements: 5–8_
-- [ ] B.2 `engine/duel/`: the simulation in whole numbers (state in one table of integers, moves as data, step, sum); tests of every rule, replay of random matches
+- [x] B.2 `engine/duel/`: the simulation in whole numbers (a small plain state, moves as data, step, sum); tests of every rule, replay of random matches
   - _Requirements: 5, 7.1_
 - [ ] B.3 The short moves every fighter needs (walk, dash, crouch, jump, guards, blows, throw, dazed, rise): written once for the shared skeleton, packed beside each fight file
   - _Requirements: 5.2–5.8, 1.6_
