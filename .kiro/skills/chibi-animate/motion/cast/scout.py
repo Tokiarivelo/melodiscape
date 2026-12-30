@@ -66,6 +66,7 @@ def parts(swings=False):
             ("top_shirt_*", "with top_shirt"), ("top_*", "with top_cloth"), ("*", "=head")]
 
 
+SEW = dict(top_cloth={})                                                                # sleeves that hang against the side: unpicked (`seams`)
 SPRINGS = [("prop", 11.0, 2.8, 0.0)]                                                    # a weight on a handle
 FACE = dict(mouth=(0.0, 0.79, 0.075))
 OPEN, FIST, SOFT, POINT = (-0.12,) * 5, 1.0, 0.45, (-0.1, 1, 1, 1, 0.9)

@@ -50,7 +50,11 @@ def check(who, src):
     for p in model.parts:
         if p.name.startswith("plinth") or rig.names[p.joints[0, 0]] in free:                    # cloth may lie on the floor
             continue
-        k = r.choice(len(p.v), min(len(p.v), 250), replace=False)
+        hem = np.where(np.isin(p.joints, [*rig.fall, *rig.drop]), p.weights, 0).sum(1) > 0.4            # so may the hem of a coat
+        k = np.flatnonzero(~hem)
+        k = r.choice(k, min(len(k), 250), replace=False)
+        if not len(k):
+            continue
         some.append(glb.Part(p.name, p.v[k], p.n[k], p.c[k], p.f[:0], 0, p.joints[k], p.weights[k]))
     disc = next((p.v for p in model.parts if p.name.startswith("plinth")), None)
     edge, rise = (0.0, 0.0) if disc is None else (float(np.hypot(disc[:, 0], disc[:, 2]).max()), float(np.ptp(disc[:, 1])))
@@ -73,7 +77,7 @@ def check(who, src):
         for s in "rl":
             f = X[:, skeleton.LEG[s] + 2]
             down = (f[:, 1] < rig.rest[skeleton.LEG[s] + 2, 1] + 0.004) & (ch["tuck"][:, 0] < 0.05) & (ch["grow"][:, 0] > -0.5)
-            still = down[1:] & down[:-1] & (np.abs(np.diff(ch["turn"][:, 0])) < 0.5) & (np.abs(np.diff(ch["slide"], axis=0)).max(1) < 1e-3) & (np.abs(np.diff(ch["foot_" + s], axis=0)).max(1) < 1e-3)
+            still = down[1:] & down[:-1] & (np.abs(np.diff(ch["turn"][:, 0] + pose.carried(ch["hips"][:, 1]))) < 0.5) & (np.abs(np.diff(ch["slide"], axis=0)).max(1) < 1e-3) & (np.abs(np.diff(ch["foot_" + s], axis=0)).max(1) < 1e-3)
             step = np.linalg.norm(np.diff(f, axis=0)[:, [0, 2]], axis=1)
             slide = max(slide, float((step * still).max()))
         home = float(np.abs(X[-1] - X[0] if c.loop else X[-1] - rest)[: skeleton.LEG["l"] + 3].max())

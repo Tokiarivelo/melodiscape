@@ -81,6 +81,19 @@ describe('from one body to another', () => {
     }
   });
 
+  it('puts the cloth of an armpit and of a hip between the trunk and the limb, when both files have its joints', () => {
+    const cloth = (fit: BodyFit): BodyFit => ({ ...fit, joints: { ...fit.joints, cap_r: fit.joints.arm_r!, fall_l: fit.joints.thigh_l!, drop_l: fit.joints.shin_l! } });
+    const [a, b] = [body(1), body(1.4, 0.03)];
+    const warps = bodyWarps(cloth(a), cloth(b));
+    const at = (name: string, p: Vector3): Vector3 => warps.get(name)!.move(p, new Vector3());
+    const p = new Vector3(-0.13, 0.5, 0.02);
+    expect(at('cap_r', p).distanceTo(at('chest', p).lerp(at('arm_r', p), 0.5))).toBeLessThan(1e-6);
+    const q = new Vector3(0.05, 0.2, -0.05);
+    expect(at('fall_l', q).distanceTo(at('body', q).lerp(at('thigh_l', q), 0.5))).toBeLessThan(1e-6);
+    expect(at('drop_l', q).distanceTo(at('shin_l', q))).toBeLessThan(1e-6);
+    expect(bodyWarps(cloth(a), b).has('cap_r')).toBe(false);
+  });
+
   it('hangs an unknown joint on the nearest one both have', () => {
     const known = bodyWarps(body(), body());
     expect(sharedJoint('cape', PARENTS, known)).toBe('chest');

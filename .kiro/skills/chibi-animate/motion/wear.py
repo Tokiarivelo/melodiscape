@@ -45,6 +45,9 @@ CAST = {
     "landy": dict(slots=dict(
         hat=("Flower pin, heart, earrings", "Épingle à fleur, cœur, boucles d'oreilles", ["hat_*"]), hair=("Bob, pink underneath", "Carré, rose dessous", ["hair*"]), top=("Black silk, pale sleeves", "Soie noire, manches pâles", ["top_*"]),
         bottom=("Skirt with embroidered flowers", "Jupe aux fleurs brodées", ["bottom_*"]), shoes=("Black boots", "Bottines noires", ["shoes_*"]), prop_r=("Slender sword, pink tassel", "Épée fine au gland rose", ["prop_*"])), hold=dict(prop_r="hand"), skin=["top_skin", "top_arm_*", "bottom_leg*"], gloved="r"),
+    "tany": dict(slots=dict(
+        hat=("Braided earmuffs, white fur", "Cache-oreilles tressés, fourrure blanche", ["hat_*"]), hair=("Long straight hair", "Longs cheveux lisses", ["hair*"]), top=("Pea coat, scarf and tie", "Caban, écharpe et cravate", ["top_*"]),
+        bottom=("Pleated skirt", "Jupe plissée", ["bottom_*"]), shoes=("Loafers, slouch socks", "Mocassins, chaussettes plissées", ["shoes_*"])), skin=["bottom_leg*"]),
     "feo": dict(slots=dict(
         hat=("Coral headphones", "Casque audio corail", ["phones_*"]), hair=("Two puffs", "Deux chignons", ["hair", "puff_*", "tie_*"]), top=("Hoodie with a note", "Sweat à la note", ["hoodie", "hood", "pocket", "cord_*", "cuff_*", "note"]),
         bottom=("Trousers", "Pantalon", ["trousers"]), shoes=("Trainers", "Baskets", ["shoe_*", "midsole_*", "sole_*", "lace_*"]), prop_r=("Music player", "Lecteur de musique", ["player*"])), hold=dict(prop_r="hand"), with_={"cable*": ("hat", "prop_r")}),

@@ -16,7 +16,7 @@ HANDS = dict(l=Hand((0.204, 0.442, 0.013), scout.TURN[1], 0.00114, 1))          
 SPRINGS = [("sash", 5.0, 5.0, 45.0, 34), ("tassel", 10.0, 3.0, 4.0, 80)]
 PARTS = [("prop_tassel", "=tassel"), ("prop_*", "=hand_r"), ("hand_r", "=hand_r"), ("hand_l", "~hand_l"), ("plinth", "=root"), ("head", "~neck"), ("shoes_*_r", "=foot_r"), ("shoes_*_l", "=foot_l"),
          ("bottom_cloth", "~arms skirt"), ("bottom_under", "~arms skirt"), ("bottom_leg", "~legs"), ("bottom_trim", "on bottom_cloth"), ("bottom_*", "on bottom_cloth"),
-         ("top_tail_*", "=sash"), ("top_skin", "~trunk"), ("top_cloth", "~trunk"), ("top_obi", "~trunk"), ("top_gold", "~trunk"), ("top_sash", "~trunk"), ("top_arm_*", "~arms"), ("top_sleeve_*", "~arms"), ("top_cuff_r", "on top_sleeve_r"),
+         ("top_tail_*", "=sash"), ("top_skin", "~trunk"), ("top_cloth", "~trunk"), ("top_obi", "~trunk"), ("top_gold", "~trunk"), ("top_sash", "~trunk"), ("top_arm_*", "~arms"), ("top_sleeve_r", "~arm_r"), ("top_sleeve_l", "~arm_l"), ("top_cuff_r", "on top_sleeve_r"),
          ("top_cuff_l", "on top_sleeve_l"), ("top_ring_*", "~arms"), ("top_tassel_r", "with top_sleeve_r"), ("top_tassel_l", "with top_sleeve_l"), ("top_pearls_r", "on top_arm_r"), ("top_pearls_l", "on top_arm_l"),
          ("top_nape", "=chest"), ("top_*", "on top_cloth"), ("*", "=head")]
 FACE = dict(mouth=(0.0, 0.7715, 0.040))

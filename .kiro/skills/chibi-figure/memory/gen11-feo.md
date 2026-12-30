@@ -28,6 +28,7 @@ Place (`chibi-decor/sets.py`): feo: a stage with its loudspeakers and rays.
 - Step under the chin, not in the shape: the mesher skipped blocks of a bent field; `kit.mesh` follows the surface now.
 - The generator turned the player into a camera, a cup, an ice cream in the imagined views: never take a prop from them.
 - Red light on brown skin: lower the lamp's strength before its place.
+- The hoodie's side rose with the arm: sleeves unpicked by `SEW` (chibi-animate § 5k).
 
 ## Numbers to reuse
 - Camera 4 degrees above, not 10.

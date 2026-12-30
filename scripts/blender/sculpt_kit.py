@@ -302,10 +302,11 @@ class Sculpt(Town):
 
     # -- drawings thrown on a solid ------------------------------------------------------------------------------------
     @staticmethod
-    def thrown(field, way: str, start: float, end: float, steps: int = 72):
+    def thrown(field, way, start: float, end: float, steps: int = 72):
         """Surface for the kit: "side" (x, z) on the -Y side, "front" (y, z) at +X, "back" (-y, z) at -X, "top" (x, y), "belly" (x, -y).
-        The first place met from `start` towards `end`."""
-        make = {"side": lambda p, w: np.column_stack([p[:, 0], w, p[:, 1]]), "front": lambda p, w: np.column_stack([w, p[:, 0], p[:, 1]]), "back": lambda p, w: np.column_stack([w, -p[:, 0], p[:, 1]]), "top": lambda p, w: np.column_stack([p[:, 0], p[:, 1], w]), "belly": lambda p, w: np.column_stack([p[:, 0], -p[:, 1], w])}[way]
+        `way` can also be a function (points (n, 2), distances) -> places, for a sheet that leans. The first place met from `start` towards `end`:
+        a search that ends too soon leaves its points hanging in the air."""
+        make = way if callable(way) else {"side": lambda p, w: np.column_stack([p[:, 0], w, p[:, 1]]), "front": lambda p, w: np.column_stack([w, p[:, 0], p[:, 1]]), "back": lambda p, w: np.column_stack([w, -p[:, 0], p[:, 1]]), "top": lambda p, w: np.column_stack([p[:, 0], p[:, 1], w]), "belly": lambda p, w: np.column_stack([p[:, 0], -p[:, 1], w])}[way]
         ws = np.linspace(start, end, steps)
 
         def surface(p):

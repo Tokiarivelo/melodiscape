@@ -30,6 +30,7 @@ Place (`chibi-decor/sets.py`): voninafo: a volcano; fanilo: a pier with lanterns
 - Sleeve crumpled at 104 degrees of elbow: 60.
 - The score moved with a held staff: lay the outlines on each other by best overlap (`morpho.deliver`).
 - A chosen colour dyed the strap: weigh colours by surface, not by points.
+- Tunic and belt rose with the arms, Rivotra's wide sleeves most of all: `scout.SEW` (chibi-animate § 5k).
 
 ## Numbers to reuse
 - Camera 8 degrees above; bodies turned 24, 24, -12, 12, 12.

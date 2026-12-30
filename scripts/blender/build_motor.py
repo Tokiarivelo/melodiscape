@@ -10,7 +10,7 @@ Own designs from the proportions of real cars: no make, no badge. Nose toward +X
 
 How a body is drawn (`Shape`): the side view, the plan and the section of the lower body, crossed with round edges; the same for the
 cabin; the two joined with a fillet; swollen round the wheels. Then the knife: cabin hollowed, windows, wheel arches, lamps, grilles,
-gaps of 6 mm between the panels.
+gaps of 7 mm between the panels.
 """
 
 from __future__ import annotations
@@ -23,54 +23,77 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build_architecture as ba  # noqa: E402
 import numpy as np  # noqa: E402
 from real_kit import MATTER, grown, rrect, smooth_path, srgb  # noqa: E402
-from sculpt_kit import Sculpt, chain, drum, ease, ell, outline, prism, resample, ribbon_loop, slab_box, smax, smin  # noqa: E402
+from sculpt_kit import Solid, Sculpt, chain, drum, ease, ell, evaluate, gradient, outline, prism, resample, ribbon_loop, slab_box, smax, smin  # noqa: E402
 
 BLACK, TRIM, SEAT, INK = "#0d0e10", "#1c1d20", "#2b2c30", "#08090a"
 SILVER, ALLOY = "#c9cdd2", "#b9bdc3"
+SHEET = 0.028  # how thick a panel is drawn
+GAP = 0.0052
+
+
+def fair(points, n: int = 240) -> np.ndarray:
+    """A line drawn with a spline of drawing offices: its curvature never jumps, so a reflection glides along it without a fold."""
+    from scipy.interpolate import CubicSpline
+    p = np.asarray(points, float)
+    t = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1) ** 0.5)])
+    return CubicSpline(t, p, bc_type="natural")(np.linspace(0, t[-1], n))
+
+
+def ridge(t):
+    """A crease of the sheet: 1 on its line, dying on both sides, its top just round enough to hold a thread of light."""
+    return np.exp(0.2 - np.sqrt(t * t + 0.04))
 
 
 def shape(c: dict):
     """The closed outside of the body as a field."""
+    from scipy.interpolate import CubicSpline
     L, W = c["L"], c["W"]
     X = lambda u: L / 2 - u  # the drawings count from the nose
-    side = outline([(X(u), z) for u, z in smooth_path(c["body"], 8)] + [(X(u), z) for u, z in c["under"]])
-    cab = outline([(X(u), z) for u, z in smooth_path(c["cabin"], 8)] + [(X(c["cabin"][-1][0] + 0.05), 0.62), (X(c["cabin"][0][0] - 0.05), 0.62)])
     h = W / 2
-    zs, zb = c["shoulder"], c["belt"]
-    sec = [(0, c["sill"]), (h * 0.80, c["sill"]), (h * 0.93, c["sill"] + 0.05), (h * 0.985, c["sill"] + 0.20), (h * 1.0, zs - 0.26), (h * 0.992, zs - 0.12), (h * 1.0, zs), (h * 0.965, zs + 0.035), (h * 0.945, zb), (h * 0.90, zb + 0.20), (h * 0.80, zb + 0.5), (0, zb + 0.5)]
-    section = outline(sec + [(-y, z) for y, z in sec[::-1][1:-1]])
-    t, r = c["tumble"], h * 0.955
-    top = c["roof"]
-    cs = [(0, 0.5), (r, 0.5), (r, zb), (r - t * 0.33, zb + (top - zb) * 0.45), (r - t * 0.78, zb + (top - zb) * 0.86), (r - t * 1.15, top + 0.05), (0, top + 0.09)]
-    cabin_section = outline(cs + [(-y, z) for y, z in cs[::-1][1:-1]])
+    body = fair(c["body"])
+    side = outline([(X(u), z) for u, z in body] + [(X(u), z) for u, z in c["under"]])
+    cab = outline([(X(u), z) for u, z in fair(c["cabin"])] + [(X(c["cabin"][-1][0] + 0.05), 0.62), (X(c["cabin"][0][0] - 0.05), 0.62)])
+    sill, zs, zb, top = c["sill"], c["shoulder"], c["belt"], c["roof"]
+    # half width at each height, in shares of the largest: sill tucked under, widest under the crease, shoulder leaning in
+    wide = CubicSpline([sill - 0.05, sill + 0.05, sill + 0.20, (sill + zs) / 2 + 0.05, zs, zb, zb + 0.22], [0.905, 0.955, 0.985, 1.0, 0.992, 0.958, 0.84], bc_type="natural")
+    r0, t = h * 0.955, c["tumble"]
     k = c.get("corner", 4.2)
-    a = np.linspace(-math.pi / 2, math.pi / 2, 40)
+    a = np.linspace(-math.pi / 2, math.pi / 2, 80)
     e = lambda s, p: np.sign(s) * np.abs(s) ** (2 / p)
     front = [(L / 2 - 0.55 + 0.55 * e(np.cos(q), 2.6), h * 1.01 * e(np.sin(q), k)) for q in a]
     rear = [(-L / 2 + 0.45 - 0.45 * e(np.cos(q), 2.8), -h * 1.01 * e(np.sin(q), k)) for q in a]
     plan = outline(front + rear)
     wheels = [X(c["fo"]), X(c["fo"] + c["wb"])]
     ra = c["arch"]
+    z0, z1, deep = c.get("line", (zs - 0.05, zs + 0.03, 0.006))  # the crease of the doors: height at the front wheel, at the tail, how sharp
+    y0, y1, fold = c.get("hood_line", (0.40, 0.60, 0.005))  # the two folds of the bonnet: from the grille to the windscreen
 
     def field(P):
         x, y, z = P[:, 0], P[:, 1], P[:, 2]
+        u = L / 2 - x
         n = np.abs(y) / h
-        crown = 0.05 * n**2.6
+        crown = 0.020 * n**2 + 0.022 * n**6
         nose, tail = c.get("bow", 0.17) * n**2.6, 0.12 * n**2.8
         x1 = x + nose * ease((x + 0.2) / 1.6) - tail * ease((-x + 0.2) / 1.6)
-        low = smax(smax(side(x1, z + crown), section(y, z), 0.10), plan(x, y), 0.14)
+        flank = (np.abs(y) - h * wide(np.clip(z, sill - 0.05, zb + 0.22))) * 0.97
+        low = smax(smax(side(x1, z + crown), flank, 0.09), plan(x, y), 0.14)
         bow = 0.13 * n**2.4
         x2 = x + bow * ease((x + 0.3) / 0.8) - 0.10 * n**2.4 * ease((-x - 0.3) / 0.8)
-        up = smax(cab(x2, z + 0.035 * n**2), cabin_section(y, z), 0.13)
+        q = np.clip((z - zb) / (top - zb), -0.6, 1.3)
+        q = np.sqrt(q * q + 0.01) - 0.1  # under the belt the cabin draws in again: wider than the body there, it made a step along the doors
+        lean = (np.abs(y) - r0 + 1.14 * t * (0.72 * q + 0.43 * q * q)) * 0.93
+        up = smax(cab(x2, z + 0.035 * n**2), lean, 0.13)
         d = smin(low, up, 0.05)
-        for w in wheels:  # the wings swell round the wheels
+        out = ease((n - 0.55) / 0.35)
+        for w in wheels:  # the wings swell a little round the wheels, and end in a lip
             r = np.hypot(x - w, z - c["r"])
-            swell = smax(smax(r - ra - 0.055, np.abs(y) - h - 0.012, 0.05), 0.55 - np.abs(y), 0.05)
-            d = smin(d, smax(swell, c["sill"] + 0.10 - z, 0.06), 0.09)
-        for zone in c.get("dents", ()):  # hollows and folds: (x0, x1, z, tall, deep)
-            u0, u1, zz, tall, deep = zone
-            on = ease((X(u0) - x) / 0.25) * ease((x - X(u1)) / 0.25) * np.exp(-(((z - zz) / tall) ** 2)) * ease((n - 0.8) / 0.12)
-            d = d + deep * on
+            d = d - out * ease((z - sill) / 0.12) * (0.010 * np.exp(-(((r - ra) / 0.20) ** 2)) + c.get("lip", 0.009) * np.exp(-(((r - ra) / 0.035) ** 2)))
+        along = ease((u - 0.55) / 1.0) * ease((L - 0.25 - u) / 1.0)
+        line = z0 + (z1 - z0) * np.clip((u - c["fo"]) / (L - c["fo"]), 0, 1.1)
+        d = d - out * along * deep * ridge((z - line) / 0.060)
+        d = d + out * ease((u - c["fo"] - 0.35) / 0.9) * ease((c["fo"] + c["wb"] - 0.35 - u) / 0.9) * c.get("scoop", 0.015) * np.exp(-(((z - sill - 0.27) / 0.11) ** 2))
+        fold_y = y0 + (y1 - y0) * np.clip((u - 0.1) / 1.2, 0, 1)
+        d = d - ease((z - 0.62) / 0.1) * ease((u - 0.12) / 0.35) * ease((c["cabin"][0][0] + 0.35 - u) / 0.35) * fold * ridge((np.abs(y) - fold_y) / 0.07)
         return d
 
     return field, wheels, X
@@ -118,27 +141,27 @@ def _m4(R):
     return Matrix(R.tolist()).to_4x4()
 
 
-def seat(k: Sculpt, x: float, y: float, z: float, w: float = 0.50, colour=SEAT, bench: bool = False, keep: float = 0.35) -> None:
+def seat(k: Sculpt, x: float, y: float, z: float, w: float = 0.50, colour=SEAT, bench: bool = False, keep: float = 0.35, tall: float = 0.60) -> None:
     """A car seat: cushion, back with its bolsters, head rest on two steel rods."""
     def body(P):
         q = P - np.array([x, y, z])
         a = math.radians(16)
         lean = np.column_stack([q[:, 0] * math.cos(a) + q[:, 2] * math.sin(a), q[:, 1], -q[:, 0] * math.sin(a) + q[:, 2] * math.cos(a)])
         cushion = slab_box(q, (-0.24, -w / 2, -0.10), (0.27, w / 2, 0.05), 0.05)
-        back = slab_box(lean, (-0.32, -w / 2 + 0.01, -0.02), (-0.19, w / 2 - 0.01, 0.60), 0.055)
+        back = slab_box(lean, (-0.32, -w / 2 + 0.01, -0.02), (-0.19, w / 2 - 0.01, tall), 0.055)
         d = smin(cushion, back, 0.05)
         if not bench:
             for s in (-1, 1):
                 d = smin(d, chain(q, [(-0.20, s * (w / 2 - 0.05), 0.04, 0.045), (0.0, s * (w / 2 - 0.045), 0.055, 0.05), (0.22, s * (w / 2 - 0.05), 0.03, 0.04)], 3), 0.04)
                 d = smin(d, chain(lean, [(-0.20, s * (w / 2 - 0.05), 0.08, 0.045), (-0.18, s * (w / 2 - 0.05), 0.28, 0.05), (-0.21, s * (w / 2 - 0.06), 0.52, 0.04)], 3), 0.04)
         for hy in ((0,) if not bench else (-w * 0.32, w * 0.32)):
-            d = np.minimum(d, slab_box(lean - np.array([0, hy, 0]), (-0.31, -0.13, 0.65), (-0.21, 0.13, 0.82), 0.045))
+            d = np.minimum(d, slab_box(lean - np.array([0, hy, 0]), (-0.31, -0.13, tall + (0.05 if tall >= 0.6 else 0.02)), (-0.21, 0.13, tall + (0.22 if tall >= 0.6 else 0.15)), 0.045))
         return d
 
     k.put(k.solid(body, (x - 0.62, y - w / 2 - 0.1, z - 0.18), (x + 0.36, y + w / 2 + 0.1, z + 0.94), 0.022, keep), colour, "cloth")
     for hy in ((0,) if not bench else (-w * 0.32, w * 0.32)):
         for s in (-1, 1):
-            k.bar((x - 0.42, y + hy + s * 0.05, z + 0.52), (x - 0.445, y + hy + s * 0.05, z + 0.66), 0.006, SILVER, "chrome", 6)
+            k.bar((x - 0.40 - (tall - 0.6) * -0.28, y + hy + s * 0.05, z + tall - 0.08), (x - 0.425 - (tall - 0.6) * -0.28, y + hy + s * 0.05, z + tall + 0.06), 0.006, SILVER, "chrome", 6)
 
 
 def both(k: Sculpt, build) -> None:
@@ -204,13 +227,19 @@ def car(c: dict):
     roof = c["roof"]
     floor = 0.30 + (r - 0.31)
     u0, u1 = c["room"]
-    room = lambda P: smax(field(P) + 0.045, slab_box(P, (X(u1), -h, floor), (X(u0), h, 3), 0.05), 0.05)
-    shell = lambda P: np.maximum(field(P), -room(P))
+    deep = c["sill"] + 0.045  # the shell is hollow from end to end, so that every panel cut out of it comes away; the walls inside are put back below
+    wall = c["cowl"][0] + 0.03  # the bulkhead between the engine and the feet
+    room = lambda P: smax(field(P) + 0.045, slab_box(P, (X(u1), -h, deep), (X(wall), h, 3), 0.02), 0.025)
+    bays = [(X(wall + 0.03), L / 2 + 0.2)] + ([(-L / 2 - 0.2, X(c["boot"]))] if c.get("boot") else [])
+    hold = lambda P: np.min([smax(field(P) + SHEET, slab_box(P, (a, -h, deep), (b, h, 3), 0.01), 0.02) for a, b in bays], axis=0)
+    shell = lambda P: np.maximum(np.maximum(field(P), -room(P)), -hold(P))
     lo, hi = (-L / 2 - 0.08, -h - 0.10, 0.08), (L / 2 + 0.08, h + 0.10, roof + 0.10)
-    s = k.solid(shell, lo, hi, c.get("step", 0.02), 0.6, lambda P: np.where(np.abs(field(P)) > 0.004, 1.0, np.where(P[:, 2] < c["sill"] + 0.04, 0.8, 0.02)))
+    s = k.solid(shell, lo, hi, c.get("step", 0.02), 0.5, lambda P: np.where(np.abs(field(P)) > 0.004, 1.0, np.where(P[:, 2] < c["sill"] + 0.04, 0.8, 0.02)))
     s.field = field
     side = k.thrown(field, "side", -h - 0.06, -0.15)
     front = k.thrown(field, "front", L / 2 + 0.06, 0.25)
+    cabin_front = k.thrown(field, "front", L / 2 + 0.06, -0.8, 160)
+    cabin_back = k.thrown(field, "back", -L / 2 - 0.06, 0.6, 160)
     back = k.thrown(field, "back", -L / 2 - 0.06, -0.15)
     top = k.thrown(field, "top", roof + 0.12, 0.5)
     U = lambda pts: np.array([(X(u), z) for u, z in pts])
@@ -237,10 +266,20 @@ def car(c: dict):
             cut.append(prism(resample(g, 0.035), "y", s_ * 0.30, s_ * (h + 0.3)))
     ws, bl = c["screen"], c["back_glass"]
     mk = lambda q: ccw(corner(np.array([(-q[1], q[0]), (q[1], q[0]), (q[3], q[2]), (-q[3], q[2])]), 0.06))
-    screen, rear_glass = mk(ws), mk(bl)
-    bend = lambda g, a: np.column_stack([g[:, 0], g[:, 1] + a * (1 - (g[:, 0] / h) ** 2)])  # their lower and upper edges are arcs
-    screen, rear_glass = bend(resample(screen, 0.12), 0.030), bend(resample(rear_glass, 0.12), 0.022)
-    cut += [k.slab(front, screen, 0.06, 0.12, 0.10), k.slab(back, rear_glass, 0.06, 0.12, 0.10)]
+    bend = lambda g, a, long: np.column_stack([g[:, 0], g[:, 1] + a * g[:, 1] / long * (1 - (g[:, 0] / h) ** 2)])  # their upper edge is an arc
+
+    def leaning(surf, z0, z1, flip):
+        """The plane a pane leans in: its drawing keeps its true size there, thrown from the front its rubber joint would be three times too wide at the roof."""
+        a, b = surf(np.array([[0.0, z0], [0.0, z1]]))
+        long = np.linalg.norm(b - a)
+        t = (b - a) / long
+        n = np.cross((0, flip, 0), t)
+        return k.thrown(field, lambda p, w: a + np.outer(p[:, 1], t) + np.outer(p[:, 0] * flip, (0, 1, 0)) + np.outer(w, n), 0.16, -0.30), long
+
+    (on_screen, long_s), (on_back, long_b) = leaning(cabin_front, ws[0], ws[2], 1), leaning(cabin_back, bl[0], bl[2], -1)
+    screen, rear_glass = mk((0.0, ws[1], long_s, ws[3])), mk((0.0, bl[1], long_b, bl[3]))
+    screen, rear_glass = bend(resample(screen, 0.06), 0.045, long_s), bend(resample(rear_glass, 0.06), 0.035, long_b)
+    cut += [k.slab(on_screen, screen, 0.06, 0.12, 0.10), k.slab(on_back, rear_glass, 0.06, 0.12, 0.10)]
     # the wheels -------------------------------------------------------------------------------------------------------
     for w in wheels:
         for s_ in (-1, 1):
@@ -256,16 +295,8 @@ def car(c: dict):
             cut.append(k.slab(surf, ccw(q), 0.05, down, 0.05))
     for loop, down, *_ in c["grilles"]:
         cut.append(k.slab(front, ccw(corner(loop, 0.05)), 0.05, down, 0.07))
-    for surf, path, closed in c["gaps"](X, c):
-        surf = {"side": side, "front": front, "back": back, "top": top}[surf]
-        cutters = k.gap(surf, path, 0.0055, 0.016, 0.05, closed)
-        cut.append(cutters)
-        if surf is side:
-            v, f = cutters
-            cut.append((v * (1, -1, 1), [t[::-1] for t in f]))
-        elif not closed and np.abs(np.asarray(path)[:, 0 if surf in (front, back) else 1]).min() > 0.05:
-            other = np.asarray(path) * ((-1, 1) if surf in (front, back) else (1, -1))
-            cut.append(k.gap(surf, other, 0.0055, 0.016, 0.05, closed))
+    for v, f in panels(k, c, X, field, side, front, top, [(loop, kind) for _, loop, kind, _ in pods]):
+        cut.append((v, f))
     dishes = []
     for u, z in c["handles"]:
         d = ccw(np.array([(X(u) + 0.075 * math.cos(a), z + 0.026 * math.sin(a)) for a in np.linspace(0, math.tau, 24, endpoint=False)]))
@@ -273,6 +304,7 @@ def car(c: dict):
         v, f = k.slab(side, d, 0.03, 0.018, 0.04)
         cut += [(v, f), (v * (1, -1, 1), [t[::-1] for t in f])]
     s = s.cut(*cut)
+    seam = c["clad"] if c.get("clad") else c["sill"] + 0.055
     if c.get("clad"):  # black plastic along the sills and round the arches of an SUV
         zc = c["clad"]
         line = [(L / 2 + 0.3, zc), *[(w + (ra + 0.075) * math.cos(a), max(zc, r + (ra + 0.075) * math.sin(a))) for w in wheels for a in np.linspace(0, math.pi, 22)], (-L / 2 - 0.3, zc), (-L / 2 - 0.3, 0.0), (L / 2 + 0.3, 0.0)]
@@ -281,20 +313,23 @@ def car(c: dict):
     else:
         low, s = s.split(prism([(L / 2 + 0.3, c["sill"] + 0.055), (-L / 2 - 0.3, c["sill"] + 0.055), (-L / 2 - 0.3, 0.0), (L / 2 + 0.3, 0.0)], "y", -h - 0.3, h + 0.3))
         k.put(low, "#1b1c1f", "rubber", ("#141517", "rubber"))
-    k.put(s, "#ffffff", "livery", ("#17181b", "rubber"))
+    skin_of(k, s, field, room, hold)
+    for w in wheels:  # what is seen above a tyre
+        both(k, lambda: liner(k, w, r, ra, h))
 
     # panes ------------------------------------------------------------------------------------------------------------
     tint = "#1c2428"
     def panes():
-        for g, q in zip(c["glass"], c["glass"][1:]):  # gloss black between the side windows
+        for g, q, cut_at in zip(c["glass"], c["glass"][1:], (c["mid"], c.get("rear_cut"))):  # black between the side windows, on both sides of the gap
             a, b = sorted(g, key=lambda p: -p[0])[:2], sorted(q, key=lambda p: p[0])[:2]
             (a0, a1), (b0, b1) = sorted(a, key=lambda p: p[1]), sorted(b, key=lambda p: p[1])
-            k.pane(side, ccw(U([a0, b0, b1, a1])), 0.0035, "#0c0d0f", "paint", 0.03)
+            for (p0, p1), (q0, q1) in (((a0, a1), ((cut_at - 0.006, a0[1]), (cut_at - 0.006, a1[1]))), (((cut_at + 0.006, b0[1]), (cut_at + 0.006, b1[1])), (b0, b1))):
+                k.pane(side, ccw(U([p0, q0, q1, p1])), 0.0030, "#101114", "rubber", 0.03)
         for g in glass:
             k.glaze(side, resample(g, 0.10), 0.030, 0.012, tint, "#0e0f11")
     both(k, panes)
-    k.glaze(front, screen, 0.035, 0.010, tint, "#0e0f11")
-    k.glaze(back, rear_glass, 0.035, 0.010, tint, "#0e0f11")
+    k.glaze(on_screen, screen, 0.035, 0.010, tint, "#0e0f11")
+    k.glaze(on_back, rear_glass, 0.035, 0.010, tint, "#0e0f11")
     # what is in the lamps and in the grilles
     for surf, loop, kind, down in pods:
         both(k, lambda: lamp_pod(k, surf, loop, kind, down))
@@ -341,9 +376,13 @@ def car(c: dict):
         q = front(np.column_stack([np.linspace(y0, y1, 6), np.linspace(wz, wz + 0.02, 6)])) + (0.008, 0, 0.008)
         k.tube(q, 0.006, BLACK, "rubber", 6)
         k.tube([q[2] + (0.0, 0, 0.004), front(np.array([[y0 - 0.05, wz - 0.06]]))[0] + (0.012, 0, 0.006)], 0.007, BLACK, "plain", 6)
-    if c.get("fin", True):
-        p = top(np.array([[c["fin_x"], 0.0]]))[0]
-        k.put(k.solid(lambda P: smax(ell(P, p + (0.0, 0, 0.0), (0.10, 0.026, 0.055)), p[2] - 0.004 - P[:, 2], 0.004), p - 0.13, p + 0.13, 0.007, 0.6), "#ffffff", "livery")
+    if c.get("fin"):  # the aerial: a small fin that leans back
+        p = top(np.array([[X(c["fin"]), 0.0]]))[0]
+        def fin(P):
+            q = P - p
+            up = np.clip((q[:, 2] + 0.01) / 0.065, 0, 1)
+            return smax(smax(np.abs(q[:, 1]) - 0.021 * (1 - 0.72 * up), smax(q[:, 0] - 0.075 + 0.115 * up**0.8, -q[:, 0] - 0.075 - 0.012 * up, 0.01), 0.018), smax(q[:, 2] - 0.055, -q[:, 2] - 0.012, 0.004), 0.012)
+        k.put(k.solid(fin, p - 0.11, p + 0.11, 0.006, 0.6), "#ffffff", "livery")
     for y in c.get("pipes", ()):
         p = back(np.array([[-y, c["sill"] + 0.09]]))[0]
         k.lathe([(-0.02, 0.040), (0.10, 0.040), (0.10, 0.034), (-0.018, 0.034)], (p[0] - 0.0, y, c["sill"] + 0.045), SILVER, "chrome", "X", 20)
@@ -362,7 +401,11 @@ def car(c: dict):
     xs, zf = c["seats"], floor + 0.24
     for y in (-0.36, 0.36):
         seat(k, X(xs[0]), y, zf, 0.50, c.get("cloth", SEAT))
-    seat(k, X(xs[1]), 0.0, zf + 0.02, W - 0.52, c.get("cloth", SEAT), True)
+    first = len(k.v)
+    seat(k, X(xs[1]), 0.0, zf + 0.02, W - 0.52, c.get("cloth", SEAT), True, tall=c.get("rear_back", 0.60))
+    out = max(evaluate(field, v).max() for v in k.v[first - 6 :])
+    if out > -0.05:  # (a head rest came through the rear window of the saloons: never again)
+        raise ValueError(f"{c['name']}: a seat is {-out * 1000:.0f} mm under the skin of the body, 50 at least")
     zb = c["belt"]
     dash = lambda P: smax(slab_box(P, (X(u0) - 0.62, -h, zb - 0.32), (X(u0) - 0.03, h, zb - 0.015 + 0.0), 0.06), room(P) + 0.004, 0.02)
     k.put(k.solid(dash, (X(u0) - 0.75, -h - 0.05, zb - 0.45), (X(u0) + 0.1, h + 0.05, zb + 0.1), 0.026, 0.4), "#212327", "rubber")
@@ -377,6 +420,12 @@ def car(c: dict):
     k.box((X(u0) - 0.55, 0.0, zb + 0.045), (0.02, 0.26, 0.15), "#0b1a26", "screen", 0.006)
     p = front(np.array([[0.0, ws[2] - 0.05]]))[0]
     k.box(p + (-0.10, 0, -0.02), (0.03, 0.22, 0.06), "#1a1b1d", "rubber", 0.012)
+    walls = [(wall, wall + 0.03, deep + 0.01, 3)]
+    if c.get("boot"):  # behind the back seat: the wall of the boot and the shelf under the rear window
+        walls += [(c["boot"] - 0.03, c["boot"], deep + 0.01, 3), (xs[1] + 0.40, c["boot"], zb - 0.02, zb + 0.005)]
+    for a, b, low_z, high_z in walls:
+        plate = lambda P: smax(field(P) + 0.052, slab_box(P, (X(b), -h, low_z), (X(a), h, high_z), 0.004), 0.004)
+        k.put(k.solid(plate, (X(b) - 0.05, -h, deep - 0.05), (X(a) + 0.05, h, min(high_z, zb + 0.25) + 0.05), 0.014, 0.12), "#1a1b1e", "cloth")
     k.box((0, 0, 0.0 + floor - 0.02), (X(u0) - X(u1) - 0.1, W - 0.35, 0.02), "#17181a", "cloth", 0.004)
     whole = lambda P: np.minimum(field(P), np.min([slab_wheel(P, w, s_ * (h - 0.13), r) for w in wheels for s_ in (-1, 1)], axis=0))
     if c.get("paint"):  # a taxi, a police car: its own colour, not the one the app gives
@@ -384,7 +433,7 @@ def car(c: dict):
             if len(m) and m[0] == MATTER["livery"]:
                 k.c[i], k.m[i] = np.tile(srgb(c["paint"]), (len(m), 1)), np.full(len(m), float(MATTER["paint"]))
     k.stand_in(whole, (-L / 2 - 0.1, -h - 0.1, -0.05), (L / 2 + 0.1, h + 0.1, roof + c.get("above", 0.12)), 0.05, 0.22)
-    return k.finish(c["name"], 0.72, 0.55, 28, ground=True)
+    return k.finish(c["name"], 0.72, 0.55, 28, ground=True, lift=0.007)
 
 
 def slab_wheel(P, x, y, r):
@@ -406,51 +455,151 @@ def smooth_loop(loop, n: int = 5):
 
 
 # -- the four bodies ---------------------------------------------------------------------------------------------------
-def gaps(front_cut, mid, rear_cut, belt, hood, hatch, seam):
-    """Panel gaps: front door edge, the pillar between the doors, the back edge, bonnet, tail gate, bumpers."""
-    def lines(X, c):
-        z0 = c["sill"] + 0.13
-        w0, w1 = c["fo"], c["fo"] + c["wb"]
-        ra = c["arch"] + 0.045
-        out = [("side", [(X(front_cut), belt + 0.01), (X(front_cut - 0.015), belt - 0.25), (X(front_cut - 0.01), z0), (X(mid), z0)], False), ("side", [(X(mid), belt + 0.02), (X(mid), z0)], False)]
-        if rear_cut:
-            q = [(X(rear_cut), belt + 0.02), (X(rear_cut - 0.02), c["r"] + ra * 0.93)]
-            a1 = math.acos(min(1, max(-1, (w1 - rear_cut + 0.02) / ra)))
-            q += [(X(w1 - ra * math.cos(a)), c["r"] + ra * math.sin(a)) for a in np.linspace(a1, 0.20, 12)]
-            q += [(X(w1 - ra * 0.985), z0), (X(mid), z0)]
-            out.append(("side", q, False))
-        (hu0, hz), (hu1, hy) = hood
-        out.append(("top", [(X(hu1), -hy + 0.03), (X((hu0 + hu1) / 2), -hy), (X(hu0) - c.get("bow", 0.17) * (hy * 0.95 / (c["W"] / 2)) ** 2.6 - 0.074, -hy * 0.95)], False))
-        bow = lambda y: c.get("bow", 0.17) * (abs(y) / (c["W"] / 2)) ** 2.6
-        out.append(("top", [(X(hu0) - bow(y) - 0.10 * (abs(y) / hy) ** 6, y) for y in np.linspace(-hy * 0.95, hy * 0.95, 21)], False))
-        if hatch:
-            (z_low, y_low, z_top, y_top) = hatch
-            out.append(("back", [(y_top, z_top), (y_low, (z_top + z_low) / 2 + 0.05), (y_low, z_low), (0.0, z_low - 0.01)], False))
-            out.append(("back", [(-y_top, z_top), (-y_low, (z_top + z_low) / 2 + 0.05), (-y_low, z_low), (0.0, z_low - 0.01)], False))
-        out.append(("side", [(X(w0 - ra * math.cos(math.radians(seam[1]))), c["r"] + ra * math.sin(math.radians(seam[1]))), (X(0.34), seam[0]), (X(0.2), seam[0] + 0.01)], False))
-        out.append(("side", [(X(w1 + ra * math.cos(math.radians(seam[1]))), c["r"] + ra * math.sin(math.radians(seam[1]))), (X(c["L"] - 0.30), seam[2]), (X(c["L"] - 0.18), seam[2])], False))
-        if c.get("fuel"):
-            u, z = c["fuel"]
-            out.append(("side", rrect(X(u), z, 0.17, 0.15, 0.035), True))
-        return out
-    return lines
+def skin_of(k: Sculpt, s, field, room, hold) -> None:
+    """The body: paint outside, trim in the cabin, bare painted sheet under the bonnet and in the boot, dark in the gaps."""
+    p = s.v[s.f]
+    n = np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0])
+    n /= np.maximum(np.linalg.norm(n, axis=1), 1e-12)[:, None]
+    mid = p.mean(1)
+    own = (np.abs(evaluate(field, s.v))[s.f].max(1) < 0.0015) & (np.einsum("ij,ij->i", n, gradient(field, mid)) > 0.4)
+    cabin = ~own & (evaluate(room, mid) < 0.012)
+    bare = ~own & ~cabin & (evaluate(field, mid) < -SHEET * 0.8) & (evaluate(hold, mid) < 0.012)  # (only in the bays: painted slices of a gap make it a dotted line)
+    for pick, color, matter in ((own, "#ffffff", "livery"), (cabin, "#26272a", "cloth"), (bare, "#8f8f8f", "livery"), (~own & ~cabin & ~bare, "#17181b", "rubber")):
+        if pick.any():
+            used, back = np.unique(s.f[pick], return_inverse=True)
+            k.add(s.v[used], back.reshape(-1, 3), color, matter, gradient(field, s.v[used]) if color == "#ffffff" else None)
+
+
+def liner(k: Sculpt, w: float, r: float, ra: float, h: float) -> None:
+    """The black shell round a wheel, on the -Y side."""
+    a = np.linspace(-0.22, math.pi + 0.22, 26)
+    ring = lambda q, y: np.column_stack([w + np.cos(a) * q, np.full(26, y), r + 0.005 + np.sin(a) * q])
+    v = np.vstack([ring(ra - 0.004, -h + 0.035), ring(ra - 0.004, -h + 0.30), ring(ra * 0.62, -h + 0.30)])
+    f = [(j * 26 + i, j * 26 + i + 1, (j + 1) * 26 + i + 1, (j + 1) * 26 + i) for j in range(2) for i in range(25)]
+    k.add(v, f, "#131416", "rubber")
+    k.add(v, [q[::-1] for q in f], "#131416", "rubber")
+
+
+def panels(k: Sculpt, c: dict, X, field, side, front, top, lamps):
+    """The knives that part the body into its real pieces, right through the sheet: doors with their window frames, bonnet, wings, bumpers, boot or hatch."""
+    h, L, z0 = c["W"] / 2, c["L"], c["sill"] + 0.13
+    w0, w1 = c["fo"], c["fo"] + c["wb"]  # counted from the nose
+    mid, rc, fc = c["mid"], c.get("rear_cut"), c["front_cut"]
+    ccw = lambda p: p if (p[:, 0] * np.roll(p[:, 1], -1) - np.roll(p[:, 0], -1) * p[:, 1]).sum() > 0 else p[::-1]
+    out = []
+
+    def cutter(surf, path, twin=True, down=0.085):
+        v, f = k.gap(surf, path, GAP, down, 0.05)
+        out.append((v, f))
+        if twin:
+            out.append((v * (1, -1, 1), [t[::-1] for t in f]))
+
+    def wall(path, axis, a, b, twin=False):
+        """A drawn line pushed straight through."""
+        v, f = prism(ribbon_loop(resample(path, 0.06, False), GAP), axis, a, b)
+        out.append((v, f))
+        if twin:
+            out.append((v * (1, -1, 1), [t[::-1] for t in f]))
+
+    def door(loop):
+        """A closed line pushed straight into both flanks, in two halves that overlap."""
+        p = resample(loop, 0.06)
+        half = len(p) // 2
+        for part in (p[: half + 2], np.vstack([p[half:], p[:2]])):
+            wall(part, "y", -h - 0.1, -0.20, True)
+
+    def frame(g):
+        """The corners of a window, moved out: the frame of the door round it."""
+        p = np.asarray(g, float)
+        flip = p[::-1]
+        q = grown(ccw(flip), c.get("frame", 0.042))
+        q = q if np.abs(q - flip).max() < 0.2 else q[::-1]
+        return q[::-1]
+
+    def rounded(p, rad=0.045):
+        p, got = np.asarray(p, float), []
+        for i in range(len(p)):
+            a, b, q = p[i - 1], p[i], p[(i + 1) % len(p)]
+            da, dq = max(np.linalg.norm(a - b), 1e-6), max(np.linalg.norm(q - b), 1e-6)
+            s0, s1 = b + (a - b) * min(rad / da, 0.4), b + (q - b) * min(rad / dq, 0.4)
+            got += [s0 * (1 - t) ** 2 + 2 * b * t * (1 - t) + s1 * t * t for t in np.linspace(0, 1, 5)]
+        return np.array(got)
+
+    flat = lambda pts: ccw(np.array([(X(u), z) for u, z in pts]))
+    g = frame(c["glass"][0])
+    upper = [tuple(q) for q in g[:1:-1]]
+    upper[-1] = (mid, upper[-1][1])
+    door(rounded(flat([(fc, z0), (fc, c["belt"] - 0.07), (g[0][0] - 0.10, g[0][1] + 0.05), *upper, (mid, z0)])))
+    ra = c["arch"] + 0.042
+    if rc:
+        g = frame(c["glass"][1])
+        top_line = [tuple(q) for q in g[:1:-1]]
+        top_line[0] = (mid, top_line[0][1])
+        top_line[-1] = (min(top_line[-1][0], rc), top_line[-1][1])
+        a1 = math.acos(min(1, max(-1, (w1 - rc + 0.01) / ra)))
+        arc = [(w1 - ra * math.cos(a), c["r"] + ra * math.sin(a)) for a in np.linspace(a1, 0.18, 9)]
+        door(rounded(flat([(mid, z0), *top_line, (rc, c["belt"] - 0.02), *arc, (w1 - ra * 0.99, z0)]), 0.03))
+    # bonnet: from the lamps to the windscreen, its front edge over the grille
+    cu, cy = c["cowl"]
+    head = next(loop for loop, kind in lamps if kind == "head")
+    hx, hy = c["hood_front"]  # (height over the grille, half width where the front edge enters the lamps)
+    at_lamp = c["hood_side"]  # half width where the side line enters the lamps
+    zl = head[np.abs(head[:, 0] - at_lamp).argsort()[:8], 1].max() - 0.012
+    us = np.linspace(-0.05, 0.9, 400)
+    zt = top(np.column_stack([X(us), np.full(400, at_lamp)]))[:, 2]
+    u_end = us[np.argmax(zt > zl + 0.004)]
+    curve = [(X(cu + 0.004), cy), (X(cu * 0.68 + u_end * 0.32), cy * 0.68 + at_lamp * 0.32 + 0.012), (X(cu * 0.30 + u_end * 0.70), cy * 0.30 + at_lamp * 0.70 + 0.010), (X(u_end - 0.004), at_lamp)]
+    cutter(top, smooth_path(curve, 8), down=0.16)
+    ys = np.linspace(-cy - 0.005, cy + 0.005, 31)
+    cutter(top, np.column_stack([X(cu) + 0.09 - 0.09 * (np.abs(ys) / cy) ** 2.2, ys]), twin=False)
+    ys = np.linspace(-hy, hy, 25)
+    cutter(front, np.column_stack([ys, hx + (c["hood_lamp"] - hx) * (np.abs(ys) / hy) ** 2.5]), twin=False)
+    # wings: from the corner of the door up to the corner of the bonnet, and the bumper's seam from the arch to the lamp
+    zc = top(np.array([[X(cu), cy]]))[0][2]
+    wall(smooth_path([(X(fc), c["belt"] - 0.17), (X(fc) + 0.004, c["belt"] - 0.10), (X((fc + cu) / 2), (c["belt"] - 0.10 + zc) / 2 + 0.006), (X(cu) - 0.004, zc - 0.006), (X(cu) + 0.012, zc + 0.06)], 7), "y", -h - 0.1, -cy + 0.012, True)
+    tip = head[head[:, 0].argmax()]
+    p = front(np.array([[tip[0] - 0.02, tip[1]]]))[0]
+    q = math.radians(c["seam"][0])
+    arch = (w0 - ra * math.cos(q) * 0.86, c["r"] + ra * math.sin(q) * 0.86)
+    wall(smooth_path([(X(arch[0]), arch[1]), (X((arch[0] + L / 2 - p[0]) / 2 + 0.03), (arch[1] + p[2]) / 2 + 0.012), (p[0], p[2]), (p[0] + 0.10, p[2] + 0.004)], 6), "y", -h - 0.1, 0.10 - tip[0], True)
+    wall([(X(fc) - 0.014, z0 + 0.014), (X(fc) + 0.03, z0), (X(w0 + c["arch"]) + 0.04, z0)], "y", -h - 0.1, -h + 0.22, True)
+    for w in (w0, w1):  # the floor, open across under each axle: no bumper holds to it
+        x = X(w)
+        out.append(prism([(x - 0.02, 0.0), (x + 0.02, 0.0), (x + 0.02, c["r"] + 0.10), (x - 0.02, c["r"] + 0.10)], "y", -h - 0.1, h + 0.1))
+    # behind: the seam of the bumper goes round; the lid or the hatch is cut from it upward
+    zlow = c["seam"][1]
+    arch = (w1 + ra * math.cos(q) * 0.86, c["r"] + ra * math.sin(q) * 0.86)
+    t = np.linspace(0, 1, 12)
+    seam = np.column_stack([X(arch[0] + (L - 0.22 - arch[0]) * t), zlow + (arch[1] - zlow) * (1 - t) ** 2])
+    wall(np.vstack([seam, [(-L / 2 - 0.2, zlow)]]), "y", -h - 0.1, h + 0.1)
+    yl, ztop, yt = c["lid"][:3]
+    start = c["lid"][3]
+    line = smooth_path([(-yt, ztop), (-(yl + yt) / 2 - 0.02, (ztop * 0.55 + zlow * 0.45)), (-yl, zlow + 0.06), (-yl, zlow - 0.004)], 5)
+    for s_ in (1, -1):
+        wall(line * (s_, 1), "x", -L / 2 - 0.2, X(start))
+    ys = np.linspace(-yt - 0.004, yt + 0.004, 21)
+    wall(np.column_stack([np.full(21, X(start)), ys]), "z", ztop - 0.25, c["roof"] + 0.1)
+    if c.get("fuel"):
+        u, z = c["fuel"]
+        v, f = k.gap(side, rrect(X(u), z, 0.17, 0.15, 0.035), GAP, 0.012, 0.05, True)
+        out.append((v, f))
+    return out
 
 
 def hatchback():
     return car(dict(
-        name="car", L=4.28, W=1.80, fo=0.84, wb=2.63, r=0.325, arch=0.375, sill=0.17, shoulder=0.80, belt=0.94, roof=1.46, tumble=0.27, tyre=0.215, rims="five", bow=0.19,
-        body=[(0.02, 0.34), (-0.01, 0.52), (0.03, 0.66), (0.16, 0.765), (0.55, 0.86), (1.05, 0.945), (1.35, 0.975), (2.6, 0.985), (3.7, 1.02), (4.10, 0.99), (4.22, 0.86), (4.27, 0.66), (4.25, 0.45)],
+        name="car", L=4.28, W=1.80, fo=0.84, wb=2.63, r=0.325, arch=0.372, sill=0.17, shoulder=0.80, belt=0.955, roof=1.46, tumble=0.27, tyre=0.215, rims="five", bow=0.17,
+        body=[(0.06, 0.32), (0.015, 0.44), (0.0, 0.58), (0.025, 0.71), (0.10, 0.795), (0.28, 0.855), (0.65, 0.91), (1.05, 0.955), (1.40, 0.985), (2.6, 1.00), (3.7, 1.02), (4.10, 0.985), (4.225, 0.86), (4.265, 0.66), (4.245, 0.45)],
         under=[(4.12, 0.25), (3.7, 0.18), (0.5, 0.18), (0.12, 0.22)],
-        cabin=[(0.98, 0.90), (1.28, 1.06), (1.72, 1.31), (2.02, 1.425), (2.45, 1.462), (3.05, 1.452), (3.62, 1.405), (3.82, 1.35), (3.98, 1.13), (4.12, 0.92)],
-        room=(1.30, 3.85), seats=(2.12, 3.02), 
-        glass=[[(1.62, 0.985), (2.50, 0.995), (2.50, 1.345), (2.16, 1.335), (1.95, 1.265)], [(2.60, 0.997), (3.50, 1.025), (3.42, 1.30), (3.30, 1.325), (2.60, 1.348)]],
-        screen=(0.985, 0.66, 1.385, 0.50), back_glass=(1.055, 0.585, 1.275, 0.50),
-        lamps=[("head", [(0.47, 0.655), (0.62, 0.66), (0.765, 0.685), (0.80, 0.745), (0.70, 0.745), (0.56, 0.72), (0.46, 0.69)], 0.07), ("fog", [(0.60, 0.375), (0.70, 0.385), (0.70, 0.425), (0.60, 0.415)], 0.04),
+        cabin=[(0.95, 0.90), (1.25, 1.055), (1.68, 1.30), (2.00, 1.42), (2.45, 1.462), (3.05, 1.452), (3.62, 1.405), (3.84, 1.34), (4.00, 1.13), (4.12, 0.92)],
+        room=(1.30, 4.40), seats=(2.12, 2.98), rear_back=0.56, line=(0.79, 0.86, 0.009), hood_line=(0.42, 0.62, 0.005),
+        glass=[[(1.62, 0.995), (2.50, 1.005), (2.50, 1.345), (2.16, 1.335), (1.95, 1.265)], [(2.60, 1.007), (3.50, 1.035), (3.42, 1.30), (3.30, 1.325), (2.60, 1.348)]],
+        screen=(1.022, 0.655, 1.385, 0.50), back_glass=(1.055, 0.585, 1.275, 0.50),
+        lamps=[("head", [(0.46, 0.70), (0.62, 0.695), (0.78, 0.715), (0.825, 0.80), (0.70, 0.805), (0.55, 0.785), (0.45, 0.755)], 0.07), ("fog", [(0.60, 0.375), (0.70, 0.385), (0.70, 0.425), (0.60, 0.415)], 0.04),
                ("tail", [(0.44, 0.80), (0.60, 0.80), (0.78, 0.83), (0.80, 0.93), (0.72, 0.965), (0.46, 0.92)], 0.03)],
-        grilles=[([(-0.42, 0.635), (0.42, 0.635), (0.41, 0.70), (-0.41, 0.70)], 0.06, 3, (BLACK, "plain")), ([(-0.52, 0.30), (0.52, 0.30), (0.46, 0.44), (-0.46, 0.44)], 0.07, 4, (BLACK, "plain"))],
-        gaps=gaps(1.28, 2.55, 3.46, 0.96, ((0.10, 0.765), (1.12, 0.70)), (0.60, 0.62, 1.00, 0.72), (0.60, 42, 0.62)),
-        handles=[(2.36, 0.865), (3.30, 0.885)], mirror=(1.50, 0.985), plates=(0.52, 0.72), fin_x=-1.35, pipes=(0.52,), fuel=(3.72, 0.86),
-        dents=[(1.1, 3.6, 0.46, 0.09, 0.012), (0.9, 3.9, 0.70, 0.04, 0.005)],
+        grilles=[([(-0.42, 0.69), (0.42, 0.69), (0.41, 0.745), (-0.41, 0.745)], 0.06, 3, (BLACK, "plain")), ([(-0.52, 0.30), (0.52, 0.30), (0.46, 0.45), (-0.46, 0.45)], 0.07, 4, (BLACK, "plain"))],
+        front_cut=1.30, mid=2.55, rear_cut=3.56, cowl=(1.20, 0.70), hood_front=(0.775, 0.50), hood_lamp=0.755, hood_side=0.66, seam=(40, 0.61), lid=(0.63, 1.44, 0.56, 3.86),
+        handles=[(2.36, 0.90), (3.34, 0.915)], mirror=(1.50, 1.0), plates=(0.56, 0.72), fin=3.55, pipes=(0.52,), fuel=(3.80, 0.90),
         extra=lambda k, c, X, front, back, side, top: lip(k, top, X(3.80), 0.52),
     ))
 
@@ -471,37 +620,35 @@ def lip(k, top, x, y, long=0.17):
 
 def sedan(**own):
     return car(dict(dict(
-        name="car_sedan", L=4.68, W=1.83, fo=0.86, wb=2.80, r=0.335, arch=0.383, sill=0.155, shoulder=0.79, belt=0.915, roof=1.43, tumble=0.30, tyre=0.225, rims="ten", bow=0.20,
-        body=[(0.03, 0.32), (-0.01, 0.48), (0.03, 0.62), (0.17, 0.725), (0.60, 0.82), (1.15, 0.905), (1.50, 0.945), (2.7, 0.965), (3.75, 1.005), (4.30, 1.025), (4.60, 1.005), (4.66, 0.90), (4.67, 0.66), (4.64, 0.42)],
+        name="car_sedan", L=4.68, W=1.83, fo=0.86, wb=2.80, r=0.335, arch=0.380, sill=0.155, shoulder=0.79, belt=0.93, roof=1.43, tumble=0.30, tyre=0.225, rims="ten", bow=0.18,
+        body=[(0.06, 0.30), (0.015, 0.42), (0.0, 0.55), (0.02, 0.68), (0.09, 0.765), (0.26, 0.825), (0.65, 0.88), (1.10, 0.93), (1.50, 0.965), (2.7, 0.985), (3.75, 1.015), (4.30, 1.035), (4.55, 1.035), (4.655, 0.96), (4.675, 0.80), (4.67, 0.62), (4.63, 0.42)],
         under=[(4.50, 0.24), (4.0, 0.165), (0.5, 0.165), (0.12, 0.20)],
         cabin=[(1.10, 0.86), (1.42, 1.02), (1.88, 1.265), (2.20, 1.385), (2.62, 1.43), (3.05, 1.42), (3.45, 1.35), (3.85, 1.20), (4.18, 1.045), (4.42, 0.93)],
-        room=(1.42, 3.95), seats=(2.28, 3.18), 
-        glass=[[(1.78, 0.955), (2.68, 0.97), (2.68, 1.315), (2.38, 1.315), (2.12, 1.235)], [(2.78, 0.972), (3.52, 0.99), (3.52, 1.215), (3.30, 1.295), (2.78, 1.316)], [(3.60, 0.995), (3.88, 1.03), (3.60, 1.165)]],
-        screen=(0.955, 0.68, 1.345, 0.49), back_glass=(1.075, 0.60, 1.325, 0.47),
-        lamps=[("head", [(0.44, 0.625), (0.62, 0.625), (0.785, 0.655), (0.825, 0.70), (0.72, 0.695), (0.56, 0.68), (0.43, 0.66)], 0.07),
-               ("tail", [(0.30, 0.865), (0.55, 0.85), (0.80, 0.86), (0.82, 0.925), (0.62, 0.94), (0.30, 0.925)], 0.03)],
-        grilles=[([(-0.36, 0.40), (0.36, 0.40), (0.42, 0.55), (0.35, 0.665), (-0.35, 0.665), (-0.42, 0.55)], 0.07, 7, (SILVER, "chrome")), ([(-0.55, 0.255), (0.55, 0.255), (0.50, 0.34), (-0.50, 0.34)], 0.06, 2, (BLACK, "plain")), ([(0.56, 0.34), (0.74, 0.36), (0.70, 0.45), (0.60, 0.44)], 0.05, 2, (BLACK, "plain")), ([(-0.56, 0.34), (-0.60, 0.44), (-0.70, 0.45), (-0.74, 0.36)], 0.05, 2, (BLACK, "plain"))],
-        gaps=gaps(1.42, 2.73, 3.62, 0.935, ((0.12, 0.72), (1.28, 0.72)), (0.62, 0.68, 0.985, 0.70), (0.56, 40, 0.62)),
-        handles=[(2.52, 0.855), (3.46, 0.875)], mirror=(1.66, 0.955), plates=(0.44, 0.70), fin_x=-1.12, pipes=(-0.55, 0.55), fuel=(3.92, 0.83), cloth="#5a4636",
-        dents=[(1.2, 3.8, 0.44, 0.09, 0.012), (0.8, 4.4, 0.70, 0.035, 0.006)],
+        room=(1.42, 4.08), boot=4.05, seats=(2.28, 3.08), rear_back=0.50, line=(0.77, 0.87, 0.010), hood_line=(0.38, 0.62, 0.006),
+        glass=[[(1.78, 0.970), (2.68, 0.985), (2.68, 1.315), (2.38, 1.315), (2.12, 1.235)], [(2.78, 0.987), (3.50, 1.005), (3.50, 1.225), (3.30, 1.295), (2.78, 1.316)], [(3.62, 1.012), (3.88, 1.045), (3.62, 1.165)]],
+        screen=(0.985, 0.68, 1.345, 0.49), back_glass=(1.075, 0.60, 1.325, 0.47),
+        lamps=[("head", [(0.43, 0.655), (0.62, 0.65), (0.79, 0.68), (0.84, 0.765), (0.72, 0.765), (0.55, 0.745), (0.42, 0.715)], 0.07),
+               ("tail", [(0.34, 0.865), (0.55, 0.84), (0.79, 0.84), (0.825, 0.945), (0.64, 0.965), (0.34, 0.93)], 0.03)],
+        grilles=[([(-0.36, 0.40), (0.36, 0.40), (0.40, 0.56), (0.35, 0.70), (-0.35, 0.70), (-0.40, 0.56)], 0.07, 8, (SILVER, "chrome")), ([(-0.55, 0.255), (0.55, 0.255), (0.50, 0.34), (-0.50, 0.34)], 0.06, 2, (BLACK, "plain")), ([(0.56, 0.34), (0.74, 0.36), (0.70, 0.45), (0.60, 0.44)], 0.05, 2, (BLACK, "plain")), ([(-0.56, 0.34), (-0.60, 0.44), (-0.70, 0.45), (-0.74, 0.36)], 0.05, 2, (BLACK, "plain"))],
+        front_cut=1.44, mid=2.73, rear_cut=3.56, cowl=(1.30, 0.72), hood_front=(0.74, 0.47), hood_lamp=0.712, hood_side=0.66, seam=(38, 0.595), lid=(0.66, 1.10, 0.70, 4.24),
+        handles=[(2.52, 0.885), (3.42, 0.90)], mirror=(1.66, 0.97), plates=(0.47, 0.70), fin=3.22, pipes=(-0.55, 0.55), fuel=(3.98, 0.88), cloth="#5a4636",
     ), **own))
 
 
 def suv():
     return car(dict(
-        name="car_suv", L=4.60, W=1.87, fo=0.90, wb=2.69, r=0.365, arch=0.425, sill=0.24, shoulder=0.96, belt=1.11, roof=1.67, tumble=0.22, tyre=0.24, rims="seven", bow=0.14, clad=0.40, corner=5.0,
-        body=[(0.04, 0.42), (0.0, 0.62), (0.02, 0.82), (0.12, 0.95), (0.45, 1.03), (1.05, 1.10), (1.35, 1.13), (2.6, 1.14), (3.9, 1.17), (4.42, 1.15), (4.55, 1.02), (4.59, 0.78), (4.56, 0.52)],
+        name="car_suv", L=4.60, W=1.87, fo=0.90, wb=2.69, r=0.365, arch=0.420, sill=0.24, shoulder=0.96, belt=1.12, roof=1.67, tumble=0.22, tyre=0.24, rims="seven", bow=0.13, clad=0.40, corner=5.0,
+        body=[(0.07, 0.42), (0.015, 0.56), (0.0, 0.74), (0.02, 0.89), (0.08, 0.975), (0.24, 1.03), (0.60, 1.075), (1.05, 1.115), (1.40, 1.14), (2.6, 1.15), (3.9, 1.17), (4.42, 1.15), (4.555, 1.02), (4.59, 0.78), (4.56, 0.52)],
         under=[(4.42, 0.34), (4.0, 0.245), (0.6, 0.245), (0.16, 0.32)],
-        cabin=[(1.02, 1.05), (1.32, 1.23), (1.68, 1.48), (1.98, 1.615), (2.4, 1.665), (3.2, 1.665), (3.95, 1.62), (4.20, 1.55), (4.36, 1.32), (4.48, 1.10)],
-        room=(1.32, 4.30), seats=(2.15, 3.05), 
-        glass=[[(1.66, 1.15), (2.52, 1.16), (2.52, 1.54), (2.12, 1.53), (1.94, 1.46)], [(2.62, 1.162), (3.48, 1.175), (3.48, 1.525), (2.62, 1.542)], [(3.58, 1.18), (4.08, 1.215), (3.94, 1.455), (3.58, 1.515)]],
-        screen=(1.15, 0.69, 1.58, 0.55), back_glass=(1.23, 0.61, 1.475, 0.54),
-        lamps=[("head", [(0.46, 0.83), (0.62, 0.825), (0.80, 0.845), (0.835, 0.925), (0.72, 0.93), (0.45, 0.905)], 0.07), ("fog", [(0.62, 0.52), (0.74, 0.53), (0.74, 0.60), (0.62, 0.59)], 0.05),
+        cabin=[(1.00, 1.05), (1.30, 1.225), (1.66, 1.475), (1.96, 1.61), (2.4, 1.665), (3.2, 1.665), (3.95, 1.62), (4.21, 1.54), (4.37, 1.32), (4.48, 1.10)],
+        room=(1.32, 4.75), seats=(2.15, 3.02), rear_back=0.60, line=(0.95, 1.02, 0.010), hood_line=(0.42, 0.62, 0.007), lip=0.004,
+        glass=[[(1.66, 1.165), (2.52, 1.17), (2.52, 1.54), (2.12, 1.53), (1.94, 1.46)], [(2.62, 1.172), (3.47, 1.185), (3.47, 1.525), (2.62, 1.542)], [(3.59, 1.19), (4.08, 1.22), (3.94, 1.455), (3.59, 1.515)]],
+        screen=(1.165, 0.69, 1.58, 0.55), back_glass=(1.23, 0.61, 1.475, 0.54),
+        lamps=[("head", [(0.46, 0.87), (0.62, 0.865), (0.80, 0.885), (0.845, 0.97), (0.72, 0.975), (0.55, 0.96), (0.45, 0.935)], 0.07), ("fog", [(0.62, 0.52), (0.74, 0.53), (0.74, 0.60), (0.62, 0.59)], 0.05),
                ("tail", [(0.50, 1.00), (0.70, 1.00), (0.84, 1.02), (0.85, 1.13), (0.76, 1.20), (0.70, 1.10), (0.50, 1.075)], 0.03)],
-        grilles=[([(-0.38, 0.66), (0.38, 0.66), (0.42, 0.78), (0.40, 0.915), (-0.40, 0.915), (-0.42, 0.78)], 0.07, 6, ("#33363a", "steel")), ([(-0.50, 0.40), (0.50, 0.40), (0.44, 0.54), (-0.44, 0.54)], 0.07, 3, (BLACK, "plain"))],
-        gaps=gaps(1.34, 2.57, 3.52, 1.13, ((0.09, 0.955), (1.14, 0.74)), (0.72, 0.66, 1.18, 0.76), (0.76, 40, 0.80)),
-        handles=[(2.38, 1.03), (3.32, 1.045)], mirror=(1.55, 1.15), plates=(0.585, 0.86), fin_x=-1.45, pipes=(), fuel=(3.98, 1.00), rails=(2.05, 4.05, 0.60),
-        dents=[(1.3, 3.7, 0.62, 0.10, 0.014), (0.9, 4.3, 0.86, 0.04, 0.006)],
+        grilles=[([(-0.38, 0.67), (0.38, 0.67), (0.42, 0.79), (0.40, 0.925), (-0.40, 0.925), (-0.42, 0.79)], 0.07, 6, ("#33363a", "steel")), ([(-0.50, 0.40), (0.50, 0.40), (0.44, 0.54), (-0.44, 0.54)], 0.07, 3, (BLACK, "plain"))],
+        front_cut=1.34, mid=2.57, rear_cut=3.53, cowl=(1.22, 0.74), hood_front=(0.955, 0.50), hood_lamp=0.93, hood_side=0.68, seam=(40, 0.80), lid=(0.67, 1.65, 0.60, 4.24),
+        handles=[(2.36, 1.06), (3.30, 1.075)], mirror=(1.55, 1.165), plates=(0.60, 0.90), fin=3.85, pipes=(), fuel=(3.98, 1.03), rails=(2.05, 4.05, 0.60),
         extra=lambda k, c, X, front, back, side, top: (lip(k, top, X(4.16), 0.56, 0.18), skid(k, c, front, back)),
     ))
 
@@ -513,20 +660,19 @@ def skid(k, c, front, back):
 
 
 def city():
+    ring = lambda y, z, a, b, n: [(y + a * math.cos(q), z + b * math.sin(q)) for q in np.linspace(0, math.tau, n, endpoint=False)]
     return car(dict(
-        name="car_city", L=3.60, W=1.65, fo=0.66, wb=2.30, r=0.295, arch=0.345, sill=0.18, shoulder=0.80, belt=0.95, roof=1.49, tumble=0.24, tyre=0.19, rims="dish", bow=0.24, corner=3.4,
-        body=[(0.06, 0.32), (0.0, 0.48), (0.02, 0.66), (0.12, 0.80), (0.38, 0.905), (0.75, 0.965), (1.05, 0.985), (2.2, 0.99), (3.1, 1.00), (3.42, 0.95), (3.55, 0.80), (3.585, 0.60), (3.55, 0.42)],
+        name="car_city", L=3.60, W=1.65, fo=0.66, wb=2.30, r=0.295, arch=0.340, sill=0.18, shoulder=0.80, belt=0.965, roof=1.49, tumble=0.24, tyre=0.19, rims="dish", bow=0.22, corner=3.4,
+        body=[(0.10, 0.31), (0.03, 0.42), (0.0, 0.56), (0.02, 0.71), (0.09, 0.83), (0.24, 0.915), (0.50, 0.965), (0.80, 0.99), (1.10, 1.00), (2.2, 1.00), (3.1, 1.00), (3.42, 0.95), (3.55, 0.80), (3.585, 0.60), (3.55, 0.42)],
         under=[(3.44, 0.26), (3.1, 0.185), (0.5, 0.185), (0.18, 0.22)],
-        cabin=[(0.72, 0.92), (1.00, 1.08), (1.30, 1.30), (1.58, 1.435), (1.95, 1.49), (2.45, 1.475), (2.88, 1.39), (3.15, 1.24), (3.36, 1.05), (3.48, 0.88)],
-        room=(1.02, 3.10), seats=(1.78, 2.55), step=0.018,
-        glass=[[(1.30, 1.00), (2.20, 1.005), (2.20, 1.385), (1.74, 1.375), (1.56, 1.30)], [(2.31, 1.008), (2.95, 1.03), (2.86, 1.20), (2.66, 1.315), (2.31, 1.382)]],
-        screen=(1.005, 0.60, 1.415, 0.45), back_glass=(1.08, 0.50, 1.36, 0.40),
-        lamps=[("head", [(0.555 + 0.105 * math.cos(a), 0.74 + 0.10 * math.sin(a)) for a in np.linspace(0, math.tau, 12, endpoint=False)], 0.08), ("fog", [(0.54 + 0.06 * math.cos(a), 0.475 + 0.055 * math.sin(a)) for a in np.linspace(0, math.tau, 10, endpoint=False)], 0.05),
-               ("tail", [(0.60 + 0.065 * math.cos(a), 0.82 + 0.105 * math.sin(a)) for a in np.linspace(0, math.tau, 10, endpoint=False)], 0.03)],
-        grilles=[([(-0.34, 0.33), (0.34, 0.33), (0.30, 0.45), (-0.30, 0.45)], 0.06, 3, (BLACK, "plain")), ([(-0.26, 0.685), (0.26, 0.685), (0.26, 0.71), (-0.26, 0.71)], 0.04, 1, (SILVER, "chrome"))],
-        gaps=gaps(0.98, 2.255, None, 0.97, ((0.08, 0.80), (0.86, 0.62)), (0.56, 0.44, 1.02, 0.60), (0.60, 45, 0.58)),
-        handles=[(2.06, 0.885)], mirror=(1.20, 1.00), plates=(0.56, 0.68), fin=False, fin_x=0, pipes=(0.42,), fuel=(2.98, 0.84), cloth="#8a3a2c",
-        dents=[(0.9, 2.6, 0.46, 0.08, 0.010)],
+        cabin=[(0.68, 0.92), (0.96, 1.08), (1.27, 1.295), (1.56, 1.43), (1.95, 1.49), (2.45, 1.475), (2.88, 1.39), (3.15, 1.24), (3.36, 1.05), (3.48, 0.88)],
+        room=(1.02, 3.80), seats=(1.78, 2.42), rear_back=0.50, step=0.018, line=(0.80, 0.84, 0.005), hood_line=(0.30, 0.46, 0.003),
+        glass=[[(1.30, 1.015), (2.20, 1.02), (2.20, 1.385), (1.74, 1.375), (1.56, 1.30)], [(2.31, 1.022), (2.95, 1.04), (2.86, 1.20), (2.66, 1.315), (2.31, 1.382)]],
+        screen=(1.042, 0.595, 1.415, 0.45), back_glass=(1.08, 0.50, 1.36, 0.40),
+        lamps=[("head", ring(0.555, 0.775, 0.105, 0.105, 12), 0.08), ("fog", ring(0.54, 0.475, 0.06, 0.055, 10), 0.05), ("tail", ring(0.60, 0.82, 0.065, 0.105, 10), 0.03)],
+        grilles=[([(-0.34, 0.33), (0.34, 0.33), (0.30, 0.45), (-0.30, 0.45)], 0.06, 3, (BLACK, "plain")), ([(-0.26, 0.70), (0.26, 0.70), (0.26, 0.725), (-0.26, 0.725)], 0.04, 1, (SILVER, "chrome"))],
+        front_cut=1.00, mid=2.255, rear_cut=None, cowl=(0.90, 0.62), hood_front=(0.80, 0.50), hood_lamp=0.80, hood_side=0.56, seam=(38, 0.58), lid=(0.46, 1.45, 0.45, 2.96),
+        handles=[(2.06, 0.905)], mirror=(1.20, 1.015), plates=(0.58, 0.70), fin=None, pipes=(0.42,), fuel=(3.0, 0.86), cloth="#8a3a2c",
         extra=lambda k, c, X, front, back, side, top: band(k, c, X, side),
     ))
 

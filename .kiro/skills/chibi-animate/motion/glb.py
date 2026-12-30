@@ -25,6 +25,8 @@ class Part:
     shapes: list = field(default_factory=list)                                          # faces: what each morph target adds to v
     rest: np.ndarray | None = None                                                      # an effect with bones of its own: their places, and their names
     bones: list | None = None
+    arm: np.ndarray | None = None                                                      # sleeves unpicked (`seams`): whose each point is, and which lip
+    seam: np.ndarray | None = None
 
 
 @dataclass

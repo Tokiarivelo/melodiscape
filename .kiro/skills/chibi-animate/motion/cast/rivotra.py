@@ -10,7 +10,7 @@ from .scout import FIST, FLOOR, FREE, HANDS, OPEN, STAND, burst, held, lamp
 
 STANCE = dict(arm_r=(46, 92, 66, 70), grip_r=(1, -98, -33, 114), arm_l=(40, 93, 40, 37), fingers_l=0.9)
 HUB = (-70, 0, 186)
-SKELETON, PARTS, FACE = scout.skeleton(None, STANCE, HUB), scout.parts(), scout.FACE
+SKELETON, PARTS, FACE, SEW = scout.skeleton(None, STANCE, HUB), scout.parts(), scout.FACE, scout.SEW
 
 AIR, SKY, STRAW, LEAF, DUST = lin(190, 244, 236), lin(110, 214, 226), lin(255, 232, 160), lin(150, 206, 90), lin(206, 196, 170)
 WHEEL = ("wheel", held(HUB))

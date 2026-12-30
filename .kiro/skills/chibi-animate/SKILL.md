@@ -17,13 +17,14 @@ command from this folder. `PY="$HOME/.venvs/bpy/bin/python -W ignore"` (only `li
 2. **Light copy**: `$PY -m motion.lighten FIGURE.glb light.glb --ratio 0.15` (looked at beside 0.28 at the size of a face: no difference; 16 to 23 MB animated).
 3. **Read the joints** on the character's own module (`chibi-figure/ai/morpho/cast/genN.py`: sleeves, legs, trunk rows, head), in file units: x = X, y = Z + floor, z = -Y,
    divided by 1000. Write `motion/cast/WHO.py`: `SKELETON`, `PARTS`, `SPRINGS`, the moves, `clips()`. Copy `cast/ravinala.py` to start.
-4. **Skin**: one rule per part, first match wins. Hard things are stiff (`=hand_r`), cloth follows trunk and limbs (`~arms`, `~legs`), a neck blends (`~neck`), a cape is a
+4. **Skin**: one rule per part, first match wins. Hard things are stiff (`=hand_r`), cloth follows trunk and limbs (`~arms`, `~legs`; sleeves against the side: `SEW`, § 5k), a neck blends (`~neck`), a cape is a
    chain (`~cape_1 cape_2 cape_3`), what is sewn on cloth follows the cloth (`on coat`, `with coat`).
 5. **Hands and brows**: `HANDS` in the cast module (§ 5b); `FACE = dict(brows=...)` when they are only painted.
 6. **Moves**, one at a time, each with its `foe(azimuth, distance)`: write, `$PY -m motion.build WHO light.glb out.glb --clips combo`, `$PY -m motion.play out.glb strip.png --clips combo --frames 12`, look, correct.
 7. **Check**: `$PY -m motion.check WHO light.glb` (exit 1: a clip that does not come home, a sliding foot, something under the floor, no sign before a blow, no recovery).
    Then **the real viewer** (a strip shows neither glow nor lamps): `ESBUILD=.. node look/look.cjs bundle`, `node look/look.cjs moves out.glb moves.png` (35 s, every move at its blows), then `shot` for the sign, the blow and
    the end of every move, from the front, `--side quarter` and `back`, and the face close up (`--clip 0.38,0.2,0.24`). Bundle again after any change of `apps/web/src/xr/chibi-*.ts`.
+   Cloth: `$PY -m motion.cloth WHO out.glb cloth.png --az 0,180` (§ 5k).
 8. **Store**: `references/<gen>/animated/<name>.glb` and `moves.jpg`, a version `anim` in `scripts/chibi/build_gallery.py`, `--no-mirror --only GEN`; `/chibi` shows the buttons.
 9. Tests: `$PY -m unittest discover -s tests`. An entry in `chibi-figure/LOG.md`.
 
@@ -116,9 +117,9 @@ ring cut by the floor, nobody floating when lying down.
 ## 5g. The arena page: `arena/`
 
 `python3 arena/build.py OUT ESBUILD` makes a page with no server: figures and clothes from `/chibi`'s files, `cast.json` (names, colours, sentences), `thumbs/`. A new figure: one entry and one
-face there. No likeness of a real person in it: it is shared. `node arena/check.cjs OUT PREFIX` tests it at 390 and 1280 wide with the host's strict content policy (`--perf`: on a slow processor); then replace the files before the page. Figures and clothes are packed
+face there. No likeness of a real person in it: it is shared. `node arena/check.cjs OUT PREFIX` tests it at 390 and 1280 wide with the host's strict content policy (`--perf`: on a slow processor); then replace the files before the page. Figures, clothes and places are packed
 without loss by `pack_figure.mjs` (meshopt, plain glTF; half the size, unpacked by a plain script in 0.2 s): the host refuses a page over 256 MB in all, and counts the old files with the new ones while they are replaced
-(send the lightest first). **The host gives no 3D file to somebody who opens a public link**: its owner and invited people see the fights, a stranger sees the page without figures. Send strangers a film (`chibi-cinema`).
+(send the lightest first). Thirteen figures weigh 255.3 MiB: make room before the next (the fine detail, 95 MB in all, is what does not pack). **The host gives no 3D file to somebody who opens a public link**: its owner and invited people see the fights, a stranger sees the page without figures. Send strangers a film (`chibi-cinema`).
 
 ## 5f. Doors, and things that leave the body: `motion/doors.py`, `cast/vavahady.py`
 
@@ -135,6 +136,17 @@ and tail ride with it. `cut(c, paint, ...)` is a brush stroke that follows the b
 - `cel()` marks the points (`_look` hot 1, cover 1): the viewer then draws the whole mesh in two tones, hides what is behind, and seen from inside not at all: the line is the shape again, a little larger, turned inside out (`inked`).
   **One point that is not `cel` makes the whole mesh see-through**: glow, drops and streams are a separate effect.
 - Keep it in the picture (`c.view`, coils under 1.3 high); a stroke seen edge-on vanishes: plane 28 degrees or more; dark ink needs a lighter wash.
+
+## 5h2. Earth: `motion/earth.py`
+
+`rock`, `column`, `causeway`, `organ`, `needle`, `needles`, `crystal`, `druse`, `shell` (half a geode), `plates`, `stones`, `giant` with `giant_arm`, `pebble`; blows `raise_` (out of the ground and back), `burst`, `crater`, `listen`.
+- **Real matter, never drawing** (owner, 2026-12-30: "too much like a cartoon"): no `cel`, no ink. The viewer gives stone a lit material with shadows, grain, cracks, moss and thin beds (`xr/chibi-stone.ts`); the mesh brings worn edges and hollows (`block`, `matter`, `settle`) and crystals keep flat faces (`facets`).
+- Marks: `look` = (`ROCK` 0, `GEM` 0.5, `GLOW` 1; 1; gloss; 1), `flow` = (hollow, moss, beds, -0.5 **rooted**: what is still under the floor is not drawn). A thing comes up by its place, never by its height.
+- What gave it away as false, and the cure: cracks everywhere (few, thin, only here and there); round columns (six flat sides, two points a corner); needles like cones (hard beds and necks, `beds=1`); one pink for all faces (what a face shows is where its ray goes inside).
+- Weight: `tidy` lays the numbers on a grid (packed file 0.5 MB lighter), `burst` shares five meshes for all its throws (1.1 MB lighter).
+- Stone weighs: the ground tells first (`listen`, a crack), then it comes in 0.1 s, too high, and settles; it goes back into the ground, it does not fade.
+- A glow is an effect beside the stone (`fx.orb`), never in its mesh (rule above): a giant with two soft eyes came out all black. 
+- A giant stands 1.1 behind the figure at 2.35 high; nearer, its chest swallows her. Judge from the front, then from the side.
 
 ## 5i. Things that follow, garments cut in two
 
@@ -179,6 +191,37 @@ Faults met: the figure jumped 0.4 at the end of the walk (the gait let go of the
 a rigid shoe rolled on its ball sank 0.06 into the floor with its toe (lift the ankle by the lowest point of the sole); an arm "at rest" during the walk stayed stiff (only arms that hold something go in `held`);
 five figures grew by 4 MB when rebuilt because the wrong light copy was used: **build from the file `motion.lighten --ratio 0.15` wrote, and compare the number of points with the file in the repository**.
 
+## 5k. Sleeves that hang against the side: `motion/seams.py`, `cloth.py`, `mend.py` (owner's remark, 2026-12-30: "his coat follows his hand like a flying squirrel")
+
+A garment is modelled in one volume with the arms down: sleeve and side touch, so they are **one surface** from the armpit to the cuff. No weights can part them: the side goes up with the hand.
+1. **Look first**: `$PY -m motion.cloth WHO ANIMATED.glb STRIP.png --az 0,180`: the same six poses for everybody, no light and no effects (they hide it), and `web`, the surface below the armpit carried up by an arm. 0.2 is a wing, 0 is right.
+2. **Unpick**: `SEW = dict(top_cloth={})` in the cast module. `hands.ready` cuts the surface where it is as near to the arm as to the trunk, opens it below the armpit, closes the side and the underside of the sleeve with new cloth, and tells the
+   skin whose each point is. Both lips stay at the same place: at rest nothing is seen.
+3. **What lies on it** (`on top_cloth`: pocket, belt, trim) follows by itself: below the armpit each loose piece belongs to the body or to one sleeve, whole.
+4. **A sleeve that is a part of its own** (a kimono's): `~arm_r`, `~arm_l`, never `~arms`, where the trunk pulls its inner half.
+5. **A long garment**: rule `skirt`, see 5l. What lies over or under the garment (a belt, a shirt) is known to the cut: the new side goes between them.
+6. **A figure already animated, its light file lost**: `$PY -m motion.mend WHO IN.glb OUT.glb --detail detail.glb OUT_DETAIL.glb`, and once more for `wear.glb`. Only the changed parts are written; clips and effects keep their bytes; the fine detail is
+   cut at the same places (its points must match, or the cinema mode refuses it). It always starts from a file that was never cut (`git show 3b5fc1f:<path>` for the thirteen of the gallery), adds the joints of 5l and sets the legs of the clips again. Then make `01-moves.jpg` again.
+Tests: class `Sleeves` (a welded coat made in the test, every figure of the gallery, points of the detail).
+
+## 5l. Cloth on moving limbs: four pairs of joints nobody keys (owner's remark, 2026-12-30: "a fold at the armpit, trousers and skirts stretch on wide steps")
+
+`skeleton.build` adds them to every figure, `pose.solve` turns them; nothing to write in a cast module but the rule of the part (`~arms skirt` for a coat, `~skirt` without sleeves, `~legs` for trousers).
+
+| Joint | Where | How it turns |
+|---|---|---|
+| `cap_r/l` | shoulder | half of the arm: the armpit bends twice instead of folding on itself |
+| `hip_r/l` | hip | half of the thigh |
+| `fall_r/l` | hip | the cloth **behind** a leg: hangs, and goes back only as far as the knee or the heel pushes it |
+| `drop_r/l` | knee | the cloth **in front** of a shin: falls from the knee, never goes back under the thigh with the heel |
+
+- **Legs that cross wring the skirt**: hips that spin (`hips` yaw) take the feet with them past 60 degrees (`pose.carried`), and a kick above the level keeps its knee up (`pose.pole`). `cloth.twist` measures it: under 90 everywhere.
+- **Look at a real clip, not at a pose**: the skirt was right in the six plain poses and a ball of rags in the somersaults. `cloth.hung`: how long the garment still is, 1 when it hangs, under 0.6 when it is rolled up.
+- Teeth along a hem: weights had been smoothed across long thin triangles (`spread` hardly counts them now). A lining that shows through its coat: a border has the weights of its cloth to the point (`sewn`).
+- A small thing sewn on (button, badge) moves in one piece; a cord bends smoothly.
+- Left: a short coat opens over the knees of somebody who squats; a hem may lie a little in the floor; a stiff collar goes through a sleeve that is straight up.
+Tests: class `Hanging`.
+
 ## 5e. A stance that is not the model's rest
 
 `Skeleton(stance=...)`: the pose of the drawing when it is not the pose the parts were modelled in; `rest` in a clip then means the stance. `$PY -m motion.still WHO in.glb out.glb` writes the figure in it, for comparisons and printing.
@@ -219,6 +262,7 @@ plain unlit meshes without fade or lamps; they do not exist outside their keys.
 
 - **A wheel lost its spokes, a medal its red centre**: colour lives on the points, and flat ground is the first thing a decimation removes. `lighten` keeps small parts whole; name the others: `--keep prop_wheel=0.6`.
 - **Curls do not decimate** (thousands of open tubes): `wear.thin` merges near points instead.
+- **A coat with wings, a pocket that flies, a sleeve open along its length**: § 5k. No check saw it for months: the strips were looked at for the effects, not for the cloth.
 - **The guard did not come home**: two keys of `idle` still held the arm of an older stance. After any change of stance, `motion.check` on that figure.
 - **An emblem with four hooked arms in a ring** reads as something nobody wants on a chest. Round flowers, eight petals; look at every emblem at thumbnail size.
 - **A flame hung in the air** after its staff was put away: the glow of the guard belongs to the thing in the hand (`ChibiEffects.armed`).

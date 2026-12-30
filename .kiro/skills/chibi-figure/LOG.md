@@ -819,3 +819,37 @@ One entry per generation, roughly oldest first: what was asked, the steps, the n
 - 32 free photographs (Open Images, CC BY 2.0) were looked at first and are kept with credits; nothing of them is pasted.
 - What decided the look: one large thing that says where we are, light from behind, haze in three planes, and all the light computed once in Blender instead of in the browser.
 - First pictures: things stood too near and were cut at 10 degrees up, cracks of lava hid the feet, rays of light were opaque. § 4 of the skill has them all.
+
+### All animated figures — cloth looked at with the arms up (task 2.116), 2026-12-30
+- Asked by the owner: Ondin's lower coat follows his hand "like a flying squirrel"; look at the others too.
+- Thirteen figures in six plain poses (`motion.cloth`). Surface carried up, arms raised, before -> after: Landy 0.458 -> 0, Ondin 0.218 -> 0, Sakamanga 0.175 -> 0, Vavahady 0.159 -> 0.002, Rivotra 0.114 -> 0, Jiro 0.094 -> 0, Lokanga 0.030 -> 0,
+  Feo 0.029 -> 0, Fanilo 0.017 -> 0, Voninafo 0.009 -> 0. Left as they were: hammer hero 0.032, Jack 0.027, Kapiteny Ravinala 0.002 (nothing to see).
+- Cause: one surface from the armpit to the cuff. Weights alone were no cure; the mesh is unpicked and closed (`motion/seams.py`), files mended in place (`motion/mend.py`): light sources of these figures are not in the repository.
+- On the way: the lining of an open coat was taken for the sleeve (its normals look at the trunk's axis: it stays with the coat); a spike past the cuff (what is beyond the end of the sleeve is the coat's); hem crumbs left on the side (pressed flat);
+  Vavahady's boot through the back of his coat in the combo (long hems follow the shins).
+
+## Generation 16, Tany, the listener — task 2.117, 2026-12-30
+
+- Asked: a chibi of the person on a sheet, with the earth as her power, after a search of earth powers in animation and films; then a face much closer to the sheet.
+- Read about, never copied: rooted stances and "listening" with the feet, walls, spikes and swamps, giants of rock, crystal attacks, how effect studios make earth heavy. Five free photographs for the shapes.
+- One idea: her muffs shut out the noise so that she hears the ground. Everything comes from it: she taps, she listens, she knocks, and what gets up wears muffs too.
+- Face: every line measured on the sheet (`src/face.py`); three rounds side by side with it. Fuller fringe, almond eyes, softer lips, brown brows, pink cheeks.
+- Outline 0.925, colour distance 15.6 (TripoSR 0.905 and 16.1).
+- New for all: `motion/earth.py`, "rooted" stone in `chibi-effects.ts`, `needle` and `tany` in `chibi-decor/sets.py`.
+- Not in the public song cast: whose sheet it is, is not known. Added to the arena page on 2026-12-30 at the owner's request, her origin told there.
+
+## Generation 16, Tany, her powers remade — task 2.118, 2026-12-30
+
+- The owner: "the powers are too much like a cartoon, not 3D visuals like the others". True: flat tones and an ink line beside a figure lit like a photograph.
+- Remade: a real lit material for stone (`xr/chibi-stone.ts`) and every mesh of `motion/earth.py`. Same moves, same times, same places.
+- Rounds: smooth cones -> beds and necks; six-sided columns with crisp corners; crystals whose faces differ; the little one filled out, its band laid on its head.
+- Packed file 12.4 MB at first, 10.8 MB after `tidy` and shared throws (10.5 MB before).
+
+### All animated figures — armpits, skirts and trousers in the great moves (task 2.119), 2026-12-30
+- Asked by the owner: take away the small fold at the armpit, and the stretching of trousers and skirts on very wide steps.
+- Looked at with solid pictures of the files themselves, at the worst moment of the real clips. It was worse than said in 2.116: Landy's skirt and Vavahady's coat were rolled up between the legs in every somersault, knees came through coats, and a hole
+  in Vavahady's new side showed his shirt.
+- Causes: hips that turned without the feet, so that the legs crossed (177 degrees, five clips); a knee turned over by a kick above the level (two clips); cloth behind a leg tied to the shin; the seam of the sleeve ending too low; weights smoothed across long
+  thin triangles.
+- Made: joints `cap`, `hip`, `fall`, `drop` (`skeleton.py`, `pose.py`), feet that follow the hips, a seam that ends higher and goes between belt and shirt (`seams.py`), all thirteen files mended again from the originals (`mend.py`), wardrobe included.
+- After: no thigh turned more than 80 degrees, skirts and coats keep over 80 % of their length in the leaps, all twelve clips of the figures pass `motion.check`. Tany (generation 16), made at the same time in another branch, was mended the same way: her skirt covers a raised thigh, no seam to unpick.

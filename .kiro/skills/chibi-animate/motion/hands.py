@@ -10,6 +10,7 @@ import sys
 
 import numpy as np
 
+from . import seams, skeleton
 from .glb import Part
 from .skeleton import FINGERS
 
@@ -86,12 +87,25 @@ def renew(model, hands):
 
 
 def ready(model, m):
-    """A light file made ready for its cast module `m`: its hands, and a garment in one piece cut in two at the waist (`CUT`), so that it is a top and a bottom in the wardrobe."""
+    """A light file made ready for its cast module `m`: its hands, a garment in one piece cut in two at the waist (`CUT`), so that it is a top and a bottom in the wardrobe, sleeves unpicked from the side (`SEW`)."""
     model = renew(model, getattr(m, "HANDS", {}))
     for name, (low, y, x) in getattr(m, "CUT", {}).items():
         i = [p.name for p in model.parts].index(name)
         model.parts[i:i + 1] = halves(model.parts[i], low, y, x)
+    sew(model, m)
     return model
+
+
+def sew(model, m):
+    """The garments of `SEW` cut under the arms: part name -> where its new faces come from."""
+    told, rig = {}, skeleton.build(m.SKELETON, getattr(m, "HANDS", {}))
+    for name, how in getattr(m, "SEW", {}).items():
+        i = [p.name for p in model.parts].index(name)
+        rule = {p.name: skeleton.rule_of(p.name, m.PARTS) for p in model.parts}
+        kind = lambda r: "arm" if r[:5] == "~arms" else "worn" if r in ("on " + name, "~trunk", "~skirt", "=body", "=chest", "=spine") else None
+        worn = [(kind(rule[p.name]), p.v) for p in model.parts if p.name != name and kind(rule[p.name])]
+        model.parts[i], told[name] = seams.unpick(model.parts[i], rig, others=worn, **how)
+    return told
 
 
 def halves(part, low, y, x):

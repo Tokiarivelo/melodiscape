@@ -1,0 +1,53 @@
+{
+ "views": {
+  "drawing": {
+   "drawn_at": 0,
+   "image": "src/cut.png"
+  },
+  "head": {
+   "image": "src/head_enlarged.jpg",
+   "drawn_at": 0
+  }
+ },
+ "pose": {
+  "head": {
+   "turn": 0,
+   "tilt": 0,
+   "lean": 0
+  },
+  "gaze": {
+   "right_eye": [
+    0.0,
+    0.0
+   ],
+   "left_eye": [
+    0.0,
+    0.0
+   ]
+  },
+  "body": {
+   "turn": 0,
+   "shoulders": "level",
+   "hips": "level",
+   "weight": "both feet"
+  },
+  "arms": {
+   "right": "down, hand open and relaxed, a little away from the coat",
+   "left": "the same, mirrored"
+  },
+  "feet": {
+   "right": -6,
+   "left": 6
+  }
+ },
+ "notes": "Drawn here as a chibi after a character sheet that is not in the repository (four views, six heads), so the angle is known: seen from the front, 9 degrees above. What the sheet shows was measured on it (lids, irises, brows, nose, lips, fringe, colours). From TripoSR: how thick the hair is behind, how far the skirt stands off the legs.",
+ "triposr": [
+  "triposr/full.glb"
+ ],
+ "imagined": {
+  "face": "src/imagined/face.jpg",
+  "quarter": "src/imagined/quarter.jpg",
+  "side": "src/imagined/side.jpg",
+  "back": "src/imagined/back.jpg"
+ }
+}

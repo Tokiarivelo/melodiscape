@@ -985,3 +985,39 @@ repository:
 - Property test: `detail.test.ts` (levels never out of bounds for any screen and lens). Tests of the behaviours that were wrong: sharpness at three pictures a second, asked again after a change of view, no `discard` in the program of a wall.
 - What the pictures caught and the tests did not: black shutters and flat trees on the light tier, a white plain. What the phone caught and the computer did not: the sharpness that never fell.
 - Skills used: `pro-render`, `xr-verify`; both have new lines.
+
+## 2026-12-29 — spec 19 task 2.114, vehicles built like in a workshop (Claude Code)
+
+- The song that builds a car now starts with the engine and ends with the lamps: nine running gears drawn after photographs, car bodies cut in true panels, a room one can see in.
+- What the pictures caught and the tests did not: the joint of a windscreen 2 to 4 cm in the air above the roof, dotted panel lines, a body assembled in three seconds. Tests: `mechanics.test.ts`, `cut.test.ts`.
+- Skills used: `making-stage`, `realistic-objects`; both have new lines.
+
+## 2026-12-30 — spec 19 task 2.115, an inside for every vehicle (Claude Code)
+
+- Ships, aircraft, the metro and the cable car are now built by a song like the cars: engine first, then bones cut to the shape of the model, then the skin sheet by sheet. Fourteen files, eight trades.
+- What the pictures caught: bright dotted seams between two sheets (a rounding of the shader, not a frame coming through), an engine hidden behind its frames, sails out of the picture. Tests: `machines.test.ts`, `cut.test.ts`.
+- Skills used: `making-stage`, `realistic-objects`; both have new lines.
+
+## 2026-12-30 — spec 19 task 2.116, clothes that do not follow the hand (Claude Code)
+
+- The owner saw a yellow coat rise with the hand "like a flying squirrel". Weights were not the cause: sleeve and side were one surface. The mesh is unpicked and closed by a tool, and ten finished figures were mended in place.
+- What the pictures caught: a boot through a long coat in a somersault, a figure already painted at the first chapter of its own making. Tests: class `Sleeves` in `chibi-animate/tests/test_motion.py`.
+- Skills used: `chibi-animate`, `chibi-figure`, `making-stage`; the first has a new section (5k).
+
+## 2026-12-30 — spec 19 task 2.117, Tany, the listener (Claude Code)
+
+- A chibi after a character sheet, with powers of the earth drawn from one idea (she listens to the ground). Face measured on the sheet and compared side by side, three rounds.
+- What the pictures caught: a black giant (a soft glow in the same mesh as stone), columns seen through the floor, a mountain without a neck. What the tests caught: an ultimate that made the rival wait 4.5 s, a rival standing too far.
+- Skills used: `chibi-figure`, `chibi-animate` (new § 5h2), `chibi-decor`, `chibi-gallery`.
+
+## 2026-12-30 — spec 19 task 2.118, Tany's stones in real matter (Claude Code)
+
+- The owner found her powers too much like a cartoon beside the others. Flat tones and ink are gone: a lit material with shadows (`xr/chibi-stone.ts`) and new meshes (`motion/earth.py`).
+- What the pictures caught: needles like cones, painted cracks, a head band in the air, crystals with no two faces apart. Compared with another character's powers, plain and in cinema mode.
+- Skills used: `chibi-animate` (§ 5h2 rewritten), `chibi-cinema`.
+
+## 2026-12-30 — spec 19 task 2.119, armpits and skirts in the great moves (Claude Code)
+
+- The owner asked for the last two faults of 2.116. Looking at the real clips instead of plain poses showed that both were larger than reported: legs that crossed in somersaults wrung skirts and coats into a ball.
+- What the pictures caught and the numbers did not: teeth along a hem, a lining through its coat, a hole in a new seam. Now measured: `cloth.twist`, `cloth.hung`. Tests: class `Hanging`, `chibi-wardrobe.test.ts`.
+- Skills used: `chibi-animate` (new section 5l), `chibi-figure`.

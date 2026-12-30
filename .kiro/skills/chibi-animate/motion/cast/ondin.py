@@ -19,10 +19,11 @@ SKELETON = dict(
 SPRINGS = [("lamp", 11.0, 2.6, 0.0)]                                                    # joint, gravity, damping, stiffness: a weight on a chain
 
 HANDS = dict(l=hanging((0.150, 0.462, -0.002), (0.200, 0.352, 0.012), 1, 0.00108, new="hand_l", rest=1))
-PARTS = [("lamp_*", "=lamp"), ("chain", "=lamp"), ("hand_r", "=hand_r"), ("hand_l", "~hand_l"), ("cuff_r", "=fore_r"), ("cuff_l", "=fore_l"), ("coat", "~arms"), ("breeches", "~legs"),
+PARTS = [("lamp_*", "=lamp"), ("chain", "=lamp"), ("hand_r", "=hand_r"), ("hand_l", "~hand_l"), ("cuff_r", "=fore_r"), ("cuff_l", "=fore_l"), ("coat", "~arms skirt"), ("breeches", "~legs"),
          ("boot_r", "=foot_r"), ("sole_r", "=foot_r"), ("bootring_r", "=foot_r"), ("boot_l", "=foot_l"), ("sole_l", "=foot_l"), ("bootring_l", "=foot_l"), ("sock_r", "=shin_r"), ("sock_l", "=shin_l"),
          ("plinth", "=root"), ("head", "~neck"), ("collar", "on coat"), ("point_*", "with coat"), ("knob", "with coat"), ("clasp_*", "with coat"), ("cord*", "on coat"), ("loop*", "with coat"),
          ("button_*", "with coat"), ("pocket_*", "on coat"), ("toggle_*", "with coat"), ("vest", "~trunk"), ("shirt", "~trunk"), ("belt", "=body"), ("buckle", "=body"), ("fly", "=body"), ("*", "=head")]
+SEW = dict(coat={})                                                                     # sleeves that hang against the side: unpicked (`seams`)
 
 SEA, DEEP, FOAM, LIGHT, AMBER = lin(70, 200, 225), lin(16, 84, 140), lin(214, 246, 250), lin(255, 238, 170), lin(255, 190, 80)
 FLOOR = 0.042

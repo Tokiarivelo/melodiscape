@@ -229,6 +229,14 @@ export function bodyWarps(a: BodyFit, b: BodyFit): Map<string, { move: Warp; tur
     const high = (to[1] - b.floor) / (from[1] - a.floor);
     const size = Math.sqrt(high * legs);
     warps.set(key, { move: (p, out) => out.set(to[0] + (p.x - from[0]) * size, b.floor + (p.y - a.floor) * high, to[2] + (p.z - from[2]) * size), turn: null });
+    // The joints of the cloth lie between the trunk and a limb: so does what they carry. Files made before them have none.
+    for (const [name, limb, share] of [['cap', 'arm', 0.5], ['hip', 'thigh', 0.5], ['fall', 'thigh', 0.5], ['drop', 'shin', 1]] as const) {
+      const at = `${name}_${s}`;
+      if (!a.joints[at] || !b.joints[at]) continue;
+      const { move, turn } = warps.get(`${limb}_${s}`)!;
+      const other = new Vector3();
+      warps.set(at, { move: (p, out) => (move(p, other), trunk(p, out).lerp(other, share)), turn: turn && new Quaternion().slerp(turn, share) });
+    }
   }
   return warps;
 }
