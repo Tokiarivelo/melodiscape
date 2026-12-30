@@ -1,7 +1,7 @@
 # Generation 16: Tany, the listener
 
 **Not MIT for her look.** The owner sent a character sheet (four views of the whole figure, six heads); who made it is not known. The sheet and every cut-out of it stay out of this repository.
-She is treated as an invented character and kept in the moderators' gallery: not in the public song cast, not in the arena page that is meant to be shared.
+She is treated as an invented character and kept in the moderators' gallery: not in the public song cast. In the arena page since 2026-12-30, at the owner's request, with a line that says where her look comes from.
 The chibi's drawing, the model, the name (*tany*: earth, in Malagasy), the powers, the moves and the place were made here. Earth powers of known animation and films were read about for their grammar only
 (a rooted stance, a stamp that wakes a stone and a second blow that sends it, walls, spikes, a giant of rock): no technique, name, costume or pose was copied.
 

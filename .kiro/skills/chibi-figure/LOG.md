@@ -828,5 +828,5 @@ One entry per generation, roughly oldest first: what was asked, the steps, the n
 - Face: every line measured on the sheet (`src/face.py`); three rounds side by side with it. Fuller fringe, almond eyes, softer lips, brown brows, pink cheeks.
 - Outline 0.925, colour distance 15.6 (TripoSR 0.905 and 16.1).
 - New for all: `motion/earth.py`, "rooted" stone in `chibi-effects.ts`, `needle` and `tany` in `chibi-decor/sets.py`.
-- Not in the public cast nor in the shared arena page: whose sheet it is, is not known.
+- Not in the public song cast: whose sheet it is, is not known. Added to the arena page on 2026-12-30 at the owner's request, her origin told there.
 
