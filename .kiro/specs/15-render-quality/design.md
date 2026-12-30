@@ -359,6 +359,9 @@ Owner: "the official demo is not beautiful, remove it and put the Living City"; 
   other song, who has not walked yet is put at the new beginning (`updateWalkBounds`).
 - Measured on the owner's phone (2026-12-30, TCL T702W, production build, `low`), explore / walk / ride: 15 / 20 / 25 pictures a second at thermal status 3, as the same town before this phase (13 / 24 / 23 at the same status); play, pause and seek
   are right. Minutes earlier, the skin of the phone at 56 °C and its status going from 3 to 4: 3 / 9 / 11. **Heat alone divides the speed by two to five**: compare only at the same status. 1.0 to 1.4 M triangles, 243 to 388 draws: what is hidden behind the houses is still drawn.
+- Seen online after `v1.8.2`, older than this phase (since 2026-12-08): no KTX2 texture ever came. The Basis transcoder builds its bindings with `new Function`, which the CSP of `infra/Caddyfile` forbids; its workers died, and the loader waited for ever, so the JPG
+  did not come either. The two builders are plain closures now (`scripts/basis-no-eval.mjs`), the decoded pixels are the same bytes, and the rule of the site is not weakened. First view of the demo with and without them: 54 dB, hardly a difference; bark, foliage, metal, paint
+  and the plain gain it from near. `scripts/csp-check.mjs` opens any page under the rule of the site: run it before a release.
 - Street lamps count too (2026-12-30): one stood 0.96 m from the viewer and cut the picture in two, for the choice of the place knew the trees, the signals and the billboards but not the lamps
   (`lampSpots`). And only what is **before** the viewer bars the view: a signal behind the back used to refuse good places. Over 24 towns, slender things in the middle of the first view: 19 before the second rule, 6 after.
   The demo now begins on a pavement, the street open to the sunset; seen at 1280x720, 1024x1024 and 390x844, on `high`.

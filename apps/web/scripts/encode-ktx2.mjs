@@ -15,9 +15,10 @@
  * (`flipY`) and `KTX2Loader` cannot, so both files map the same way on the same UVs.
  */
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, readdirSync, statSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { withoutEval } from './basis-no-eval.mjs';
 
 const publicDir = join(dirname(fileURLToPath(import.meta.url)), '../public');
 const DIRS = ['textures', 'ground'];
@@ -53,6 +54,8 @@ if (check) {
 if (process.env.BASIS_SRC) {
   mkdirSync(join(publicDir, 'basis'), { recursive: true });
   for (const f of TRANSCODER) copyFileSync(join(process.env.BASIS_SRC, 'webgl/transcoder/build', f), join(publicDir, 'basis', f));
+  const js = join(publicDir, 'basis', TRANSCODER[0]);
+  writeFileSync(js, withoutEval(readFileSync(js, 'utf8'))); // the site forbids code made from strings
   console.log('transcoder copied to public/basis/');
 }
 

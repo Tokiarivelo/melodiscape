@@ -15,6 +15,7 @@ First deploy on a new instance (server, DNS, Docker, clone, `infra/.env`, cron):
 2. On the server, `infra/scripts/check-env.sh` prints `0 error(s)` (names only, never values; `deploy.sh` runs it
    too and stops on errors).
 3. `DRY_RUN=1 DEPLOY_HOST=<user@host> make deploy` shows the commit and the server steps.
+   A production build served locally (`next start -p 3105`): `node apps/web/scripts/csp-check.mjs` says what the security rule of the site would block (dev servers do not send it).
 
 ## Deploy
 

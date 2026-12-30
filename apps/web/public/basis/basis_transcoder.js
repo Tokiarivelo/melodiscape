@@ -1960,23 +1960,27 @@ var tempI64;
   
       var returns = (argTypes[0].name !== "void");
   
-    // Builld the arguments that will be passed into the closure around the invoker
-    // function.
-    var closureArgs = [humanName, throwBindingError, cppInvokerFunc, cppTargetFunc, runDestructors, argTypes[0], argTypes[1]];
-    for (var i = 0; i < argCount - 2; ++i) {
-      closureArgs.push(argTypes[i+2]);
-    }
-    if (!needsDestructorStack) {
-      for (var i = isClassMethodFunc?1:2; i < argTypes.length; ++i) { // Skip return value at index 0 - it's not deleted here. Also skip class type if not a method.
-        if (argTypes[i].destructorFunction !== null) {
-          closureArgs.push(argTypes[i].destructorFunction);
+    /* no code from strings: scripts/basis-no-eval.mjs */
+    var destructorOf = argTypes.map((type) => type && type.destructorFunction);
+    var invokerFn = function (...given) {
+      if (given.length !== argCount - 2) {
+        throwBindingError('function ' + humanName + ' called with ' + given.length + ' arguments, expected ' + (argCount - 2));
+      }
+      var destructors = needsDestructorStack ? [] : null;
+      var wired = [cppTargetFunc];
+      if (isClassMethodFunc) wired.push(argTypes[1]['toWireType'](destructors, this));
+      for (var i = 0; i < argCount - 2; ++i) wired.push(argTypes[i + 2]['toWireType'](destructors, given[i]));
+      var rv = cppInvokerFunc(...wired);
+      if (needsDestructorStack) {
+        runDestructors(destructors);
+      } else {
+        var first = isClassMethodFunc ? 1 : 2;
+        for (var i = first; i < argCount; ++i) {
+          if (destructorOf[i] !== null) destructorOf[i](wired[i - first + 1]);
         }
       }
-    }
-  
-    let [args, invokerFnBody] = createJsInvoker(argTypes, isClassMethodFunc, returns, isAsync);
-    args.push(invokerFnBody);
-    var invokerFn = newFunc(Function, args)(...closureArgs);
+      if (returns) return argTypes[0]['fromWireType'](rv);
+    };
       return createNamedFunction(humanName, invokerFn);
     }
   var __embind_register_class_constructor = (
@@ -2977,38 +2981,17 @@ var tempI64;
       var retType = types.shift();
       argCount--; // remove the shifted off return type
   
-      var functionBody =
-        `return function (obj, func, destructorsRef, args) {\n`;
-  
-      var offset = 0;
-      var argsList = []; // 'obj?, arg0, arg1, arg2, ... , argN'
-      if (kind === /* FUNCTION */ 0) {
-        argsList.push("obj");
-      }
-      var params = ["retType"];
-      var args = [retType];
-      for (var i = 0; i < argCount; ++i) {
-        argsList.push("arg" + i);
-        params.push("argType" + i);
-        args.push(types[i]);
-        functionBody +=
-          `  var arg${i} = argType${i}.readValueFromPointer(args${offset ? "+" + offset : ""});\n`;
-        offset += types[i]['argPackAdvance'];
-      }
-      var invoker = kind === /* CONSTRUCTOR */ 1 ? 'new func' : 'func.call';
-      functionBody +=
-        `  var rv = ${invoker}(${argsList.join(", ")});\n`;
-      if (!retType.isVoid) {
-        params.push("emval_returnValue");
-        args.push(emval_returnValue);
-        functionBody +=
-          "  return emval_returnValue(retType, destructorsRef, rv);\n";
-      }
-      functionBody +=
-        "};\n";
-  
-      params.push(functionBody);
-      var invokerFunction = newFunc(Function, params)(...args);
+      /* no code from strings: scripts/basis-no-eval.mjs */
+      var invokerFunction = function (obj, func, destructorsRef, args) {
+        var offset = 0;
+        var given = types.map((type) => {
+          var value = type.readValueFromPointer(args + offset);
+          offset += type['argPackAdvance'];
+          return value;
+        });
+        var rv = kind === /* CONSTRUCTOR */ 1 ? new func(...given) : kind === /* FUNCTION */ 0 ? func.call(obj, ...given) : func.call(...given);
+        if (!retType.isVoid) return emval_returnValue(retType, destructorsRef, rv);
+      };
       var functionName = `methodCaller<(${types.map(t => t.name).join(', ')}) => ${retType.name}>`;
       return emval_addMethodCaller(createNamedFunction(functionName, invokerFunction));
     };
