@@ -4,7 +4,7 @@ import numpy as np
 from .. import fx, shapes
 from .. import powers as pw
 from ..clip import Clip
-from ..fight.short import READY, T, k, own, swaying
+from ..fight.poses import AIR, READY, T, k, own, swaying
 from ..fx import lin
 from ..hands import Hand
 from . import common
@@ -318,8 +318,59 @@ def half_moon():
     return k(c, 48, "io", READY, turn=-360, arm_r="rest").wake(CORAL, 8 / T, 26 / T, "foot_r", 0.1, 2.6, late=0.20, keep=0.20)
 
 
+def two_step():
+    """One kick on the beat, a cross step, the other one a little after it."""
+    c = own("own", ("Two-step", "Deux temps"), dict(style="dance", length=50, strikes=[dict(at=[10, 12], height="mid", damage=36, stun=26, guard=14, push=8, reach=900, cost=60, power=300, mark="belly"), dict(at=[25, 28], height="mid", damage=52, stun=26, guard=14, push=30, reach=960, cost=80, power=500, mark="head")], slides=[[2, 10, 16], [16, 25, 18]], into="special"))
+    k(c, 5, "io", at=(0, -0.05, -0.02), hips=(-6, 14, 0), chest=(6, 10, 0), head=(-4, -20, 0), foot_l=(0.01, 0.14, 0.04, 10), arm_l=(60, 90, 96, 60), arm_r=NEAR_HER, squash=-0.03)
+    k(c, 10, "snap", at=(0, -0.01, 0.02), slide=(0, 0.08), hips=(-24, -20, 0), chest=(-4, -4, 0), head=(16, 18, 0), foot_l=(0.02, 0.20, 0.32, -60), arm_l=(64, 130, 78, 110), squash=0.03), k(c, 13, "lin")
+    k(c, 19, "io", at=(0, -0.08, 0.05), slide=(0, 0.10), turn=-10, hips=(10, -34, 0), chest=(10, -24, 0), head=(-10, 50, 0), foot_l=(-0.05, 0, 0.14, 0), foot_r=(0.0, 0.03, -0.06, 30), arm_l=(60, 20, 116, -20), squash=-0.06)
+    k(c, 25, "snap", at=(0, 0.01, 0.04), slide=(0, 0.15), turn=0, hips=(-30, 34, 0), chest=(-10, 16, 0), head=(22, -36, 0), foot_r=(0.02, 0.28, 0.32, -66), foot_l=(0, 0, 0.03, 18), arm_l=(66, 120, 80, 100), squash=0.05), k(c, 30, "lin")
+    return k(c, 50, "io", READY, arm_r="rest").wake(CORAL, 6 / T, 13 / T, "foot_l", 0.1, 2.4, late=0.14, keep=0.13).wake(CORAL, 20 / T, 29 / T, "foot_r", 0.1, 2.4, late=0.16, keep=0.15)
+
+
+def offbeat():
+    """A start that is not one: the knee comes up, comes down, and on the beat nobody waited for the whole leg goes round."""
+    c = own("ownf", ("Offbeat", "Contretemps"), dict(length=46, strikes=[dict(at=[21, 24], height="high", damage=92, stun=30, guard=18, push=34, reach=1060, cost=140, juggle=2, power=700, mark="spin")], slides=[[2, 7, 18], [13, 21, 30]], into="special"))
+    k(c, 5, "out", at=(0, -0.02, 0.0), hips=(-10, 18, 0), chest=(4, 8, 0), head=(4, -20, 0), foot_r=(0.0, 0.18, 0.06, 20), arm_l=(70, 60, 110, 20), arm_r=NEAR_HER, squash=0.03)
+    k(c, 11, "io", at=(0, -0.09, -0.01), hips=(10, -30, 0), chest=(10, -22, 0), head=(-10, 46, 0), foot_r=(-0.02, 0, -0.10, 16), arm_l=(54, 0, 120, -30), squash=-0.07), k(c, 14, "lin")
+    k(c, 21, "snap", at=(0, 0.02, 0.02), slide=(0, 0.13), turn=62, hips=(-6, 24, 34), chest=(0, 10, 18), head=(4, -70, -24), foot_r=(-0.30, 0.42, 0.06, -10), foot_l=(0.0, 0, 0, 26), arm_l=(80, 110, 80, 100), squash=0.06), k(c, 26, "out", turn=96)
+    k(c, 35, "io", at=(0, -0.07, 0), turn=30, slide=(0, 0.05), hips=(8, -10, 0), chest=(10, 0, 0), head=(-8, 0, 0), foot_r=(-0.01, 0.02, -0.04, 0), foot_l=(0.01, 0, 0.07, 0), arm_l=(56, 40, 110, 0), squash=-0.03)
+    return k(c, 46, "io", READY, turn=0, arm_r="rest").wake(CORAL, 14 / T, 26 / T, "foot_r", 0.1, 2.6, late=0.18, keep=0.18)
+
+
+def floor_step():
+    """Down on one hand, the legs pass one after the other under it, as on a cardboard in the street."""
+    c = own("ownd", ("Floor step", "Pas au sol"), dict(length=46, under=[3, 32], strikes=[dict(at=[10, 12], height="low", damage=28, stun=24, guard=10, push=6, reach=880, tall=120, cost=40, power=250, mark="legs"), dict(at=[25, 28], height="low", damage=34, guard=11, push=12, lift=26, reach=960, tall=160, cost=50, juggle=2, power=400, mark="legs")], slides=[[12, 24, 14]]))
+    k(c, 5, "io", at=(0, -0.15, -0.03), turn=-30, hips=(16, -10, 0), chest=(16, -14, 0), head=(-18, 46, 0), arm_l=(80, 40, 80, 20), arm_r=NEAR_HER, foot_r=(-0.03, 0, 0.0, 0), squash=-0.06)
+    k(c, 10, "in", turn=88, slide=(0, 0.09), at=(0, -0.14, 0), hips=(16, 0, 10), chest=(16, 6, 0), head=(-18, -50, 0), arm_l=(70, 110, 60, 110), foot_r=(-0.27, 0.02, 0.03, -8)), k(c, 13, "lin", turn=130)
+    k(c, 19, "lin", turn=236, at=(0, -0.10, 0.02), hips=(56, 0, 0), chest=(34, 0, 0), head=(-36, 20, 0), arm_l=(100, 16, 96, 6), foot_r=(-0.03, 0.02, -0.12, 20), foot_l=(0.03, 0.02, -0.06, 20))
+    k(c, 25, "snap", turn=292, slide=(0, 0.14), at=(0, -0.09, -0.02), hips=(48, 0, -12), chest=(30, 0, 0), head=(-34, 50, 0), foot_l=(0.32, 0.06, 0.0, 10), foot_r=(-0.02, 0, 0.02, 10)), k(c, 28, "lin", turn=326)
+    k(c, 37, "io", at=(0, -0.09, 0), turn=360, slide=(0, 0.04), hips=(14, -14, 0), chest=(12, 2, 0), head=(-16, 10, 0), foot_l=(0.01, 0, 0.075, 0), foot_r=(-0.01, 0, -0.06, 0), arm_l=(54, 30, 110, 0))
+    return k(c, 46, "io", READY, turn=360, arm_r="rest").wake(CORAL, 6 / T, 14 / T, "foot_r", 0.1, 2.4, late=0.16, keep=0.16).wake(CORAL, 20 / T, 30 / T, "foot_l", 0.1, 2.4, late=0.16, keep=0.16)
+
+
+def freeze_kick():
+    """From the run onto one hand, both feet up into the other one; and she stays there, on the picture."""
+    c = own("ownrun", ("Freeze kick", "Pose suspendue"), dict(length=52, under=[4, 20], jumps=True, strikes=[dict(at=[15, 20], height="mid", damage=74, guard=15, push=14, lift=46, reach=880, tall=900, cost=120, juggle=2, power=600, mark="head")], slides=[[2, 12, 46]]))
+    k(c, 5, "io", at=(0, -0.10, 0.03), turn=70, hips=(40, 0, 0), chest=(30, 0, 0), head=(-26, 30, 0), arm_l=(110, 20, 100, 10), arm_r=NEAR_HER, foot_r=(-0.02, 0.02, -0.08, 24), squash=-0.07)
+    k(c, 10, "lin", at=(0, 0.20, 0), slide=(0, 0.05), tuck=1, turn=150, hips=(96, 0, 0), chest=(14, 0, 0), head=(-10, 0, 0), arm_l=(150, 14, 150, 6), foot_l=(0, 0.14, 0.02, 20), foot_r=(0, 0.12, 0.0, 20), squash=-0.03)
+    k(c, 15, "snap", at=(0, 0.46, 0.0), slide=(0, 0.12), turn=180, hips=(168, 0, 6), chest=(4, 0, 0), head=(-12, 0, 8), arm_l=(168, 14, 168, 6), foot_l=(0.05, -0.03, -0.16, 60), foot_r=(-0.02, 0.0, -0.04, 40), squash=0.07), k(c, 29, "lin", at=(0, 0.44, 0.0), hips=(164, 0, 2))
+    k(c, 39, "io", at=(0, -0.10, 0), tuck=0, turn=300, slide=(0, 0.05), hips=(30, -6, 0), chest=(22, 0, 0), head=(-24, 20, 0), arm_l=(70, 30, 100, 0), foot_l=(0.01, 0, 0.06, 0), foot_r=(-0.02, 0, -0.06, 0), squash=-0.05)
+    return k(c, 52, "io", READY, turn=360, arm_r="rest").wake(CORAL, 9 / T, 18 / T, "foot_l", 0.1, 2.4, late=0.18, keep=0.18)
+
+
+def syncope():
+    """Two kicks in one jump, the second where the ear does not wait for it."""
+    c = own("ownair", ("Syncope", "Syncope"), dict(length=36, strikes=[dict(at=[6, 9], height="over", damage=34, stun=18, guard=11, push=10, reach=800, tall=1200, cost=50, power=250, mark="head"), dict(at=[16, 20], height="over", damage=46, stun=22, guard=13, push=22, reach=840, tall=1200, cost=70, power=450, mark="slam")]))
+    c.keys = [(0, dict(AIR), "io")]
+    k(c, 6, "snap", hips=(-14, 18, 0), chest=(-4, 6, 0), head=(14, -16, 0), foot_r=(0, 0.10, 0.25, -50), foot_l=(0, 0.13, 0.0, 30), arm_r=NEAR_HER, arm_l=(70, 120, 90, 100)), k(c, 10, "lin")
+    k(c, 13, "io", hips=(16, 0, 0), chest=(14, 0, 0), head=(-18, 0, 0), foot_r=(0, 0.13, 0.0, 30), foot_l=(0, 0.14, 0.02, 20), squash=-0.06)
+    k(c, 16, "snap", hips=(-22, -26, 0), chest=(-8, -10, 0), head=(20, 26, 0), foot_l=(0, 0.06, 0.29, -44), foot_r=(0, 0.12, -0.08, 44), arm_l=(100, 130, 110, 110), squash=0.05), k(c, 23, "lin")
+    return k(c, 36, "io", AIR, arm_r="rest").wake(CORAL, 1 / T, 9 / T, "foot_r", 0.1, 2.4, late=0.12, keep=0.11).wake(CORAL, 12 / T, 19 / T, "foot_l", 0.1, 2.4, late=0.14, keep=0.13)
+
+
 def own_moves():
-    return [half_moon()]
+    return [two_step(), offbeat(), half_moon(), floor_step(), freeze_kick(), syncope()]
 
 
 _UP, _DOWN = dict(at=(0, -0.020, 0.006), squash=0.012, head=(-9, 10, 0)), dict(READY, chest=(10, 6, 0), head=(-3, 10, 0))

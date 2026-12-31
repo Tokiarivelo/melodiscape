@@ -99,10 +99,14 @@ class Files(unittest.TestCase):
                 faces = lambda g: max(len(m["primitives"][0].get("targets", [])) for m in g["meshes"])
                 self.assertEqual(faces(light), faces(moves))
                 # Everybody's moves, and the blows only this character has (`own_moves` of its cast module).
-                names, own = {a["name"] for a in moves["animations"]}, {"own", "ownf", "ownb", "ownd", "ownrun", "ownair"}
+                clips = moves["animations"][0]["extras"]["clips"]
+                names, own = {c["name"] for c in clips}, {"own", "ownf", "ownb", "ownd", "ownrun", "ownair"}
                 self.assertEqual(sorted(names - own), sorted(c.name for c in short.moves()))
-                self.assertTrue(all("rule" in a["extras"] for a in moves["animations"] if a["name"] in own))
-                self.assertFalse({a["name"] for a in moves["animations"]} & {a["name"] for a in light["animations"]})
+                self.assertTrue(all("rule" in c for c in clips if c["name"] in own))
+                self.assertFalse(names & {a["name"] for a in light["animations"]})
+                # One row after the other in the reel, none lost and none shared.
+                self.assertEqual([c["first"] for c in clips[1:]], [c["first"] + c["rows"] for c in clips[:-1]])
+                self.assertIn(next(c["rule"]["style"] for c in clips if c["name"] == "own"), {"water", "dance"})
 
 
 class Short(unittest.TestCase):

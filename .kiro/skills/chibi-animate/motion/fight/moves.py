@@ -90,8 +90,32 @@ def baked(who, src, clips=None):
     return p
 
 
+def reel(p):
+    """All the clips one after the other in a single animation: a table for each joint and not for each joint of each clip, whose text weighed more than the numbers (0.78 MB for 67 clips, 0.33 so).
+    Where each begins and how many rows it has is in `extras.clips`; the page cuts it again (`xr/fight/fight-reel.ts`)."""
+    names = {(i, path): i for rows in p.cache.values() for i, path, _, _ in rows}
+    told, tables, at = [], {k: [] for k in names}, 0
+    for name, rows in p.cache.items():
+        mine = {(i, path): x for i, path, _, x in rows}
+        many = len(next(iter(mine.values())))
+        for (i, path), t in tables.items():
+            x = mine.get((i, path))
+            if x is None:
+                rest = p.nodes[i].get(path, dict(rotation=(0, 0, 0, 1), translation=(0, 0, 0), scale=(1, 1, 1)).get(path, np.zeros(1)))
+                x = np.tile(np.asarray(rest, float), (many, 1))
+            t.append(np.asarray(x, float).reshape(many, -1))
+        told.append(dict(name=name, first=at, rows=many, **p.clips[name]["extras"]))
+        at += many
+    t = np.arange(at) / FPS
+    p.cache = dict(reel=[(i, path, t, np.concatenate(x)) for (i, path), x in tables.items()])
+    p.clips = dict(reel=dict(extras=dict(clips=told)))
+    return p
+
+
 def write(who, src, out):
     p = baked(who, src)
+    many = len(p.clips)
+    p = reel(p)
     W = file.Tables()
     J = len(p.rig.names)
     number = {n["name"]: j for j, n in enumerate(p.nodes[:J])}
@@ -116,7 +140,7 @@ def write(who, src, out):
         r = subprocess.run(["node", str(file.PACKER), modules(), str(plain), str(out)], capture_output=True, text=True)
         if r.returncode:
             raise RuntimeError(r.stderr[-2000:])
-    return p
+    return many
 
 
 if __name__ == "__main__":
@@ -125,5 +149,5 @@ if __name__ == "__main__":
     ap.add_argument("src")
     ap.add_argument("out")
     a = ap.parse_args()
-    p = write(a.who, a.src, a.out)
-    print("%s: %d moves, %.0f kB" % (a.out, len(p.clips), Path(a.out).stat().st_size / 1e3))
+    many = write(a.who, a.src, a.out)
+    print("%s: %d moves, %.0f kB" % (a.out, many, Path(a.out).stat().st_size / 1e3))

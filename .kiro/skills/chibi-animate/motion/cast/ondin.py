@@ -2,7 +2,7 @@
 from .. import fx
 from .. import powers as pw
 from ..clip import Clip
-from ..fight.short import READY, T, k, own, swaying
+from ..fight.poses import AIR, LOW, READY, T, k, own, swaying
 from ..fx import lin
 from ..hands import hanging
 from . import common
@@ -218,8 +218,56 @@ def rolling_wave():
     return k(c, 44, "io", READY).wake(SEA, 7 / T, 19 / T, "fore_l", 0.2, 2.6, late=0.20, keep=0.20)
 
 
+def ebb_and_flow():
+    """The sea draws back, then comes: the whole weight behind one open palm, the lantern beside it."""
+    c = own("own", ("Ebb and flow", "Flux et reflux"), dict(style="water", length=42, strikes=[dict(at=[16, 19], height="mid", damage=88, guard=17, push=80, lift=24, reach=900, cost=150, juggle=3, power=700, mark="belly")], slides=[[2, 9, -18], [10, 16, 40]], into="special"))
+    k(c, 9, "io", at=(0, -0.085, -0.085), hips=(-4, 22, 0), chest=(-2, 24, 0), head=(2, -42, 0), arm_l=(54, 60, 138, 10), arm_r=(46, 60, 96, 30), foot_l=(0.01, 0.02, 0.03, -12), foot_r=(-0.01, 0, -0.12, 0), squash=-0.06)
+    k(c, 16, "snap", at=(0, -0.06, 0.13), slide=(0, 0.15), hips=(20, -22, 0), chest=(10, -26, 0), head=(-22, 46, 0), arm_l=(94, 46, 98, 42), arm_r=(84, -38, 90, -44), foot_l=(0.01, 0, 0.22, 0), foot_r=(-0.01, 0, -0.15, 38), squash=0.06), k(c, 22, "out", at=(0, -0.05, 0.14))
+    k(c, 32, "io", at=(0, -0.08, 0.04), slide=(0, 0.06), hips=(8, -16, 0), chest=(8, -4, 0), head=(-10, 18, 0), arm_l=(66, 24, 108, -4), arm_r=(40, 40, 60, 30), foot_l=(0.01, 0, 0.10, 0), foot_r=(-0.01, 0, -0.07, 6), squash=-0.03)
+    return k(c, 42, "io", READY).wake(SEA, 10 / T, 19 / T, "hand_l", -0.4, 2.4, late=0.20, keep=0.20)
+
+
+def undertow():
+    """A long low foot goes out under the wave, hooks, and the sea takes back what stood on it."""
+    c = own("ownb", ("Undertow", "Ressac"), dict(length=44, strikes=[dict(at=[15, 18], height="low", damage=58, stun=30, guard=12, push=-70, reach=1120, tall=160, cost=90, power=450, mark="legs")], into="string"))
+    k(c, 7, "io", at=(0, -0.11, -0.04), hips=(14, 16, 0), chest=(14, 18, 0), head=(-20, -30, 0), arm_l=(60, 100, 90, 70), arm_r=(50, 90, 70, 80), foot_l=(0.01, 0.04, 0.02, 14), squash=-0.07)
+    k(c, 15, "snap", at=(0, -0.15, -0.02), slide=(0, 0.10), hips=(-22, -26, 0), chest=(16, 8, 0), head=(10, 16, 0), arm_l=(84, 20, 80, 10), arm_r=(60, 130, 70, 120), foot_l=(0.04, 0.02, 0.37, -30), foot_r=(-0.02, 0, -0.02, 8), squash=0.02), k(c, 18, "lin")
+    k(c, 25, "in", at=(0, -0.13, -0.08), slide=(0, 0.0), hips=(14, 20, 0), chest=(14, 24, 0), head=(-18, -38, 0), arm_l=(40, 120, 100, 60), arm_r=(44, 70, 60, 60), foot_l=(0.01, 0.0, 0.06, -10), foot_r=(-0.02, 0, -0.10, 0), squash=-0.06)
+    return k(c, 44, "io", READY).wake(SEA, 9 / T, 26 / T, "foot_l", 0.0, 2.4, late=0.20, keep=0.20)
+
+
+def whirlpool():
+    """Two turns close to the ground, each wider: the arms open like the rim of the water."""
+    c = own("ownd", ("Whirlpool", "Tourbillon"), dict(length=50, under=[4, 34], strikes=[dict(at=[12, 14], height="low", damage=30, stun=22, guard=10, push=8, reach=900, tall=120, cost=40, power=250, mark="legs"), dict(at=[22, 25], height="low", damage=45, guard=11, push=14, lift=40, reach=960, tall=160, cost=60, juggle=2, power=450, mark="legs")], slides=[[8, 20, 14]]))
+    k(c, 5, "io", at=(0, -0.13, 0), turn=-46, hips=(20, -10, 0), chest=(18, -20, 0), head=(-20, 60, 0), arm_l=(50, 20, 110, -20), arm_r=(40, 30, 60, 20), foot_r=(-0.02, 0, 0.0, 0), squash=-0.08)
+    k(c, 12, "in", turn=92, slide=(0, 0.10), at=(0, -0.13, 0), hips=(12, 0, 8), chest=(16, 10, 0), head=(-16, -50, 0), foot_r=(-0.24, 0.02, 0.02, -8), arm_l=(76, 95, 86, 90), arm_r=(76, 95, 84, 90), squash=-0.05), k(c, 14, "lin", turn=126)
+    k(c, 22, "lin", turn=440, slide=(0, 0.15), foot_r=(-0.27, 0.03, 0.03, -8), at=(0, -0.12, 0)), k(c, 25, "lin", turn=500)
+    k(c, 37, "out", at=(0, -0.10, 0), turn=700, slide=(0, 0.05), hips=(14, -14, 0), chest=(12, 0, 0), head=(-14, 10, 0), foot_r=(-0.01, 0, -0.06, 0), foot_l=(0.01, 0, 0.07, 0), arm_l=(60, 50, 100, 20), arm_r=(40, 50, 56, 40))
+    return k(c, 50, "io", READY, turn=720).wake(SEA, 7 / T, 28 / T, "foot_r", 0.0, 2.6, late=0.22, keep=0.24)
+
+
+def crest():
+    """A cartwheel: the wave stands up, rolls over itself, and the heels come down with it."""
+    c = own("ownrun", ("Crest", "Crête"), dict(length=48, over=[6, 20], strikes=[dict(at=[16, 20], height="over", damage=76, stun=26, guard=16, push=26, reach=900, tall=700, cost=120, juggle=2, power=600, mark="head")], slides=[[2, 16, 42]], into="special"))
+    k(c, 5, "io", at=(0, -0.06, 0.05), turn=60, hips=(10, 0, -20), chest=(6, 0, -14), head=(-6, -40, 0), arm_l=(150, 90, 160, 90), arm_r=(120, 90, 130, 90), foot_l=(0.03, 0, 0, 0), foot_r=(-0.10, 0, 0, 0), squash=-0.05)
+    k(c, 11, "lin", at=(0, 0.36, 0), slide=(0, 0.08), tuck=1, turn=88, hips=(0, 0, -170), chest=(0, 0, -4), head=(0, -20, 0), arm_l=(150, 90, 160, 90), arm_r=(150, 90, 160, 90), foot_l=(0.16, -0.02, 0, 0), foot_r=(-0.16, -0.02, 0, 0), squash=0.05)
+    k(c, 16, "lin", at=(0, 0.30, 0), slide=(0, 0.13), hips=(0, 0, -262), foot_l=(0.05, -0.03, 0, 0), foot_r=(-0.14, 0.02, 0, 0)), k(c, 21, "in", at=(0, -0.05, 0.02), hips=(8, 0, -352), chest=(12, 0, 0), foot_l=(0.05, 0, 0, 0), foot_r=(-0.10, 0, 0, 0), squash=-0.09)
+    k(c, 32, "io", at=(0, -0.09, 0), tuck=0, turn=20, slide=(0, 0.05), hips=(14, -14, -360), chest=(12, 0, 0), head=(-14, 10, 0), arm_l=(60, 40, 110, 10), arm_r=(50, 60, 60, 50), foot_l=(0.01, 0, 0.08, 0), foot_r=(-0.01, 0, -0.06, 0))
+    return k(c, 48, "io", READY, turn=0, hips=(5, -16, -360)).wake(SEA, 9 / T, 23 / T, "foot_l", 0.0, 2.6, late=0.20, keep=0.20)
+
+
+def breaker():
+    """In the air he rolls over once like the lip of a wave, and falls with everything he has."""
+    c = own("ownair", ("Breaker", "Déferlante"), dict(length=40, strikes=[dict(at=[10, 22], height="over", damage=78, stun=24, guard=15, push=20, reach=760, tall=1300, cost=110, juggle=2, power=650, mark="slam")], leap=[9, 20, -40]))
+    c.keys = [(0, dict(AIR), "io")]
+    k(c, 5, "in", hips=(120, -8, 0), chest=(26, 0, 0), head=(10, 0, 0), at=(0, 0.06, 0), arm_l=(70, 30, 120, 0), arm_r=(60, 40, 90, 20), foot_l=(0, 0.14, 0.04, 20), foot_r=(0, 0.14, 0.02, 20), squash=-0.05)
+    k(c, 10, "out", hips=(388, -16, 0), chest=(20, -16, 0), head=(-34, 26, 0), at=(0, 0, 0.02), arm_l=(96, 34, 92, 30), arm_r=(80, 90, 90, 90), foot_l=(0, 0.06, -0.10, 40), foot_r=(0, 0.10, -0.06, 44), squash=0.06), k(c, 24, "lin")
+    k(c, 32, "io", LOW, hips=(378, -14, 0), arm_r="rest", squash=-0.10)
+    return k(c, 40, "io", LOW, hips=(378, -14, 0)).wake(SEA, 3 / T, 14 / T, "hand_l", -0.4, 2.6, late=0.20, keep=0.20)
+
+
 def own_moves():
-    return [rolling_wave()]
+    return [ebb_and_flow(), rolling_wave(), undertow(), whirlpool(), crest(), breaker()]
 
 
 DUEL = dict(stance=swaying("ready", ("Stance", "En garde"), 132, dict(at=(0.022, -0.055, 0.004), hips=(6, -18, -5), chest=(9, 8, 3), head=(-8, 10, 3)), dict(at=(0.0, -0.030, 0.010), hips=(5, -15, 0), chest=(7, 5, 0), head=(-8, 10, 0)), dict(at=(-0.022, -0.055, -0.004), hips=(6, -14, 5), chest=(9, 4, -3), head=(-8, 10, -3))))

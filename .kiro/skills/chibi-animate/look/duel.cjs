@@ -20,8 +20,8 @@ const script = (text = '') => text.split(/\s+/).filter(Boolean).map((row) => { c
     return console.log(PAGE);
   }
   const [out, told] = args, board = /\.jpe?g$/.test(out), [W, H] = opt.frame.split('x').map(Number);
-  const scene = JSON.parse(fs.readFileSync(told, 'utf8'));
-  Object.assign(scene, { a: script(scene.a), b: script(scene.b) });
+  const list = told === 'moves' ? opt.list.split(',') : null, scene = list ? {} : JSON.parse(fs.readFileSync(told, 'utf8'));
+  if (!list) Object.assign(scene, { a: script(scene.a), b: script(scene.b) });
   const files = { '/page.js': PAGE, '/a.glb': file(opt.left, 'fight.glb'), '/b.glb': file(opt.right, 'fight.glb'), '/a-moves.glb': opt['moves-left'] ?? file(opt.left, 'moves.glb'), '/b-moves.glb': opt['moves-right'] ?? file(opt.right, 'moves.glb'), '/place.glb': file(opt.place, 'set.glb') };
   const serve = http.createServer((q, r) => {
     if (q.url === '/') return r.setHeader('content-type', 'text/html').end('<body style="margin:0"><div id="s" style="width:100vw;height:100vh"></div><script src="/page.js"></script>');
@@ -36,14 +36,24 @@ const script = (text = '') => text.split(/\s+/).filter(Boolean).map((row) => { c
   p.on('pageerror', (e) => console.log('ERROR', e.message));
   await p.goto(`http://localhost:${opt.port}/`);
   await p.evaluate(() => window.ready);
-  await p.evaluate((s) => window.scene(s), scene);
+  if (!list) await p.evaluate((s) => window.scene(s), scene);
   const step = board ? +opt.every : 60 / +opt.fps, stills = [];
   const film = board ? null : spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', opt.fps, '-i', '-', '-c:v', 'libx264', '-preset', 'slow', '-crf', '18', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out], { stdio: ['pipe', 'inherit', 'inherit'] });
   const done = film && new Promise((k) => film.on('close', k));
+  for (const name of list ?? []) {
+    const ticks = await p.evaluate(([n, side]) => window.move(n, side), [name, opt.by === 'right' ? 1 : 0]);
+    opt.columns = ticks.length;
+    let at = 0;
+    for (const t of ticks) {
+      const { picture, told } = await p.evaluate(([n, s]) => window.go(n, false, s), [t - at, 0.1]);
+      stills.push([picture, (at ? '' : name + ' ') + told]);
+      at = t;
+    }
+  }
   if (+opt.from) await p.evaluate(([n, s]) => window.go(n, false, s), [+opt.from, 9]);
   // The last blow is seen slowly, as on the page (`arena.ts`).
   let due = 0, pace = 1;
-  for (let t = +opt.from; t < +opt.to; ) {
+  for (let t = +opt.from; !list && t < +opt.to; ) {
     due += step * pace;
     const n = Math.floor(due), { picture, told, slow } = await p.evaluate(([n, z, s]) => window.go(n, z, s), [n, !!opt.zones, step / 60]);
     due -= n;

@@ -13,6 +13,8 @@ import { FightEffects } from './fight-effects';
 import { FightTrail, trailsOf, type Trail } from './fight-trail';
 import { fightParts, keepLevel, readFight } from './fight-file';
 import type { FightQuality } from './fight-quality';
+import { FightJolt } from './fight-jolt';
+import { cutReel } from './fight-reel';
 
 const DEG = Math.PI / 180;
 
@@ -45,6 +47,7 @@ export class Fighter {
   private readonly ground: ChibiGround;
   private readonly body: Object3D;
   private readonly trail = new FightTrail();
+  private readonly jolt: FightJolt;
   private readonly trails: ReadonlyMap<string, readonly Trail[]>;
   private playing: AnimationAction[] = [];
 
@@ -80,6 +83,7 @@ export class Fighter {
     this.holder.updateMatrixWorld(true);
     this.ground = new ChibiGround(root, this.height);
     this.body = root.getObjectByName('body') ?? root;
+    this.jolt = new FightJolt(root);
     this.facts = factsOf(clips);
     this.effects = new FightEffects(root, parts, told, films, this.height, quality.lamps);
     this.mixer = new AnimationMixer(root);
@@ -97,7 +101,9 @@ export class Fighter {
     try {
       const [{ scene, animations }, short] = await Promise.all([loader.loadAsync(url), moves ? loader.loadAsync(moves).catch(() => null) : null]);
       if (short) disposeTree(short.scene);
-      if (readFight(scene.userData) && fightParts(scene) && animations.length > 0 && (!moves || short)) return new Fighter(scene, animations, short?.animations ?? [], yawDeg, quality);
+      const reel = short?.animations[0];
+      const cut = reel ? cutReel(reel) : null;
+      if (readFight(scene.userData) && fightParts(scene) && animations.length > 0 && (!moves || cut)) return new Fighter(scene, animations, cut ?? [], yawDeg, quality);
       disposeTree(scene);
     } catch {
       // Told by null: the page says that the fighter did not come.
@@ -125,7 +131,9 @@ export class Fighter {
     this.playing.length = 0;
     if (before && before !== now) this.hold(before, from!.t, 1 - mix);
     if (now) this.hold(now, t, before && before !== now ? mix : 1);
+    this.jolt.undo();
     this.mixer.update(0);
+    this.jolt.show(state.jolt);
     this.holder.position.set(state.x * scale, 0, 0);
     this.holder.rotation.y = state.turn * DEG;
     this.holder.updateMatrixWorld(true);
