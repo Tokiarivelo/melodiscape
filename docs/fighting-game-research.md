@@ -1,6 +1,6 @@
 # Fighting games: what they do, what we keep
 
-> **Date:** 2026-12-30 · Asked by the owner: "all the features a fighting game can have, online too, and how online games are made fast". Rules that follow from it: spec `20-chibi-duel`, phases B and C.
+> **Date:** 2026-12-30 · Asked by the owner: "all the features a fighting game can have, online too, and how online games are made fast". Rules that follow from it: spec `20-chibi-duel`, phases B and C. Bodies and techniques: `combat-moves-research.md`.
 > Mechanics are learnt here, never art: no character, move animation, sound, stage or interface of another game enters this repository (it is public, and these belong to their owners).
 
 ## 1. Mechanics

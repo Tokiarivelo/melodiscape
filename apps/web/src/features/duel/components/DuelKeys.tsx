@@ -78,7 +78,7 @@ export function DuelTips() {
   const t = useT('duel');
   return (
     <ul className="flex list-disc flex-col gap-1 pl-4 text-xs text-[var(--mw-text-muted)]">
-      {(['guard', 'parry', 'dash', 'launcher', 'low', 'ultimate', 'awake', 'escape', 'untie'] as const).map((tip) => (
+      {(['guard', 'parry', 'dash', 'chain', 'own', 'throws', 'weave', 'launcher', 'low', 'ultimate', 'awake', 'escape', 'untie'] as const).map((tip) => (
         <li key={tip}>{t(`tip.${tip}`)}</li>
       ))}
     </ul>

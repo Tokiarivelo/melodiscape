@@ -21,7 +21,8 @@ class Memory(unittest.TestCase):
             self.assertIn("RECIPE.md", page.read_text(), page.name + " does not send to the recipe")
         for module in set(re.findall(r"-m (morpho|motion)\.([\w.]+)", text)):
             home = SKILL / "ai/morpho" if module[0] == "morpho" else SKILL.parent / "chibi-animate/motion"
-            self.assertTrue((home / (module[1].replace(".", "/") + ".py")).is_file(), ".".join(module))
+            place = home / module[1].replace(".", "/")  # a module, or a package that runs
+            self.assertTrue(place.with_suffix(".py").is_file() or (place / "__main__.py").is_file(), ".".join(module))
         for script in set(re.findall(r"\$AI/([\w/]+\.py)", text)):
             self.assertTrue((SKILL / "ai" / script).is_file(), script)
         for script in set(re.findall(r"(?:node|python3) ((?:look|arena)/[\w.]+)", text)):

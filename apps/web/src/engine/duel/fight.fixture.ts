@@ -61,8 +61,8 @@ export function hands(seed: number): () => number {
   const roll = dice(seed);
   let now = 0;
   return () => {
-    if (roll(6) === 0) now = roll(512);
-    if (roll(9) === 0) now = Object.values(BUTTON)[roll(9)]!;
+    if (roll(6) === 0) now = roll(2048);
+    if (roll(9) === 0) now = Object.values(BUTTON)[roll(11)]!;
     return now;
   };
 }

@@ -56,7 +56,7 @@ describe('a bout', () => {
   it('lasts as long as its song', () => {
     const song = { duration: 90 } as AudioBuffer;
     expect(localBout(asked({ song })).arena.match.length).toBe(90 * 60);
-    expect(localBout(asked({ song, entrances: true })).arena.match).toMatchObject({ intro: 204, length: 90 * 60 - 204 });
+    expect(localBout(asked({ song, entrances: true })).arena.match).toMatchObject({ intro: 346, length: 90 * 60 - 346 });
   });
   it('training gives everything back, and tells a blow by its ticks', () => {
     const bout = localBout(asked({ mode: 'training', dummy: () => 'stand' }));
@@ -64,7 +64,7 @@ describe('a bout', () => {
     expect(bout.arena.driver.state.a.power).toBe(RULES.power.most);
     const sheet = sheetOf(FACTS);
     expect(toldOf(sheet, 'heavy')).toMatchObject({ sign: 15, hurts: 4, rest: 22, touched: -4, guarded: -10 });
-    expect(toldOf(sheet, 'sweep').touched).toBeNull();
+    expect(toldOf(sheet, 'sweep')?.touched).toBeNull();
     const low = { ...bout.arena.driver.state, a: { ...bout.arena.driver.state.a, act: 'low' as const } };
     expect(DUMMY.guard(bout.arena.match, low)).toBe(BUTTON.guard | BUTTON.down);
   });

@@ -92,14 +92,21 @@ class Files(unittest.TestCase):
         for path in FIGHTERS:
             with self.subTest(path.parent.parent.name):
                 light, moves = told(path), told(path.with_name("moves.glb"))
-                self.assertLessEqual(path.with_name("moves.glb").stat().st_size, 4e5)
+                self.assertLessEqual(path.with_name("moves.glb").stat().st_size, 8e5)
                 self.assertNotIn("images", moves)
                 joints = [light["nodes"][j]["name"] for j in light["skins"][0]["joints"]]
                 self.assertLessEqual(set(joints), {n["name"] for n in moves["nodes"]})
                 faces = lambda g: max(len(m["primitives"][0].get("targets", [])) for m in g["meshes"])
                 self.assertEqual(faces(light), faces(moves))
-                self.assertEqual(sorted(a["name"] for a in moves["animations"]), sorted(c.name for c in short.moves()))
-                self.assertFalse({a["name"] for a in moves["animations"]} & {a["name"] for a in light["animations"]})
+                # Everybody's moves, and the blows only this character has (`own_moves` of its cast module).
+                clips = moves["animations"][0]["extras"]["clips"]
+                names, own = {c["name"] for c in clips}, {"own", "ownf", "ownb", "ownd", "ownrun", "ownair"}
+                self.assertEqual(sorted(names - own), sorted(c.name for c in short.moves()))
+                self.assertTrue(all("rule" in c for c in clips if c["name"] in own))
+                self.assertFalse(names & {a["name"] for a in light["animations"]})
+                # One row after the other in the reel, none lost and none shared.
+                self.assertEqual([c["first"] for c in clips[1:]], [c["first"] + c["rows"] for c in clips[:-1]])
+                self.assertIn(next(c["rule"]["style"] for c in clips if c["name"] == "own"), {"water", "dance"})
 
 
 class Short(unittest.TestCase):

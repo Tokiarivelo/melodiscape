@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 import { rehearsalAt, rehearse } from '@/engine/duel/rehearsal';
 import type { DuelState, FighterFacts, Pair } from '@/engine/duel/types';
 import type { FightStage } from '@/xr/fight/fight-stage';
+import { steady } from '../lib/steady';
 import { Stopwatch } from '../lib/stopwatch';
 
 interface Wanted {
@@ -15,7 +16,6 @@ interface Wanted {
   /** Reduced motion: a blow does not shake the picture. */
   readonly calm: boolean;
 }
-const STEADY = { x: 0, y: 0 } as const;
 
 /** Behind the menu the two show all their blows, for ever. */
 export function useRehearsal(stage: FightStage | null, facts: Pair<FighterFacts> | null, { on, playing, start, calm }: Wanted): void {
@@ -27,7 +27,7 @@ export function useRehearsal(stage: FightStage | null, facts: Pair<FighterFacts>
     const play = rehearse(facts);
     const now = (): DuelState => {
       const state = rehearsalAt(play, clock.now());
-      return calm ? { ...state, shake: STEADY } : state;
+      return calm ? steady(state) : state;
     };
     if (playing) {
       clock.start();

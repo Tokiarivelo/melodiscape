@@ -23,7 +23,8 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { closer, DUEL_FOV, sideView } from '../../engine/duel/side-view';
+import { DUEL_FOV, framed, sideView, type SideView } from '../../engine/duel/side-view';
+import type { Shot } from '../../engine/duel/fight-camera';
 import type { DuelState, FighterFacts, FighterState, Pair } from '../../engine/duel/types';
 import { ChibiSet, SET_REACH } from '../chibi-set';
 import { deviceOf, type DeviceGrade } from '../device-grade';
@@ -33,6 +34,7 @@ import { BASIS_TRANSCODER_PATH } from '../textures/surface-texture';
 import { Fighter } from './fighter';
 import { fightQuality, type FightQuality } from './fight-quality';
 import { FightRatio, LATE_MS } from './fight-ratio';
+import { FightRuin } from './fight-ruin';
 import { FightSparks } from './fight-sparks';
 import { FightZones } from './fight-zones';
 import { PictureLoop } from './picture-loop';
@@ -55,8 +57,8 @@ export interface FightStage {
   load(fighters: Pair<FighterSource>, place: string | null): Promise<Pair<FighterFacts> | null>;
   /** Draws `now()` at every picture, until `still` or `dispose`. */
   run(now: () => DuelState): void;
-  /** Draws one state and stops there; drawn again when the window changes. */
-  still(state: DuelState): void;
+  /** Draws one state and stops there; drawn again when the window changes. `gone`: seconds since the one before, for a film made picture by picture. */
+  still(state: DuelState, gone?: number): void;
   /** Pixels of the page kept for the controls and the gauges: both fighters stay in what is left. */
   reserve(edges: Edges): void;
   dispose(): void;
@@ -98,7 +100,13 @@ const WARM = [0.25, 0.5] as const;
 /** Moves during which the size of the picture may change, and how fast the camera follows (share of the way in a second, about). */
 const CALM: ReadonlySet<string> = new Set(['idle', 'ready', 'walk', 'walk_back', 'victory']);
 const FOLLOWS = 14;
-const LYING = 0.4;
+const SHOT_FOLLOWS = 7;
+/** Somebody who flies is followed at once. */
+const CAUGHT: ReadonlySet<string> = new Set(['down', 'slam', 'spun', 'bounce', 'flung', 'floored']);
+const DEG = Math.PI / 180;
+/** Black above and below in a shot that tells, share of the height each. */
+const BARS = 0.075;
+const LYING = 0.62;
 const ease = (from: number, to: number, share: number): number => from + (to - from) * share;
 /** A picture later than this is a page that was hidden. */
 const HIDDEN_MS = 1500;
@@ -119,6 +127,20 @@ export function createFightStage(container: HTMLElement, { grade: asked = null }
   renderer.shadowMap.type = PCFShadowMap;
   Object.assign(renderer.domElement.style, { display: 'block', width: '100%', height: '100%', visibility: 'hidden' });
   container.appendChild(renderer.domElement);
+
+  const bars = ['top', 'bottom'].map((side) => {
+    const bar = document.createElement('div');
+    Object.assign(bar.style, { position: 'absolute', left: '0', right: '0', [side]: '0', height: `${100 * BARS}%`, background: '#000', transformOrigin: side, transform: 'scaleY(0)', pointerEvents: 'none' });
+    container.appendChild(bar);
+    return bar;
+  });
+  let barred = 0;
+  const screens = (shot: Shot | null): void => {
+    const wanted = Math.round((shot?.bars ?? 0) * 200) / 200;
+    if (wanted === barred) return;
+    barred = wanted;
+    for (const bar of bars) bar.style.transform = `scaleY(${wanted})`;
+  };
 
   const scene = new Scene();
   scene.background = new Color(BACKGROUND);
@@ -156,7 +178,8 @@ export function createFightStage(container: HTMLElement, { grade: asked = null }
   const ring = new Group();
   const sparks = new FightSparks();
   const zones = new FightZones();
-  scene.add(ring, sparks.mesh, zones.group);
+  const ruin = new FightRuin(quality.shadows > 0 ? undefined : 8);
+  scene.add(ring, ruin.group, sparks.mesh, zones.group);
   const camera = new PerspectiveCamera(DUEL_FOV, 1, 0.05, 100);
   const pictures = new KTX2Loader().setTranscoderPath(BASIS_TRANSCODER_PATH).detectSupport(renderer);
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).setKTX2Loader(pictures);
@@ -172,6 +195,8 @@ export function createFightStage(container: HTMLElement, { grade: asked = null }
   let pixels = new FightRatio({ screen: 1, points: 1, grade });
   /** What the camera looks at: it follows a fighter who comes out behind the other one, it does not jump. */
   let looked: { left: number; right: number; high: number } | null = null;
+  /** Where the camera is: it melts from one shot to the next. */
+  let filmed: (SideView & { readonly roll: number; readonly cut: number }) | null = null;
   const most = { triangles: 0, calls: 0 };
   let resized = 0;
   let edges: Edges = { top: 0, right: 0, bottom: 0, left: 0 };
@@ -214,16 +239,25 @@ export function createFightStage(container: HTMLElement, { grade: asked = null }
     const [a, b] = state.fighters;
     // Somebody who lies takes more room.
     const [first, second] = a.x <= b.x ? [a, b] : [b, a];
-    const wanted = { left: first.x - (first.move === 'down' ? LYING : 0), right: second.x + (second.move === 'down' ? LYING : 0), high: Math.max(a.y, b.y) };
+    const wanted = { left: first.x - (CAUGHT.has(first.move) ? LYING : 0), right: second.x + (CAUGHT.has(second.move) ? LYING : 0), high: Math.max(a.y, b.y) };
     const near = gone === null || !looked ? 1 : 1 - Math.exp(-FOLLOWS * gone);
     looked = { left: ease(looked?.left ?? 0, wanted.left, near), right: ease(looked?.right ?? 0, wanted.right, near), high: ease(looked?.high ?? 0, wanted.high, near) };
-    const view = sideView(looked.left, looked.right, free, looked.high);
-    const { eye, look } = state.near ? closer(view, state.near.x, state.near.share) : view;
+    const plain = sideView(looked.left, looked.right, free, looked.high);
+    const { shot } = state;
+    const asked = shot ? framed(plain, shot, shot.share, free) : plain;
+    const melts = gone !== null && filmed && !(shot && shot.cut > 0 && shot.cut !== filmed.cut);
+    const way = melts ? 1 - Math.exp(-(shot && shot.share === 1 && !state.fighters.some((f) => CAUGHT.has(f.move)) ? SHOT_FOLLOWS : FOLLOWS) * gone) : 1;
+    const mixed = (from: SideView['eye'], end: SideView['eye']): SideView['eye'] => [ease(from[0], end[0], way), ease(from[1], end[1], way), ease(from[2], end[2], way)];
+    filmed = { eye: mixed(filmed?.eye ?? asked.eye, asked.eye), look: mixed(filmed?.look ?? asked.look, asked.look), roll: ease(filmed?.roll ?? 0, shot?.roll ?? 0, way), cut: shot?.cut ?? 0 };
+    const { eye, look } = filmed;
     const { x, y } = state.shake;
     camera.position.set((eye[0] + x) * height, (eye[1] + y) * height, eye[2] * height);
     camera.lookAt((look[0] + x) * height, (look[1] + y) * height, look[2] * height);
+    camera.rotateZ(filmed.roll * DEG);
+    screens(shot);
     sparks.show(state.spark, height, camera);
     zones.show(state.zones, height);
+    ruin.show(state, camera);
     renderer.render(scene, camera);
     const { triangles, calls } = renderer.info.render;
     most.triangles = Math.max(triangles, most.triangles);
@@ -291,7 +325,7 @@ export function createFightStage(container: HTMLElement, { grade: asked = null }
     fighters = null;
     place?.dispose();
     place = null;
-    looked = null;
+    looked = filmed = null;
     last = null;
     now = null;
   };
@@ -306,7 +340,7 @@ export function createFightStage(container: HTMLElement, { grade: asked = null }
       for (const share of WARM) {
         if (disposed || fighters !== pair) return;
         const at = pair.map((f, i) => ({ ...stand(i ? 0.6 : -0.6, i ? -90 : 90), y: 0, move, t: share * (f.facts.moves.find((m) => m.name === move)?.seconds ?? 0) }));
-        draw({ fighters: [at[0]!, at[1]!], shake: { x: 0, y: 0 }, spark: { kind: 'struck', x: 0, y: 0.5, age: 0.05, power: 0.5 }, near: null });
+        draw({ fighters: [at[0]!, at[1]!], shake: { x: 0, y: 0 }, spark: { kind: 'struck', x: 0, y: 0.5, age: 0.05, power: 0.5 }, shot: null, ruins: [{ x: 0, power: 0.8, age: 0.1, seed: 0.3 }], heaps: [[], []] });
       }
       await new Promise((next) => setTimeout(next)); // arch-allow: timer — lets the page breathe while loading, before the fight has a time
     }
@@ -330,6 +364,7 @@ export function createFightStage(container: HTMLElement, { grade: asked = null }
     key.shadow.normalBias = 0.012 * height;
     key.color.setHex(KEY_LIGHT);
     rim.color.setHex(RIM_LIGHT);
+    ruin.fit(height, place?.told.ground ?? null, place?.told.name);
     if (!place) return;
     place.fit(height);
     // A fighter is lit by where it is.
@@ -373,10 +408,10 @@ export function createFightStage(container: HTMLElement, { grade: asked = null }
       before = performance.now();
       loop.start();
     },
-    still(state) {
+    still(state, gone) {
       now = null;
       loop.stop();
-      if (!disposed) draw(state);
+      if (!disposed) draw(state, gone ?? null);
     },
     reserve(next) {
       edges = next;
@@ -391,6 +426,7 @@ export function createFightStage(container: HTMLElement, { grade: asked = null }
       clear();
       disc.dispose();
       sparks.dispose();
+      ruin.dispose();
       zones.dispose();
       for (const matter of [plain, cast, ...spots.map((s) => s.material)]) matter.dispose();
       key.dispose();
@@ -402,6 +438,7 @@ export function createFightStage(container: HTMLElement, { grade: asked = null }
       renderer.dispose();
       renderer.forceContextLoss();
       renderer.domElement.remove();
+      for (const bar of bars) bar.remove();
       delete container.dataset.duel;
     },
   };

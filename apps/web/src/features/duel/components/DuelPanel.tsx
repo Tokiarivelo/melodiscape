@@ -16,7 +16,7 @@ export function DuelPanel({ title, children, low = false }: DuelPanelProps) {
   useEffect(() => box.current?.querySelector('button')?.focus(), []);
   return (
     <div className={`absolute inset-0 flex justify-center p-3 ${low ? 'pointer-events-none items-end pb-[max(1rem,env(safe-area-inset-bottom))]' : 'items-center bg-black/40'}`}>
-      <div aria-label={title} aria-modal={!low} className={`${GLASS_PANEL} pointer-events-auto flex max-h-full w-full max-w-md flex-col gap-3 overflow-y-auto p-5 text-sm`} ref={box} role="dialog">
+      <div aria-label={title} aria-modal={!low} className={`${GLASS_PANEL} pointer-events-auto flex max-h-full w-full max-w-md flex-col gap-3 overflow-y-auto p-5 text-sm [&>*]:shrink-0`} ref={box} role="dialog">
         <h2 className="text-center text-lg font-semibold">{title}</h2>
         {children}
       </div>

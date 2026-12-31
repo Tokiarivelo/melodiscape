@@ -29,8 +29,10 @@ export interface BlowTold {
   readonly touched: number | null;
   readonly guarded: number;
 }
-export function toldOf(sheet: Sheet, name: AttackName): BlowTold {
-  const { length, strikes } = sheet.attacks[name];
+export function toldOf(sheet: Sheet, name: AttackName): BlowTold | null {
+  const blow = sheet.attacks[name];
+  if (!blow?.strikes.length) return null;
+  const { length, strikes } = blow;
   const [first, last] = [strikes[0]!, strikes.at(-1)!];
   const rest = length - last.to;
   const left = length - last.from;

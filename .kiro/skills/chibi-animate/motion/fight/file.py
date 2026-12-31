@@ -49,16 +49,23 @@ class Tables(Writer):
         while len(self.out) % 4:
             self.out.append(0)
         view, at, found = len(self.views), 0, []
-        self.views.append(dict(buffer=0, byteOffset=len(self.out), byteLength=sum(t.nbytes for t in x)))
+        self.views.append(dict(buffer=0, byteOffset=len(self.out), byteLength=0))
         name = {v: k for k, v in WIDE.items()}[x[0].shape[1]]
+        same = {}                                                                        # four fingers that close together are one table
         for t in x:
+            key = t.tobytes()
+            if key in same:
+                found.append(same[key])
+                continue
             a = dict(bufferView=view, byteOffset=at, componentType=kind, count=len(t), type=name)
             if normalized:
                 a["normalized"] = True
             self.accessors.append(a)
             found.append(len(self.accessors) - 1)
-            self.out.extend(t.tobytes())
+            same[key] = found[-1]
+            self.out.extend(key)
             at += t.nbytes
+        self.views[view]["byteLength"] = at
         return found
 
 

@@ -3,9 +3,10 @@
  * A duel on line between this computer and an Android phone plugged in by USB, on a line made worse on purpose (spec 20-chibi-duel, requirement 8.9): the quick channel of both is late and loses packets. Both press keys as
  * somebody in a hurry would; match after match, it counts how often a player saw the fight corrected by more than 3 ticks. The goal: less than once a second at 100 ms there and back and 2 % lost.
  * A production build must be served on this computer (`make phone`), with an API that has two fighters; both devices on the same network, or a relay.
- *   node apps/web/scripts/duel-line-check.mjs [--port=3105] [--seconds=60] [--trip=100] [--lost=2] [--two] [--relay] [--yes]
+ *   node apps/web/scripts/duel-line-check.mjs [--port=3105] [--seconds=60] [--trip=100] [--lost=2] [--two] [--blind] [--relay] [--yes]
  * The delay is set while they fight, from the trip the game itself measures; only the time after it was reached counts, and a line that was not bad enough proves nothing (exit 1 too). `--trip=250` must not hold: it shows that corrections are seen.
- * `--two`: no phone, two pages of this computer. `--relay`: only through a relay, never directly. `--trip=0 --lost=0`: the line as it is. Exit 1 when the goal is not reached, or when the two no longer saw the same fight.
+ * `CHROME_PATH`: another browser than Chrome.
+ * `--two`: no phone, two pages of this computer; `--blind`: they draw nothing, for a computer without a graphics card, where drawing alone makes the line late. `--relay`: only through a relay, never directly. `--trip=0 --lost=0`: the line as it is. Exit 1 when the goal is not reached, or when the two no longer saw the same fight.
  */
 import { chromium } from 'playwright-core';
 import { options, sleep, withPhone } from './phone-tab.mjs';
@@ -21,8 +22,10 @@ const MOST = 1;
 const WORSE = `(() => { ${has('relay') ? `const Plain = RTCPeerConnection; window.RTCPeerConnection = function (o) { return new Plain({ ...o, iceTransportPolicy: 'relay' }); }; window.RTCPeerConnection.prototype = Plain.prototype; window.RTCPeerConnection.generateCertificate = Plain.generateCertificate;` : ''} window.__late = 0; window.__lost = 0; const send = RTCDataChannel.prototype.send;
   RTCDataChannel.prototype.send = function (data) { if (this.label !== 'buttons' || !window.__late) return send.call(this, data);
     if (Math.random() * 100 < window.__lost) return; setTimeout(() => this.readyState === 'open' && send.call(this, data), window.__late + Math.random() * 8 - 4); }; })()`;
+/** The whole game but the pictures: every draw call is left out. */
+const BLIND = `for (const name of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements']) WebGL2RenderingContext.prototype[name] = () => {};`;
 /** Somebody in a hurry: another key every tenth of a second or so, some held, some only touched. */
-const HURRY = `(() => { if (window.__hurry) return; const walk = ['KeyA', 'KeyD', 'KeyW', 'KeyS']; const blow = ['KeyF', 'KeyG', 'KeyH', 'KeyT', 'Space']; const key = (type, code) => window.dispatchEvent(new KeyboardEvent(type, { code, bubbles: true }));
+const HURRY = `(() => { if (window.__hurry) return; const walk = ['KeyA', 'KeyD', 'KeyW', 'KeyS']; const blow = ['KeyF', 'KeyG', 'KeyH', 'KeyT', 'KeyR', 'KeyV', 'Space']; const key = (type, code) => window.dispatchEvent(new KeyboardEvent(type, { code, bubbles: true }));
   const go = (keys, held, rest) => { const code = keys[Math.floor(Math.random() * keys.length)]; key('keydown', code); setTimeout(() => { key('keyup', code); setTimeout(() => go(keys, held, rest), rest * (0.5 + Math.random())); }, held * (0.5 + Math.random())); };
   window.__hurry = true; go(walk, 260, 90); go(blow, 70, 130); })()`;
 const TOLD = `(() => { const stage = document.querySelector('[role=img][data-ready]'); if (!stage) return null; stage.dispatchEvent(new Event('duel:tell')); return stage.dataset.line ? JSON.parse(stage.dataset.line) : null; })()`;
@@ -37,8 +40,8 @@ const until = async (what, look, ms = 30_000) => {
 };
 /** The same few gestures on a page of this computer and on the phone. */
 const here = async (browser) => {
-  const page = await (await browser.newContext({ viewport: { width: 1280, height: 720 }, locale: 'en-US' })).newPage();
-  await page.addInitScript(WORSE);
+  const page = await (await browser.newContext({ viewport: has('blind') ? { width: 640, height: 360 } : { width: 1280, height: 720 }, locale: 'en-US' })).newPage();
+  await page.addInitScript(has('blind') ? `${WORSE};${BLIND}` : WORSE);
   return { name: 'computer', go: (url) => page.goto(url), run: (code) => page.evaluate(code), tap: (name) => page.getByRole('button', { name }).click({ timeout: 25_000 }) };
 };
 const phone = async (p) => {
@@ -111,6 +114,6 @@ async function check(host, guest) {
   if (!holds) process.exitCode = 1;
 }
 
-const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=vulkan', '--enable-features=Vulkan', '--ignore-gpu-blocklist'] });
+const browser = await chromium.launch({ ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chrome' }), args: [...(has('blind') ? [] : ['--use-angle=vulkan', '--enable-features=Vulkan']), '--ignore-gpu-blocklist'] });
 if (has('two')) await check(await here(browser), await here(browser)).finally(() => browser.close());
 else await withPhone({ port, yes: has('yes') }, async (p) => check(await here(browser), await phone(p)).finally(() => browser.close()));

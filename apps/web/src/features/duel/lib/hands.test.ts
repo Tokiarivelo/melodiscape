@@ -3,7 +3,7 @@ import { BUTTON } from '@/engine/duel/buttons';
 import { directions } from '../components/DuelTouch';
 import { Hands, padButtons } from './hands';
 
-const { left, right, up, down, light, heavy, power, guard } = BUTTON;
+const { left, right, up, down, light, heavy, power, guard, punch, kick } = BUTTON;
 const pad = (pressed: readonly number[], axes: readonly number[] = [0, 0]) => ({ axes, buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: pressed.includes(i), touched: false, value: 0 })) });
 const key = (type: string, code: string, more = {}): KeyboardEvent => new KeyboardEvent(type, { code, cancelable: true, ...more });
 
@@ -45,6 +45,23 @@ describe('the hands of the players', () => {
     expect(pause).toHaveBeenCalledTimes(1);
     pads[0] = pad([1]);
     expect([hands.read(0), hands.read(1)]).toEqual([power, 0]);
+  });
+  it('has a punch and a kick for each hand, on every device', () => {
+    const [two, one] = [new Hands(true, () => {}, () => []), new Hands(true, () => {}, () => [pad([6, 7])])];
+    const stop = two.listen(window);
+    for (const code of ['KeyR', 'KeyV', 'KeyU', 'KeyM']) window.dispatchEvent(key('keydown', code));
+    expect([two.read(0), two.read(1)]).toEqual([punch | kick, punch | kick]);
+    expect(one.read(0) | one.read(1)).toBe(punch | kick);
+    stop();
+  });
+  it('hears a touch that is over before anybody looked, once', () => {
+    const hands = new Hands(true, () => {}, () => []);
+    const stop = hands.listen(window);
+    hands.finger(1, punch);
+    hands.finger(1, null);
+    for (const type of ['keydown', 'keyup']) window.dispatchEvent(key(type, 'KeyM'));
+    expect([hands.read(0), hands.read(1), hands.read(0), hands.read(1)]).toEqual([punch, kick, 0, 0]);
+    stop();
   });
   it('holds several fingers at once', () => {
     const hands = new Hands(false, () => {}, () => []);

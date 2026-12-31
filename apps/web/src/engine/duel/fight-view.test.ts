@@ -26,9 +26,9 @@ describe('the picture of a fight', () => {
   });
   it('comes near for the sign of an ultimate, and only then', () => {
     const states = play(press(BUTTON.power | BUTTON.heavy), [], 420, { ...NEAR, a: { x: -300, power: 3000 } });
-    const near = states.map((s) => ({ act: s.a.act, t: s.a.t, near: pictureOf(MATCH, s).near }));
+    const near = states.map((s) => ({ act: s.a.act, t: s.a.t, near: pictureOf(MATCH, s).shot }));
     expect(Math.max(...near.map((n) => n.near?.share ?? 0))).toBeGreaterThan(0.95);
-    expect(near.filter((n) => n.near).every((n) => n.act === 'ultimate' && n.t > 8)).toBe(true);
+    expect(near.filter((n) => (n.near?.share ?? 0) > 0.6).every((n) => n.act === 'ultimate' && n.t > 8)).toBe(true);
     expect(near.at(-1)!.near).toBeNull();
   });
   it('draws the reach of a blow: it touches when it meets a body, and only then', () => {

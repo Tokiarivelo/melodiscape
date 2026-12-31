@@ -65,7 +65,7 @@ At most 154,497 triangles and 26 draws in a picture (two fighters, effects, the 
 
 ## The rules (`engine/duel/`)
 
-- `buttons.ts`: nine bits, one number a tick. `rules.ts`: the numbers of the fight. `sheet.ts`: the blows of a fighter as data; the short ones are the same for everybody, the string, the powers and the ultimate are read
+- `buttons.ts`: eleven bits (nine until phase M), one number a tick. `rules.ts`: the numbers of the fight. `sheet.ts`: the blows of a fighter as data; the short ones are the same for everybody, the string, the powers and the ultimate are read
   from the marks of the fighter's own clips, so **a new character brings its own fight with its file**.
 - `fight.ts`: `step(match, state, buttons)` gives the next sixtieth of a second. In this order, for both sides at each step: read the buttons, decide, hold (throw, ultimate), move, part the bodies, blows, judge. What one does is always worked
   out from what the other one was before: seen in a mirror it is the same fight, and two blows at the same tick both count.
@@ -75,12 +75,12 @@ At most 154,497 triangles and 26 draws in a picture (two fighters, effects, the 
 
 ## The short moves (`motion/fight/short.py`)
 
-Twenty-seven clips written once for the shared skeleton, baked for each figure in `anim/moves.glb` (0.3 MB, joints and clips only) and named by `moves_url` in the cast and the gallery. `Fighter.load` lays them on the light file by the names of the
+Seventy-seven clips since phase M (`short.py`, `blows.py`, `chain.py`, `taken.py`; twenty-seven in phase B) written once for the shared skeleton, baked for each figure in `anim/moves.glb` (0.3 MB, joints and clips only) and named by `moves_url` in the cast and the gallery. `Fighter.load` lays them on the light file by the names of the
 joints and of the shapes of the face. The duel offers only the characters that have both files.
 
 ## The game (`features/duel`)
 
-- `lib/` has no React: `hands.ts` (keys, gamepad, fingers to nine bits), `arena.ts` (asks the players, moves the fight on, tells picture, screen and sounds), `bout.ts` (a match from what was chosen), `song-clock.ts`, `sounds.ts` (the blows, made on the
+- `lib/` has no React: `hands.ts` (keys, gamepad, fingers to eleven bits), `arena.ts` (asks the players, moves the fight on, tells picture, screen and sounds), `bout.ts` (a match from what was chosen), `song-clock.ts`, `sounds.ts` (the blows, made on the
   spot, no file), `dummies.ts` (training), `frame.ts` (what the controls leave of the page).
 - **One tick a picture** on a screen of 60 (`engine/duel/pace.ts`): the clock of a page is uneven by a few milliseconds, and a fight that follows it to the letter jumps by two ticks, then none. The debt is paid only over half a tick.
 - **The song is the clock of the page, not of the rules**: `SongClock` follows the time of the sound without its steps; the length of the match is a number of ticks read before the first one. A song that cannot be loaded or a browser that refuses
@@ -144,3 +144,186 @@ joints and of the shapes of the face. The duel offers only the characters that h
 - The goal of 8.9 (less than 1 a second) holds. The two devices saw the same fight in every run: the sums never differed.
 - The home Wi-Fi of the test keeps its devices apart (not even a `ping` goes through): they met only once a relay told them their addresses, here a `coturn` on this computer reached by USB. **"Same network" is not enough on such a box**: without a relay the page says that no way was found.
 - Not measured: a mobile network, two real homes, the relay on the instance, Cloudflare's relay.
+
+# Phase M: many moves, and a film
+
+Bodies and techniques: `docs/combat-moves-research.md`. Numbers of the tables are worked out by the rules themselves, never by hand: `apps/web/scripts/duel-combos.mjs` (does a combo hold, for how much, how wide is its tightest button) and `duel-balance.mjs` (who wins, with what).
+
+## The repertoire
+
+Eleven buttons: the nine of phase B, then Punch and Kick. `commands.ts` says what a button gives by what the fighter does (stands, dashes, hops back, is in the air, on the floor, has parried, ducks) and by the direction held; the first row that fits is given, and the list of training is written from it.
+**Light and heavy together** give what only this character has. Everything that existed keeps its buttons: light, light, light; ↓ + light; ↓ + heavy (sweep); → + heavy (launcher); power, ↓ + power, power + heavy or throw; guard + light and throw; light held plays the plain string.
+
+Ticks are sixtieths of a second; reach in heights of a fighter; *touched* and *on guard*: who may act first after it, in ticks (under 0: the one who struck is late).
+
+| Blow | Buttons | Height | Sign / hurts / recovery | Damage | Reach | Touched | On guard | Beaten by | Goes on to |
+|---|---|---|---|---|---|---|---|---|---|
+| Elbow | → + Light | mid | 10 / 10–12 / 18 | 46 | 0.70 | +2 | -7 | Staying out of reach | string, any ground blow, powers |
+| Hook, stepping back | ← + Light | high | 11 / 11–13 / 22 | 52 | 0.86 | +0 | -12 | Crouching | string, powers |
+| Turned fist | ← + Heavy | high | 19 / 19–22 / 25 | 94 | 1.08 | +3 | -11 | Crouching, or a quick blow in its sign | powers |
+| Rising knee | Guard + Heavy | mid | 12 / 12–14 / 22 | 66 | 0.68 | +2 | -7 | Distance: very short | launcher, powers |
+| Duck | ↓ ↓ | - | 26 ticks in all | - | - | - | - | Low and mid blows, throws | body blow, falling heel, throws |
+| Body blow | ↓ ↓, Light | mid | 9 / 9–11 / 19 | 58 | 0.76 | +8 | -7 | A low blow during the duck | any ground blow, powers |
+| Falling heel | Heavy, Heavy (or ↓ ↓, Heavy) | from above | 17 / 17–20 / 28 | 82 | 0.90 | lifts | -13 | Standing guard, then a string | - |
+| Forehead | → →, Light | mid | 9 / 9–12 / 25 | 56 | 0.72 | -3 | -14 | Guard, then anything | string, powers |
+| Flying knee | → →, Heavy | mid | 14 / 14–18 / 30 | 78 | 0.76 | lifts | -18 | Guard, then a launcher | - |
+| Slide | → →, ↓ + Light or Heavy | low | 12 / 12–18 / 28 | 54 | 0.82 | lifts | -24 | Low guard, a jump | - |
+| Lunge | ← ←, Light or Heavy | mid | 14 / 14–17 / 29 | 76 | 1.12 | -8 | -17 | A side parry, guard then a dash | powers |
+| Low kick, getting up | On the floor: Light | low | 11 / 11–13 / 27 | 34 | 0.88 | -9 | -20 | Low guard | - |
+| Turning kick, getting up | On the floor: Heavy | mid | 14 / 14–17 / 29 | 54 | 0.90 | lifts | -20 | Guard, then the largest punish | - |
+| Riposte | After a parry: Light | mid | 6 / 6–8 / 21 | 60 | 1.00 | +2 | -11 | Not being parried | string, any ground blow, powers |
+| Turning answer | After a parry: Heavy | mid | 12 / 12–15 / 31 | 84 | 0.88 | lifts | -21 | Not being parried, escape | powers |
+| Dive | In the air: ↓ + Heavy | from above | 8 / 8–24 / 16 | 68 | 0.72 | -10 | -19 | Standing guard, turned fist | - |
+| Throw forward | → + Throw | throw | 10 / 10–12 / 26 | 118 | 0.66 | holds | - | Throw in time, crouching, a jump | - |
+| Throw back | ← + Throw | throw | 10 / 10–12 / 26 | 112 | 0.66 | holds | - | Throw in time, crouching, a jump | - |
+| Take-down | ↓ + Throw | throw | 16 / 16–19 / 31 | 100 | 0.68 | holds | - | A jump, a quick blow, Throw in time | - |
+| Throw in the air | In the air: Throw | throw in the air | 5 / 5–9 / 25 | 120 | 0.70 | holds | - | Throw in time, staying on the ground | - |
+| Feint | Guard during the sign of a Heavy or a Turned fist | - | 9 ticks in all | - | - | - | - | A quick blow at once | - |
+
+### Punches and kicks
+
+Two buttons more (owner, 2026-12-31): the height is in the direction. Each may be followed by any other one, by a character's own blow or a power, touched or guarded, in the order they are pressed; each once in a chain, and the second blow of a height only after its first. They take less than a light or a heavy blow: their strength is in going on, and in changing height in front of a guard.
+
+| Blow | Buttons | Height | Sign / hurts / recovery | Damage | Reach | Touched | On guard | Beaten by |
+|---|---|---|---|---|---|---|---|---|
+| Straight punch | Punch | mid | 8 / 8–10 / 18 | 30 | 0.82 | +2 | -8 | Crouching out of reach |
+| Hook punch | Punch, again | mid | 11 / 11–13 / 20 | 36 | 0.86 | +2 | -9 | Low blow, guard |
+| Rising punch | ↑ + Punch | high | 10 / 10–12 / 22 | 38 | 0.78 | 0 | -11 | Crouching |
+| Skyward punch | ↑ + Punch, again | mid | 13 / 13–16 / 30 | 52 | 0.84 | lifts | -20 | Guard, then a string |
+| Low punch | ↓ + Punch | low | 9 / 9–11 / 20 | 28 | 0.80 | +1 | -11 | Low guard |
+| Body punch | ↓ + Punch, again | mid | 10 / 10–12 / 21 | 38 | 0.80 | +2 | -10 | Guard |
+| Front kick | Kick | mid | 12 / 12–14 / 22 | 42 | 0.96 | +1 | -10 | A quick blow in its sign |
+| Side kick | Kick, again | mid | 14 / 14–17 / 22 | 50 | 1.00 | +1 | -11 | Guard, then a string |
+| High round kick | ↑ + Kick | high | 14 / 14–17 / 25 | 52 | 0.96 | -1 | -13 | Crouching |
+| Falling heel | ↑ + Kick, again | from above | 16 / 16–19 / 29 | 60 | 0.90 | lifts | -16 | Standing guard |
+| Shin kick | ↓ + Kick | low | 10 / 10–12 / 20 | 32 | 0.90 | +1 | -11 | Low guard, a jump |
+| Leg sweep | ↓ + Kick, again | low | 16 / 16–19 / 29 | 46 | 0.98 | lifts | -20 | Low guard, then a launcher |
+| Air punch | In the air: Punch | from above | 8 / 8–14 / 18 | 40 | 0.82 | -4 | -12 | Standing guard, turned fist |
+| Air kick | In the air: Kick | from above | 8 / 8–15 / 17 | 42 | 0.84 | -4 | -12 | Standing guard, turned fist |
+
+### Ondin: water and lantern
+
+| Blow | Buttons | Height | Sign / hurts / recovery | Damage | Reach | Touched | On guard | Beaten by | Goes on to |
+|---|---|---|---|---|---|---|---|---|---|
+| Ebb and flow | Light + Heavy | mid | 16 / 16–19 / 23 | 88 | 0.90 | lifts | -9 | Guard; a quick blow while it draws back | powers |
+| Rolling wave | → + Light + Heavy | mid | 14 / 14–18 / 26 | 80 | 0.78 | +0 | -12 | Guard, then a string | powers |
+| Undertow | ← + Light + Heavy | low | 15 / 15–18 / 26 | 58 | 1.12 | +1 | -17 | Low guard, a jump | string, any ground blow, powers |
+| Whirlpool | ↓ + Light + Heavy | low | 12 / 12–14, 22–25 / 25 | 30 + 45 | 0.96 | lifts | -17 | Low guard, a falling heel | - |
+| Crest | → →, Light + Heavy | from above | 16 / 16–20 / 28 | 76 | 0.90 | -6 | -16 | Standing guard, a throw in the air | powers |
+| Breaker | In the air: Light + Heavy | from above | 10 / 10–22 / 18 | 78 | 0.76 | -6 | -15 | Standing guard, stepping back | - |
+
+### Feo: dance and beat
+
+| Blow | Buttons | Height | Sign / hurts / recovery | Damage | Reach | Touched | On guard | Beaten by | Goes on to |
+|---|---|---|---|---|---|---|---|---|---|
+| Two-step | Light + Heavy | mid | 10 / 10–12, 25–28 / 22 | 36 + 52 | 0.96 | +1 | -11 | Parrying the second one | powers |
+| Offbeat | → + Light + Heavy | high | 21 / 21–24 / 22 | 92 | 1.06 | +5 | -7 | Crouching, a quick blow | powers |
+| Half-moon | ← + Light + Heavy | mid | 18 / 18–22 / 26 | 88 | 1.06 | +1 | -13 | Guard, a low blow | powers |
+| Floor step | ↓ + Light + Heavy | low | 10 / 10–12, 25–28 / 18 | 28 + 34 | 0.96 | lifts | -10 | Low guard, a falling heel | - |
+| Freeze kick | → →, Light + Heavy | mid | 15 / 15–20 / 32 | 74 | 0.88 | lifts | -22 | Guard, then anything | - |
+| Syncope | In the air: Light + Heavy | from above | 6 / 6–9, 16–20 / 16 | 34 + 46 | 0.84 | +2 | -7 | Standing guard, parrying the late one | - |
+
+## The combos
+
+Health is 1500. Without the ultimate no combo may take more than 525 (35 %): the largest one there is, found by trying every blow after every blow (`duel-combos.mjs --worst`), takes 451 (30 %). Two numbers: Ondin / Feo. `engine/duel/combos.ts` holds the list, `combo-times.ts` what the rules make of it (written by `duel-combos.mjs --write`), `xr/fight/combos.test.ts` plays every one.
+
+| Combo | Buttons | Damage (share of the health) | Level | Tightest button | Way out |
+|---|---|---|---|---|---|
+| One, two, three | Light, Light, Light | 142 (9 %) | easy | 12 ticks | guard the first blow, escape |
+| Shut the door | → + Light, Light, Light | 150 (10 %) | easy | 13 ticks | guard the first blow, escape |
+| Watch your feet | ↓ + Light, ↓ + Light, ↓ + Heavy | 119 (8 %) | easy | 5 ticks | low guard, escape |
+| Hammer | Heavy, Heavy | 167 (11 %) | easy | 11 ticks | guard the first blow, escape |
+| Three fists | Punch, Punch, ↑ + Punch | 98 (7 %) | easy | 14 ticks | guard the first blow, escape |
+| Two kicks | Kick, Kick | 92 (6 %) | easy | 16 ticks | guard the first blow, escape |
+| Ladder | ↓ + Kick, Kick, ↑ + Kick | 118 (8 %) | easy | 14 ticks | low guard, escape |
+| Down the stairs | ↑ + Punch, Punch, ↓ + Punch, ↓ + Kick | 114 (8 %) | middle | 14 ticks | guard the first blow, escape |
+| Fists and feet | Punch, Kick, Punch, ↓ + Kick, ↑ + Kick | 156 (10 %) | middle | 9 ticks | guard the first blow, escape |
+| Rain of fists | ↓ + Punch, ↓ + Punch, Punch, Punch, ↑ + Punch, ↑ + Punch | 164 (11 %) | middle | 11 ticks | low guard, escape |
+| Duck and dig | ↓ ↓, Light, → + Heavy | 128 (9 %) | middle | 20 ticks | guard the first blow, escape |
+| Up you go | Light, Light, → + Heavy, ↑, Light, Heavy | 216 (14 %) | middle | 12 ticks | escape before the lift |
+| Sky fists | Punch, ↑ + Punch, ↑ + Punch, ↑, Punch, Kick | 165 (11 %) | hard | 14 ticks | escape before the lift |
+| Knee lift | Guard + Heavy, → + Heavy, ↑, Light, ↓ + Heavy | 222 (15 %) | hard | 17 ticks | escape before the lift |
+| Head first | → →, Light, Light, → + Heavy, Power | 293 / 256 (20 %) | hard | 9 ticks | guard the first blow, escape |
+| Answer in kind | Parry, Light, Light, Light | 164 (11 %) | easy | 13 ticks | do not strike into guard |
+| Caught in the sky | Parry, Heavy, ↑, Light, Throw | 249 (17 %) | hard | 20 ticks | do not strike into guard |
+| Open window | Counter: → + Light, Guard + Heavy, → + Heavy, Power | 316 / 279 (21 %) | hard | 9 ticks | do not strike late |
+| Back to the wall | At the edge: Light, Light, Heavy, Heavy | 211 (14 %) | middle | 9 ticks | leave the edge, escape |
+| Windmill | At the edge: Kick, Punch, ↑ + Kick, Punch, ↓ + Kick, ↓ + Kick | 183 (12 %) | hard | 6 ticks | leave the edge, escape |
+| Last word | Light, Light, Heavy, Power + Heavy | 609 (41 %), ultimate | hard | 12 ticks | guard the first blow, escape |
+
+### Ondin
+
+| Combo | Buttons | Damage (share of the health) | Level | Tightest button | Way out |
+|---|---|---|---|---|---|
+| Rising tide | Light, Light, → + Light + Heavy | 148 (10 %) | easy | 12 ticks | guard the first blow, escape |
+| Undertow | ← + Light + Heavy, Light, Light | 162 (11 %) | middle | 13 ticks | low guard, escape |
+| Backwash | Heavy, → + Light + Heavy, Power | 326 (22 %) | middle | 13 ticks | guard the first blow, escape |
+| Whirlpool | ↓ + Light, ↓ + Light + Heavy | 100 (7 %) | easy | 11 ticks | low guard, escape |
+| Breaking wave | Light, → + Heavy, ↑, Light, Light + Heavy | 202 (13 %) | hard | 10 ticks | escape before the lift |
+| Swell | Punch, Kick, → + Light + Heavy, ↓ + Power | 260 (17 %) | middle | 6 ticks | guard the first blow, escape |
+| Spring tide | Parry, Light, → + Light + Heavy, Power + Heavy | 603 (40 %), ultimate | hard | 16 ticks | do not strike into guard |
+
+### Feo
+
+| Combo | Buttons | Damage (share of the health) | Level | Tightest button | Way out |
+|---|---|---|---|---|---|
+| On the beat | Light, Light, Light + Heavy | 147 (10 %) | easy | 12 ticks | guard the first blow, escape |
+| Off the beat | → + Light, ← + Light + Heavy | 134 (9 %) | easy | 8 ticks | guard the first blow, escape |
+| Needle drop | ↓ + Light, ↓ + Light + Heavy | 88 (6 %) | easy | 13 ticks | low guard, escape |
+| Chorus | ↓ + Kick, Kick, ↑ + Kick, Light + Heavy | 174 (12 %) | middle | 14 ticks | low guard, escape |
+| Freeze frame | → →, Light + Heavy, ↑, Light, Heavy | 182 (12 %) | hard | 12 ticks | escape before the lift |
+| Syncopation | Light, Light, → + Heavy, ↑, Light + Heavy | 190 (13 %) | hard | 12 ticks | escape before the lift |
+| Encore | Parry, Light, Light + Heavy, Power + Heavy | 597 (40 %), ultimate | hard | 18 ticks | do not strike into guard |
+
+## The one who is struck
+
+`Strike.mark` says where: head, belly, legs, turned, slammed. `fight-view.ts` picks the clip; a slam goes down fast and comes up once a combo (`RULES.slam`, `RULES.bounce`). The one who strikes leans by a few hundredths so that the limb meets the body (`stretched`, from `touch`, measured on the clip when it is baked); the rules do not know it.
+
+## Blows of a character
+
+Written in its cast module with their rule (`own(name, title, rule)`), baked as `rule` in the extras of the clip, read by `own.ts`, which believes nothing: a number out of bounds loses the blow, never the match. A character without them has the common moves.
+
+## Walk, camera, entrance, end
+
+- `motion/fight/going.py`: a stride made with the gait of the project, at the speed of the rules: planted feet do not slide. Each character has its own stance (`DUEL`), Feo's on 120 beats a minute.
+- `fight-camera.ts`: the director, a function of the state. Entrances one after the other (from low and far to full), sign of an ultimate from near, strong blows that push in and lean, the last blow slow and from three quarters, then round the winner. It keeps to one side of the fight and never cuts while they fight. All of it is off in calm mode.
+- An entrance can be passed: any button after the first ticks (`RULES.entrances`, `Match.skips`). A dash leaves dust (`puffOf`).
+- An upright phone stands far back: the eye climbs with the distance (`CLIMBS`), or it is under the waves of the set.
+
+## Chains (M.5)
+
+- `commands.ts`: a table by what the fighter does (stands, in a string, in the air, dashes, hops back, on the floor, has parried, ducks). The first row that fits the button and the direction is given.
+- A blow that touched, or was guarded, may become any blow of its row *Goes on to*. Each blow once in a chain, the second of a height only after its first, so no chain goes round: `every combo ends` still holds.
+- Two buttons a moment apart are still both together (`otherOf`): the *other* one is waited for, so that Light pressed fast stays the plain string.
+- `combos.ts` is the only list: training shows it, the computer plays it, `combos.test.ts` holds it to its word. `follow.ts` says which step is done (`Follow`) and plays one (`Performer`). When each button is pressed is found by the rules (`duel-combos.mjs --write`), never by hand: **after any change of a number of the rules, run it again**.
+
+## The computer (M.6)
+
+`temper.ts`: five ways of fighting (rush, counter, grapple, dance, patient): what it opens with by distance, what it is better or worse at. Chosen in the menu, or drawn at the start among what fits the character (`LEANS`). The level changes how late it sees, how often it finishes a combo and how hard the combos are, never what it knows of the buttons: it does not read them.
+
+700 matches a level between equals (Ondin / Feo): easy 47.4 / 52.6 %, normal 48.9 / 51.1 %, hard 49.4 / 50.6 %. Every blow is given at every level, none makes over 30 % of the damage; a match lasts 36 to 47 s; the largest combo seen took 382 (25.5 %).
+
+## What breaks (M.5)
+
+The rules keep marks (`scars`: where, how strong, when; at most `RULES.scars.most`) and how many bodies the heap at each end of the stage took (`walls`); `fight-ruin.ts` draws them from their age alone: cracks under a body that falls, stones that fly, roll once and stay, a heap that is down after three bodies (rocks on the shore, flight cases on the stage). Being in the state, they are the same for both players on line and in a replay. They change nothing in the fight.
+
+## A body is loose (M.3)
+
+`fight-jolt.ts` turns each part a little over whatever clip is shown: the head after the chest, the forearm after the arm, dying down; limbs beaten by the air in a flight. From the state only. Without it one reaction clip looks the same each time.
+
+## Training (M.7)
+
+`MovesBook` lists blows and combos by level with their buttons and damage; `lesson.ts` shows one (a performer holds our side), then gives it to the player, counts each blow in its place and says when it is done (`done` is kept on the device). `LessonStrip` stays out of the faces: `frame.ts` has a screen for it.
+
+## Calm mode (M.8)
+
+`steady.ts` changes the state before it is drawn, not the drawing: no shake, no flash, no stones in flight (they lie there at once), no swing of the limbs, a camera that stays. With reduced motion.
+
+## Proof (2026-12-31, phase M)
+
+- Each of the 35 combos is played to its end by a test, by both characters; the tightest button leaves 5 ticks (83 ms).
+- Each blow looked at picture by picture from the side, by both characters, in the real renderer. Found and cured last: a body thrown backwards stood upright for a tenth of a second when it was let go, and its hat went through the head of the thrower: it now passes over it.
+- Line: two pages of one computer, 100 ms there and back, 2 % lost, 60 s: 0 corrections over 3 ticks, 0 % of waiting (`duel-line-check.mjs --two --blind`; without a graphics card drawing alone made the line late, so nothing was drawn).
+- Work of the processor, slowed down six times, nothing drawn: 59.6 pictures a second, 0.4 % late; 23 draw calls and 109,000 triangles in the mean, 27 and 127,000 at most.
+- A touch shorter than one picture is heard (`Hands.fresh`): on a slow phone it was lost.
+- **Not measured**: a real phone with these moves (60 pictures a second were measured on one in phase B), a headset, two homes.

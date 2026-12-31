@@ -252,11 +252,19 @@ Tests: `tests/test_fight.py` (budget and moves of every `fight.glb` of the galle
 
 ### The short moves of a duel (`motion/fight/short.py`, `moves.py`)
 
-`$PY -m motion.fight.moves WHO ANIMATED.glb MOVES.glb` writes the 27 moves every fighter needs (stance, walk, dash, crouch, jump, guards, parry, blows, throw, dazed, escape...) for the skeleton of one figure: joints and clips only, 0.3 MB, ten seconds.
+`$PY -m motion.fight.moves WHO ANIMATED.glb MOVES.glb` writes the 77 short moves every fighter needs (stance, walk, dash, crouch, jump, guards, parry, blows, punches and kicks, throws, ways of being struck, dazed, escape...) and its own six for the skeleton of one figure: joints and clips only, under 0.8 MB.
+Files: `short.py` (moves and the first blows), `blows.py` (the blows of phase M), `chain.py` (punches and kicks), `taken.py` (the one who is struck), `poses.py` (shared poses). They leave as **one long animation**, a table for each joint, cut again by `xr/fight/fight-reel.ts`: a clip each cost more in names than in movement.
 Keep it as `anim/moves.glb`, `"moves": "moves.glb"` in the manifest. The page plays them on `fight.glb` joint by joint, by their names. They are **written once**: a new character gets them all without a line, its string, powers and ultimate come from its own file.
 - What the figure holds stays in its right hand: the short moves strike with the left arm, the legs and the body. `DUEL = dict(right=...)` in the cast module changes the right arm in guard.
 - Their times are those of the rules (`apps/web/src/engine/duel/sheet.ts`, 60 ticks a second). The page fits the clip to the rules by its marks, so a rule may move by a few ticks without a new file.
 - Feet of a walk go back as fast as the fighter goes forward (`steps`): on the line of the fight they do not slide.
+- **A walk is a stride of `gait.py`, closed on itself** (`fight/going.py`), never two poses of the feet: weight, hips and heel come with it.
+- Blows of one character (`style` in its rules says whose combos it has, `water` or `dance`): `own(name, title, rule)` in its cast module, listed by `own_moves()`; stance in `DUEL = dict(stance=...)`. The rule travels in the clip, `engine/duel/own.ts` checks it.
+- How a blow is taken: `hit_head`, `hit_belly`, `hit_legs`, `hit_spin`, `slam`, `bounce`, `spun` (`taken()`). A head that hangs goes into the floor: the largest part of a chibi is the lowest one upside down.
+- **Film it before judging it**: `node look/duel.cjs bundle`, then `node look/duel.cjs OUT.jpg look/scenes/duel-combo.json --every 2` (a board) or `OUT.mp4`; `--moves-left FILE` for a file not in the gallery yet. Both figures, the real rules, the real camera; also `--frame 390x844`.
+- **A limb that stops short of the body**: `touch`, measured when the file is baked, lets the page lean the one who strikes by a few hundredths.
+- **Look at the pose on both sides of a change of state** (held, then let go; struck, then in the air): each clip was right alone, and a body thrown backwards stood up for a tenth of a second between two of them.
+- **Build the bundle before believing a board**: `duel.cjs` films the bundle, not the sources; a cure that "did nothing" had not been built.
 - **A loop must end on its first pose**: the dazed one started from the stance and jumped by 0.017 at each turn; nobody saw it, a test did.
 - Look at them as a strip, then in the duel itself (`/duel`, training): a fist that reads well alone may be hidden by a hat.
 

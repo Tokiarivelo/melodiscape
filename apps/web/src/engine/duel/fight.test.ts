@@ -37,8 +37,9 @@ describe('the fight', () => {
         const [p, q] = [a(), b()];
         one = step(MATCH, one, [p, q]);
         two = step(MATCH, two, [mirrored(q), mirrored(p)]);
-        const flip = (f: Body): Body => ({ ...f, x: -f.x || 0, vx: -f.vx || 0, face: -f.face, held: mirrored(f.held) });
-        expect({ a: flip(two.b), b: flip(two.a), stop: two.stop, tick: two.tick }, `seed ${seed}, tick ${i}`).toEqual({ a: { ...one.a, x: one.a.x || 0, vx: one.a.vx || 0 }, b: { ...one.b, x: one.b.x || 0, vx: one.b.vx || 0 }, stop: one.stop, tick: one.tick });
+        const flip = (f: Body): Body => ({ ...f, x: -f.x || 0, vx: -f.vx || 0, face: -f.face, held: mirrored(f.held), aim: mirrored(f.aim) });
+        const marks = two.scars.map((k) => ({ ...k, x: -k.x || 0 }));
+        expect({ a: flip(two.b), b: flip(two.a), stop: two.stop, tick: two.tick, marks, walls: [two.walls[1], two.walls[0]] }, `seed ${seed}, tick ${i}`).toEqual({ a: { ...one.a, x: one.a.x || 0, vx: one.a.vx || 0 }, b: { ...one.b, x: one.b.x || 0, vx: one.b.vx || 0 }, stop: one.stop, tick: one.tick, marks: one.scars.map((k) => ({ ...k, x: k.x || 0 })), walls: one.walls });
       }
     }
   });

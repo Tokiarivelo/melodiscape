@@ -1,11 +1,13 @@
 /** One bout from the first press to the last: its sound, its clock, its players and its arena. Made by a press of the user, so that the browser lets it be heard; `dispose` gives everything back. */
 import { Computer, type Level } from '@/engine/duel/computer';
+import type { Temper } from '@/engine/duel/temper';
 import type { FightState, Match } from '@/engine/duel/fight';
 import { rowsOf, type Kept } from '@/engine/duel/replay';
 import type { FighterFacts, Pair } from '@/engine/duel/types';
 import { Arena, LocalDriver, matchOf, tended, type Driver, type Player } from './arena';
-import { DUMMY, type Dummy } from './dummies';
+import type { Dummy } from './dummies';
 import { Hands } from './hands';
+import { Lesson } from './lesson';
 import { SongClock } from './song-clock';
 import { Sounds } from './sounds';
 
@@ -18,6 +20,8 @@ export interface BoutAsked {
   readonly facts: Pair<FighterFacts>;
   readonly mode: Mode;
   readonly level: Level;
+  /** How the computer fights; null: as it likes. */
+  readonly temper?: Temper | null;
   readonly dummy: () => Dummy;
   readonly song: AudioBuffer | null;
   readonly audio: AudioContext | null;
@@ -26,6 +30,8 @@ export interface BoutAsked {
   readonly again?: Kept | null;
   readonly entrances?: boolean;
   readonly onPause: () => void;
+  /** Training: a combo was done. */
+  readonly onDone?: (combo: string) => void;
 }
 
 interface Parts {
@@ -36,16 +42,20 @@ interface Parts {
   readonly audio: AudioContext | null;
   readonly muted: boolean;
   readonly kept?: () => Kept | null;
+  readonly lesson?: Lesson | null;
 }
 export class Bout {
   readonly arena: Arena;
   readonly hands: Hands;
   /** The match as its buttons, to see it again; null when it was not kept. */
   readonly kept: () => Kept | null;
+  /** Training only. */
+  readonly lesson: Lesson | null;
   private readonly sounds: Sounds | null;
   private source: AudioBufferSourceNode | null = null;
 
-  constructor({ match, driver, hands, song, audio, muted, kept = () => null }: Parts) {
+  constructor({ match, driver, hands, song, audio, muted, kept = () => null, lesson = null }: Parts) {
+    this.lesson = lesson;
     this.hands = hands;
     this.kept = kept;
     const clock = audio ? new SongClock(audio) : null;
@@ -78,21 +88,23 @@ export function songMatch(facts: Pair<FighterFacts>, seconds: number | null, ent
 }
 
 /** Everything on this device: against the computer, two on one keyboard, training, or a match looked at. */
-export function localBout({ facts, mode, level, dummy, song, audio, muted, again = null, entrances = true, onPause }: BoutAsked): Bout {
+export function localBout({ facts, mode, level, temper = null, dummy, song, audio, muted, again = null, entrances = true, onPause, onDone }: BoutAsked): Bout {
   const training = mode === 'training' && !again;
-  const match = again ? { ...matchOf(facts, 0), length: again.length, intro: again.intro } : training ? matchOf(facts, 60 * 60, false) : songMatch(facts, song?.duration ?? null, entrances);
+  const match = again ? { ...matchOf(facts, 0), length: again.length, intro: again.intro, skips: true } : training ? matchOf(facts, 60 * 60, false) : { ...songMatch(facts, song?.duration ?? null, entrances), skips: true };
   const hands = new Hands(mode === 'two' && !again, onPause);
-  const driver = new LocalDriver(match, again ? replayers(again) : playersOf(hands, mode, level, dummy), training ? tended : null);
-  return new Bout({ match, driver, hands, song: training ? null : song, audio, muted, kept: () => driver.kept() });
+  const lesson = training ? new Lesson(match, onDone) : null;
+  const mine: Player = () => hands.read(0);
+  const players = again ? replayers(again) : lesson ? ([lesson.ours(mine), lesson.theirs(dummy)] as const) : playersOf(hands, mode, level, temper);
+  const driver = new LocalDriver(match, players, lesson && ((state) => lesson.tend(tended(state))), (state) => lesson?.see(state));
+  return new Bout({ match, driver, hands, song: training ? null : song, audio, muted, kept: () => driver.kept(), lesson });
 }
 
-function playersOf(hands: Hands, mode: Mode, level: Level, dummy: () => Dummy): Pair<Player> {
+function playersOf(hands: Hands, mode: Mode, level: Level, temper: Temper | null): Pair<Player> {
   const mine: Player = () => hands.read(0);
   if (mode === 'two') return [mine, () => hands.read(1)];
-  if (mode === 'training') return [mine, (match, state) => DUMMY[dummy()](match, state)];
   const seed = (Date.now() % 1_000_003) + 1;
   const computer = (side: 0 | 1): Player => {
-    const one = new Computer(level, side, seed + side);
+    const one = new Computer(level, side, seed + side, side === 1 ? temper : null);
     return (match, state) => one.play(match, state);
   };
   return [mode === 'watch' ? computer(0) : mine, computer(1)];

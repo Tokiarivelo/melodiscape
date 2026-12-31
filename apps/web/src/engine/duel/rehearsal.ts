@@ -171,6 +171,6 @@ export function rehearsalAt(r: Rehearsal, seconds: number): DuelState {
     fighters: [fighterAt(r.spans[0], t, -gap / 2 - pushAt(r.pushes[0], t)), fighterAt(r.spans[1], t, gap / 2 + pushAt(r.pushes[1], t))],
     shake: size < SHAKE.nothing ? { x: 0, y: 0 } : { x: size * Math.cos(since * SHAKE.x), y: size * Math.sin(since * SHAKE.y) },
     spark: null,
-    near: null,
+    shot: null,
   };
 }

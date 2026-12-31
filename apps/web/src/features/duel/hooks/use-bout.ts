@@ -51,7 +51,7 @@ export function useBout(): BoutState {
   const start = useCallback<BoutState['start']>(
     async (facts, { again, entrances, touch = false } = {}) => {
       const mine = ++asked.current;
-      const { mode, level, music, muted } = useChoices.getState();
+      const { mode, level, temper, music, muted } = useChoices.getState();
       if (!audio.current && typeof AudioContext !== 'undefined') audio.current = new AudioContext();
       const heard = audio.current?.resume().catch(() => undefined);
       if (song.current?.music !== music) {
@@ -68,6 +68,7 @@ export function useBout(): BoutState {
         // Two cannot share one screen under their thumbs.
         mode: touch && mode === 'two' ? 'computer' : mode,
         level,
+        temper: temper === 'any' ? null : temper,
         dummy: () => useChoices.getState().dummy,
         song: song.current.buffer,
         // A browser that refuses the sound still has a fight, on the clock of the page.
@@ -75,6 +76,7 @@ export function useBout(): BoutState {
         muted,
         again,
         entrances,
+        onDone: (combo) => useChoices.getState().did(combo),
         onPause: () => pause(!live.current?.arena.paused),
       });
       setWatched(Boolean(again) || mode === 'watch');

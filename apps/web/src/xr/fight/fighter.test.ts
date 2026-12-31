@@ -36,11 +36,14 @@ const state = (more: Partial<FighterState>): FighterState => ({ move: 'idle', t:
 describe('Fighter', () => {
   it('plays the short moves of another file on its own bones, in the air too; without them it does not come', async () => {
     const made = file();
-    const guard = Object.assign(new AnimationClip('guard', 1, [new VectorKeyframeTrack('body.position', [0, 1], [0, 0, 0, 0, 0.5, 0])]), { userData: { kind: 'attack' } });
+    // A guard of one second after half a second of something else.
+    const rows = Array.from({ length: 47 }, (_, i) => i);
+    const track = new VectorKeyframeTrack('body.position', rows.map((i) => i / 30), rows.flatMap((i) => [0, i < 16 ? 9 : (0.5 * (i - 16)) / 30, 0]));
+    const guard = Object.assign(new AnimationClip('reel', -1, [track]), { userData: { clips: [{ name: 'other', first: 0, rows: 16 }, { name: 'guard', first: 16, rows: 31, kind: 'attack' }] } });
     const loader = { loadAsync: async (url: string) => (url === 'moves' ? { scene: new Group(), animations: [guard] } : made) } as unknown as GLTFLoader;
     const one = (await Fighter.load('x', 0, loader, fightQuality('weak'), 'moves'))!;
     expect(one.great).toEqual(['idle', 'combo']);
-    expect(one.facts.moves.map((m) => m.name)).toEqual(['idle', 'combo', 'guard']);
+    expect(one.facts.moves.map((m) => m.name)).toEqual(['idle', 'combo', 'other', 'guard']);
     one.show(state({ move: 'guard', t: 1 }), 2);
     const low = one.over.y;
     one.show(state({ move: 'guard', t: 1, y: 0.4 }), 2);
