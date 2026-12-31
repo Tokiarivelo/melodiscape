@@ -3,7 +3,7 @@ import { entrancesOf, shotOf } from './fight-camera';
 import { attackOf, type ActName, type Body, type FightState, type Match } from './fight';
 import { RULES, TICKS } from './rules';
 import type { Attack, Sheet, Strike } from './sheet';
-import type { DuelState, FighterState, Jolt, Zone } from './types';
+import type { DuelState, FighterState, Jolt, Ruin, Zone } from './types';
 
 type Keys = readonly (readonly [tick: number, seconds: number])[];
 interface Pose {
@@ -157,6 +157,15 @@ function heapOf(state: FightState, side: 0 | 1): readonly number[] {
   return [...old, ...ages].slice(0, FALLS);
 }
 
+/** The dust under a dash, where it began; gone when the dash is. */
+const PUFF = { power: 0.12, lasts: 0.7 } as const;
+function puffOf(f: Body, clock: number): Ruin[] {
+  if (f.act !== 'dash' && f.act !== 'backdash') return [];
+  const { by, ticks } = RULES[f.act];
+  const way = f.act === 'dash' ? f.face : -f.face;
+  return [{ x: heights(f.x - way * by * f.t), power: PUFF.power, age: (PUFF.lasts * f.t) / ticks, seed: seedOf(clock - f.t) }];
+}
+
 const SHAKE = { size: 0.035, loss: 9, x: 95, y: 71, nothing: 2e-4 } as const;
 export function pictureOf(match: Match, state: FightState): DuelState {
   const { sheets } = match;
@@ -167,7 +176,7 @@ export function pictureOf(match: Match, state: FightState): DuelState {
     shake: size < SHAKE.nothing ? { x: 0, y: 0 } : { x: size * Math.cos(since * SHAKE.x), y: size * Math.sin(since * SHAKE.y) },
     spark: state.blow === 'none' ? null : { kind: state.blow, x: state.blowX / 1000, y: state.blowY / 1000, age: since, power: state.blowPower / 1000 },
     shot: shotOf(match, state),
-    ruins: state.scars.filter((k) => !k.wall).map((k) => ({ x: heights(k.x), power: k.power / 1000, age: s(state.clock - k.at), seed: seedOf(k.at) })),
+    ruins: [...state.scars.filter((k) => !k.wall).map((k) => ({ x: heights(k.x), power: k.power / 1000, age: s(state.clock - k.at), seed: seedOf(k.at) })), ...puffOf(state.a, state.clock), ...puffOf(state.b, state.clock)],
     heaps: [heapOf(state, 0), heapOf(state, 1)],
   };
 }
