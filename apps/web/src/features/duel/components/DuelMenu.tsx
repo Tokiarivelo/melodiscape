@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { Button, buttonClassName, Icon } from '@/components/ui';
+import { TEMPERS } from '@/engine/duel/temper';
 import { useQueue } from '@/features/queue';
 import { useT } from '@/i18n';
 import { MENU_BODY, MENU_PANEL, SELECT } from '../consts/panel.consts';
@@ -29,7 +30,7 @@ interface DuelMenuProps {
 /** Who, where, how: beside the fighters on a wide screen, under them on a phone. */
 export function DuelMenu({ fighters, mine, places, place, keyboard, ready, busy, onStart }: DuelMenuProps) {
   const t = useT('duel');
-  const { mode, level, music, choose } = useChoices();
+  const { mode, level, temper, music, choose } = useChoices();
   const modes = MODES.filter((m) => keyboard || m !== 'two');
   const shown = modes.includes(mode) ? mode : 'computer';
   const { current, history } = useQueue();
@@ -39,6 +40,18 @@ export function DuelMenu({ fighters, mine, places, place, keyboard, ready, busy,
       <div className={MENU_BODY}>
         <Choice label={t('mode')} onChange={(m) => choose({ mode: m })} options={modes.map((m) => ({ value: m, label: t(`mode.${m}`) }))} value={shown} />
         {(shown === 'computer' || shown === 'watch') && <Choice label={t('level')} onChange={(l) => choose({ level: l })} options={LEVELS.map((l) => ({ value: l, label: t(`level.${l}`) }))} value={level} />}
+        {shown === 'computer' && (
+          <label className="flex flex-col gap-1.5">
+            <span className="text-xs text-[var(--mw-text-muted)]">{t('temper')}</span>
+            <select className={SELECT} onChange={(e) => choose({ temper: e.target.value as typeof temper })} value={temper}>
+              {(['any', ...TEMPERS] as const).map((v) => (
+                <option key={v} value={v}>
+                  {t(`temper.${v}`)}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         {fighters.length > 1 && <Choice label={t('fighter')} onChange={(id) => choose({ mine: id })} options={fighters.map((f) => ({ value: f.id, label: f.title }))} value={mine} />}
         {places.length > 1 && place && <Choice label={t('place')} onChange={(id) => choose({ place: id })} options={places.map((f) => ({ value: f.id, label: f.title }))} value={place} />}
         <label className="flex flex-col gap-1.5">

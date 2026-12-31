@@ -25,6 +25,8 @@ export class LocalDriver implements Driver {
     private readonly players: Pair<Player>,
     /** Training: gives back what was lost, before each tick. */
     private readonly tend: ((state: FightState) => FightState) | null = null,
+    /** Hears of each state, before anybody plays the next one. */
+    private readonly seen: (state: FightState) => void = () => {},
   ) {
     this.state = begin(match);
   }
@@ -34,6 +36,7 @@ export class LocalDriver implements Driver {
     const buttons: Pair<number> = [players[0](match, state), players[1](match, state)];
     if (!state.over) this.record.add(buttons);
     this.state = step(match, state, buttons);
+    this.seen(this.state);
   }
   kept(): Kept {
     return this.record.keep(this.match);

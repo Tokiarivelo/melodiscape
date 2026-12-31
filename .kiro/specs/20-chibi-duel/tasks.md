@@ -78,9 +78,9 @@ One task = one commit (`20-chibi-duel: <n> <summary>`). One phase = one branch, 
   - _Requirements: 10.1–10.3, 12.3_
 - [x] M.6 The computer by its level and its ways of fighting, the balance
   - _Requirements: 12.1, 12.2_
-- [ ] M.7 Training: lists, demonstration, success; three languages
+- [x] M.7 Punch and Kick on every device; training: lists, demonstration, success; three languages
   - _Requirements: 10.4_
-- [ ] M.8 Film: entrance skipped, dust of a dash, calm mode, tests of the camera
+- [x] M.8 Film: entrance skipped, dust of a dash, calm mode, tests of the camera
   - _Requirements: 11_
 - [ ] M.9 Looked at picture by picture, phone, line; documents, release
   - _Requirements: 7, 8.9, 11.3_

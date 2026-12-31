@@ -6,7 +6,7 @@ import { useT } from '@/i18n';
 import type { Arena } from '../lib/arena';
 import type { Hands } from '../lib/hands';
 
-const { left, right, up, down, light, heavy, power, guard, throw: grab } = BUTTON;
+const { left, right, up, down, light, heavy, power, guard, throw: grab, punch, kick } = BUTTON;
 /** Share of the cross round its middle that asks for nothing. */
 const DEAD = 0.22;
 /** tan(22.5°): eight directions of the same width. */
@@ -39,7 +39,7 @@ export function DuelTouch({ hands, arena, side = 0 }: { hands: Hands; arena: Are
   const blow = (bits: number, label: string, look = ''): ReactNode => (
     <button
       aria-label={label}
-      className={`flex h-14 w-14 touch-none select-none items-center justify-center rounded-full border border-white/40 text-xs font-semibold ${(pressed & bits) === bits ? 'bg-[var(--mw-primary)] text-[var(--mw-on-primary)]' : `bg-black/45 ${look}`}`}
+      className={`flex h-14 w-14 touch-none select-none items-center justify-center rounded-full border border-white/40 text-[0.7rem] font-semibold ${(pressed & bits) === bits ? 'bg-[var(--mw-primary)] text-[var(--mw-on-primary)]' : `bg-black/45 ${look}`}`}
       onContextMenu={(e) => e.preventDefault()}
       onPointerCancel={letGo}
       onPointerDown={(e) => {
@@ -74,11 +74,14 @@ export function DuelTouch({ hands, arena, side = 0 }: { hands: Hands; arena: Are
           </span>
         ))}
       </div>
-      <div className="pointer-events-auto grid grid-cols-3 gap-2">
-        {me.canAwake ? blow(guard | power, t('button.awake'), 'text-[var(--mw-accent)]') : blow(grab, t('button.throw'))}
+      <div className="pointer-events-auto grid grid-cols-3 gap-2 landscape:grid-cols-4">
         {me.power >= 300 ? blow(power | heavy, t('button.ultimate'), 'text-[var(--mw-primary-text)]') : <span />}
         {blow(power, t('button.power'), me.power >= 100 ? '' : 'opacity-60')}
+        {me.canAwake ? blow(guard | power, t('button.awake'), 'text-[var(--mw-accent)]') : blow(grab, t('button.throw'))}
         {blow(guard, t('button.guard'))}
+        {blow(punch, t('button.punch'))}
+        {blow(kick, t('button.kick'))}
+        <span className="landscape:hidden" />
         {blow(light, t('button.light'))}
         {blow(heavy, t('button.heavy'))}
       </div>

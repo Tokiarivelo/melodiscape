@@ -62,7 +62,7 @@ export function DuelPage({ grade = null, at = null, show = false }: DuelPageProp
 
   useEffect(() => void useChoices.persist.rehydrate(), []);
   useRehearsal(stage, facts, { on: !bout, playing, start: at ?? (calm ? GUARD_AT_S : 0), calm });
-  useFrame(stage, box, looked ? 'watch' : !bout ? 'menu' : fight.ended ? 'ended' : fight.watched ? 'watch' : 'fight', touch);
+  useFrame(stage, box, looked ? 'watch' : !bout ? 'menu' : fight.ended ? 'ended' : fight.watched ? 'watch' : bout.lesson ? 'lesson' : 'fight', touch);
 
   return (
     <DuelFrame

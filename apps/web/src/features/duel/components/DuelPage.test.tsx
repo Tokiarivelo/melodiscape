@@ -89,6 +89,32 @@ describe('DuelPage', () => {
     expect(useChoices.getState().dummy).toBe('guard');
   });
 
+  it('lists every combo and every blow in training, shows the one that is chosen, and keeps what was done', async () => {
+    useChoices.setState({ mode: 'training', done: ['plain'] });
+    await begin('Train');
+    press('Pause');
+    expect(await screen.findByText('Combos')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /One, two, three.*Done/ })).toBeTruthy();
+    expect(screen.getByText('Skyward punch')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Three fists/ }));
+    const lesson = await screen.findByRole('region', { name: 'Combos' });
+    expect(within(lesson).getByRole('status').textContent).toMatch(/Three fists.*Watch/);
+    expect(within(lesson).getAllByRole('listitem')).toHaveLength(3);
+    press('Next combo');
+    expect(within(lesson).getByRole('status').textContent).toMatch(/Your turn/);
+    press('Stop learning');
+    expect(screen.queryByRole('region', { name: 'Combos' })).toBeNull();
+    useChoices.getState().did('fists');
+    useChoices.getState().did('fists');
+    expect(useChoices.getState().done).toEqual(['plain', 'fists']);
+  });
+
+  it('lets the player choose how the computer fights', async () => {
+    render(<DuelPage />);
+    fireEvent.change(await screen.findByRole('combobox', { name: 'Way of fighting' }), { target: { value: 'grapple' } });
+    expect(useChoices.getState().temper).toBe('grapple');
+  });
+
   it('fights without a song when it cannot be loaded', async () => {
     useChoices.setState({ music: 'mine' });
     songs.loadProjectAudio.mockRejectedValue(new Error('gone'));

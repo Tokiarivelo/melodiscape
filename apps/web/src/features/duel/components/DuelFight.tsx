@@ -16,6 +16,8 @@ import { DuelHud } from './DuelHud';
 import { DuelKeys, DuelTips } from './DuelKeys';
 import { DuelPanel } from './DuelPanel';
 import { DuelTouch } from './DuelTouch';
+import { LessonStrip } from './LessonStrip';
+import { MovesBook } from './MovesBook';
 
 interface DuelFightProps {
   readonly bout: Bout;
@@ -32,7 +34,7 @@ interface DuelFightProps {
 /** A fight being played: the picture, the gauges, the controls, and what is asked when it stops. */
 export function DuelFight({ bout, state, stage, names, touch, calm, onAgain, onWatch }: DuelFightProps) {
   const t = useT('duel');
-  const { arena, hands } = bout;
+  const { arena, hands, lesson } = bout;
   const { paused, watched, ended, pause, leave } = state;
   const { mode, muted, dummy, reach, choose } = useChoices();
   const { over } = useSyncExternalStore(arena.subscribe, arena.hud, arena.hud);
@@ -59,7 +61,8 @@ export function DuelFight({ bout, state, stage, names, touch, calm, onAgain, onW
       </div>
       {training && (
         <div className="pointer-events-none absolute inset-x-3 top-24 flex justify-center">
-          <div className="max-w-xl rounded-[var(--mw-r-md)] bg-black/55 px-3 py-1.5 text-center">
+          <div className="flex max-w-xl flex-col gap-1.5 rounded-[var(--mw-r-md)] bg-black/55 [@media(max-height:480px)]:[&:has(section)>p]:hidden px-3 py-1.5 text-center">
+            {lesson && <LessonStrip lesson={lesson} />}
             <BlowTold arena={arena} sheet={arena.match.sheets[0]} />
           </div>
         </div>
@@ -70,6 +73,7 @@ export function DuelFight({ bout, state, stage, names, touch, calm, onAgain, onW
           <Button className="h-11" onClick={() => pause(false)} variant="primary">
             {t('resume')}
           </Button>
+          {training && lesson && <MovesBook lesson={lesson} onChoose={() => pause(false)} sheet={arena.match.sheets[0]} />}
           {training && <Choice label={t('dummy')} onChange={(d) => choose({ dummy: d })} options={DUMMIES.map((d) => ({ value: d, label: t(`dummy.${d}`) }))} value={dummy} />}
           <div className="grid grid-cols-2 gap-2">
             <Button className="h-11" onClick={onAgain}>
