@@ -82,5 +82,5 @@ One task = one commit (`20-chibi-duel: <n> <summary>`). One phase = one branch, 
   - _Requirements: 10.4_
 - [x] M.8 Film: entrance skipped, dust of a dash, calm mode, tests of the camera
   - _Requirements: 11_
-- [ ] M.9 Looked at picture by picture, phone, line; documents, release
+- [x] M.9 Looked at picture by picture, line; documents, release (the speed on a real phone is left to D0 of the handoff: no phone was within reach)
   - _Requirements: 7, 8.9, 11.3_

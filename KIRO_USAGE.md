@@ -1052,3 +1052,11 @@ repository:
 - What a script found and no eye did: five of the first twenty-five combos did not hold; a heavy blow pressed after two low ones became a duck, because the direction of a blow counted as a step.
 - What pictures found: on an upright phone the camera was under a wave of the set; a loser lying out of the picture.
 - Skills used: `start`, `chibi-animate` (§ 5m), `chibi-cinema`, `handoff`.
+
+## 2026-12-31 — spec 20 phase M, tasks M.3 to M.9 (Claude Code)
+
+- 77 short moves and 6 for each character, two more buttons (Punch, Kick), 35 combos, five tempers for the computer, a floor that breaks, training that shows and counts.
+- One list of combos feeds training, computer and tests; the rules find when to press. A change of one number is then a command, not a day.
+- What a search found and no match did: the largest combo there is (451 of 1500), by trying every blow after every blow.
+- What pictures found: a body that stood up in the middle of a throw. What a test on a phone's touch found: presses too short to be read.
+- Skills used: `start`, `chibi-animate` (§ 5m), `chibi-cinema`, `design-system`, `review-change`, `handoff`.

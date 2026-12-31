@@ -96,3 +96,10 @@ Read the group of the area you touch. The few that bite every session stay in th
   runs `/snap/blender/current/blender` (resolved) and binds its folder read only (`blender_binary`). Blender 5 imports
   a broken OBJ as an empty scene without error: `blender_convert.py` exits when no mesh has a face.
 - `xr/sharpness.ts` starts again after a gap of 400 ms: at 3 pictures a second it never asks for fewer pixels (measured 2026-12-29, sharpness stayed at 2).
+
+## Duel (2026-12-31)
+
+- After any change of `rules.ts`, `sheet.ts` or `commands.ts`: `node scripts/duel-combos.mjs --write` (from `apps/web`), raise `RULES_VERSION`, then `duel-balance.mjs`. The times of the combos are made by the rules.
+- Two init scripts joined without `;` for `addInitScript` fail in silence: several runs of a measure had their option off. Check that an option of a measure did something before reading its number.
+- `duel-line-check.mjs` without a graphics card: `--blind`, or the time to draw is counted as the time of the line. It needs the API **and Redis** (rooms); without Redis `POST /api/duels` answers 500.
+- A control read once a picture loses a touch shorter than a picture: keep what was pressed until it is read (`hands.ts`).

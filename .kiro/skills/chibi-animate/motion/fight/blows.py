@@ -145,8 +145,8 @@ def held():
     k(c, 30, "snap", at=(0, 0.03, -0.06), hips=(-22, 0, 0), chest=(16, 0, 0), head=(26, 0, 0), arm_l=(92, 20, 80, 0), foot_l=(0.01, 0.05, 0.14, -20), foot_r=(-0.01, 0.02, 0.06, -10), squash=0.05), k(c, 34, "lin")
     yield c
     c = clip("thrown_throwingb", ("Caught, thrown over", "Attrapé, passé par-dessus"), 34, kind="hit")
-    k(c, 6, "snap", **grip), k(c, 14, "io", at=(0, 0.10, 0.04), tuck=1, hips=(56, 0, 0), chest=(24, 0, 0), head=(-8, 0, 0), arm_l=(110, 40, 120, 20), foot_l=(0, 0.03, -0.04, 30), foot_r=(0, 0.02, -0.08, 30))
-    k(c, 23, "lin", at=(0, 0.52, 0.0), hips=(168, 0, 0), chest=(20, 0, 0), arm_l=(130, 80, 140, 60)), k(c, 32, "in", at=(0, 0.10, 0.0), hips=(276, 0, 0), chest=(4, 0, 0), head=(14, 0, 0), arm_l=(95, 60, 110, 50), foot_l=(0, 0.04, 0.12, -20), foot_r=(0, 0.02, 0.08, -20)), k(c, 34, "lin")
+    k(c, 6, "snap", **grip), k(c, 14, "io", at=(0, 0.58, -0.10), tuck=1, hips=(56, 0, 0), chest=(24, 0, 0), head=(-8, 0, 0), arm_l=(110, 40, 120, 20), foot_l=(0, 0.03, -0.04, 30), foot_r=(0, 0.02, -0.08, 30))
+    k(c, 23, "lin", at=(0, 1.14, 0.0), hips=(168, 0, 0), chest=(20, 0, 0), arm_l=(130, 80, 140, 60)), k(c, 28, "lin", at=(0, 0.74, 0.0), hips=(228, 0, 0)), k(c, 32, "in", at=(0, 0.10, 0.0), hips=(276, 0, 0), chest=(4, 0, 0), head=(14, 0, 0), arm_l=(95, 60, 110, 50), foot_l=(0, 0.04, 0.12, -20), foot_r=(0, 0.02, 0.08, -20)), k(c, 34, "lin")
     yield c
     c = clip("thrown_takingdown", ("Caught by the legs", "Pris aux jambes"), 34, kind="hit")
     k(c, 5, "snap", at=(0, -0.03, 0.02), hips=(30, 0, 0), chest=(26, 0, 0), head=(-6, 0, 6), arm_l=(80, 50, 60, 20), foot_l=(0.01, 0.02, 0.0, 20)), k(c, 14, "io", FLYING, at=(0, 0.12, -0.02), hips=(-8, 0, 0), chest=(14, 0, 0), head=(4, 0, 0), arm_l=(120, 80, 130, 60), foot_l=(0, 0.06, 0.12, 0), foot_r=(0, 0.05, 0.10, 0))
