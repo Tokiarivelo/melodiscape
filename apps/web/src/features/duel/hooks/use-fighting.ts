@@ -6,7 +6,7 @@ import type { FightStage } from '@/xr/fight/fight-stage';
 import type { Bout } from '../lib/bout';
 import { useChoices } from '../store/choices.store';
 
-const steady = (state: DuelState): DuelState => ({ ...state, shake: { x: 0, y: 0 }, spark: null, near: null });
+const steady = (state: DuelState): DuelState => ({ ...state, shake: { x: 0, y: 0 }, spark: null, shot: null });
 
 /** Puts a bout on the stage, under the hands and in the ears. `calm`: the picture does not shake, nothing flashes, the camera stays where it is. */
 export function useFighting(stage: FightStage, bout: Bout, calm: boolean): void {

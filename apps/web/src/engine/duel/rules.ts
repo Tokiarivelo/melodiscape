@@ -2,7 +2,7 @@
  * The numbers of the fight, all whole: ticks (60 a second), thousandths of a fighter's height, thousandths of a share. Tuned by playing, here and in `sheet.ts` only.
  * Two devices must have the same ones: `RULES_VERSION` goes with every match and every replay.
  */
-export const RULES_VERSION = 1;
+export const RULES_VERSION = 2;
 export const TICKS = 60;
 
 export const RULES = {
@@ -16,9 +16,11 @@ export const RULES = {
   walk: 13,
   back: 10,
   dash: { by: 48, ticks: 14, acts: 6 },
-  backdash: { by: 44, ticks: 18 },
+  backdash: { by: 44, ticks: 18, acts: 9 },
   /** The same direction twice within this time. */
   twice: 12,
+  /** What a blow given in the air to somebody in the air gives back of the jump. */
+  hang: 34,
   jump: { up: 66, along: 17, falls: 4, land: 4 },
   /** What is left of a push after each tick, in 256ths. */
   slows: 214,
@@ -48,6 +50,10 @@ export const RULES = {
   /** A combo on the ground ends here: the blow throws. */
   longest: 12,
   wall: { speed: 34, ticks: 34 },
+
+  /** Speed of somebody thrown to the floor, and what the floor gives back, once a combo. */
+  slam: -52,
+  bounce: 38,
 
   floor: { least: 14, most: 44 },
   rise: 20,

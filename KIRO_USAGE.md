@@ -1045,3 +1045,10 @@ repository:
 - A measure that proved nothing was thrown away: the line was at 56 ms, not 100. The script now sets the delay during the fight, refuses a line that is too good, and a control at 250 ms must fail.
 - What the real phone found: "the same network" is not enough, the home Wi-Fi keeps its devices apart.
 - Skills used: `start`, `new-api-module`, `new-web-feature`, `design-system`, `handoff`, `deploy-ovh`.
+
+## 2026-12-31 — spec 20 phase M, tasks M.1 and M.2, moves and a film (Claude Code)
+
+- Research first (about eighty pages, what could not be read is said), then rules for the whole repertoire, then three moves and one combo to show before the rest.
+- What a script found and no eye did: five of the first twenty-five combos did not hold; a heavy blow pressed after two low ones became a duck, because the direction of a blow counted as a step.
+- What pictures found: on an upright phone the camera was under a wave of the set; a loser lying out of the picture.
+- Skills used: `start`, `chibi-animate` (§ 5m), `chibi-cinema`, `handoff`.

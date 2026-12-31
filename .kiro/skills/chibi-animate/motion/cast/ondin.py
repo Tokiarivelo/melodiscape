@@ -2,6 +2,7 @@
 from .. import fx
 from .. import powers as pw
 from ..clip import Clip
+from ..fight.short import READY, T, k, own, swaying
 from ..fx import lin
 from ..hands import hanging
 from . import common
@@ -204,3 +205,21 @@ MORE = common.entrances(LOOK, ("Entrance: running from the tide", "Entrée : la 
 
 def clips():
     return [lit(common.idle()), entrance(), *(lit(c) for c in (*MORE, combo(), lighthouse(), tide(), deep(), common.hit(), common.down(lift=0.03), victory()))]
+
+
+# ---- the duel: like the sea, he gives way first and comes back heavier (yielding and rooting of tai chi, its shoulder stroke; the ginga of one who stands on a deck) ----
+def rolling_wave():
+    """He sinks under the blow to come, the arm draws the hollow of the wave, and the whole body rises into the other one, shoulder first."""
+    c = own("ownf", ("Rolling wave", "Vague roulante"), dict(length=44, strikes=[dict(at=[14, 18], height="mid", damage=80, stun=30, guard=18, push=34, reach=780, cost=130, juggle=2, power=650, mark="belly")], slides=[[3, 16, 42]], into="special"))
+    k(c, 6, "io", at=(0, -0.115, -0.05), hips=(14, 34, 0), chest=(12, 34, 6), head=(-12, -62, 0), arm_l=(28, 150, 40, 120), arm_r=(48, 100, 60, 90), foot_l=(0.01, 0.0, 0.02, 0), squash=-0.09)
+    k(c, 10, "in", at=(0, -0.125, 0.03), hips=(20, -10, 0), chest=(18, -16, 0), head=(-26, 20, 0), arm_l=(26, 20, 34, 0), foot_l=(0.01, 0.04, 0.16, -10))
+    k(c, 14, "snap", at=(0, -0.02, 0.10), slide=(0, 0.13), hips=(6, -46, -4), chest=(4, -50, -10), head=(-6, 88, 6), arm_l=(88, 34, 132, -30), arm_r=(80, 120, 90, 110), foot_l=(0.01, 0, 0.20, 0), foot_r=(-0.02, 0.0, -0.13, 40), squash=0.07)
+    k(c, 20, "out", at=(0, 0.005, 0.11)), k(c, 31, "io", at=(0, -0.07, 0.03), slide=(0, 0.05), hips=(8, -22, 0), chest=(8, -8, 0), head=(-8, 28, 0), arm_r=(50, 60, 70, 50), squash=-0.03)
+    return k(c, 44, "io", READY).wake(SEA, 7 / T, 19 / T, "fore_l", 0.2, 2.6, late=0.20, keep=0.20)
+
+
+def own_moves():
+    return [rolling_wave()]
+
+
+DUEL = dict(stance=swaying("ready", ("Stance", "En garde"), 132, dict(at=(0.022, -0.055, 0.004), hips=(6, -18, -5), chest=(9, 8, 3), head=(-8, 10, 3)), dict(at=(0.0, -0.030, 0.010), hips=(5, -15, 0), chest=(7, 5, 0), head=(-8, 10, 0)), dict(at=(-0.022, -0.055, -0.004), hips=(6, -14, 5), chest=(9, 4, -3), head=(-8, 10, -3))))

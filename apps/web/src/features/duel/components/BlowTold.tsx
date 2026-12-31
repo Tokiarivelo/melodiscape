@@ -24,8 +24,9 @@ export function BlowTold({ arena, sheet }: { arena: Arena; sheet: Sheet }) {
     frame = requestAnimationFrame(look);
     return () => cancelAnimationFrame(frame);
   }, [arena]);
-  if (!last) return <p className="text-xs">{t('trainHelp')}</p>;
-  const { sign, hurts, rest, damage, touched, guarded } = toldOf(sheet, last);
+  const told = last && toldOf(sheet, last);
+  if (!told) return <p className="text-xs">{t('trainHelp')}</p>;
+  const { sign, hurts, rest, damage, touched, guarded } = told;
   return (
     <p className="text-xs tabular-nums">
       <strong>{t(`blow.${last}`)}</strong> {t('blowTold', { sign, hurts, rest, damage })} {touched === null ? t('blowThrows') : t('blowTouched', { ticks: signed(touched) })} {last !== 'throw' && t('blowGuarded', { ticks: signed(guarded) })}

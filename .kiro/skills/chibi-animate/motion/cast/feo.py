@@ -4,6 +4,7 @@ import numpy as np
 from .. import fx, shapes
 from .. import powers as pw
 from ..clip import Clip
+from ..fight.short import READY, T, k, own, swaying
 from ..fx import lin
 from ..hands import Hand
 from . import common
@@ -301,3 +302,25 @@ MORE = common.entrances(LOOK, ("Entrance: late for the show", "Entrée : en reta
 
 def clips():
     return [idle(), entrance(), *MORE, combo(), staff(), bass(), drop(), common.hit(), common.down(), victory()]
+
+
+# ---- the duel: everything on the beat, a hundred and twenty a minute (steps of capoeira and of breaking: the body gives way, the leg answers) ----
+NEAR_HER = (60, 40, 122, 0)                                                              # the player held close while she turns
+
+
+def half_moon():
+    """She steps off the line, a hand to the floor, and the heel comes round behind her like a needle on its record."""
+    c = own("ownb", ("Half-moon", "Demi-lune"), dict(length=48, under=[3, 20], strikes=[dict(at=[18, 22], height="mid", damage=88, stun=31, guard=17, push=54, reach=1060, cost=130, juggle=2, power=700, mark="spin")], slides=[[2, 8, -16], [10, 18, 22]], into="special"))
+    k(c, 7, "io", at=(0, -0.09, -0.04), turn=-64, hips=(20, -20, 0), chest=(26, -26, 0), head=(-18, 78, 0), arm_l=(60, 60, 70, 40), arm_r=NEAR_HER, foot_l=(0.02, 0, 0.05, 0), squash=-0.05)
+    k(c, 13, "io", at=(0, -0.05, 0.0), turn=-128, hips=(56, -10, 0), chest=(38, -10, 0), head=(-34, 40, 0), arm_l=(96, 20, 92, 10), foot_r=(0.0, 0.10, -0.10, 40))
+    k(c, 18, "snap", at=(0, -0.01, -0.03), turn=-190, slide=(0, 0.10), hips=(72, 0, 0), chest=(34, 0, 0), head=(-40, 0, 0), arm_l=(104, 14, 100, 6), foot_r=(0.0, 0.47, -0.30, 80), squash=0.05)
+    k(c, 23, "lin", turn=-236, foot_r=(-0.02, 0.44, -0.28, 74)), k(c, 34, "io", at=(0, -0.09, 0.0), turn=-338, slide=(0, 0.04), hips=(24, -10, 0), chest=(20, 4, 0), head=(-18, 10, 0), arm_l=(60, 40, 100, 10), foot_r=(-0.02, 0.02, -0.06, 0), squash=-0.04)
+    return k(c, 48, "io", READY, turn=-360, arm_r="rest").wake(CORAL, 8 / T, 26 / T, "foot_r", 0.1, 2.6, late=0.20, keep=0.20)
+
+
+def own_moves():
+    return [half_moon()]
+
+
+_UP, _DOWN = dict(at=(0, -0.020, 0.006), squash=0.012, head=(-9, 10, 0)), dict(READY, chest=(10, 6, 0), head=(-3, 10, 0))
+DUEL = dict(stance=swaying("ready", ("Stance", "En garde"), 120, _UP, dict(_DOWN, hips=(6, -18, -3), chest=(10, 8, 3)), _UP, _DOWN, _UP, dict(_DOWN, hips=(6, -14, 3), chest=(10, 4, -3)), _UP))

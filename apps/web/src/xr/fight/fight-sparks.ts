@@ -33,7 +33,8 @@ float hash(float n) { return fract(sin(n * 127.1 + seed * 31.7) * 43758.5453); }
 void main() {
   float far = length(vAt);
   float left = 1.0 - age;
-  float open = 1.0 - left * left * left;
+  // Widest from its second picture: what opens slowly looks like a balloon.
+  float open = 1.0 - 0.45 * left * left * left * left;
   float light;
   if (shape < 0.5) {
     float turn = (atan(vAt.y, vAt.x) / 6.2831853 + 0.5) * 11.0;

@@ -10,10 +10,13 @@ import { ChibiGround } from '../chibi-ground';
 import { readBlows, readMoves } from '../chibi-player';
 import { disposeTree } from '../dispose-tree';
 import { FightEffects } from './fight-effects';
+import { FightTrail, trailsOf, type Trail } from './fight-trail';
 import { fightParts, keepLevel, readFight } from './fight-file';
 import type { FightQuality } from './fight-quality';
 
 const DEG = Math.PI / 180;
+
+const touchOf = ({ touch }: Readonly<Record<string, unknown>>): number | undefined => (Array.isArray(touch) && Number.isFinite(touch[0]) ? touch[0] : undefined);
 
 /** What the marks of a file say of its moves, for the rehearsal and the rules. */
 export function factsOf(clips: readonly AnimationClip[]): FighterFacts {
@@ -22,7 +25,7 @@ export function factsOf(clips: readonly AnimationClip[]): FighterFacts {
     moves: clips.map((clip, i): DuelMove => {
       const { azimuth, distance } = duelPlace(clip);
       const { name, kind, seconds } = moves[i]!;
-      return { name, kind, seconds, foe: { azimuth, distance }, blows: readBlows(clip), reactions: reactionsOf(clip) };
+      return { name, rule: clip.userData.rule, touch: touchOf(clip.userData), kind, seconds, foe: { azimuth, distance }, blows: readBlows(clip), reactions: reactionsOf(clip) };
     }),
   };
 }
@@ -41,6 +44,8 @@ export class Fighter {
   private readonly effects: FightEffects;
   private readonly ground: ChibiGround;
   private readonly body: Object3D;
+  private readonly trail = new FightTrail();
+  private readonly trails: ReadonlyMap<string, readonly Trail[]>;
   private playing: AnimationAction[] = [];
 
   private constructor(
@@ -70,6 +75,8 @@ export class Fighter {
     const centre = box.getCenter(new Vector3());
     root.position.set(-centre.x, -box.min.y, -centre.z);
     this.holder.add(root);
+    root.add(this.trail.mesh);
+    this.trails = new Map(short.map((clip) => [clip.name, trailsOf(clip.userData)]));
     this.holder.updateMatrixWorld(true);
     this.ground = new ChibiGround(root, this.height);
     this.body = root.getObjectByName('body') ?? root;
@@ -111,6 +118,7 @@ export class Fighter {
   /** Draws it at a state; `scale`: heights of a fighter to units of the scene. Answers how far its power takes the light of the place, 0-1. */
   show(state: FighterState, scale: number): number {
     const { move, t, from, mix } = state;
+    this.holder.visible = !state.away;
     const now = this.actions.get(move);
     const before = from ? this.actions.get(from.move) : undefined;
     for (const action of this.playing) if (action !== now && action !== before) action.stop();
@@ -124,6 +132,7 @@ export class Fighter {
     this.holder.position.y = state.y * scale - this.ground.update();
     this.effects.stand(this.ground.drop, this.height);
     this.body.getWorldPosition(this.over);
+    this.trail.show(this.trails.get(move) ?? [], t);
     return this.effects.show(move, t);
   }
 
@@ -140,6 +149,7 @@ export class Fighter {
     this.mixer.stopAllAction();
     this.mixer.uncacheRoot(this.root);
     this.effects.dispose();
+    this.trail.dispose();
     this.holder.removeFromParent();
     disposeTree(this.root);
   }

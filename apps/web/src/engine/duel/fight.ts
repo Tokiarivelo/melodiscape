@@ -5,6 +5,8 @@
  */
 import { BLOWS, BUTTON, clean } from './buttons';
 import { RULES } from './rules';
+import { OWN, type Mark } from './blow';
+import { COMMANDS, GOES_ON, type Where, type With } from './commands';
 import type { Attack, AttackName, Sheet, Strike } from './sheet';
 import type { Pair } from './types';
 
@@ -50,13 +52,17 @@ export interface Body {
   /** Buttons held, those that wait for their turn and since when. */
   held: number;
   want: number;
+  /** What was held when it was asked: a blow that waits keeps the direction it was given with. */
+  aim: number;
   age: number;
-  /** Last direction touched (1 forward, -1 back) and since when; a dash that waits. */
+  /** Last direction touched (1 forward, -1 back, 2 down) and since when; a dash that waits (2: a duck). */
   tap: number;
   tapAge: number;
   dash: number;
   /** Ticks since guard was pressed. */
   guardAge: number;
+  /** Ticks since up was pressed: pressed while both hold still, it is not lost. */
+  upAge: number;
 
   /** Strikes of this blow that touched, one bit each; 1 struck, 2 in guard. */
   done: number;
@@ -67,6 +73,10 @@ export interface Body {
   comboDamage: number;
   juggle: number;
   walled: number;
+  /** Already thrown up again by the floor in this combo. */
+  bounced: number;
+  /** How it was struck last, or by which hold it is held: for the picture, and `slam` for the floor. */
+  mark: Mark | AttackName | 'none';
 
   note: NoteName;
   noteAge: number;
@@ -106,8 +116,8 @@ function body(side: 0 | 1): Body {
   return {
     x: -way * RULES.start, y: 0, vx: 0, vy: 0, face: way, turned: OLD, act: 'entrance', t: 0, stun: 0, from: 'entrance', fromT: 0,
     health: RULES.health, power: 0, guard: RULES.guard.most, calm: OLD, escape: RULES.escape.full, awake: -1, safe: 0,
-    held: 0, want: 0, age: OLD, tap: 0, tapAge: OLD, dash: 0, guardAge: OLD,
-    done: 0, touched: 0, combo: 0, comboDamage: 0, juggle: 0, walled: 0, note: 'none', noteAge: OLD,
+    held: 0, want: 0, aim: 0, age: OLD, tap: 0, tapAge: OLD, dash: 0, guardAge: OLD, upAge: OLD,
+    done: 0, touched: 0, combo: 0, comboDamage: 0, juggle: 0, walled: 0, bounced: 0, mark: 'none', note: 'none', noteAge: OLD,
   };
 }
 export const begin = (match: Match): FightState => {
@@ -139,8 +149,8 @@ export function sumOf(s: FightState): number {
 const FREE: ReadonlySet<ActName> = new Set(['idle', 'walk', 'back', 'crouch', 'guard', 'guardlow']);
 /** Struck: what follows adds to the combo. */
 const STRUCK: ReadonlySet<ActName> = new Set(['hit', 'air', 'dazed', 'stuck', 'thrown', 'held']);
-const UNTOUCHED: ReadonlySet<ActName> = new Set(['floor', 'rise', 'roll', 'escape', 'thrown', 'held', 'throwing', 'ultimate', 'defeat', 'victory', 'entrance']);
-const LOW: ReadonlySet<ActName> = new Set(['crouch', 'guardlow', 'guardedlow', 'low', 'sweep']);
+const UNTOUCHED: ReadonlySet<ActName> = new Set(['floor', 'rise', 'roll', 'escape', 'thrown', 'held', 'throwing', 'throwingf', 'throwingb', 'takingdown', 'airthrowing', 'ultimate', 'defeat', 'victory', 'entrance']);
+const LOW: ReadonlySet<ActName> = new Set(['crouch', 'guardlow', 'guardedlow', 'low', 'sweep', 'riselow']);
 /** Bodies that do not push each other. */
 const THROUGH: ReadonlySet<ActName> = new Set(['thrown', 'held', 'floor', 'roll', 'escape', 'defeat', 'entrance']);
 const GUARDING: ReadonlySet<ActName> = new Set(['idle', 'back', 'crouch', 'guard', 'guardlow', 'guarded', 'guardedlow', 'parry']);
@@ -177,15 +187,20 @@ function read(f: Body, raw: number, still: boolean): void {
     f.age = older(f.age);
     f.tapAge = older(f.tapAge);
     f.guardAge = older(f.guardAge);
+    f.upAge = older(f.upAge);
     if (f.age > RULES.early) f.want = f.dash = 0;
   }
   const blows = fresh & BLOWS;
   if (blows) {
     f.want = f.age <= RULES.together ? f.want | blows : blows;
     f.dash = f.age = 0;
+    f.aim = 0;
   }
-  const way = fresh & ahead(f) ? 1 : fresh & behind(f) ? -1 : 0;
-  if (way) {
+  if (f.want && f.age <= RULES.together) f.aim |= now & ~BLOWS;
+  const way = fresh & ahead(f) ? 1 : fresh & behind(f) ? -1 : fresh & BUTTON.down ? 2 : 0;
+  // A direction pressed with a blow belongs to the blow.
+  if (blows) f.tap = 0;
+  else if (way) {
     if (f.tap === way && f.tapAge <= RULES.twice) {
       f.dash = way;
       f.want = f.age = 0;
@@ -195,30 +210,32 @@ function read(f: Body, raw: number, still: boolean): void {
       f.tapAge = 0;
     }
   }
+  if (fresh & BUTTON.up) f.upAge = 0;
   if (fresh & BUTTON.guard && f.guardAge > RULES.parry.again) f.guardAge = 0;
 }
 
+const HOLDS: Readonly<Record<With, (f: Readonly<Body>) => number>> = { ahead, behind, down: () => BUTTON.down, guard: () => BUTTON.guard };
 /** The blow asked for, if it can be given now. */
-function asked(f: Body, sheet: Sheet): AttackName | null {
+function asked(f: Readonly<Body>, sheet: Sheet, where: Where): AttackName | null {
   const { want } = f;
   if (!want) return null;
-  const can = (name: AttackName): boolean => f.power >= sheet.attacks[name].cost;
-  const power = want & BUTTON.power;
-  if (power && holds(f, BUTTON.guard) && f.awake === -1 && f.health * 1000 <= RULES.health * RULES.awakening.under) return 'burst';
+  const can = (name: AttackName): boolean => f.power >= (sheet.attacks[name]?.cost ?? 0);
+  const power = where !== 'air' && where !== 'floor' && where !== 'backdash' && want & BUTTON.power;
+  if (power && (f.held & BUTTON.guard) && f.awake === -1 && f.health * 1000 <= RULES.health * RULES.awakening.under) return 'burst';
   if (power && want & BUTTON.heavy && can('strike')) return 'strike';
-  if (want & BUTTON.throw || (want & BUTTON.light && holds(f, BUTTON.guard))) return 'throw';
-  if (power) {
-    const name = holds(f, BUTTON.down) ? 'power2' : 'power1';
+  if (power && !(want & BUTTON.throw)) {
+    const name = f.held & BUTTON.down ? 'power2' : 'power1';
     if (can(name)) return name;
   }
-  if (want & BUTTON.heavy) return holds(f, BUTTON.down) ? 'sweep' : holds(f, ahead(f)) ? 'launcher' : 'heavy';
-  if (want & BUTTON.light) return holds(f, BUTTON.down) ? 'low' : 'light';
+  for (const [name, buttons, held] of COMMANDS[where]) if ((want & buttons) === buttons && (!held || f.aim & HOLDS[held](f)) && sheet.attacks[name]) return name;
   return null;
 }
 function attack(f: Body, sheet: Sheet, name: AttackName): void {
   go(f, name);
   f.want = 0;
-  gain(f, -sheet.attacks[name].cost);
+  const blow = sheet.attacks[name]!;
+  gain(f, -blow.cost);
+  if (blow.safe) f.safe = blow.safe;
   if (name === 'burst') {
     f.awake = RULES.awakening.ticks;
     f.safe = RULES.awakening.safe;
@@ -226,26 +243,34 @@ function attack(f: Body, sheet: Sheet, name: AttackName): void {
   }
 }
 
+function leave(f: Body, way: number): void {
+  f.vx = f.face * RULES.jump.along * way;
+  f.vy = RULES.jump.up;
+  f.y = 1;
+  go(f, 'jump');
+}
+/** From where the blow that has just begun was asked: its second button may come a little after the first. */
+const whence = (f: Readonly<Body>, sheet: Sheet): Where | null => (f.y > 0 ? 'air' : f.from === 'dash' ? 'dash' : attackOf(sheet, f.from) ? 'string' : f.from === 'floor' || f.from === 'parry' ? null : 'stand');
+
 /** A fighter who is free: a blow, a jump, a dash, a step. */
-function decide(f: Body, foe: Readonly<Body>, sheet: Sheet): void {
+function decide(f: Body, foe: Readonly<Body>, sheet: Sheet, where: Where = 'stand'): void {
   // Free again: the combo is over.
-  f.combo = f.comboDamage = f.juggle = f.walled = 0;
+  f.combo = f.comboDamage = f.juggle = f.walled = f.bounced = 0;
   const face = foe.x === f.x ? f.face : foe.x > f.x ? 1 : -1;
   if (face !== f.face) f.turned = 0;
   f.face = face;
-  const blow = asked(f, sheet);
+  const blow = asked(f, sheet, where);
   if (blow) return attack(f, sheet, blow);
+  if (f.dash === 2) {
+    f.dash = 0;
+    return attack(f, sheet, 'weave');
+  }
   if (f.dash) {
     go(f, f.dash > 0 ? 'dash' : 'backdash');
     f.dash = 0;
     return;
   }
-  if (holds(f, BUTTON.up)) {
-    f.vx = f.face * RULES.jump.along * (holds(f, ahead(f)) ? 1 : holds(f, behind(f)) ? -1 : 0);
-    f.vy = RULES.jump.up;
-    f.y = 1;
-    return go(f, 'jump');
-  }
+  if (holds(f, BUTTON.up)) return leave(f, holds(f, ahead(f)) ? 1 : holds(f, behind(f)) ? -1 : 0);
   const low = holds(f, BUTTON.down);
   const next: ActName = low ? (guards(f) ? 'guardlow' : 'crouch') : holds(f, BUTTON.guard) ? 'guard' : holds(f, ahead(f)) ? 'walk' : holds(f, behind(f)) ? 'back' : 'idle';
   if (next !== f.act) go(f, next);
@@ -272,7 +297,7 @@ function act(f: Body, foe: Readonly<Body>, sheet: Sheet, ended: boolean): void {
     f.x = Math.abs(place) > RULES.stage ? foe.x - side * RULES.escape.behind : place;
     f.face = foe.x > f.x ? 1 : -1;
     f.y = f.vx = f.vy = f.escape = 0;
-    f.combo = f.comboDamage = f.juggle = f.walled = 0;
+    f.combo = f.comboDamage = f.juggle = f.walled = f.bounced = 0;
     f.safe = RULES.escape.ticks;
     note(f, 'escape');
     return go(f, 'escape');
@@ -289,35 +314,50 @@ function act(f: Body, foe: Readonly<Body>, sheet: Sheet, ended: boolean): void {
         return attack(f, sheet, 'strike');
       }
     }
+    if (f.t <= RULES.together && f.done === 0 && f.want & (BUTTON.light | BUTTON.heavy)) {
+      const where = whence(f, sheet);
+      const both = where && asked({ ...f, want: BUTTON.light | BUTTON.heavy }, sheet, where);
+      const from = attackOf(sheet, f.from);
+      if (both && (OWN as readonly string[]).includes(both) && both !== f.act && blow.cost === 0 && !(OWN as readonly string[]).includes(f.act) && (where !== 'string' || from?.cancel?.into.includes(both))) return attack(f, sheet, both);
+    }
+    if (blow.feint && f.t <= blow.feint && f.guardAge === 0) return attack(f, sheet, 'feint');
+    if (blow.jumps && f.touched === 1 && f.y === 0 && (holds(f, BUTTON.up) || f.upAge <= RULES.early)) return leave(f, 1);
     const { cancel } = blow;
-    if (cancel && f.t >= cancel.from && f.t <= cancel.to && f.y === 0) {
-      const next = asked(f, sheet) ?? (holds(f, BUTTON.light) && f.touched ? 'light' : null);
+    if (cancel && f.t >= cancel.from && f.t <= cancel.to) {
+      const next = asked(f, sheet, f.act === 'weave' ? 'weave' : f.y > 0 ? 'air' : 'string') ?? (holds(f, BUTTON.light) && f.touched && f.y === 0 ? 'light' : null);
       // Light again is the next blow of the string.
-      const name = next === 'light' ? cancel.into.find((n) => n === 'light2' || n === 'light3') : next;
-      if (name && cancel.into.includes(name) && (f.touched || name === 'light2' || name === 'light3')) return attack(f, sheet, name);
+      const name = next && (cancel.into.includes(next) ? next : cancel.into.find((n) => GOES_ON[next]?.includes(n)));
+      if (name && (f.touched || cancel.always || name === 'light2' || name === 'light3')) return attack(f, sheet, name);
     }
     if (f.y > 0 || f.t < blow.length) return;
     go(f, 'idle');
   }
   switch (f.act) {
     case 'jump': {
-      const wanted = f.want & BUTTON.heavy ? 'airheavy' : f.want & BUTTON.light ? 'airlight' : null;
+      const wanted = asked(f, sheet, 'air');
       if (wanted) attack(f, sheet, wanted);
       return;
     }
     case 'dash':
-      if (f.t >= RULES.dash.acts && (f.want || guards(f))) return decide(f, foe, sheet);
+      if (f.t >= RULES.dash.acts && (f.want || guards(f))) return decide(f, foe, sheet, 'dash');
       if (f.t >= RULES.dash.ticks) go(f, 'idle');
       return;
-    case 'backdash':
+    case 'backdash': {
+      const back = f.t >= RULES.backdash.acts ? asked(f, sheet, 'backdash') : null;
+      if (back) return attack(f, sheet, back);
       if (f.t >= RULES.backdash.ticks) go(f, 'idle');
       return;
+    }
     case 'land':
       if (f.t >= RULES.jump.land) go(f, 'idle');
       return;
+    case 'parry': {
+      const answer = asked(f, sheet, 'parry');
+      if (answer) return attack(f, sheet, answer);
+    }
+    // falls through
     case 'guarded':
     case 'guardedlow':
-    case 'parry':
     case 'hit':
     case 'dazed':
     case 'stuck':
@@ -329,6 +369,11 @@ function act(f: Body, foe: Readonly<Body>, sheet: Sheet, ended: boolean): void {
       return;
     case 'floor': {
       if (f.health <= 0) return go(f, 'defeat');
+      const wakes = f.t >= RULES.floor.least ? asked(f, sheet, 'floor') : null;
+      if (wakes) {
+        f.face = foe.x === f.x ? f.face : foe.x > f.x ? 1 : -1;
+        return attack(f, sheet, wakes);
+      }
       const early = f.t >= RULES.floor.least && f.held !== 0 && !holds(f, BUTTON.down);
       if (early && holds(f, behind(f))) go(f, 'roll');
       else if (early || f.t >= RULES.floor.most) go(f, 'rise');
@@ -355,13 +400,29 @@ function act(f: Body, foe: Readonly<Body>, sheet: Sheet, ended: boolean): void {
 /** Where its own speed takes a fighter. */
 function move(f: Body, sheet: Sheet): void {
   if (f.act === 'thrown' || f.act === 'held') return;
-  if (f.y > 0) {
+  const mine = attackOf(sheet, f.act);
+  if (f.y > 0 && mine?.holds) {
+    // Both come down together, to the floor where the other one is let go.
+    f.vx = f.vy = 0;
+    const left = mine.strikes[0]!.from - f.t;
+    f.y = left > 0 ? cut((f.y * left) / (left + 1)) : 0;
+  } else if (f.y > 0) {
+    if (mine?.leap && f.t === mine.leap.at) {
+      f.vx = f.face * mine.leap.along;
+      f.vy = mine.leap.up;
+    }
     f.x += f.vx;
     f.y += f.vy;
     f.vy -= RULES.jump.falls;
     if (f.y <= 0) {
+      const along = f.vx;
       f.y = f.vx = f.vy = 0;
-      if (f.act === 'air') go(f, 'floor');
+      if (f.act === 'air' && f.mark === 'slam' && !f.bounced && f.health > 0) {
+        f.bounced = f.y = 1;
+        f.vx = cut(along / 2);
+        f.vy = RULES.bounce;
+        go(f, 'air');
+      } else if (f.act === 'air') go(f, 'floor');
       else go(f, 'land');
     }
   } else {
@@ -372,8 +433,7 @@ function move(f: Body, sheet: Sheet): void {
     else if (f.act === 'dash') by += f.face * RULES.dash.by;
     else if (f.act === 'backdash') by -= f.face * cut((RULES.backdash.by * Math.max(0, RULES.backdash.ticks - f.t)) / RULES.backdash.ticks);
     else if (f.act === 'roll') by -= f.face * RULES.roll.by;
-    const blow = attackOf(sheet, f.act);
-    if (blow) for (const s of blow.slides) if (f.t >= s.from && f.t < s.to) by += f.face * s.by;
+    if (mine) for (const s of mine.slides) if (f.t >= s.from && f.t < s.to) by += f.face * s.by;
     f.x += by;
   }
   if (Math.abs(f.x) < RULES.stage) return;
@@ -404,11 +464,12 @@ function part(a: Body, b: Body): void {
   else a.x -= way * left;
 }
 
+const during = (span: readonly [number, number] | undefined, t: number): boolean => span !== undefined && t >= span[0] && t <= span[1];
 type Result = { readonly blow: Attack; readonly strike: Strike; readonly how: 'struck' | 'guarded' | 'parried' | 'caught' | 'burst' };
 /** What the blow of `f` does to the other one at this tick, both as they are now. */
-function touch(f: Readonly<Body>, foe: Readonly<Body>, sheet: Sheet): Result | null {
+function touch(f: Readonly<Body>, foe: Readonly<Body>, sheet: Sheet, theirs: Sheet): Result | null {
   const blow = attackOf(sheet, f.act);
-  if (!blow || f.act === 'ultimate' || f.act === 'throwing' || foe.safe > 0 || UNTOUCHED.has(foe.act)) return null;
+  if (!blow || f.act === 'ultimate' || blow.holds || foe.safe > 0 || UNTOUCHED.has(foe.act)) return null;
   const i = blow.strikes.findIndex((s, k) => f.t >= s.from && f.t <= s.to && !(f.done & (1 << k)));
   const strike = blow.strikes[i];
   if (!strike) return null;
@@ -416,9 +477,13 @@ function touch(f: Readonly<Body>, foe: Readonly<Body>, sheet: Sheet): Result | n
   if (Math.abs(far) > strike.reach || (far < 0 && strike.height !== 'burst') || foe.y > f.y + strike.tall) return null;
   if (strike.height === 'burst') return { blow, strike, how: 'burst' };
   const { height } = strike;
-  const down = LOW.has(foe.act);
-  if (height === 'throw') return foe.y > 0 || down || STRUCK.has(foe.act) || foe.act === 'guarded' || foe.act === 'guardedlow' ? null : { blow, strike, how: 'caught' };
-  if (height === 'high' && down) return null;
+  const other = attackOf(theirs, foe.act);
+  const [ducks, hops] = [during(other?.under, foe.t), during(other?.over, foe.t)];
+  const down = LOW.has(foe.act) || ducks;
+  const caught: Result = { blow, strike, how: 'caught' };
+  if (height === 'air') return foe.y > 0 && !foe.bounced && foe.juggle < RULES.juggle ? caught : null;
+  if (height === 'throw' || height === 'grab') return foe.y > 0 || hops || (down && height === 'throw') || STRUCK.has(foe.act) || foe.act === 'guarded' || foe.act === 'guardedlow' ? null : caught;
+  if ((height === 'high' && down) || (height === 'low' && hops)) return null;
   if (foe.y > 0 && foe.act === 'air' && foe.juggle >= RULES.juggle) return null;
   if (foe.y === 0 && GUARDING.has(foe.act) && guards(foe)) {
     if (foe.guardAge <= RULES.parry.early) return { blow, strike, how: 'parried' };
@@ -436,12 +501,14 @@ const cornered = (foe: Readonly<Body>, way: number): boolean => Math.abs(foe.x) 
 function mark(s: FightState, f: Body, foe: Readonly<Body>, { blow, strike, how }: Result): void {
   const way = wayOf(f, foe);
   f.done |= 1 << blow.strikes.indexOf(strike);
-  if (how === 'caught') return go(f, 'throwing');
+  if (how === 'caught') return go(f, blow.gives ?? 'throwing');
   const first = s.blowAge > 0;
   s.blow = how;
   s.blowX = cut((f.x + foe.x) / 2);
   s.blowY = Math.max(first ? 0 : s.blowY, foe.y + (strike.height === 'low' ? 150 : 480));
   s.blowPower = Math.max(first ? 0 : s.blowPower, strike.power);
+  // Two in the air: who strikes stays up with the other one.
+  if (how === 'struck' && f.y > 0 && foe.y > 0 && strike.mark !== 'slam') f.vy = Math.max(f.vy, RULES.hang);
   s.blowAge = 0;
   s.stop = Math.max(s.stop, RULES.stop.least + cut((RULES.stop.most * strike.power) / 1000));
   if (how === 'burst') return;
@@ -451,14 +518,14 @@ function mark(s: FightState, f: Body, foe: Readonly<Body>, { blow, strike, how }
     return go(f, 'hit', RULES.parry.opens);
   }
   f.touched = how === 'struck' ? 1 : 2;
-  if (cornered(foe, way) && foe.y === 0) f.vx = -way * strike.push;
+  if (cornered(foe, way) && foe.y === 0 && strike.push > 0) f.vx = -way * strike.push;
   if (how === 'guarded') gain(f, cut((strike.damage * RULES.power.guarded) / 1000));
 }
 
 /** What it does to the other one. `f` and `was` are as they were before the blow. */
 function take(f: Readonly<Body>, foe: Body, was: Readonly<Body>, sheet: Sheet, { blow, strike, how }: Result): void {
   const way = wayOf(f, was);
-  const push = cornered(was, way) && was.y === 0 ? 0 : way * strike.push;
+  const push = cornered(was, way) && was.y === 0 && strike.push > 0 ? 0 : way * strike.push;
   if (how === 'burst') {
     foe.vx = way * strike.push;
     foe.vy = strike.lift;
@@ -468,6 +535,7 @@ function take(f: Readonly<Body>, foe: Body, was: Readonly<Body>, sheet: Sheet, {
   if (how === 'caught') {
     foe.face = -way;
     foe.vx = foe.vy = 0;
+    foe.mark = blow.gives ?? 'throwing';
     return go(foe, 'thrown');
   }
   if (how === 'parried') {
@@ -496,10 +564,11 @@ function take(f: Readonly<Body>, foe: Body, was: Readonly<Body>, sheet: Sheet, {
   if (caught) damage = cut((damage * caught.damage) / 1000);
   if (f.awake > 0) damage = cut((damage * RULES.awakening.damage) / 1000);
   hurt(foe, damage);
+  foe.mark = strike.mark;
   if (strike.lift > 0 || foe.y > 0 || foe.combo >= RULES.longest || foe.health <= 0) {
     foe.juggle += strike.juggle;
     foe.vx = way * (foe.y > 0 && strike.lift === 0 ? cut(strike.push / 2) : strike.push);
-    foe.vy = strike.lift || 36;
+    foe.vy = strike.mark === 'slam' && foe.y > RULES.body && !foe.bounced ? RULES.slam : strike.lift || 36;
     foe.y = Math.max(1, foe.y);
     return go(foe, 'air');
   }
@@ -514,6 +583,16 @@ function hurt(foe: Body, damage: number): void {
   gain(foe, cut((damage * RULES.power.taken) / 1000));
 }
 
+/** How far a hold may draw somebody in one tick. */
+const DRAWN = 70;
+/** Where a hold has the other one at this tick. */
+function alongOf(path: readonly (readonly [tick: number, apart: number])[], t: number): number {
+  let i = path.length - 1;
+  while (i > 0 && path[i]![0] > t) i--;
+  const [t0, x0] = path[i]!;
+  const next = path[i + 1];
+  return next ? x0 + cut(((next[1] - x0) * (t - t0)) / (next[0] - t0)) : x0;
+}
 /** Holds: the throw and the ultimate play to their end, the other one goes with them. */
 function hold(s: FightState, f: Body, foe: Body, sheet: Sheet): void {
   if (f.act === 'strike' && f.touched === 1 && (foe.act === 'hit' || foe.act === 'air') && foe.health > 0) {
@@ -523,9 +602,11 @@ function hold(s: FightState, f: Body, foe: Body, sheet: Sheet): void {
     foe.vx = foe.vy = f.vx = 0;
     return go(foe, 'held');
   }
-  if (f.act !== 'throwing' && f.act !== 'ultimate') return;
-  if (f.act === 'throwing' && foe.act === 'thrown' && f.t > 0 && f.t <= RULES.throwBreak && foe.age < f.t && foe.want & (BUTTON.throw | BUTTON.light)) {
+  const blow = attackOf(sheet, f.act);
+  if (!blow || (!blow.holds && f.act !== 'ultimate')) return;
+  if (blow.holds && foe.act === 'thrown' && f.t > 0 && f.t <= RULES.throwBreak && foe.age < f.t && foe.want & (BUTTON.throw | BUTTON.light)) {
     foe.want = 0;
+    f.y = foe.y = 0;
     foe.vx = -foe.face * 40;
     f.vx = -f.face * 40;
     note(foe, 'untied');
@@ -533,11 +614,13 @@ function hold(s: FightState, f: Body, foe: Body, sheet: Sheet): void {
     return go(f, 'land');
   }
   if (foe.act !== 'thrown' && foe.act !== 'held') return;
-  const apart = f.act === 'throwing' ? 460 : 950;
+  const apart = blow.holds ? alongOf(blow.holds, f.t) : 950;
   // Drawn to its place for the move, a little at a time.
-  const place = Math.min(RULES.stage, Math.max(-RULES.stage, f.x + f.face * apart));
-  foe.x += Math.max(-60, Math.min(60, place - foe.x));
-  const blow = attackOf(sheet, f.act)!;
+  const wanted = f.x + f.face * apart;
+  const place = Math.min(RULES.stage, Math.max(-RULES.stage, wanted));
+  foe.x += Math.max(-DRAWN, Math.min(DRAWN, place - foe.x));
+  f.x += Math.max(-DRAWN, Math.min(DRAWN, place - wanted));
+  if (blow.holds && f.y > 0) foe.y = f.y;
   const strike = blow.strikes.find((k) => k.from === f.t);
   if (!strike) return;
   const last = strike === blow.strikes.at(-1);
@@ -547,6 +630,7 @@ function hold(s: FightState, f: Body, foe: Body, sheet: Sheet): void {
   Object.assign(s, { blow: 'thrown', blowX: foe.x, blowY: 480, blowPower: strike.power, blowAge: 0, stop: RULES.stop.least + cut((RULES.stop.most * strike.power) / 1000) } satisfies Partial<FightState>);
   // Each blow of a long move is felt.
   if (!last && foe.health > 0) return go(foe, foe.act);
+  if (blow.holds) foe.mark = 'none';
   foe.vx = f.face * strike.push;
   foe.vy = strike.lift || 40;
   foe.y = 1;
@@ -597,7 +681,7 @@ export function step(match: Match, before: FightState, buttons: Pair<number>): F
   move(a, mine);
   move(b, theirs);
   part(a, b);
-  let [toB, toA] = [touch(a, b, mine), touch(b, a, theirs)];
+  let [toB, toA] = [touch(a, b, mine, theirs), touch(b, a, theirs, mine)];
   if (toB?.how === 'caught' && toA?.how === 'caught') {
     // Both throw: both let go.
     for (const f of [a, b]) {

@@ -95,3 +95,4 @@ Read the group of the area you touch. The few that bite every session stay in th
 - Blender from snap: `/snap/bin/blender` is the `snap` launcher, which cannot start in the bwrap jail. The converter
   runs `/snap/blender/current/blender` (resolved) and binds its folder read only (`blender_binary`). Blender 5 imports
   a broken OBJ as an empty scene without error: `blender_convert.py` exits when no mesh has a face.
+- `xr/sharpness.ts` starts again after a gap of 400 ms: at 3 pictures a second it never asks for fewer pixels (measured 2026-12-29, sharpness stayed at 2).

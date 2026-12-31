@@ -2,10 +2,15 @@
  * What a duel is at one moment, and what a fighter's file says of its moves. The picture is drawn from a `DuelState` and nothing else
  * (`xr/fight/fight-stage.ts`): the rehearsal writes it (`rehearsal.ts`), and so does a fight (`fight-view.ts`). Lengths are in heights of a fighter, times in seconds.
  */
+import type { Shot } from './fight-camera';
 export type DuelMoveKind = 'idle' | 'entrance' | 'attack' | 'power' | 'ultimate' | 'hit' | 'down' | 'victory';
 
 export interface DuelMove {
   readonly name: string;
+  /** The rules of a blow only this character has, as its file writes them (`own.ts` reads and checks them). */
+  readonly rule?: unknown;
+  /** How far in front its limb is when it strikes, in heights: for the picture. */
+  readonly touch?: number;
   readonly kind: DuelMoveKind;
   readonly seconds: number;
   /** Where the other one stands for this move: degrees from the front towards the left, and how far. */
@@ -33,6 +38,8 @@ export interface FighterState {
   readonly y: number;
   /** Degrees it is turned: 0 faces the picture, 90 the right. */
   readonly turn: number;
+  /** It has not come in yet. */
+  readonly away?: boolean;
 }
 
 /** The one on the left first. */
@@ -64,7 +71,7 @@ export interface DuelState {
   /** How far the picture is thrown by a blow. */
   readonly shake: { readonly x: number; readonly y: number };
   readonly spark: Spark | null;
-  /** The camera comes near this place of the line, by this share: the sign of an ultimate. */
-  readonly near: { readonly x: number; readonly share: number } | null;
+  /** What the camera is asked to show in place of the plain picture of the fight. */
+  readonly shot: Shot | null;
   readonly zones?: readonly Zone[];
 }

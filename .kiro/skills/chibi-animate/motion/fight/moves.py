@@ -12,9 +12,11 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
+from scipy.interpolate import CubicSpline
 
 from .. import face, skeleton
 from ..clip import FPS
+from ..turns import spin
 from . import file, short
 from .thin import modules
 
@@ -35,6 +37,30 @@ def shapes(g):
     return first, k
 
 
+def trails(c, rig):
+    """Where the ribbon behind a striking limb goes, sixty rows a second: [seconds, near x y z, far x y z] in the figure's frame, heights as in the file. The page draws it (`xr/fight/fight-trail.ts`)."""
+    if not c.wakes:
+        return []
+    _, X, Q = c.poses(rig)
+    k, out = np.arange(len(X)) / FPS, []
+    for colour, t0, t1, joint, near, far, late, keep, *_ in c.wakes:
+        j = rig[joint]
+        ends = [rig.rest[j] + (rig.tips[j] - rig.rest[j]) * p if np.isscalar(p) else np.array(p, float) for p in (near, far)]
+        t = np.arange(round(t0 * 60), round(t1 * 60) + 1) / 60
+        rows = np.concatenate([CubicSpline(k, X[:, j] + spin(Q[:, j], np.broadcast_to(p - rig.rest[j], (len(X), 3))))(t) for p in ends], 1)
+        out.append(dict(colour=[round(float(v), 3) for v in colour[:3]], keep=keep, late=late, rows=[[round(float(a), 3), *(round(float(v), 3) for v in r)] for a, r in zip(t, rows)]))
+    return out
+
+
+def bones(c, rig, springs):
+    """The joints of a clip; its ribbons are told, not baked."""
+    wakes, c.wakes = c.wakes, []
+    try:
+        return c.bake(rig, springs)
+    finally:
+        c.wakes = wakes
+
+
 def baked(who, src, clips=None):
     """What `file.animations` reads: nodes, and for each clip its tables."""
     m = importlib.import_module("motion.cast." + who)
@@ -46,14 +72,20 @@ def baked(who, src, clips=None):
         at[n] = len(nodes)
         nodes.append(dict(name=n))
     p = SimpleNamespace(nodes=nodes, clips={}, cache={}, rig=rig, first=first, many=many)
-    for c in clips or short.moves(**getattr(m, "DUEL", {})):
-        rows, _ = c.bake(rig, getattr(m, "SPRINGS", ()))
+    for c in clips or [*short.moves(**getattr(m, "DUEL", {})), *getattr(m, "own_moves", list)()]:
+        told = {k: v for k, v in c.extras().items() if k not in ("fade", "draw", "lights", "dark")}
+        if hasattr(c, "rule"):
+            told["rule"] = c.rule
+        if c.wakes:
+            told["trail"] = trails(c, rig)
+            told["touch"] = [round(max(r[3], r[6]), 3) for w in told["trail"][:1] for a, _ in c.active for r in w["rows"] if abs(r[0] - a) < 0.009][:1]
+        rows, _ = bones(c, rig, getattr(m, "SPRINGS", ()))
         T = len(next(iter(rows.values())))
         t = np.arange(T) / FPS
         lids, voice, brows = face.acting(c, t)
         for n in first:
             rows[n, "weights"] = face.brow_weights(brows) if n.startswith("face_brow") else face.weights(voice if n == "face_mouth" else lids)
-        p.clips[c.name] = dict(extras={k: v for k, v in c.extras().items() if k not in ("fade", "draw", "lights", "dark")})
+        p.clips[c.name] = dict(extras=told)
         p.cache[c.name] = [(at[n], path, t, x) for (n, path), x in rows.items() if n in at]
     return p
 

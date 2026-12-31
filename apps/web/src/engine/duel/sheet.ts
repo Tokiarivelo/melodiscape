@@ -2,60 +2,15 @@
  * The blows of a fighter as data: when they hurt, how far, how much. The short ones are the same for everybody; the string, the powers and the ultimate are read from the marks of the
  * fighter's own clips, so a new character brings its own fight with its file. Whole numbers only.
  */
+import { fit, NONE, SPECIAL, strike, STRING_OF, type Attack, type AttackName, type CommonName, type OwnName, type Strike } from './blow';
+import { ownOf } from './own';
 import { TICKS } from './rules';
 import type { DuelMove, FighterFacts } from './types';
 
-/** `over`: from the air, crouching guard does not stop it. `throw`: no guard stops it, crouching avoids it. */
-export type Height = 'high' | 'mid' | 'low' | 'over' | 'throw' | 'burst';
+export type { Attack, AttackName, Strike } from './blow';
 
-export interface Strike {
-  /** Ticks of the blow when it hurts. */
-  readonly from: number;
-  readonly to: number;
-  readonly height: Height;
-  readonly damage: number;
-  /** Ticks the other one is held, struck and in guard. */
-  readonly stun: number;
-  readonly guard: number;
-  readonly push: number;
-  readonly reach: number;
-  /** Highest place of feet it touches. */
-  readonly tall: number;
-  /** Speed upwards it gives; 0: the other one stays on the ground. */
-  readonly lift: number;
-  /** What it takes from the guard gauge, and points in the air. */
-  readonly cost: number;
-  readonly juggle: number;
-  /** 0-1000: hit stop, shake, sparks. */
-  readonly power: number;
-}
-/** From these ticks on, a blow that touched may become one of these. */
-export interface Cancel {
-  readonly from: number;
-  readonly to: number;
-  readonly into: readonly AttackName[];
-  /** Also when it touched nothing. */
-  readonly always?: boolean;
-}
-export type AttackName =
-  | 'light' | 'light2' | 'light3' | 'heavy' | 'launcher' | 'low' | 'sweep' | 'airlight' | 'airheavy' | 'throw' | 'throwing' | 'power1' | 'power2' | 'strike' | 'ultimate' | 'burst';
-export interface Attack {
-  readonly name: AttackName;
-  readonly length: number;
-  readonly strikes: readonly Strike[];
-  /** It goes forward by so much a tick. */
-  readonly slides: readonly { readonly from: number; readonly to: number; readonly by: number }[];
-  readonly cancel: Cancel | null;
-  /** Bars of power, in thousandths. */
-  readonly cost: number;
-  /** Down on one knee: what is high passes over. */
-  readonly crouched: boolean;
-  /** What is shown: a clip, and which second of it at which tick. */
-  readonly clip: string;
-  readonly keys: readonly (readonly [tick: number, seconds: number])[];
-}
 export interface Sheet {
-  readonly attacks: Readonly<Record<AttackName, Attack>>;
+  readonly attacks: Readonly<Record<CommonName, Attack> & Partial<Record<OwnName, Attack>>>;
   /** Ticks of the clips that are played whole. */
   readonly entrance: number;
   readonly victory: number;
@@ -63,13 +18,6 @@ export interface Sheet {
   /** Seconds of every clip of the file. */
   readonly clips: Readonly<Record<string, number>>;
 }
-
-const STRIKE: Strike = { from: 0, to: 0, height: 'high', damage: 0, stun: 18, guard: 12, push: 20, reach: 900, tall: 420, lift: 0, cost: 60, juggle: 1, power: 300 };
-const strike = (from: number, to: number, more: Partial<Strike>): Strike => ({ ...STRIKE, from, to, ...more });
-const NONE = { slides: [], cancel: null, cost: 0, crouched: false } as const;
-const SPECIAL = ['power1', 'power2', 'strike'] as const;
-/** Clip shown at the pace of the blow: its sign on the sign, its recovery on the recovery. */
-const fit = (seconds: number, sign: number, hurts: number, from: number, to: number, length: number): Attack['keys'] => [[0, 0], [from, sign], [to, hurts], [length, seconds]];
 
 interface Short {
   readonly clip: string;
@@ -81,17 +29,48 @@ interface Short {
 }
 /** The blows everybody has: sign, end of the blow, end. The clips are in `moves.glb`, written once for the shared skeleton. */
 const SHORT: Readonly<Partial<Record<AttackName, Short>>> = {
-  heavy: { clip: 'heavy', from: 15, to: 18, length: 40, strike: { height: 'mid', damage: 85, stun: 22, guard: 15, push: 42, reach: 1000, cost: 130, juggle: 2, power: 600 }, more: { slides: [{ from: 8, to: 15, by: 16 }], cancel: { from: 15, to: 26, into: SPECIAL } } },
-  launcher: { clip: 'launcher', from: 14, to: 17, length: 46, strike: { height: 'mid', damage: 70, guard: 13, push: 6, reach: 860, tall: 700, lift: 74, cost: 120, juggle: 2, power: 700 }, more: { cancel: { from: 14, to: 28, into: SPECIAL } } },
-  low: { clip: 'low', from: 9, to: 11, length: 25, strike: { height: 'low', damage: 32, stun: 15, guard: 10, push: 18, reach: 880, tall: 120, cost: 40, power: 200 }, more: { crouched: true, cancel: { from: 9, to: 18, into: ['low', 'sweep', ...SPECIAL] } } },
-  sweep: { clip: 'sweep', from: 17, to: 20, length: 48, strike: { height: 'low', damage: 65, guard: 12, push: 14, reach: 1000, tall: 160, lift: 34, cost: 90, juggle: 3, power: 500 }, more: { crouched: true } },
-  airlight: { clip: 'airlight', from: 7, to: 15, length: 30, strike: { height: 'over', damage: 45, stun: 18, guard: 12, push: 18, reach: 800, tall: 1200, cost: 60, power: 300 } },
-  airheavy: { clip: 'airheavy', from: 11, to: 18, length: 40, strike: { height: 'over', damage: 75, stun: 23, guard: 16, push: 30, reach: 860, tall: 1300, cost: 110, juggle: 2, power: 550 } },
-  throw: { clip: 'throw', from: 9, to: 11, length: 36, strike: { height: 'throw', reach: 660, tall: 0, power: 0 } },
+  heavy: { clip: 'heavy', from: 15, to: 18, length: 40, strike: { height: 'mid', damage: 85, stun: 22, guard: 15, push: 42, reach: 1000, cost: 130, juggle: 2, power: 600, mark: 'belly' }, more: { feint: 7, slides: [{ from: 8, to: 15, by: 16 }], cancel: { from: 15, to: 26, into: ['axe', 'ownf', ...SPECIAL] } } },
+  launcher: { clip: 'launcher', from: 14, to: 17, length: 46, strike: { height: 'mid', damage: 70, guard: 13, push: 6, reach: 860, tall: 700, lift: 74, cost: 120, juggle: 2, power: 700 }, more: { jumps: true, cancel: { from: 14, to: 28, into: SPECIAL } } },
+  low: { clip: 'low', from: 9, to: 11, length: 25, strike: { height: 'low', damage: 32, stun: 21, guard: 10, push: 14, reach: 880, tall: 120, cost: 40, power: 200, mark: 'legs' }, more: { crouched: true, cancel: { from: 9, to: 18, into: ['low', 'sweep', 'ownd', ...SPECIAL] } } },
+  sweep: { clip: 'sweep', from: 17, to: 20, length: 48, strike: { height: 'low', damage: 65, guard: 12, push: 14, reach: 1000, tall: 160, lift: 34, cost: 90, juggle: 3, power: 500, mark: 'legs' }, more: { crouched: true } },
+  airlight: { clip: 'airlight', from: 7, to: 15, length: 30, strike: { height: 'over', damage: 45, stun: 18, guard: 12, push: 18, reach: 800, tall: 1200, cost: 60, power: 300 }, more: { cancel: { from: 7, to: 22, into: ['airheavy', 'dive', 'airthrow', 'ownair'] } } },
+  airheavy: { clip: 'airheavy', from: 11, to: 18, length: 40, strike: { height: 'over', damage: 75, stun: 23, guard: 16, push: 30, reach: 860, tall: 1300, cost: 110, juggle: 2, power: 550, mark: 'slam' } },
+  throw: { clip: 'throw', from: 9, to: 11, length: 36, strike: { height: 'throw', reach: 660, tall: 0, power: 0 }, more: { gives: 'throwing' } },
+  // Moving forward, moving back, from guard.
+  elbow: { clip: 'elbow', from: 10, to: 12, length: 30, strike: { height: 'mid', damage: 46, stun: 22, guard: 13, push: 14, reach: 700, cost: 60, power: 350, mark: 'belly' }, more: { slides: [{ from: 2, to: 10, by: 22 }], cancel: { from: 12, to: 22, into: ['light2', ...STRING_OF] } } },
+  hook: { clip: 'hook', from: 11, to: 13, length: 35, strike: { damage: 52, stun: 24, guard: 12, push: 30, reach: 860, cost: 60, power: 400 }, more: { slides: [{ from: 2, to: 10, by: -16 }], cancel: { from: 13, to: 22, into: ['light2', ...SPECIAL] } } },
+  backfist: { clip: 'backfist', from: 19, to: 22, length: 47, strike: { damage: 94, stun: 31, guard: 17, push: 36, reach: 1080, cost: 140, juggle: 2, power: 700, mark: 'spin' }, more: { feint: 9, slides: [{ from: 2, to: 8, by: -14 }, { from: 10, to: 19, by: 24 }], cancel: { from: 19, to: 28, into: SPECIAL } } },
+  knee: { clip: 'knee', from: 12, to: 14, length: 36, strike: { height: 'mid', damage: 66, stun: 26, guard: 17, push: 24, reach: 680, cost: 170, juggle: 2, power: 550, mark: 'belly' }, more: { slides: [{ from: 4, to: 12, by: 14 }], cancel: { from: 12, to: 22, into: ['launcher', ...SPECIAL] } } },
+  // After another one.
+  body: { clip: 'body', from: 9, to: 11, length: 30, strike: { height: 'mid', damage: 58, stun: 29, guard: 14, push: 8, reach: 760, cost: 90, power: 450, mark: 'belly' }, more: { slides: [{ from: 1, to: 9, by: 16 }], cancel: { from: 11, to: 22, into: STRING_OF } } },
+  axe: { clip: 'axe', from: 17, to: 20, length: 48, strike: { height: 'over', damage: 82, guard: 18, push: 16, reach: 900, tall: 700, lift: 20, cost: 120, juggle: 3, power: 650, mark: 'slam' }, more: { slides: [{ from: 6, to: 17, by: 20 }] } },
+  // From a dash, from a hop back.
+  headbutt: { clip: 'headbutt', from: 9, to: 12, length: 37, strike: { height: 'mid', damage: 56, stun: 25, guard: 14, push: 26, reach: 720, cost: 80, power: 500 }, more: { slides: [{ from: 1, to: 9, by: 40 }], cancel: { from: 12, to: 24, into: ['light2', 'own', 'ownf', ...SPECIAL] } } },
+  flyknee: { clip: 'flyknee', from: 14, to: 18, length: 48, strike: { height: 'mid', damage: 78, guard: 16, push: 30, reach: 760, tall: 700, lift: 40, cost: 120, juggle: 2, power: 650, mark: 'belly' }, more: { over: [4, 20], slides: [{ from: 2, to: 15, by: 38 }] } },
+  slide: { clip: 'slide', from: 12, to: 18, length: 46, strike: { height: 'low', damage: 54, guard: 10, push: 10, reach: 820, tall: 120, lift: 26, cost: 60, juggle: 3, power: 400, mark: 'legs' }, more: { under: [3, 22], slides: [{ from: 2, to: 17, by: 42 }] } },
+  lunge: { clip: 'lunge', from: 14, to: 17, length: 46, strike: { height: 'mid', damage: 76, stun: 24, guard: 15, push: 44, reach: 1120, cost: 110, juggle: 2, power: 600 }, more: { slides: [{ from: 3, to: 14, by: 36 }], cancel: { from: 14, to: 24, into: SPECIAL } } },
+  // From the floor.
+  risekick: { clip: 'risekick', from: 14, to: 17, length: 46, strike: { height: 'mid', damage: 54, guard: 12, push: 46, reach: 900, lift: 30, cost: 60, juggle: 3, power: 500, mark: 'spin' }, more: { safe: 14 } },
+  riselow: { clip: 'riselow', from: 11, to: 13, length: 40, strike: { height: 'low', damage: 34, stun: 20, guard: 9, push: 28, reach: 880, tall: 120, cost: 40, power: 250, mark: 'legs' }, more: { crouched: true, safe: 9 } },
+  // After a parry.
+  riposte: { clip: 'riposte', from: 6, to: 8, length: 29, strike: { height: 'mid', damage: 60, stun: 25, guard: 12, push: 18, reach: 1000, cost: 60, power: 450 }, more: { slides: [{ from: 1, to: 6, by: 44 }], cancel: { from: 8, to: 20, into: ['light2', ...STRING_OF] } } },
+  answer: { clip: 'answer', from: 12, to: 15, length: 46, strike: { height: 'mid', damage: 84, guard: 13, push: 6, reach: 880, tall: 700, lift: 70, cost: 120, juggle: 2, power: 750, mark: 'spin' }, more: { jumps: true, slides: [{ from: 2, to: 12, by: 22 }], cancel: { from: 12, to: 28, into: SPECIAL } } },
+  // From the air.
+  dive: { clip: 'dive', from: 8, to: 24, length: 40, strike: { height: 'over', damage: 68, stun: 22, guard: 13, push: 22, reach: 720, tall: 1300, cost: 100, juggle: 2, power: 550, mark: 'slam' }, more: { leap: { at: 7, along: 34, up: -44 } } },
+  throwf: { clip: 'throw', from: 10, to: 12, length: 38, strike: { height: 'throw', reach: 660, tall: 0, power: 0 }, more: { gives: 'throwingf' } },
+  throwb: { clip: 'throw', from: 10, to: 12, length: 38, strike: { height: 'throw', reach: 660, tall: 0, power: 0 }, more: { gives: 'throwingb' } },
+  takedown: { clip: 'takedown', from: 16, to: 19, length: 50, strike: { height: 'grab', reach: 680, tall: 0, power: 0 }, more: { gives: 'takingdown', under: [6, 24], slides: [{ from: 5, to: 16, by: 26 }] } },
+  airthrow: { clip: 'airthrow', from: 5, to: 9, length: 34, strike: { height: 'air', reach: 700, tall: 500, power: 0 }, more: { gives: 'airthrowing' } },
   strike: { clip: 'strike', from: 11, to: 15, length: 58, strike: { height: 'mid', damage: 40, guard: 18, push: 60, reach: 1150, cost: 250, power: 800 }, more: { slides: [{ from: 4, to: 14, by: 62 }], cost: 3000 } },
 };
-/** In a throw: when the other one is let go, and what it costs. */
-const THROW = { lets: 34, length: 52, damage: 130, push: 46, lift: 48 } as const;
+/** In a throw: when the other one is let go, and what it costs; `holds`: where it is until then. */
+const THROWS = {
+  throwing: { lets: 34, length: 52, damage: 130, push: 46, lift: 48, holds: [[0, 460]] },
+  throwingf: { lets: 30, length: 52, damage: 118, push: 74, lift: 40, holds: [[0, 460], [12, 420], [30, 560]] },
+  throwingb: { lets: 32, length: 60, damage: 112, push: -50, lift: 44, holds: [[0, 460], [12, 380], [32, -560]] },
+  takingdown: { lets: 26, length: 56, damage: 100, push: 12, lift: 16, holds: [[0, 440], [26, 520]] },
+  airthrowing: { lets: 26, length: 50, damage: 120, push: 34, lift: 30, holds: [[0, 420], [26, 480]] },
+} as const;
 /** Signs of the powers are shown faster than in the gallery, and never longer than this. */
 const POWER = { sign: 22, hurry: 1.6, rest: 30, damage: 190, reach: 480, end: 12 } as const;
 const ULTIMATE = { damage: 430, hurry: 1.25, rest: 36 } as const;
@@ -106,6 +85,7 @@ function stringOf(facts: FighterFacts): Pick<Sheet['attacks'], 'light' | 'light2
   const blows = clip?.reactions.length ? [...clip.reactions].sort((a, b) => a.t - b.t).slice(0, 3) : [];
   const times = [0, 1, 2].map((i) => blows[i]?.t ?? 0.4 + 0.5 * i);
   const reach = Math.round((clip?.foe.distance ?? 0.7) * 1000) + 230;
+  const marks = ['head', 'belly', 'head'] as const;
   const names = ['light', 'light2', 'light3'] as const;
   const made = names.map((name, i): Attack => {
     const last = i === 2;
@@ -119,9 +99,9 @@ function stringOf(facts: FighterFacts): Pick<Sheet['attacks'], 'light' | 'light2
       ...NONE,
       name,
       length,
-      strikes: [strike(sign, sign + 2, { height: last ? 'mid' : 'high', damage: STRING.damage[i]!, stun: STRING.stun[i]!, guard: last ? 16 : 12, push: STRING.push[i]!, reach, lift: last ? 40 : 0, cost: last ? 110 : 45, juggle: last ? 3 : 1, power: last ? 700 : 300, tall: 560 })],
+      strikes: [strike(sign, sign + 2, { height: last ? 'mid' : 'high', damage: STRING.damage[i]!, stun: STRING.stun[i]!, guard: last ? 16 : 12, push: STRING.push[i]!, reach, lift: last ? 40 : 0, cost: last ? 110 : 45, juggle: last ? 3 : 1, power: last ? 700 : 300, tall: 560, mark: marks[i]! })],
       slides: [{ from: 2, to: sign, by: last ? 14 : 8 }],
-      cancel: { from: sign + 2, to: sign + 2 + STRING.gap + 6, into: last ? SPECIAL : [names[i + 1]!, 'heavy', 'launcher', 'low', 'sweep', ...SPECIAL] },
+      cancel: { from: sign + 2, to: sign + 2 + STRING.gap + 6, into: last ? SPECIAL : [names[i + 1]!, ...STRING_OF] },
       clip: 'combo',
       keys: [[0, begins], [sign, at], [length, ends]],
     };
@@ -165,18 +145,29 @@ export function sheetOf(facts: FighterFacts): Sheet {
     Object.entries(SHORT).map(([name, { clip, from, to, length, strike: told, more }]) => {
       const known = find(facts, clip);
       const [sign, hurts] = [known?.blows[0]?.t ?? from / TICKS, (known?.blows[0]?.t ?? from / TICKS) + (to - from) / TICKS];
-      return [name, { ...NONE, name, length, strikes: [strike(from, to, told)], clip, keys: fit(known?.seconds ?? length / TICKS, sign, hurts, from, to, length), ...more }];
+      return [name, { ...NONE, name, length, strikes: [strike(from, to, told)], clip, keys: fit(known?.seconds ?? length / TICKS, sign, hurts, from, to, length), ...(known?.touch && { touch: known.touch }), ...more }];
     }),
   ) as unknown as Sheet['attacks'];
-  const throwing = find(facts, 'throwing');
+  const throws = Object.fromEntries(
+    Object.entries(THROWS).map(([name, { lets, length, damage, push, lift, holds }]): [string, Attack] => {
+      const clip = find(facts, name);
+      const at = clip?.blows[0]?.t ?? lets / TICKS;
+      return [name, { ...NONE, name: name as AttackName, length, strikes: [strike(lets, lets, { height: 'throw', damage, push, lift, juggle: 3, power: 700 })], holds, clip: name, keys: fit(clip?.seconds ?? length / TICKS, at, at + 0.05, lets, lets + 3, length) }];
+    }),
+  ) as unknown as Sheet['attacks'];
+  /** They strike nobody. */
+  const still = (name: 'feint' | 'weave', length: number, more: Partial<Attack> = {}): Attack => ({ ...NONE, name, length, strikes: [], clip: name, keys: [[0, 0], [length, clips[name] ?? length / TICKS]], ...more });
   return {
     attacks: {
       ...short,
+      ...throws,
+      ...ownOf(facts),
       ...stringOf(facts),
       power1: greatOf(facts, 'power_1', 'power1'),
       power2: greatOf(facts, 'power_2', 'power2'),
       ultimate: greatOf(facts, 'ultimate', 'ultimate'),
-      throwing: { ...NONE, name: 'throwing', length: THROW.length, strikes: [strike(THROW.lets, THROW.lets, { height: 'throw', damage: THROW.damage, push: THROW.push, lift: THROW.lift, juggle: 3, power: 700 })], clip: 'throwing', keys: fit(throwing?.seconds ?? THROW.length / TICKS, throwing?.blows[0]?.t ?? THROW.lets / TICKS, (throwing?.blows[0]?.t ?? THROW.lets / TICKS) + 0.05, THROW.lets, THROW.lets + 3, THROW.length) },
+      feint: still('feint', 9),
+      weave: still('weave', 26, { under: [2, 16], slides: [{ from: 3, to: 14, by: 14 }], cancel: { from: 9, to: 22, into: ['body', 'axe', 'throw', 'throwf', 'throwb', 'takedown'], always: true } }),
       burst: { ...NONE, name: 'burst', length: 34, strikes: [strike(8, 12, { height: 'burst', push: 70, lift: 40, reach: 1150, tall: 1500, cost: 0, juggle: 0, power: 800 })], clip: 'burst', keys: fit(clips['burst'] ?? 34 / TICKS, 8 / TICKS, 12 / TICKS, 8, 12, 34) },
     },
     entrance: tick(clips['entrance'] ?? 0),

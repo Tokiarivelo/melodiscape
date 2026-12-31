@@ -1,6 +1,7 @@
 /** A match being played: it asks the players for their buttons, moves the fight on at its pace, and tells the picture, the screen and the sounds. No React, no picture library. */
 import { begin, step, type Body, type FightState, type Match } from '@/engine/duel/fight';
 import { pictureOf, zonesOf } from '@/engine/duel/fight-view';
+import { entrancesOf } from '@/engine/duel/fight-camera';
 import { hudOf, sameHud, type Hud } from '@/engine/duel/hud';
 import { Pace } from '@/engine/duel/pace';
 import { Recorder, type Kept } from '@/engine/duel/replay';
@@ -48,7 +49,7 @@ export function tended(state: FightState): FightState {
 
 export const matchOf = (facts: Pair<FighterFacts>, seconds: number, entrances = true): Match => {
   const sheets = [sheetOf(facts[0]), sheetOf(facts[1])] as const;
-  return { sheets, length: Math.max(1, Math.round(seconds * 60)), intro: entrances ? Math.max(sheets[0].entrance, sheets[1].entrance) : 0 };
+  return { sheets, length: Math.max(1, Math.round(seconds * 60)), intro: entrances ? entrancesOf(sheets).whole : 0 };
 };
 
 /** The last blow is seen slowly. */

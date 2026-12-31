@@ -1,6 +1,6 @@
 # Handoff
 
-> **Date:** 2026-12-30 · **Last updated by:** Claude Code
+> **Date:** 2026-12-31 · **Last updated by:** Claude Code
 > **Format:** 6 fixed sections, **150 lines max**, rewritten at each handoff (see `.kiro/steering/handoff.md`).
 
 Resume line:
@@ -33,22 +33,22 @@ Read docs/handoff.md and continue with the next actions.
 - Right on the phone: loading, play, pause, exact seek, no page error, no sideways scroll.
 - Memory: Living City keeps 1.86 GB of buffers after a clean-up (v1.8.0 online: 1.98 GB, so not new; default world 0.07 GB); the phone went down to 0.4 GB free and Android closed Chrome processes.
   Read in the code, not proved: `partsOfScene` keeps each detailed model flat (`toNonIndexed`) beside its indexed form and the merged one; the flat one is only needed by the editor and the baked objects.
-- `xr/sharpness.ts` starts again after a gap of 400 ms: at 3 fps it never asks for fewer pixels (sharpness stayed at 2).
 - Tests the same day on this commit: web 2446, API 598, chibi-figure 176, chibi-animate 51, chibi-decor 8, gallery 15, other skills 14, PICO app (JVM) 15, all OK; tsc, eslint, ruff, mypy, schemas and architecture clean.
 
-## 2. Last session (2026-12-30, Claude Code, spec 20 tasks C.2b to C.4: the duel on line)
+## 2. Last session (2026-12-31, Claude Code, spec 20 phase M: many moves, and a film)
 
-- `/duel/room`: make a room, send the link, fight, rematch; reached from the duel's menu ("Online") and from a new "Duel" card on the home page. Code: `features/duel/lib/net/` (`Room` is the only one the page knows); choices in `design.md` § The direct line and the room.
-- Two relays (owner): our `coturn` (service `turn`) and Cloudflare's, both given to the browser, which takes the one that works; the players may choose. Each is off while its keys are empty.
-- Measured, computer against phone at 100 ms and 2 % lost: 0.02 corrections of more than 3 ticks a second (goal: under 1), the same through our relay; a control at 250 ms fails as it must. `scripts/duel-line-check.mjs`, table in `design.md` § Proof of the line.
-- **A fault of the stage, older than this phase, is fixed**: when other fighters were loaded while a picture was asked for, the drawing loop never started again (`xr/fight/picture-loop.ts`, tested).
-- The time of a duel goes on when the sound stands still (a call on the phone); before, the picture froze.
-- **Nothing is copied from Tekken, Naruto or another game** (`docs/fighting-game-research.md`): moves, pictures and sounds are ours. Keep it so: the repository is public.
-- The sessions before: `git show 8ea3c722:docs/handoff.md` (C.2), `git show a2fb7426:docs/handoff.md` (phase B). A character is in the duel when it has both `fight.glb` and `moves.glb`.
+- Asked by the owner: about 20 common moves, 6 for each character, combos, and a duel filmed like a scene. **The work stops at M.2b until the owner answers** the page https://claude.ai/artifact/JknSxZpHVnawM5SXnWi9AE
+- Done: research (`docs/combat-moves-research.md`), requirements 9 to 12, both tables (`design.md` § The repertoire, § The combos), the **rules** of every new move, and animated: elbow, Rolling wave (Ondin), Half-moon (Feo), one combo, reactions by place, walk, camera, entrances, end.
+- A blow without its clip shows the stance and still hurts: **do not merge the branch before M.3 and M.4**. The blows of a character without a clip are in `apps/web/scripts/lib/duel-drafts.json`: move each to its cast module with its clip, then delete the file.
+- Tools: `scripts/duel-combos.mjs` (does a combo hold, for how much), `scripts/duel-balance.mjs` (who wins; `--drafts`), `chibi-animate/look/duel.cjs` (films a duel from `look/scenes/*.json`).
+- Balance with the drafts, 400 matches: Ondin 52.5 %, Feo 47.5 %; the computer does not use most new moves yet (M.6). Largest combo without the ultimate: 344 of 1500.
+- Tests of the area: web 129, `test_fight` 29, gallery 6, tsc, all OK. Not run: whole suites, a real phone, the line. `RULES_VERSION` not raised yet (M.5).
+- The sessions before: `git show f9bd299:docs/handoff.md` (phase C). A character is in the duel when it has both `fight.glb` and `moves.glb`.
 
 ## 3. Next actions
 
-**Duel, in this order** (`requirements.md` § 8, `docs/fighting-game-research.md` § 2)
+**Duel, in this order** (`requirements.md` § 8 to 12, `docs/fighting-game-research.md` § 2)
+D0. **Human** — say yes, or what to change, on the page of § 2. Then **Agent** — M.3 to M.9 (`tasks.md` § Phase M), on `claude/busy-lovelace-ujabu0`; pull request, merge and tag `v1.11.0` were asked for once all tests pass.
 D4. **Human** — turn on a relay, or two homes cannot meet (`docs/github-secrets-config.md`, GitHub environment `production`), then deploy again. One is enough, both are better:
    (a) ours: secret `TURN_SECRET` (`openssl rand -hex 32`), and open 3478 TCP + UDP and 49160–49959 UDP in the OVHcloud firewall; (b) Cloudflare's: dashboard, Realtime > TURN Server, a key; variable `CLOUDFLARE_TURN_KEY_ID`, secret `CLOUDFLARE_TURN_KEY_SECRET`. No port to open; 1,000 GB a month free, about 3 MB a match.
 D4b. **Agent**, once D4 is done — a duel on the public site between the computer and the phone on mobile data; Cloudflare's relay was only tried with false answers. **Human** — a duel with somebody in another home.
@@ -92,10 +92,10 @@ D9. **Later** — phase D (accounts, friends, clans) and phase E (teams on line)
 | O1 next gains (a)–(c) | — | todo | § 3, item 00 |
 | 20-chibi-duel A, B.1–B.9, C.1 | Claude Code | done | in `v1.9.1` |
 | 20-chibi-duel C.2–C.4 | Claude Code | done | in `v1.10.0` |
+| 20-chibi-duel M | Claude Code | blocked | waits for the owner (M.2b) |
 | 20-chibi-duel B.10 | — | todo | § 3, D6 |
 | 20-chibi-duel A.10, relay keys, balance | Human | todo | § 3, D4 to D6 |
-| 19-chibi-pipeline-v2 2.41 | Claude Code | done | `ai/morpho/` |
-| 19-chibi-pipeline-v2 2.42–2.119 | Claude Code | done | `ai/morpho/cast/`, `panels.py`, `boards.py`, `angles.py`, `oval.py`, `prior.py`, `facescore.py`, `chibi-animate/motion/` |
+| 19-chibi-pipeline-v2 2.41–2.119 | Claude Code | done | `ai/morpho/cast/`, `panels.py`, `boards.py`, `angles.py`, `oval.py`, `prior.py`, `facescore.py`, `chibi-animate/motion/` |
 | Chibi v30 verdict | Human | todo | § 3 |
 | 19-chibi-pipeline-v2 2.4 | — | todo | head alone; superseded by 2.12? |
 | Chibi bench 2 verdict + new sheet | Human | todo | gallery link in § 3 |
@@ -133,7 +133,7 @@ D9. **Later** — phase D (accounts, friends, clans) and phase E (teams on line)
 
 | Spec | Status | Next task | Section to read |
 |---|---|---|---|
-| 20-chibi-duel | A, B, C done (A.10, B.10 open) | B.10, then phase D | requirements.md § 8; design.md § The game, § The direct line and the room |
+| 20-chibi-duel | A, B, C done (A.10, B.10 open), M begun | M.2b, then M.3 | requirements.md § 9–12; design.md § Phase M |
 | 19-chibi-pipeline-v2 | 0–1, 2.1–2.3, 2.5–2.119 done | 2.4 | tasks.md; chibi-figure SKILL.md § 2 |
 | 18-music-forge | phases 0–14.5 done | human visual/Quest checks | design.md § phases 11–14e |
 | 16-pico-port | 1.1–1.2, 2.1–2.7 done | 1.3, then 3.1 | tasks.md § P3; design.md § Headset tier cuts |
