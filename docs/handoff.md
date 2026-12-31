@@ -10,7 +10,7 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 1. Repository state
 
-- **Phase M of the chibi duel, many moves and a film** (M.1 to M.9), is finished: branch `claude/busy-lovelace-ujabu0`, merged by pull request into `main` and tagged **`v1.11.0`** (rollback: `v1.10.0`). Page: https://claude.ai/artifact/JknSxZpHVnawM5SXnWi9AE
+- **Phase M of the chibi duel, many moves and a film** (M.1 to M.9), is finished and in `main` (pull request #135, c9b0787c). **Not online yet**: the tag `v1.11.0` could not be pushed from the cloud session (403), § 3, D0 (rollback: `v1.10.0`). Page: https://claude.ai/artifact/HLRRrXv9mEcue5KrPLXjFZ
   Before the merge: web 2717 (four parts), API 637, `chibi-animate` and the other skills, gallery scripts 15, tsc, eslint, ruff, mypy, schemas, architecture, all OK.
 - **Phase C, the duel on line**, is in `main` and in **`v1.10.0`**. Page: https://claude.ai/artifact/3qm6Mmp3T4daeqC58n2qi3
   **Two players of different networks need a relay, and none is on in production yet**: § 3, D4.
@@ -48,7 +48,7 @@ Read docs/handoff.md and continue with the next actions.
 ## 3. Next actions
 
 **Duel, in this order** (`requirements.md` § 8 to 12, `docs/fighting-game-research.md` § 2)
-D0. **Human** — play `/duel` with the new moves. **Agent** — with the phone on USB: `node apps/web/scripts/duel-check.mjs` (60 pictures a second, a cold phone) and `duel-line-check.mjs` (against the phone).
+D0. **Human** — `git tag -a v1.11.0 c9b0787cf700676b9ab0b88f42a25e366e60f2c4 -m "v1.11.0"`, then `git push origin v1.11.0`: it deploys. **Agent** — then one duel on the public site, and write it here. **Human** — play `/duel` with the new moves. **Agent** — with the phone on USB: `node apps/web/scripts/duel-check.mjs` (60 pictures a second, a cold phone) and `duel-line-check.mjs` (against the phone).
 D4. **Human** — turn on a relay, or two homes cannot meet (`docs/github-secrets-config.md`, GitHub environment `production`), then deploy again. One is enough, both are better:
    (a) ours: secret `TURN_SECRET` (`openssl rand -hex 32`), and open 3478 TCP + UDP and 49160–49959 UDP in the OVHcloud firewall; (b) Cloudflare's: dashboard, Realtime > TURN Server, a key; variable `CLOUDFLARE_TURN_KEY_ID`, secret `CLOUDFLARE_TURN_KEY_SECRET`. No port to open; 1,000 GB a month free, about 3 MB a match.
 D4b. **Agent**, once D4 is done — a duel on the public site between the computer and the phone on mobile data; Cloudflare's relay was only tried with false answers. **Human** — a duel with somebody in another home.
@@ -62,7 +62,7 @@ D9. **Later** — phase D (accounts, friends, clans) and phase E (teams on line)
 **Agent** — the demo is a heavy town: 15 to 25 pictures a second on the owner's phone. Next gain (`design.md`): do not draw what the houses hide, more than half of the triangles. The phone answers `adb` while it shares its connection (`docs/phone-test.md`).
 00. **Agent** — O1, next gains with the same picture: (a) `?make=chibi` in cinema mode draws the scene five times a picture, three of them for shadow lamps (about 730 draws): refresh a lamp's shadow only when something
    moved, then compare pixels (`xr/post`, `chibi-quality.ts`); (b) pack the chibi figures with meshopt at image build (Landy 31.6 to 14.7 MB, 9.3 MB once compressed); (c) `compileAsync` and a bounded model cache for phones.
-0-. **Human** — look at `v1.11.0` online: the duel (alone and on line), the demo, Living City, a chibi, on a computer and a phone; upload a short song; Enter VR in the Quest Browser.
+0-. **Human** — look at `v1.11.0` online once it is there: the duel (alone and on line), the demo, Living City, a chibi, on a computer and a phone; upload a short song; Enter VR in the Quest Browser.
 00a. **Human** — look at Living City at sunset on the lawns, then open Living City and `?make=chibi` on a phone and a tablet; say which sources of the chibi references may stay in the public repository.
 0. **Agent** — "every object, one by one" is finished. Next: a list for the other villages in `TOWN_HOUSES`; then life: zoo animals and crabs that walk, people on the rides (in the cabins they wait for the owner); driving with the controllers of a headset.
    Too heavy for a Quest as they are (look tool): `nemo-reef` 45–60 M triangles, `abyssal-currents` 25 M, `coral-bay` 22–40 M, `enchanted-realm` 80–94 M.
@@ -92,7 +92,7 @@ D9. **Later** — phase D (accounts, friends, clans) and phase E (teams on line)
 | O1 next gains (a)–(c) | — | todo | § 3, item 00 |
 | 20-chibi-duel A, B.1–B.9, C.1 | Claude Code | done | in `v1.9.1` |
 | 20-chibi-duel C.2–C.4 | Claude Code | done | in `v1.10.0` |
-| 20-chibi-duel M | Claude Code | done | in `v1.11.0` |
+| 20-chibi-duel M | Claude Code | done | in `main`; tag `v1.11.0` to push (D0) |
 | 20-chibi-duel B.10 | — | todo | § 3, D6 |
 | 20-chibi-duel A.10, relay keys, balance | Human | todo | § 3, D4 to D6 |
 | 19-chibi-pipeline-v2 2.41–2.119 | Claude Code | done | `ai/morpho/cast/`, `panels.py`, `boards.py`, `angles.py`, `oval.py`, `prior.py`, `facescore.py`, `chibi-animate/motion/` |
