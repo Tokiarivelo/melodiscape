@@ -69,14 +69,14 @@ One task = one commit (`20-chibi-duel: <n> <summary>`). One phase = one branch, 
   - _Requirements: 9, 10, 11, 12_
 - [x] M.2 Prototype: rules of the new moves, three of them and one combo animated, reactions, walk, camera, entrances, end; shown to the owner
   - _Requirements: 9.1, 9.5, 11_
-- [ ] M.2b **The owner says yes or what to change** (nothing after this line before that)
-- [ ] M.3 The common moves in `short.py`
-  - _Requirements: 9.1–9.3, 9.5, 9.6_
-- [ ] M.4 The moves of Ondin and of Feo in their cast modules
+- [x] M.2b The owner said yes to the style (2026-12-31)
+- [x] M.3 The common moves (`short.py`, `blows.py`, `chain.py`), punches and kicks, reactions (`taken.py`), one clip that holds them all
+  - _Requirements: 9.1–9.3, 9.5, 9.5b, 9.6_
+- [x] M.4 The moves of Ondin and of Feo in their cast modules
   - _Requirements: 9.4, 9.6_
-- [ ] M.5 A test for each combo, the largest one, new files in the gallery, `RULES_VERSION`
+- [x] M.5 Rules of the chains and of the ground; a test for each combo, the largest one, new files in the gallery, `RULES_VERSION`
   - _Requirements: 10.1–10.3, 12.3_
-- [ ] M.6 The computer by its level, the balance
+- [x] M.6 The computer by its level and its ways of fighting, the balance
   - _Requirements: 12.1, 12.2_
 - [ ] M.7 Training: lists, demonstration, success; three languages
   - _Requirements: 10.4_

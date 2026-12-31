@@ -5,15 +5,13 @@
  * Every seed is played twice, sides changed, so that the side does not favour a character. `--each`: every blow of each character. Exit 1: a character wins less than 45 % or more than 55 % of the matches,
  * a combo without the ultimate takes more than 35 % of the health, a blow is never given, or one makes more than 30 % of the damage.
  */
-import { readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { begin, Computer, RULES, sheet, step, WHO } from './lib/duel-rules.mjs';
 
-const { values: opt } = parseArgs({ options: { matches: { type: 'string', default: '400' }, level: { type: 'string', default: 'normal' }, seconds: { type: 'string', default: '90' }, each: { type: 'boolean', default: false }, moves: { type: 'string' }, drafts: { type: 'string' } } });
-/** `--moves=FOLDER`: short moves not in the gallery yet, `WHO_moves.glb`; `--drafts=FILE`: rules of blows without a clip, by character. */
-const drafts = opt.drafts ? JSON.parse(readFileSync(opt.drafts, 'utf8')) : {};
+const { values: opt } = parseArgs({ options: { matches: { type: 'string', default: '400' }, level: { type: 'string', default: 'normal' }, seconds: { type: 'string', default: '90' }, each: { type: 'boolean', default: false }, moves: { type: 'string' } } });
+/** `--moves=FOLDER`: short moves not in the gallery yet, `WHO_moves.glb` */
 const names = Object.keys(WHO);
-const sheets = await Promise.all(names.map((who) => sheet(who, { moves: opt.moves && `${opt.moves}/${who}_moves.glb`, drafts: drafts[who] })));
+const sheets = await Promise.all(names.map((who) => sheet(who, { moves: opt.moves && `${opt.moves}/${who}_moves.glb` })));
 const zero = () => ({ given: 0, touched: 0, damage: 0 });
 const tally = names.map((_, i) => Object.fromEntries(Object.keys(sheets[i].attacks).map((n) => [n, zero()])));
 const won = [0, 0];
