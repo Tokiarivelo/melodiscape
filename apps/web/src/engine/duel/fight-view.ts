@@ -53,6 +53,8 @@ function poseOf(sheet: Sheet, act: ActName, stun: number, { mark, bounced, combo
       // Put down on its back, it does not stand up in the air first.
       if ((bounced || mark === 'takingdown') && 'bounce' in sheet.clips) return plain('bounce', 28);
       if ((mark === 'slam' || mark === 'airthrowing') && 'slam' in sheet.clips) return plain('slam', 16);
+      // Passed over the back it is lying already, the feet first.
+      if (mark === 'throwingb' && 'flung' in sheet.clips) return { clip: 'flung', keys: [[0, s(20)], [28, s(32)]] };
       if (mark === 'spin' && 'spun' in sheet.clips) return plain('spun', 34);
       return 'flung' in sheet.clips ? plain('flung', 32) : { clip: 'down', keys: [[0, DOWN.flies], [26, DOWN.lands]] };
     case 'floor': return 'floored' in sheet.clips ? plain('floored', 44) : { clip: 'down', keys: [[0, DOWN.lands], [12, DOWN.lies], [44, DOWN.turns]] };

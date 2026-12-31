@@ -41,6 +41,8 @@ export class Hands {
   /** What each finger holds on the screen. */
   private readonly fingers = new Map<number, number>();
   private readonly keys = new Set<string>();
+  /** Pressed since each side was last read: a touch shorter than a picture of a slow phone counts all the same. */
+  private readonly fresh: [number, number] = [0, 0];
   private paused = false;
 
   constructor(
@@ -51,7 +53,8 @@ export class Hands {
 
   /** Buttons of a side at this moment; alone, everything is for side 0. */
   read(side: 0 | 1): number {
-    let held = side === 0 ? this.touched() : 0;
+    let held = this.fresh[side] | (side === 0 ? this.touched() : 0);
+    this.fresh[side] = 0;
     for (const [half, keys] of KEYS.entries()) if (!this.two || half === side) for (const key of this.keys) held |= keys[key] ?? 0;
     const pads = this.pads().filter((p): p is PadLike => p !== null);
     for (const [i, pad] of pads.entries()) if (!this.two || i === side) held |= padButtons(pad);
@@ -66,11 +69,15 @@ export class Hands {
   /** A finger on the touch controls, or gone (null). Answers all that is held there. */
   finger(id: number, buttons: number | null): number {
     if (buttons === null) this.fingers.delete(id);
-    else this.fingers.set(id, buttons);
+    else {
+      this.fingers.set(id, buttons);
+      this.fresh[0] |= buttons;
+    }
     return this.touched();
   }
   letGo(): void {
     this.fingers.clear();
+    this.fresh.fill(0);
   }
   private touched(): number {
     let held = 0;
@@ -89,9 +96,13 @@ export class Hands {
       if (!KEYS.some((keys) => e.code in keys)) return;
       e.preventDefault();
       this.keys.add(e.code);
+      for (const [half, keys] of KEYS.entries()) this.fresh[this.two && half === 1 ? 1 : 0] |= keys[e.code] ?? 0;
     };
     const letGo = (e: KeyboardEvent): void => void this.keys.delete(e.code);
-    const none = (): void => this.keys.clear();
+    const none = (): void => {
+      this.keys.clear();
+      this.fresh.fill(0);
+    };
     target.addEventListener('keydown', down);
     target.addEventListener('keyup', letGo);
     target.addEventListener('blur', none);

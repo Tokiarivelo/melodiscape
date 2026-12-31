@@ -54,6 +54,15 @@ describe('the hands of the players', () => {
     expect(one.read(0) | one.read(1)).toBe(punch | kick);
     stop();
   });
+  it('hears a touch that is over before anybody looked, once', () => {
+    const hands = new Hands(true, () => {}, () => []);
+    const stop = hands.listen(window);
+    hands.finger(1, punch);
+    hands.finger(1, null);
+    for (const type of ['keydown', 'keyup']) window.dispatchEvent(key(type, 'KeyM'));
+    expect([hands.read(0), hands.read(1), hands.read(0), hands.read(1)]).toEqual([punch, kick, 0, 0]);
+    stop();
+  });
   it('holds several fingers at once', () => {
     const hands = new Hands(false, () => {}, () => []);
     hands.finger(1, right);
