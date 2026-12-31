@@ -34,6 +34,7 @@ import { BASIS_TRANSCODER_PATH } from '../textures/surface-texture';
 import { Fighter } from './fighter';
 import { fightQuality, type FightQuality } from './fight-quality';
 import { FightRatio, LATE_MS } from './fight-ratio';
+import { FightRuin } from './fight-ruin';
 import { FightSparks } from './fight-sparks';
 import { FightZones } from './fight-zones';
 import { PictureLoop } from './picture-loop';
@@ -101,7 +102,7 @@ const CALM: ReadonlySet<string> = new Set(['idle', 'ready', 'walk', 'walk_back',
 const FOLLOWS = 14;
 const SHOT_FOLLOWS = 7;
 /** Somebody who flies is followed at once. */
-const CAUGHT: ReadonlySet<string> = new Set(['down', 'slam', 'spun', 'bounce']);
+const CAUGHT: ReadonlySet<string> = new Set(['down', 'slam', 'spun', 'bounce', 'flung', 'floored']);
 const DEG = Math.PI / 180;
 /** Black above and below in a shot that tells, share of the height each. */
 const BARS = 0.075;
@@ -177,7 +178,8 @@ export function createFightStage(container: HTMLElement, { grade: asked = null }
   const ring = new Group();
   const sparks = new FightSparks();
   const zones = new FightZones();
-  scene.add(ring, sparks.mesh, zones.group);
+  const ruin = new FightRuin(quality.shadows > 0 ? undefined : 8);
+  scene.add(ring, ruin.group, sparks.mesh, zones.group);
   const camera = new PerspectiveCamera(DUEL_FOV, 1, 0.05, 100);
   const pictures = new KTX2Loader().setTranscoderPath(BASIS_TRANSCODER_PATH).detectSupport(renderer);
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).setKTX2Loader(pictures);
@@ -255,6 +257,7 @@ export function createFightStage(container: HTMLElement, { grade: asked = null }
     screens(shot);
     sparks.show(state.spark, height, camera);
     zones.show(state.zones, height);
+    ruin.show(state, camera);
     renderer.render(scene, camera);
     const { triangles, calls } = renderer.info.render;
     most.triangles = Math.max(triangles, most.triangles);
@@ -337,7 +340,7 @@ export function createFightStage(container: HTMLElement, { grade: asked = null }
       for (const share of WARM) {
         if (disposed || fighters !== pair) return;
         const at = pair.map((f, i) => ({ ...stand(i ? 0.6 : -0.6, i ? -90 : 90), y: 0, move, t: share * (f.facts.moves.find((m) => m.name === move)?.seconds ?? 0) }));
-        draw({ fighters: [at[0]!, at[1]!], shake: { x: 0, y: 0 }, spark: { kind: 'struck', x: 0, y: 0.5, age: 0.05, power: 0.5 }, shot: null });
+        draw({ fighters: [at[0]!, at[1]!], shake: { x: 0, y: 0 }, spark: { kind: 'struck', x: 0, y: 0.5, age: 0.05, power: 0.5 }, shot: null, ruins: [{ x: 0, power: 0.8, age: 0.1, seed: 0.3 }], heaps: [[], []] });
       }
       await new Promise((next) => setTimeout(next)); // arch-allow: timer — lets the page breathe while loading, before the fight has a time
     }
@@ -361,6 +364,7 @@ export function createFightStage(container: HTMLElement, { grade: asked = null }
     key.shadow.normalBias = 0.012 * height;
     key.color.setHex(KEY_LIGHT);
     rim.color.setHex(RIM_LIGHT);
+    ruin.fit(height, place?.told.ground ?? null, place?.told.name);
     if (!place) return;
     place.fit(height);
     // A fighter is lit by where it is.
@@ -422,6 +426,7 @@ export function createFightStage(container: HTMLElement, { grade: asked = null }
       clear();
       disc.dispose();
       sparks.dispose();
+      ruin.dispose();
       zones.dispose();
       for (const matter of [plain, cast, ...spots.map((s) => s.material)]) matter.dispose();
       key.dispose();

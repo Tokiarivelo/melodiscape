@@ -37,6 +37,8 @@ export interface SetDrift {
 export interface SetTold {
   name: string;
   haze: Rgb;
+  /** Colour of its floor, as light. */
+  ground: Rgb | null;
   lamps: Partial<Record<'key' | 'rim' | 'back', Rgb>>;
   drift: SetDrift | null;
 }
@@ -73,7 +75,7 @@ export function readSet(extras: unknown): SetTold | null {
       light: number(d.light, 0, 4) ?? 1,
     };
   }
-  return { name: told.name, haze: told.haze, lamps, drift };
+  return { name: told.name, haze: told.haze, ground: isRgb(told.ground) ? told.ground : null, lamps, drift };
 }
 
 /** Where a piece that goes up and down is, in heights. */

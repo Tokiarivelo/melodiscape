@@ -105,11 +105,12 @@ Sources: `docs/combat-moves-research.md`. The owner's quantities: about 20 commo
 
 ## 9. Moves
 
-9.1 The nine buttons and the five on the screen stay. New blows come from a direction, a dash, a hop back, a jump, the floor, a parry or a duck. No command that existed changes; light held plays the plain string.
+9.1 The nine buttons stay, and two are added: **Punch** and **Kick** (owner, 2026-12-31), with keys, buttons of a pad and buttons on the screen of their own. Each has a low, a level and a high blow (↓, nothing, ↑), and they go on into one another, each of the twelve once in a chain. New blows come from a direction, a dash, a hop back, a jump, the floor, a parry or a duck. No command that existed changes; light held plays the plain string.
 9.2 The right hand holds something: blows are given with the left arm, the legs, the body and the head.
 9.3 Every move has a weakness and an answer, written in the table of the design. None is the best everywhere.
 9.4 About six moves belong to one character and come with its file: Ondin flows like water, Feo dances on the beat.
 9.5 The one who is struck answers by the place: head, belly, legs, turned, slammed on the floor, end of the stage.
+9.5b Somebody who is struck is never stiff (owner, 2026-12-31): the body is driven by the blow, head, belly and legs apart; joints swing after it, all the longer for a hard blow; falls are followed to the ground and back up.
 9.6 `moves.glb` stays under 0.8 MB for a character.
 
 ## 10. Combos
@@ -126,8 +127,15 @@ Sources: `docs/combat-moves-research.md`. The owner's quantities: about 20 commo
 11.3 The camera answers to blows, to combos, to the ultimate and to the last blow, and turns round the winner. One side of the fight; no cut while they fight; both heads always in the picture, upright phone included.
 11.4 Calm mode: none of it.
 
+## 11b. The ground answers (owner, 2026-12-31)
+
+11b.1 Somebody who falls hard, is slammed or dives cracks the ground where the body meets it: dust, stones that fly and lie, a crack that stays. A light fall raises dust only.
+11b.2 At each end of the stage stands a heap that belongs to the place (rocks, flight cases); each hard blow against the wall takes a part of it down.
+11b.3 All of it follows from the state of the fight: the same on both devices, the same after going back, nothing of it changes the fight.
+11b.4 Drawn in at most five calls; fewer stones on a weak device; calm mode shows the cracks and what lies, without flight or dust.
+
 ## 12. Fair
 
 12.1 400 matches between equal computers: each character wins 45 to 55 %, every move serves, none makes more than 30 % of the damage.
-12.2 The computer uses the new moves by its level.
+12.2 The computer uses the new moves by its level, knows the combos of its level, sees that a blow touched and goes on, and has **ways of fighting** (charger, counter, wrestler, dancer, patient) that it changes during a match; the player may choose one. No way wins less than 38 % nor more than 62 % against the others at the same level.
 12.3 Whole numbers, no chance, no clock; `RULES_VERSION` goes up.

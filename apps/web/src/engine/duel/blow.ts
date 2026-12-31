@@ -33,11 +33,19 @@ export interface Cancel {
   readonly into: readonly AttackName[];
   /** Also when it touched nothing. */
   readonly always?: boolean;
+  /** Also when it touched nothing, so many ticks later: buttons pressed one after the other always give one blow after the other. */
+  readonly missed?: number;
 }
 /** What only one character has: its rules come with its clips (`own.ts`). */
 export const OWN = ['own', 'ownf', 'ownb', 'ownd', 'ownrun', 'ownair'] as const;
 export type OwnName = (typeof OWN)[number];
+/** Punches and kicks at three heights, two of each: pressed one after the other in any order, each once, they make a chain (`fight.ts`). */
+export const CHAIN = ['punch', 'punch2', 'punchup', 'punchup2', 'punchlow', 'punchlow2', 'kick', 'kick2', 'kickup', 'kickup2', 'kicklow', 'kicklow2'] as const;
+export type ChainName = (typeof CHAIN)[number];
+/** Given once in a chain: what makes every chain end. */
+export const ONCE: readonly AttackName[] = [...CHAIN, 'airpunch', 'airkick', ...OWN];
 export type CommonName =
+  | ChainName | 'airpunch' | 'airkick'
   | 'light' | 'light2' | 'light3' | 'heavy' | 'launcher' | 'low' | 'sweep' | 'airlight' | 'airheavy' | 'throw' | 'throwing' | 'power1' | 'power2' | 'strike' | 'ultimate' | 'burst'
   | 'elbow' | 'hook' | 'backfist' | 'knee' | 'body' | 'axe' | 'headbutt' | 'flyknee' | 'slide' | 'lunge' | 'risekick' | 'riselow' | 'riposte' | 'answer' | 'dive' | 'feint' | 'weave'
   | 'throwf' | 'throwb' | 'takedown' | 'airthrow' | 'throwingf' | 'throwingb' | 'takingdown' | 'airthrowing';
@@ -80,6 +88,8 @@ export const strike = (from: number, to: number, more: Partial<Strike>): Strike 
 export const NONE = { slides: [], cancel: null, cost: 0, crouched: false } as const;
 export const SPECIAL = ['power1', 'power2', 'strike'] as const;
 /** What a quick blow may become. */
-export const STRING_OF = ['heavy', 'launcher', 'low', 'sweep', 'knee', 'backfist', 'own', 'ownf', 'ownb', 'ownd', ...SPECIAL] as const;
+export const STRING_OF = ['heavy', 'launcher', 'low', 'sweep', 'knee', 'backfist', 'own', 'ownf', 'ownb', 'ownd', ...CHAIN, ...SPECIAL] as const;
+/** What a punch or a kick may become. */
+export const CHAIN_OF = [...CHAIN, 'own', 'ownf', 'ownb', 'ownd', ...SPECIAL] as const;
 /** Clip shown at the pace of the blow: its sign on the sign, its recovery on the recovery. */
 export const fit = (seconds: number, sign: number, hurts: number, from: number, to: number, length: number): Attack['keys'] => [[0, 0], [from, sign], [to, hurts], [length, seconds]];

@@ -3,7 +3,7 @@ import { entrancesOf, shotOf } from './fight-camera';
 import { attackOf, type ActName, type Body, type FightState, type Match } from './fight';
 import { RULES, TICKS } from './rules';
 import type { Attack, Sheet, Strike } from './sheet';
-import type { DuelState, FighterState, Zone } from './types';
+import type { DuelState, FighterState, Jolt, Zone } from './types';
 
 type Keys = readonly (readonly [tick: number, seconds: number])[];
 interface Pose {
@@ -19,13 +19,13 @@ const DOWN = { flies: 0.06, lands: 0.46, lies: 0.68, turns: 1.4, stands: 2.4 } a
 const HIT = { back: 0.17, whole: 1 } as const;
 
 /** How each blow is taken, on the ground and in the air; a figure without these clips uses those of its own file. */
-const TAKEN: Readonly<Record<string, string>> = { head: 'hit_head', belly: 'hit_belly', legs: 'hit_legs', spin: 'hit_spin', slam: 'hit_head' };
-const LONG: Readonly<Record<string, number>> = { hit_head: 28, hit_belly: 30, hit_legs: 26, hit_spin: 34 };
+const TAKEN: Readonly<Record<string, readonly string[]>> = { head: ['hit_head', 'hit_head2'], belly: ['hit_belly', 'hit_belly2'], legs: ['hit_legs'], spin: ['hit_spin'], slam: ['hit_head2', 'hit_head'] };
+const LONG: Readonly<Record<string, number>> = { hit_head: 28, hit_head2: 28, hit_belly: 30, hit_belly2: 30, hit_legs: 26, hit_spin: 34 };
 /** At the contact the one who is struck already gives way: both are held in the picture of the blow, not in the one before it. */
 const TAKES = 2;
 const thrownBy = (mark: Body['mark']): string => `thrown_${mark}`;
 
-function poseOf(sheet: Sheet, act: ActName, stun: number, mark: Body['mark'], bounced: number): Pose {
+function poseOf(sheet: Sheet, act: ActName, stun: number, { mark, bounced, combo }: Body): Pose {
   const attack = (sheet.attacks as Readonly<Partial<Record<ActName, Attack>>>)[act];
   if (attack) return attack;
   switch (act) {
@@ -43,16 +43,19 @@ function poseOf(sheet: Sheet, act: ActName, stun: number, mark: Body['mark'], bo
     case 'guardedlow': return { clip: 'guarded_low', keys: [[0, 0], [2, s(2)], [Math.max(3, stun), s(18)]] };
     case 'parry': return plain('parry', 22);
     case 'hit': {
-      const clip = TAKEN[mark] ?? '';
+      // Two blows of a combo are not taken the same way.
+      const ways = TAKEN[mark] ?? [];
+      const clip = ways[Math.max(0, combo - 1) % ways.length] ?? '';
       if (clip in sheet.clips) return { clip, keys: [[0, s(TAKES)], [8, s(8)], [Math.max(9, stun), s(LONG[clip]!)]] };
       return { clip: 'hit', keys: [[0, 0], [5, HIT.back], [Math.max(6, stun), HIT.whole]] };
     }
     case 'air':
-      if (bounced && 'bounce' in sheet.clips) return plain('bounce', 28);
-      if (mark === 'slam' && 'slam' in sheet.clips) return plain('slam', 16);
+      // Put down on its back, it does not stand up in the air first.
+      if ((bounced || mark === 'takingdown') && 'bounce' in sheet.clips) return plain('bounce', 28);
+      if ((mark === 'slam' || mark === 'airthrowing') && 'slam' in sheet.clips) return plain('slam', 16);
       if (mark === 'spin' && 'spun' in sheet.clips) return plain('spun', 34);
-      return { clip: 'down', keys: [[0, DOWN.flies], [26, DOWN.lands]] };
-    case 'floor': return { clip: 'down', keys: [[0, DOWN.lands], [12, DOWN.lies], [44, DOWN.turns]] };
+      return 'flung' in sheet.clips ? plain('flung', 32) : { clip: 'down', keys: [[0, DOWN.flies], [26, DOWN.lands]] };
+    case 'floor': return 'floored' in sheet.clips ? plain('floored', 44) : { clip: 'down', keys: [[0, DOWN.lands], [12, DOWN.lies], [44, DOWN.turns]] };
     case 'defeat': return { clip: 'down', keys: [[0, DOWN.lies], [44, 1.2]] };
     case 'rise': return { clip: 'down', keys: [[0, DOWN.turns], [20, DOWN.stands]] };
     case 'roll': return { clip: 'down', keys: [[0, DOWN.turns], [26, DOWN.stands]] };
@@ -74,14 +77,14 @@ export function secondsAt(keys: Keys | null, tick: number, whole: number): numbe
   return next && next[0] > t0 ? s0 + ((next[1] - s0) * (tick - t0)) / (next[0] - t0) : s0;
 }
 function shown(sheet: Sheet, f: Body, act: ActName, tick: number): { move: string; t: number } {
-  const pose = poseOf(sheet, act, f.stun, f.mark, f.bounced);
+  const pose = poseOf(sheet, act, f.stun, f);
   const clip = pose.clip in sheet.clips ? pose.clip : 'idle';
   const whole = sheet.clips[clip] ?? 1;
   return clip === pose.clip ? { move: clip, t: Math.min(whole, secondsAt(pose.keys, tick, whole)) } : { move: clip, t: s(tick) % whole };
 }
 
-/** Ticks two acts are mixed: a blow starts at once, a stance comes back slowly. */
-const FADE: Readonly<Partial<Record<ActName, number>>> = { idle: 8, walk: 7, back: 7, crouch: 4, hit: 2, air: 3, held: 2, thrown: 3, floor: 2, rise: 5, roll: 5, escape: 1, victory: 12, defeat: 6, land: 2 };
+/** Ticks two acts are mixed: a blow starts at once, a stance comes back slowly. Somebody who is struck is already struck in the picture of the contact: mixed with the stance, it stood up again for two ticks when both moved on. */
+const FADE: Readonly<Partial<Record<ActName, number>>> = { idle: 8, walk: 7, back: 7, crouch: 4, hit: 0, air: 3, held: 2, thrown: 3, floor: 2, rise: 5, roll: 5, escape: 1, victory: 12, defeat: 6, land: 2 };
 const FADE_BLOW = 3;
 /** In guard a fighter shows its face a little; it comes in and wins looking at us. */
 const OPEN = 20;
@@ -110,18 +113,28 @@ function stretched(sheet: Sheet, f: Body, foe: Body): number {
   return share * Math.min(most, Math.max(STRETCH.least, missing));
 }
 
+/** How loose it is: after a blow it takes, after one it stops, and all the time it flies. */
+const LOOSE: Readonly<Partial<Record<ActName, number>>> = { hit: 1, stuck: 0.9, dazed: 0.3, guarded: 0.45, guardedlow: 0.4, air: 1, thrown: 0.8 };
+function joltOf(f: Body, stop: number, power: number): Jolt | null {
+  const loose = LOOSE[f.act];
+  if (!loose) return null;
+  const flies = f.act === 'air' || f.act === 'thrown';
+  // While both hold still the whip has begun: the picture that is held is not a statue.
+  const held = f.t === 0 && stop > 0 ? 0.05 + 0.02 * (stop % 3) : 0.09;
+  return { t: s(f.t) + (flies ? 0 : held), size: loose * (flies ? 0.8 : 0.45 + (0.65 * power) / 1000), side: f.combo % 2 ? 1 : -1, flies };
+}
+
 /** Struck, it trembles while both hold still. */
 const TREMBLE = 0.012;
-function fighter(sheet: Sheet, f: Body, foe: Body, stop: number): FighterState {
-  const held = stop > 0 && f.t === 0 && (f.act === 'hit' || f.act === 'air');
-  const fade = held ? 0 : (FADE[f.act] ?? FADE_BLOW);
+function fighter(sheet: Sheet, f: Body, foe: Body, stop: number, power: number): FighterState {
+  const fade = f.act === 'air' && !f.bounced && f.from !== 'air' ? 0 : (FADE[f.act] ?? FADE_BLOW);
   const mix = f.from === 'entrance' ? 1 : smooth((f.t + 1) / (fade + 1));
   const now = shown(sheet, f, f.act, f.t);
   const was = f.from === 'entrance' ? angleOf(f.act) : angleOf(f.from);
   const angle = was + (angleOf(f.act) - was) * smooth(f.t / 14);
   const round = smooth((f.turned + 1) / TURN);
   const tremble = stop > 0 && (f.act === 'hit' || f.act === 'air' || f.act === 'stuck') ? (stop % 2 ? TREMBLE : -TREMBLE) : 0;
-  return { ...now, from: mix < 1 && f.from !== 'entrance' ? shown(sheet, f, f.from, f.fromT) : null, mix, x: f.x / 1000 + tremble + f.face * stretched(sheet, f, foe), y: f.y / 1000, turn: f.face * (angle * (2 * round - 1) + 180 * (1 - round)) };
+  return { ...now, from: mix < 1 && f.from !== 'entrance' ? shown(sheet, f, f.from, f.fromT) : null, mix, x: f.x / 1000 + tremble + f.face * stretched(sheet, f, foe), y: f.y / 1000, turn: f.face * (angle * (2 * round - 1) + 180 * (1 - round)), jolt: joltOf(f, stop, power) };
 }
 
 /** One comes in after the other, then stands in guard. */
@@ -134,16 +147,28 @@ function entering(sheet: Sheet, f: Body, after: number): FighterState {
   return { ...(mix > 0 ? guard : own), from: mix > 0 && mix < 1 ? own : null, mix: mix > 0 ? mix : 1, x: heights(f.x), y: 0, turn, away: t < 0 };
 }
 
+const seedOf = (at: number): number => ((at * 7919) % 1009) / 1009;
+/** A heap falls in this many blows; one it took before the marks that are kept is an old one. */
+const FALLS = 3;
+const LONG_AGO = 60;
+function heapOf(state: FightState, side: 0 | 1): readonly number[] {
+  const ages = state.scars.filter((k) => k.wall && k.x > 0 === (side === 1)).map((k) => s(state.clock - k.at));
+  const old = Array<number>(Math.max(0, state.walls[side] - ages.length)).fill(LONG_AGO);
+  return [...old, ...ages].slice(0, FALLS);
+}
+
 const SHAKE = { size: 0.035, loss: 9, x: 95, y: 71, nothing: 2e-4 } as const;
 export function pictureOf(match: Match, state: FightState): DuelState {
   const { sheets } = match;
   const since = s(state.blowAge);
   const size = state.blow === 'none' || state.blow === 'guarded' ? 0 : (SHAKE.size * state.blowPower * Math.exp(-SHAKE.loss * since)) / 1000;
   return {
-    fighters: state.intro > 0 ? [entering(sheets[0], state.a, 0), entering(sheets[1], state.b, entrancesOf(sheets).second)] : [fighter(sheets[0], state.a, state.b, state.stop), fighter(sheets[1], state.b, state.a, state.stop)],
+    fighters: state.intro > 0 ? [entering(sheets[0], state.a, 0), entering(sheets[1], state.b, entrancesOf(sheets).second)] : [fighter(sheets[0], state.a, state.b, state.stop, state.blowPower), fighter(sheets[1], state.b, state.a, state.stop, state.blowPower)],
     shake: size < SHAKE.nothing ? { x: 0, y: 0 } : { x: size * Math.cos(since * SHAKE.x), y: size * Math.sin(since * SHAKE.y) },
     spark: state.blow === 'none' ? null : { kind: state.blow, x: state.blowX / 1000, y: state.blowY / 1000, age: since, power: state.blowPower / 1000 },
     shot: shotOf(match, state),
+    ruins: state.scars.filter((k) => !k.wall).map((k) => ({ x: heights(k.x), power: k.power / 1000, age: s(state.clock - k.at), seed: seedOf(k.at) })),
+    heaps: [heapOf(state, 0), heapOf(state, 1)],
   };
 }
 

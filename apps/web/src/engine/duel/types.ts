@@ -25,6 +25,15 @@ export interface FighterFacts {
   readonly moves: readonly DuelMove[];
 }
 
+/** A body that was struck goes on shaking by itself. */
+export interface Jolt {
+  /** Seconds since the blow, how strong (0-1), and to which side. */
+  readonly t: number;
+  readonly size: number;
+  readonly side: number;
+  /** Off the ground: the limbs beat the air. */
+  readonly flies: boolean;
+}
 export interface FighterState {
   readonly move: string;
   /** Seconds into the move. */
@@ -40,6 +49,7 @@ export interface FighterState {
   readonly turn: number;
   /** It has not come in yet. */
   readonly away?: boolean;
+  readonly jolt?: Jolt | null;
 }
 
 /** The one on the left first. */
@@ -66,6 +76,14 @@ export interface Zone {
   readonly high: number;
 }
 
+/** A mark of the fight on its place (`Scar`), in heights and seconds. */
+export interface Ruin {
+  readonly x: number;
+  readonly power: number;
+  readonly age: number;
+  /** The same for the same blow, 0-1: the shape of its cracks. */
+  readonly seed: number;
+}
 export interface DuelState {
   readonly fighters: Pair<FighterState>;
   /** How far the picture is thrown by a blow. */
@@ -74,4 +92,7 @@ export interface DuelState {
   /** What the camera is asked to show in place of the plain picture of the fight. */
   readonly shot: Shot | null;
   readonly zones?: readonly Zone[];
+  /** What was broken on the floor, and seconds since each blow that the heap at each end took. */
+  readonly ruins?: readonly Ruin[];
+  readonly heaps?: Pair<readonly number[]>;
 }

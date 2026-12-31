@@ -22,7 +22,7 @@ const WORSE = `(() => { ${has('relay') ? `const Plain = RTCPeerConnection; windo
   RTCDataChannel.prototype.send = function (data) { if (this.label !== 'buttons' || !window.__late) return send.call(this, data);
     if (Math.random() * 100 < window.__lost) return; setTimeout(() => this.readyState === 'open' && send.call(this, data), window.__late + Math.random() * 8 - 4); }; })()`;
 /** Somebody in a hurry: another key every tenth of a second or so, some held, some only touched. */
-const HURRY = `(() => { if (window.__hurry) return; const walk = ['KeyA', 'KeyD', 'KeyW', 'KeyS']; const blow = ['KeyF', 'KeyG', 'KeyH', 'KeyT', 'Space']; const key = (type, code) => window.dispatchEvent(new KeyboardEvent(type, { code, bubbles: true }));
+const HURRY = `(() => { if (window.__hurry) return; const walk = ['KeyA', 'KeyD', 'KeyW', 'KeyS']; const blow = ['KeyF', 'KeyG', 'KeyH', 'KeyT', 'KeyR', 'KeyV', 'Space']; const key = (type, code) => window.dispatchEvent(new KeyboardEvent(type, { code, bubbles: true }));
   const go = (keys, held, rest) => { const code = keys[Math.floor(Math.random() * keys.length)]; key('keydown', code); setTimeout(() => { key('keyup', code); setTimeout(() => go(keys, held, rest), rest * (0.5 + Math.random())); }, held * (0.5 + Math.random())); };
   window.__hurry = true; go(walk, 260, 90); go(blow, 70, 130); })()`;
 const TOLD = `(() => { const stage = document.querySelector('[role=img][data-ready]'); if (!stage) return null; stage.dispatchEvent(new Event('duel:tell')); return stage.dataset.line ? JSON.parse(stage.dataset.line) : null; })()`;

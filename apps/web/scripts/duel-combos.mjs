@@ -1,67 +1,51 @@
 #!/usr/bin/env node
 /**
- * Does each combo of the training page really hold, and what is it worth? The rules play it: every blow is asked at every tick after the one before, and what touches is kept (spec 20-chibi-duel, phase M).
- *   node apps/web/scripts/duel-combos.mjs COMBOS.json [--moves=FOLDER] [--drafts=FILE] [--json=OUT] [--most=525]
- * COMBOS.json: [{ "who": "all" | "ondin" | "feo", "name": "...", "from": "near" | "corner" | "parry" | "counter", "blows": "light light2 launcher jump airlight" }]
- * `window`: how many ticks the hardest button may be pressed at. Exit 1: a combo that does not hold to its end, or one without the ultimate that takes more than `--most`.
+ * Does each combo of training (`src/engine/duel/combos.ts`) really hold, when is each button pressed, and what is it worth? The rules play it: every blow is asked at every tick after the one before, and what touches is kept.
+ *   node apps/web/scripts/duel-combos.mjs [--only=ID,ID] [--write] [--moves=FOLDER] [--most=525]
+ * `window`: how many ticks the hardest button may be pressed at. `--write`: `src/engine/duel/combo-times.ts`, to be done after any change of the rules or of the moves of a character (a test asks for it).
+ * `--worst`: in place of all that, looks for the largest combo there is, whoever could play it: every blow after every blow, the best ones kept at each step.
+ * Exit 1: a combo that does not hold to its end, or one without the ultimate that takes more than `--most`.
  */
-import { readFileSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
-import { begin, RULES, sheet, step, WHO } from './lib/duel-rules.mjs';
+import { begin, combosOf, PRESSES, reached, RULES, sheet, step, WHO } from './lib/duel-rules.mjs';
 
-const { values: opt, positionals: [file] } = parseArgs({ allowPositionals: true, options: { moves: { type: 'string' }, drafts: { type: 'string' }, json: { type: 'string' }, most: { type: 'string', default: String(0.35 * RULES.health) } } });
-const B = { back: 1, ahead: 2, up: 4, down: 8, light: 16, heavy: 32, power: 64, guard: 128, throw: 256 };
-const both = 'light+heavy';
-/** What is pressed for each blow. */
-const ASK = {
-  light: 'light', light2: 'light', light3: 'light', heavy: 'heavy', axe: 'heavy', elbow: 'ahead+light', hook: 'back+light', launcher: 'ahead+heavy', backfist: 'back+heavy', low: 'down+light', sweep: 'down+heavy', knee: 'guard+heavy',
-  jump: 'up', dash: 'ahead,,ahead', weave: 'down,,down', backdash: 'back,,back', airlight: 'light', airheavy: 'heavy', dive: 'down+heavy', airthrow: 'throw', headbutt: 'light', flyknee: 'heavy', slide: 'down+heavy', body: 'light', lunge: 'heavy',
-  riposte: 'light', answer: 'heavy', power1: 'power', power2: 'down+power', strike: 'power+heavy', ultimate: 'power+heavy', own: both, ownf: `ahead+${both}`, ownb: `back+${both}`, ownd: `down+${both}`, ownrun: both, ownair: both,
-};
-const bits = (keys) => keys.split('+').filter(Boolean).reduce((sum, key) => sum | B[key], 0);
-const STILL = new Set(['jump', 'dash', 'weave', 'backdash']);
+const { values: opt } = parseArgs({ options: { moves: { type: 'string' }, only: { type: 'string' }, write: { type: 'boolean', default: false }, worst: { type: 'boolean', default: false }, who: { type: 'string' }, most: { type: 'string', default: String(0.35 * RULES.health) } } });
 const LATEST = 46;
+const [GUARD, HEAVY] = [128, 32];
+const only = opt.only?.split(',');
 
+/** The states a combo may begin from: `placed` and `answers` of `features/duel/lib/lesson.ts` say the same. */
 function start(match, { from }) {
-  const s = begin(match);
+  let s = begin(match);
   const x = from === 'corner' ? RULES.stage : 320;
   Object.assign(s.a, { x: x - 640, power: RULES.power.most });
   s.b.x = x;
-  if (from !== 'parry' && from !== 'counter') return [s];
-  // The other one gives a heavy blow: it is parried, or stopped in its sign.
-  const out = [];
-  for (let d = 1; d < 24; d++) {
-    let t = s;
-    for (let i = 0; i < 30; i++) {
-      if (from === 'counter' && i === d) break;
-      t = step(match, t, [from === 'parry' && i >= d ? B.guard : 0, i < 2 ? B.heavy : 0]);
-      if (t.a.act === 'parry') break;
-    }
-    if (from === 'counter' ? t.b.act === 'heavy' : t.a.act === 'parry') out.push(t);
+  if (from !== 'parry' && from !== 'counter') return s;
+  const sign = match.sheets[1].attacks.heavy.strikes[0].from;
+  for (let i = 0; i < 40; i++) {
+    s = step(match, s, [from === 'parry' && s.b.act === 'heavy' && s.b.t >= sign - 4 ? GUARD : 0, i < 2 ? HEAVY : 0]);
+    if (from === 'parry' ? s.a.act === 'parry' : s.b.act === 'heavy') return s;
   }
-  return out.slice(0, 12);
+  throw new Error(`no ${from}`);
 }
 /** The state at the end of the blow asked `d` ticks later, or null when it does not go on from the one before. */
 function ask(match, node, blow, d) {
-  const presses = ASK[blow].split(',').map(bits);
   const { combo } = node.b;
+  const presses = PRESSES[blow];
+  const keys = [...Array(d).fill(0), ...presses.slice(0, -1), ...Array(3).fill(presses.at(-1))];
   let s = node;
-  for (let i = 0; i < d; i++) s = step(match, s, [0, 0]);
-  for (const [i, keys] of presses.entries()) for (let n = i === presses.length - 1 ? 3 : 1; n > 0; n--) s = step(match, s, [keys, 0]);
-  const strikes = match.sheets[0].attacks[blow]?.strikes.length ?? 0;
-  // The ultimate is what a certain blow becomes when it touches.
-  const gives = blow === 'ultimate' ? blow : match.sheets[0].attacks[blow]?.gives;
-  for (let i = 0; i < 120; i++) {
-    if (combo > 0 && s.b.combo === 0) return null;
-    if (STILL.has(blow) && s.a.act === blow) return s;
-    if (gives ? s.a.act === gives && s.b.combo > combo : s.a.act === blow && s.a.touched === 1 && s.b.combo >= combo + strikes) return s;
+  for (const key of keys) s = step(match, s, [key, 0]);
+  for (let i = 0; i < 80; i++) {
+    if (combo > 0 && s.b.combo < combo) return null;
+    if (reached(match.sheets[0], blow, s.a, s.b, combo)) return s;
     if (i > 6 && ['idle', 'land'].includes(s.a.act)) return null;
     s = step(match, s, [0, 0]);
   }
   return null;
 }
 /** The whole of it, by the way whose hardest button is the easiest. */
-function play(match, nodes, blows) {
+function play(match, first, blows) {
   let best = null;
   const go = (s, i, window, times) => {
     if (best && window <= best.window) return;
@@ -80,26 +64,73 @@ function play(match, nodes, blows) {
       if (next) good.push([d, next]);
       else if (good.length) break;
     }
-    // A blow that is waited for, a few ways of it, is enough to find one that goes on.
-    const tried = new Set([0, 0.25, 0.5, 0.75, 1].map((share) => Math.round(share * (good.length - 1))));
+    // A few ways of a blow that is waited for are enough to find one that goes on: the middle one first, it forgives most.
+    const tried = new Set([0.5, 0.25, 0.75, 0, 1].map((share) => Math.round(share * (good.length - 1))));
     for (const k of tried) if (good[k]) go(good[k][1], i + 1, i === 0 ? window : Math.min(window, good.length), [...times, good[k][0]]);
   };
-  for (const s of nodes) go(s, 0, LATEST, []);
+  go(first, 0, LATEST, []);
   return best;
 }
 
-const drafts = opt.drafts ? JSON.parse(readFileSync(opt.drafts, 'utf8')) : {};
-const sheets = Object.fromEntries(await Promise.all(Object.keys(WHO).map(async (who) => [who, await sheet(who, { moves: opt.moves && `${opt.moves}/${who}_moves.glb`, drafts: drafts[who] })])));
-const told = [];
-for (const combo of JSON.parse(readFileSync(file, 'utf8'))) {
-  for (const who of combo.who === 'all' ? Object.keys(WHO) : [combo.who]) {
-    const match = { sheets: [sheets[who], sheets[who]], length: 1e6, intro: 0 };
-    const blows = combo.blows.split(' ');
-    const got = play(match, start(match, combo), blows);
-    const large = got && !blows.includes('ultimate') && got.damage > Number(opt.most);
+/** Never the ultimate, nor the awakening: what is left must stay under `--most`. */
+const LEFT_OUT = new Set(['strike', 'ultimate', 'burst']);
+function worst(match, first) {
+  let rows = [{ s: first, blows: [] }];
+  let best = { damage: 0, blows: [] };
+  for (let depth = 0; depth < 14 && rows.length; depth++) {
+    const next = [];
+    for (const { s, blows } of rows) {
+      for (const name of Object.keys(PRESSES)) {
+        if (LEFT_OUT.has(name)) continue;
+        for (const d of [0, 3, 6, 9, 13, 18, 24]) {
+          const got = ask(match, s, name, d);
+          if (!got || (depth > 0 && blows.length && got.b.combo < s.b.combo)) continue;
+          next.push({ s: got, blows: [...blows, name], damage: got.b.comboDamage });
+        }
+      }
+    }
+    const seen = new Set();
+    // Two ways to the same place are one; what has not struck yet has its chance.
+    rows = next.sort((x, y) => y.damage - x.damage).filter(({ s }) => {
+      const key = [s.a.act, s.a.chain, s.b.combo, s.b.comboDamage, s.b.juggle, s.b.act, s.a.power].join();
+      return !seen.has(key) && seen.add(key);
+    }).slice(0, 70);
+    for (const row of rows) if (row.damage > best.damage) best = row;
+  }
+  return best;
+}
+if (opt.worst) {
+  for (const who of Object.keys(WHO).filter((w) => !opt.who || w === opt.who)) {
+    const mine = await sheet(who, { moves: opt.moves && `${opt.moves}/${who}_moves.glb` });
+    const match = { sheets: [mine, mine], length: 1e6, intro: 0 };
+    for (const from of ['near', 'corner', 'parry', 'counter']) {
+      const { damage, blows } = worst(match, start(match, { from }));
+      if (damage > Number(opt.most)) process.exitCode = 1;
+      console.log(`${who.padEnd(6)} ${from.padEnd(8)} ${damage} (${((100 * damage) / RULES.health).toFixed(1)} %)  ${blows.join(' ')}`);
+    }
+  }
+  process.exit();
+}
+
+const told = {};
+for (const who of Object.keys(WHO)) {
+  const mine = await sheet(who, { moves: opt.moves && `${opt.moves}/${who}_moves.glb` });
+  const match = { sheets: [mine, mine], length: 1e6, intro: 0 };
+  const rows = (told[mine.style] = {});
+  for (const combo of combosOf(mine.style)) {
+    if (only && !only.includes(combo.id)) continue;
+    const got = play(match, start(match, combo), combo.blows);
+    const large = got && !combo.blows.includes('ultimate') && got.damage > Number(opt.most);
     if (!got || large) process.exitCode = 1;
-    told.push({ ...combo, who, ...got });
-    console.log(`${who.padEnd(6)} ${combo.name.padEnd(22)} ${(combo.from ?? 'near').padEnd(8)} ${got ? `${String(got.damage).padStart(4)}  ${String(got.hits).padStart(2)} blows  window ${String(got.window).padStart(2)}  ${got.times.join(' ')}` : 'DOES NOT HOLD'}${large ? '  TOO MUCH' : ''}   ${combo.blows}`);
+    else rows[combo.id] = { times: got.times, damage: got.damage, window: got.window };
+    console.log(`${who.padEnd(6)} ${combo.id.padEnd(12)} ${combo.from.padEnd(8)} ${got ? `${String(got.damage).padStart(4)}  ${String(got.hits).padStart(2)} blows  window ${String(got.window).padStart(2)}  ${got.times.join(' ')}` : 'DOES NOT HOLD'}${large ? '  TOO MUCH' : ''}   ${combo.blows.join(' ')}`);
   }
 }
-if (opt.json) writeFileSync(opt.json, JSON.stringify(told, null, 1));
+if (opt.write && !process.exitCode && !only) {
+  const lines = Object.entries(told).map(([style, rows]) => `  ${style}: {\n${Object.entries(rows).map(([id, r]) => `    ${id}: { times: [${r.times.join(', ')}], damage: ${r.damage}, window: ${r.window} },`).join('\n')}\n  },`);
+  writeFileSync(new URL('../src/engine/duel/combo-times.ts', import.meta.url), `/** Written by \`scripts/duel-combos.mjs --write\` from the rules and the files of the fighters: ticks between a step that is done and the next button, what the whole takes, and how many ticks its hardest button leaves. */
+export const COMBO_TIMES: Readonly<Record<string, Readonly<Record<string, { readonly times: readonly number[]; readonly damage: number; readonly window: number }>>>> = {
+${lines.join('\n')}
+};
+`);
+}

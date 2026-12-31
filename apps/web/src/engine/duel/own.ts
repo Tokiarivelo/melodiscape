@@ -13,7 +13,7 @@ const BOUNDS = {
   damage: [1, 120], stun: [0, 36], guard: [0, 24], push: [-90, 100], reach: [300, 1300], tall: [0, 1400], lift: [0, 80], cost: [0, 260], juggle: [1, 6], power: [0, 900],
 } as const satisfies Partial<Record<keyof Strike, readonly [number, number]>>;
 /** What it may become when it touched. */
-const INTO: Readonly<Record<string, readonly AttackName[]>> = { special: SPECIAL, string: ['light2', ...STRING_OF], air: ['airheavy', 'dive', 'airthrow'] };
+const INTO: Readonly<Record<string, readonly AttackName[]>> = { special: SPECIAL, string: ['light2', ...STRING_OF], air: ['airpunch', 'airkick', 'airheavy', 'dive', 'airthrow'] };
 
 type Told = Readonly<Record<string, unknown>>;
 const isTold = (value: unknown): value is Told => typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -65,6 +65,14 @@ export function readOwn(name: OwnName, told: unknown, seconds: number, touch?: n
     keys: fit(seconds, blows[0]!.from / TICKS, blows.at(-1)!.to / TICKS, blows[0]!.from, blows.at(-1)!.to, length),
   };
 }
+
+/** Ways of fighting that have combos and names of their own; the file says which one it is in the rule of `own`. */
+export const STYLES = ['water', 'dance'] as const;
+export type Style = (typeof STYLES)[number];
+export const styleOf = ({ moves }: FighterFacts): Style | null => {
+  const rule = moves.find((m) => m.name === 'own')?.rule;
+  return (isTold(rule) && STYLES.find((style) => style === rule.style)) || null;
+};
 
 export function ownOf({ moves }: FighterFacts): Partial<Record<OwnName, Attack>> {
   return Object.fromEntries(OWN.flatMap((name) => {
