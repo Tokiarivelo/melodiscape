@@ -98,3 +98,36 @@ Where each rule comes from: `docs/fighting-game-research.md`. The numbers are fi
 8.9 Playable at 100 ms of round trip with 2 % of lost packets: fewer than one correction of more than 3 ticks a second.
 8.10 The page never shows the address of a player to the other one without a word about it: a direct line tells it by nature, a relay does not.
 8.11 No account, no cost, no outside service is opened without the owner's word. Two relays (owner, 2026-12-30): our own, coturn on the instance of the site, and Cloudflare's beside it, so that one stands in for the other when it is full; the player may also choose. Each stays off while its keys are empty.
+
+# Phase M — many moves, and a film (owner's request, 2026-12-31)
+
+Sources: `docs/combat-moves-research.md`. The owner's quantities: about 20 common moves, 6 for each character, 12 common combos and 6 for each character; 35 % and 45 to 55 % are his proposals and may change.
+
+## 9. Moves
+
+9.1 The nine buttons and the five on the screen stay. New blows come from a direction, a dash, a hop back, a jump, the floor, a parry or a duck. No command that existed changes; light held plays the plain string.
+9.2 The right hand holds something: blows are given with the left arm, the legs, the body and the head.
+9.3 Every move has a weakness and an answer, written in the table of the design. None is the best everywhere.
+9.4 About six moves belong to one character and come with its file: Ondin flows like water, Feo dances on the beat.
+9.5 The one who is struck answers by the place: head, belly, legs, turned, slammed on the floor, end of the stage.
+9.6 `moves.glb` stays under 0.8 MB for a character.
+
+## 10. Combos
+
+10.1 Four easy ones at least, then middle and hard; on the ground, in the air, at the end of the stage, after a parry, after a counter, with a power, towards the ultimate.
+10.2 None is endless; without the ultimate none takes more than 35 % of the health.
+10.3 Each has a test: the buttons, played by the rules, touch to the end for the damage of the table.
+10.4 Training lists moves and combos, shows them, and says when one is done; English, French, Malagasy, readable on a phone.
+
+## 11. A film
+
+11.1 Walking looks like walking: planted feet do not slide, weight passes from one to the other.
+11.2 Entrances one after the other, each filmed; the second press of a button skips them off line.
+11.3 The camera answers to blows, to combos, to the ultimate and to the last blow, and turns round the winner. One side of the fight; no cut while they fight; both heads always in the picture, upright phone included.
+11.4 Calm mode: none of it.
+
+## 12. Fair
+
+12.1 400 matches between equal computers: each character wins 45 to 55 %, every move serves, none makes more than 30 % of the damage.
+12.2 The computer uses the new moves by its level.
+12.3 Whole numbers, no chance, no clock; `RULES_VERSION` goes up.

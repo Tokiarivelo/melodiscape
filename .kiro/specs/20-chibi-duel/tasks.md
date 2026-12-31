@@ -62,3 +62,25 @@ One task = one commit (`20-chibi-duel: <n> <summary>`). One phase = one branch, 
   - _Requirements: 8.6–8.10_
 - [x] C.4 Computer against phone, measured (`scripts/duel-line-check.mjs`)
   - _Requirements: 8.9_
+
+## Phase M — many moves, and a film (branch `claude/busy-lovelace-ujabu0`)
+
+- [x] M.1 What real fighting teaches: `docs/combat-moves-research.md`; requirements, repertoire and combos
+  - _Requirements: 9, 10, 11, 12_
+- [x] M.2 Prototype: rules of the new moves, three of them and one combo animated, reactions, walk, camera, entrances, end; shown to the owner
+  - _Requirements: 9.1, 9.5, 11_
+- [ ] M.2b **The owner says yes or what to change** (nothing after this line before that)
+- [ ] M.3 The common moves in `short.py`
+  - _Requirements: 9.1–9.3, 9.5, 9.6_
+- [ ] M.4 The moves of Ondin and of Feo in their cast modules
+  - _Requirements: 9.4, 9.6_
+- [ ] M.5 A test for each combo, the largest one, new files in the gallery, `RULES_VERSION`
+  - _Requirements: 10.1–10.3, 12.3_
+- [ ] M.6 The computer by its level, the balance
+  - _Requirements: 12.1, 12.2_
+- [ ] M.7 Training: lists, demonstration, success; three languages
+  - _Requirements: 10.4_
+- [ ] M.8 Film: entrance skipped, dust of a dash, calm mode, tests of the camera
+  - _Requirements: 11_
+- [ ] M.9 Looked at picture by picture, phone, line; documents, release
+  - _Requirements: 7, 8.9, 11.3_
