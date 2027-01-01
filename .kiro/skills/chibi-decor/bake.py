@@ -312,7 +312,10 @@ def main():
         buffer = io.BytesIO()
         picture_.save(buffer, "JPEG", quality=84, optimize=True, progressive=True)
         jpegs.append(buffer.getvalue())
+    from light import main as lighten                                                       # fewer triangles and fewer pieces, the same picture
+
     write(out / "set.glb", pieces, jpegs, told, span)
+    lighten(out / "set.glb")
     print(o.name, "%.2f MB" % ((out / "set.glb").stat().st_size / 1e6), round(time.time() - t0), "s", flush=True)
 
 

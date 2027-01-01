@@ -209,6 +209,8 @@ export class ChibiSet {
       const material = mesh.material as MeshBasicMaterial;
       mesh.renderOrder = material.name === 'floor' ? -2 : material.name === 'beam' ? 2 : 0;
       if (material.name === 'beam') Object.assign(material, { blending: AdditiveBlending, depthWrite: false });
+      // Seen through and seen from both sides, they would be drawn twice: a ray adds its light in any order, and the floor hides itself.
+      if (material.name === 'beam' || material.name === 'floor') material.forceSinglePass = true;
       if (material.name === 'sky') mesh.frustumCulled = false;
       if (material.name === 'floor') {
         // It hides what is under it, though its edge melts into the picture.

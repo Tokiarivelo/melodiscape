@@ -11,6 +11,7 @@ Every animated character has a place that tells who they are. The file is `set.g
 |---|---|
 | `kit.py` | Shapes (rock, standing stone, tree, baobab, fan palm, roof, lantern, flower, grass, ridge…), matters (two colours, relief, moss, cracks, haze), sky, lamps, `Set` |
 | `sets.py` | The places: one function each, named like the character in `chibi-animate/arena/cast.json`; `ALL` lists them |
+| `light.py`, `same.cjs` | A lighter set with the same picture, and its proof |
 | `bake.py` | Light to file: view, panorama, colours of the near pieces, `set.glb` |
 | `photos/`, `photos/CREDITS.md` | The 35 free photographs looked at, and what was taken from each |
 | `tests/test_decor.py` | The rules of § 2 on every committed set |
@@ -33,7 +34,7 @@ Every animated character has a place that tells who they are. The file is `set.g
 - **Unit**: the height of the figure. z up, the figure in the middle looks at -y. `at(azimuth, radius)`: 0 degrees right behind it, plus on the right of the picture.
 - **What the camera shows** (30 degrees high, 4.7 heights away): behind the figure, about 22 degrees left and right and **10 degrees up**. A tower 5 heights tall must stand 20 heights away to be seen whole. Near pieces at azimuths 25 to 60, 3.5 to 6 heights away, frame the picture; around the rest of the circle a few more, for the views from the side.
 - **Nothing real nearer than 5 heights between -25 and 25 degrees** except what lies on the floor or hangs above: that is where the opponent and the powers are. Level floor to 4 heights.
-- **Near or far**: `s.real(node)` puts a piece in the file; everything else is only in the panorama and may be as heavy as you like (a forest of 200 000 leaves costs nothing). Limits: 100 000 triangles, 3 MB a file.
+- **Near or far**: `s.real(node)` puts a piece in the file; everything else is only in the panorama and may be as heavy as you like (a forest of 200 000 leaves costs nothing). Limits once lightened: 55 000 triangles, 20 meshes, 3 MB a file.
 - **Light behind** the figure or on its rim side (sun azimuth -30 to 35), a weak lamp in front and above (`s.lamp(…, (1.5, -3, 4.5), 1.4)`) for the floor. `lamps=` gives the figure's own lamps the colours of the place: without it the figure looks pasted.
 - **Its colours are not the figure's**: Landy is dark and pink, her place is pale; Feo is red, hers is dark with turquoise.
 - **Haze** is depth: `mist=(from, to, share)`. Three planes: near and dark, middle, far and pale.
@@ -46,7 +47,9 @@ Every animated character has a place that tells who they are. The file is `set.g
 - **All the light is computed by Cycles, once.** The panorama (5120 pixels, -24 to 52 degrees) is seen from the middle at 0.62 height, without the near pieces but with their shadows. The near pieces get their light at their points (edges longer than 0.34 are cut first), without highlights: a highlight depends on the eye.
 - The same bend (`soft`) goes on both, or a rock changes tone between file and picture.
 - The floor has its own picture (1536 points for 16 heights), taken from above with nothing else in it; it fades into the panorama between 5.2 and 7.8 heights. Kept at points only, it was a blur under the feet. A terrace that ends before 8 heights is not faded: the far town would show through its boards. Taken from above a floor loses its shine, so it is brought to the tone it has in `view.jpg`.
-- In the browser everything is unlit: a set is one picture and 15 to 40 small meshes, so a phone draws it. Lamps brighter than white cannot be in a JPEG: `chibi-set.ts` gives the brightest colours more (`uGlow`), which makes the lanterns glow in the cinema mode.
+- **`light.py` ends the work** (called by `bake.py`; `$PY light.py SET.glb [OUT.glb]` for an older file, a file already light is left alone): a piece loses what nobody sees from where the fight is, and all that stands still is joined into three meshes. Half to four fifths of the triangles, 5 to 20 draw calls.
+  Prove it: `node same.cjs BEFORE.glb AFTER.glb BOARD.jpg` (ten views, the gap in numbers and a board to look at). `extras.set.stands` keeps where each joined piece stood.
+- In the browser everything is unlit, so a phone draws it. Lamps brighter than white cannot be in a JPEG: `chibi-set.ts` gives the brightest colours more (`uGlow`), which makes the lanterns glow in the cinema mode.
 - **What stands between the eye and the figure opens**: points more than 0.75 to 1.35 heights before the figure, on the eye's side, are left out in a fine grain. So the camera may go all around, and a set needs no empty side.
 - The floor of the studio becomes a material that only takes shadows. A power that takes the light of the studio takes the place's down to a third (`dim`).
 - Kept when the figure changes, scaled to its height. Reduced motion: everything stands still.
