@@ -10,7 +10,7 @@ const http = require('http'), fs = require('fs'), os = require('os'), path = req
 const opt = { left: 'ondin', right: 'feo', place: 'ondin', frame: '1280x720', fps: 30, every: 2, columns: 6, width: 320, from: 0, to: 180, port: 3440 }, args = [];
 for (let i = 2; i < process.argv.length; i++) process.argv[i].startsWith('--') ? (opt[process.argv[i].slice(2)] = process.argv[++i]) : args.push(process.argv[i]);
 const ROOT = path.resolve(__dirname, '../../../..'), PAGE = path.join(os.tmpdir(), 'chibi-duel-page.js');
-const WHO = { ondin: 'gen9-ondin', feo: 'gen11-feo' }, file = (who, name) => path.join(ROOT, 'apps/api/chibi-gallery', WHO[who], 'anim', name);
+const WHO = { ondin: 'gen9-ondin', feo: 'gen11-feo', ravinala: 'gen10-ravinala', fanilo: 'gen12-fanilo', jiro: 'gen12-jiro', lokanga: 'gen12-lokanga', rivotra: 'gen12-rivotra', voninafo: 'gen12-voninafo', vavahady: 'gen13-vavahady' }, file = (who, name) => path.join(ROOT, 'apps/api/chibi-gallery', WHO[who], 'anim', name);
 const BUTTON = { left: 1, right: 2, up: 4, down: 8, light: 16, heavy: 32, power: 64, guard: 128, throw: 256, punch: 512, kick: 1024 };
 const script = (text = '') => text.split(/\s+/).filter(Boolean).map((row) => { const [b, n] = row.split(':'); return [b === '0' ? 0 : b.split('+').reduce((sum, name) => { if (!BUTTON[name]) throw new Error(`no button ${name}`); return sum | BUTTON[name]; }, 0), +n]; });
 

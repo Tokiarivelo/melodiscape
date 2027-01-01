@@ -1,4 +1,5 @@
 """Every effect of every move in one store: each effect is one bone, its triangles lie with those of its move, so a move draws one range and nothing is made during a blow."""
+import math
 from dataclasses import dataclass
 
 import numpy as np
@@ -10,6 +11,8 @@ FAR = tuple(round(0.0025 * 1.12 ** k, 5) for k in range(20))                    
 CRATE = 0.016                                                                           # how far the corners of a box may stand out of the soft ones it had, in the same heights
 WIDE = 24                                                                               # columns of what is large and round
 MOST = 17500                                                                            # triangles of effects at the worst moment of all the moves
+STORE = 95000                                                                           # triangles of all the moves together: what the file weighs
+STEP = 1.2                                                                              # sizes are told apart by this much
 KINDS = ("floor", "matter", "light")                                                     # drawn one after the other. Inside a kind, the order of the file: what the full model does with things that stand at one place
 LOW = 0.18                                                                              # what never rises above this lies on the floor, under the water that runs there: a shock ring swells up to 0.174, a record lies among its rings
 
@@ -95,7 +98,7 @@ def lighter(s, size, far):
 
 
 def shown(p, nodes):
-    """How large each mesh is ever drawn: {mesh: scale}. A ring that spreads is at its largest when nothing is left of it: what is half gone counts for less."""
+    """How large each effect is ever drawn: {number of its node: scale}. The same ring is a bracelet in one move and a door in another: each has its own. A ring that spreads is at its largest when nothing is left of it: what is half gone counts for less."""
     out = {}
     of = {i: n for i, n in nodes}
     for name, clip in p.clips.items():
@@ -104,23 +107,39 @@ def shown(p, nodes):
             if path == "scale" and i in of:
                 rows = fades.get(of[i]["name"])
                 left = np.minimum(1, 2 * np.interp(t, [r[0] for r in rows], [r[1] for r in rows])) if rows else 1.0
-                m = of[i]["mesh"]
-                out[m] = max(out.get(m, 0), float((np.sort(x, axis=1)[:, 1] * left).max()))      # the second axis: a beam drawn very long is not a large thing
+                out[i] = max(out.get(i, 0), float((np.sort(x, axis=1)[:, 1] * left).max()))      # the second axis: a beam drawn very long is not a large thing
     return out
 
 
-def pool(p, most=MOST):
-    """The store with the finest shapes that hold in `most` triangles at the worst moment, and that moment for each clip."""
-    known, best, lo, hi = read(p), None, 0, len(FAR) - 1
-    while lo <= hi:                                                                      # finer is always heavier: found by halves
+def finest(hold, lo=0):
+    """The first distance from `lo` on that holds: finer is always heavier, so it is found by halves. The last one when none does."""
+    hi = len(FAR) - 1
+    while lo < hi:
         k = (lo + hi) // 2
-        store = _pool(p, FAR[k], known)
-        told = worst(p, store)
-        if max(n for n, _ in told.values()) <= most or k == len(FAR) - 1:
-            best, hi = (store, told, FAR[k]), k - 1
-        else:
-            lo = k + 1
-    return best
+        lo, hi = (lo, k) if hold(k) else (k + 1, hi)
+    return lo
+
+
+def pool(p, most=MOST, whole=STORE):
+    """Each move with the finest shapes that hold in `most` triangles at its worst moment, and all of them in `whole`; that moment for each clip, and the distance of each. One distance for all
+    would be that of the heaviest: the field lines of a power had corners because of the leaves of the ultimate."""
+    known = read(p)
+    made = {}
+
+    def store(k):
+        if k not in made:
+            made[k] = _pool(p, lambda c: FAR[k], known)
+            made[k].worst = worst(p, made[k])
+        return made[k]
+
+    def weight(at):
+        return sum(n for c, k in at.items() for r in store(k).ranges.values() for _, n in [r.get(c, (0, 0))])
+
+    alone = {c: finest(lambda k: store(k).worst[c][0] <= most) for c in p.clips}
+    least = finest(lambda k: weight({c: max(k, q) for c, q in alone.items()}) <= whole)
+    at = {c: max(least, q) for c, q in alone.items()}
+    out = _pool(p, lambda c: FAR[at[c]], known)
+    return out, worst(p, out), {c: FAR[k] for c, k in at.items()}
 
 
 def low(p, node, name, v):
@@ -150,7 +169,7 @@ def kind(p, node, name, s):
 
 
 def read(p):
-    """All that does not change with the precision: (nodes in the order of the store, mesh -> shape, mesh -> how large it is shown, node -> its kind and its place)."""
+    """All that does not change with the precision: (nodes in the order of the store, mesh -> shape, node -> how large it is shown, node -> its kind and its place)."""
     nodes = [(i, n) for i, n in enumerate(p.nodes) if n["name"].startswith("fx_") and "mesh" in n]
     shapes = {m: shape(p, m) for m in sorted({n["mesh"] for _, n in nodes})}
     kinds = {i: kind(p, i, clip(n["name"]), shapes[n["mesh"]]) for i, n in nodes}
@@ -176,12 +195,14 @@ def clip(name):
 
 
 def _pool(p, far, known=None):
+    """far: how far the picture may move in a clip, by its name."""
     nodes, whole, size, kinds = known or read(p)
-    shapes = {m: lighter(s, size.get(m, 1.0), far) for m, s in whole.items()}
+    like = {i: (n["mesh"], STEP ** math.ceil(math.log(max(1e-3, size.get(i, 1.0)), STEP) - 1e-9), far(clip(n["name"]))) for i, n in nodes}
+    shapes = {q: lighter(whole[q[0]], *q[1:]) for q in set(like.values())}
     points = {k: [] for k in ("v", "n", "c", "look", "flow", "bone")}
     faces, ranges, runs, at = {k: [] for k in KINDS}, {k: {} for k in KINDS}, {k: [] for k in KINDS}, 0
     for b, (node, n) in enumerate(nodes):
-        s = shapes[n["mesh"]]
+        s = shapes[like[node]]
         used, g = np.unique(s.f, return_inverse=True)
         g = g.reshape(-1, 3)
         for k in ("v", "n", "c", "look", "flow"):

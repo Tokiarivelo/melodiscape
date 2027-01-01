@@ -106,7 +106,17 @@ class Files(unittest.TestCase):
                 self.assertFalse(names & {a["name"] for a in light["animations"]})
                 # One row after the other in the reel, none lost and none shared.
                 self.assertEqual([c["first"] for c in clips[1:]], [c["first"] + c["rows"] for c in clips[:-1]])
-                self.assertIn(next(c["rule"]["style"] for c in clips if c["name"] == "own"), {"water", "dance"})
+                # All of its own blows or none: a character without any fights with everybody's.
+                self.assertIn(len(names & own), {0, len(own)})
+                self.assertLessEqual({c["rule"]["style"] for c in clips if c["name"] == "own"}, {"water", "dance"})
+
+    def test_every_effect_has_a_bone_its_number_can_say(self):
+        """More than 256 effects (Vavahady's doors) do not fit in a byte: the last ones would have moved with the first."""
+        for path in FIGHTERS:
+            with self.subTest(path.parent.parent.name):
+                g = told(path)
+                mesh = next(m for m in g["meshes"] if m["name"].startswith("fx_"))["primitives"][0]
+                self.assertEqual(g["accessors"][mesh["attributes"]["JOINTS_0"]]["componentType"], 5121 if len(g["skins"][1]["joints"]) <= 256 else 5123)
 
 
 class Short(unittest.TestCase):
@@ -214,6 +224,27 @@ class Effects(unittest.TestCase):
         s = made(fx.ball(RED, fx.BODY, 24, 13))
         small, large = (len(pool.lighter(s, size, 0.005).f) for size in (0.1, 2.0))
         self.assertLess(2 * small, large)
+
+
+    def test_a_door_of_light_stays_round(self):
+        """A glow counts for a part of its form, but a long thread of it draws a line: the rim of a door was an octagon."""
+        t = np.linspace(0, 2 * np.pi, 73)
+        s = made(fx.tube(np.c_[0.4 * np.cos(t), 0.4 * np.sin(t), 0 * t], np.full(73, 0.03), [RED] * 73, 7, fx.GLOW))
+        g = pool.lighter(s, 1.0, 0.0137)
+        self.assertLess(len(g.f), 0.4 * len(s.f))
+        self.assertGreaterEqual(len(np.unique(np.round(np.arctan2(g.v[:, 1], g.v[:, 0]) % (2 * np.pi), 1))), 11)
+
+    def test_a_small_light_does_not_vanish(self):
+        """A ball of light with its two poles alone has no surface: the fireflies had gone."""
+        g = pool.lighter(made(fx.ball(RED, fx.GLOW)), 0.02, 0.0137)
+        self.assertGreaterEqual(len(g.f), 8)
+        self.assertTrue((np.ptp(g.v, axis=0) > 0.8).all())
+
+    def test_the_first_distance_that_holds(self):
+        for right in range(len(pool.FAR)):
+            self.assertEqual(pool.finest(lambda k: k >= right), right)
+        self.assertEqual(pool.finest(lambda k: False), len(pool.FAR) - 1)
+        self.assertEqual(pool.finest(lambda k: k >= 3, 7), 7)
 
 
 @unittest.skipUnless(MODULES, "meshoptimizer is not there")

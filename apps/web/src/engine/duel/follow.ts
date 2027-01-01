@@ -1,6 +1,5 @@
 /** Follows a combo in the fight, blow by blow: to say that it is done, and to play it. */
-import { COMBO_TIMES } from './combo-times';
-import { facing, isStep, PRESSES, type Combo, type Step } from './combos';
+import { facing, isStep, PRESSES, toldOf, type Combo, type Step } from './combos';
 import type { Body } from './fight';
 import type { Sheet } from './sheet';
 
@@ -67,7 +66,7 @@ export class Performer {
     times?: readonly number[],
   ) {
     this.follow = new Follow(sheet, combo, at, had);
-    this.times = times ?? timesOf(sheet, combo) ?? combo.blows.map(() => 0);
+    this.times = times ?? toldOf(sheet, combo)?.times ?? combo.blows.map(() => 0);
     this.wait = this.times[at] ?? 0;
   }
   get at(): number {
@@ -102,4 +101,3 @@ export class Performer {
     return facing(this.queue.shift()!, me.face);
   }
 }
-export const timesOf = ({ style }: Pick<Sheet, 'style'>, { id }: Pick<Combo, 'id'>): readonly number[] | undefined => (COMBO_TIMES[style ?? 'water'] ?? {})[id]?.times;

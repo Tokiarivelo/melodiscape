@@ -8,10 +8,12 @@ TURNED = 0.35                                                                   
 ROUND = 1.2                                                                             # the sides of a round row are seen on its outline, one after the other: they count for more than one bump
 FEW = 3                                                                                 # columns of a thread; a glow round as a ball has one more
 BALL = (4, 5)                                                                           # rows and columns of a solid ball: with fewer the head of a note is a lozenge
+GLOW = 3                                                                                # rows of a ball of light: with its two poles alone there is nothing left of a firefly
 DROP = 0.005, (3, 4)                                                                    # a ball of this radius (in heights, as it is shown) is two or three points of a screen: it needs no more
 PUSHED = 1.35                                                                           # the sides are pushed out to keep the surface of the row, never more than this
 OUTLINE = 2.0                                                                           # a shell of light is seen by its outline alone (rim): its form counts this much more
 VAGUE = 0.25                                                                            # a light that dies before its outline (soft): its form counts for this share at least
+LINE, LONG = 1.0, 3.0                                                                   # but a long glowing thread draws a line: along it (longer than this many times its width) the line itself is what is seen, and a door stays round
 
 
 def frame(f, n):
@@ -100,6 +102,12 @@ def around(P, N, A, far, few, firm, shine):
     return np.arange(R)
 
 
+def threads(p):
+    """Is it a tube that goes somewhere (its rows closed, far from each other), and not a cup or a ring of smoke seen by its sides?"""
+    middle = p.mean(1)
+    return float(np.ptp(middle, axis=0).max()) > LONG * 2 * float(np.linalg.norm(p - middle[:, None], axis=-1).mean())
+
+
 def surface(p):
     """What each closed row (rows, columns, 3) goes round."""
     x = p - p.mean(1, keepdims=True)
@@ -147,9 +155,10 @@ def fewer(p, n, c, look, flow, closed, size, far, cols=None):
     ball = closed and max(area[0], area[-1]) < 1e-4 * area.max()
     solid = ball and look[..., 3].min() >= 0.25
     least = DROP[1] if np.ptp(P, axis=(0, 1)).max() < 2 * DROP[0] else BALL
-    rows = along(P, N, A, far, firm, shine)
+    line = max(firm, LINE) if closed and not ball and threads(P) else firm
+    rows = along(P, N, A, far, line, shine)
     finer = far
-    while solid and len(rows) < min(least[0], len(p)):
+    while ball and len(rows) < min(least[0] if solid else GLOW, len(p)):
         finer *= 0.8
         rows = along(P, N, A, finer, firm, shine)
     if not closed:

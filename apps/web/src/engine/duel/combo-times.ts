@@ -1,5 +1,11 @@
 /** Written by `scripts/duel-combos.mjs --write` from the rules and the files of the fighters: ticks between a step that is done and the next button, what the whole takes, and how many ticks its hardest button leaves. */
-export const COMBO_TIMES: Readonly<Record<string, Readonly<Record<string, { readonly times: readonly number[]; readonly damage: number; readonly window: number }>>>> = {
+export interface ComboTold {
+  readonly times: readonly number[];
+  readonly damage: number;
+  readonly window: number;
+}
+/** By style, then by the rhythm of the first power (`rhythmOf`): only what is not the water's; null: that fighter cannot do it. */
+export const COMBO_TIMES: Readonly<Record<string, Readonly<Record<string, ComboTold | null>>>> = {
   water: {
     plain: { times: [23, 6, 6], damage: 142, window: 12 },
     door: { times: [23, 7, 6], damage: 150, window: 13 },
@@ -59,5 +65,29 @@ export const COMBO_TIMES: Readonly<Record<string, Readonly<Record<string, { read
     freezeframe: { times: [23, 6, 0, 8, 8], damage: 182, window: 12 },
     syncope: { times: [23, 6, 7, 23, 7], damage: 190, window: 12 },
     encore: { times: [8, 10, 9], damage: 597, window: 18 },
+  },
+  at22_38: {
+    headfirst: { times: [23, 6, 9, 7, 11], damage: 277, window: 12 },
+    window: { times: [2, 9, 8, 11], damage: 300, window: 16 },
+  },
+  at22_32_42_52: {
+    headfirst: { times: [23, 6, 9, 7, 18], damage: 256, window: 9 },
+    window: { times: [2, 9, 8, 18], damage: 279, window: 9 },
+  },
+  at22_34_46_63: {
+    headfirst: null,
+    window: null,
+  },
+  at22_34_46_58: {
+    headfirst: { times: [23, 6, 9, 7, 18], damage: 256, window: 10 },
+    window: { times: [2, 9, 8, 18], damage: 279, window: 10 },
+  },
+  at22_33: {
+    headfirst: { times: [23, 6, 9, 7, 11], damage: 277, window: 12 },
+    window: { times: [2, 9, 8, 11], damage: 300, window: 16 },
+  },
+  at22_34_47_55: {
+    headfirst: { times: [23, 6, 9, 7, 18], damage: 256, window: 10 },
+    window: { times: [2, 9, 8, 18], damage: 279, window: 10 },
   },
 };

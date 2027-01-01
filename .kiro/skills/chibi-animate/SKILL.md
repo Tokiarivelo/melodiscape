@@ -247,6 +247,11 @@ Look: `node look/look.cjs pair FULL.glb LIGHT.glb OUT.png --gpu 1` (eight angles
 - **A glow over the water**: one mesh for all the light is drawn after all the matter. What lies on the floor is a mesh of its own (`fx_floor`), drawn first, just after the ground; a shock ring that swells up to 0.174 is one too (`pool.LOW`), or it burns white over the tide.
 - **The figure sank into the floor**: its plinth shares the table of the body. Read the points a mesh draws, never all of its table (`chibi-ground.ts`).
 - **0.2 MB too many**: look at the table of weights before cutting triangles. Numbers finer than the eye (a turn under 0.01 degree, a place under a ten-thousandth of the height), a place along the form that no noise and no `draw` reads, and UASTC level 0 for the normals (0.8 degree more error in the mean, a fifth lighter) gave them back.
+- **Fireflies gone, doors with eight sides, field lines with corners** (2027-01-01, the rest of the cast): one distance for all the moves was that of the heaviest. Each move has its own, each effect its own size (`pool.pool`, `pool.shown`), a ball of light keeps three rows (`GLOW`), a long glow is measured as a line (`LINE`).
+  Look at every power and the ultimate beside the full model, not only at the figure: no number told these faults.
+- **Over 4 MB**: `--picture 1792 --normals 896` first (nobody sees it), then `--store` lower. Zstandard at level 20 took a tenth off the pictures for nothing; a higher loss of UASTC takes minutes and gives 2 %.
+- **More than 256 effects**: the number of the bone does not fit in a byte (Vavahady, 357). `file.py` writes two.
+- After a new fighter: `node scripts/duel-combos.mjs --who=NAME` and `--write`, `duel-balance.mjs --all` (from `apps/web`; `--moves=` and `--fights=FOLDER` for files not in the gallery yet), its name in `WHO` (`scripts/lib/duel-rules.mjs`, `look/duel.cjs`) and in `gallery.fixture.ts`.
 - Not in the store yet: effects with bones of their own (cats), ink, stone. The tool refuses them by name.
 Tests: `tests/test_fight.py` (budget and moves of every `fight.glb` of the gallery).
 

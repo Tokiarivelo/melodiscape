@@ -10,6 +10,7 @@ from .thin import thin
 
 LEVELS = (1.0, 0.48, 0.2)                                                               # share of the finest level
 WRONG = 0.03                                                                            # share of a level that may have another colour than the finest
+FULLER = 1.25                                                                           # a level over WRONG is made again with this many times its triangles
 
 
 def halved(im, normal=False):
@@ -26,6 +27,7 @@ def main():
     ap.add_argument("out")
     ap.add_argument("--triangles", type=int, default=22000)
     ap.add_argument("--effects", type=int, default=pool.MOST, help="triangles of effects at the worst moment")
+    ap.add_argument("--store", type=int, default=pool.STORE, help="triangles of the effects of all the moves together")
     ap.add_argument("--picture", type=int, default=2048)
     ap.add_argument("--normals", type=int, default=1024)
     ap.add_argument("--draft", action="store_true", help="pictures packed fast and badly, to look at a try")
@@ -70,23 +72,27 @@ def main():
     of[g.ravel()] = np.repeat(owner, 3)
     levels = [g[~stand]]
     extra, ruled = np.c_[points["n"], body.codes(light_), points["uv"]], points["v"] * rule[of][:, None]
-    for share in LEVELS[1:]:
-        (q, gap), = thin([(levels[-1], ruled, extra, [0.003] * 3 + [0.012] * 8 + [0.1] * 2, share * len(levels[0]), 0.3, ["Permissive"])])
-        levels.append(q)
     patch = seams.patches(g, points["uv"])
-    for k in range(1, len(levels)):
-        levels[k], points, patch = seams.mended(levels[k], points, patch)
-    for k, q in enumerate(levels[1:], 1):
-        far, share = seams.wrong(levels[0], q, points["v"], points["uv"], colour)
-        print("  colours of level %d: %.1f of 255 away, %.2f %% plainly wrong" % (k, far, 100 * share))
-        if share > WRONG:
-            raise SystemExit("level %d shows colours that are not its own: triangles across the patches of the picture" % k)
+    for k, share in enumerate(LEVELS[1:], 1):
+        fine = levels[-1] if k == 1 else thinned                                         # the next level comes from this one before it is mended: its points are still those of `extra`
+        while True:
+            (thinned, gap), = thin([(fine, ruled, extra, [0.003] * 3 + [0.012] * 8 + [0.1] * 2, share * len(levels[0]), 0.3, ["Permissive"])])
+            q, more, on = seams.mended(thinned, points, patch)
+            far, wrong = seams.wrong(levels[0], q, more["v"], more["uv"], colour)
+            print("  colours of level %d, %d triangles: %.1f of 255 away, %.2f %% plainly wrong" % (k, len(q), far, 100 * wrong))
+            if wrong <= WRONG:
+                break
+            share *= FULLER
+            if share * len(levels[0]) >= len(fine):
+                raise SystemExit("level %d shows colours that are not its own: triangles across the patches of the picture" % k)
+        points, patch = more, on
+        levels.append(q)
     whole_ = body.Body(points["v"], points["n"], None, g[~stand], points["joints"], points["weights"], owner[~stand], b.names, b.matter, p)
     for k, (mean, least, where, gap) in enumerate(compare.outlines(full, whole_, levels)):
         print("  outline of level %d: %.2f %% the same, at worst %.2f %% (%s), never further than %.2f %% of the height" % (k, 100 * mean, 100 * least, where, 100 * gap))
     lap("outlines compared")
-    (store, worst, far_), face = pool.pool(p, a.effects), faces.face(p)
-    lap("levels %s, effects %d (to %.4f)" % (", ".join(str(len(q)) for q in levels), sum(len(x) for x in store.faces.values()), far_))
+    (store, worst, far_), face = pool.pool(p, a.effects, a.store), faces.face(p)
+    lap("levels %s, effects %d (%s)" % (", ".join(str(len(q)) for q in levels), sum(len(x) for x in store.faces.values()), ", ".join("%s to %.4f" % q for q in far_.items())))
     small = dict(colour=colour, matter=halved(matter), normal=halved(normal, True) if a.normals < a.picture else normal)
     pictures = file.ktx2(small, a.draft)
     lap("pictures packed")

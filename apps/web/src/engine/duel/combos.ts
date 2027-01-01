@@ -4,7 +4,9 @@
  */
 import { BUTTON } from './buttons';
 import type { AttackName } from './blow';
+import { COMBO_TIMES, type ComboTold } from './combo-times';
 import type { Style } from './own';
+import type { Sheet } from './sheet';
 
 const { left: behind, right: ahead, up, down, light, heavy, power, guard, throw: grab, punch, kick } = BUTTON;
 const both = light | heavy;
@@ -76,5 +78,12 @@ export const COMBOS: readonly Combo[] = [
   combo('syncope', 3, 'light light2 launcher jump ownair', 'near', 'dance'),
   combo('encore', 3, 'riposte own ultimate', 'parry', 'dance'),
 ];
+/** By what a fighter plays its combos: its style, or, for one without blows of its own, the instants at which the blows of its first power fall (the only thing of `COMBOS` that its file changes). */
+export const rhythmOf = ({ style, attacks }: Pick<Sheet, 'style' | 'attacks'>): string => style ?? `at${attacks.power1?.strikes.map(({ from }) => from).join('_') ?? ''}`;
+/** When its buttons are pressed and what it takes; null: this fighter cannot do it. */
+export const toldOf = (sheet: Pick<Sheet, 'style' | 'attacks'>, { id }: Pick<Combo, 'id'>): ComboTold | null | undefined => {
+  const told = COMBO_TIMES[rhythmOf(sheet)]?.[id];
+  return told === undefined ? COMBO_TIMES.water?.[id] : told;
+};
 /** What a fighter can play: everybody's, then its own. */
-export const combosOf = (style: Style | null): readonly Combo[] => COMBOS.filter((c) => c.style === null || c.style === style);
+export const combosOf = (sheet: Pick<Sheet, 'style' | 'attacks'>): readonly Combo[] => COMBOS.filter((c) => (c.style === null ? toldOf(sheet, c) !== null : c.style === sheet.style));

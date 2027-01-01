@@ -37,7 +37,7 @@ export class Lesson {
     private readonly won: (id: string) => void = () => {},
   ) {}
   get combos(): readonly Combo[] {
-    return combosOf(this.match.sheets[0].style);
+    return combosOf(this.match.sheets[0]);
   }
 
   subscribe = (listener: () => void): (() => void) => {

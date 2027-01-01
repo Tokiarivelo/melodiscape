@@ -36,6 +36,7 @@ Place (`chibi-decor/sets.py`): vavahady: a dial of stone and doors between two p
 
 ## Numbers to reuse
 - Light file ratio 0.04; a clip higher than 1.4 needs its own `view`.
+- Fight version (`chibi-animate` § 5m, 2027-01-01): `--picture 1536 --normals 768 --store 112000`, 3.94 MB, 33,347 triangles at the worst moment, outlines the same at 99.2 / 98.5 / 97.5 %. 357 effects: the heaviest of the cast, doors and shock rings repeated 31 and 42 times; the doors were octagons until a glow was measured as a line. Short moves: 71 clips, no work of its own. Set 1.88 to 1.25 MB.
 
 ## Left
 - Profile and back are guesses; no print file.

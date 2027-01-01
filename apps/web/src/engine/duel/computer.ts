@@ -134,7 +134,7 @@ export class Computer {
   private goOn(sheet: Sheet, me: Body, foe: Body): Plan | null {
     const mine = attackOf(sheet, me.act);
     if (!mine) return null;
-    const known = combosOf(sheet.style).flatMap((c) => {
+    const known = combosOf(sheet).flatMap((c) => {
       const at = c.blows.indexOf(me.act as Step);
       return c.grade <= this.mind.grade && at >= 0 && at + 1 < c.blows.length && c.blows.slice(at + 1).every((b) => this.pays(me, sheet, b)) ? [[c, at + 1] as const] : [];
     });
@@ -188,7 +188,7 @@ export class Computer {
     if (me.act === 'floor') return this.yes(mind.acts / 3) && far < 1000 ? [...this.pressed(me, this.yes(50) ? 'riselow' : 'risekick'), [0, 8]] : [[this.yes(50) ? ahead : behind, 4]];
     if (me.act === 'parry') {
       if (!first || !this.yes(mind.goesOn)) return [[0, 3]];
-      const answers = combosOf(sheet.style).filter((c) => c.from === 'parry' && c.grade <= mind.grade && c.blows.every((b) => this.pays(me, sheet, b)));
+      const answers = combosOf(sheet).filter((c) => c.from === 'parry' && c.grade <= mind.grade && c.blows.every((b) => this.pays(me, sheet, b)));
       const chosen = this.yes(70) ? this.one(answers) : undefined;
       return chosen ? this.perform(sheet, chosen, 0, 0) : [...this.pressed(me, this.yes(50) ? 'riposte' : 'answer'), [0, 6]];
     }

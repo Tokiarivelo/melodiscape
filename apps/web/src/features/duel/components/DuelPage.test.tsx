@@ -23,7 +23,7 @@ const shown = (): { fighters: { move: string }[] } => stage.run.mock.lastCall![0
 
 beforeEach(() => {
   localStorage.clear();
-  useChoices.setState({ mode: 'computer', level: 'easy', mine: null, place: null, music: 'none', muted: false, dummy: 'stand' });
+  useChoices.setState({ mode: 'computer', level: 'easy', mine: null, theirs: 'random', place: null, music: 'none', muted: false, dummy: 'stand' });
   calm.current = false;
   cast.current = { status: 'ready', members: [member('ondin', 'Ondin, the keeper'), member('jiro', 'Jiro', false), member('feo', 'Feo, headphones')], retry: vi.fn() };
   stage.load.mockResolvedValue(facts);
@@ -54,8 +54,27 @@ describe('DuelPage', () => {
     render(<DuelPage />);
     fireEvent.click(within(await screen.findByRole('radiogroup', { name: 'Your fighter' })).getByRole('radio', { name: 'Feo' }));
     await waitFor(() => expect(stage.load).toHaveBeenLastCalledWith([expect.objectContaining({ url: '/feo/fight.glb' }), expect.objectContaining({ url: '/ondin/fight.glb' })], '/ondin/set.glb'));
-    fireEvent.click(within(screen.getByRole('radiogroup', { name: 'Place of the duel' })).getByRole('radio', { name: 'Feo' }));
+    fireEvent.change(screen.getByRole('combobox', { name: 'Place of the duel' }), { target: { value: 'feo' } });
     await waitFor(() => expect(stage.load).toHaveBeenLastCalledWith(expect.anything(), '/feo/set.glb'));
+  });
+
+  it('lets the player choose the opponent, or leaves it to chance, which draws somebody else each time', async () => {
+    cast.current = { ...cast.current, members: ['ondin', 'feo', 'jiro', 'fanilo'].map((id) => member(id, id)) };
+    render(<DuelPage />);
+    const opponents = within(await screen.findByRole('radiogroup', { name: 'Opponent' }));
+    expect(opponents.getAllByRole('radio')).toHaveLength(5);
+    expect(opponents.getByRole('radio', { name: 'Random' }).getAttribute('aria-checked')).toBe('true');
+    const there = (): string => stage.load.mock.lastCall![0][1].id;
+    await waitFor(() => expect(stage.load).toHaveBeenCalled());
+    expect(there()).not.toBe('ondin');
+    fireEvent.click(opponents.getByRole('radio', { name: 'jiro' }));
+    await waitFor(() => expect(there()).toBe('jiro'));
+    expect(useChoices.getState().theirs).toBe('jiro');
+    // The same one on both sides is allowed when it is asked for.
+    fireEvent.click(opponents.getByRole('radio', { name: 'ondin' }));
+    await waitFor(() => expect(there()).toBe('ondin'));
+    fireEvent.click(opponents.getByRole('radio', { name: 'Random' }));
+    await waitFor(() => expect(there()).not.toBe('ondin'));
   });
 
   it('starts a fight, pauses it with Escape, and goes back to the menu', async () => {

@@ -15,7 +15,7 @@ import { useBout } from '../hooks/use-bout';
 import { useFightStage } from '../hooks/use-fight-stage';
 import { useFrame } from '../hooks/use-frame';
 import { useRehearsal } from '../hooks/use-rehearsal';
-import { fightersOf, type DuelFighter } from '../lib/fighters';
+import { CHANCE, fightersOf, pairOf, redrawn } from '../lib/fighters';
 import { useChoices } from '../store/choices.store';
 import { DuelFight } from './DuelFight';
 import { DuelFrame } from './DuelFrame';
@@ -37,7 +37,7 @@ export function DuelPage({ grade = null, at = null, show = false }: DuelPageProp
   const touch = useMediaQuery('(pointer: coarse)', false);
   const cast = useCast(true);
   const box = useRef<HTMLDivElement>(null);
-  const { mine, place: home } = useChoices();
+  const { mine, theirs, place: home, choose } = useChoices();
   /** Null until the user decides. */
   const [asked, setAsked] = useState<boolean | null>(null);
   const [kept, setKept] = useState<Kept | null>(null);
@@ -47,11 +47,10 @@ export function DuelPage({ grade = null, at = null, show = false }: DuelPageProp
   const playing = asked ?? (at === null && !calm);
 
   const all = useMemo(() => fightersOf(cast.members, shortName), [cast.members]);
-  const pair = useMemo<Pair<DuelFighter> | null>(() => {
-    const us = all.find((f) => f.id === mine) ?? all[0];
-    const them = all.find((f) => f !== us);
-    return us && them ? [us, them] : null;
-  }, [all, mine]);
+  /** Chance is drawn once a visit, then each time it is asked and after each fight. */
+  const [luck, setLuck] = useState(() => Math.random());
+  const pair = useMemo(() => pairOf(all, mine, theirs, looked ? null : luck), [all, mine, theirs, looked, luck]);
+  const draw = (): void => setLuck((l) => redrawn(l, all.length));
   const places = all.filter((f) => f.place);
   const place = places.find((f) => f.id === home) ?? places[0] ?? null;
   const { stage, facts, status, retry } = useFightStage(box, { fighters: pair, place: place?.place ?? null, grade });
@@ -90,7 +89,22 @@ export function DuelPage({ grade = null, at = null, show = false }: DuelPageProp
       trouble={failed || missing ? { text: t(missing ? 'empty' : cast.status === 'error' ? 'castFailed' : 'failed'), retry: failed ? (cast.status === 'error' ? cast.retry : retry) : null } : null}
     >
       {!looked && !bout && pair && !failed && (
-        <DuelMenu busy={fight.starting} fighters={all} keyboard={!touch} mine={pair[0].id} onStart={() => facts && void fight.start(facts, { touch })} place={place?.id ?? null} places={places} ready={ready} />
+        <DuelMenu
+          busy={fight.starting}
+          drawn={names[1]}
+          fighters={all}
+          keyboard={!touch}
+          mine={pair[0].id}
+          onOpponent={(id) => {
+            if (id === CHANCE) draw();
+            choose({ theirs: id });
+          }}
+          onStart={() => facts && void fight.start(facts, { touch })}
+          place={place?.id ?? null}
+          places={places}
+          ready={ready}
+          theirs={theirs === CHANCE || !all.some((f) => f.id === theirs) ? CHANCE : theirs}
+        />
       )}
       {bout && stage && facts && (
         <DuelFight
@@ -105,7 +119,13 @@ export function DuelPage({ grade = null, at = null, show = false }: DuelPageProp
             void fight.start(facts, { again });
           }}
           stage={stage}
-          state={fight}
+          state={{
+            ...fight,
+            leave: () => {
+              fight.leave();
+              if (theirs === CHANCE) draw();
+            },
+          }}
           touch={touch}
         />
       )}

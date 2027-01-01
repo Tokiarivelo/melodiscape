@@ -14,12 +14,12 @@ registerHooks({
     ours(url) && url.endsWith('.ts') ? { format: 'module', shortCircuit: true, source: ts.transpileModule(readFileSync(fileURLToPath(url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText } : next(url, context),
 });
 const src = (file) => new URL(`../../src/${file}`, import.meta.url).href;
-export const [{ begin, step }, { sheetOf }, { Computer }, { RULES }, { duelPlace, reactionsOf }, { readBlows, readMoves }, { toldClips, lengthOf }, { combosOf, PRESSES, STEPS }, { reached, Performer }] = await Promise.all(
+export const [{ begin, step }, { sheetOf }, { Computer }, { RULES }, { duelPlace, reactionsOf }, { readBlows, readMoves }, { toldClips, lengthOf }, { COMBOS, combosOf, PRESSES, rhythmOf, STEPS }, { reached, Performer }] = await Promise.all(
   ['engine/duel/fight.ts', 'engine/duel/sheet.ts', 'engine/duel/computer.ts', 'engine/duel/rules.ts', 'xr/chibi-duel.ts', 'xr/chibi-player.ts', 'xr/fight/fight-reel.ts', 'engine/duel/combos.ts', 'engine/duel/follow.ts'].map((file) => import(src(file))),
 );
 
 const GALLERY = path.resolve(import.meta.dirname, '../../../api/chibi-gallery');
-export const WHO = { ondin: 'gen9-ondin', feo: 'gen11-feo' };
+export const WHO = { ondin: 'gen9-ondin', feo: 'gen11-feo', ravinala: 'gen10-ravinala', fanilo: 'gen12-fanilo', jiro: 'gen12-jiro', lokanga: 'gen12-lokanga', rivotra: 'gen12-rivotra', voninafo: 'gen12-voninafo', vavahady: 'gen13-vavahady' };
 
 /** The marks of the clips of a file, read in its header. */
 async function clipsOf(file) {
@@ -29,10 +29,11 @@ async function clipsOf(file) {
   if (toldClips(first.extras).length) return toldClips(first.extras).map(({ name, first: from, rows, ...userData }) => ({ name, userData, duration: lengthOf({ rows }), from }));
   return told.animations.map((a) => ({ name: a.name, userData: a.extras ?? {}, duration: Math.max(...a.samplers.map((s) => told.accessors[s.input].max[0])) }));
 }
-/** `moves`: a file of short moves that is not in the gallery yet. */
-export async function sheet(who, { moves: file } = {}) {
+/** Files that are not in the gallery yet: `GEN.moves.glb` in the folder `moves`, `GEN.glb` in the folder `fights`. */
+export const files = (who, { moves, fights }) => ({ moves: moves && `${moves}/${WHO[who]}.moves.glb`, fight: fights && `${fights}/${WHO[who]}.glb` });
+export async function sheet(who, { moves: file, fight } = {}) {
   const at = path.join(GALLERY, WHO[who], 'anim');
-  const clips = (await Promise.all([path.join(at, 'fight.glb'), file ?? path.join(at, 'moves.glb')].map(clipsOf))).flat();
+  const clips = (await Promise.all([fight ?? path.join(at, 'fight.glb'), file ?? path.join(at, 'moves.glb')].map(clipsOf))).flat();
   const moves = readMoves(clips);
   return sheetOf({ moves: clips.map((clip, i) => ({ name: clip.name, rule: clip.userData.rule, kind: moves[i].kind, seconds: clip.duration, foe: duelPlace(clip), blows: readBlows(clip), reactions: reactionsOf(clip) })) });
 }

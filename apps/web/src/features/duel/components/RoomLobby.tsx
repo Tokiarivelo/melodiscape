@@ -9,7 +9,9 @@ import type { RoomSeen, Through } from '../lib/net/room';
 import type { Deal } from '../lib/net/talk';
 import { Choice } from './Choice';
 import { DuelKeys, DuelTips } from './DuelKeys';
+import { FighterPick } from './FighterPick';
 import { LineQuality } from './LineQuality';
+import { PlacePick } from './PlacePick';
 import { RoomLink } from './RoomLink';
 
 interface RoomLobbyProps {
@@ -49,7 +51,7 @@ export function RoomLobby({ id, seen, host, fighters, songs, relays, keyboard, l
           {here && <LineQuality path={path} trip={loaded ? trip : null} />}
         </div>
         {other === 'away' && host && <RoomLink room={id} />}
-        <Choice label={t('fighter')} onChange={(fighter) => onChoose({ fighter })} options={fighters.map((f) => ({ value: f.id, label: f.title }))} value={mine} />
+        <FighterPick fighters={fighters} label={t('fighter')} onChange={(fighter) => onChoose({ fighter })} value={mine} />
         {theirs && (
           <p>
             <span className="text-[var(--mw-text-muted)]">{t('room.theirs')} </span>
@@ -58,7 +60,7 @@ export function RoomLobby({ id, seen, host, fighters, songs, relays, keyboard, l
         )}
         {deal && host && (
           <>
-            {places.length > 1 && deal.place && <Choice label={t('place')} onChange={(place) => onChoose({ deal: { ...deal, place } })} options={places.map((f) => ({ value: f.id, label: f.title }))} value={deal.place} />}
+            {places.length > 1 && deal.place && <PlacePick onChange={(place) => onChoose({ deal: { ...deal, place } })} places={places} value={deal.place} />}
             <label className="flex flex-col gap-1.5">
               <span className="text-xs text-[var(--mw-text-muted)]">{t('music')}</span>
               <select className={SELECT} onChange={(e) => onChoose({ deal: { ...deal, music: e.target.value } })} value={deal.music}>

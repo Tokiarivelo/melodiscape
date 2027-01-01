@@ -2,8 +2,7 @@
 
 import { useSyncExternalStore } from 'react';
 import { FOCUS_RING, Icon } from '@/components/ui';
-import { COMBO_TIMES } from '@/engine/duel/combo-times';
-import { PRESSES, type Combo } from '@/engine/duel/combos';
+import { PRESSES, toldOf, type Combo } from '@/engine/duel/combos';
 import { COMMANDS, GOES_ON, type With } from '@/engine/duel/commands';
 import { BUTTON } from '@/engine/duel/buttons';
 import type { AttackName, Sheet } from '@/engine/duel/sheet';
@@ -35,7 +34,7 @@ export function MovesBook({ lesson, sheet, onChoose }: { lesson: Lesson; sheet: 
     </li>
   );
   const row = (combo: Combo) => {
-    const damage = COMBO_TIMES[sheet.style ?? '']?.[combo.id]?.damage;
+    const damage = toldOf(sheet, combo)?.damage;
     return (
       <li key={combo.id}>
         <button

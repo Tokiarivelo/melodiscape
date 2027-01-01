@@ -134,6 +134,7 @@ and the mini preview in the dock (a single WebGL context); overlays use `env(saf
 | `SongCard` | square world thumbnail, title, meta, play button bottom-right on hover/focus |
 | `Badge` / tag | `rounded-full bg-[var(--mw-surface-2)] px-2 py-0.5 text-xs`; tinted: primary, secondary, danger |
 | `Segmented` | for view mode and list/grid toggles, `role=radiogroup` |
+| Choice by portrait (`features/duel/components/FighterPick.tsx`) | for five names or more, in place of `Segmented`: `grid-cols-5`, a picture cropped on the figure, name of one word under it, `role=radiogroup` with arrows; chance is a last tile with the `shuffle` icon and says what it drew |
 | `Dialog` / `Drawer` | focus trap, `Esc` closes, glass surface, drawer 480 px from the right (bottom sheet on phones) |
 | `Menu` | glass, 8 px padding, items 36 px, shortcut hints right |
 | `Tooltip` | 400 ms delay, also on keyboard focus, glass pill |

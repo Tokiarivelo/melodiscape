@@ -1,4 +1,4 @@
-/** The two fighters of the gallery as the rules know them, read from their own files: for the tests that must hold for the game as it is. */
+/** The fighters of the gallery as the rules know them, read from their own files: for the tests that must hold for the game as it is. */
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { sheetOf, type Sheet } from '../../engine/duel/sheet';
@@ -26,4 +26,8 @@ export function factsOf(who: string): FighterFacts {
     moves: clips.map((clip, i) => ({ name: clip.name, rule: clip.userData.rule, kind: moves[i]!.kind, seconds: clip.duration, foe: duelPlace(clip as never), blows: readBlows(clip as never), reactions: reactionsOf(clip as never) })),
   } as FighterFacts;
 }
+/** Those without blows of their own: everybody's combos must hold for them too, whatever their powers. */
+export const PLAIN: Readonly<Record<string, Sheet>> = Object.fromEntries(
+  ['gen10-ravinala', 'gen12-fanilo', 'gen12-jiro', 'gen12-lokanga', 'gen12-rivotra', 'gen12-voninafo', 'gen13-vavahady'].map((who) => [who, sheetOf(factsOf(who))]),
+);
 export const FIGHTERS: Readonly<Record<'water' | 'dance', Sheet>> = { water: sheetOf(factsOf('gen9-ondin')), dance: sheetOf(factsOf('gen11-feo')) };
