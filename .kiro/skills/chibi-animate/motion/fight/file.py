@@ -29,7 +29,7 @@ def ktx2(pictures, draft=False):
         for name, im in pictures.items():
             src, dst = os.path.join(d, name + ".png"), os.path.join(d, name + ".ktx2")
             Image.fromarray(im).save(src, compress_level=1)
-            work[name] = dst, subprocess.Popen([os.environ.get("BASISU", "basisu"), "-ktx2", "-mipmap", *(DRAFT if draft else CODEC)[name], src, "-output_file", dst], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+            work[name] = dst, subprocess.Popen([os.environ.get("BASISU", "basisu"), "-ktx2", "-ktx2_zstandard_level", "6" if draft else "20", "-mipmap", *(DRAFT if draft else CODEC)[name], src, "-output_file", dst], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         for name, (dst, job) in work.items():
             told = job.communicate()[0]
             if job.returncode:
@@ -195,7 +195,7 @@ def write(out, p, points, levels, plinth, face, store, pictures, told):
         bone[:, 0] = q["bone"]
         at = dict(POSITION=W.padded(np.round(q["v"] / span * 4095) / 4095.875, 5122, 32767, bounds=True), NORMAL=W.padded(np.round(q["n"] * 21) / 21.166, 5120, 127), COLOR_0=W.put(np.round(np.clip(q["c"], 0, 1) * 255), 5121, 34962, True),
                   _LOOK=W.put(np.round(np.clip(q["look"], 0, 1) * 255), 5121, 34962, True), _FLOW=W.put(np.round(np.clip(q["flow"], -1, 1) * 255) * 128, 5122, 34962, True),
-                  JOINTS_0=W.put(bone, 5121, 34962), WEIGHTS_0=W.put(np.tile([255, 0, 0, 0], (len(bone), 1)), 5121, 34962, True))
+                  JOINTS_0=W.put(bone, 5121 if len(store.bones) <= 256 else 5123, 34962), WEIGHTS_0=W.put(np.tile([255, 0, 0, 0], (len(bone), 1)), 5121, 34962, True))
         for kind, f in faces.items():
             if len(f):
                 top.append(drawn("fx_" + kind, dict(primitives=[dict(attributes=at, indices=W.index(f, len(q["v"])), material=2)]), skin=1))
