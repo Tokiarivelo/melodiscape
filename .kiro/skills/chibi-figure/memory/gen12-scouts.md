@@ -34,6 +34,8 @@ Place (`chibi-decor/sets.py`): voninafo: a volcano; fanilo: a pier with lanterns
 
 ## Numbers to reuse
 - Camera 8 degrees above; bodies turned 24, 24, -12, 12, 12.
+- Fight versions (`chibi-animate` § 5m, 2027-01-01, `--picture 1792 --normals 896`): Fanilo 3.88 MB, Jiro 3.81, Lokanga 3.85, Rivotra 3.83, Voninafo 3.81; 38,267 to 39,363 triangles at the worst moment, outlines the same at 99 % on the first level. Short moves: 71 clips, no work of its own. Lokanga's first power has its last blow too late for the two combos that end on it.
+- Sets lightened: Fanilo 1.06 MB, Jiro 1.32, Lokanga 1.93, Rivotra 1.59, Voninafo 1.31.
 
 ## Left
 - Colour worse than TripoSR: the drawing is lit from one side. Harp strings invented; a borrowed cape does not flow; no print files stored.

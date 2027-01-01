@@ -100,6 +100,8 @@ Read the group of the area you touch. The few that bite every session stay in th
 ## Duel (2026-12-31)
 
 - After any change of `rules.ts`, `sheet.ts` or `commands.ts`: `node scripts/duel-combos.mjs --write` (from `apps/web`), raise `RULES_VERSION`, then `duel-balance.mjs`. The times of the combos are made by the rules.
+- A combo is shown to a character only if its powers allow it (`combosOf(sheet)`): a new fighter without blows of its own needs its rhythm in `combo-times.ts`, or it plays by the water's times and a demonstration may miss. `combos.test.ts` tells.
+- `/duel` draws the opponent by chance: a measure passes by `?show=1`, `?at=`, or writes `theirs` in `mw.duel`.
 - Two init scripts joined without `;` for `addInitScript` fail in silence: several runs of a measure had their option off. Check that an option of a measure did something before reading its number.
 - `duel-line-check.mjs` without a graphics card: `--blind`, or the time to draw is counted as the time of the line. It needs the API **and Redis** (rooms); without Redis `POST /api/duels` answers 500.
 - A control read once a picture loses a touch shorter than a picture: keep what was pressed until it is read (`hands.ts`).

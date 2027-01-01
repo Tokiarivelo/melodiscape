@@ -32,6 +32,7 @@ Place (`chibi-decor/sets.py`): ravinala: the avenue of the baobabs at sunset.
 
 ## Numbers to reuse
 - Line gaps in pixels: eyes 0.9, brows 0.7, nose 3.1, mouth 0.9, jaw 3.1.
+- Fight version (`chibi-animate` § 5m, 2027-01-01, `--picture 1792 --normals 896`): 3.53 MB, 39,115 triangles at the worst moment, outlines the same at 99.4 / 98.9 / 98.1 %. Its fireflies had vanished and its dome had corners: a distance for each move. Short moves: 71 clips, no work of its own. Set 1.37 to 1.13 MB.
 
 ## Left
 - Smoother folds than drawn; profile, back and the arm behind the shield are guesses.

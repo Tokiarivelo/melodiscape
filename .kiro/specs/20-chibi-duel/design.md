@@ -327,3 +327,62 @@ The rules keep marks (`scars`: where, how strong, when; at most `RULES.scars.mos
 - Work of the processor, slowed down six times, nothing drawn: 59.6 pictures a second, 0.4 % late; 23 draw calls and 109,000 triangles in the mean, 27 and 127,000 at most.
 - A touch shorter than one picture is heard (`Hands.fresh`): on a slow phone it was lost.
 - **Not measured**: a real phone with these moves (60 pictures a second were measured on one in phase B), a headset, two homes.
+
+# Phase N: the whole public cast
+
+## Lighter sets (`chibi-decor/light.py`)
+
+A set is unlit: all its light is in the colours of its points and in two pictures. So what stands still can be one mesh, and a flat wall needs no more points than its colours do. Each piece is thinned to a distance told by how far it stands from the
+fighters (0.4 % of it, never over 0.012 heights, 0.002 underfoot), colours counted as form; then all that does not move is joined into at most three meshes. Floor, beams, and what turns or floats stay apart. `extras.set.stands` tells where each joined piece
+stood, for the tests of placement. The sets of Feo and Ondin had never been lightened: all 14 were done together. And a beam or a floor is drawn in one go (`chibi-set.ts`): three.js drew their two sides one after the other for the same picture.
+
+Triangles and draw calls of the place in the view of a duel, before and now:
+
+| Place | Before | Now | File (MB) |
+|---|---|---|---|
+| Ondin | 82,188 / 11 | 24,377 / 7 | 1.69 to 1.17 |
+| Feo | 75,036 / 23 | 16,400 / 13 | 1.51 to 0.80 |
+| Ravinala | 54,068 / 10 | 23,373 / 6 | 1.37 to 1.13 |
+| Fanilo | 29,108 / 16 | 22,331 / 9 | 1.37 to 1.06 |
+| Jiro | 55,446 / 15 | 25,578 / 6 | 1.56 to 1.32 |
+| Lokanga | 63,718 / 20 | 36,001 / 6 | 2.16 to 1.93 |
+| Rivotra | 64,588 / 16 | 31,358 / 14 | 1.87 to 1.59 |
+| Voninafo | 53,428 / 14 | 24,172 / 6 | 1.53 to 1.31 |
+| Vavahady | 64,494 / 17 | 23,071 / 11 | 1.88 to 1.25 |
+| Sakamanga, Landy, Tany, Thor, Jack (moderators) | 47,468 to 76,644 | 11,375 to 50,637 | 2.94 to 2.01 for the largest |
+
+Ten views each (`same.cjs`): 0.3 of 255 away in the mean (1.3 at worst), plainly different points at most 0.54 % (Landy 1.66 %).
+
+## Light fighters of the cast
+
+| | MB | Triangles at the worst moment | Body by level | Outline by level |
+|---|---|---|---|---|
+| Ravinala | 3.53 | 39,115 | 21,876 / 10,500 / 5,469 | 99.4 / 98.9 / 98.1 % |
+| Fanilo | 3.88 | 38,267 | 21,859 / 10,491 / 4,370 | 99.1 / 98.2 / 96.2 % |
+| Jiro | 3.81 | 39,363 | 21,897 / 10,509 / 4,379 | 99.1 / 98.8 / 97.3 % |
+| Lokanga | 3.85 | 38,483 | 21,865 / 10,473 / 4,370 | 99.0 / 98.1 / 95.9 % |
+| Rivotra | 3.83 | 39,026 | 21,858 / 10,489 / 4,369 | 99.0 / 98.3 / 96.7 % |
+| Voninafo | 3.81 | 39,091 | 21,876 / 10,496 / 4,370 | 99.0 / 98.3 / 96.7 % |
+| Vavahady | 3.94 | 33,347 | 21,904 / 10,508 / 5,465 | 99.2 / 98.5 / 97.5 % |
+
+Made with `--picture 1792 --normals 896`; Vavahady, whose 357 effects weigh more, with `--picture 1536 --normals 768 --store 112000`.
+
+- **A distance for each move** (`pool.py`): the finest that holds 17,500 triangles at the worst moment of that move, then the finest for which all the moves hold in `--store`. With one for all, the field lines of a power had corners because of the leaves of the ultimate.
+  The size is the one of each effect, not of its mesh: the same ring is a bracelet here and a door there.
+- **A long glowing thread is a line** (`lattice.LINE`): a glow counted for a quarter of its form everywhere, and a door of light was an octagon.
+- **A ball of light keeps three rows** (`lattice.GLOW`): with its two poles alone the fireflies had gone.
+- A level with more than 3 % of wrong colours is made again with a quarter more triangles (`FULLER`) in place of stopping.
+
+The figures only moderators see (Thor, Jack, Sakamanga, Landy, Tany) have no fight version: rule 4.1. Effects with bones, ink and stone would have to be added to the store for three of them.
+
+## Combos and balance
+
+`combosOf` and `toldOf` take the whole sheet. What a character without a style changes in everybody's combos is only its **first power**: its entry of `combo-times.ts` is keyed by the instants at which the blows of that power fall (`rhythmOf`), holds only what
+is not the water's, and `null` when the combo cannot be done: Lokanga's fourth blow falls too late for the two that end on it. `duel-combos.mjs --write` writes it.
+
+`duel-balance.mjs`, 160 matches for each of the 36 pairs at the normal level, share of its matches each wins: Vavahady 55.6, Voninafo 55.4, Feo 51.7, Ravinala 51.3, Ondin 51.3, Fanilo 47.7, Rivotra 47.1, Lokanga 46.0, Jiro 43.9 %. Three are a little outside 45 to 55 %; the widest pair is
+Vavahady against Rivotra, 65 to 35. The reach and the number of blows of the powers make it. Left to the owner (N.6): no rule was changed, so `RULES_VERSION` stays 3. Largest combo without the ultimate: 347 (23 %).
+
+## The menu
+
+`FighterPick`: portraits in rows of five, a radio group with arrows, used for both sides and in a room. `pairOf(all, mine, theirs, luck)` decides who stands on the stage; `luck` is drawn once a visit, again when chance is pressed and when a fight is left. `?at=` and `?show=1` take no luck: a measure is the same each time.

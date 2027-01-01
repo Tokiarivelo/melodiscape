@@ -1,6 +1,6 @@
 # Handoff
 
-> **Date:** 2026-12-31 · **Last updated by:** Claude Code
+> **Date:** 2027-01-01 · **Last updated by:** Claude Code
 > **Format:** 6 fixed sections, **150 lines max**, rewritten at each handoff (see `.kiro/steering/handoff.md`).
 
 Resume line:
@@ -10,14 +10,12 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 1. Repository state
 
+- **Phase N of the chibi duel, the whole public cast**, is on `claude/determined-hypatia-upfq6u`: pushed, **not merged, no pull request, no tag** (the owner decides). Tests: web 2730 (four parts), `chibi-animate` 104 (65 of them one at a time), `chibi-decor` 11, gallery scripts 15, API gallery 9, tsc, eslint, architecture, memory of the generations, all OK.
+  The whole API suite was not run: PyTorch's host is closed to this cloud session; no Python of the API changed. No service left running.
 - **Phase M of the chibi duel, many moves and a film** (M.1 to M.9), is finished: branch `claude/busy-lovelace-ujabu0`, merged by pull request into `main` and tagged **`v1.11.0`** (rollback: `v1.10.0`). Page: https://claude.ai/artifact/JknSxZpHVnawM5SXnWi9AE
-  Before the merge: web 2717 (four parts), API 637, `chibi-animate` and the other skills, gallery scripts 15, tsc, eslint, ruff, mypy, schemas, architecture, all OK.
 - **Phase C, the duel on line**, is in `main` and in **`v1.10.0`**. Page: https://claude.ai/artifact/3qm6Mmp3T4daeqC58n2qi3
   **Two players of different networks need a relay, and none is on in production yet**: § 3, D4.
 - **Chibi duel, phases A and B, and task C.1** (spec `20-chibi-duel`) are in `main` (pull requests #131, #132) and in **`v1.9.0`** (4e2524d2, live since 2026-12-30 16:02 UTC, a match played on the public site). **`v1.9.1`**: the same, with the choices of the duel's menu on one line (they were cut at 1280×720). Rollback: `v1.9.0`; before the duel, `v1.8.3`.
-  Tests before the merge: web 2594 (four parts, two at a time), API 601, `test_fight` 29, gallery scripts, tsc, eslint (0 errors), ruff, mypy, architecture, all OK. No service left running.
-- **`v1.8.2`** (7db86913) came on 2026-12-30 at 09:15 UTC: the demo is the Living City (phase O4, pull request #128) and generation 17 (#127). Rollback: `v1.8.1` (4f7d1529). Page: https://claude.ai/artifact/2TFxXkaMreWzQyUWmmx7tj
-  Seen online in a real browser: the town at sunset, song playing, health and ready ok, 9 public characters, new cover. On the owner's phone (production build, thermal status 3): 15 / 20 / 25 pictures a second (explore, walk, ride). Not checked: headset, upload.
 - **`v1.8.3`** (68cfae36) is live since 2026-12-30 09:37 UTC: the same with the compressed textures, which the security rule of the site used to block (7.4, #129). Rollback: `v1.8.2`. `models/civic_stadium.lod` is missing (404, the full model is drawn): `scripts/blender/lods/build.mjs`.
 - Generation 17 (true proportions, `ai/print_solid.py` for any `.glb`): merged, pull request #127; it holds all of `claude/exciting-noether-kp5ehh`. `claude/game-dev-terms` was deleted (its text is `docs/game-dev-terms.md`, `pro-render` § 9 points to it).
 - Tasks 2.94 to 2.120 and phases O1 to O3 are in `main`. Generation 18 (Nofy, task 2.121) is on `claude/trusting-cori-rsymp1`, made by another session: not merged, the owner has not said what to do with it.
@@ -31,19 +29,19 @@ Read docs/handoff.md and continue with the next actions.
 
 - TCL T702W (Mali-G57 MC2, 4 GB, Android 14, Chrome 159), production build over `adb reverse`, `docs/phone-test.md`. The phone was **hot** (44 °C, thermal status 3 to 4): the speeds are pessimistic, measure again cold.
 - Tier `low` (auto), explore / walk / ride: default world 60 / 60 fps; Sunlit Village 7 / 11 / 9 fps (555 k, 1,050 k, 306 k triangles); Living City 3 / 9 / 3 fps (1,320 k, 1,064 k, 1,494 k).
-- Right on the phone: loading, play, pause, exact seek, no page error, no sideways scroll.
 - Memory: Living City keeps 1.86 GB of buffers after a clean-up (v1.8.0 online: 1.98 GB, so not new; default world 0.07 GB); the phone went down to 0.4 GB free and Android closed Chrome processes.
   Read in the code, not proved: `partsOfScene` keeps each detailed model flat (`toNonIndexed`) beside its indexed form and the merged one; the flat one is only needed by the editor and the baked objects.
-- Tests the same day on this commit: web 2446, API 598, chibi-figure 176, chibi-animate 51, chibi-decor 8, gallery 15, other skills 14, PICO app (JVM) 15, all OK; tsc, eslint, ruff, mypy, schemas and architecture clean.
 
-## 2. Last session (2026-12-31, Claude Code, spec 20 phase M: many moves, and a film)
+## 2. Last session (2027-01-01, Claude Code, spec 20 phase N: the whole public cast)
 
-- 77 short moves for everybody, six blows for each character, **two more buttons (Punch, Kick; asked by the owner)**, free chains, 35 combos with a test each, throws, feint, duck, riposte: `design.md` § The repertoire to § Proof (phase M). Research: `docs/combat-moves-research.md`.
-- The computer has combos and five tempers; 700 matches a level: 47 to 53 % for each character. Largest combo without the ultimate: 451 of 1500 (30 %).
-- The floor cracks, the heaps at the edges break; bodies are loose when struck; entrances, camera, end; calm mode. Training lists, shows and counts the combos, in three languages.
-- `RULES_VERSION` is 3: replays and rooms of the older rules are refused. After any change of a number: `scripts/duel-combos.mjs --write` (`docs/pitfalls.md` § Duel).
-- Line, 100 ms and 2 % lost, two pages of one computer: 0 corrections in 60 s. **Not measured: a real phone with these moves, a headset, two homes, the sounds by ear.**
-- The sessions before: `git show f9bd299:docs/handoff.md` (phase C). A character is in the duel when it has both `fight.glb` and `moves.glb`.
+- **Seven more fighters** (Ravinala, Fanilo, Jiro, Lokanga, Rivotra, Voninafo, Vavahady): `fight.glb` 3.5 to 3.9 MB and `moves.glb`, each seen beside its full model. `/duel` and the rooms offer nine.
+- **All 14 sets lightened in place** (`chibi-decor/light.py`, now part of `bake.py`): half to four fifths of the triangles of the duel's view gone, same picture (`same.cjs`). Feo's and Ondin's had never been done; requirement 1.1 was changed for it.
+- The builder learnt a distance for each move, lights that do not vanish, doors that stay round, more than 256 effects: `design.md` § Phase N.
+- **Menu** (asked by the owner): portraits for both sides, the opponent chosen or left to chance (default), drawn again after each fight.
+- Combos: those a first power changes or forbids are known by character (`rhythmOf`). No rule changed: `RULES_VERSION` stays 3.
+- Balance of the 36 pairs: 44 to 56 % of the matches each; Vavahady and Voninafo a little strong, Jiro a little weak.
+- **Not measured: a real phone, a headset, with the new fighters and the lighter sets.** Left out on purpose: the five figures only moderators see (rule 4.1).
+- The sessions before: `git show c9b0787:docs/handoff.md` (phase M).
 
 ## 3. Next actions
 
@@ -54,8 +52,8 @@ D4. **Human** — turn on a relay, or two homes cannot meet (`docs/github-secret
 D4b. **Agent**, once D4 is done — a duel on the public site between the computer and the phone on mobile data; Cloudflare's relay was only tried with false answers. **Human** — a duel with somebody in another home.
 D5. **Human** — play `/duel` on the computer and the phone: which blow is too strong, too slow, too hard to do on a screen (seven buttons now)? Numbers: `engine/duel/rules.ts` and `sheet.ts`. Listen to the sounds.
 D6. **Human** — A.10: `/duel` in a Quest 3, 72 pictures a second. **Agent** — B.10: play with the controllers of a headset.
-D7. **Agent** — more fighters: the other characters of the public cast have no `fight.glb` nor `moves.glb` (two commands each, `chibi-animate` § 5m; each shown beside its full model to the owner). Effects with bones, ink and stone are refused by the tool: to be added for those who have them.
-D8. **Agent** — a local API reads its own copy of the gallery: `python3 scripts/chibi/build_gallery.py --only gen9-ondin --only gen11-feo` once, or `/duel` says that two fighters are missing.
+D7. **Human** — play the seven new fighters: who is too strong (Vavahady, Voninafo) or too weak (Jiro)? Should they have blows of their own, as Ondin and Feo (`own_moves()` of a cast module)? Say also whether Landy, Tany, Sakamanga, Thor or Jack may fight for moderators only: effects with bones, ink and stone must then be added to the tool.
+D8. **Agent** — a local API reads its own copy of the gallery: `python3 scripts/chibi/build_gallery.py --only gen9-ondin --only gen11-feo ...` (each of the nine) once, or `/duel` does not offer them.
 D9. **Later** — phase D (accounts, friends, clans) and phase E (teams on line): `docs/multiplayer-plan.md` § 5.
 
 **Rest of the project**
@@ -93,6 +91,8 @@ D9. **Later** — phase D (accounts, friends, clans) and phase E (teams on line)
 | 20-chibi-duel A, B.1–B.9, C.1 | Claude Code | done | in `v1.9.1` |
 | 20-chibi-duel C.2–C.4 | Claude Code | done | in `v1.10.0` |
 | 20-chibi-duel M | Claude Code | done | in `v1.11.0` |
+| 20-chibi-duel N.1–N.5 | Claude Code | done | not merged |
+| 20-chibi-duel N.6 | Human | todo | § 3, D7 |
 | 20-chibi-duel B.10 | — | todo | § 3, D6 |
 | 20-chibi-duel A.10, relay keys, balance | Human | todo | § 3, D4 to D6 |
 | 19-chibi-pipeline-v2 2.41–2.119 | Claude Code | done | `ai/morpho/cast/`, `panels.py`, `boards.py`, `angles.py`, `oval.py`, `prior.py`, `facescore.py`, `chibi-animate/motion/` |
@@ -133,7 +133,7 @@ D9. **Later** — phase D (accounts, friends, clans) and phase E (teams on line)
 
 | Spec | Status | Next task | Section to read |
 |---|---|---|---|
-| 20-chibi-duel | A, B, C, M done (A.10, B.10 open) | B.10 | requirements.md § 9–12; design.md § Proof (phase M) |
+| 20-chibi-duel | A, B, C, M, N done (A.10, B.10, N.6 open) | B.10 | requirements.md § 13; design.md § Phase N |
 | 19-chibi-pipeline-v2 | 0–1, 2.1–2.3, 2.5–2.119 done | 2.4 | tasks.md; chibi-figure SKILL.md § 2 |
 | 18-music-forge | phases 0–14.5 done | human visual/Quest checks | design.md § phases 11–14e |
 | 16-pico-port | 1.1–1.2, 2.1–2.7 done | 1.3, then 3.1 | tasks.md § P3; design.md § Headset tier cuts |

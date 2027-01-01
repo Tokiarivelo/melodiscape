@@ -14,7 +14,7 @@ phase (B local duel, C online, D accounts and clans, E teams) adds its own secti
 
 ## 1. A light fighter
 
-1.1 Each fighter has a fight version beside its full model. The full file, its detail, its wardrobe and its set are not changed.
+1.1 Each fighter has a fight version beside its full model. The full file, its detail and its wardrobe are not changed. Its set is made lighter in place (section 13): the same picture for the duel, the arena and `/chibi`.
 1.2 What is drawn of the body at the finest level has **15,000 to 40,000 triangles**. Body and effects together stay under 40,000 at the worst moment of every move.
 1.3 The file has **5 to 10 primitives**, all levels and all effects included.
 1.4 The file weighs **2 to 4 MB** as it is stored, textures included.
@@ -139,3 +139,13 @@ Sources: `docs/combat-moves-research.md`. The owner's quantities: about 20 commo
 12.1 400 matches between equal computers: each character wins 45 to 55 %, every move serves, none makes more than 30 % of the damage.
 12.2 The computer uses the new moves by its level, knows the combos of its level, sees that a blow touched and goes on, and has **ways of fighting** (charger, counter, wrestler, dancer, patient) that it changes during a match; the player may choose one. No way wins less than 38 % nor more than 62 % against the others at the same level.
 12.3 Whole numbers, no chance, no clock; `RULES_VERSION` goes up.
+
+# Phase N — the whole public cast (owner's request, 2027-01-01: "what was done for Feo and Ondin and their places, for the other chibis"; then "let them be chosen, and the opponent chosen or random")
+
+## 13. Every character, every place
+
+13.1 Every character of the public cast has `fight.glb` and `moves.glb` within the limits of section 1, and is offered in `/duel` and in a room. Rule 4.1 stays: the figures only moderators see have none.
+13.2 Every set of the gallery is made lighter: fewer triangles where nobody can tell, still pieces joined. From the views of a duel and from all round, no point of the picture in fifty differs plainly, nothing is missing.
+13.3 A set is lightened when it is made (`chibi-decor/bake.py`): nobody has to think of it.
+13.4 A character without blows of its own plays everybody's combos. Each of them is held to its word by a test; one that its first power makes impossible is not shown to it, in training or to the computer.
+13.5 Menu: our fighter, then the opponent, each among portraits seen all at once; the opponent may be left to **chance**, which is the default. Chance never gives our own fighter, draws again each time it is pressed and after each fight, and says whom it drew. The same fighter on both sides may be asked for.

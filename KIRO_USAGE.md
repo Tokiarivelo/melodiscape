@@ -1060,3 +1060,10 @@ repository:
 - What a search found and no match did: the largest combo there is (451 of 1500), by trying every blow after every blow.
 - What pictures found: a body that stood up in the middle of a throw. What a test on a phone's touch found: presses too short to be read.
 - Skills used: `start`, `chibi-animate` (§ 5m), `chibi-cinema`, `design-system`, `review-change`, `handoff`.
+
+## 2027-01-01 — spec 20 phase N, the whole public cast in the duel (Claude Code)
+
+- Seven more light fighters and fourteen lighter sets; the menu by portraits, with an opponent left to chance.
+- What pictures found and no number did: fireflies gone, doors with eight sides, field lines with corners. What the rules found: two combos Lokanga cannot do, which training would have asked for.
+- A premise checked before the work: the sets of the two first fighters had never been lightened; all were done together and the requirement was corrected.
+- Skills used: `start`, `chibi-animate` (§ 5m), `chibi-decor`, `chibi-gallery`, `design-system`, `handoff`.
