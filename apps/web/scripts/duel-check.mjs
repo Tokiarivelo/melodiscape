@@ -24,7 +24,7 @@ await withPhone({ port, yes: has('yes') }, async (p) => {
   console.log(`before: ${before}${cold(before) ? '' : '  (NOT COLD: only good for a comparison)'}`);
   const asks = new URLSearchParams({ ...(grade && { grade }), ...(has('show') && { show: '1' }) });
   // Our own tab on our own address: what it chooses here is not what the owner chose on the site.
-  await p.run(`localStorage.setItem('mw.duel', JSON.stringify({ state: { mode: 'watch', level: 'hard', music: 'none' }, version: 0 }))`);
+  await p.run(`localStorage.setItem('mw.duel', JSON.stringify({ state: { mode: 'watch', level: 'hard', music: 'none', mine: 'gen9-ondin', theirs: 'gen11-feo' }, version: 0 }))`);
   await p.send('Page.navigate', { url: `http://localhost:${port}/duel?${asks}` });
   const asked = Date.now();
   while (!(await p.run(`Boolean(document.querySelector('[data-ready]'))`).catch(() => false))) {

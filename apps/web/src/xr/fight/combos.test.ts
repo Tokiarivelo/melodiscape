@@ -1,15 +1,28 @@
 import { describe, expect, it } from 'vitest';
-import { COMBO_TIMES } from '../../engine/duel/combo-times';
-import { COMBOS, combosOf, PRESSES, STEPS, type Combo } from '../../engine/duel/combos';
+import { COMBOS, combosOf, PRESSES, STEPS, toldOf, type Combo } from '../../engine/duel/combos';
 import { OWN } from '../../engine/duel/blow';
 import { begin, step, type FightState, type Match } from '../../engine/duel/fight';
 import { Follow, Performer } from '../../engine/duel/follow';
 import { RULES } from '../../engine/duel/rules';
-import { FIGHTERS } from './gallery.fixture';
+import type { Sheet } from '../../engine/duel/sheet';
+import { FIGHTERS, PLAIN } from './gallery.fixture';
 
 const GUARD = 128;
 const HEAVY = 32;
-const matchOf = (style: 'water' | 'dance'): Match => ({ sheets: [FIGHTERS[style], FIGHTERS[style]], length: 1e6, intro: 0 });
+const matchOf = (sheet: Sheet): Match => ({ sheets: [sheet, sheet], length: 1e6, intro: 0 });
+/** A combo played by the times that are told. */
+function played(match: Match, combo: Combo): { most: number; done: unknown[] } {
+  const sheet = match.sheets[0];
+  const [performer, follow] = [new Performer(sheet, combo), new Follow(sheet, combo)];
+  let s = placed(match, combo);
+  let most = 0;
+  for (let i = 0; i < 900 && !(performer.over && s.b.combo === 0); i++) {
+    s = step(match, s, [performer.play(s.a, s.b), 0]);
+    follow.see(s.a, s.b);
+    most = Math.max(most, s.b.comboDamage);
+  }
+  return { most, done: [performer.lost, performer.at, follow.done] };
+}
 function placed(match: Match, { from }: Combo): FightState {
   let s = begin(match);
   const x = from === 'corner' ? RULES.stage : 320;
@@ -24,7 +37,7 @@ function placed(match: Match, { from }: Combo): FightState {
 }
 
 describe.each(['water', 'dance'] as const)('the combos of %s', (style) => {
-  const match = matchOf(style);
+  const match = matchOf(FIGHTERS[style]);
   const sheet = match.sheets[0];
 
   it('reads the blows that only this character has', () => {
@@ -32,22 +45,31 @@ describe.each(['water', 'dance'] as const)('the combos of %s', (style) => {
     for (const name of OWN) expect(sheet.attacks[name], name).toBeDefined();
   });
 
-  it.each(combosOf(style).map((c) => [c.id, c] as const))('%s: its buttons touch to the end, for what is told', (id, combo) => {
-    const told = COMBO_TIMES[style]![id]!;
+  it.each(combosOf(FIGHTERS[style]).map((c) => [c.id, c] as const))('%s: its buttons touch to the end, for what is told', (_, combo) => {
+    const told = toldOf(sheet, combo)!;
     expect(told, 'node scripts/duel-combos.mjs --write').toBeDefined();
-    const [performer, follow] = [new Performer(sheet, combo), new Follow(sheet, combo)];
-    let s = placed(match, combo);
-    let most = 0;
-    for (let i = 0; i < 900 && !(performer.over && s.b.combo === 0); i++) {
-      s = step(match, s, [performer.play(s.a, s.b), 0]);
-      follow.see(s.a, s.b);
-      most = Math.max(most, s.b.comboDamage);
-    }
-    expect([performer.lost, performer.at, follow.done]).toEqual([false, combo.blows.length, true]);
+    const { most, done } = played(match, combo);
+    expect(done).toEqual([false, combo.blows.length, true]);
     expect(most).toBe(told.damage);
     // Somebody can do it: the hardest button may be pressed at five different sixtieths at the least.
     expect(told.window).toBeGreaterThanOrEqual(5);
     if (!combo.blows.includes('ultimate')) expect(most).toBeLessThanOrEqual(0.35 * RULES.health);
+  });
+});
+
+describe.each(Object.entries(PLAIN))('the combos of %s, without blows of its own', (_, sheet) => {
+  it('hold to the end at the times that are told, for what is told', () => {
+    const combos = combosOf(sheet);
+    // Everybody's, but for one or two that end with a first power whose last blow falls too late.
+    expect(combos.length).toBeGreaterThanOrEqual(COMBOS.filter((c) => c.style === null).length - 2);
+    for (const combo of combos) {
+      const told = toldOf(sheet, combo)!;
+      const { most, done } = played(matchOf(sheet), combo);
+      expect(done, combo.id).toEqual([false, combo.blows.length, true]);
+      // The ultimate is shared between more or fewer blows, each rounded.
+      expect(Math.abs(most - told.damage), combo.id).toBeLessThanOrEqual(combo.blows.includes('ultimate') ? 6 : 0);
+      expect(told.window, combo.id).toBeGreaterThanOrEqual(5);
+    }
   });
 });
 

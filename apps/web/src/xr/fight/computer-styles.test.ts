@@ -15,7 +15,7 @@ interface Seen {
 }
 function fight(level: Level, temper: Temper | null, seed: number): Seen {
   const players = [new Computer(level, 0, seed, temper), new Computer(level, 1, seed + 1, null)] as const;
-  const follows = MATCH.sheets.map((sheet) => combosOf(sheet.style).map((c) => new Follow(sheet, c)));
+  const follows = MATCH.sheets.map((sheet) => combosOf(sheet).map((c) => new Follow(sheet, c)));
   const [acts, combos] = [new Map<string, number>(), new Set<string>()];
   let s = begin(MATCH);
   while (!s.over) {

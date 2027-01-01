@@ -1,16 +1,17 @@
 #!/usr/bin/env node
 /**
  * Does each combo of training (`src/engine/duel/combos.ts`) really hold, when is each button pressed, and what is it worth? The rules play it: every blow is asked at every tick after the one before, and what touches is kept.
- *   node apps/web/scripts/duel-combos.mjs [--only=ID,ID] [--write] [--moves=FOLDER] [--most=525]
+ *   node apps/web/scripts/duel-combos.mjs [--only=ID,ID] [--write] [--who=NAME] [--moves=FOLDER] [--fights=FOLDER] [--most=525]
  * `window`: how many ticks the hardest button may be pressed at. `--write`: `src/engine/duel/combo-times.ts`, to be done after any change of the rules or of the moves of a character (a test asks for it).
  * `--worst`: in place of all that, looks for the largest combo there is, whoever could play it: every blow after every blow, the best ones kept at each step.
- * Exit 1: a combo that does not hold to its end, or one without the ultimate that takes more than `--most`.
+ * A character without blows of its own is held to everybody's combos; those its first power changes, or forbids, are written by the instants of that power (`rhythmOf`).
+ * Exit 1: another combo that does not hold to its end, or one without the ultimate that takes more than `--most`.
  */
 import { writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
-import { begin, combosOf, PRESSES, reached, RULES, sheet, step, WHO } from './lib/duel-rules.mjs';
+import { begin, COMBOS, files, PRESSES, reached, rhythmOf, RULES, sheet, step, WHO } from './lib/duel-rules.mjs';
 
-const { values: opt } = parseArgs({ options: { moves: { type: 'string' }, only: { type: 'string' }, write: { type: 'boolean', default: false }, worst: { type: 'boolean', default: false }, who: { type: 'string' }, most: { type: 'string', default: String(0.35 * RULES.health) } } });
+const { values: opt } = parseArgs({ options: { moves: { type: 'string' }, fights: { type: 'string' }, only: { type: 'string' }, write: { type: 'boolean', default: false }, worst: { type: 'boolean', default: false }, who: { type: 'string' }, most: { type: 'string', default: String(0.35 * RULES.health) } } });
 const LATEST = 46;
 const [GUARD, HEAVY] = [128, 32];
 const only = opt.only?.split(',');
@@ -101,7 +102,7 @@ function worst(match, first) {
 }
 if (opt.worst) {
   for (const who of Object.keys(WHO).filter((w) => !opt.who || w === opt.who)) {
-    const mine = await sheet(who, { moves: opt.moves && `${opt.moves}/${who}_moves.glb` });
+    const mine = await sheet(who, files(who, opt));
     const match = { sheets: [mine, mine], length: 1e6, intro: 0 };
     for (const from of ['near', 'corner', 'parry', 'counter']) {
       const { damage, blows } = worst(match, start(match, { from }));
@@ -113,23 +114,34 @@ if (opt.worst) {
 }
 
 const told = {};
-for (const who of Object.keys(WHO)) {
-  const mine = await sheet(who, { moves: opt.moves && `${opt.moves}/${who}_moves.glb` });
+for (const who of Object.keys(WHO).filter((w) => !opt.who || w === opt.who)) {
+  const mine = await sheet(who, files(who, opt));
   const match = { sheets: [mine, mine], length: 1e6, intro: 0 };
-  const rows = (told[mine.style] = {});
-  for (const combo of combosOf(mine.style)) {
+  const rows = (told[rhythmOf(mine)] ??= {});
+  for (const combo of COMBOS.filter((c) => c.style === null || c.style === mine.style)) {
     if (only && !only.includes(combo.id)) continue;
     const got = play(match, start(match, combo), combo.blows);
     const large = got && !combo.blows.includes('ultimate') && got.damage > Number(opt.most);
-    if (!got || large) process.exitCode = 1;
-    else rows[combo.id] = { times: got.times, damage: got.damage, window: got.window };
-    console.log(`${who.padEnd(6)} ${combo.id.padEnd(12)} ${combo.from.padEnd(8)} ${got ? `${String(got.damage).padStart(4)}  ${String(got.hits).padStart(2)} blows  window ${String(got.window).padStart(2)}  ${got.times.join(' ')}` : 'DOES NOT HOLD'}${large ? '  TOO MUCH' : ''}   ${combo.blows.join(' ')}`);
+    // A character without blows of its own: only what its first power changes is written, the rest is the water's.
+    const own = mine.style || combo.blows.includes('power1');
+    if (large || (!got && !own)) process.exitCode = 1;
+    else if (!got) rows[combo.id] = null;
+    else if (own) rows[combo.id] = { times: got.times, damage: got.damage, window: got.window };
+    console.log(`${who.padEnd(6)} ${combo.id.padEnd(12)} ${combo.from.padEnd(8)} ${got ? `${String(got.damage).padStart(4)}  ${String(got.hits).padStart(2)} blows  window ${String(got.window).padStart(2)}  ${got.times.join(' ')}` : own ? 'never' : 'DOES NOT HOLD'}${large ? '  TOO MUCH' : ''}   ${combo.blows.join(' ')}`);
   }
 }
-if (opt.write && !process.exitCode && !only) {
-  const lines = Object.entries(told).map(([style, rows]) => `  ${style}: {\n${Object.entries(rows).map(([id, r]) => `    ${id}: { times: [${r.times.join(', ')}], damage: ${r.damage}, window: ${r.window} },`).join('\n')}\n  },`);
+if (opt.write && !process.exitCode && !only && !opt.who) {
+  const same = (id, r) => r && JSON.stringify(r) === JSON.stringify(told.water[id]);
+  const kept = Object.entries(told).map(([key, rows]) => [key, Object.entries(rows).filter(([id, r]) => key === 'water' || key === 'dance' || !same(id, r))]).filter(([, rows]) => rows.length);
+  const lines = kept.map(([style, rows]) => `  ${style}: {\n${rows.map(([id, r]) => `    ${id}: ${r ? `{ times: [${r.times.join(', ')}], damage: ${r.damage}, window: ${r.window} }` : 'null'},`).join('\n')}\n  },`);
   writeFileSync(new URL('../src/engine/duel/combo-times.ts', import.meta.url), `/** Written by \`scripts/duel-combos.mjs --write\` from the rules and the files of the fighters: ticks between a step that is done and the next button, what the whole takes, and how many ticks its hardest button leaves. */
-export const COMBO_TIMES: Readonly<Record<string, Readonly<Record<string, { readonly times: readonly number[]; readonly damage: number; readonly window: number }>>>> = {
+export interface ComboTold {
+  readonly times: readonly number[];
+  readonly damage: number;
+  readonly window: number;
+}
+/** By style, then by the rhythm of the first power (\`rhythmOf\`): only what is not the water's; null: that fighter cannot do it. */
+export const COMBO_TIMES: Readonly<Record<string, Readonly<Record<string, ComboTold | null>>>> = {
 ${lines.join('\n')}
 };
 `);
