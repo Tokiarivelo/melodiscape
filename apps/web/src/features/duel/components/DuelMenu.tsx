@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { Button, buttonClassName, Icon } from '@/components/ui';
 import { TEMPERS } from '@/engine/duel/temper';
 import { useQueue } from '@/features/queue';
+import type { FighterFacts } from '@/engine/duel/types';
 import { useT } from '@/i18n';
 import { MENU_BODY, MENU_PANEL, SELECT } from '../consts/panel.consts';
 import { ROOM_ROUTE } from '../consts/room.consts';
@@ -11,6 +12,7 @@ import { MODES } from '../lib/bout';
 import { CHANCE, type DuelFighter } from '../lib/fighters';
 import { LEVELS, useChoices } from '../store/choices.store';
 import { Choice } from './Choice';
+import { ComboTip } from './ComboTip';
 import { DuelKeys, DuelTips } from './DuelKeys';
 import { FighterPick } from './FighterPick';
 import { PlacePick } from './PlacePick';
@@ -23,6 +25,9 @@ interface DuelMenuProps {
   readonly drawn: string;
   readonly places: readonly DuelFighter[];
   readonly place: string | null;
+  /** What our fighter can do, once its files are there; `calm`: nothing moves by itself. */
+  readonly facts: FighterFacts | null;
+  readonly calm: boolean;
   /** There is a keyboard: its keys are shown, and two can share it. */
   readonly keyboard: boolean;
   /** The fighters are on the stage. */
@@ -34,7 +39,7 @@ interface DuelMenuProps {
 }
 
 /** Who, where, how: beside the fighters on a wide screen, under them on a phone. */
-export function DuelMenu({ fighters, mine, theirs, drawn, places, place, keyboard, ready, busy, onOpponent, onStart }: DuelMenuProps) {
+export function DuelMenu({ fighters, mine, theirs, drawn, places, place, facts, calm, keyboard, ready, busy, onOpponent, onStart }: DuelMenuProps) {
   const t = useT('duel');
   const { mode, level, temper, music, choose } = useChoices();
   const modes = MODES.filter((m) => keyboard || m !== 'two');
@@ -47,6 +52,7 @@ export function DuelMenu({ fighters, mine, theirs, drawn, places, place, keyboar
         <Choice label={t('mode')} onChange={(m) => choose({ mode: m })} options={modes.map((m) => ({ value: m, label: t(`mode.${m}`) }))} value={shown} />
         <FighterPick fighters={fighters} label={t('fighter')} onChange={(id) => choose({ mine: id })} value={mine} />
         <FighterPick chance={{ value: CHANCE, title: t('random'), drawn }} fighters={fighters} label={t(shown === 'two' ? 'opponent.two' : 'opponent')} onChange={onOpponent} value={theirs} />
+        {places.length > 1 && place && <PlacePick onChange={(id) => choose({ place: id })} places={places} value={place} />}
         {(shown === 'computer' || shown === 'watch') && <Choice label={t('level')} onChange={(l) => choose({ level: l })} options={LEVELS.map((l) => ({ value: l, label: t(`level.${l}`) }))} value={level} />}
         {shown === 'computer' && (
           <label className="flex flex-col gap-1.5">
@@ -60,7 +66,6 @@ export function DuelMenu({ fighters, mine, theirs, drawn, places, place, keyboar
             </select>
           </label>
         )}
-        {places.length > 1 && place && <PlacePick onChange={(id) => choose({ place: id })} places={places} value={place} />}
         <label className="flex flex-col gap-1.5">
           <span className="text-xs text-[var(--mw-text-muted)]">{t('music')}</span>
           <select className={SELECT} onChange={(e) => choose({ music: e.target.value })} value={music === 'none' || songs.some((s) => s!.id === music) ? music : 'demo'}>
@@ -81,6 +86,9 @@ export function DuelMenu({ fighters, mine, theirs, drawn, places, place, keyboar
           </summary>
           {keyboard ? <DuelKeys two={mode === 'two'} /> : <DuelTips />}
         </details>
+      </div>
+      <div className="px-4 pt-2">
+        <ComboTip calm={calm} facts={facts} />
       </div>
       <div className="flex gap-2 p-4 pt-2">
         <Button busy={busy} className="h-12 flex-1" disabled={!ready} onClick={onStart} variant="primary">

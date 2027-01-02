@@ -429,6 +429,11 @@ To close one again: take `"cast"` out of its manifest and its line out of `DUEL_
 All 21 combos of everybody hold for each of the five. 160 matches for each of the 55 new pairs at the normal level, with the 36 of phase N, share of its matches each wins: Tany 53.9, Jack 53.8, Thor 53.7, Feo 52.9, Voninafo 52.6, Landy 52.4, Vavahady 52.3, Sakamanga 50.9, Ravinala 49.5, Ondin 48.7, Fanilo 47.1, Rivotra 44.7, Lokanga 44.6, Jiro 43.2 %.
 Three are a little under 45 %; the widest new pair is Thor against Ondin, 62 to 38. No rule was changed, `RULES_VERSION` stays 3. Largest combo without the ultimate in these matches: 370 (25 %).
 
+## The screens of choice (O.7)
+
+`TilePick` holds the rows of pictures, the arrows and the roving tab stop; `FighterPick` and `PlacePick` only say what is on a tile. The picture of a place is `apps/web/public/duel/places/<fighter id>.webp` (320 x 200, 3 to 13 kB): the real stage of the duel without its fighters, so what is chosen is what is seen; a test asks for one for every fighter.
+`ComboTip` stands over the button that starts, so it is never scrolled away: `tipsOf` orders the combos of the sheet of our fighter, which is read from the files that are on the stage. While another fighter loads, the last tip stays. On a phone on its side only the name and the buttons are left.
+
 ## Seen without a browser
 
 This session had none. The real viewer and the real stage of the duel were drawn by Node with a WebGL 2 library made for it, on the processor: right for form, colour and order of drawing, worthless for speed. **Not measured**: a real phone, a headset, the page itself in a browser with the new fighters.

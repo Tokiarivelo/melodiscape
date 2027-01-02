@@ -101,6 +101,9 @@ describe('RoomPage', () => {
     room().tell({ other: 'here', theirs: 'ondin', deal: { place: 'feo', music: 'waltz' } });
     expect(await screen.findByText('A waltz')).toBeTruthy();
     expect(screen.queryByRole('combobox')).toBeNull();
+    // The place is the other one's to choose: it is told, not offered.
+    expect(screen.queryByRole('radiogroup', { name: 'Place of the duel' })).toBeNull();
+    expect(screen.getByText('Home of Feo')).toBeTruthy();
   });
 
   it('comes back to its place when the page is loaded again', async () => {
@@ -120,6 +123,9 @@ describe('RoomPage', () => {
     expect(screen.getByRole('status').textContent).toContain('Good line, 40 ms · direct');
     fireEvent.change(screen.getByRole('combobox', { name: /Song/ }), { target: { value: 'waltz' } });
     expect(room().choose).toHaveBeenLastCalledWith({ fighter: undefined, deal: { place: 'ondin', music: 'waltz' } });
+    fireEvent.click(within(screen.getByRole('radiogroup', { name: 'Place of the duel' })).getByRole('radio', { name: 'Home of Feo' }));
+    expect(room().choose).toHaveBeenLastCalledWith({ fighter: undefined, deal: { place: 'feo', music: 'demo' } });
+    expect(screen.getByRole('region', { name: 'Combo tip' }).querySelectorAll('kbd').length).toBeGreaterThan(1);
     fireEvent.click(within(screen.getByRole('radiogroup', { name: 'Your fighter' })).getByRole('radio', { name: 'Feo' }));
     expect(room().choose).toHaveBeenLastCalledWith({ fighter: 'feo', deal: undefined });
     press('I am ready');

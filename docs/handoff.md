@@ -10,8 +10,8 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 1. Repository state
 
-- **Phases N and O of the chibi duel, all fourteen characters**: N is in `main` (pull request #136); O is on `claude/determined-hypatia-upfq6u`, pushed, **not merged, no pull request, no tag** (the owner decides; next tag `v1.12.0`, rollback `v1.11.0`).
-  Tests: web 2740 (three parts), `chibi-animate` 112, `chibi-decor` 11, gallery scripts 16, API gallery 10, tsc, eslint, ruff, architecture, schemas, memory of the generations, all OK. The whole API suite and mypy were not run: PyTorch's host is closed to this cloud session. No service left running.
+- **Phases N and O of the chibi duel, all fourteen characters**: in `main` (f6834b89), tagged **`v1.12.1`** by the owner on 2027-01-02. `v1.12.0` is on c9b0787, the commit of `v1.11.0`: it deployed the old version again. Tag `origin/main`, never a local branch. Rollback: `v1.11.0`.
+  **O.7** (places by pictures, combo tips) is on `claude/determined-hypatia-upfq6u`, pushed, not merged. Tests: web 2745, tsc, eslint OK; the rest as at O.5. The whole API suite and mypy were not run here. No service left running.
 - **Phase M of the chibi duel, many moves and a film** (M.1 to M.9), is finished: branch `claude/busy-lovelace-ujabu0`, merged by pull request into `main` and tagged **`v1.11.0`** (rollback: `v1.10.0`). Page: https://claude.ai/artifact/JknSxZpHVnawM5SXnWi9AE
 - **Phase C, the duel on line**, is in `main` and in **`v1.10.0`**. Page: https://claude.ai/artifact/3qm6Mmp3T4daeqC58n2qi3
   **Two players of different networks need a relay, and none is on in production yet**: § 3, D4.
@@ -91,7 +91,7 @@ D9. **Later** — phase D (accounts, friends, clans) and phase E (teams on line)
 | 20-chibi-duel C.2–C.4 | Claude Code | done | in `v1.10.0` |
 | 20-chibi-duel M | Claude Code | done | in `v1.11.0` |
 | 20-chibi-duel N.1–N.5 | Claude Code | done | in `main` |
-| 20-chibi-duel O.1–O.5 | Claude Code | done | not merged |
+| 20-chibi-duel O.1–O.5, O.7 | Claude Code | done | O.7 not merged |
 | 20-chibi-duel N.6, O.6 | Human | todo | § 3, D7 |
 | 20-chibi-duel B.10 | — | todo | § 3, D6 |
 | 20-chibi-duel A.10, relay keys, balance | Human | todo | § 3, D4 to D6 |

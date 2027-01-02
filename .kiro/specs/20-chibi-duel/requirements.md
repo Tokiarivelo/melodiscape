@@ -159,3 +159,5 @@ Sources: `docs/combat-moves-research.md`. The owner's quantities: about 20 commo
 14.2 What the store could not hold is held as the full model draws it: a beast or a dragon with bones of its own and a black line round it, stone that hides what is behind it and throws a shadow. Still at most 10 primitives.
 14.3 What the API gives of them is what the duel needs: no address of the full model, 404 for the full model and the detail. The choice of a song does not show them.
 14.4 Each of them holds the combos it is told to have; the balance of its pairs is measured and written down.
+14.5 The place is chosen by pictures, all of them seen at once, in the menu and by the maker of a room; the guest of a room is told which one it is.
+14.6 While one chooses, in the menu and in a room, a combo of our own fighter is told with its buttons: those never done first, the easy ones before the hard. Another one comes after a while or when it is asked for; it stops by itself once somebody reads it, and with reduced motion it only changes when asked.

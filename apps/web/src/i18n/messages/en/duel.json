@@ -147,6 +147,8 @@
   "comboWon": "Done!",
   "comboShow": "Show me",
   "comboNext": "Next combo",
+  "comboTip": "Combo tip",
+  "comboTakes": "damage {damage}",
   "comboStop": "Stop learning",
   "moves": "All the blows",
   "from.near": "up close",

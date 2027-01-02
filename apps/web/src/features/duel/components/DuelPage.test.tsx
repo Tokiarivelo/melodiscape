@@ -1,6 +1,7 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FACTS } from '@/engine/duel/fight.fixture';
+import { TIP_STAYS_S } from '../consts/duel.consts';
 import { useChoices } from '../store/choices.store';
 import { DuelPage } from './DuelPage';
 
@@ -23,7 +24,7 @@ const shown = (): { fighters: { move: string }[] } => stage.run.mock.lastCall![0
 
 beforeEach(() => {
   localStorage.clear();
-  useChoices.setState({ mode: 'computer', level: 'easy', mine: null, theirs: 'random', place: null, music: 'none', muted: false, dummy: 'stand' });
+  useChoices.setState({ mode: 'computer', level: 'easy', mine: null, theirs: 'random', place: null, music: 'none', muted: false, dummy: 'stand', done: [] });
   calm.current = false;
   cast.current = { status: 'ready', members: [member('ondin', 'Ondin, the keeper'), member('jiro', 'Jiro', false), member('feo', 'Feo, headphones')], retry: vi.fn() };
   stage.load.mockResolvedValue(facts);
@@ -33,11 +34,14 @@ afterEach(() => {
   cleanup();
   vi.clearAllMocks();
 });
+/** What was drawn also listens: on a busy computer a key came before its listener. */
+const settled = (): Promise<void> => act(async () => {});
 const begin = async (name = 'Fight'): Promise<void> => {
   render(<DuelPage />);
   await waitFor(() => expect((screen.getByRole('button', { name }) as HTMLButtonElement).disabled).toBe(false));
   press(name);
   await screen.findByRole('button', { name: 'Pause' });
+  await settled();
 };
 
 describe('DuelPage', () => {
@@ -54,8 +58,57 @@ describe('DuelPage', () => {
     render(<DuelPage />);
     fireEvent.click(within(await screen.findByRole('radiogroup', { name: 'Your fighter' })).getByRole('radio', { name: 'Feo' }));
     await waitFor(() => expect(stage.load).toHaveBeenLastCalledWith([expect.objectContaining({ url: '/feo/fight.glb' }), expect.objectContaining({ url: '/ondin/fight.glb' })], '/ondin/set.glb'));
-    fireEvent.change(screen.getByRole('combobox', { name: 'Place of the duel' }), { target: { value: 'feo' } });
+    const places = within(screen.getByRole('radiogroup', { name: 'Place of the duel' }));
+    expect(places.getByRole('radio', { name: 'Home of Ondin' }).getAttribute('aria-checked')).toBe('true');
+    expect(places.getByRole('radio', { name: 'Home of Feo' }).querySelector('img')!.getAttribute('src')).toBe('/duel/places/feo.webp');
+    fireEvent.click(places.getByRole('radio', { name: 'Home of Feo' }));
     await waitFor(() => expect(stage.load).toHaveBeenLastCalledWith(expect.anything(), '/feo/set.glb'));
+    expect(useChoices.getState().place).toBe('feo');
+  });
+
+  it('tells a combo of our fighter with its buttons while one chooses, and another when it is asked', async () => {
+    useChoices.setState({ done: ['plain'] });
+    render(<DuelPage />);
+    const tip = await screen.findByRole('region', { name: 'Combo tip' });
+    const name = (): string => tip.querySelector('strong')!.textContent!;
+    expect(tip.querySelectorAll('kbd').length).toBeGreaterThan(1);
+    expect(tip.textContent).toMatch(/easy/);
+    const first = name();
+    // Done already: not the one to begin with.
+    expect(first).not.toBe('One, two, three');
+    fireEvent.click(within(tip).getByRole('button', { name: 'Next combo' }));
+    expect(name()).not.toBe(first);
+    await waitFor(() => expect((screen.getByRole('button', { name: 'Fight' }) as HTMLButtonElement).disabled).toBe(false));
+    press('Fight');
+    await screen.findByRole('button', { name: 'Pause' });
+    expect(screen.queryByRole('region', { name: 'Combo tip' })).toBeNull();
+  });
+
+  it('turns the tips by itself, until somebody reads one or asked for calm', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    try {
+      render(<DuelPage />);
+      const tip = await screen.findByRole('region', { name: 'Combo tip' });
+      await settled();
+      const name = (): string => tip.querySelector('strong')!.textContent!;
+      const first = name();
+      act(() => void vi.advanceTimersByTime(TIP_STAYS_S * 1000));
+      const second = name();
+      expect(second).not.toBe(first);
+      fireEvent.pointerEnter(tip);
+      act(() => void vi.advanceTimersByTime(5 * TIP_STAYS_S * 1000));
+      expect(name()).toBe(second);
+      cleanup();
+      calm.current = true;
+      render(<DuelPage />);
+      const still = await screen.findByRole('region', { name: 'Combo tip' });
+      await settled();
+      const said = still.textContent;
+      act(() => void vi.advanceTimersByTime(5 * TIP_STAYS_S * 1000));
+      expect(still.textContent).toBe(said);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('lets the player choose the opponent, or leaves it to chance, which draws somebody else each time', async () => {

@@ -91,7 +91,9 @@ export function DuelPage({ grade = null, at = null, show = false }: DuelPageProp
       {!looked && !bout && pair && !failed && (
         <DuelMenu
           busy={fight.starting}
+          calm={calm}
           drawn={names[1]}
+          facts={facts?.[0] ?? null}
           fighters={all}
           keyboard={!touch}
           mine={pair[0].id}

@@ -37,3 +37,5 @@ export function pairOf(all: readonly DuelFighter[], mine: string | null, theirs:
 }
 /** Another luck that draws somebody else among `n`. */
 export const redrawn = (luck: number, n: number): number => (luck + (1 + Math.floor(Math.random() * Math.max(1, n - 1))) / Math.max(1, n)) % 1;
+/** What fits under a small picture: a rank before the name does not, and the name is what is looked for. */
+export const lastName = (title: string): string => title.split(' ').at(-1) ?? title;
