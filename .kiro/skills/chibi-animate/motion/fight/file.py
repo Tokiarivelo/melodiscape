@@ -10,6 +10,7 @@ from pathlib import Path
 import numpy as np
 
 from ..glb import Writer, accessor, whole
+from . import solid
 from .thin import ordered
 
 HERE = Path(__file__).resolve().parent
@@ -74,6 +75,15 @@ def short(x, bits=13):
     return np.round(np.asarray(x, float) * 2 ** bits) / 2 ** bits
 
 
+def rarer(t, x, off):
+    """The same way with one moment in four, or in two, when the straight lines between them stay within `off` of it."""
+    for step in (4, 2):
+        k = np.r_[np.arange(0, len(t) - 1, step), len(t) - 1]
+        if len(t) > 2 * step and max(np.abs(np.interp(t, t[k], x[k, j]) - x[:, j]).max() for j in range(x.shape[1])) < off:
+            return t[k], x[k]
+    return t, x
+
+
 def animations(p, W, number, face, node_of_face):
     """The clips of the full file on the nodes of the light one: same names, times and marks; what never leaves its rest is not written."""
     out = []
@@ -105,6 +115,8 @@ def animations(p, W, number, face, node_of_face):
                 x = x[seen[np.clip(np.searchsorted(seen, np.arange(len(x))), 0, len(seen) - 1)]]
             if len(x) > 2 and np.ptp(x, axis=0).max() < 1e-5:
                 t, x = t[[0, -1]], x[[0, -1]]
+            if n.startswith(("fx_", "bone_")):                                         # the bones of the figure keep every moment: a fist is looked at
+                t, x = rarer(t, x, 0.012 if path == "rotation" else 0.004)
             rows[path].append((number[n], t, x))
         for path, mine in rows.items():
             if not mine:
@@ -134,14 +146,18 @@ def write(out, p, points, levels, plinth, face, store, pictures, told):
     # each effect by itself: water is drawn from the first to the last, as in the full file
     runs = {kind: np.split(f, np.flatnonzero(np.diff(store.runs[kind])) + 1) for kind, f in store.faces.items() if len(f)}
     laid, old = ordered([f for x in runs.values() for f in x])
-    q = {k: x[old] for k, x in q.items()}
+    hard = np.zeros(len(q["v"]), bool)
+    for kind in solid.KINDS:
+        hard[store.faces[kind].ravel()] = True
+    q = {k: x[old] for k, x in dict(q, solid=hard).items()}
     faces = {}
     for kind, x in runs.items():
         faces[kind], laid = np.concatenate(laid[:len(x)]), laid[len(x):]
     W = Tables()
     joints = [p.nodes[j]["name"] for j in p.skin["joints"]]
     g = dict(asset=dict(version="2.0", generator="chibi-animate fight"), scene=0, nodes=[], meshes=[], skins=[])
-    keep = {i for i, n in enumerate(p.nodes) if n["name"] in joints or n["name"] in store.bones}
+    grounds = {p.nodes[p.up[j]]["name"] for j, _, _ in store.puppets.values()}
+    keep = {i for i, n in enumerate(p.nodes) if n["name"] in joints or n["name"] in store.bones or n["name"] in grounds}
     number = {}
     for i in sorted(keep, key=lambda i: (i not in p.skin["joints"], i)):
         n = p.nodes[i]
@@ -185,20 +201,30 @@ def write(out, p, points, levels, plinth, face, store, pictures, told):
         face_node = drawn("fight_face", dict(weights=[0] * len(face.shapes), primitives=[dict(attributes=at, indices=W.index(face.f, len(face.v)), material=1,
                                                                                               targets=[dict(POSITION=W.padded(d / span, 5122, 32767, bounds=True)) for d in face.shapes])]), scale=[span] * 3)
         g["nodes"][number["head"]].setdefault("children", []).append(face_node)
-    # the effects: one bone each
-    if len(q["v"]):
-        span = float(np.abs(q["v"]).max())
-        m = np.tile(np.eye(4), (len(store.bones), 1, 1))
+    # the effects: one bone each, those of a puppet after them. Light and water in one table, what is solid in another: its places along a body are finer, its points may follow four bones
+    first = store.first
+    span = float(np.abs(q["v"]).max()) if len(q["v"]) else 1.0
+    for hard, bones in ((False, store.bones[:first]), (True, store.bones[first:])):
+        mine = np.flatnonzero(q["solid"] == hard)
+        if not len(mine):
+            continue
+        new = np.zeros(len(q["v"]), int)
+        new[mine] = np.arange(len(mine))
+        x = {k: a[mine] for k, a in q.items()}
+        m = np.tile(np.eye(4), (len(bones), 1, 1))
         m[:, [0, 1, 2], [0, 1, 2]] = span
-        g["skins"].append(dict(joints=[number[n] for n in store.bones], inverseBindMatrices=W.put(m.reshape(-1, 16), 5126)))
-        bone = np.zeros((len(q["v"]), 4), int)
-        bone[:, 0] = q["bone"]
-        at = dict(POSITION=W.padded(np.round(q["v"] / span * 4095) / 4095.875, 5122, 32767, bounds=True), NORMAL=W.padded(np.round(q["n"] * 21) / 21.166, 5120, 127), COLOR_0=W.put(np.round(np.clip(q["c"], 0, 1) * 255), 5121, 34962, True),
-                  _LOOK=W.put(np.round(np.clip(q["look"], 0, 1) * 255), 5121, 34962, True), _FLOW=W.put(np.round(np.clip(q["flow"], -1, 1) * 255) * 128, 5122, 34962, True),
-                  JOINTS_0=W.put(bone, 5121 if len(store.bones) <= 256 else 5123, 34962), WEIGHTS_0=W.put(np.tile([255, 0, 0, 0], (len(bone), 1)), 5121, 34962, True))
+        for k, n in enumerate(bones):
+            if n in store.puppets:
+                m[k, 3, :3] = -store.puppets[n][1]
+        g["skins"].append(dict(joints=[number[n] for n in bones], inverseBindMatrices=W.put(m.reshape(-1, 16), 5126)))
+        joints_ = np.where(x["weights"] > 0, x["joints"] - first * hard, 0)
+        flow = np.round(np.clip(x["flow"], -1, 1) * 32767) if hard else np.round(np.clip(x["flow"], -1, 1) * 255) * 128
+        at = dict(POSITION=W.padded(np.round(x["v"] / span * 4095) / 4095.875, 5122, 32767, bounds=True), NORMAL=W.padded(np.round(x["n"] * 21) / 21.166, 5120, 127), COLOR_0=W.put(np.round(np.clip(x["c"], 0, 1) * 255), 5121, 34962, True),
+                  _LOOK=W.put(np.round(np.clip(x["look"], 0, 1) * 255), 5121, 34962, True), _FLOW=W.put(flow, 5122, 34962, True),
+                  JOINTS_0=W.put(joints_, 5121 if len(bones) <= 256 else 5123, 34962), WEIGHTS_0=W.put(whole(x["weights"]), 5121, 34962, True))
         for kind, f in faces.items():
-            if len(f):
-                top.append(drawn("fx_" + kind, dict(primitives=[dict(attributes=at, indices=W.index(f, len(q["v"])), material=2)]), skin=1))
+            if len(f) and (kind in solid.KINDS) == hard:
+                top.append(drawn("fx_" + kind, dict(primitives=[dict(attributes=at, indices=W.index(new[f], len(mine)), material=2)]), skin=len(g["skins"]) - 1))
     g["animations"] = animations(p, W, number, face, face_node)
     # the pictures
     g["images"], g["textures"] = [], []

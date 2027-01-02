@@ -42,11 +42,13 @@ def main():
 
     full = body.read(a.src)
     p = full.player
-    b = body.coarse(body.welded(full))
+    b = body.welded(full)
+    lying = body.beards(b)
+    b = body.coarse(body.gathered(b, lying))
     front, back = body.remembered(b, a.src)
     keep = body.spread(b, (front + back) > 0, 1)
     lap("what is seen: %d of %d" % (keep.sum(), len(keep)))
-    drawn = body.hosts(full, b, keep)
+    drawn = body.hosts(full, b, keep, lying)
     f, owner, far = body.fewer(b, b.f[keep & ~np.isin(b.part, list(drawn))], a.triangles, 0.05)
     uv, patches = unwrap.unwrap(b.v, f, np.array([body.fine(n, 1) for n in b.names])[owner])
     light = body.tight(b, f, owner)

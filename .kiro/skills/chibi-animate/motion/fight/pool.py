@@ -1,19 +1,21 @@
 """Every effect of every move in one store: each effect is one bone, its triangles lie with those of its move, so a move draws one range and nothing is made during a blow."""
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 
 from ..glb import accessor
-from . import lattice
+from . import lattice, solid
 
-FAR = tuple(round(0.0025 * 1.12 ** k, 5) for k in range(20))                                # how far the picture may move, in figure heights where an effect is seen the largest: the first that holds in MOST
+FAR = tuple(round(0.0025 * 1.12 ** k, 5) for k in range(27))                                # how far the picture may move, in figure heights where an effect is seen the largest: the first that holds in MOST
 CRATE = 0.016                                                                           # how far the corners of a box may stand out of the soft ones it had, in the same heights
 WIDE = 24                                                                               # columns of what is large and round
 MOST = 17500                                                                            # triangles of effects at the worst moment of all the moves
 STORE = 95000                                                                           # triangles of all the moves together: what the file weighs
+GREAT, TRUE = 0.5, 0.0025                                                                # a moon, a ring, a dial larger than this (as shown) keeps its circle: never further from it than this share of its size (thirty sides)
+CROWD, MOTE, OF, PALE = 400, 0.05, 3, 0.5                                                     # so many pieces smaller than this (in heights, as shown) are a dust: one in three is kept, larger, flat: a point of light has no sides
 STEP = 1.2                                                                              # sizes are told apart by this much
-KINDS = ("floor", "matter", "light")                                                     # drawn one after the other. Inside a kind, the order of the file: what the full model does with things that stand at one place
+KINDS = ("floor", "matter", "light", *solid.KINDS)                                                     # drawn one after the other. Inside a kind, the order of the file: what the full model does with things that stand at one place
 LOW = 0.18                                                                              # what never rises above this lies on the floor, under the water that runs there: a shock ring swells up to 0.174, a record lies among its rings
 
 
@@ -26,6 +28,9 @@ class Shape:
     flow: np.ndarray
     f: np.ndarray
     piece: np.ndarray = None                                                            # of each face, once it is lighter
+    joints: np.ndarray = None                                                           # a puppet: bones of its own
+    weights: np.ndarray = None
+    solid: str = None                                                                   # "ink", "stone", or None for light and water
 
 
 @dataclass
@@ -34,20 +39,27 @@ class Pool:
     points: dict                                                                        # v, n, c, look, flow, bone
     faces: dict                                                                         # kind -> faces
     ranges: dict                                                                        # kind -> {clip: [first triangle, how many]}
-    runs: dict                                                                          # kind -> number of the run of each face: neighbours may change places inside a run only
+    puppets: dict = None                                                                # name of a bone that is not an effect itself -> (node, where it rests, its effect)
+    first: int = 0                                                                      # the bones of what is solid begin here
+    runs: dict = None                                                                   # kind -> number of the run of each face: neighbours may change places inside a run only
 
 
 def shape(p, mesh):
     a = p.g["meshes"][mesh]["primitives"][0]
-    if "JOINTS_0" in a["attributes"]:
-        raise ValueError("an effect with bones of its own (`puppet`) does not go in the store yet")
     q = {k: accessor(p.g, p.data, i) for k, i in a["attributes"].items()}
     f = accessor(p.g, p.data, a["indices"]).reshape(-1, 3).astype(np.int64)
-    look = q["_LOOK"]
-    if (look[:, 1] > 0.5).all() and (look[:, 3] > 0.75).all():
-        raise ValueError("inked or stone matter does not go in the store yet")
-    t = np.c_[q["POSITION"][:, :3], q["NORMAL"][:, :3], q["COLOR_0"], look, q["_FLOW"]].astype(float)
-    return Shape(t[:, :3], t[:, 3:6], t[:, 6:10], t[:, 10:14], t[:, 14:18], f)
+    t = np.c_[q["POSITION"][:, :3], q["NORMAL"][:, :3], q["COLOR_0"], q["_LOOK"], q["_FLOW"]].astype(float)
+    bones = (q["JOINTS_0"].astype(int), q["WEIGHTS_0"].astype(float)) if "JOINTS_0" in q else (None, None)
+    s = Shape(t[:, :3], t[:, 3:6], t[:, 6:10], t[:, 10:14], t[:, 14:18], f, None, *bones, solid.kind(t[:, 10:14], t[:, 14:18]))
+    if bones[0] is not None and s.solid != "ink":
+        raise ValueError("only an inked body may have bones of its own")
+    return s
+
+
+def ground(p, node):
+    """The node whose size is that of an effect: itself, or what the bones of a puppet hang from."""
+    n = p.nodes[node]
+    return p.g["skins"][n["skin"]]["skeleton"] if "skin" in n else node
 
 
 def pieces(s):
@@ -63,16 +75,46 @@ def pieces(s):
         yield f.min(), f.max() + 1 - f.min(), f - f.min()
 
 
+def mote(t, n, f):
+    """One of a dust as one triangle: its two ends and the width of its middle. Nothing of its roundness is left to soften it: it is made paler by as much."""
+    v, _, c, look, flow = t
+    _, k, _ = lattice.frame(f, n)
+    rows = v.reshape(-1, k, 3)
+    mid = rows[len(rows) // 2]
+    side = mid[0] - mid.mean(0)
+    at = np.stack([rows[0].mean(0), mid.mean(0) + 2 * side, rows[-1].mean(0)])
+    at = v.mean(0) + (at - v.mean(0)) * OF ** 0.5
+    up = np.cross(at[1] - at[0], at[2] - at[0])
+    c, look, flow = (np.tile(x[n // 2], (3, 1)) for x in (c, look, flow))
+    c[:, 3] *= PALE
+    look[:, 0] = 0
+    return np.concatenate([at, np.tile(up / (np.linalg.norm(up) + 1e-12), (3, 1)), c, look, flow], 1)
+
+
+def circle(v, closed, size):
+    """How far the circle of a large round piece may move, or None."""
+    wide = size * float(np.ptp(v, axis=(0, 1)).max())
+    return TRUE * wide if closed and wide > GREAT and lattice.round_(v) else None
+
+
 def lighter(s, size, far):
     """The shape with fewer rows and columns in each piece. size: how large it is ever shown. A piece that is no grid stays as it is."""
     out, faces, at, cut = [], [], 0, []
     wide = {}                                                                         # large round forms made with the same columns touch: a record and its rim keep the same ones, or a gap is seen between them
-    for first, n, f in pieces(s):
+    every = list(pieces(s))
+    dust = len(every) >= CROWD and size * float(np.median([np.ptp(s.v[a:a + n], axis=0).max() for a, n, _ in every])) < MOTE
+    for first, n, f in every[::OF] if dust else every:
         t = [getattr(s, k)[first:first + n] for k in ("v", "n", "c", "look", "flow")]
+        if dust:
+            out.append(mote(t, n, f) if lattice.frame(f, n) else np.concatenate(t, 1))
+            faces.append((np.array([[0, 1, 2]]) if len(out[-1]) == 3 else f) + at)
+            at += len(out[-1])
+            continue
         known = lattice.frame(f, n)
         cut.append((t, n, f, known))
         if known and known[2] and known[1] >= WIDE:
-            j = lattice.fewer(*(x.reshape(known[0], known[1], -1) for x in t), True, size, far)[2]
+            x = [x.reshape(known[0], known[1], -1) for x in t]
+            j = lattice.fewer(*x, True, size, far, None, circle(x[0], True, size))[2]
             wide[known[1]] = max(wide.get(known[1], j), j, key=len)
     for t, n, f, known in cut:
         box = lattice.crate(t[0], f, t[2], t[3], CRATE / max(1e-9, size)) if known else None
@@ -82,7 +124,7 @@ def lighter(s, size, far):
         elif known:
             rows, k, closed = known
             v, *rest = (x.reshape(rows, k, -1) for x in t)
-            v, i, j = lattice.fewer(v, *rest, closed, size, far, wide.get(k) if closed else None)
+            v, i, j = lattice.fewer(v, *rest, closed, size, far, wide.get(k) if closed else None, circle(v, closed, size))
             t = [v.reshape(len(i) * len(j), -1)] + [x[i][:, j].reshape(len(i) * len(j), -1) for x in rest]
             f = lattice.faces(len(i), len(j), closed)
         out.append(np.concatenate(t, 1))
@@ -100,12 +142,13 @@ def lighter(s, size, far):
 def shown(p, nodes):
     """How large each effect is ever drawn: {number of its node: scale}. The same ring is a bracelet in one move and a door in another: each has its own. A ring that spreads is at its largest when nothing is left of it: what is half gone counts for less."""
     out = {}
-    of = {i: n for i, n in nodes}
+    of = {ground(p, i): (i, n) for i, n in nodes}
     for name, clip in p.clips.items():
         fades = clip.get("extras", {}).get("fade", {})
         for i, path, t, x in p.cache[name]:
             if path == "scale" and i in of:
-                rows = fades.get(of[i]["name"])
+                i, n = of[i]
+                rows = fades.get(n["name"])
                 left = np.minimum(1, 2 * np.interp(t, [r[0] for r in rows], [r[1] for r in rows])) if rows else 1.0
                 out[i] = max(out.get(i, 0), float((np.sort(x, axis=1)[:, 1] * left).max()))      # the second axis: a beam drawn very long is not a large thing
     return out
@@ -162,6 +205,8 @@ def smoke(look):
 
 def kind(p, node, name, s):
     """When this effect is drawn: (kind, where it lies on the floor). The light of a thing that is also matter stays with it: the lines of a staff pass under its notes, the glow of a column under the smoke."""
+    if s.solid:
+        return s.solid, None
     place = None if smoke(s.look) else low(p, node, name, s.v)
     if place is not None:
         return "floor", place
@@ -184,7 +229,9 @@ def read(p):
 
     nodes.sort(key=rank)
     drawn = {n["mesh"] for _, n in nodes if n["name"] in p.clips[clip(n["name"])].get("extras", {}).get("draw", {})}
-    for m, s in shapes.items():                                                          # a place along the form says something to the noise, and to what is drawn from its start: elsewhere it only weighs
+    for m, s in shapes.items():
+        if s.solid:
+            continue                                                                     # a place along the form says something to the noise, and to what is drawn from its start: elsewhere it only weighs
         s.flow[s.flow[:, 2] == 0, 0 if m not in drawn else 1:] = 0
     return nodes, shapes, shown(p, nodes), kinds
 
@@ -198,8 +245,13 @@ def _pool(p, far, known=None):
     """far: how far the picture may move in a clip, by its name."""
     nodes, whole, size, kinds = known or read(p)
     like = {i: (n["mesh"], STEP ** math.ceil(math.log(max(1e-3, size.get(i, 1.0)), STEP) - 1e-9), far(clip(n["name"]))) for i, n in nodes}
-    shapes = {q: lighter(whole[q[0]], *q[1:]) for q in set(like.values())}
-    points = {k: [] for k in ("v", "n", "c", "look", "flow", "bone")}
+    shapes = {q: lighter(whole[q[0]], *q[1:]) for q in set(like.values()) if not whole[q[0]].solid}
+    hard = sorted(q for q in set(like.values()) if whole[q[0]].solid)
+    for q, f in zip(hard, solid.faces([(whole[m], size, far_) for m, size, far_ in hard], pieces)):
+        shapes[q] = replace(whole[q[0]], f=f, v=solid.lifted(whole[q[0]], *q[1:]))
+    nodes = sorted(nodes, key=lambda q: bool(whole[q[1]["mesh"]].solid))                  # what is solid has a table of its own, after the others
+    names, puppets, soft = [n["name"] for _, n in nodes], {}, sum(not whole[n["mesh"]].solid for _, n in nodes)
+    points = {k: [] for k in ("v", "n", "c", "look", "flow", "bone", "joints", "weights")}
     faces, ranges, runs, at = {k: [] for k in KINDS}, {k: {} for k in KINDS}, {k: [] for k in KINDS}, 0
     for b, (node, n) in enumerate(nodes):
         s = shapes[like[node]]
@@ -208,6 +260,17 @@ def _pool(p, far, known=None):
         for k in ("v", "n", "c", "look", "flow"):
             points[k].append(getattr(s, k)[used])
         points["bone"].append(np.full(len(used), b))
+        if s.joints is None:
+            points["joints"].append(np.c_[np.full(len(used), b), np.zeros((len(used), 3), int)])
+            points["weights"].append(np.tile([1.0, 0, 0, 0], (len(used), 1)))
+        else:
+            skin = p.g["skins"][n["skin"]]
+            rest = -accessor(p.g, p.data, skin["inverseBindMatrices"]).reshape(-1, 16)[:, 12:15]
+            points["joints"].append(s.joints[used] + len(names))
+            points["weights"].append(s.weights[used])
+            for j, at_ in zip(skin["joints"], rest):
+                puppets[p.nodes[j]["name"]] = j, at_, n["name"]
+                names.append(p.nodes[j]["name"])
         when, place = kinds[node]
         run = 1 * (s.look[s.f[:, 0], 3] < 0.25)                                          # a light under the matter of its own effect stays under it
         if place is not None:                                                            # seen from above in one go: what looks down is behind, as the two gos of the full model have it
@@ -221,7 +284,7 @@ def _pool(p, far, known=None):
         mine.append(g + at)
         runs[when].append(np.cumsum(np.r_[1, np.diff(run) != 0]) + (runs[when][-1][-1] if runs[when] else 0))
         at += len(used)
-    return Pool([n["name"] for _, n in nodes], {k: np.concatenate(v) for k, v in points.items()}, {k: np.concatenate(v) if v else np.zeros((0, 3), int) for k, v in faces.items()}, ranges, {k: np.concatenate(v) for k, v in runs.items() if v})
+    return Pool(names, {k: np.concatenate(v) for k, v in points.items()}, {k: np.concatenate(v) if v else np.zeros((0, 3), int) for k, v in faces.items()}, ranges, puppets, soft, {k: np.concatenate(v) for k, v in runs.items() if v})
 
 
 def worst(p, store, step=1 / 15):
@@ -230,6 +293,7 @@ def worst(p, store, step=1 / 15):
     for f in store.faces.values():
         size += np.bincount(store.points["bone"][f[:, 0]], minlength=len(size)) if len(f) else 0
     of = {n: k for k, n in enumerate(store.bones)}
+    of.update({p.nodes[p.up[j]]["name"]: of[effect] for j, _, effect in store.puppets.values()})      # a puppet has the size of its ground
     out = {}
     for name, clip in p.clips.items():
         fades = clip.get("extras", {}).get("fade", {})

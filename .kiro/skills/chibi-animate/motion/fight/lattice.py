@@ -9,6 +9,9 @@ ROUND = 1.2                                                                     
 FEW = 3                                                                                 # columns of a thread; a glow round as a ball has one more
 BALL = (4, 5)                                                                           # rows and columns of a solid ball: with fewer the head of a note is a lozenge
 GLOW = 3                                                                                # rows of a ball of light: with its two poles alone there is nothing left of a firefly
+STRAIGHT = 0.90                                                                         # a thread that never turns by more than this (the cosine) from one row to the next is a curve
+SHARP = 0.5                                                                             # what is firmer than this shows its circle
+HALO = 0.05, 4, 6                                                                       # a ball of light larger than this (in heights, as it is shown): rows and columns, or the halo of a star shrinks to a lozenge
 DROP = 0.005, (3, 4)                                                                    # a ball of this radius (in heights, as it is shown) is two or three points of a screen: it needs no more
 PUSHED = 1.35                                                                           # the sides are pushed out to keep the surface of the row, never more than this
 OUTLINE = 2.0                                                                           # a shell of light is seen by its outline alone (rim): its form counts this much more
@@ -108,6 +111,16 @@ def threads(p):
     return float(np.ptp(middle, axis=0).max()) > LONG * 2 * float(np.linalg.norm(p - middle[:, None], axis=-1).mean())
 
 
+def round_(p):
+    """A closed form whose outline is a curve the eye knows: a ball, a dome, a ring, a spiral, a crescent. Not lightning, which breaks at every step."""
+    if not threads(p):
+        return True
+    way = np.diff(p.mean(1), axis=0)
+    way = way[np.linalg.norm(way, axis=1) > 1e-6]
+    way /= np.linalg.norm(way, axis=1, keepdims=True)
+    return len(way) > 8 and bool(((way[1:] * way[:-1]).sum(1) > STRAIGHT).all())
+
+
 def surface(p):
     """What each closed row (rows, columns, 3) goes round."""
     x = p - p.mean(1, keepdims=True)
@@ -142,8 +155,8 @@ def crate(v, f, c, look, far):
     return at[q] @ axes + mid, n, d.argmin(1)[q], f
 
 
-def fewer(p, n, c, look, flow, closed, size, far, cols=None):
-    """One piece (rows, columns, ...) with fewer rows and columns. size: how large it is shown; cols: columns already chosen. Returns (places, rows kept, columns kept)."""
+def fewer(p, n, c, look, flow, closed, size, far, cols=None, near=None):
+    """One piece (rows, columns, ...) with fewer rows and columns. size: how large it is shown; cols: columns already chosen; near: the same as `far` for the circle it draws (the rows of a ring, the rows and the columns of a ball, of a dome). Returns (places, rows kept, columns kept)."""
     seen = np.sqrt(np.clip(c[..., :3], 0, 1)) * c[..., 3:]
     A = np.concatenate([seen, c[..., 3:] * (look[..., 3:] >= 0.25), look[..., :3], flow[..., :1], flow[..., 1:3] * flow[..., 2:3]], -1).astype(float)
     P, N, A = (np.ascontiguousarray(x, float) for x in (p * size, n, A))
@@ -154,16 +167,21 @@ def fewer(p, n, c, look, flow, closed, size, far, cols=None):
     area = surface(p) if closed else None
     ball = closed and max(area[0], area[-1]) < 1e-4 * area.max()
     solid = ball and look[..., 3].min() >= 0.25
-    least = DROP[1] if np.ptp(P, axis=(0, 1)).max() < 2 * DROP[0] else BALL
+    wide = float(np.ptp(P, axis=(0, 1)).max())
+    least = DROP[1] if wide < 2 * DROP[0] else BALL
+    if not solid:
+        least = HALO[1:] if wide > HALO[0] else (GLOW, FEW + 1)
     line = max(firm, LINE) if closed and not ball and threads(P) else firm
-    rows = along(P, N, A, far, line, shine)
+    ring = closed and not ball and threads(p)
+    near = far if near is None or (firm < SHARP and not ring) else min(near, far)         # a cloud has no outline
+    rows = along(P, N, A, near, line, shine)
     finer = far
-    while ball and len(rows) < min(least[0] if solid else GLOW, len(p)):
+    while ball and len(rows) < min(least[0], len(p)):
         finer *= 0.8
         rows = along(P, N, A, finer, firm, shine)
     if not closed:
         return p[rows][:, (cols := along(turn(P), turn(N), turn(A), far, firm, shine))], rows, cols
-    cols = cols if cols is not None else np.sort(around(turn(P), turn(N), turn(A), far, least[1] if solid else FEW + ball, firm, shine))
+    cols = cols if cols is not None else np.sort(around(turn(P), turn(N), turn(A), far if ring else near, least[1] if ball else FEW, firm, shine))
     q = p[rows][:, cols]
     if len(cols) < p.shape[1]:
         k = np.clip(np.sqrt(area[rows] / np.maximum(surface(q), 1e-15)), 1, PUSHED)

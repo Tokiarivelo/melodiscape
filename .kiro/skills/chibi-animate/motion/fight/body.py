@@ -13,6 +13,8 @@ SIZE, SPAN = 480, 2.0                                                           
 TIMES = 3                                                                               # moments looked at in each clip
 # A part that lies this near to a larger one is drawn on it, not kept as a shape: the line of a mouth, a crease
 FLAT = 0.007
+MANY = 400                                                                              # a part of more pieces than this is made one skin
+DULL = 0.82                                                                             # and as rough as this: a thousand small shines that look everywhere are no shine; on one skin they made wet hair
 KEEP_SHAPE = ("lash", "eye", "brow", "lamp", "chain", "cable")
 # How much finer than the rest a part is measured (shape, picture)
 FINE = {"head": (1.5, 1.6), "eye*": (1.5, 3.0), "lash*": (1.6, 1.6), "hand_*": (1.3, 1.1), "hat": (0.8, 0.9), "chain": (0.4, 0.4), "lamp_*": (0.8, 0.8), "plinth": (0.5, 0.35), "sole*": (0.7, 0.6)}
@@ -135,8 +137,8 @@ def spread(b, keep, rounds=2):
     return keep
 
 
-def hosts(full, b, keep):
-    """Parts drawn on a larger one: {part: host}. What counts is how far their seen points (of b) lie from the points of the full model."""
+def hosts(full, b, keep, lying=()):
+    """Parts drawn on a larger one: {part: host}. lying: those of `beards`, whatever their name. What counts is how far their seen points (of b) lie from the points of the full model."""
     from scipy.spatial import cKDTree
 
     size = {i: (b.part[keep] == i).sum() for i in range(len(b.names))}
@@ -145,7 +147,7 @@ def hosts(full, b, keep):
     trees = {i: cKDTree(full.v[np.unique(full.f[full.part == i])]) for i in big}
     out = {}
     for i, name in enumerate(b.names):
-        if i in trees or not size[i] or name.startswith(KEEP_SHAPE):
+        if i in trees or not size[i] or (name.startswith(KEEP_SHAPE) and i not in lying):
             continue
         q = b.v[np.unique(b.f[(b.part == i) & keep])]
         far = {j: np.quantile(t.query(q)[0], 0.97) for j, t in trees.items()}
@@ -200,6 +202,64 @@ def welded(b):
     f = one[b.f]
     ok = (f[:, 0] != f[:, 1]) & (f[:, 1] != f[:, 2]) & (f[:, 2] != f[:, 0])
     return Body(b.v[first], n / (np.linalg.norm(n, axis=1, keepdims=True) + 1e-12), b.c[first], f[ok], b.joints[first], b.weights[first], b.part[ok], b.names, b.matter, b.player)
+
+
+def parts_of(f, n):
+    """How many pieces these faces are, over n points."""
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+
+    used, q = np.unique(f, return_inverse=True)
+    q = q.reshape(-1, 3)
+    return connected_components(coo_matrix((np.ones(2 * len(q)), (np.r_[q[:, 0], q[:, 1]], np.r_[q[:, 1], q[:, 2]])), (len(used),) * 2), directed=False)[0]
+
+
+def shell(v, step=0.003, gap=0.010):
+    """One skin over a crowd of small things: grown until what is nearer than twice `gap` touches, then brought back by as much. Returns (points, normals, faces)."""
+    from scipy.ndimage import distance_transform_edt, gaussian_filter
+    from skimage.measure import marching_cubes
+
+    lo = v.min(0) - 3 * gap
+    full = np.zeros(np.ceil((v.max(0) + 3 * gap - lo) / step).astype(int) + 1, bool)
+    full[tuple(np.round((v - lo) / step).astype(int).T)] = True
+    grown = distance_transform_edt(~full) * step <= gap
+    field = gaussian_filter(gap - distance_transform_edt(grown) * step, 0.9)
+    p, f, n, _ = marching_cubes(field, 0.0, spacing=(step,) * 3)
+    a, b, c = (p[f[:, k]] for k in range(3))
+    if np.einsum("ij,ij->", a, np.cross(b, c)) < 0:
+        f = f[:, ::-1]
+        a, b, c = (p[f[:, k]] for k in range(3))
+    w = np.cross(b - a, c - a)
+    n = np.stack([np.bincount(f.ravel(), np.repeat(w[:, k], 3), len(p)) for k in range(3)], 1)
+    return p + lo, n / (np.linalg.norm(n, axis=1, keepdims=True) + 1e-12), f
+
+
+def beards(b):
+    """Parts made of hundreds of hairs that lie on another part (a stubble): they are drawn on it. One skin over them was a black patch."""
+    from scipy.spatial import cKDTree
+
+    points = {i: b.v[np.unique(b.f[b.part == i])] for i in np.unique(b.part)}
+    crowds = [i for i in points if parts_of(b.f[b.part == i], len(b.v)) >= MANY]
+    return {i for i in crowds if any(np.quantile(cKDTree(v).query(points[i])[0], 0.97) < FLAT for j, v in points.items() if j not in crowds)}
+
+
+def gathered(b, lying=()):
+    """A part made of hundreds of pieces (a head of curls: twelve thousand) becomes one skin over them. Each had kept two triangles, and its own patch of the picture; the picture, painted from the real ones, shows them still."""
+    from scipy.spatial import cKDTree
+
+    v, n, c, f, j, w, part = b.v, b.n, b.c, b.f, b.joints, b.weights, b.part
+    for i, name in enumerate(b.names):
+        mine = part == i
+        if i in lying or not mine.any() or parts_of(f[mine], len(v)) < MANY:
+            continue
+        used = np.unique(f[mine])
+        p, m, g = shell(v[used])
+        k = used[cKDTree(v[used]).query(p)[1]]
+        f, part = np.concatenate([f[~mine], g + len(v)]), np.concatenate([part[~mine], np.full(len(g), i)])
+        v, n, c, j, w = np.concatenate([v, p]), np.concatenate([n, m]), np.concatenate([c, c[k]]), np.concatenate([j, j[k]]), np.concatenate([w, w[k]])
+        b.matter[i, 0] = max(b.matter[i, 0], DULL)                                       # shared with the full figure, which the picture is painted from
+        print("  %s: one skin of %d triangles over all its pieces" % (name, len(g)))
+    return tight(Body(v, n, c, f, j, w, part, b.names, b.matter, b.player), f, part)
 
 
 def coarse(b):

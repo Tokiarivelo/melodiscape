@@ -13,7 +13,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 try:
     from motion import fx, shapes, skeleton
-    from motion.fight import bake, body, compare, lattice, pool, rays, seams, short, thin, unwrap
+    from motion.fight import bake, body, compare, lattice, pool, rays, seams, short, solid, thin, unwrap
 except ImportError as e:                                                                # numba is only there for this tool
     raise unittest.SkipTest(str(e))
 
@@ -79,13 +79,15 @@ class Files(unittest.TestCase):
             with self.subTest(path.parent.parent.name):
                 g = told(path)
                 for kind, ranges in g["scenes"][0]["extras"]["fight"]["ranges"].items():
-                    mesh = next(m for m in g["meshes"] if m["name"] == "fx_" + kind)["primitives"][0]
-                    at = 0
+                    mesh = next((m for m in g["meshes"] if m["name"] == "fx_" + kind), None)
+                    self.assertEqual(mesh is None, not ranges)                          # no stone: no mesh, nobody pays for it
+                    if mesh is None:
+                        continue
+                    mesh, at = mesh["primitives"][0], 0
                     for first, count in sorted(ranges.values()):
                         self.assertEqual(first, at)
                         at += count
                     self.assertEqual(3 * at, g["accessors"][mesh["indices"]]["count"])
-
 
     def test_the_short_moves_ride_on_the_same_joints(self):
         """`motion.fight.moves`: joints and clips only, for the skeleton and the face of the light file beside it."""
@@ -160,7 +162,7 @@ class Effects(unittest.TestCase):
 
     def test_a_drop_beside_a_wave_stays_a_drop(self):
         s = made(fx.ball(RED, fx.BODY, 48, 25), fx.moved(fx.ball(RED, fx.BODY, 14, 9), 0.01, (2, 0, 0)))
-        g = pool.lighter(s, 1.0, 0.01)
+        g = pool.lighter(s, 0.2, 0.002)                                                    # a round wave as large as the fighter would keep its circle
         drop = g.f[g.v[g.f[:, 0], 0] > 1.5]
         self.assertLess(len(g.f), 0.6 * len(s.f))
         self.assertTrue((np.ptp(g.v[np.unique(drop)], axis=0) > 0.012).all())          # still as thick as it is wide
@@ -248,6 +250,69 @@ class Effects(unittest.TestCase):
 
 
 @unittest.skipUnless(MODULES, "meshoptimizer is not there")
+class Solid(unittest.TestCase):
+    """What hides what is behind it: ink and stone (`solid.py`), and a crowd of small things."""
+
+    def setUp(self):
+        v, f = ball(0.5, (0, 0, 0), 10)
+        n, self.many, self.f = v / 0.5, len(v), f
+        line = np.r_[v, v * 1.05], np.r_[n, -n], np.r_[np.tile([0.2, 0.4, 0.9, 1], (len(v), 1)), np.tile([0.01, 0.01, 0.02, 1], (len(v), 1))]
+        self.ink = pool.Shape(*line, np.tile([0, 1, 0.3, 1.0], (2 * len(v), 1)), np.zeros((2 * len(v), 4)), np.r_[f, f[:, ::-1] + len(v)], solid="ink")
+
+    def test_ink_and_stone_are_told_from_light(self):
+        look, flow = np.tile([0, 1, 0.3, 1.0], (4, 1)), np.zeros((4, 4))
+        self.assertEqual(solid.kind(look, flow), "ink")
+        self.assertEqual(solid.kind(look, flow - [0, 0, 0, 0.5]), "stone")
+        self.assertIsNone(solid.kind(look * [1, 1, 1, 0], flow))
+        self.assertIsNone(solid.kind(look * [1, 0, 1, 1], flow))
+
+    def test_a_black_line_is_known_by_its_skin(self):
+        cut = [(a, n, f, self.ink.c[a:a + n]) for a, n, f in pool.pieces(self.ink)]
+        self.assertEqual(solid.lines(cut), {1: 0})
+
+    @unittest.skipUnless(MODULES, "meshoptimizer is not installed")
+    def test_a_line_takes_the_triangles_of_its_skin(self):
+        (g,) = solid.faces([(self.ink, 1.0, 0.03)], pool.pieces)
+        self.assertLess(len(g), len(self.ink.f) / 2)
+        skin, line = np.split(g, 2)
+        self.assertTrue((skin == line[:, ::-1] - self.many).all())
+
+    def test_paint_stands_off_its_skin(self):
+        self.assertIs(solid.lifted(self.ink, 1.0, 0.02), self.ink.v)
+        self.ink.flow[3, 2] = 1
+        off = np.linalg.norm(solid.lifted(self.ink, 1.0, 0.02) - self.ink.v, axis=1)
+        self.assertGreater(off[3], 0)
+        self.assertEqual((off > 0).sum(), 1)
+
+    def test_a_dust_is_thinned_and_a_few_sparks_are_not(self):
+        dust = lambda n: fx.join([fx.moved(fx.ball(np.ones(4), fx.FLAT, n=4, rows=3), 0.005, (k % 25 * 0.05, k // 25 * 0.05, 0)) for k in range(n)])
+        for many, left in ((500, 167), (60, 60)):
+            p = dust(many)
+            s = pool.lighter(pool.Shape(p.v, p.n, p.c, p.look, p.flow, p.f), 1.0, 0.02)
+            self.assertEqual(len(np.unique(s.piece)), left)
+
+    def test_hairs_on_a_skin_are_drawn_on_it_and_a_head_of_curls_is_not(self):
+        v, f = ball(0.05, (0, 0, 0), 40)
+        r = np.random.default_rng(1).normal(size=(body.MANY + 20, 3))
+        r /= np.linalg.norm(r, axis=1, keepdims=True)
+
+        def hairs(off):
+            return (r[:, None] * off + 0.0005 * np.eye(3)[None]).reshape(-1, 3), np.arange(3 * len(r)).reshape(-1, 3)
+        sets = [(v, f), hairs(0.0505), hairs(0.065)]
+        at = np.cumsum([0] + [len(x) for x, _ in sets])
+        b = SimpleNamespace(v=np.concatenate([x for x, _ in sets]), f=np.concatenate([g + a for (_, g), a in zip(sets, at)]), part=np.repeat([0, 1, 2], [len(g) for _, g in sets]))
+        self.assertEqual(body.beards(b), {1})
+
+
+class Curves(unittest.TestCase):
+    def test_what_the_eye_knows_as_a_curve(self):
+        a = np.linspace(0, 4 * np.pi, 60)
+        tube = lambda way: fx.tube(way, np.full(len(way), 0.01), np.ones((len(way), 4)), n=5).v.reshape(len(way), 5, 3)
+        self.assertTrue(lattice.round_(tube(np.c_[np.cos(a), 0.1 * a, np.sin(a)])))
+        zigzag = np.c_[np.arange(60) * 0.05, 0.05 * (np.arange(60) % 2), np.zeros(60)]
+        self.assertFalse(lattice.round_(tube(zigzag)))
+
+
 class Order(unittest.TestCase):
     def test_the_same_faces_in_another_order(self):
         """Every group keeps its own faces, turned the same way; the points nobody uses are gone."""
