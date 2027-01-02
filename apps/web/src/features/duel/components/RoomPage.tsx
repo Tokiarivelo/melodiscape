@@ -118,6 +118,8 @@ export function RoomPage({ id, grade = null }: RoomPageProps) {
       {!failed && seat && seen && !closed && !bout && (
         <RoomLobby
           busy={fight.loading}
+          calm={calm}
+          facts={facts?.[side] ?? null}
           fighters={all}
           host={side === 0}
           id={seat.room}

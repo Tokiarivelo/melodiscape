@@ -1075,3 +1075,4 @@ repository:
 - What pictures found and no number did: a goatee that was a black patch, stripes under the fur, dragons without legs, and, only from near, smeared mouths and a brow gone. The last cost 70 kB to cure: triangles are cheap in the file, pictures are not.
 - No browser could be used: the real viewer was drawn by Node, in software, to compare the full and the light models.
 - Skills used: `start`, `chibi-animate` (§ 5m), `chibi-gallery`, `making-stage`, `handoff`.
+- Same day, after the owner looked for the grid online: the tag `v1.12.0` was on the commit of `v1.11.0`, so the old version had been deployed again. Then the place chosen by pictures and combo tips while one chooses (O.7).

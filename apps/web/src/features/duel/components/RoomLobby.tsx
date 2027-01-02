@@ -1,6 +1,7 @@
 'use client';
 
 import { Button, Icon } from '@/components/ui';
+import type { FighterFacts } from '@/engine/duel/types';
 import { useT } from '@/i18n';
 import type { CatalogSong } from '@/lib/catalog-api';
 import { MENU_BODY, MENU_PANEL, SELECT } from '../consts/panel.consts';
@@ -8,6 +9,7 @@ import type { DuelFighter } from '../lib/fighters';
 import type { RoomSeen, Through } from '../lib/net/room';
 import type { Deal } from '../lib/net/talk';
 import { Choice } from './Choice';
+import { ComboTip } from './ComboTip';
 import { DuelKeys, DuelTips } from './DuelKeys';
 import { FighterPick } from './FighterPick';
 import { LineQuality } from './LineQuality';
@@ -23,6 +25,9 @@ interface RoomLobbyProps {
   readonly songs: readonly CatalogSong[];
   /** Relays the server gave us; a choice is shown when there are two. */
   readonly relays: readonly Through[];
+  /** What our fighter can do, once its files are there; `calm`: nothing moves by itself. */
+  readonly facts: FighterFacts | null;
+  readonly calm: boolean;
   readonly keyboard: boolean;
   /** The fighters are on the stage. */
   readonly loaded: boolean;
@@ -34,7 +39,7 @@ interface RoomLobbyProps {
 }
 
 /** In the room, between two matches: who is there, how good the line is, what is chosen, and who is ready. */
-export function RoomLobby({ id, seen, host, fighters, songs, relays, keyboard, loaded, busy, onChoose, onRelay, onReady, onLeave }: RoomLobbyProps) {
+export function RoomLobby({ id, seen, host, fighters, songs, relays, facts, calm, keyboard, loaded, busy, onChoose, onRelay, onReady, onLeave }: RoomLobbyProps) {
   const t = useT('duel');
   const { other, trip, path, through, versions, mine, theirs, deal, ready } = seen;
   const here = other === 'here';
@@ -79,7 +84,7 @@ export function RoomLobby({ id, seen, host, fighters, songs, relays, keyboard, l
         {deal && !host && (
           <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
             <dt className="text-[var(--mw-text-muted)]">{t('place')}</dt>
-            <dd className="truncate">{titleOf(deal.place)}</dd>
+            <dd className="truncate">{deal.place && fighters.some((f) => f.id === deal.place) ? t('placeOf', { name: titleOf(deal.place) }) : t('room.unknown')}</dd>
             <dt className="text-[var(--mw-text-muted)]">{t('music')}</dt>
             <dd className="truncate">{songTitle(deal.music)}</dd>
           </dl>
@@ -98,6 +103,9 @@ export function RoomLobby({ id, seen, host, fighters, songs, relays, keyboard, l
           {keyboard ? <DuelKeys two={false} /> : <DuelTips />}
         </details>
         <p className="text-xs text-[var(--mw-text-muted)]">{t('room.address')}</p>
+      </div>
+      <div className="px-4 pt-2">
+        <ComboTip calm={calm} facts={facts} />
       </div>
       <div className="flex gap-2 p-4 pt-2">
         <Button busy={busy || ready.mine} className="h-12 flex-1" disabled={!here || versions || !loaded || !theirs || !deal} onClick={onReady} variant="primary">

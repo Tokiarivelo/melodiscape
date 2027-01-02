@@ -113,5 +113,7 @@ One task = one commit (`20-chibi-duel: <n> <summary>`). One phase = one branch, 
   - _Requirements: 4.1, 14.3_
 - [x] O.5 Combos and balance of the 55 new pairs
   - _Requirements: 14.4, 12.1_
+- [x] O.7 The place by pictures, and combo tips on the screens of choice (owner's request, 2027-01-02)
+  - _Requirements: 14.5, 14.6_
 - [ ] O.6 Human: play them on a phone and in a headset; say who is too strong
   - _Requirements: 3, 12.1_

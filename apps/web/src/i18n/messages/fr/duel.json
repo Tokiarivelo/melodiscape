@@ -147,6 +147,8 @@
   "comboWon": "Réussi !",
   "comboShow": "Montre-moi",
   "comboNext": "Enchaînement suivant",
+  "comboTip": "Astuce combo",
+  "comboTakes": "dégâts {damage}",
   "comboStop": "Arrêter l'apprentissage",
   "moves": "Tous les coups",
   "from.near": "de près",
