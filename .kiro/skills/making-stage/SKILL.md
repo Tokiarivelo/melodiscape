@@ -100,7 +100,7 @@ light on a black, a white and a red object.
 
 - **An object**: one line in `engine/making/objects.ts`; its picture `apps/web/public/making/<id>.webp` (320 x 240); `object.<id>` in `i18n/messages/{en,fr,mg}/making.json`. `objects.test.ts` fails until all three exist. The picture comes from the atelier: add the object to `atelier/catalogue.json`, build, `node check.cjs OUT thumbs <id>`, then convert to webp. Quicker, and the same light: `node look.cjs shot vehicle:<id> <id>.png --paint '#...' --size 640x480 --bare 1 66`. After a change of light, make them all again (44 in two minutes, four at a time).
 - **A chapter of a new machine**: `chapter.<id>` in the three catalogues and in `CHAPTERS` of `making.consts.ts`.
-- **A character**: only an **original** one, never a licensed one, never the likeness of a real person. Add it to `CAST` in `scripts/chibi/build_gallery.py` (writes `"cast": {"version": "anim", "portrait": "portrait.webp"}` in its manifest) and put `portrait.webp` in its `anim/` folder. Nothing else opens a generation to the public: the rest of the gallery stays behind the moderators' door.
+- **A character**: only an **original** one, never a licensed one, never the likeness of a real person. Add it to `CAST` in `scripts/chibi/build_gallery.py` (writes `"cast": {"version": "anim", "portrait": "portrait.webp"}` in its manifest) and put `portrait.webp` in its `anim/` folder. Nothing else opens a generation to the public: the rest of the gallery stays behind the moderators' door. Figures marked `"only": "duel"` are public for the duel and never offered here (`useSongCast`).
 
 ## 6. The page "L'atelier" (`atelier/`)
 

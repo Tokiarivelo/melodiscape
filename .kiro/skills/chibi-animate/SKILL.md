@@ -252,7 +252,11 @@ Look: `node look/look.cjs pair FULL.glb LIGHT.glb OUT.png --gpu 1` (eight angles
 - **Over 4 MB**: `--picture 1792 --normals 896` first (nobody sees it), then `--store` lower. Zstandard at level 20 took a tenth off the pictures for nothing; a higher loss of UASTC takes minutes and gives 2 %.
 - **More than 256 effects**: the number of the bone does not fit in a byte (Vavahady, 357). `file.py` writes two.
 - After a new fighter: `node scripts/duel-combos.mjs --who=NAME` and `--write`, `duel-balance.mjs --all` (from `apps/web`; `--moves=` and `--fights=FOLDER` for files not in the gallery yet), its name in `WHO` (`scripts/lib/duel-rules.mjs`, `look/duel.cjs`) and in `gallery.fixture.ts`.
-- Not in the store yet: effects with bones of their own (cats), ink, stone. The tool refuses them by name.
+- **Ink, stone, effects with bones of their own** (`solid.py`, 2027-01-02: cats, dragons, a stone giant): a second skin, drawn first. The black line keeps the triangles of its skin, or it comes through; the skin under paint moves less and the paint stands off it, or stripes sink. `solid.kind` tells them by their look.
+- **A dragon without legs or horns**: too few triangles in the store, not a fault of the simplifier. They cost five bytes each: give `--store` what a smaller `--picture` frees (Landy: 92,000 to 158,000), and the move that holds one dragon is whole again.
+- **A black patch for a goatee**: hairs that lie on a part are drawn on it (`body.beards`); only a crowd that stands off becomes one skin.
+- **Domes, moons and whirls with corners**: `pool.circle` holds the circle of what is large and round. Look at every power from near, again.
+- **No browser in the session**: the bundle of `look/` runs in Node with a WebGL 2 library and software drawing. Right for the picture, never for the speed.
 Tests: `tests/test_fight.py` (budget and moves of every `fight.glb` of the gallery).
 
 ### The short moves of a duel (`motion/fight/short.py`, `moves.py`)

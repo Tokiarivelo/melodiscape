@@ -373,7 +373,7 @@ Made with `--picture 1792 --normals 896`; Vavahady, whose 357 effects weigh more
 - **A ball of light keeps three rows** (`lattice.GLOW`): with its two poles alone the fireflies had gone.
 - A level with more than 3 % of wrong colours is made again with a quarter more triangles (`FULLER`) in place of stopping.
 
-The figures only moderators see (Thor, Jack, Sakamanga, Landy, Tany) have no fight version: rule 4.1. Effects with bones, ink and stone would have to be added to the store for three of them.
+The five others (Thor, Jack, Sakamanga, Landy, Tany) came after: § Phase O.
 
 ## Combos and balance
 
@@ -381,8 +381,52 @@ The figures only moderators see (Thor, Jack, Sakamanga, Landy, Tany) have no fig
 is not the water's, and `null` when the combo cannot be done: Lokanga's fourth blow falls too late for the two that end on it. `duel-combos.mjs --write` writes it.
 
 `duel-balance.mjs`, 160 matches for each of the 36 pairs at the normal level, share of its matches each wins: Vavahady 55.6, Voninafo 55.4, Feo 51.7, Ravinala 51.3, Ondin 51.3, Fanilo 47.7, Rivotra 47.1, Lokanga 46.0, Jiro 43.9 %. Three are a little outside 45 to 55 %; the widest pair is
-Vavahady against Rivotra, 65 to 35. The reach and the number of blows of the powers make it. Left to the owner (N.6): no rule was changed, so `RULES_VERSION` stays 3. Largest combo without the ultimate: 347 (23 %).
+Vavahady against Rivotra, 65 to 35 (with the fourteen: § Phase O). The reach and the number of blows of the powers make it. Left to the owner (N.6): no rule was changed, so `RULES_VERSION` stays 3. Largest combo without the ultimate: 347 (23 %).
 
 ## The menu
 
 `FighterPick`: portraits in rows of five, a radio group with arrows, used for both sides and in a room. `pairOf(all, mine, theirs, luck)` decides who stands on the stage; `luck` is drawn once a visit, again when chance is pressed and when a fight is left. `?at=` and `?show=1` take no luck: a measure is the same each time.
+
+# Phase O: all fourteen
+
+## What the store holds now (`motion/fight/solid.py`)
+
+Two kinds beside light, matter, smoke and floor: **ink** (a drawn beast, a dragon, a paw: toon colours, a black line that is the skin turned inside out a little further away) and **stone** (Tany's: what hides, takes light and throws a shadow).
+
+- They hide what is behind them, so they are drawn first, from a second skin of their own. An effect may bring bones: each bone of a cat is a joint of that skin, named `bone_<move>_<number>_<joint>`; the page finds the effect it belongs to (`effectOf`) and gives every bone the fade of the cat.
+- **The line keeps the triangles of its skin** (`solid.lines`): thinned apart, black came through the white.
+- **The skin under paint moves less** (`SKIN`), and the paint (an eye, a stripe) stands off it (`LIFT`): a stripe had gone under the fur.
+- Stone is painted from the place it had before it moved (`gBone` in `chibi-stone.ts`): one picture for every stone, whatever the bone does.
+- At most 10 primitives all the same: a fighter without stone has no mesh for it.
+
+## What the builder learnt
+
+- **A beard is drawn on the chin** (`body.beards`): hundreds of hairs that lie on a part. One skin over them, right for a head of curls, was a black patch on Jack's.
+- **A large round thing keeps its circle** (`pool.circle`, `lattice.round_`): domes, rings, moons, smooth spirals; a lightning is not one.
+- **Dust is thinned by number, not by form** (`pool.CROWD`, `MOTE`, `OF`): one spark in three, a little paler each.
+- **`--store` before `--picture`**: effects cost about five bytes a triangle, a picture a tenth smaller gives 100 kB back and nobody sees it. Landy's dragons had lost legs, horns and spikes at 92,000; at 158,000 the one of each power is whole.
+
+| | MB | Triangles at the worst moment | Body by level | Outline by level | Options |
+|---|---|---|---|---|---|
+| Thor | 3.91 | 39,873 | 21,996 / 10,558 / 4,399 | 99.5 / 99.0 / 97.9 % | `--picture 1344 --normals 672 --store 150000` |
+| Jack | 3.94 | 38,947 | 21,634 / 10,384 / 4,326 | 99.0 / 98.6 / 97.7 % | `--picture 1792 --normals 896 --effects 17600 --store 125000` |
+| Sakamanga | 3.99 | 39,325 | 21,924 / 10,522 / 4,383 | 98.7 / 97.6 / 94.8 % | `--picture 1280 --normals 640 --effects 17400 --store 95000` |
+| Landy | 3.96 | 39,227 | 17,935 / 8,592 / 4,476 | 98.7 / 97.8 / 96.7 % | `--picture 1408 --normals 704 --triangles 18000 --effects 20900 --store 158000` |
+| Tany | 3.87 | 36,051 | 21,860 / 10,480 / 4,372 | 98.5 / 97.7 / 95.8 % | `--picture 1408 --normals 704 --store 82000` |
+
+Seen beside the full models, from eight angles and at eight moments. What still differs: in Landy's ultimate, where three dragons fly at once, they are simpler (whiskers, some spikes); some of Sakamanga's cats lose a few stripes; hair shines in larger patches; Thor's whirl has corners from very near;
+in Jack's ultimate the flash covers the word for a moment, and the red middle of his clock is white.
+
+## Open to the duel alone
+
+`"cast": {"version": "anim", "portrait": "portrait.webp", "only": "duel", "name": "Thor"}` in the manifest (`DUEL_ONLY` in `build_gallery.py`). The API says `only`, gives no `model_url`, and answers 404 for the full model and the detail; the choice of a song (`useSongCast`) leaves them out. The entrance, the ultimate and the victory of these five are seen on the light version on every device (2.4).
+To close one again: take `"cast"` out of its manifest and its line out of `DUEL_ONLY`.
+
+## Combos and balance of the fourteen
+
+All 21 combos of everybody hold for each of the five. 160 matches for each of the 55 new pairs at the normal level, with the 36 of phase N, share of its matches each wins: Tany 53.9, Jack 53.8, Thor 53.7, Feo 52.9, Voninafo 52.6, Landy 52.4, Vavahady 52.3, Sakamanga 50.9, Ravinala 49.5, Ondin 48.7, Fanilo 47.1, Rivotra 44.7, Lokanga 44.6, Jiro 43.2 %.
+Three are a little under 45 %; the widest new pair is Thor against Ondin, 62 to 38. No rule was changed, `RULES_VERSION` stays 3. Largest combo without the ultimate in these matches: 370 (25 %).
+
+## Seen without a browser
+
+This session had none. The real viewer and the real stage of the duel were drawn by Node with a WebGL 2 library made for it, on the processor: right for form, colour and order of drawing, worthless for speed. **Not measured**: a real phone, a headset, the page itself in a browser with the new fighters.

@@ -43,3 +43,4 @@ Place (`chibi-decor/sets.py`): landy: a terrace among peaks in the mist.
 ## Left
 - The sword hangs straighter than drawn. Skirt, shoes, profile and back are guesses. Heaviest figure of all. No print file.
 - The skirt was a ball of rags in every somersault: the hips spun without the feet and the legs crossed. A skirt now has its own joints behind and in front of the legs (chibi-animate § 5l).
+- Fight version (`chibi-animate` § 5m, 2027-01-02): `--picture 1408 --normals 704 --triangles 18000 --effects 20900 --store 158000`, 3.96 MB, 39,227 triangles at the worst moment, outlines the same at 98.7 / 97.8 / 96.7 %. Each dragon is whole in its power, simpler in the ultimate where three fly. Open to the duel alone by the owner's word (spec 20, rule 4.1).
