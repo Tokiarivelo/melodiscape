@@ -4,8 +4,12 @@
  */
 import type { Mesh, Object3D, SkinnedMesh } from 'three';
 
-/** In the order they are drawn: what lies on the floor, water and dust and their own light over it, then the rest of the light. */
-export const FIGHT_KINDS = ['floor', 'matter', 'light'] as const;
+/**
+ * In the order they are drawn: what lies on the floor, water and dust and their own light over it, then the rest of the light. Then what is solid, in a table of its own: bodies drawn in ink, some with
+ * bones of their own, and stone.
+ */
+export const FIGHT_KINDS = ['floor', 'matter', 'light', 'ink', 'stone'] as const;
+export const SOLID_KINDS: readonly FightKind[] = ['ink', 'stone'];
 export type FightKind = (typeof FIGHT_KINDS)[number];
 
 /** For each move, the first triangle of its effects and how many. */
@@ -40,7 +44,7 @@ export function readFight(extras: unknown): FightTold | null {
   const told = (extras as { fight?: Record<string, unknown> } | null | undefined)?.fight;
   if (!told || told.version !== VERSION) return null;
   const ranges = (told.ranges ?? {}) as Partial<Record<FightKind, unknown>>;
-  return { ranges: { floor: rangesOf(ranges.floor), matter: rangesOf(ranges.matter), light: rangesOf(ranges.light) }, effects: whole(told.effects) ? told.effects : 0 };
+  return { ranges: { floor: rangesOf(ranges.floor), matter: rangesOf(ranges.matter), light: rangesOf(ranges.light), ink: rangesOf(ranges.ink), stone: rangesOf(ranges.stone) }, effects: whole(told.effects) ? told.effects : 0 };
 }
 
 /** The pieces of a fight version; null when its body is missing. */

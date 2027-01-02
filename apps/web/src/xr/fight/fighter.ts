@@ -85,7 +85,7 @@ export class Fighter {
     this.body = root.getObjectByName('body') ?? root;
     this.jolt = new FightJolt(root);
     this.facts = factsOf(clips);
-    this.effects = new FightEffects(root, parts, told, films, this.height, quality.lamps);
+    this.effects = new FightEffects(root, parts, told, films, this.height, quality.lamps, quality.shadows > 0);
     this.mixer = new AnimationMixer(root);
     this.actions = new Map(
       clips.map((clip) => {

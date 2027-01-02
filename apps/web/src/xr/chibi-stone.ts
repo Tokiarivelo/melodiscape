@@ -173,16 +173,42 @@ const FRAGMENT_LIGHT = /* glsl */ `
 }
 `;
 
+/** `POOLED`: every stone of a figure in one mesh, a bone for each, as `EFFECT_VERTEX`: its fade is read in the table, its normals and its grain follow its own size, pulled along one side or not. */
+const POOLED_HEAD = /* glsl */ `
+uniform highp sampler2D uMarks;
+uniform float uFirst;
+varying float vFade;
+mat4 gBone;
+`;
+const POOLED_NORMAL = /* glsl */ `
+gBone = bindMatrixInverse * getBoneMatrix(skinIndex.x) * bindMatrix;
+vFade = texelFetch(uMarks, ivec2(int(skinIndex.x + uFirst), 0), 0).x;
+objectNormal = mat3(gBone) * (objectNormal / max(vec3(dot(gBone[0].xyz, gBone[0].xyz), dot(gBone[1].xyz, gBone[1].xyz), dot(gBone[2].xyz, gBone[2].xyz)), vec3(1e-8)));
+`;
+const POOLED_BODY = VERTEX_BODY.replace(/vStone = .*;/, 'vStone = position * vec3(length(gBone[0].xyz), length(gBone[1].xyz), length(gBone[2].xyz)) / uTall;')
+  .replace('vOut = objectNormal;', 'vOut = normal;')
+  .concat('if (vFade < 0.003) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);\n');
+
+/** The table of a fight version (`fight/fight-effects.ts`) and where its stones begin in it. */
+export interface StonePool {
+  marks: IUniform<DataTexture>;
+  first: number;
+}
+
 /** Shared by all the stones of a figure (`tall`: its height; `floor`: as in `ChibiEffects`), its fade its own. */
-export function stoneMaterial(tall: number, floor: IUniform<Vector2>, fade: IUniform<number>): MeshStandardMaterial {
+export function stoneMaterial(tall: number, floor: IUniform<Vector2>, fade: IUniform<number>, pool?: StonePool): MeshStandardMaterial {
   const material = new MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 });
   material.name = 'stone';
   // Drawn while the figure loads, not in the middle of its first blow.
   const uGrain = { value: grainTexture() };
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, { uGrain, uTall: { value: tall }, uFloor: floor, uFade: fade });
-    shader.vertexShader = `uniform float uTall;\n${VERTEX_HEAD}${shader.vertexShader}`.replace('#include <project_vertex>', VERTEX_BODY);
-    shader.fragmentShader = `${FRAGMENT_HEAD}${shader.fragmentShader}`
+    shader.vertexShader = `uniform float uTall;\n${VERTEX_HEAD}${shader.vertexShader}`;
+    if (pool) {
+      Object.assign(shader.uniforms, { uMarks: pool.marks, uFirst: { value: pool.first } });
+      shader.vertexShader = `${POOLED_HEAD}${shader.vertexShader}`.replace('#include <skinnormal_vertex>', POOLED_NORMAL).replace('#include <project_vertex>', POOLED_BODY);
+    } else shader.vertexShader = shader.vertexShader.replace('#include <project_vertex>', VERTEX_BODY);
+    shader.fragmentShader = `${pool ? FRAGMENT_HEAD.replace('uniform float uFade;', 'varying float vFade;\n#define uFade vFade') : FRAGMENT_HEAD}${shader.fragmentShader}`
       // Still in the ground, or going out: the floor of the stage is only a shadow, it hides nothing.
       .replace('#include <clipping_planes_fragment>', `if (uFloor.x > 0.0 && vHigh < 0.0) discard;\nif (uFade < fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))))) discard;\n#include <clipping_planes_fragment>`)
       .replace('#include <color_fragment>', FRAGMENT_MATTER)
@@ -190,6 +216,6 @@ export function stoneMaterial(tall: number, floor: IUniform<Vector2>, fade: IUni
       .replace('#include <normal_fragment_maps>', FRAGMENT_NORMAL)
       .replace('#include <emissivemap_fragment>', FRAGMENT_LIGHT);
   };
-  material.customProgramCacheKey = () => 'chibi-stone';
+  material.customProgramCacheKey = () => (pool ? 'chibi-stone-pooled' : 'chibi-stone');
   return material;
 }
