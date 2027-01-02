@@ -89,11 +89,13 @@ class ChibiGallery(ContractModel):
 
 
 class ChibiCastMember(ContractModel):
-    """An original character that a song can make and move."""
+    """A character anyone may see: a song can make and move it, or it only fights."""
 
     id: str
     title: str = Field(max_length=120)
-    model_url: str = Field(description="Served by `GET /api/chibi/cast/{generation}/{file}` (public).")
+    model_url: str | None = Field(
+        description="Served by `GET /api/chibi/cast/{generation}/{file}` (public); null when it only fights."
+    )
     yaw: int = Field(default=0, ge=-180, le=180)
     detail_url: str | None = None
     place_url: str | None = None
@@ -103,7 +105,7 @@ class ChibiCastMember(ContractModel):
 
 
 class ChibiCast(ContractModel):
-    """The characters anyone may play a song with, oldest first."""
+    """The characters anyone may play a song with or fight with, oldest first."""
 
     model_config = ConfigDict(title="ChibiCast")
 

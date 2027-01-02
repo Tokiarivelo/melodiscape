@@ -22,7 +22,7 @@ relative paths taken from `apps/api` or the process's own folder). A mirror only
 generations (never one holding more files than the rebuilt copy): what only it holds is never deleted. `--private` defaults to `CHIBI_PRIVATE_DIR`,
 else `~/chibi-private` when it exists.
 
-Never under `apps/web/public`: the files are served to moderators only, by the API.
+Never under `apps/web/public`: the API serves them, to moderators, and to anyone for what the cast opens (`CAST`, `DUEL_ONLY`).
 """
 
 import argparse
@@ -38,8 +38,10 @@ STUDY = ROOT / "docs/reference/figurines/copies"
 LICENSED = "Licensed character: personal use only, not MIT, never shipped"
 PRIVATE = "Private likeness: moderators only, never published"
 ORIGINAL = "Original Melodiscape character (MIT)"
-SHEET = "Look taken from a character sheet sent by the owner, its author not known: personal use, not MIT, not shipped"
-ADVERT = "Look taken from a third-party picture sent by the owner: personal use, not MIT, not shipped"
+# The owner opened five figures to the duel, knowing what their rights are (spec 20, requirement 4.1).
+OPENED = "light version open to the duel by the owner's decision (2027-01-01)"
+SHEET = f"Look taken from a character sheet sent by the owner, its author not known: not MIT; {OPENED}"
+ADVERT = f"Look taken from a third-party picture sent by the owner: not MIT; {OPENED}"
 
 
 def wear_items(path: Path) -> list[dict]:
@@ -108,7 +110,7 @@ GENERATIONS = [
     },
     {
         "id": "gen3-thor", "number": 3, "title": "Winged-helmet hammer hero", "date": "2026-12-12",
-        "method": "AI path: TripoSR on CPU, then Blender correction", "rights": LICENSED,
+        "method": "AI path: TripoSR on CPU, then Blender correction", "rights": f"Licensed character: not MIT; {OPENED}",
         "summary": "First generation with the image-to-3D method: generate, inspect, correct. Rubber finish, then "
                    "photo palette transfer and ironed, folded cape.",
         "versions": [
@@ -155,7 +157,7 @@ GENERATIONS = [
     },
     {
         "id": "gen5-self", "number": 5, "title": "The user's own chibi, from a selfie", "date": "2026-12-12",
-        "method": "Primitive and SVG tries, then the AI path on an image-generator sheet", "rights": PRIVATE,
+        "method": "Primitive and SVG tries, then the AI path on an image-generator sheet", "rights": f"Private likeness of the owner; {OPENED}",
         "summary": "Straight from the selfie both tries looked generic. A figurine sheet made with an image generator "
                    "then went through TripoSR and the correction, with a painted-figurine finish in v2.",
         "versions": [
@@ -599,6 +601,8 @@ GENERATIONS = [
 
 # Original characters anyone may play a song with (`/api/chibi/cast`). Never a likeness, never a figure under someone's licence.
 CAST = frozenset({"gen9-ondin", "gen10-ravinala", "gen11-feo", "gen12-fanilo", "gen12-jiro", "gen12-lokanga", "gen12-rivotra", "gen12-voninafo", "gen13-vavahady"})
+# Opened to the duel alone by the owner (2027-01-01): their light version, never their full model, never a song. The name the public reads.
+DUEL_ONLY = {"gen3-thor": "Thor", "gen5-self": "Jack", "gen14-sakamanga": "Sakamanga", "gen15-landy": "Landy", "gen16-tany": "Tany"}
 PORTRAIT = "portrait.webp"
 
 
@@ -741,11 +745,13 @@ def build(out: Path, private: Path | None, forge: Path | None, only: tuple[str, 
                 wear = wear | {"moves": "moves.glb"}
             versions.append({k: val for k, val in ver.items() if k != "root"} | {"model": model, "images": images} | wear)
         manifest = {k: val for k, val in gen.items() if k != "id"} | {"versions": versions}
-        if gen["id"] in CAST:
+        if gen["id"] in CAST or gen["id"] in DUEL_ONLY:
             face = bases.get("anim") and next((bases["anim"] / Path(v["model"]).parent / PORTRAIT for v in gen["versions"] if v["id"] == "anim"), None)
             if face and face.is_file():
                 shutil.copyfile(face, gen_dir / "anim" / PORTRAIT)
             manifest["cast"] = {"version": "anim", "portrait": PORTRAIT}
+            if gen["id"] in DUEL_ONLY:
+                manifest["cast"] |= {"only": "duel", "name": DUEL_ONLY[gen["id"]]}
         (gen_dir / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
         if gen_dir != final_dir:
             shutil.rmtree(final_dir, ignore_errors=True)

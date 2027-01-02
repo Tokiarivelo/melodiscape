@@ -35,11 +35,12 @@ describe('MakingStage', () => {
   });
 
   it('gives the character to the song and offers the others', async () => {
-    loadCast.mockResolvedValue([member('one'), member('two')]);
+    loadCast.mockResolvedValue([{ ...member('fighter'), modelUrl: null }, member('one'), member('two')]);
     const choose = vi.fn();
     render(<MakingStage make={{ kind: 'chibi', id: null }} song={song} clock={clock} onChoose={choose} onLoaded={vi.fn()} />);
     await waitFor(() => expect(chibi.perform).toHaveBeenCalledWith(song));
     expect(chibi.show).toHaveBeenCalledWith('/api/chibi/cast/one/figure.glb', 0, null);
+    expect(screen.queryByRole('button', { name: 'fighter' })).toBeNull(); // one of the duel alone makes no song
     fireEvent.click(screen.getByRole('button', { name: 'two' }));
     expect(choose).toHaveBeenCalledWith({ kind: 'chibi', id: 'two' });
   });

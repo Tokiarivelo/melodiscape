@@ -18,6 +18,9 @@ An original character that anyone may play a song with adds, next to ``"versions
 
     "cast": {"version": "anim", "portrait": "portrait.webp"}
 
+One the owner opened to the duel alone adds ``"only": "duel"`` (its full model and its detail are then never public)
+and, when its title is not a name, ``"name"``.
+
 A version's files sit in `<dir>/<generation>/<version>/`. Only files a manifest lists are ever served.
 """
 
@@ -131,7 +134,8 @@ class FilesystemGalleryStore:
         if not isinstance(version, str) or not is_safe_segment(version):
             return None
         shown = isinstance(portrait, str) and is_safe_segment(portrait) and (gen_dir / version / portrait).is_file()
-        return Cast(version, portrait if shown else None)
+        name = _text(raw, "name", 120)
+        return Cast(version, portrait if shown else None, duel_only=raw.get("only") == "duel", name=name or None)
 
     def generations(self) -> list[Generation]:
         if not self._root.is_dir():

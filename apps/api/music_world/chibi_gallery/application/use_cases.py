@@ -17,7 +17,7 @@ class ListGenerations:
 
 
 class ListCast:
-    """The original characters anyone may play a song with."""
+    """The characters anyone may see: those a song can make, and those that only fight."""
 
     def __init__(self, store: GalleryStore) -> None:
         self._store = store
@@ -58,7 +58,9 @@ class GetCastFile:
         version = figure.cast_version if figure else None
         if figure is None or figure.cast is None or version is None:
             raise NotFoundError("no such file")
-        shown = {version.model, version.detail, version.place, version.fight, version.moves, figure.cast.portrait}
+        shown = {version.place, version.fight, version.moves, figure.cast.portrait}
+        if not figure.cast.duel_only:
+            shown |= {version.model, version.detail}
         if name not in shown:
             raise NotFoundError("no such file")
         return await self._get.execute(generation, version.id, name)

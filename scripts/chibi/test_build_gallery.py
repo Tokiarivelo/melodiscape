@@ -74,6 +74,22 @@ class Mirrors(unittest.TestCase):
             self.assertEqual((out / "g" / "new" / "00-new.glb").read_bytes(), b"glb")
             self.assertFalse((out / "other").exists())
 
+    def test_a_figure_open_to_the_duel_alone_is_named_and_marked_as_such(self):
+        """Its full model stays with the moderators: what the API may serve is read from these lines."""
+        self.assertFalse(set(B.DUEL_ONLY) & set(B.CAST))
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            refs, out = d / "refs", d / "out"
+            refs.mkdir()
+            for f in ("new.glb", "fight.glb", "moves.glb"):
+                (refs / f).write_bytes(b"glb")
+            gens = [{"id": "g", "number": 1, "versions": [B.v("anim", "New", model="new.glb")]}]
+            with mock.patch.object(B, "GENERATIONS", gens), mock.patch.object(B, "REFS", refs), mock.patch.object(B, "DUEL_ONLY", {"g": "Gita"}), mock.patch("sys.stdout"):
+                B.build(out, None, None, ("g",))
+            made = json.loads((out / "g" / "manifest.json").read_text())
+            self.assertEqual(made["cast"], {"version": "anim", "portrait": B.PORTRAIT, "only": "duel", "name": "Gita"})
+            self.assertEqual([made["versions"][0][k] for k in ("fight", "moves")], ["fight.glb", "moves.glb"])
+
     def test_a_source_that_is_a_link_to_the_gallery_survives_a_rebuild(self):
         with tempfile.TemporaryDirectory() as d:
             refs, out = Path(d) / "refs", Path(d) / "out"

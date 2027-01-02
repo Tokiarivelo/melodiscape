@@ -1,6 +1,6 @@
 """`/api/admin/chibi`: the chibi figurine generations (moderators only: 404 for everyone else).
 
-`/api/chibi/cast`: the original characters among them that anyone may play a song with.
+`/api/chibi/cast`: the characters among them that anyone may play a song with or fight with.
 """
 
 from typing import Annotated
@@ -105,27 +105,28 @@ async def get_file(generation: Segment, version: Segment, name: Segment, service
 
 def _member(g: Generation) -> ChibiCastMember | None:
     version = g.cast_version
-    if version is None or version.model is None:
+    if g.cast is None or version is None or version.model is None:
         return None
+    whole = not g.cast.duel_only
 
     def url(name: str | None) -> str | None:
         return f"{CAST_PREFIX}/{g.id}/{name}" if name else None
 
     return ChibiCastMember(
         id=g.id,
-        title=g.title,
-        model_url=f"{CAST_PREFIX}/{g.id}/{version.model}",
+        title=g.cast.name or g.title,
+        model_url=url(version.model) if whole else None,
         yaw=version.yaw,
-        detail_url=url(version.detail),
+        detail_url=url(version.detail) if whole else None,
         place_url=url(version.place),
         fight_url=url(version.fight),
         moves_url=url(version.moves),
-        portrait_url=url(g.cast.portrait if g.cast else None),
+        portrait_url=url(g.cast.portrait),
     )
 
 
 @cast_router.get(
-    "", response_model=ChibiCast, summary="The original characters a song can make and move, oldest first (public)"
+    "", response_model=ChibiCast, summary="The characters a song can make and those of the duel, oldest first (public)"
 )
 async def list_cast(services: Services) -> ChibiCast:
     members = [_member(g) for g in await services.list_cast.execute()]

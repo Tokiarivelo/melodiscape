@@ -10,7 +10,7 @@ import type { ChibiMove, ChibiViewer } from '@/xr/chibi-viewer';
 import type { MachineViewer } from '@/xr/machine-viewer';
 import { AWAKE_MS, chapterKey, POSTER_SHARE } from '../consts/making.consts';
 import { shortName } from '../lib/short-name';
-import { useCast } from '../hooks/use-cast';
+import { useSongCast } from '../hooks/use-cast';
 import type { Make } from '../lib/make';
 import { MakeChoices } from './MakeChoices';
 
@@ -40,7 +40,7 @@ export function MakingStage({ make, song, clock, onChoose, onLoaded }: MakingSta
   /** The choices stand open until the song plays, then fold to leave the picture free; null until the user decides. */
   const [asked, setAsked] = useState<{ playing: boolean; open: boolean } | null>(null);
   const open = asked?.playing === playing ? asked.open : !playing;
-  const cast = useCast(make.kind === 'chibi');
+  const cast = useSongCast(make.kind === 'chibi');
   const { kind } = make;
   const member = kind === 'chibi' ? (cast.members.find((m) => m.id === make.id) ?? cast.members[0] ?? null) : null;
   const object = kind === 'object' ? makingObject(make.id) : null;

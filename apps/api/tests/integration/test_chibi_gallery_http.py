@@ -162,6 +162,7 @@ async def test_anyone_gets_the_cast_and_nothing_else_of_the_gallery(tmp_path: Pa
         listed = ChibiCast.model_validate((await c.get("/api/chibi/cast")).json())
         [keeper] = listed.members
         assert (keeper.id, keeper.title, keeper.place_url) == ("gen9-keeper", "The keeper", None)
+        assert keeper.model_url
         got = await c.get(keeper.model_url)
         assert got.content == GLB and got.headers["cache-control"].startswith("public")
         assert keeper.fight_url and (await c.get(keeper.fight_url)).content == GLB
@@ -172,9 +173,31 @@ async def test_anyone_gets_the_cast_and_nothing_else_of_the_gallery(tmp_path: Pa
             assert (await c.get(f"/api/chibi/cast/{path}")).status_code == 404
 
 
-def test_the_committed_cast_holds_original_characters_only() -> None:
+async def test_a_character_of_the_duel_alone_shows_its_light_version_and_nothing_more(tmp_path: Path) -> None:
+    root = _gallery(tmp_path)
+    manifest = root / "gen8-boy" / "manifest.json"
+    told = json.loads(manifest.read_text())
+    told["cast"] = {"version": "v2", "only": "duel", "name": "The boy"}
+    manifest.write_text(json.dumps(told))
+    async with _client(_app(chibi_gallery_dir=str(root))) as c, LifespanManager(c):
+        [boy] = ChibiCast.model_validate((await c.get("/api/chibi/cast")).json()).members
+        assert (boy.title, boy.model_url, boy.detail_url) == ("The boy", None, None)
+        for url in (boy.fight_url, boy.moves_url, boy.place_url):
+            assert url and (await c.get(url)).content == GLB
+        for name in ("boy.glb", "detail.glb", "wear.glb", "compare.png"):
+            assert (await c.get(f"/api/chibi/cast/gen8-boy/{name}")).status_code == 404
+
+
+def test_the_committed_cast_sings_with_original_characters_only() -> None:
+    """The owner opened five more to the duel alone (2027-01-01, spec 20 requirement 4.1): they never make a song."""
     folder = Path(__file__).parents[2] / "chibi-gallery"
+    duel_only = set()
     for manifest in folder.glob("*/manifest.json"):
         told = json.loads(manifest.read_text(encoding="utf-8"))
-        if "cast" in told:
+        if "cast" not in told:
+            continue
+        if told["cast"].get("only") == "duel":
+            duel_only.add(manifest.parent.name)
+        else:
             assert told["rights"].startswith("Original Melodiscape character"), manifest.parent.name
+    assert duel_only == {"gen3-thor", "gen5-self", "gen14-sakamanga", "gen15-landy", "gen16-tany"}

@@ -67,10 +67,14 @@ class Version:
 
 @dataclass(frozen=True)
 class Cast:
-    """The version of an original character that anyone may play a song with, and its portrait."""
+    """What anyone may see of a character: one version and its portrait."""
 
     version: str
     portrait: str | None = None
+    # Only a fighter of the duel: its light version, its moves, its place. No song; its full model stays private.
+    duel_only: bool = False
+    # The name the public reads, when the title of the generation is not one.
+    name: str | None = None
 
 
 @dataclass(frozen=True)
@@ -84,7 +88,7 @@ class Generation:
     summary: str
     files_available: bool
     versions: tuple[Version, ...]
-    # Set by hand in the manifest, for original characters only: never a likeness, never a licensed figure.
+    # Set by hand in the manifest: an original character, or a figure the owner opened to the duel (`duel_only`).
     cast: Cast | None = None
 
     @property
