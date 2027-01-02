@@ -10,7 +10,7 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 1. Repository state
 
-- **Phases N and O of the chibi duel, all fourteen characters**: in `main` (f6834b89). **The tag `v1.12.0` is on c9b0787, the commit of `v1.11.0`: production still shows the menu of phase M, without portraits.** A new tag on `main` is needed (the owner does it; tag `origin/main`, never a local branch).
+- **Phases N and O of the chibi duel, all fourteen characters**: in `main` (f6834b89), tagged **`v1.12.1`** by the owner on 2027-01-02. `v1.12.0` is on c9b0787, the commit of `v1.11.0`: it deployed the old version again. Tag `origin/main`, never a local branch. Rollback: `v1.11.0`.
   **O.7** (places by pictures, combo tips) is on `claude/determined-hypatia-upfq6u`, pushed, not merged. Tests: web 2745, tsc, eslint OK; the rest as at O.5. The whole API suite and mypy were not run here. No service left running.
 - **Phase M of the chibi duel, many moves and a film** (M.1 to M.9), is finished: branch `claude/busy-lovelace-ujabu0`, merged by pull request into `main` and tagged **`v1.11.0`** (rollback: `v1.10.0`). Page: https://claude.ai/artifact/JknSxZpHVnawM5SXnWi9AE
 - **Phase C, the duel on line**, is in `main` and in **`v1.10.0`**. Page: https://claude.ai/artifact/3qm6Mmp3T4daeqC58n2qi3
