@@ -304,6 +304,24 @@ class Solid(unittest.TestCase):
         self.assertEqual(body.beards(b), {1})
 
 
+class Brows(unittest.TestCase):
+    @unittest.skipUnless(MODULES, "meshoptimizer is not installed")
+    def test_a_brow_drawn_on_skin_keeps_its_colours(self):
+        from motion.fight import faces
+        x, y = np.meshgrid(np.linspace(0, 1, 30), np.linspace(0, 0.3, 20))
+        v = np.stack([x, y, 0.05 * x * x], -1).reshape(-1, 3)
+        k = np.arange(600).reshape(20, 30)
+        f = np.concatenate([np.stack([k[:-1, :-1], k[:-1, 1:], k[1:, :-1]], -1), np.stack([k[1:, :-1], k[:-1, 1:], k[1:, 1:]], -1)]).reshape(-1, 3)
+        n, dark = np.tile([0.0, 0, 1], (600, 1)), np.abs(v[:, 1] - 0.15 - 0.05 * np.sin(6 * v[:, 0])) < 0.06
+        left = {}
+        for name, c in ("plain", np.full((600, 3), 0.1)), ("drawn", np.where(dark[:, None], 0.05, 0.8) * np.ones(3)):
+            part = (0, "face_brow_l", dict(POSITION=v, NORMAL=n, COLOR_0=c), f)
+            left[name] = faces.face(SimpleNamespace(parts=[part], shapes=[np.array([[[0, 0.1, 0]] * 600])]))
+        self.assertLessEqual(len(left["plain"].f), 90)
+        self.assertGreater(len(left["drawn"].f), 150)
+        self.assertLess(left["drawn"].c.min(), 0.06)
+
+
 class Curves(unittest.TestCase):
     def test_what_the_eye_knows_as_a_curve(self):
         a = np.linspace(0, 4 * np.pi, 60)

@@ -11,7 +11,7 @@ Read docs/handoff.md and continue with the next actions.
 ## 1. Repository state
 
 - **Phases N and O of the chibi duel, all fourteen characters**: N is in `main` (pull request #136); O is on `claude/determined-hypatia-upfq6u`, pushed, **not merged, no pull request, no tag** (the owner decides; next tag `v1.12.0`, rollback `v1.11.0`).
-  Tests: web 2740 (three parts), `chibi-animate` 111, `chibi-decor` 11, gallery scripts 16, API gallery 10, tsc, eslint, ruff, architecture, schemas, memory of the generations, all OK. The whole API suite and mypy were not run: PyTorch's host is closed to this cloud session. No service left running.
+  Tests: web 2740 (three parts), `chibi-animate` 112, `chibi-decor` 11, gallery scripts 16, API gallery 10, tsc, eslint, ruff, architecture, schemas, memory of the generations, all OK. The whole API suite and mypy were not run: PyTorch's host is closed to this cloud session. No service left running.
 - **Phase M of the chibi duel, many moves and a film** (M.1 to M.9), is finished: branch `claude/busy-lovelace-ujabu0`, merged by pull request into `main` and tagged **`v1.11.0`** (rollback: `v1.10.0`). Page: https://claude.ai/artifact/JknSxZpHVnawM5SXnWi9AE
 - **Phase C, the duel on line**, is in `main` and in **`v1.10.0`**. Page: https://claude.ai/artifact/3qm6Mmp3T4daeqC58n2qi3
   **Two players of different networks need a relay, and none is on in production yet**: § 3, D4.
@@ -34,7 +34,7 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 2. Last session (2027-01-02, Claude Code, spec 20 phase O: all fourteen)
 
-- **Thor, Jack, Sakamanga, Landy and Tany fight, and everybody may pick them**: the owner's decision, their rights told one by one (rule 4.1). `fight.glb` 3.87 to 3.99 MB, `moves.glb`, portrait; each seen beside its full model. The sets were light since phase N.
+- **Thor, Jack, Sakamanga, Landy and Tany fight, and everybody may pick them**: the owner's decision, their rights told one by one (rule 4.1). `fight.glb` 3.83 to 3.95 MB, `moves.glb`, portrait; each seen beside its full model. The sets were light since phase N.
 - **Open to the duel alone** (`"only": "duel"`): the API never gives the full model or the detail, no song may be given to them.
 - The store holds ink, stone and effects with bones (`motion/fight/solid.py`, `fight-effects.ts`, `chibi-stone.ts`).
 - Balance with 55 new pairs: 43 to 54 % of the matches each; Jiro, Lokanga and Rivotra a little weak. No rule changed: `RULES_VERSION` stays 3.

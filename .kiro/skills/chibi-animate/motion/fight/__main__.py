@@ -30,6 +30,7 @@ def main():
     ap.add_argument("--store", type=int, default=pool.STORE, help="triangles of the effects of all the moves together")
     ap.add_argument("--picture", type=int, default=2048)
     ap.add_argument("--normals", type=int, default=1024)
+    ap.add_argument("--face", type=float, default=1.0, help="how much finer still the head is told, in triangles and on the picture: for a small picture, whose mouth is smeared from near")
     ap.add_argument("--draft", action="store_true", help="pictures packed fast and badly, to look at a try")
     ap.add_argument("--maps", help="a folder for the pictures as PNG, to look at them")
     a = ap.parse_args()
@@ -40,6 +41,7 @@ def main():
         print("  %-34s %5.1f s" % (what, time.time() - clock), flush=True)
         clock = time.time()
 
+    body.FINE["head"] = tuple(a.face * x for x in body.FINE["head"])
     full = body.read(a.src)
     p = full.player
     b = body.welded(full)

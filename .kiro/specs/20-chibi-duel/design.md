@@ -404,17 +404,19 @@ Two kinds beside light, matter, smoke and floor: **ink** (a drawn beast, a drago
 - **A beard is drawn on the chin** (`body.beards`): hundreds of hairs that lie on a part. One skin over them, right for a head of curls, was a black patch on Jack's.
 - **A large round thing keeps its circle** (`pool.circle`, `lattice.round_`): domes, rings, moons, smooth spirals; a lightning is not one.
 - **Dust is thinned by number, not by form** (`pool.CROWD`, `MOTE`, `OF`): one spark in three, a little paler each.
+- **The face takes from the coat** (`--face`): with a small picture the mouths of Tany and Landy were smeared and the noses in facets, from near. The head is told up to 2.4 times finer, in triangles and on the picture, for the same weight.
+- **A brow drawn on a piece of skin** (`faces.DRAWN`): Jack's had faded, 90 triangles could not hold its colours.
 - **`--store` before `--picture`**: effects cost about five bytes a triangle, a picture a tenth smaller gives 100 kB back and nobody sees it. Landy's dragons had lost legs, horns and spikes at 92,000; at 158,000 the one of each power is whole.
 
 | | MB | Triangles at the worst moment | Body by level | Outline by level | Options |
 |---|---|---|---|---|---|
-| Thor | 3.91 | 39,873 | 21,996 / 10,558 / 4,399 | 99.5 / 99.0 / 97.9 % | `--picture 1344 --normals 672 --store 150000` |
-| Jack | 3.94 | 38,947 | 21,634 / 10,384 / 4,326 | 99.0 / 98.6 / 97.7 % | `--picture 1792 --normals 896 --effects 17600 --store 125000` |
-| Sakamanga | 3.99 | 39,325 | 21,924 / 10,522 / 4,383 | 98.7 / 97.6 / 94.8 % | `--picture 1280 --normals 640 --effects 17400 --store 95000` |
-| Landy | 3.96 | 39,227 | 17,935 / 8,592 / 4,476 | 98.7 / 97.8 / 96.7 % | `--picture 1408 --normals 704 --triangles 18000 --effects 20900 --store 158000` |
-| Tany | 3.87 | 36,051 | 21,860 / 10,480 / 4,372 | 98.5 / 97.7 / 95.8 % | `--picture 1408 --normals 704 --store 82000` |
+| Thor | 3.83 | 39,872 | 21,995 / 10,557 / 4,398 | 99.4 / 99.0 / 97.8 % | `--picture 1344 --normals 672 --store 150000 --face 1.6` |
+| Jack | 3.95 | 39,510 | 21,656 / 10,394 / 4,330 | 99.0 / 98.5 / 97.7 % | `--picture 1792 --normals 896 --effects 17400 --store 125000 --face 1.3` |
+| Sakamanga | 3.92 | 39,327 | 21,926 / 10,524 / 4,383 | 98.7 / 97.5 / 94.2 % | `--picture 1280 --normals 640 --effects 17400 --store 95000 --face 2.4` |
+| Landy | 3.86 | 39,238 | 17,946 / 8,602 / 4,466 | 98.6 / 97.8 / 96.5 % | `--picture 1408 --normals 704 --triangles 18000 --effects 20900 --store 158000 --face 2.2` |
+| Tany | 3.89 | 37,065 | 22,874 / 10,979 / 4,570 | 98.5 / 97.8 / 95.7 % | `--picture 1472 --normals 704 --triangles 23000 --store 82000 --face 2.4` |
 
-Seen beside the full models, from eight angles and at eight moments. What still differs: in Landy's ultimate, where three dragons fly at once, they are simpler (whiskers, some spikes); some of Sakamanga's cats lose a few stripes; hair shines in larger patches; Thor's whirl has corners from very near;
+Seen beside the full models, from eight angles, at eight moments, and the faces from near. What still differs: in Landy's ultimate, where three dragons fly at once, they are simpler (whiskers, some spikes); some of Sakamanga's cats lose a few stripes; hair shines in larger patches; Thor's whirl has corners from very near;
 in Jack's ultimate the flash covers the word for a moment, and the red middle of his clock is white.
 
 ## Open to the duel alone

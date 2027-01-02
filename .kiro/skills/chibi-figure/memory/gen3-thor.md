@@ -39,4 +39,4 @@ Place (`chibi-decor/sets.py`): marteau: a ring of standing stones under a storm.
 
 ## Left
 - The red hollow of the drawn left hand; straps and skirt; profile and back are guesses.
-- Fight version (`chibi-animate` § 5m, 2027-01-02): `--picture 1344 --normals 672 --store 150000`, 3.91 MB, 39,873 triangles at the worst moment. Open to the duel alone by the owner's word (spec 20, rule 4.1); the full model stays private. His whirl has corners from very near.
+- Fight version (`chibi-animate` § 5m, 2027-01-02): `--picture 1344 --normals 672 --store 150000 --face 1.6`, 3.83 MB, 39,872 triangles at the worst moment. Open to the duel alone by the owner's word (spec 20, rule 4.1); the full model stays private. His whirl has corners from very near.

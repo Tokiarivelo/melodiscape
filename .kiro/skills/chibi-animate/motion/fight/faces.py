@@ -7,6 +7,7 @@ from ..glb import accessor
 from .thin import thin
 
 WANTED = {"face_lid": 130, "face_mouth": 180, "face_brow": 90}
+DRAWN = 0.1, 4                                                                      # a brow drawn on a piece of skin (Jack: dark in the middle, skin at its edge) needs its points for its colours: how far these go from light to dark, how many times more triangles
 
 
 @dataclass
@@ -34,7 +35,9 @@ def face(p):
         size = np.ptp(at, 0).max()
         others = np.concatenate([v, *(v + d for d in s)], 1) / size
         want = next(k for q, k in WANTED.items() if name.startswith(q))
-        jobs.append((f, at, np.c_[n, c, others][:, :32], ([0.02] * 3 + [0.15] * 3 + [0.25] * others.shape[1])[:32], want, 0.2, []))
+        drawn = name.startswith("face_brow") and np.ptp(np.quantile(c.mean(1), [0.05, 0.95])) > DRAWN[0]
+        want *= DRAWN[1] if drawn else 1
+        jobs.append((f, at, np.c_[n, c, others][:, :32], ([0.02] * 3 + [1.0 if drawn else 0.15] * 3 + [0.25] * others.shape[1])[:32], want, 0.2, []))
     V, N, C, F, first, at, k = [], [], [], [], {}, 0, 0
     total = sum(len(r[5]) for r in rows)
     shapes = []

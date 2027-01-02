@@ -256,6 +256,8 @@ Look: `node look/look.cjs pair FULL.glb LIGHT.glb OUT.png --gpu 1` (eight angles
 - **A dragon without legs or horns**: too few triangles in the store, not a fault of the simplifier. They cost five bytes each: give `--store` what a smaller `--picture` frees (Landy: 92,000 to 158,000), and the move that holds one dragon is whole again.
 - **A black patch for a goatee**: hairs that lie on a part are drawn on it (`body.beards`); only a crowd that stands off becomes one skin.
 - **Domes, moons and whirls with corners**: `pool.circle` holds the circle of what is large and round. Look at every power from near, again.
+- **A mouth smeared, a nose in facets, from near** (Tany, 2027-01-02; nothing seen at the size of a fight): a small picture leaves the face too little. `--face 2` and more gives the head twice the texels and the triangles, taken from hair and coat; the file gets no heavier. Look at each face filling the picture, beside the full one.
+- **A brow gone**: one drawn on a piece of skin (Jack) keeps its colours on its points (`faces.DRAWN`).
 - **No browser in the session**: the bundle of `look/` runs in Node with a WebGL 2 library and software drawing. Right for the picture, never for the speed.
 Tests: `tests/test_fight.py` (budget and moves of every `fight.glb` of the gallery).
 

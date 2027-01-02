@@ -1072,6 +1072,6 @@ repository:
 
 - The five figures only moderators saw (Thor, Jack, Sakamanga, Landy, Tany) have a light fighter and may be picked by everybody, for the duel alone: the owner's decision, their rights told one by one before he answered.
 - The work began in a session that stopped before its first commit: its edits were played again from its record, one script after the other, each checked before the next.
-- What pictures found and no number did: a goatee that was a black patch, stripes under the fur, dragons without legs. The last cost 70 kB to cure: triangles are cheap in the file, pictures are not.
+- What pictures found and no number did: a goatee that was a black patch, stripes under the fur, dragons without legs, and, only from near, smeared mouths and a brow gone. The last cost 70 kB to cure: triangles are cheap in the file, pictures are not.
 - No browser could be used: the real viewer was drawn by Node, in software, to compare the full and the light models.
 - Skills used: `start`, `chibi-animate` (§ 5m), `chibi-gallery`, `making-stage`, `handoff`.

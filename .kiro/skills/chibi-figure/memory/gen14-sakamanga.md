@@ -53,4 +53,4 @@ Place (`chibi-decor/sets.py`): sakamanga: roofs under a large moon.
 
 ## Left
 - Arms hang in the still pose, the picture has them out. Profile and back are guesses. No print file.
-- Fight version (`chibi-animate` § 5m, 2027-01-02): `--picture 1280 --normals 640 --effects 17400 --store 95000`, 3.99 MB, 39,325 triangles at the worst moment, outlines the same at 98.7 / 97.6 / 94.8 %. The cats keep their bones; some lose a few stripes in the ultimate. Open to the duel alone by the owner's word (spec 20, rule 4.1).
+- Fight version (`chibi-animate` § 5m, 2027-01-02): `--picture 1280 --normals 640 --effects 17400 --store 95000 --face 2.4`, 3.92 MB, 39,327 triangles at the worst moment, outlines the same at 98.7 / 97.5 / 94.2 %. The cats keep their bones; some lose a few stripes in the ultimate. Open to the duel alone by the owner's word (spec 20, rule 4.1).
