@@ -16,7 +16,7 @@ const members = readdirSync(gallery).sort((a, b) => a.localeCompare(b, "en", { n
   const file = join(gallery, id, "manifest.json");
   const told = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : {};
   const version = told.versions?.find((v) => v.id === told.cast?.version);
-  if (!version) return [];
+  if (!version || told.cast.only) return [];
   const at = (name) => (name ? `/api/chibi/cast/${id}/${name}` : null);
   return [{ id, title: told.title, modelUrl: at(version.model), yaw: version.yaw ?? 0, detailUrl: at(version.detail), placeUrl: at(version.place), portraitUrl: at(told.cast.portrait) }];
 });

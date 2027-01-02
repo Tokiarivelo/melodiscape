@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { Button, FOCUS_RING, Skeleton } from '@/components/ui';
 import { MAKING_GROUPS, MAKING_OBJECTS, makingObject } from '@/engine/making/objects';
 import { useT } from '@/i18n';
-import { useCast } from '../hooks/use-cast';
+import { useSongCast } from '../hooks/use-cast';
 import { thumbnailOf } from '../consts/making.consts';
 import type { Make } from '../lib/make';
 import { shortName } from '../lib/short-name';
@@ -43,7 +43,7 @@ function Card({ title, picture, chosen, strip, onClick }: { title: string; pictu
 export function MakeChoices({ make, onChoose, layout }: MakeChoicesProps) {
   const t = useT('making');
   const strip = layout === 'strip';
-  const cast = useCast(make.kind === 'chibi');
+  const cast = useSongCast(make.kind === 'chibi');
   const row = strip ? 'flex gap-2' : 'grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5';
   const group = (key: string, title: string, cards: ReactNode) => (
     <section key={key} aria-label={title} className={strip ? 'shrink-0' : 'space-y-2'}>

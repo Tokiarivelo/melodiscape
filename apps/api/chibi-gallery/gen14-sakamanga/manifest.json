@@ -3,7 +3,7 @@
   "title": "Sakamanga, the elf of the cats",
   "date": "2026-12-25",
   "method": "One picture, traced and modelled by hand, checked against TripoSR",
-  "rights": "Look taken from a third-party picture sent by the owner: personal use, not MIT, not shipped",
+  "rights": "Look taken from a third-party picture sent by the owner: not MIT; light version open to the duel by the owner's decision (2027-01-01)",
   "summary": "Generation 14, from the owner's first picture: blue hair in two long tails, elf ears, a cat onesie with paws. Her powers were proposed here: the moon of the cats.",
   "versions": [
     {
@@ -85,7 +85,15 @@
         ]
       },
       "detail": "detail.glb",
-      "place": "set.glb"
+      "place": "set.glb",
+      "fight": "fight.glb",
+      "moves": "moves.glb"
     }
-  ]
+  ],
+  "cast": {
+    "version": "anim",
+    "portrait": "portrait.webp",
+    "only": "duel",
+    "name": "Sakamanga"
+  }
 }

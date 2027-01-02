@@ -92,10 +92,14 @@ attribute vec4 _look;
 attribute vec4 _flow;
 #ifdef POOLED
 uniform highp sampler2D uMarks;
+// Where the bones of this mesh begin in the table, and the length its packed places are counted in.
+uniform float uFirst;
+uniform float uUnit;
 varying vec3 vMark;
 #define uSpan vMark.yz
 #else
 uniform vec2 uSpan;
+#define uUnit 1.0
 #endif
 // The floor in the scene, and how far the figure was let down on it.
 uniform vec2 uFloor;
@@ -109,7 +113,7 @@ void main() {
   vLook = _look;
   vFlow = _flow;
 #ifdef POOLED
-  vMark = texelFetch(uMarks, ivec2(int(skinIndex.x), 0), 0).xyz;
+  vMark = texelFetch(uMarks, ivec2(int(skinIndex.x + uFirst), 0), 0).xyz;
   if (vMark.x < 0.003) {
     gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
     return;
@@ -120,12 +124,17 @@ void main() {
     // A long body seen through a moving window: _look.x is four times its distance to the middle line. Thin at the tail, full at two thirds, a slimmer neck.
     float s = clamp((_flow.x - uSpan.x) / max(uSpan.y - uSpan.x, 1e-3), 0.0, 1.0);
     float k = (0.26 + 0.74 * smoothstep(0.0, 0.55, s)) * (1.0 - 0.30 * smoothstep(0.72, 0.96, s));
-    at -= normal * _look.x * 0.25 * (1.0 - k);
+    at -= normal * _look.x * 0.25 * (1.0 - k) / uUnit;
   }
   vec3 transformed = at;
   vec3 objectNormal = normal;
 #ifdef POOLED
-  mat4 bone = bindMatrixInverse * getBoneMatrix(skinIndex.x) * bindMatrix;
+  mat4 bone = getBoneMatrix(skinIndex.x);
+  #ifdef JOINTED
+  // A cat has bones of its own.
+  bone = bone * skinWeight.x + getBoneMatrix(skinIndex.y) * skinWeight.y + getBoneMatrix(skinIndex.z) * skinWeight.z + getBoneMatrix(skinIndex.w) * skinWeight.w;
+  #endif
+  bone = bindMatrixInverse * bone * bindMatrix;
   transformed = (bone * vec4(at, 1.0)).xyz;
   objectNormal = mat3(bone) * (normal / max(vec3(dot(bone[0].xyz, bone[0].xyz), dot(bone[1].xyz, bone[1].xyz), dot(bone[2].xyz, bone[2].xyz)), vec3(1e-8)));
 #else
@@ -145,7 +154,12 @@ void main() {
   gl_Position = projectionMatrix * p;
   // The black line of a body with bones stands a little behind it: ink round it, none in its folds.
   if (_flow.z < -0.5) {
-    vec4 back = projectionMatrix * vec4(p.xy, p.z - 0.02 * length(objectNormal), 1.0);
+    #ifdef POOLED
+    float tall = length(bone[0].xyz) / uUnit;
+    #else
+    float tall = length(objectNormal);
+    #endif
+    vec4 back = projectionMatrix * vec4(p.xy, p.z - 0.02 * tall, 1.0);
     gl_Position.z = back.z * gl_Position.w / back.w;
   }
 }`;

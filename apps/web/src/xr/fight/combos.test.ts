@@ -66,8 +66,8 @@ describe.each(Object.entries(PLAIN))('the combos of %s, without blows of its own
       const told = toldOf(sheet, combo)!;
       const { most, done } = played(matchOf(sheet), combo);
       expect(done, combo.id).toEqual([false, combo.blows.length, true]);
-      // The ultimate is shared between more or fewer blows, each rounded.
-      expect(Math.abs(most - told.damage), combo.id).toBeLessThanOrEqual(combo.blows.includes('ultimate') ? 6 : 0);
+      // The ultimate is shared between one to eleven blows, each rounded: one point at most is lost in each.
+      expect(Math.abs(most - told.damage), combo.id).toBeLessThanOrEqual(combo.blows.includes('ultimate') ? sheet.attacks.ultimate.strikes.length : 0);
       expect(told.window, combo.id).toBeGreaterThanOrEqual(5);
     }
   });

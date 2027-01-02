@@ -1,15 +1,25 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { loadCast, type CastMember } from '../api/cast.api';
 
-export interface CastState {
+export interface CastState<M = CastMember> {
   status: 'loading' | 'ready' | 'error';
-  members: readonly CastMember[];
+  members: readonly M[];
   retry(): void;
 }
+const NOBODY: readonly CastMember[] = [];
+/** One a song can make: those of the duel alone have no full model to show. */
+export type SongMember = CastMember & { readonly modelUrl: string };
 
-/** The characters, asked for only once `wanted`. */
+/** The characters a song can make, asked for only once `wanted`. */
+export function useSongCast(wanted: boolean): CastState<SongMember> {
+  const cast = useCast(wanted);
+  const members = useMemo(() => cast.members.filter((m): m is SongMember => m.modelUrl !== null), [cast.members]);
+  return { ...cast, members };
+}
+
+/** Every character anyone may see, those of the duel alone too, asked for only once `wanted`. */
 export function useCast(wanted: boolean): CastState {
   const [members, setMembers] = useState<readonly CastMember[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -29,5 +39,5 @@ export function useCast(wanted: boolean): CastState {
     setFailed(false);
     setRound((r) => r + 1);
   }, []);
-  return { status: members ? 'ready' : failed ? 'error' : 'loading', members: members ?? [], retry };
+  return { status: members ? 'ready' : failed ? 'error' : 'loading', members: members ?? NOBODY, retry };
 }

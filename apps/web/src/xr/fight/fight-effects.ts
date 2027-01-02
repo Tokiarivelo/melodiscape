@@ -2,12 +2,17 @@
  * The powers of a fight version: the same light and matter as `chibi-effects.ts`, drawn from one store. The triangles of a move lie together, so a move draws one range of one mesh for each kind;
  * each effect is a bone, and its fade and its span are read in a small table by the number of that bone. Nothing is made, compiled or sent to the card during a blow but the table.
  */
-import { DataTexture, DoubleSide, FloatType, NearestFilter, NormalBlending, RGBAFormat, ShaderMaterial, Vector2, type AnimationClip, type IUniform, type Object3D, type SkinnedMesh } from 'three';
+import { DataTexture, DoubleSide, FloatType, FrontSide, NearestFilter, NormalBlending, RGBAFormat, ShaderMaterial, Vector2, type AnimationClip, type IUniform, type Material, type Object3D, type SkinnedMesh } from 'three';
 import { EFFECT_FRAGMENT, EFFECT_VERTEX, MAX_LAMPS, PowerLamps, readMarks, valueAt, type Marks, type Track } from '../chibi-effects';
-import { FIGHT_KINDS, type FightKind, type FightParts, type FightTold } from './fight-file';
+import { stoneMaterial } from '../chibi-stone';
+import { FIGHT_KINDS, SOLID_KINDS, type FightKind, type FightParts, type FightTold } from './fight-file';
 
 /** After the ground (-1), before and after the shadows and whatever else stands on it (0). */
-const ORDER: Readonly<Record<FightKind, number>> = { floor: -0.5, matter: 0, light: 1 };
+const ORDER: Readonly<Record<FightKind, number>> = { stone: 0, ink: -0.75, floor: -0.5, matter: 0, light: 1 };
+/** A bone of a cat: `bone_`, the name of its effect without `fx_`, then its own. */
+const JOINT = /^bone_(.+?_\d+)_[a-z]/;
+/** The effect a bone carries. */
+export const effectOf = (bone: string): string => bone.replace(JOINT, (_, effect: string) => `fx_${effect}|`).split('|')[0]!;
 /** An effect smaller than this is not there. */
 const NOTHING = 1e-4;
 
@@ -29,7 +34,7 @@ export class FightEffects {
   private readonly floor: IUniform<Vector2> = { value: new Vector2() };
   private readonly table: DataTexture;
   private readonly rows: Float32Array;
-  private readonly materials: ShaderMaterial[] = [];
+  private readonly materials: Material[] = [];
   private readonly lamps: PowerLamps;
   private last: Shown[] = [];
 
@@ -41,32 +46,42 @@ export class FightEffects {
     clips: readonly AnimationClip[],
     height: number,
     lamps = MAX_LAMPS,
+    shadows = false,
   ) {
     this.marks = new Map(clips.map((clip) => [clip.name, readMarks(clip)]));
-    const bones = FIGHT_KINDS.map((kind) => this.store(kind)).find((mesh) => mesh)?.skeleton.bones ?? [];
+    const bonesOf = (solid: boolean) => FIGHT_KINDS.filter((kind) => SOLID_KINDS.includes(kind) === solid).map((kind) => this.store(kind)).find((mesh) => mesh)?.skeleton.bones ?? [];
+    const soft = bonesOf(false);
+    const bones = [...soft, ...bonesOf(true)];
     this.rows = new Float32Array(4 * Math.max(1, bones.length));
     this.table = new DataTexture(this.rows, Math.max(1, bones.length), 1, RGBAFormat, FloatType);
     this.table.minFilter = this.table.magFilter = NearestFilter;
     this.table.needsUpdate = true;
     bones.forEach((node, bone) => {
-      const move = node.name.slice(3, node.name.lastIndexOf('_'));
+      const effect = effectOf(node.name);
+      const move = effect.slice(3, effect.lastIndexOf('_'));
       const marks = this.marks.get(move);
       if (!marks) return;
       const mine = this.moves.get(move) ?? [];
-      mine.push({ bone, node, fade: marks.fade.get(node.name), draw: marks.draw.get(node.name) });
+      mine.push({ bone, node, fade: marks.fade.get(effect), draw: marks.draw.get(effect) });
       this.moves.set(move, mine);
     });
     for (const kind of FIGHT_KINDS) {
       const mesh = this.store(kind);
       if (!mesh) continue;
-      const material = new ShaderMaterial({
-        defines: kind === 'floor' ? { POOLED: '', LYING: '' } : { POOLED: '' },
-        uniforms: { uMarks: { value: this.table }, uTime: this.time, uFilm: this.film, uFloor: this.floor },
+      const first = SOLID_KINDS.includes(kind) ? soft.length : 0;
+      const inked = kind === 'ink';
+      const defines: Record<string, string> = { POOLED: '' };
+      if (kind === 'floor') defines.LYING = '';
+      if (inked) defines.JOINTED = '';
+      const material = kind === 'stone' ? stoneMaterial(height, this.floor, { value: 1 }, { marks: { value: this.table }, first }) : new ShaderMaterial({
+        defines,
+        uniforms: { uMarks: { value: this.table }, uFirst: { value: first }, uUnit: { value: unitOf(mesh) }, uTime: this.time, uFilm: this.film, uFloor: this.floor },
         vertexShader: EFFECT_VERTEX,
         fragmentShader: EFFECT_FRAGMENT,
-        side: DoubleSide,
+        // Inked bodies hide themselves and each other: their black line is a second skin seen from inside.
+        side: inked ? FrontSide : DoubleSide,
         transparent: true,
-        depthWrite: false,
+        depthWrite: inked,
         blending: NormalBlending,
         premultipliedAlpha: true,
         // Light adds: the order of its triangles says nothing. Water and dust draw their far side first.
@@ -75,7 +90,7 @@ export class FightEffects {
       mesh.material = material;
       mesh.visible = false;
       mesh.frustumCulled = false;
-      mesh.castShadow = mesh.receiveShadow = false;
+      mesh.castShadow = mesh.receiveShadow = shadows && kind === 'stone';
       mesh.renderOrder = ORDER[kind];
       this.materials.push(material);
     }
@@ -125,4 +140,10 @@ export class FightEffects {
   private store(kind: FightKind): SkinnedMesh | undefined {
     return this.parts.store[kind];
   }
+}
+
+/** The length the packed places of a mesh are counted in: the scale of what takes them to their bones. */
+function unitOf(mesh: SkinnedMesh): number {
+  const m = mesh.skeleton.boneInverses[0]?.elements;
+  return m ? Math.hypot(m[0]!, m[1]!, m[2]!) || 1 : 1;
 }

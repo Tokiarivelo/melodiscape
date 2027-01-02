@@ -25,10 +25,13 @@ in `chibi-figure`; everything about publishing, serving and syncing lives here.
 ## Publishing checklist
 
 1. `rights` in the manifest decides: an original character ships; a licensed character, a private likeness or a
-   third-party look never enters the cast (moderators' gallery at most — see `chibi-figure` § 0).
+   third-party look never enters the cast (moderators' gallery at most — see `chibi-figure` § 0). One exception, by the
+   owner's own word for each figure (spec 20, rule 4.1): `"only": "duel"`, below.
 2. Cast (public song characters, `GET /api/chibi/cast`): add next to `"versions"`
    `"cast": {"version": "anim", "portrait": "portrait.webp"}`; it needs an `anim` version with its model file and
    the portrait file present. The use case keeps only generations with `cast_version` set.
+   `"only": "duel", "name": "Thor"` beside them (`DUEL_ONLY` in `build_gallery.py`): open to `/duel` alone. The API then
+   serves the light version, moves, set and portrait, never the full model (404), and no song may be given to it.
 3. Moderators page (`GET /api/admin/chibi`, 404 for everyone else): needs `MODERATOR_EMAILS` set and a signed-in
    moderator; it lists every generation with a readable manifest.
 4. Verify: `curl …/api/chibi/cast` (public, member ids), the admin route as a moderator, and after any pull or

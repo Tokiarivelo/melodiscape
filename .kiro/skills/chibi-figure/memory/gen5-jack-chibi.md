@@ -38,3 +38,4 @@ Place (`chibi-decor/sets.py`): jack: a roof above the clouds, a great clock.
 
 ## Left
 - Curls tighter than drawn; ears a compromise between two panels; brows and beard not in the print file.
+- Fight version (`chibi-animate` § 5m, 2027-01-02): `--picture 1792 --normals 896 --effects 17400 --store 125000 --face 1.3`, 3.95 MB, 39,510 triangles at the worst moment, outlines the same at 99.0 / 98.5 / 97.7 %. Curls are one skin, the goatee is drawn on the chin, the brows keep their colours on their points. Open to the duel alone by the owner's word (spec 20, rule 4.1).

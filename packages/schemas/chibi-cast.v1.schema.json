@@ -5,7 +5,7 @@
   "$defs": {
     "ChibiCastMember": {
       "additionalProperties": false,
-      "description": "An original character that a song can make and move.",
+      "description": "A character anyone may see: a song can make and move it, or it only fights.",
       "properties": {
         "id": {
           "title": "Id",
@@ -17,9 +17,16 @@
           "type": "string"
         },
         "modelUrl": {
-          "description": "Served by `GET /api/chibi/cast/{generation}/{file}` (public).",
-          "title": "Modelurl",
-          "type": "string"
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Served by `GET /api/chibi/cast/{generation}/{file}` (public); null when it only fights.",
+          "title": "Modelurl"
         },
         "yaw": {
           "default": 0,
@@ -101,7 +108,7 @@
     }
   },
   "additionalProperties": false,
-  "description": "The characters anyone may play a song with, oldest first.",
+  "description": "The characters anyone may play a song with or fight with, oldest first.",
   "properties": {
     "members": {
       "items": {

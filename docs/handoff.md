@@ -1,6 +1,6 @@
 # Handoff
 
-> **Date:** 2027-01-01 · **Last updated by:** Claude Code
+> **Date:** 2027-01-02 · **Last updated by:** Claude Code
 > **Format:** 6 fixed sections, **150 lines max**, rewritten at each handoff (see `.kiro/steering/handoff.md`).
 
 Resume line:
@@ -10,8 +10,8 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 1. Repository state
 
-- **Phase N of the chibi duel, the whole public cast**, is on `claude/determined-hypatia-upfq6u`: pushed, **not merged, no pull request, no tag** (the owner decides). Tests: web 2730 (four parts), `chibi-animate` 104 (65 of them one at a time), `chibi-decor` 11, gallery scripts 15, API gallery 9, tsc, eslint, architecture, memory of the generations, all OK.
-  The whole API suite was not run: PyTorch's host is closed to this cloud session; no Python of the API changed. No service left running.
+- **Phases N and O of the chibi duel, all fourteen characters**: N is in `main` (pull request #136); O is on `claude/determined-hypatia-upfq6u`, pushed, **not merged, no pull request, no tag** (the owner decides; next tag `v1.12.0`, rollback `v1.11.0`).
+  Tests: web 2740 (three parts), `chibi-animate` 112, `chibi-decor` 11, gallery scripts 16, API gallery 10, tsc, eslint, ruff, architecture, schemas, memory of the generations, all OK. The whole API suite and mypy were not run: PyTorch's host is closed to this cloud session. No service left running.
 - **Phase M of the chibi duel, many moves and a film** (M.1 to M.9), is finished: branch `claude/busy-lovelace-ujabu0`, merged by pull request into `main` and tagged **`v1.11.0`** (rollback: `v1.10.0`). Page: https://claude.ai/artifact/JknSxZpHVnawM5SXnWi9AE
 - **Phase C, the duel on line**, is in `main` and in **`v1.10.0`**. Page: https://claude.ai/artifact/3qm6Mmp3T4daeqC58n2qi3
   **Two players of different networks need a relay, and none is on in production yet**: § 3, D4.
@@ -32,16 +32,15 @@ Read docs/handoff.md and continue with the next actions.
 - Memory: Living City keeps 1.86 GB of buffers after a clean-up (v1.8.0 online: 1.98 GB, so not new; default world 0.07 GB); the phone went down to 0.4 GB free and Android closed Chrome processes.
   Read in the code, not proved: `partsOfScene` keeps each detailed model flat (`toNonIndexed`) beside its indexed form and the merged one; the flat one is only needed by the editor and the baked objects.
 
-## 2. Last session (2027-01-01, Claude Code, spec 20 phase N: the whole public cast)
+## 2. Last session (2027-01-02, Claude Code, spec 20 phase O: all fourteen)
 
-- **Seven more fighters** (Ravinala, Fanilo, Jiro, Lokanga, Rivotra, Voninafo, Vavahady): `fight.glb` 3.5 to 3.9 MB and `moves.glb`, each seen beside its full model. `/duel` and the rooms offer nine.
-- **All 14 sets lightened in place** (`chibi-decor/light.py`, now part of `bake.py`): half to four fifths of the triangles of the duel's view gone, same picture (`same.cjs`). Feo's and Ondin's had never been done; requirement 1.1 was changed for it.
-- The builder learnt a distance for each move, lights that do not vanish, doors that stay round, more than 256 effects: `design.md` § Phase N.
-- **Menu** (asked by the owner): portraits for both sides, the opponent chosen or left to chance (default), drawn again after each fight.
-- Combos: those a first power changes or forbids are known by character (`rhythmOf`). No rule changed: `RULES_VERSION` stays 3.
-- Balance of the 36 pairs: 44 to 56 % of the matches each; Vavahady and Voninafo a little strong, Jiro a little weak.
-- **Not measured: a real phone, a headset, with the new fighters and the lighter sets.** Left out on purpose: the five figures only moderators see (rule 4.1).
-- The sessions before: `git show c9b0787:docs/handoff.md` (phase M).
+- **Thor, Jack, Sakamanga, Landy and Tany fight, and everybody may pick them**: the owner's decision, their rights told one by one (rule 4.1). `fight.glb` 3.83 to 3.95 MB, `moves.glb`, portrait; each seen beside its full model. The sets were light since phase N.
+- **Open to the duel alone** (`"only": "duel"`): the API never gives the full model or the detail, no song may be given to them.
+- The store holds ink, stone and effects with bones (`motion/fight/solid.py`, `fight-effects.ts`, `chibi-stone.ts`).
+- Balance with 55 new pairs: 43 to 54 % of the matches each; Jiro, Lokanga and Rivotra a little weak. No rule changed: `RULES_VERSION` stays 3.
+- The work of a session that stopped before its first commit was played again from its record: nothing was lost.
+- **Not measured: a real phone, a headset, the page in a browser with the new fighters** (this session had no browser; the real viewer was drawn in software by Node).
+- The session before: `git show e1e57f4:docs/handoff.md` (phase N: the whole public cast, lighter sets, menu by portraits).
 
 ## 3. Next actions
 
@@ -52,8 +51,8 @@ D4. **Human** — turn on a relay, or two homes cannot meet (`docs/github-secret
 D4b. **Agent**, once D4 is done — a duel on the public site between the computer and the phone on mobile data; Cloudflare's relay was only tried with false answers. **Human** — a duel with somebody in another home.
 D5. **Human** — play `/duel` on the computer and the phone: which blow is too strong, too slow, too hard to do on a screen (seven buttons now)? Numbers: `engine/duel/rules.ts` and `sheet.ts`. Listen to the sounds.
 D6. **Human** — A.10: `/duel` in a Quest 3, 72 pictures a second. **Agent** — B.10: play with the controllers of a headset.
-D7. **Human** — play the seven new fighters: who is too strong (Vavahady, Voninafo) or too weak (Jiro)? Should they have blows of their own, as Ondin and Feo (`own_moves()` of a cast module)? Say also whether Landy, Tany, Sakamanga, Thor or Jack may fight for moderators only: effects with bones, ink and stone must then be added to the tool.
-D8. **Agent** — a local API reads its own copy of the gallery: `python3 scripts/chibi/build_gallery.py --only gen9-ondin --only gen11-feo ...` (each of the nine) once, or `/duel` does not offer them.
+D7. **Human** — play the twelve new fighters: who is too strong or too weak (Jiro, Lokanga, Rivotra)? Should they have blows of their own, as Ondin and Feo (`own_moves()` of a cast module)? Thor is a licensed character, now public in the duel: to close him, take `"cast"` out of `gen3-thor/manifest.json` and his line out of `DUEL_ONLY`.
+D8. **Agent** — a local API reads its own copy of the gallery: `python3 scripts/chibi/build_gallery.py --only gen3-thor --only gen5-self --only gen14-sakamanga ...` (each of the fourteen) once, or `/duel` does not offer them. Then open `/duel` in a real browser with each of the five.
 D9. **Later** — phase D (accounts, friends, clans) and phase E (teams on line): `docs/multiplayer-plan.md` § 5.
 
 **Rest of the project**
@@ -91,8 +90,9 @@ D9. **Later** — phase D (accounts, friends, clans) and phase E (teams on line)
 | 20-chibi-duel A, B.1–B.9, C.1 | Claude Code | done | in `v1.9.1` |
 | 20-chibi-duel C.2–C.4 | Claude Code | done | in `v1.10.0` |
 | 20-chibi-duel M | Claude Code | done | in `v1.11.0` |
-| 20-chibi-duel N.1–N.5 | Claude Code | done | not merged |
-| 20-chibi-duel N.6 | Human | todo | § 3, D7 |
+| 20-chibi-duel N.1–N.5 | Claude Code | done | in `main` |
+| 20-chibi-duel O.1–O.5 | Claude Code | done | not merged |
+| 20-chibi-duel N.6, O.6 | Human | todo | § 3, D7 |
 | 20-chibi-duel B.10 | — | todo | § 3, D6 |
 | 20-chibi-duel A.10, relay keys, balance | Human | todo | § 3, D4 to D6 |
 | 19-chibi-pipeline-v2 2.41–2.119 | Claude Code | done | `ai/morpho/cast/`, `panels.py`, `boards.py`, `angles.py`, `oval.py`, `prior.py`, `facescore.py`, `chibi-animate/motion/` |
@@ -133,7 +133,7 @@ D9. **Later** — phase D (accounts, friends, clans) and phase E (teams on line)
 
 | Spec | Status | Next task | Section to read |
 |---|---|---|---|
-| 20-chibi-duel | A, B, C, M, N done (A.10, B.10, N.6 open) | B.10 | requirements.md § 13; design.md § Phase N |
+| 20-chibi-duel | A, B, C, M, N, O done (A.10, B.10, N.6, O.6 open) | B.10 | requirements.md § 13, 14; design.md § Phase O |
 | 19-chibi-pipeline-v2 | 0–1, 2.1–2.3, 2.5–2.119 done | 2.4 | tasks.md; chibi-figure SKILL.md § 2 |
 | 18-music-forge | phases 0–14.5 done | human visual/Quest checks | design.md § phases 11–14e |
 | 16-pico-port | 1.1–1.2, 2.1–2.7 done | 1.3, then 3.1 | tasks.md § P3; design.md § Headset tier cuts |

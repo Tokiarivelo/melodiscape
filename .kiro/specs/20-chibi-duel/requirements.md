@@ -40,7 +40,8 @@ phase (B local duel, C online, D accounts and clans, E teams) adds its own secti
 
 ## 4. Rights and safety
 
-4.1 Only characters of the public cast get a public fight version. Private likenesses never do.
+4.1 Only characters of the public cast get a public fight version, and **the five the owner opened himself** (2027-01-01, asked who may pick them, their rights told one by one: "everybody, all 14"): Thor (a licensed character), Jack (the owner's own likeness),
+    Sakamanga, Landy and Tany (looks taken from third-party pictures). They are open **to the duel alone**: light version, short moves, set and portrait. The full model, its detail and its wardrobe stay with the moderators, and none of the five can be given a song. No other likeness or licensed figure is opened without the owner's own word.
 4.2 The files are served by the routes of the cast and of the gallery; no new way in.
 
 # Phase B — the fight (owner's request, 2026-12-30: "more moves, guard, everything a fighting game can have, online too")
@@ -144,8 +145,17 @@ Sources: `docs/combat-moves-research.md`. The owner's quantities: about 20 commo
 
 ## 13. Every character, every place
 
-13.1 Every character of the public cast has `fight.glb` and `moves.glb` within the limits of section 1, and is offered in `/duel` and in a room. Rule 4.1 stays: the figures only moderators see have none.
+13.1 Every character of the public cast has `fight.glb` and `moves.glb` within the limits of section 1, and is offered in `/duel` and in a room. So do the five of rule 4.1 since phase O.
 13.2 Every set of the gallery is made lighter: fewer triangles where nobody can tell, still pieces joined. From the views of a duel and from all round, no point of the picture in fifty differs plainly, nothing is missing.
 13.3 A set is lightened when it is made (`chibi-decor/bake.py`): nobody has to think of it.
 13.4 A character without blows of its own plays everybody's combos. Each of them is held to its word by a test; one that its first power makes impossible is not shown to it, in training or to the computer.
 13.5 Menu: our fighter, then the opponent, each among portraits seen all at once; the opponent may be left to **chance**, which is the default. Chance never gives our own fighter, draws again each time it is pressed and after each fight, and says whom it drew. The same fighter on both sides may be asked for.
+
+# Phase O — all fourteen (owner's request, 2027-01-01: "Thor, Jack, Sakamanga, Landy and Tany must be there to choose too, every character, made light, with their places")
+
+## 14. The five others
+
+14.1 Thor, Jack, Sakamanga, Landy and Tany have `fight.glb` and `moves.glb` within the limits of section 1, and are offered in `/duel`, to chance and in a room, to everybody, as rule 4.1 says.
+14.2 What the store could not hold is held as the full model draws it: a beast or a dragon with bones of its own and a black line round it, stone that hides what is behind it and throws a shadow. Still at most 10 primitives.
+14.3 What the API gives of them is what the duel needs: no address of the full model, 404 for the full model and the detail. The choice of a song does not show them.
+14.4 Each of them holds the combos it is told to have; the balance of its pairs is measured and written down.

@@ -19,7 +19,7 @@ export const [{ begin, step }, { sheetOf }, { Computer }, { RULES }, { duelPlace
 );
 
 const GALLERY = path.resolve(import.meta.dirname, '../../../api/chibi-gallery');
-export const WHO = { ondin: 'gen9-ondin', feo: 'gen11-feo', ravinala: 'gen10-ravinala', fanilo: 'gen12-fanilo', jiro: 'gen12-jiro', lokanga: 'gen12-lokanga', rivotra: 'gen12-rivotra', voninafo: 'gen12-voninafo', vavahady: 'gen13-vavahady' };
+export const WHO = { ondin: 'gen9-ondin', feo: 'gen11-feo', ravinala: 'gen10-ravinala', fanilo: 'gen12-fanilo', jiro: 'gen12-jiro', lokanga: 'gen12-lokanga', rivotra: 'gen12-rivotra', voninafo: 'gen12-voninafo', vavahady: 'gen13-vavahady', sakamanga: 'gen14-sakamanga', landy: 'gen15-landy', tany: 'gen16-tany', thor: 'gen3-thor', jack: 'gen5-self' };
 
 /** The marks of the clips of a file, read in its header. */
 async function clipsOf(file) {

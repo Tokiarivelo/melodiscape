@@ -97,5 +97,21 @@ One task = one commit (`20-chibi-duel: <n> <summary>`). One phase = one branch, 
   - _Requirements: 13.4, 12.1_
 - [x] N.5 Menu: fighters by portrait, opponent chosen or left to chance, in three languages
   - _Requirements: 13.5_
+- [x] N.5b The figures only moderators see: opened to the duel by the owner (rule 4.1), phase O
 - [ ] N.6 Human: play them on a phone and in a headset; say who is too strong (`design.md` § Phase N) and whether they should have blows of their own
+  - _Requirements: 3, 12.1_
+
+## Phase O — all fourteen
+
+- [x] O.1 The store holds ink, stone and effects with bones of their own; a beard is drawn on its chin; large round things stay round (`solid.py`, `pool.py`, `lattice.py`, `body.py`)
+  - _Requirements: 14.2, 1.2–1.8_
+- [x] O.2 The page draws them: one skin more, a fade for each bone, pooled stone, heaps for the new places
+  - _Requirements: 14.2, 2.2, 2.3_
+- [x] O.3 Thor, Jack, Sakamanga, Landy and Tany: `fight.glb`, `moves.glb`, portrait, seen beside their full models
+  - _Requirements: 14.1, 0.5_
+- [x] O.4 A cast open to the duel alone: manifest, API, choice of a song
+  - _Requirements: 4.1, 14.3_
+- [x] O.5 Combos and balance of the 55 new pairs
+  - _Requirements: 14.4, 12.1_
+- [ ] O.6 Human: play them on a phone and in a headset; say who is too strong
   - _Requirements: 3, 12.1_

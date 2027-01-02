@@ -1067,3 +1067,11 @@ repository:
 - What pictures found and no number did: fireflies gone, doors with eight sides, field lines with corners. What the rules found: two combos Lokanga cannot do, which training would have asked for.
 - A premise checked before the work: the sets of the two first fighters had never been lightened; all were done together and the requirement was corrected.
 - Skills used: `start`, `chibi-animate` (§ 5m), `chibi-decor`, `chibi-gallery`, `design-system`, `handoff`.
+
+## 2027-01-02 — spec 20 phase O, all fourteen in the duel (Claude Code)
+
+- The five figures only moderators saw (Thor, Jack, Sakamanga, Landy, Tany) have a light fighter and may be picked by everybody, for the duel alone: the owner's decision, their rights told one by one before he answered.
+- The work began in a session that stopped before its first commit: its edits were played again from its record, one script after the other, each checked before the next.
+- What pictures found and no number did: a goatee that was a black patch, stripes under the fur, dragons without legs, and, only from near, smeared mouths and a brow gone. The last cost 70 kB to cure: triangles are cheap in the file, pictures are not.
+- No browser could be used: the real viewer was drawn by Node, in software, to compare the full and the light models.
+- Skills used: `start`, `chibi-animate` (§ 5m), `chibi-gallery`, `making-stage`, `handoff`.
