@@ -28,6 +28,6 @@ export function factsOf(who: string): FighterFacts {
 }
 /** Those without blows of their own: everybody's combos must hold for them too, whatever their powers. */
 export const PLAIN: Readonly<Record<string, Sheet>> = Object.fromEntries(
-  ['gen10-ravinala', 'gen12-fanilo', 'gen12-jiro', 'gen12-lokanga', 'gen12-rivotra', 'gen12-voninafo', 'gen13-vavahady'].map((who) => [who, sheetOf(factsOf(who))]),
+  ['gen10-ravinala', 'gen12-fanilo', 'gen12-jiro', 'gen12-lokanga', 'gen12-rivotra', 'gen12-voninafo', 'gen13-vavahady', 'gen14-sakamanga', 'gen15-landy', 'gen16-tany', 'gen3-thor', 'gen5-self'].map((who) => [who, sheetOf(factsOf(who))]),
 );
 export const FIGHTERS: Readonly<Record<'water' | 'dance', Sheet>> = { water: sheetOf(factsOf('gen9-ondin')), dance: sheetOf(factsOf('gen11-feo')) };

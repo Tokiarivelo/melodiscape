@@ -90,4 +90,16 @@ export const COMBO_TIMES: Readonly<Record<string, Readonly<Record<string, ComboT
     headfirst: { times: [23, 6, 9, 7, 18], damage: 256, window: 10 },
     window: { times: [2, 9, 8, 18], damage: 279, window: 10 },
   },
+  at22_33_54: {
+    headfirst: { times: [23, 6, 9, 7, 11], damage: 265, window: 12 },
+    window: { times: [2, 9, 8, 11], damage: 288, window: 16 },
+  },
+  at22_40_57: {
+    headfirst: { times: [23, 6, 9, 7, 11], damage: 265, window: 12 },
+    window: { times: [2, 9, 8, 11], damage: 288, window: 16 },
+  },
+  at22_29: {
+    headfirst: { times: [23, 6, 9, 7, 11], damage: 277, window: 12 },
+    window: { times: [2, 9, 8, 11], damage: 300, window: 16 },
+  },
 };

@@ -3,7 +3,7 @@
   "title": "Winged-helmet hammer hero",
   "date": "2026-12-12",
   "method": "AI path: TripoSR on CPU, then Blender correction",
-  "rights": "Licensed character: personal use only, not MIT, never shipped",
+  "rights": "Licensed character: not MIT; light version open to the duel by the owner's decision (2027-01-01)",
   "summary": "First generation with the image-to-3D method: generate, inspect, correct. Rubber finish, then photo palette transfer and ironed, folded cape.",
   "versions": [
     {
@@ -207,7 +207,15 @@
         ]
       },
       "detail": "detail.glb",
-      "place": "set.glb"
+      "place": "set.glb",
+      "fight": "fight.glb",
+      "moves": "moves.glb"
     }
-  ]
+  ],
+  "cast": {
+    "version": "anim",
+    "portrait": "portrait.webp",
+    "only": "duel",
+    "name": "Thor"
+  }
 }

@@ -3,7 +3,7 @@
   "title": "The user's own chibi, from a selfie",
   "date": "2026-12-12",
   "method": "Primitive and SVG tries, then the AI path on an image-generator sheet",
-  "rights": "Private likeness: moderators only, never published",
+  "rights": "Private likeness of the owner; light version open to the duel by the owner's decision (2027-01-01)",
   "summary": "Straight from the selfie both tries looked generic. A figurine sheet made with an image generator then went through TripoSR and the correction, with a painted-figurine finish in v2.",
   "versions": [
     {
@@ -229,7 +229,15 @@
           }
         ]
       },
-      "place": "set.glb"
+      "place": "set.glb",
+      "fight": "fight.glb",
+      "moves": "moves.glb"
     }
-  ]
+  ],
+  "cast": {
+    "version": "anim",
+    "portrait": "portrait.webp",
+    "only": "duel",
+    "name": "Jack"
+  }
 }

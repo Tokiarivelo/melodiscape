@@ -3,7 +3,7 @@
   "title": "Tany, the listener",
   "date": "2026-12-30",
   "method": "Drawn as a chibi after a character sheet, modelled by hand, checked against TripoSR",
-  "rights": "Look taken from a character sheet sent by the owner, its author not known: personal use, not MIT, not shipped",
+  "rights": "Look taken from a character sheet sent by the owner, its author not known: not MIT; light version open to the duel by the owner's decision (2027-01-01)",
   "summary": "Generation 16, from a character sheet the owner sent (four views, six heads): long black hair with a swept fringe, braided pink earmuffs, mustard scarf, brown pea coat, pleated skirt, loafers. Every line of the face was measured on the sheet. Her powers are the earth's and are our own: her muffs shut out the noise so that she hears the ground through her feet.",
   "versions": [
     {
@@ -90,7 +90,15 @@
         ]
       },
       "detail": "detail.glb",
-      "place": "set.glb"
+      "place": "set.glb",
+      "fight": "fight.glb",
+      "moves": "moves.glb"
     }
-  ]
+  ],
+  "cast": {
+    "version": "anim",
+    "portrait": "portrait.webp",
+    "only": "duel",
+    "name": "Tany"
+  }
 }
